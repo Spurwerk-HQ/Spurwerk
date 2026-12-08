@@ -522,7 +522,7 @@ is met, in German.
   the final security review of every parser and network service; legal review if third-party
   data is offered (O-23); packages of the desktop variant per platform (O-25)
   with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); the
-  distribution channels of the Linux packages decided (O-41); minimum versions re-checked (O-40);
+  every package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40);
   signed artefacts without operating-system code signing, explained in the user guide (O-11).
 - Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.

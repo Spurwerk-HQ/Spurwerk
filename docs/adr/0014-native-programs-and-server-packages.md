@@ -166,8 +166,8 @@ Checked at the sources on 2026-12-08 (O-40, with the
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is part
        of O-44.
-   - The distribution channels (for the Flatpak Flathub, a repository of our own or a bundle) are
-     O-41. Further Linux formats are O-25.
+   - The distribution channels are O-41, decided on 2026-12-08: for now every package is an
+     artefact of a GitHub release. Further Linux formats are O-25.
 4. **Server variant.** The server variant is the `headless` build of `app`: a native Linux program
    for x86-64 and arm64, used through the network services of `server`, the web control panel
    (R-CTL-13) among them. How it is set up without a window is designed with R-NF-9. It is packaged

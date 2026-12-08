@@ -719,7 +719,7 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
-  The channels of all four (Flathub, repositories of our own, single-file downloads): O-41.
+  The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
