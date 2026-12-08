@@ -663,12 +663,12 @@ in 06 §3.
 | Selectrix (SX1, SX2) | Track protocol and SX bus | SX1 in NEM 680/681 | serial or USB interfaces | niche | low |
 | LocoNet | Peer bus | **Personal Edition: private, non-commercial use only**; independent implementations exist | serial, TCP (LbServer), UDP multicast | Digitrax, Uhlenbrock, Z21 gateway | medium, terms first (O-21) |
 | XpressNet | Master-slave bus | Freely available documentation, no formal licence | serial, USB, LAN interfaces | Lenz, Roco | low to medium |
-| Z21 LAN | Network protocol of the Z21, bundles LocoNet, R-Bus and CAN | Free PDF (version 1.13), no stated terms; ZIMO reference library MPL-2.0 | UDP | very wide, Z21-compatible devices too | **high** (client and server) |
-| BiDiB | Bidirectional bus | Royalty-free with obligations (06 §3) | BiDiBus, USB, netBiDiB (TCP) | DACH | medium to high |
+| Z21 LAN | Network protocol of the Z21, bundles LocoNet, R-Bus and CAN | Free PDF (version 1.13), no stated terms; ZIMO reference library MPL-2.0. Corrected 2026-12-08: the Z21 FAQ says no licence is needed to use it, while the website terms limit downloads to private, non-commercial use (06 §3, O-21) | UDP | very wide, Z21-compatible devices too | **high** (client and server) |
+| BiDiB | Bidirectional bus | Royalty-free with obligations (06 §3; twelve conditions in revision 1.30, checked 2026-12-08) | BiDiBus, USB, netBiDiB (TCP) | DACH | medium to high |
 | LCC/OpenLCB (NMRA S-9.7) | Event network, train control since 2024 | Open, CC BY-SA 4.0 | CAN, TCP | growing in the USA | low to medium |
 | S88 / S88-N | Feedback shift register | Community specification | through command stations or HSI-88 (direct HSI-88: R-HW-19) | wide (Märklin) | medium |
-| ECoS PC interface | ASCII object protocol | Free after forum registration, terms unknown (O-21) | TCP 15471 | ECoS | high (DACH) |
-| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
+| ECoS PC interface | ASCII object protocol | Free after forum registration, terms unknown (O-21). Checked 2026-12-08: ESU's FAQ calls it an open protocol; the document's own terms are behind the login (06 §3) | TCP 15471 | ECoS | high (DACH) |
+| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21). Corrected 2026-12-08: Märklin publishes a CS2 document only, behind a software licence that allows interoperability where the law does; no CS3 document was found (06 §3) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
 | DCC-EX native | Text commands | Open, firmware GPL-3.0 | serial, TCP | DIY, growing fast | **high** |
 | WiThrottle | Handheld protocol | Documented by JMRI | TCP, mDNS | JMRI, DCC-EX and many apps | **high** (as a server) |
 | SRCP | Generic text protocol | Open (0.8.4) | TCP 4303 | declining | low |
