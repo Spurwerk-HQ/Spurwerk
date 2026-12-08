@@ -960,9 +960,11 @@ drivers are system libraries reached through wgpu, not bundled code.
   verified in M0a (O-63).
 - Fuzz targets for every parser of untrusted input. They run briefly on every PR that touches a
   parser and longer in a scheduled daily job; a crash blocks the merge, and the durations are
-  fixed in M0. `cargo-fuzz` uses a nightly toolchain for its sanitizers, which conflicts with
-  the stable-only rule; O-15 decides between a registered exception for the fuzz job and a
-  stable alternative.
+  fixed in M0. `cargo-fuzz` needs a nightly toolchain only for its sanitizers and `--build-std`;
+  without a sanitizer it builds on stable, and memory errors in C code such as `libzstd` then go
+  unseen unless they crash. Every coverage-guided engine compiles C or C++ (§11), and
+  `cargo-fuzz` does not support Windows. O-15 decides the route: a registered exception for the
+  fuzz job or a stable alternative.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   They run on the reference hardware (O-52), as a self-hosted runner or as a recorded run per
   milestone. A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and
