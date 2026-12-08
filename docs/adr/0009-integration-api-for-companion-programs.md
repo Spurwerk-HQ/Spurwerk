@@ -5,7 +5,8 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-EXT-20 · R-SEC-4 · R-SEC-5 · R-SAFE-7 · R-CTL-3 · R-DOC-7 · O-33 · ADR-0008 ·
+- **Related:** R-EXT-20 · R-SEC-4 · R-SEC-5 · R-SAFE-7 · R-SAFE-9 · R-CTL-3 · R-DOC-7 · O-33 ·
+  ADR-0008 · ADR-0011 ·
   [04](../plan/04-architecture.md) §3.5, §9 · [08](../plan/08-extension-system.md) §12
 
 ## Context
@@ -20,8 +21,8 @@ needs @greluc's approval.
 
 ## Decision
 
-We will offer an **integration API** for **companion programs**, after 1.0 and only after
-@greluc's approval (O-33):
+We will offer an **integration API** for **companion programs** after 1.0 (O-33). The design
+below stays a proposal that @greluc decides again before the API is built:
 
 1. A versioned message protocol, JSON over WebSocket, served by `server`, with the read, write,
    event and capability model of extensions (08 §5.3, §7), without `connection` and
@@ -38,6 +39,9 @@ We will offer an **integration API** for **companion programs**, after 1.0 and o
    the computer.
 5. The data-flow inventory (04 §9.3, D4) lists what the API exposes; the protocol has a published
    reference (R-DOC-7).
+6. A companion program's stop request is recognised on the listener's own thread, before any
+   parsing queue or rate limit, and goes on a channel of its own to the emergency-stop latch: it
+   can trigger a stop, never release one (ADR-0011, R-SAFE-9, 04 §5.2).
 
 ## Consequences
 
