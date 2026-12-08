@@ -883,7 +883,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95 |
+| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95; Cargo's `trim-paths` is stable only from 1.101 (O-51) |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
@@ -912,7 +912,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Game-controller input | Chosen and verified at source in M0 | – | `input-controllers` (R-CTL-20); system libraries (§11) |
 | Stop-device input | Chosen and verified at source in M5 (ADR-0011) | – | `input-stop-devices` (R-SAFE-10); system libraries (§11) |
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
-| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | – | Versions and the transparency log verified at the source in M0 (R-SEC-6, O-46) |
+| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | 0.5.10 / 3.1.6 | Versions checked on 2026-12-08, Cosign's at its GitHub releases. Versions, the CycloneDX edition and the transparency log fixed at the source in M0 (R-SEC-6, O-46); `cargo-cyclonedx` writes CycloneDX 1.3 unless `--spec-version` names another edition, and the latest edition is 1.7 |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |
 | PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39) |
 | DXF | `dxf` | 0.6.2 | |
