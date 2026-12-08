@@ -201,7 +201,7 @@ Export as PNG, panel SVG, track files and the 1:1 print. No API, protocol or plu
 |---|---|
 | What | Open-source Java suite for model railway control: decoder programming, panels, automation, operations, network servers |
 | Version | Production 5.16 (2026-07-16); 5.18 planned for December 2026, not released on 2026-12-08 (release notes still a draft); test releases 5.17.7 and 5.19.1; very active |
-| Licence | `LICENSE.txt`: GPL version 2 only, with a linking exception worded like the GNU Classpath exception; the 5.18 draft release notes say JMRI is now available only under the GPL, with an effect that is **unverified** (re-checked on 2026-12-08: `LICENSE.txt` still carries the exception); documentation and website under CC BY-SA 4.0; JMRI and DecoderPro are registered marks |
+| Licence | `LICENSE.txt`: GPL version 2 only, with a linking exception worded like the GNU Classpath exception; the 5.18 draft release notes say JMRI is now available only under the GPL, with an effect that is **unverified** (re-checked on 2026-12-08: `LICENSE.txt` still carries the exception; corrected 2026-12-08: the same sentence stands in the notes since JMRI 2.0 of 2007, O-23); documentation and website under CC BY-SA 4.0; JMRI and DecoderPro are registered marks |
 | Platforms | Windows, macOS, Linux, Raspberry Pi OS; Java 11 or later (21 recommended) |
 
 **Applications:** **DecoderPro** (symbolic programmer, service mode and programming on the
@@ -636,7 +636,7 @@ cost, progress, photo diary).
 |---|---|---|
 | JMRI decoder definitions | GPL-2.0-only | Import from the user's installation or a download the user starts; offered as a separately shipped data package only after O-23 and an ADR of its own (06 §5, O-60) |
 | JMRI roster, operations and timetable files | Formats free to implement | Roster import (R-IO-4), timetables (R-IO-9), roster export and operations files (R-IO-16) |
-| XTrackCAD parameter files | GPL-2.0-or-later (per Debian; upstream per file **unverified**) | Import from the user's installation or a download the user starts (R-IO-1); shipped only after O-23 and an accepted ADR |
+| XTrackCAD parameter files | GPL-2.0-or-later (per Debian; upstream per file **unverified**; on 2026-12-08 five of six sampled files carried no licence statement, 06 §2) | Import from the user's installation or a download the user starts (R-IO-1); shipped only after O-23 and an accepted ADR |
 | Z21 app export, CS2/CS3 locomotive lists | Undocumented | Only after O-21 |
 | ZIMO protocol libraries and ZPP specification | MPL-2.0 (`zcan` MIT) | Usable with notices once the source has a row in 06 §7 (ADR-0004 rule 1) |
 | ESU and PIKO sound projects | Proprietary | Link only, or start the manufacturer's tool |

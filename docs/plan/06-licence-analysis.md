@@ -41,11 +41,11 @@ GPL-3.0-only.
 
 | Project | Licence | What would be worth taking |
 |---|---|---|
-| JMRI (code) | GPL-2.0-only with a linking exception worded like the GNU Classpath exception (`LICENSE.txt`); documentation CC BY-SA 4.0. The 5.18 draft release notes say JMRI is now available only under the GPL; re-checked on 2026-12-08: 5.18 is not released, its notes are still a draft, and `LICENSE.txt` still carries the exception. The GPL-2.0-only handling (§5) does not change either way | Code: little (Java); behaviour and documentation: much (ideas are free) |
-| JMRI decoder definitions (`xml/decoders`) | GPL-2.0 **only** ("version 2" without "or later" in the file headers) | The most complete open set of decoder CV models (905 definitions, 38 manufacturer folders): high value |
-| JMRI signal systems | GPL-2.0 (with the code; unverified) | Little for German-speaking users: the only German definition is "DB HV 1969", marked "Missing aspect mapping, not finished"; no Ks, Hl, Sh or Zs; nothing for Austria (checked on jmri.org/xml/signals on 2026-12-07) |
+| JMRI (code) | GPL-2.0-only with a linking exception worded like the GNU Classpath exception (`LICENSE.txt`); documentation CC BY-SA 4.0. The 5.18 draft release notes say JMRI is now available only under the GPL; re-checked on 2026-12-08: 5.18 is not released, its notes are still a draft, and `LICENSE.txt` still carries the exception. Corrected 2026-12-08: the same sentence stands in the notes of JMRI 2.0 (2007-12-31) and 5.15.2, so it is standing text, not a new announcement (O-23). The GPL-2.0-only handling (§5) does not change either way | Code: little (Java); behaviour and documentation: much (ideas are free) |
+| JMRI decoder definitions (`xml/decoders`) | GPL-2.0 **only** ("version 2" without "or later" in the file headers); the headers refer to `COPYING`, which in `xml/decoders` is JMRI's licence file with the linking exception, and JMRI asks for credit when its decoder content is used or reformatted (checked 2026-12-08, O-23) | The most complete open set of decoder CV models (905 definitions, 38 manufacturer folders): high value |
+| JMRI signal systems | GPL-2.0 (with the code; unverified). Checked 2026-12-08: the sampled file `xml/signals/basic/aspects.xml` has no licence header, only a copyright element naming JMRI, so its licence rests on the project's `LICENSE.txt` (O-23) | Little for German-speaking users: the only German definition is "DB HV 1969", marked "Missing aspect mapping, not finished"; no Ks, Hl, Sh or Zs; nothing for Austria (checked on jmri.org/xml/signals on 2026-12-07) |
 | XTrackCAD | GPL-2.0-or-later: "or (at your option) any later version" in the source headers (for example `app/bin/ctrain.c`), and `GPL-2+` for `Files: *` in `debian/copyright` of 5.3.1GA-1 (checked 2026-12-08); SourceForge says "GPLv2" | Ideas and the documented formats |
-| XTrackCAD parameter files | No licence file in the folder; Debian covers them as GPL-2.0-or-later; an upstream statement per file is unverified | Track libraries: high value |
+| XTrackCAD parameter files | No licence file in the folder; Debian covers them as GPL-2.0-or-later; an upstream statement per file is unverified. Checked 2026-12-08: of six sampled files in `app/lib/params`, five carry no licence statement and one carries its own GPL-2.0-or-later notice; `app/COPYING` is the plain GPL-2.0 text; Debian ships the files as the separate package `xtrkcad-common`; one sampled file names PECO's website and PDFs as its data source (O-23) | Track libraries: high value |
 | LiveRail (liverail.io) | Proprietary; reverse engineering forbidden by its terms | Ideas only |
 | Templot5 | GPL-3.0, version clause unverified: `README.txt` on the SourceForge files page (2025-01-06) says "released under GNU/GPLv3" without "or later", and the project summary page names no licence; the source headers are only in a download archive and were not read (2026-12-08) | Turnout geometry for hand-built track |
 | DCC-EX (incl. EX-RAIL) | GPL-3.0-or-later: "either version 3 of the License, or (at your option) any later version" in the header of `CommandStation-EX.ino` (`DCC-EX/CommandStation-EX`, branch `master`, checked 2026-12-08) | Protocol knowledge (the protocol itself is free to implement) |
@@ -176,6 +176,10 @@ The material is reached in these ways:
    Converted data stays under its licence and stays a separate file; it is never compiled into the
    binary. This needs the legal review of O-23, an accepted ADR, and strict compliance: JMRI
    enforced its licence against KAM over copied decoder files (*Jacobsen v. Katzer*, 2008).
+   Corrected 2026-12-08: the files were then under the Artistic Licence, whose conditions the
+   Federal Circuit held enforceable as copyright; the notices the defendants left out were the
+   authors' names, the copyright notices, the reference to the `COPYING` file, the original source
+   and a description of changes (O-23).
 4. **Not in-process plugins.** Loading GPL-2.0-only code as a plugin into our process makes one
    combined work in the FSF's reading; the plugin boundary is a separate process.
 

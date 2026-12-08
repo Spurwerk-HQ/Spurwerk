@@ -21,7 +21,8 @@ their own terms (LocoNet Personal Edition: non-commercial only; BiDiB: royalty-f
 obligations). The legal sources were read on 2026-12-08 as far as they could be reached; the
 current EU text of the Directive and the judgment's text are still unverified (06 §1). JMRI's
 code is GPL-2.0-only with a linking exception, and the draft notes of JMRI 5.18 announce the GPL
-alone; neither changes rule 2 (06 §2). The full analysis is [06](../plan/06-licence-analysis.md).
+alone; neither changes rule 2 (06 §2). Corrected 2026-12-08: that sentence has stood in JMRI's
+release notes since version 2.0 of 2007 and announces nothing new (O-23). The full analysis is [06](../plan/06-licence-analysis.md).
 @greluc chose
 GPL-3.0-or-later on 2026-12-07 (O-4) and allowed taking code from compatible sources after a
 licence check per source.
