@@ -101,7 +101,8 @@ code.
 - In this order:
   1. The reference hardware and the test machines (A2, O-52, O-73; decided 2026-12-08, 03
      §4.17); the research of UI and UX practice and of the accessibility standards and laws in
-     `docs/design/` (R-UI-22), and the conformance target decided from it (O-36).
+     `docs/design/` (R-UI-22); the conformance target was decided from the accessibility research
+     on 2026-12-08 (O-36).
   2. Spikes, each against its exit criterion; a spike that measures does so on the reference
      hardware in the reference profile, and the first one writes into the runbook how each setting
      of the profile is applied:

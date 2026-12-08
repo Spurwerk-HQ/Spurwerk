@@ -32,9 +32,12 @@ Whether egui with AccessKit reaches the screen readers of all three platforms is
 Checked again on 2026-12-08 (O-36): WCAG 2.2 is the Recommendation of 2024-12-12 and WCAG2ICT the
 Group Note of 2025-12-11. EN 301 549 is current in V4.1.1 (2026-09), aligned with WCAG 2.2, and
 its clause 11 is "Non-web software". In the reading of the research, no accessibility law binds
-the app while it is free and has no shop, paid service or e-book function; the conformance target,
-and whether legal counsel confirms that reading, are still open (O-36). Corrected 2026-12-08: this
-context named clause 11 "Software"; in V4.1.1 it is "Non-web software".
+the app while it is free and has no shop, paid service or e-book function. Corrected 2026-12-08:
+this context named clause 11 "Software"; in V4.1.1 it is "Non-web software".
+
+Decided by @greluc on 2026-12-08 (O-36): the conformance target of rule 3, and no legal counsel;
+the reading above is checked again if a private maintainer no longer publishes the app free of
+charge, or if it gets a shop, a paid service or an e-book function.
 
 ## Decision
 
@@ -49,9 +52,15 @@ We will build the UI on researched standards and on one design system, in this o
    European Accessibility Act and the German law implementing it (whether they apply to this app),
    Section 508, the human-interface and accessibility guidelines of Windows, macOS, GNOME and KDE,
    usability heuristics and research, and how comparable tools solve the same tasks.
-3. **Conformance target** (O-36): the accessibility, usability and UI design standards the app
-   conforms to, chosen by @greluc after the research (R-UI-21, R-UI-24). Until then the plan uses
-   WCAG 2.2 level AA as WCAG2ICT applies it to software, and clause 11 of EN 301 549.
+3. **Conformance target** (O-36, decided by @greluc on 2026-12-08; R-UI-21, R-UI-24):
+   - the app conforms to WCAG 2.2 level AA as WCAG2ICT interprets it, and to EN 301 549 V4.1.1
+     in clauses 5, 10, 11 and 12 as far as their preconditions apply; web pages of Spurwerk
+     conform to WCAG 2.2 level AA as web content and to clause 9; no AAA success criterion is
+     part of the target;
+   - the UI follows the published design guidelines of each platform: "Design Windows apps",
+     Apple's Human Interface Guidelines and, on Linux, the GNOME Human Interface Guidelines;
+     the design system fills what they leave open for a workbench application and states why;
+   - ISO 9241-110, -112 and -171 serve as orientation, without a conformance claim.
 4. **Design system** (R-UI-23): one living spec in `docs/design/` for the whole app, with
    principles, the design-token set (ADR-0010), typography, layout, palettes, iconography,
    components with their states and keyboard and screen-reader behaviour, interaction patterns,

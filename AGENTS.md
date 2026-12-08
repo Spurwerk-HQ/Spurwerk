@@ -408,7 +408,7 @@ relying on any command.
   validation (ADR-0013);
 - a UI element, pattern or interaction → the design system in `docs/design/` first, then its
   `ui-kit` component, its accessibility nodes and tests, the gallery; a change of the conformance
-  target → O-36, ADR-0012, R-UI-24 and the conformance statement;
+  target → O-36, ADR-0012, R-UI-21, R-UI-24 and the conformance statement;
 - the emergency-stop path, its crates or a backend's priority lane → ADR-0011, the fault-injection
   suite and the latency budget, the `hal` contract suite, the user guide's statement of limits,
   and @greluc's review;
