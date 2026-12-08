@@ -2,15 +2,22 @@
 
 > **Doc type:** Living reference — current. Last reviewed: 2026-12-08.
 
-What the reference tools and other model railway programs offer, which of their features are
-worth taking over, and which protocols and data sources exist. The survey was researched on
-2026-12-07 from manufacturer pages, manuals, source repositories and specifications, with the
-re-checks of 2026-12-08 dated where they appear; no program was installed or run. A point marked
+What the reference tools, the inspiration tool and other model railway programs offer, which of
+their features are worth taking over, and which protocols and data sources exist. The survey was
+researched on 2026-12-07 from manufacturer pages, manuals, source repositories and
+specifications, with the re-checks and the inspiration tool of 2026-12-08 dated where they
+appear; no program was installed or run. A point marked
 **unverified** could not be confirmed from a primary source and must be checked before a decision
 rests on it. Licence consequences are analysed in [06](06-licence-analysis.md); the requirements
 that follow from this survey are in [03](03-requirements.md).
 
-## 1. Reference tools
+## 1. Reference and inspiration tools
+
+The **reference tools** XTrackCAD, LiveRail and JMRI (§1.1 to §1.3) set the feature set the
+product aims at, as parity per area (O-19). The **inspiration tool** AnyRail (§1.4) is
+inventoried in the same depth, and each of its functions has a decision: offered through the
+requirement named, or not offered for the reason given, with a local alternative where one exists
+(O-64, 03 §1). Trackplanner.io is not evaluated (§1.5, O-65).
 
 ### 1.1 XTrackCAD
 
@@ -311,19 +318,164 @@ optional through the permission system; a token in a GET query string can end up
 | LccPro node configuration and backup | R-HW-21, over the LCC backend R-HW-10 |
 | Traffic monitors | R-HW-20 |
 
+### 1.4 AnyRail
+
+Read on 2026-12-08 from the vendor's website, its online manual (`AR7Docs/en/`) and omrif.com; the
+PDF manuals, the example layouts and the installer were not downloaded. Version, free limit,
+platforms, 3D export formats and the display options were re-checked by hand the same day.
+
+| | |
+|---|---|
+| What | Track planner with manufacturer libraries, heights, a 3D viewer and exports to simulation, control and interchange formats |
+| Vendor | DRail Software, Arnhem, Netherlands |
+| Version | 7.24.0, listed as "7.24 (Dec 2026)" without a day; frequent point releases, mostly library updates; 7.24 added the OMRIF export |
+| Licence and price | Proprietary. Free without time limit up to 50 track elements per layout; a personal licence key for one payment removes the limit, on several computers of the same user, with the updates of version 7 and the upgrade to 8, €55.00 on the buy page (checked 2026-12-08). No EULA on the website, the installer's terms not read; no account or online activation found |
+| Platforms | Windows 10 (22H2) and 11 on x64 only; the 3D viewer needs DirectX 11; the vendor states that macOS is not supported |
+| Languages | 17 UI languages; manual in English, German, French and Dutch |
+
+**Functions by area:**
+
+- **Track:** pieces from a library by click or drag; Shift-click appends to the last piece, keys
+  flip the connection or move the piece to the next free endpoint; snapping with a set distance
+  and angle; only track of one system connects unless mixing of one gauge is allowed; inaccurate
+  connections are allowed on purpose (some manufacturer geometries do not close) and marked;
+  disconnect, cut at the mouse position; select a stretch, all connected track, **the shortest
+  route between two pieces**, or every piece of one article; "glue" locks track and objects;
+  rotate by handle, angle or 90°; mirror replaces each piece by its mirrored article and lists the
+  pieces without one; one-way marking; close small gaps by bending a connection by 1° to 2° (a last
+  resort per the manual); turntables from the libraries; a helix from a single curve with its grade
+  and clearance, previewed in 3D; copy and paste between two open layouts; undo and redo (depth
+  **unverified**).
+- **Flex track:** bend, stretch and trim by control points; exact straight, arc (angle and radius)
+  and easement (angle, radius, side; curve type **unverified**); parallel flex at a distance;
+  overstretched and too tight flex coloured live.
+- **Libraries:** 287 library entries counted on the libraries page (H0/00 123, O 40, N 38, TT 13,
+  Z, S and G 8 each, fine and narrow scales, slot cars, toy systems), signals of several makers,
+  hand-laid track, module standards (T-TRAK, Hex-TRAK, NTRAK, PIKART, Maketis,
+  Modellbahnmodule.de), control-panel symbols and scenery; modelled after the manufacturers'
+  products, some from their CAD files, and updated with the program's point releases; "open used
+  libraries"; no user-defined track pieces documented (**unverified**).
+- **Objects:** predefined scenery, signals, trees and structures; user objects made of lines,
+  surfaces and text, shared through the vendor's server after its approval.
+- **Heights:** heights per endpoint; set, raise or lower, a slope from a point (start, end, per
+  cent, direction), a linear slope between two points along one unbranched path, locked heights;
+  grade in per cent and heights on the plan, grades above the maximum in red; **vertical
+  clearance** where tracks cross, top of rail to top of rail, against a minimum; a horizontal slice
+  that shows only what lies between two heights; height contours "for landscaping"; build styles
+  hidden (a tunnel in 3D), embankment and bridge (piers in 3D); table tops at different heights;
+  no height profile.
+- **Plan aids:** layers; **sections** (a stretch between insulated joints with name, description
+  and colour, as blocks for analogue control or occupancy detection) and a list of sections to
+  count detectors; labels, article numbers and codes on each piece; centre-line, rail, detailed,
+  roadbed and "trace" views (a band of a chosen width under all track to judge clearances by eye);
+  text, lines and surfaces with image fill, rectangles, circles, groups of drawing objects (not of
+  track), rulers that also show their length in the model scale, grid, movable origin with Y up or
+  down, mm, cm or inches as fractions or decimals; notes per plan.
+- **Benchwork:** table tops from templates, free form or as modules, carrying the elements on them;
+  a background image in a surface with size and angle; no room or walls.
+- **3D:** a separate viewer with orbit and first-person camera, switches for track, ground,
+  tunnels and shadows, sky, six lights and a snapshot; ground shaped by embankments and tunnels;
+  **3D file export** as STL, DAE, PLY, 3DS, STEP and OBJ by category; no trains.
+- **Electrical:** insulated joints, sections and their list, and a display of reversing loops (the
+  shortest of overlapping loops); nothing on feeders, wiring, boosters or electrical checks
+  (absence **unverified**).
+- **Checks:** curves too tight in three graded thresholds (red, orange, yellow), flex too long or
+  too tight, inaccurate connections, grades above the maximum, vertical clearance, reversing loops;
+  no overlap or collision check documented.
+- **Output:** a list of materials (pieces and flex length) to paste into a spreadsheet, lists of
+  sections and labels; printing at any scale and at 1:1 on tiled pages with alignment marks, page
+  numbers, grid positions and the scale on each page, print preview and the page grid shown on the
+  plan; pictures, PDF, and DXF of the 2D track outline for laser cutting.
+- **Interchange:** the native `.any` format is not documented (files saved by version 7 no longer
+  open in version 6); exports as picture, PDF, DXF, 3D file, **TrainPlayer** file, **JMRI** layout
+  file (a PanelPro Layout Editor panel with turnouts, and blocks from the sections, per JMRI's
+  page) and **OMRIF**; no import of other programs' formats.
+- **Usability:** ribbon with context tabs, quick-access toolbar, hotkeys, colour defaults per item
+  kind, autosave every 10 minutes into a separate folder with recovery, 38 example layouts, two
+  video tutorial series, online and PDF manuals, a forum.
+- **Not present:** simulation, running trains, control, electrical design, room, custom track
+  pieces, import of other formats, macOS and Linux.
+
+**OMRIF** (Open Model Railroad Interchange Format, [omrif.com](https://www.omrif.com), pages dated
+2026-12-02 and 2026-12-03) is AnyRail's JSON format for track plans: schema 1.0 as JSON Schema
+2020-12 (`OMRIFSchema.v1.0.json`), an example exported from AnyRail and a Python converter to SVG;
+"free to use" without a named licence, for the schema and the script alike. It models attributes
+(units, work area), endpoints with optional height and a direction (0° up, counter-clockwise; Y
+pointing down as in SVG), connections, parts of 16 types with drawing, routes, switch points and
+crossing points, sections (blocks), stretches and vertical clearance points. It carries no
+manufacturer or article number, scale, gauge, layer, scenery, benchwork or wiring, so an import
+gives free track pieces and an export loses the Catalogue articles. AnyRail exports it since 7.24
+and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import, none has it yet.
+
+**Decisions:**
+
+| AnyRail function | Decision | Requirement |
+|---|---|---|
+| Placing by click, drag and append; keys that flip a piece or move it to the next endpoint; snapping with set tolerances | Offered | R-TRK-1, R-TRK-14, R-UI-3 |
+| One system per connection unless mixing is allowed; inaccurate connections allowed and marked | Offered: connections within the tolerance of the settings (04 §4.1); joints closed by bending, kinks and a change of system without a transition piece become findings | R-TRK-1, R-CHK-11 |
+| Selecting stretches, connected track, the shortest route between two pieces, every piece of one article; glue; copy and paste between layouts | Offered | R-TRK-20 |
+| Cutting, disconnecting, closing gaps by bending | Offered | R-TRK-6, R-CHK-11 |
+| Mirror with mirrored articles, rotate | Offered | R-TRK-14 |
+| One-way marking | Offered as direction rules of blocks and trains | R-AUT-6 |
+| Turntables; a helix with its grade and clearance | Offered | R-TRK-1, R-CTL-11, R-TRK-8 |
+| Flex track by control points, exact straights, arcs and easements, parallel flex | Offered | R-TRK-2 to R-TRK-5 |
+| Flex too long or too tight, marked live | Offered | R-CHK-11 |
+| Libraries for 287 systems, signals, hand-laid track, module standards, control-panel symbols | Offered through own definitions, the open article database and packages; AnyRail's libraries are proprietary and not used | R-LIB-2, R-LIB-8, R-LIB-9, R-TRK-11, R-CTL-1 |
+| "Open used libraries" | Offered: a Project embeds the entries it uses | R-LIB-6 |
+| Predefined objects (scenery, signals, trees, structures) | Offered | R-SCN-3, R-LIB-7 |
+| User objects shared through the vendor's server | Not offered as a service (no account or cloud, R-SEC-1); reusable groups and packages from an index the user chooses instead | R-TRK-19, R-LIB-8 |
+| Heights set, raised, sloped from a point, smoothed between two points, locked | Offered | R-TRK-7 |
+| Grade and heights on the plan, grades above the maximum marked | Offered | R-TRK-7, R-CHK-1 |
+| Vertical clearance against a minimum | Offered | R-CHK-4 |
+| Horizontal slice between two heights | Offered | R-TRK-21 |
+| Height contours | Offered | R-SCN-9 |
+| Build styles hidden, embankment and bridge, shaping the 3D view | Offered | R-TRK-15, R-SCN-2 |
+| Table tops at different heights, module table tops | Offered | R-TRK-10, R-TRK-11, R-TRK-13, R-BLD-3 |
+| Layers | Offered | R-TRK-10 |
+| Sections between insulated joints, with their list | Offered as feedback sections and blocks with their lists | R-ELC-9, R-CTL-5, R-BLD-6 |
+| Reversing loops shown | Offered, with the reversing section checked | R-ELC-6 |
+| Labels and article numbers on the plan; centre-line, rail, detailed, roadbed and trace views | Offered | R-TRK-21 |
+| Text, lines, surfaces, rulers in model scale, drawing groups, grid, origin, units | Offered | R-TRK-12, R-TRK-14, R-UI-8 |
+| Background image | Offered | R-TRK-13 |
+| 3D viewer with orbit and first-person camera, lights and snapshot | Offered | R-SCN-1, R-IO-12 |
+| 3D file export as STL, DAE, PLY, 3DS, STEP and OBJ | Offered as glTF for 3D programs and STL and 3MF for 3D printing; the other formats not adopted, because a written format needs a published specification or an ADR (R-IO-14) | R-SCN-8, R-BLD-11 |
+| List of materials for a spreadsheet | Offered | R-BLD-1, R-IO-7 |
+| Printing at scale and 1:1 on tiled pages with marks, page grid and preview | Offered | R-BLD-5, R-IO-5, R-UI-7 |
+| PDF; DXF of the track outline | Offered | R-IO-5, R-IO-6, R-BLD-4 |
+| OMRIF export | Offered, with import | R-IO-3 |
+| JMRI layout file | Offered | R-IO-10 |
+| TrainPlayer file | Not offered: the format is not published; TrainPlayer has announced OMRIF import | R-IO-3 |
+| Autosave with recovery | Offered | R-NF-7 |
+| Example layouts, video tutorials, manuals, 17 UI languages | Offered | R-UI-9, R-UI-11, R-DOC-1, R-L10N-2 |
+| Ribbon with context tabs, quick-access toolbar | The design system decides the workbench's commands and look | R-UI-23 |
+| Slot-car tracks | Not offered (§7) | – |
+| Update check | Offered, off by default | R-SEC-11 |
+| *Beyond AnyRail:* electrical design, simulation, control, macOS and Linux | | R-ELC-*, R-SIM-*, R-HW-*, R-NF-4 |
+
+### 1.5 Trackplanner.io
+
+Trackplanner.io is a proprietary, browser-based track planner. Its terms forbid access by scripts,
+crawlers or AI agents beyond normal use and using the service or its data to develop a competing
+product, and @greluc decided on 2026-12-08 that it is not evaluated (O-65): the survey holds no
+description of its functions and none of its data, and no requirement rests on it.
+
+Corrected 2026-12-08: the features that §2 and §7 listed for it (as "Trackplanner 2.0") and its
+pages among the sources in §8 were removed; the requirements that cited it carry their other
+sources (03 §2, O-65).
+
 ## 2. Planning and 3D programs
 
 | Program | Licence and price | Platform | Status | Notable features |
 |---|---|---|---|---|
 | SCARM | Freemium, licence for unlimited objects | Windows | 2.1.0 (2026-11-12) | Easements in a few clicks; terrain generated from track heights; over 255 libraries ("accuracy not guaranteed" per vendor); a train simulator add-on for 2D and 3D test runs |
-| AnyRail | Freemium | Windows | 7.24 | Easy operation; 287 libraries; helix assistant, heights with contour lines, layers, 3D viewer; material and section lists; export as image, **OMRIF**, 3D file, TrainPlayer and **JMRI PanelPro** file |
+| AnyRail | Free to 50 track elements, then a one-time licence | Windows | 7.24 (2026-12) | Inspiration tool: inventory and decisions in §1.4 |
 | WinTrack | €109.50 | Windows | V17.0 (2024-09-13) | **Formers (Spantenbau)** computed from track heights, printed 1:1 and as DXF; complex grades over multi-track sections with turnouts; helix; **plan conversion to another track system**; wiring planning with an electrical check; parts list with costs and stock; catenary libraries; cab and car rides, drone camera |
 | RailModeller Pro | Commercial (Express free) | macOS (+ iOS companion) | 6.7 (2026-07-02) | **Benchwork assistant** with templates of benchwork systems; helix assistant; 2.5D view (plan with height profile below); **1:1 PDF for the copy shop in one click**; JMRI export; price database, stock with CSV, shopping list for missing parts only |
 | 3rd PlanIt | $124.95 | Windows | V11 | Point-to-point track with automatic curves and easements; track and roadbed splines for building; manufacturer DXF turnouts |
 | Templot5 | GPL-3.0 per its `README.txt`, version clause **unverified** (06 §2) | Windows | updated 2025-07-29 | Prototype-accurate templates for hand-built turnouts and crossings, also curved, at 1:1; DXF for laser cutting; 3D-printed chairs (experimental) |
 | Märklin track planning 2D/3D | €99.99 | Windows | V12.0 | Märklin and Trix systems; grades and clearance; wiring diagrams; benchwork; parts list |
 | Atlas Track Planning Software | Commercial | Windows | 2.0 | Atlas track only; easements, helices, parallel routes |
-| Trackplanner.io | Free editor, premium subscription | Browser | 2.0 (2026-10) | Plan links and embedding; dealer prices; panel export for Rocrail and JMRI; **plan check with fixes** to preview or apply; heights, terrain, 1:1 PDF, DXF for CNC; live collaboration with roles; trains in 2D and 3D; import from WinTrack, AnyRail, XTrackCAD, Raily, 3rd PlanIt, SCARM |
+| Trackplanner.io | Proprietary | Browser | – | Not evaluated (§1.5, O-65) |
 | TRAX3D | Free | Browser | active | 149 systems; terrain, water, buildings; companion products for control and catenary (**unverified**) |
 | Raily 5 | Free to 200 objects, then paid | Windows, macOS, Linux, browser, tablet | active | Terrain by brush or height-map import; sun position by date and place; stock list (needed, owned, missing, cost); **export SVG, DXF, HPGL, STL, 3MF, glTF; import STL, OBJ, 3MF, glTF**; trains obey signals, blocks and speed limits |
 | TrackDrawer | Free for one small plan, Pro subscription | Browser | active | **Designs layouts from the user's own track stock**; grade and clearance check; tiled A4 print; photo of the table as background; export DXF, SVG, PNG and for XTrackCAD, Rocrail, JMRI |
@@ -334,33 +486,26 @@ optional through the permission system; a token in a GET query string can end up
 | TrainPlayer / TrackLayer 9 | Commercial | Windows | 9.2 | Operations simulation with car forwarding; imports AnyRail plans in 3D |
 | Small open-source pieces | MIT | Web, Python | early | `model-railway-planner` (stock-aware planning, DC/DCC check), `curveplate` (flex-track laying templates as DXF, PDF, STEP), helix calculators (NMRA RP-7.1 clearances) |
 
-**OMRIF** (Open Model Railroad Interchange Format) is a JSON format for track plans designed by
-DRail (AnyRail): schema 1.0 as JSON Schema 2020-12 with an example and a converter to SVG;
-"free to use" without a named licence. It models attributes (units, area), endpoints with
-optional height and direction, connections, parts with geometry and routing, sections
-(blocks), stretches and vertical clearance points; angles in degrees, 0° up and
-counter-clockwise. Only AnyRail exports it so far; JMRI, Rocrail, iTrain and TrainPlayer have
-announced import.
+**OMRIF**, AnyRail's interchange format, is described with AnyRail in §1.4.
 
-**Worth taking over** (beyond what the reference tools already bring):
+**Worth taking over** (beyond what the reference tools and the inspiration tool already bring):
 
 | Feature | From | Requirement |
 |---|---|---|
 | OMRIF import and export | AnyRail | R-IO-3 |
-| Plan check against standard tables (NEM 102, 103, 105, 112, 301; NMRA RP-7.1 to 7.3) with fixes | Trackplanner.io, Pike Planner, TrackDrawer | R-CHK-2, R-CHK-3, R-CHK-7, R-CHK-9 |
+| Plan check against standard tables (NEM 102, 103, 105, 112, 301; NMRA RP-7.1 to 7.3) with fixes | Pike Planner, TrackDrawer | R-CHK-2, R-CHK-3, R-CHK-7, R-CHK-9 |
 | Stock, shopping list, price database with CSV | RailModeller, WinTrack, Raily, Pike Planner | R-BLD-1, R-BLD-2, R-COL-4 |
 | Build sheets and a one-click 1:1 print package | Pike Planner, RailModeller, TrackDrawer | R-BLD-5 |
 | Height profile and 2.5D view per route | RailModeller, Pike Planner | R-TRK-7 |
 | Complex grades over multi-track sections with turnouts | WinTrack | R-TRK-7 |
 | Helix assistant with clearance and double-track helices | several | R-TRK-8 |
 | Background image or table photo, calibrated | RailModeller, TrackDrawer | R-TRK-13 |
-| Crossover and gap-closing tools, parallel routes | 3rd PlanIt, Trackplanner.io, WinTrack | R-TRK-3, R-TRK-6 |
+| Crossover and gap-closing tools, parallel routes | 3rd PlanIt, WinTrack | R-TRK-3, R-TRK-6 |
 | Autosave with version history | 3D-Modellbahn Studio | R-NF-7 |
 | Benchwork designer with formers, cut list and DXF | WinTrack, RailModeller, Fourfoot | R-BLD-3, R-BLD-4 |
 | 3D printing and exchange exports, own model import | Raily, WinTrack, AnyRail | R-BLD-11, R-SCN-8 |
-| Virtual test run on simulated hardware | Raily, SCARM, Trackplanner.io | R-SIM-1, R-SIM-6 |
+| Virtual test run on simulated hardware | Raily, SCARM | R-SIM-1, R-SIM-6 |
 | Wiring plan generated from the track plan | Pike Planner, WinTrack | R-ELC-2, R-BLD-6 |
-| Import of other programs' plans | Trackplanner.io | R-IO-8 (after O-21) |
 | Terrain by brush and height map | SCARM, Raily, WinTrack | R-SCN-2 |
 | Prototype turnout designer for hand-built track | Templot | R-TRK-9 |
 | Module standards and arrangements | Pike Planner, WinTrack, FREMO | R-TRK-11 |
@@ -369,7 +514,7 @@ announced import.
 **Cross findings:** browser planners are the new competition in 2026, and several of them combine
 planning, simulation and control already or by announcement (Fourfoot, TRAX). No surveyed
 planner checks clearance on curves with concrete vehicles; all use fixed values (**unverified**,
-no counter-example found). No program links live shop prices.
+no counter-example found). No surveyed program links live shop prices.
 
 ## 3. Control programs
 
@@ -558,6 +703,9 @@ abstraction.
   ODbL (O-22, R-LIB-9).
 - **LiveRail** is new and closed; its strengths (live wiring check, 3D, workbench) are matched by
   R-ELC, R-SCN and R-BLD, and it has no real-hardware control at all.
+- **AnyRail** is mature and broad in libraries and languages but ends at the track plan: no
+  electrical design beyond sections and reversing loops, no simulation, no control; its exports to
+  JMRI, TrainPlayer and OMRIF show where its users go next (R-IO-3, R-IO-10, O-64).
 - **LocoLink** (2026) is the newest cross-platform competitor in control and shows that importing
   TrainController projects is feasible; importing control-program projects is the strongest lever
   for users who switch (R-IO-11, after O-21).
@@ -572,7 +720,7 @@ manufacturer sites no longer load (which is no proof that the product ended).
 
 | Category | Entries | Notable for this project |
 |---|---|---|
-| Track planning | 21 | WinTrack, WinRail (panel planning, formers), RailModeller, Trackplanner 2.0 (plan links, fixes, dealer prices, panel export for Rocrail and JMRI, import of six planners), MODELLGLEIS S21 (prototype turnout geometry), Templot, 3D-Modellbahn Studio |
+| Track planning | 21 | WinTrack, WinRail (panel planning, formers), RailModeller, MODELLGLEIS S21 (prototype turnout geometry), Templot, 3D-Modellbahn Studio |
 | Control | 39 | TrainController, Win-Digipet, iTrain, Rocrail, MpC, **Modellbahn-eSTW** (German electronic interlocking with training layout, client and server, plug-ins for real relay groups and panels, many joysticks, train numbers), ModellStellwerk (relay and Swiss interlocking styles), ESTWGJ (German interlocking logic), STP by ZIMO (panels over CAN, nine networked PCs, train-number display), SRC60 (physical panels, stopping to the centimetre before a stop signal), MODEST4w (train tracking without feedback), MobaSound (ambient sound), Gamesontrack (ultrasound positioning), **LocoLink** |
 | Management | 13 | GS Modellbahn-Verwaltung (wish list, sales, documents), catalogue databases of German and East German manufacturers, MobaVer (custom fields, label designer with barcodes, queries without SQL), MVS (multi-user club database with offline apps) |
 | Other | 6 | FBS (timetable documents: graphs, working timetables, circulation plans, posters, station timetables), model railway calculators, line-map drawing, photo archive |
@@ -604,7 +752,6 @@ in the directory.
 | Tram, metro and bus | ATS, World of Subways | Through data (track libraries, signal systems) | R-LIB-8, R-CTL-9 |
 | Slot-car tracks | WinRail | Not adopted | – |
 | Camera paths and videos in 3D | WinTrack | Later; video through an external encoder, never linked | R-SCN-6 |
-| Sharing, web viewer, live collaboration | Trackplanner.io | Read-only viewer later; no co-editing (A1) | R-UI-12 |
 | Community package index | 3D-Modellbahn Studio, WinTrack, EEP | Adopt, signed packages with a licence each | R-LIB-8, R-EXT-5 |
 | Manufacturer and prototype catalogues | catalogue databases, LOKLISTE | Later, from imports and open data only (O-22) | R-COL-7 |
 | Model railway calculators | Modellbahn-Rechner | Adopt | R-BLD-13 |
@@ -625,9 +772,9 @@ in the directory.
 | Timetable documents and circulation plans | FBS | R-OPS-9 |
 | Driving with simulated mass, precise stopping by hand | SRC60, Modellbahn-eSTW | R-CTL-23, R-AUT-4 |
 | Operation without feedback | MODEST4w | R-AUT-13 (estimates only, never for safety) |
-| Catenary, reusable track groups, usable track length, turnout templates as DXF | WinTrack, Trackplanner.io, 3rd PlanIt | R-TRK-18, R-TRK-19, R-CHK-10, R-IO-6 |
-| Import of other planners' and control programs' projects; panel export for Rocrail and JMRI | Trackplanner.io, LocoLink | R-IO-8, R-IO-10, R-IO-11 |
-| Prices | Trackplanner.io (dealer prices) | Manual prices and CSV only: no price feeds or affiliate links (privacy gate) |
+| Catenary, reusable track groups, turnout templates as DXF | WinTrack, 3rd PlanIt | R-TRK-18, R-TRK-19, R-IO-6 |
+| Import of other planners' and control programs' projects; panel export for Rocrail and JMRI | LocoLink, TrackDrawer | R-IO-8, R-IO-10, R-IO-11 |
+| Prices | RailModeller, WinTrack, Raily | Manual prices and CSV only: no price feeds or affiliate links (privacy gate); R-BLD-14 |
 | Collection extras (wish list, sales, item types, documents, custom fields, labels, queries) | GS, MobaVer, MVS | R-COL-8, R-COL-9 |
 | 3D mirror of live operation | LocoLink | R-SCN-7 |
 
@@ -652,10 +799,18 @@ Reference tools:
   `xml/signals`, `xml/decoders`, `java/src/jmri/server/json`), WiThrottle protocol page, JSON
   servlet page
 
-Planning programs: <https://www.scarm.info/>, <https://www.anyrail.com/>,
-<https://www.omrif.com>, <https://www.wintrack.de/>, <https://www.railmodeller.com/>,
+Inspiration tool (read on 2026-12-08):
+
+- AnyRail: <https://www.anyrail.com/> with `/download`, `/buy`, `/faq`, `/libraries`, `/examples`,
+  `/tutorials`, `/documentation`, `/about`, the online manual under `/AR7Docs/en/` (every chapter
+  of the getting-started guide and the ribbon reference); OMRIF: <https://www.omrif.com> with
+  `/spec/`, its subpages and `OMRIFSchema.v1.0.json`; JMRI's AnyRail page
+  `/community/connections/AnyRail/`
+
+Planning programs: <https://www.scarm.info/>, <https://www.wintrack.de/>,
+<https://www.railmodeller.com/>,
 <https://www.eldoradosoft.com/>, <https://sourceforge.net/projects/opentemplot/> (and `/files/`),
-<https://trackplanner.io/>, <https://trax3d.com/>, <https://www.enigon.com/raily/>,
+<https://trax3d.com/>, <https://www.enigon.com/raily/>,
 <https://trackdrawer.com/>, <https://pikeplanner.app/>, <https://fourfootrail.com/>,
 <https://www.3d-modellbahn.de/>, <https://www.trainplayer.com/>; standards NEM 102, 112 (MOROP)
 and NMRA RP-7.2, RP-7.3

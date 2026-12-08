@@ -12,12 +12,18 @@ the milestone that delivers each one is in the coverage table of [05](05-roadmap
 
 One open-source desktop application in which a model railway is **planned, simulated, built,
 managed, operated and controlled**, on one Project and one layout model. It offers the feature
-set of XTrackCAD, LiveRail and JMRI and selected features of other planning, control and
-management programs (02), so that no second tool is needed between the first sketch and the
-operating session.
+set of XTrackCAD, LiveRail and JMRI, the functions of the inspiration tool AnyRail where they fit
+the product's principles (O-64), and selected features of other planning, control and management
+programs (02), so that no second tool is needed between the first sketch and the operating
+session.
 
 "The feature set" means **feature parity per area** with the priorities below (O-19): every area
 of the reference tools has requirements; within an area the long tail is prioritised by benefit.
+For the inspiration tool every function has a decision in 02 §1.4: offered through the
+requirement named there, or not offered for the reason given there, which is a conflict with a
+principle (local-first without account or cloud, the privacy gate, one editor per Project (A1),
+ADR-0004) and names a local alternative where one exists. Trackplanner.io is not evaluated, and
+no requirement rests on it (O-65).
 In hardware the goal is **full native parity**: every system JMRI supports gets a native backend
 (R-HW-4 to R-HW-10, R-HW-18); until its backend exists, a system is reached through the JMRI
 backend (R-HW-3), which stays available afterwards. Full native parity follows after release 1.0
@@ -45,6 +51,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
   its favour, and only @greluc changes it.
 - **Source** — where the feature comes from:
   - **XTC** XTrackCAD, **LR** LiveRail ([liverail.io](https://liverail.io/), O-18), **JMRI**;
+  - **AR** AnyRail ([anyrail.com](https://www.anyrail.com/)), the inspiration tool (O-64);
   - **PP** other planning programs, **CP** other control programs, **MP** management programs,
     each as listed in 02;
   - **Owner** — asked for by @greluc; **Own** — no surveyed tool offers it (a gap in the market).
@@ -76,7 +83,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-TRK-5 | Flex track snaps to the nearest open endpoint and keeps the Project's minimum radius (R-CHK-1) | M | XTC, LR |
 | R-TRK-6 | Join, connect, split and cut track; close small gaps; place insulated joints in one or both rails | M | XTC |
 | R-TRK-7 | Heights per endpoint (defined, computed from neighbours, from a grade), grade along a path, and a printable height and grade profile along any route | M | XTC, LR |
-| R-TRK-8 | Helix assistant: from radius, turns and required clearance it derives grade and height and places the helix | S | XTC, LR |
+| R-TRK-8 | Helix assistant: from radius, turns and required clearance it derives grade and height and places the helix | S | XTC, LR, AR |
 | R-TRK-9 | Turnout designer for regular, curved, wye, three-way, crossing, single and double slip and crossover turnouts from length, offset and angle or frog number; the result becomes a Catalogue entry | S | XTC, PP |
 | R-TRK-10 | Layers with visibility, lock, colour and module flag; multi-level layouts with each level on its own layers | M | XTC, LR |
 | R-TRK-11 | Modules: module standards with defined interfaces (track positions and heights at the module ends); a module plan can be imported into a layout and checked at its interfaces | S | XTC, LR |
@@ -88,6 +95,12 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-TRK-17 | Convert a plan to another scale or gauge | C | XTC |
 | R-TRK-18 | Catenary planning with manufacturer libraries: masts, spans, wire lengths, and the parts in the parts list | S | PP |
 | R-TRK-19 | Reusable groups of track pieces, saved to the Catalogue and placed like an article | S | PP |
+| R-TRK-20 | Selection and measuring: select the run to the next turnout, all connected track, the shortest route between two pieces with its length, and every piece of one article; measure distances along the track; lock pieces and objects against moving; copy and paste between open Projects, with the Catalogue entries the pieces use | M | AR, Owner |
+| R-TRK-21 | Display modes of the plan: track as centre line, rails, rails with sleepers or roadbed footprint, and a band of a chosen width around it; labels with article number, name or section per piece; a horizontal slice that shows only what lies between two heights, with track above and below the slice or the current level shown shaded | S | AR, Owner |
+| R-TRK-22 | Sectional-track aids: a piece appended to the last one placed or at a chosen endpoint; a straight placed beside a track snaps parallel at its system's track-centre distance, a curve to the system's next radius; a turnout dropped into a laid line replaces the track there and fills the remaining length with pieces of the system; a run is lengthened or shortened with straights of its system; a turnout slides along its line with the attached track while loops stay closed; each is one undoable command | S | Owner, AR |
+| R-TRK-23 | Automatic connection: from an open endpoint to a target endpoint or track, an assistant proposes a connection of Catalogue pieces or flex track that keeps the Project's minimum radius, track-centre distance and clearance and avoids other track at the same height; shown as a preview against the state before, applied as one undoable command | S | Owner |
+| R-TRK-24 | Benchwork outline assistant: an outline generated around chosen track with a margin, as a rectangle, a bounding shape or following the track; edges set by typed lengths, corners rounded one by one or all at once, further boards joined flush to existing ones | S | Owner |
+| R-TRK-25 | Manufacturer elevation systems: pier sets, bridge piers and helix kits are Catalogue articles; a ramp assistant chooses the pier for each joint and reports heights the pier system cannot build, the helix assistant (R-TRK-8) proposes the kits that fit, and the parts list counts them | S | Owner |
 
 ### 4.2 Libraries and Catalogue (R-LIB)
 
@@ -102,6 +115,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-LIB-7 | Catalogue of structures and vehicle types with their dimensions | S | XTC, LR |
 | R-LIB-8 | Packages (track libraries, structures, signal systems, decoder definitions, language packs) from an index the user chooses, signed and with a licence per package, downloaded only when the user starts it (04 §9.3 D2); the package envelope is R-EXT-5 | S | PP, Own |
 | R-LIB-9 | An open, community-maintained article database under the ODbL: our own Catalogue definitions (R-LIB-2) are published as its first release, contributions are reviewed outside the app, and the app imports its releases as a package (R-LIB-8); set-up O-27; started for 1.0 (O-22) | M | Owner |
+| R-LIB-10 | Planning from the user's own stock: a Catalogue filter for the articles the Collection holds, with the number of each still unused in the Project, and the Project templates and sample layouts marked for which the owned articles suffice | S | Owner, PP |
 
 ### 4.3 Plan checks (R-CHK)
 
@@ -116,7 +130,12 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-CHK-7 | Every finding has a reason code, a location, an explanation in plain language and, where possible, a proposed fix that is applied as one undoable command | M | LR, Own |
 | R-CHK-8 | Reverse curves without an intermediate straight long enough for the longest vehicle (buffer locking) | S | Own |
 | R-CHK-9 | Rule tables (NEM, NMRA, own) chosen per Project | S | Own |
-| R-CHK-10 | Usable length of sidings, platform tracks and staging tracks, shown and checked against the longest train meant to use them | S | PP |
+| R-CHK-10 | Usable length of sidings, platform tracks and staging tracks, shown and checked against the longest train meant to use them | S | CP |
+| R-CHK-11 | Joints and flex track: a joint closed only by bending beyond the connection tolerance, a kink or a height step at a joint above the rule table's limit, a change of track system without a transition piece, and flex track longer than its article or bent tighter than the article allows are findings | S | AR, Owner |
+| R-CHK-12 | Findings have a severity (error, warning, note); a limit such as the minimum radius can have graded thresholds, each with its own severity; the findings of one rule are grouped with their locations; a finding can be ignored at its location with an optional reason, and ignored findings stay listed and can be restored | S | AR, Owner |
+| R-CHK-13 | Vertical alignment: turnouts and changes of curvature on a grade, a change of grade without a vertical curve long enough for the longest vehicle, the effective grade with a curve allowance (in a helix too), and the number of vehicles a train can take up a grade, estimated from mass, adhesion and rolling resistance and shown as an estimate | S | Owner, Own |
+| R-CHK-14 | Building checks: track too close to the benchwork edge; structures and accessories outside the benchwork or in the clearance; turntable and transfer-table approaches; bridges shorter than the gap they span; turnout motors and other underfloor parts against benchwork edges, cross members (R-BLD-3), other objects and the clearance of track below; heights a chosen pier system cannot build (R-TRK-25) | S | Owner, PP |
+| R-CHK-15 | Operational design notes: terminal stations without a run-around track, sidings without a headshunt, a layout without staging, turnouts facing against the intended direction of traffic, uncoupling tracks on a grade or a curve, stations without a name; shown as notes, never as errors | S | Owner |
 
 ### 4.4 Electrical design and analysis (R-ELC)
 
@@ -156,6 +175,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-SIM-13 | Collision and derailment detection (turnout thrown under a train, signal passed at danger) with a log entry | S | JMRI |
 | R-SIM-14 | Locomotive sound in simulation from sound profiles | C | JMRI |
 | R-SIM-15 | Training scenarios with goals, time limits and scoring, evaluated from the session recording | C | CP |
+| R-SIM-16 | Test drive in the Plan workspace: a train from the Collection or a standard train of the scale is placed on the plan and driven with a throttle without any control configuration, with coupling, uncoupling at uncoupling tracks, a warning when a vehicle stands past a fouling point, and a follow camera; the standard trains of each scale also serve the plan checks until the user has entered vehicles (R-COL-10) | S | Owner, XTC, LR |
 
 ### 4.6 Building (R-BLD)
 
@@ -174,6 +194,8 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-BLD-11 | 3D printing exports (STL, 3MF) for structures, portals, bridges and roadbed pieces | C | PP |
 | R-BLD-12 | Control panel fronts at 1:1 as SVG, PDF and DXF for building physical panels, with the panel's wiring list | S | LR, CP |
 | R-BLD-13 | Calculators: scale speed, scale conversion, grade, minimum radius for a vehicle length, LED series resistor, voltage drop, booster current budget | S | CP |
+| R-BLD-14 | Shopping list by pack: articles rounded up to their pack sizes, a set proposed where it costs less than its articles, the list grouped by the dealer the user assigns per article, with prices the user keeps or imports (no price feeds or shop links, 04 §9.3); marking the list as bought adds its articles to the Collection (R-COL-4) | S | Owner, PP |
+| R-BLD-15 | 1:1 templates show article numbers and mark and label the drill holes for feeders, turnout motors, uncoupling tracks and signals from the electrical design | S | Owner |
 
 ### 4.7 Scenery and 3D (R-SCN)
 
@@ -187,6 +209,8 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-SCN-6 | Camera paths with key frames in 3D, exported as an image sequence | C | PP |
 | R-SCN-7 | The 3D view mirrors live operation of the real layout, with trains at their tracked positions | S | CP |
 | R-SCN-8 | glTF export of the layout model, and glTF import of own models of structures | C | PP |
+| R-SCN-9 | Contour lines: the terrain shown in the 2D plan as contour lines with their heights, and contour lines drawn in 2D shaping the terrain | S | AR, Owner |
+| R-SCN-10 | Backdrops along the benchwork edge that follow its corners, shown in 3D and listed with their dimensions in the build documents | C | Owner |
 
 ### 4.8 Collection and management (R-COL)
 
@@ -309,20 +333,21 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 |---|---|---|---|
 | R-IO-1 | Import XTrackCAD parameter files from the user's installation into the Catalogue | M | XTC |
 | R-IO-2 | Import XTrackCAD layouts (`.xtc`, `.xtce`) into Projects | M | XTC, LR |
-| R-IO-3 | OMRIF import and export | S | PP |
+| R-IO-3 | OMRIF import and export | S | AR |
 | R-IO-4 | Import JMRI decoder definitions, roster entries and signal systems from the user's installation | M | JMRI |
 | R-IO-5 | Export plans as PDF (R-IO-12, R-IO-13), SVG and PNG | M | XTC, LR |
 | R-IO-6 | DXF export of plan, roadbed and benchwork; DXF import of a room outline and of manufacturer turnout templates | S | XTC, PP |
 | R-IO-7 | CSV import and export for lists (parts, wiring, address and route lists); the Collection's CSV is R-COL-2 | M | XTC, JMRI |
-| R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, WinTrack, 3rd PlanIt, RailModeller) only where the format is documented, or after O-21 | C | LR, PP |
+| R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, WinTrack, 3rd PlanIt, RailModeller) only where the format is documented, or after O-21 | C | LR, CP |
 | R-IO-9 | Timetable import and export (FPLedit, XPLN, CSV, JMRI) | C | JMRI, CP |
-| R-IO-10 | Export of the control configuration as a JMRI or Rocrail panel file | C | PP |
+| R-IO-10 | Export of the control configuration as a JMRI or Rocrail panel file | C | AR, PP |
 | R-IO-11 | Import of control-program projects (Rocrail, iTrain, TrainController, Win-Digipet) and of command-station vehicle lists (Z21 app, CS2/CS3) for users who switch, where the format is documented or after O-21 | S | CP, Owner |
 | R-IO-12 | PDF export of every document kind that a feature in the release produces, each with print preview (R-UI-7), paper size and scale, in the print style (ADR-0010); the document kinds and the requirement each belongs to are listed below this table, and each kind is due with its requirement; a layout book combines chosen documents with a cover and contents (ADR-0013) | M | Owner, XTC, LR |
 | R-IO-13 | Every PDF is PDF 2.0 (ISO 32000-2) and conforms to PDF/A-4 (ISO 19005-4) for archiving and to PDF/UA-2 (ISO 14289-2) and Well-Tagged PDF (WTPDF) for accessibility and reuse, each in its latest edition: fonts embedded, text kept as text and drawings as vectors, a tagged structure with reading order, document language, headings, tables and an alternative text for every figure, an sRGB output intent, metadata without user names, host names or paths (R-SEC-3); on request PDF/A-4f with the document's data embedded as CSV or JSON, or PDF/A-4e with an interactive 3D model (R-IO-15); every export is checked against these standards by an independent validator in CI (O-39) (ADR-0013) | M | Owner |
 | R-IO-14 | Every file format the app writes conforms fully to its published standard or specification, in the edition the format register (04 §6.1) names with version and date checked; the editions are checked before every release, and a newer edition is adopted by a change of the register that records which readers stay compatible: JSON per RFC 8259 and ECMA-404 in the stricter I-JSON profile (RFC 7493), JSON Schema for every published schema (R-DOC-3), and ZIP, Zstandard, CSV, SVG, PNG, PDF, DXF, glTF, 3MF, TOML, Fluent and every other written format; a format without a published specification is not written without an ADR; every writer has conformance tests, with an independent validator where one exists (ADR-0013) | M | Owner |
 | R-IO-15 | "Real 3D in PDF" as an export option the user chooses: a PDF that shows the 3D view (R-SCN-1), such as the view of the layout, embeds the 3D model as an interactive 3D annotation the reader can rotate and zoom, with the camera views the user chose as predefined views. The file then conforms to PDF/A-4e instead of PDF/A-4 and still to PDF/UA-2 and WTPDF; the annotation shows a 2D view of the model and carries an alternative text, so viewers without 3D show the picture and screen readers read the description; no JavaScript. The 3D format and the check that the profiles combine: O-42; the user guide says which viewers show 3D and that some ask the reader to allow it (ADR-0013) | S | Owner |
 | R-IO-16 | Export of roster entries to JMRI, and import and export of JMRI operations files (locations, cars, trains) | C | JMRI |
+| R-IO-17 | Every import shows a preview before it changes anything: what was recognised (track systems, articles, heights, layers), what will be placed, and what could not be matched; track pieces are matched to Catalogue articles by article number where the source names one, and imported as free track otherwise | M | LR, Owner |
 
 **Document kinds (R-IO-12).** A kind is part of a release when the requirement it belongs to is;
 05 checks the list in M9.
@@ -332,8 +357,8 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | A view of the layout: the 2D plan with chosen layers and overlays | R-IO-5 |
 | The 3D view as an image, or on request as an interactive 3D model | R-SCN-1, R-IO-15 |
 | The track plan to scale with dimensions, grid and legend | R-IO-5 |
-| 1:1 templates | R-BLD-5 |
-| Parts lists of track, turnouts, decoders and every other article; the shopping list | R-BLD-1, R-BLD-2 |
+| 1:1 templates | R-BLD-5, R-BLD-15 |
+| Parts lists of track, turnouts, decoders and every other article; the shopping list | R-BLD-1, R-BLD-2, R-BLD-14 |
 | Wiring, feeder, power district and feedback section lists | R-BLD-6 |
 | Address plan | R-BLD-7 |
 | Commissioning records | R-BLD-8 |
@@ -365,7 +390,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-UI-9 | Guided first start: import from an XTrackCAD or JMRI installation, a sample layout, a tour | S | LR |
 | R-UI-10 | Five bundled themes: Dark (the theme the app starts with), Light, High contrast light, High contrast dark and Dimmed for darkened layout rooms (O-35), with values from the design system (R-UI-23); where the platform reports them, the app follows the operating system's light or dark preference and its high-contrast setting (O-34) (ADR-0010) | M | Owner |
 | R-UI-11 | Project templates: save a Project as a template and start from one | S | LR |
-| R-UI-12 | A read-only viewer to share a Project with people who do not edit it (O-8) | C | PP |
+| R-UI-12 | A read-only viewer to share a Project with people who do not edit it (O-8) | C | Own |
 | R-UI-13 | A simplified beginner profile of the workbench | C | PP |
 | R-UI-14 | Theming: every colour, font, text size, spacing, stroke, pattern, icon and animation duration of the workbench, the plan canvas, the control panel and the 3D view comes from named design tokens, never from literal values in view code; themes are packs of token values loaded at run time and switched without a restart (ADR-0010) | M | Owner |
 | R-UI-15 | Users create, install, update and remove their own themes as theme packs, from a folder or ZIP file they choose, and as packages once R-EXT-5 exists; a theme inherits every token it does not set from its base theme, so a theme that changes one colour is complete | M | Owner |
@@ -382,6 +407,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-UI-26 | The app follows the operating system's accessibility settings where the platform reports them: high contrast, reduced motion and text scaling (O-34, O-37) | M | Own |
 | R-UI-27 | Accessibility is verified: automated UI tests check names, roles, states and focus order in the accessibility tree; before every release the critical workflows (plan, wire, drive, emergency stop) are tested with the screen readers of each platform; each release publishes an accessibility conformance statement (ADR-0012) | M | Owner, Own |
 | R-UI-28 | Usability tests of the critical workflows with users, including users of assistive technology, before release 1.0; findings become issues | M | Owner |
+| R-UI-29 | Touch and pen operation of the plan canvas: drag and drop, pinch to zoom, a long press for the context menu, and switches for multiple selection and snapping | C | Owner |
 
 ### 4.16 Localisation (R-L10N)
 

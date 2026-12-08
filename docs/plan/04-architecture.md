@@ -162,7 +162,7 @@ types only, no I/O.
 
 | Crate | Responsibility |
 |---|---|
-| `plan-check` | Rule-based checks of a Project (radius, grade, clearance with real vehicle envelopes, track centres, aisle width, height clearance, table edges, unconnected endpoints) against rule tables from the Catalogue; every finding carries a reason code and, where possible, a proposed fix (R-CHK-*). |
+| `plan-check` | Rule-based checks of a Project (radius, grade, clearance with real vehicle envelopes, track centres, aisle width, height clearance, table edges, unconnected endpoints, joints, vertical alignment, building and operational design) against rule tables from the Catalogue; every finding carries a reason code, a severity and, where possible, a proposed fix; the findings the user ignored are kept with their locations in the Project (R-CHK-*). |
 | `vehicle-dynamics` | Train movement along topology paths: acceleration and braking from speed profiles, train length, coupling. Deterministic for a given seed and time step. Holds the port of the simulation-model extension point (vehicle, decoder, component and fault models; 07 §3.1) with the built-in vehicle and decoder models. |
 | `virtual-layout` | The **Virtual layout**: a hardware backend (kind `backend` in layer 2) that implements `hal` by moving simulated vehicles (`vehicle-dynamics`) on the track plan, powering them according to the electrical design (dead sections stop them, a short trips the booster) and reporting simulated feedback; the built-in fault models (R-SIM-10). Simulation models run within a deadline per step, and its stop lane works apart from its time step (§5.3). |
 | `interlocking` | Route state machine (requested, set, locked, occupied, released section by section), conflict and flank protection, overlaps, signal aspect derivation; built-in operating-rule sets per interlocking type (R-CTL-21), among which an operator-style package only selects (07 §4.2). The safety core of operation; no I/O, exhaustively tested. |
@@ -172,7 +172,7 @@ types only, no I/O.
 | `rules` | Event rules and sequences without programming (R-AUT-8): conditions, actions and timers as data, evaluated on runtime events, acting only through the runtime's public commands, subject to the interlocking. Its conditions and actions are an extension point; user scripts (R-AUT-9) implement it as extensions run by `extension-host` (O-10). |
 | `session-log` | The session log and statistics from the runtime's event log: punctuality, run hours and distances per vehicle, which go as commands to the Collection (R-OPS-6, R-COL-3); the recording of a session that `store-recording` keeps and replay feeds back to the runtime (R-SIM-9, R-SIM-15). |
 | `document-builder` | Builds the `document` of every printable kind of R-IO-12 from the Project, the Collection and the analyses: lists, tables, plans and 1:1 templates, data sheets, timetable documents, reports, with alternative texts as message IDs (ADR-0013). |
-| `assistant-*` | One crate per built-in assistant behind the assistant port: Helix (R-TRK-8, M2), turnout designer (R-TRK-9) and benchwork (R-BLD-3), M8. Each returns commands and never edits directly. |
+| `assistant-*` | One crate per built-in assistant behind the assistant port: helix (R-TRK-8), automatic connection (R-TRK-23), benchwork outline (R-TRK-24) and pier ramps (R-TRK-25), M2; turnout designer (R-TRK-9) and benchwork (R-BLD-3), M8. Each returns commands and never edits directly. |
 
 ### 3.5 Layer 3 — adapters and backends
 
