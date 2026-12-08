@@ -45,7 +45,8 @@ The project is being planned. Start with [`docs/README.md`](docs/README.md):
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [Contributor License Agreement](CLA.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+[Code of Conduct](CODE_OF_CONDUCT.md). Report a vulnerability privately, as the
+[security policy](SECURITY.md) describes.
 
 ## Licence
 

@@ -8,7 +8,7 @@ code will be later.
 
 - [Code of Conduct](#code-of-conduct)
 - [Project documentation map](#project-documentation-map)
-- [Asking questions and suggesting features](#asking-questions-and-suggesting-features)
+- [Reporting bugs, asking questions and suggesting features](#reporting-bugs-asking-questions-and-suggesting-features)
 - [Reporting a security vulnerability](#reporting-a-security-vulnerability)
 - [Third-party tools and data](#third-party-tools-and-data)
 - [Translations](#translations)
@@ -38,19 +38,18 @@ behaviour to [lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com).
 | [`GLOSSARY.md`](GLOSSARY.md) | The glossary |
 | [`AGENTS.md`](AGENTS.md) | The binding working rules, for coding agents and humans alike |
 
-## Asking questions and suggesting features
+## Reporting bugs, asking questions and suggesting features
 
 Open an issue in the GitHub repository
-[`Spurwerk-HQ/Spurwerk`](https://github.com/Spurwerk-HQ/Spurwerk/issues), with its issue
-templates once they exist. A feature request names the problem, the people it helps, and, where it
-comes from another tool, which tool and how it behaves there.
+[`Spurwerk-HQ/Spurwerk`](https://github.com/Spurwerk-HQ/Spurwerk/issues) with the form that fits:
+a bug report, a feature request, a problem in the documentation or a question. A feature request
+names the problem, the people it helps, and, where it comes from another tool, which tool and how
+it behaves there.
 
 ## Reporting a security vulnerability
 
-Do not report a vulnerability in public. E-mail
-[lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com) with the subject
-*"Security report: Spurwerk"*. A `SECURITY.md` with private vulnerability reporting follows with
-the GitHub repository.
+Do not report a vulnerability in public. The [security policy](SECURITY.md) says how to report it
+privately and what it covers.
 
 ## Third-party tools and data
 
@@ -182,8 +181,8 @@ describes the plan.
   schema version, migration and tests together; a released version is never changed (ADR-0016).
 - Keep a pull request small and about one thing. A change to a requirement or an accepted ADR needs
   the maintainer's approval before it is merged.
-- Fill in the pull request template once it exists; until then, say what changed, why, and which
-  requirement IDs (`R-…`) it touches.
+- Fill in the pull request template: what changed and why, the issue it resolves, the requirement
+  IDs (`R-…`) it touches, the checks you ran, and its checklist.
 - A user-visible change adds a fragment under [`changelog.d/`](changelog.d/README.md).
 - Pull requests are merged with a merge commit or a rebase, never squashed.
 
