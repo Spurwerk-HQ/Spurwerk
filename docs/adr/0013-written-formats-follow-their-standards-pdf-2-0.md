@@ -6,7 +6,7 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-IO-5, R-IO-12 to R-IO-15 · R-UI-7 · R-UI-24 · R-DOC-3 · R-SEC-3 · R-BLD-1 ·
-  R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · ADR-0005 · ADR-0006 · ADR-0010 · ADR-0012 ·
+  R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · O-57 · ADR-0005 · ADR-0006 · ADR-0010 · ADR-0012 ·
   [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
 
 ## Context

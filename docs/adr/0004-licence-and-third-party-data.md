@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-60 · R-LIB-9 · ADR-0003 · [01](../plan/01-review.md) F26 ·
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62 · R-LIB-9 · ADR-0003 · [01](../plan/01-review.md) F26 ·
   [06 licence analysis](../plan/06-licence-analysis.md) · [02](../plan/02-tool-survey.md)
 
 ## Context

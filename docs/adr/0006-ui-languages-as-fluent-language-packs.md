@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-L10N-1 to R-L10N-9 · R-DOC-6 · R-SEC-2 · R-LIB-8 · O-28 · O-57 · ADR-0001 ·
+- **Related:** R-L10N-1 to R-L10N-9 · R-DOC-6 · R-SEC-2 · R-LIB-8 · O-28 · O-55 · O-57 · ADR-0001 ·
   ADR-0004 ·
   ADR-0008 · [04](../plan/04-architecture.md) §3.5, §7.6
 
