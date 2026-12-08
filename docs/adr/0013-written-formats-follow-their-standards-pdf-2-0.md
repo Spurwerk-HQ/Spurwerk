@@ -33,6 +33,9 @@ Checked at the sources on 2026-12-07:
 - JSON is RFC 8259 (STD 90, December 2017), which references ECMA-404 normatively; I-JSON
   (RFC 7493, Standards Track, March 2015) is a stricter profile: UTF-8, no surrogate or
   noncharacter code points, no duplicate member names, numbers within IEEE 754 binary64.
+- Checked on 2026-12-08 (O-57): ECMA-404 is in its 2nd edition (December 2017). RFC 8259's
+  erratum 5318, verified on 2026-05-28, drops the unescaped solidus `/` from the RFC's grammar,
+  while ECMA-404 §9 and section 7 of the RFC allow it.
 - JSON Schema: json-schema.org names 2020-12 as the current version; a stable release is planned.
 
 @greluc asked on the same day for "real 3D in PDF" as an export option the user chooses. Checked at
@@ -79,7 +82,8 @@ accessible:
    ([04](../plan/04-architecture.md) §3.3, §3.4). The PDF writer, the SVG writer and the print
    preview (R-UI-7) render the same document, so tags and preview cannot drift apart.
 6. **JSON.** Every JSON file follows RFC 8259 and ECMA-404 in the I-JSON profile: UTF-8, unique
-   member names, numbers within binary64, and integers outside ±(2^53−1) as strings. Every
+   member names, numbers within binary64, integers outside ±(2^53−1) as strings, and the solidus
+   `/` unescaped, as ECMA-404 allows; erratum 5318 to RFC 8259 is not followed (O-57). Every
    published schema is a JSON Schema in the current version (2020-12 until a newer stable release),
    and every written file validates against its schema in the tests.
 7. **Validation.** Every writer has conformance tests with an independent validator where one

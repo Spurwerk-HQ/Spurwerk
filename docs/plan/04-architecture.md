@@ -519,13 +519,14 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   export), CSV for lists and the Collection, glTF of the layout (export); later JMRI panel files,
   the JMRI roster and operations files, timetables and own glTF structures (§3.5).
 - **JSON** in every written file follows RFC 8259 and ECMA-404 in the I-JSON profile (RFC 7493):
-  UTF-8, unique member names, numbers within binary64, integers outside ±(2^53−1) as strings
-  (ADR-0013).
+  UTF-8, unique member names, numbers within binary64, integers outside ±(2^53−1) as strings, and
+  the solidus `/` unescaped, as ECMA-404 allows (ADR-0013, O-57).
 
 ### 6.1 Format register
 
 Every format the app writes conforms fully to the edition named here; a newer edition updates
-this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07;
+this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07,
+those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
@@ -534,9 +535,9 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12); RFC 7493 (2015-03); the ECMA-404 edition verified in M0 (O-57) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11) is the newest edition found; the current release confirmed in M0 (O-57) | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
@@ -546,7 +547,7 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 | 3MF | 3MF Core Specification; ISO/IEC 25422 | Core 1.4.0 (2025-02); ISO/IEC 25422:2025 builds on Core 1.3.0 | Verified when built | 3D printing (R-BLD-11) |
 | STL | No specification by a standards body found | Verified when built; an ADR if none exists (rule 2 of ADR-0013) | – | 3D printing (R-BLD-11) |
 | TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme token files, manifests (ADR-0006, ADR-0010) |
-| Fluent | Project Fluent syntax | Verified in M0 (O-57) | The pack check (R-L10N-7) | Translation template (ADR-0006) |
+| Fluent | Project Fluent syntax | Fluent Syntax 1.0 (2019-04-17), the current edition | The pack check (R-L10N-7) | Translation template (ADR-0006) |
 | OMRIF, JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-3, R-IO-9, R-IO-10 |
 
 Corrected 2026-12-08: the glTF row named R-BLD-11 (3D printing, written as STL and 3MF) as its

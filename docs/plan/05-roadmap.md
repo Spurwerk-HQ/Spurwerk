@@ -134,7 +134,7 @@ code.
   03 §4.17 (O-40); the data-root defaults confirmed (O-43); the application identifiers (O-44);
   the tools for the CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the
   source (O-46, O-51); the user guide's format (O-47); the licence of shared packs (O-55); the
-  format editions still to verify (O-57); the base URI of the published schemas (O-61) and the
+  base URI of the published schemas (O-61) and the
   licence of specifications and schemas (O-62); every tool that reads the Git data verified
   against the repository's SHA-256 object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
