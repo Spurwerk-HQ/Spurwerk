@@ -226,7 +226,8 @@ or absolute local paths.
   platforms. Deviations only with @greluc's explicit approval, recorded in an ADR. Project rules
   here are more specific where they differ; the guide allows a codebase to avoid panics entirely,
   and this one does.
-- **No nightly and no unstable features.** The toolchain is pinned in `rust-toolchain.toml`.
+- **No nightly and no unstable features.** The toolchain is pinned in `rust-toolchain.toml`; the
+  minimum Rust version is 1.100.1, set as `rust-version` in the workspace manifest (O-76).
 - **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`). Deny level:
   `unsafe_code` (forbid), `missing_docs`, `clippy::pedantic`, `unwrap_used`, `expect_used`,
   `panic`, `todo`, `unimplemented`, `unreachable`, `indexing_slicing`, `dbg_macro`,

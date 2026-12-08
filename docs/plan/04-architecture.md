@@ -883,7 +883,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; egui 0.38 needs 1.95 |
+| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
