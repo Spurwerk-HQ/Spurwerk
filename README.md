@@ -24,7 +24,8 @@ local-first: no account, no cloud and no telemetry.
 
 **Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
 arm64) and on macOS on Apple Silicon, installed or as a portable version; on Linux as a Flatpak,
-an AppImage or a DEB package.
+an AppImage, a DEB package or an RPM package. The minimum versions are Windows 11 24H2, macOS 26,
+Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10.
 It keeps everything it stores in one folder, so updates take over all settings and data, and
 uninstalling can leave nothing behind. Undo and redo, a configurable autosave and backups of all
 data and settings, with restore, protect the user's work. A later server variant runs the layout

@@ -440,17 +440,39 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-NF-11 | A browser version with the full feature set, after 1.0; until then the architecture keeps it possible (platform services behind ports, 04 §8, O-8) | C | Owner |
 | R-NF-12 | Once the server variant exists (R-NF-9), it runs on Linux as a native program for each CPU architecture of the platform table, is used through the network services of `server` (for example the web control panel, R-CTL-13), and is packaged as a DEB package and an OCI container image that runs in Docker and Podman (no Flatpak; Flatpak is for the Linux desktop app, R-NF-13). Every package keeps R-SEC-5 (the documented container start publishes ports on the host's loopback address only), R-SAFE-2 and the hard requirements R-SAFE-8 to R-SAFE-11 with the inputs it has, and is a release artefact under R-SEC-6 (04 §8, ADR-0014) | M | Owner |
 
-**Platform table (R-NF-4, R-NF-12).** The minimum versions are fixed in M0 for the desktop variant
-and with R-NF-9 for the server variant, from the vendors' support lifecycles and the floors of the
-toolchain and the graphics stack read at the source at that time, and re-checked before every
-release (O-40). The CPU architectures were decided by @greluc on 2026-12-07.
+**Platform table (R-NF-4, R-NF-12).** The minimum versions of the desktop variant were decided by
+@greluc on 2026-12-08 (O-40); the server variant's are fixed with R-NF-9 (O-75). They come from
+the vendors' support lifecycles and the floors of the toolchain and the graphics stack read at the
+source, and are re-checked before every release. A minimum version is raised with the first
+release after its vendor ends security updates for it (ADR-0014 rule 2). The CPU architectures
+were decided by @greluc on 2026-12-07.
 
 | Variant | Operating system | CPU architectures | Minimum version |
 |---|---|---|---|
-| Desktop | Windows | x86-64 (AMD64) and arm64 | Fixed in M0 (O-40) |
-| Desktop | Linux with Wayland or X11, as a Flatpak, an AppImage or a DEB package | x86-64 (AMD64) and arm64 | Fixed in M0 (O-40): kernel, C library, graphics stack, Flatpak runtime, the distribution releases of the DEB package |
-| Desktop | macOS | arm64 (Apple Silicon); Intel Macs are not a target | Fixed in M0 (O-40) |
-| Server | Linux: DEB package, OCI container image | x86-64 (AMD64) and arm64 | Fixed with R-NF-9 (O-40): Debian releases of the DEB package, container base image |
+| Desktop | Windows | x86-64 (AMD64) and arm64 | Windows 11 version 24H2 (build 26100), Enterprise LTSC 2024 included |
+| Desktop | Linux with Wayland or X11, as a Flatpak, an AppImage, a DEB package or an RPM package | x86-64 (AMD64) and arm64 | DEB package: Debian 13 and Ubuntu 26.04. RPM package: Red Hat Enterprise Linux 10 and Rocky Linux 10. AppImage: all four; its program and that of both packages needs at most glibc 2.39. Flatpak: the Freedesktop runtime 26.08. Kernel: that of each of these releases |
+| Desktop | macOS | arm64 (Apple Silicon); Intel Macs are not a target | macOS 26 |
+| Server | Linux: DEB package, OCI container image | x86-64 (AMD64) and arm64 | Fixed with R-NF-9 (O-75): Debian releases of the DEB package, container base image |
+
+Security updates of the desktop minimum versions, checked at the vendors on 2026-12-08:
+
+| Minimum version | Security updates until | Source |
+|---|---|---|
+| Windows 11 24H2 | 2027-10-12 for Enterprise and Education, 2029-10-09 for Enterprise LTSC 2024; ended for Home and Pro | Microsoft, Windows 11 release information |
+| macOS 26 | No date published; last patched on 2026-11-09 | Apple security releases |
+| Debian 13 | 2028-08-09, then LTS until 2030-06-30 | Debian |
+| Ubuntu 26.04 | End of standard support in May 2031 | Ubuntu release cycle |
+| Red Hat Enterprise Linux 10 | Full support until 2030-05-31, maintenance support until 2035-05-31 | Red Hat product life cycles |
+| Rocky Linux 10 | General support until 2030-05-31, security support until 2035-05-31 | Rocky Linux release notes |
+
+The Flatpak moves to a newer Freedesktop runtime before 26.08 reaches its end of life. Red Hat
+Enterprise Linux 10 and Rocky Linux 10 ship no X server apart from Xwayland, so the app runs there
+on Wayland. The graphics floors of the proposed stack (wgpu 30, ADR-0001), confirmed by the M0
+spike: Direct3D 12 at feature level 11_0 with resource binding tier 2 on Windows, Metal on macOS,
+a conformant Vulkan 1.1 driver (or Vulkan 1.0 with two extensions) on Windows and Linux, and
+best-effort fallbacks to OpenGL 3.3 on Windows and OpenGL ES 3.0 on Linux. The sources:
+[the research of O-40](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/minimum-os-versions/docs/research/minimum-os-versions.md)
+and ADR-0014.
 
 **Reference hardware and test machines (A2, O-52, O-73).** Decided by @greluc on 2026-12-08. The
 reference hardware is the machine on which the performance targets and the emergency-stop budget
@@ -467,13 +489,17 @@ setting is applied and writes it into the runbook.
 
 | Desktop target | Reference hardware | Test machine | Manual screen-reader check |
 |---|---|---|---|
-| Windows, x86-64 | The desktop, in the reference profile | The desktop | Narrator and NVDA in the AccessKit spike, by @greluc (O-37) |
-| Windows, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None |
-| Linux, x86-64, Wayland and X11 | None; performance is not measured | A virtual machine on the desktop with a Wayland and an X11 session, chosen in the first spike that needs it for two virtual monitors, 3D acceleration and audio for Orca | Orca in the AccessKit spike (O-37) |
-| Linux, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None |
-| macOS, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None; VoiceOver waits for a Mac (O-74) |
+| Windows, x86-64 | The desktop, in the reference profile | The desktop (Windows 11 26H2); for the minimum build 26100 the hosted Windows Server 2025 runner, which shares it with Windows 11 24H2 (O-68) | Narrator and NVDA in the AccessKit spike, by @greluc (O-37) |
+| Windows, arm64 | None; performance is not measured | Hosted CI runner with Windows 11 25H2 (O-68) | None |
+| Linux, x86-64, Wayland and X11 | None; performance is not measured | A virtual machine with Debian 13 on the desktop, with a Wayland and an X11 session, chosen in the first spike that needs it for two virtual monitors, 3D acceleration and audio for Orca; hosted CI runners with Ubuntu 26.04 and containers of Debian 13 and Rocky Linux 10 (O-68) | Orca in the AccessKit spike (O-37) |
+| Linux, arm64 | None; performance is not measured | Hosted CI runners with Ubuntu 26.04 and containers of Debian 13 and Rocky Linux 10 (O-68) | None |
+| macOS, arm64 | None; performance is not measured | Hosted CI runner with macOS 26 (O-68) | None; VoiceOver waits for a Mac (O-74) |
 
-Hosted CI runners run automated builds, installation checks and UI tests only. Milestone
+Hosted CI runners run automated builds, installation checks and UI tests only. A container has no
+desktop session: it runs the install, update, uninstall and leftover checks of the DEB package, the
+RPM package and the AppImage (ADR-0015 rule 9). Red Hat Enterprise Linux 10 is checked through
+Rocky Linux 10, which is designed to be bug-for-bug compatible with it. No test machine runs
+Windows 11 24H2 on arm64; each release's notes say so (O-40). Milestone
 acceptances check accessibility automatically, with the accessibility-tree tests and the PDF
 validators. The screen-reader tests before each release and the human checks of exported PDFs
 wait for testers with screen readers, VoiceOver also for a Mac (O-74); testers who join test on
@@ -485,9 +511,9 @@ package: 04 §6, §8.1 and ADR-0015.
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-NF-13 | Every desktop platform gets an installer and a portable version. The installer installs per user without administrator rights (machine-wide where the package format offers it; the DEB package always installs machine-wide with administrator rights, as its format requires) and registers only the file type `.spwk`, the launcher entry and its uninstall entry: no service, autostart, driver or other system change. The portable version runs without installation from any folder the user can write to, a removable drive included, and writes nothing outside its folder apart from what the operating system or a graphics driver writes on its own (R-NF-14): no file type, launcher entry, registry entry or data root elsewhere. On Linux the desktop app ships as a Flatpak, an AppImage and a DEB package, and the AppImage is the portable version (decided by @greluc on 2026-12-08, O-58, ADR-0014 rule 3); the AppImage's portable check, further package formats and the macOS portable check: O-25 | M | Owner |
+| R-NF-13 | Every desktop platform gets an installer and a portable version. The installer installs per user without administrator rights (machine-wide where the package format offers it; the DEB and RPM packages always install machine-wide with administrator rights, as their format requires) and registers only the file type `.spwk`, the launcher entry and its uninstall entry: no service, autostart, driver or other system change. The portable version runs without installation from any folder the user can write to, a removable drive included, and writes nothing outside its folder apart from what the operating system or a graphics driver writes on its own (R-NF-14): no file type, launcher entry, registry entry or data root elsewhere. On Linux the desktop app ships as a Flatpak, an AppImage, a DEB package and an RPM package, and the AppImage is the portable version (decided by @greluc on 2026-12-08, the RPM package added by him the same day with O-40; O-58, ADR-0014 rule 3); the AppImage's portable check, further package formats and the macOS portable check: O-25 | M | Owner |
 | R-NF-14 | Everything the app writes for a user lives under one data root per user and installation (one folder per platform, O-43): settings, Collection, Catalogue, user language packs, themes and other packages, extensions and their data, autosave versions, backups, logs and caches. The app writes nothing to the Windows registry (apart from what the installer registers, R-NF-13), to other folders of the user profile or to system folders, and nothing into the installation directory except the data folder of the portable version. Project files and exports are files the user saves where they choose, by default in the user's documents folder. What the operating system or a graphics driver writes on its own (for example shader caches or the system file dialog's recent-files list) is avoided where the app can and listed in the user guide | M | Owner |
-| R-NF-15 | Uninstalling leaves nothing behind: it removes the program, its file type, launcher and uninstall entries, then asks whether to delete the data root as well, offers a backup of it first (R-NF-17), and with a yes deletes it completely. Project files and exports saved elsewhere stay the user's. Where there is no uninstaller of ours (macOS, the Flatpak, the AppImage, the desktop DEB package, the portable version), the app offers the same removal of its data root as a command, and the user guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting the file for the AppImage, removing the package for the DEB package, which leaves each user's data root to that command. A test after uninstall finds no file, folder or registry entry of the app apart from the items that R-NF-14 lists as written by the operating system or a graphics driver (O-43) | M | Owner |
+| R-NF-15 | Uninstalling leaves nothing behind: it removes the program, its file type, launcher and uninstall entries, then asks whether to delete the data root as well, offers a backup of it first (R-NF-17), and with a yes deletes it completely. Project files and exports saved elsewhere stay the user's. Where there is no uninstaller of ours (macOS, the Flatpak, the AppImage, the desktop DEB package, the RPM package, the portable version), the app offers the same removal of its data root as a command, and the user guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting the file for the AppImage, removing the package for the DEB and RPM packages, which leaves each user's data root to that command. A test after uninstall finds no file, folder or registry entry of the app apart from the items that R-NF-14 lists as written by the operating system or a graphics driver (O-43) | M | Owner |
 | R-NF-16 | A newer version installs over an existing installation without uninstalling first, in the same installation scope, and never changes the data root during installation; the portable version is updated by replacing its program files and keeps its data folder. On its first start the new version takes over settings, Collection, Catalogue, installed packages and all other data of the data root through forward-only migrations tested from every released version, after saving the previous state as a safety copy in the data root; a failed migration leaves the data unchanged and says so. Projects of every released version open as R-NF-6 states. An older version never overwrites data of a newer schema: it opens it read-only or offers the safety copy of its own version | M | Owner |
 | R-NF-17 | Backup and restore of all data and settings: the user saves the whole data root or chosen parts of it (settings, Collection, Catalogue, packages and extensions with their data) and, if they choose, Project files (the recent Projects or chosen folders) as one backup archive, and restores all of it or chosen parts on the same or another computer, between the installed and the portable version and across platforms. Before a restore the app shows what the backup holds, checks its integrity and saves the current state, so a restore can be undone; a damaged backup changes nothing; restored Projects go to a folder the user chooses and never overwrite a file without asking. The archive has a schema version and is migrated like the data root; secrets such as pairing tokens are left out | M | Owner |
 | R-NF-18 | Automatic backups (R-NF-17) that the user switches on and off and configures: when they run (on a schedule or when the app closes), the target folder (for example an external drive), what they include and how many are kept. They stay off until the user chooses a target folder, and a missed or failed backup is reported, never silent | S | Owner |
