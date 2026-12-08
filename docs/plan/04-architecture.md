@@ -58,7 +58,7 @@ the model and never persisted as a second truth.
 | **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
 | **Secrets** | Pairing tokens of `server` clients and companion programs | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation | Per user and installation | JSON in the data root, through `store-registry` |
-| **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the backups taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
+| **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
 The Project embeds a snapshot of every Catalogue entry it uses, so it opens identically on a
 machine without that Catalogue entry and survives Catalogue updates. A Project references
@@ -180,14 +180,14 @@ types only, no I/O.
 |---|---|
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection (O-9). |
-| `store-catalogue` | The Catalogue's own JSON format in the data root (O-27) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
+| `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. How they are protected at rest is designed with the pairing of `server` (M5). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state and the hashes checked at activation (07 §4.3, 08 §9.2). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
-| `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the backup of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
+| `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak through the file-chooser portal, O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10): `app` runs it on a thread of its own, and it puts every trigger on its own channel to the latch, never through the runtime or the UI (ADR-0011). |
@@ -205,7 +205,7 @@ types only, no I/O.
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
-| Further importers and exporters | One crate each when built: timetables (FPLedit, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
+| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: serial, TCP, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-*` | One crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). No mDNS advertisement of its services (O-53). The interface of the server variant (§8). |
@@ -534,7 +534,7 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12); RFC 7493 (2015-03); the ECMA-404 edition verified in M0 (O-57) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12); RFC 7493 (2015-03); the ECMA-404 edition verified in M0 (O-57) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11) is the newest edition found; the current release confirmed in M0 (O-57) | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005) |
@@ -793,9 +793,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
   (forward-only migrations with tests from every released version) after copying the affected
-  parts into a backup in the data root; if a migration fails, the data stays as it was and the app
-  says so. An older version opens data of a newer schema read-only or offers the backup of its own
-  version (R-NF-16). The portable version and the AppImage are updated by replacing their program
+  parts into a safety copy in the data root; if a migration fails, the data stays as it was and the
+  app says so. An older version opens data of a newer schema read-only or offers the safety copy of
+  its own version (R-NF-16). The portable version and the AppImage are updated by replacing their program
   files.
 - **Uninstall:** removes the program and the installer's entries, then asks whether to delete the
   data root, offers a backup first (R-NF-17) and, with a yes, deletes it. On macOS, for the
@@ -810,7 +810,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 - **Backup and transfer:** the data root, or chosen parts, and chosen Projects are saved as one
   backup archive (§6) and restored on any platform, installed or portable, by hand or on a schedule
   the user sets (R-NF-17, R-NF-18). Backups go where the user saves them, so they survive an
-  uninstall; only the backups taken before an update or a restore live in the data root.
+  uninstall; only the safety copies taken before an update or a restore live in the data root.
 - **Checks in CI:** install, update over every released version with a filled data root, and
   uninstall on each platform and package format (on Linux the Flatpak, the AppImage and the
   desktop DEB package, each on x86-64 and arm64), each followed by a leftover check that lists

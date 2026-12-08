@@ -17,8 +17,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0001](0001-rust-egui-wgpu-desktop-stack.md) | Rust with egui/eframe and wgpu, no game engine | Proposed | O-7, O-16, O-28, O-34, O-37 |
 | [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Proposed | O-7 |
 | [0003](0003-hardware-abstraction-with-backends.md) | Hardware only behind a hardware abstraction, with JMRI as one backend | Proposed | O-21 |
-| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Proposed | O-21, O-23, O-55 |
-| [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-9, O-57 |
+| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Proposed | O-21, O-23, O-55, O-56, O-62 |
+| [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-57, O-61, O-62 |
 | [0006](0006-ui-languages-as-fluent-language-packs.md) | UI languages as Fluent language packs, loaded at run time and installable by users | Proposed | O-28, O-55, O-57 |
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Proposed | – |
 | [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Proposed | O-10, O-29 to O-32 |
@@ -27,8 +27,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Proposed | O-38, O-45, O-52 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Proposed | O-34, O-36, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Proposed | O-39, O-42, O-57 |
-| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage and DEB for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-40, O-41, O-44, O-48, O-49 |
-| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-9, O-25, O-43, O-44 |
+| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage and DEB for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-40, O-41, O-44, O-49 |
+| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-25, O-43, O-44, O-49 |
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Proposed | O-56, O-61, O-62, O-63 |
 
 Decisions already scheduled for an ADR: Collection storage (O-9, M2), Catalogue storage format
@@ -42,3 +42,9 @@ first release), protocol drivers as extensions (after 1.0, [08](../plan/08-exten
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.
+
+Corrected 2026-12-08: the column listed O-9 for ADR-0005 and ADR-0015 and O-48 for ADR-0014,
+although no rule of these ADRs depends on them (ADR-0005 names the Collection's storage as
+decided separately); it lacked O-56 and O-62 for ADR-0004, O-61 and O-62 for ADR-0005 (the
+published schemas) and O-49 for ADR-0015 (portal access for automatic backups). The Related lines
+of ADR-0004, ADR-0005, ADR-0006, ADR-0010, ADR-0013 and ADR-0015 now name these points as well.

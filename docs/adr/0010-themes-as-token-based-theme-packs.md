@@ -6,7 +6,7 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-UI-4, R-UI-5, R-UI-10, R-UI-14 to R-UI-20, R-UI-23, R-UI-26 · R-DOC-8 · R-SEC-2 ·
-  R-EXT-5 · R-EXT-17 · R-TRK-10 · O-34 · O-35 · ADR-0001 · ADR-0006 · ADR-0008 · ADR-0012 · [04](../plan/04-architecture.md) §3.5, §7.7 ·
+  R-EXT-5 · R-EXT-17 · R-TRK-10 · O-34 · O-35 · O-55 · ADR-0001 · ADR-0006 · ADR-0008 · ADR-0012 · [04](../plan/04-architecture.md) §3.5, §7.7 ·
   [07](../plan/07-modularity-and-extensibility.md) §4.2
 
 ## Context

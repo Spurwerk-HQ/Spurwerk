@@ -6,7 +6,7 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
-  O-9 · O-11 · O-12 · O-25 · O-43 · O-44 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 · ADR-0010 ·
+  O-9 · O-11 · O-12 · O-25 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 · ADR-0010 ·
   ADR-0014 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
@@ -74,7 +74,7 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 1. **One data root.**
    - Everything the app writes for a user lives under one data root per user and installation. It
      holds settings, Collection, Catalogue, packages, extensions and their data, autosave versions,
-     backups, logs and caches.
+     safety copies, logs and caches.
    - The `platform` port resolves the data root at start, from the table in 04 §8.1 (defaults in
      O-43): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on Linux
      for the AppImage and the desktop DEB package, the Flatpak folder, the portable data folder,
@@ -122,12 +122,12 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      macOS gets only the installer.
 5. **Update over an existing installation.**
    - The installer installs over the old version in the same scope and never touches the data root.
-   - On its first start the new version first copies the affected parts into a backup in the data
-     root. It then migrates each part of the data root (settings, Collection, Catalogue, package
-     registry, folder layout) forward, with tests from every released version.
-   - The backup is kept until the next update has succeeded.
+   - On its first start the new version first copies the affected parts into a safety copy in the
+     data root. It then migrates each part of the data root (settings, Collection, Catalogue,
+     package registry, folder layout) forward, with tests from every released version.
+   - The safety copy is kept until the next update has succeeded.
    - A failed migration leaves the data unchanged and is reported.
-   - An older version opens newer data read-only or offers its own backup.
+   - An older version opens newer data read-only or offers its own safety copy.
    - Projects stay where they are and open as R-NF-6 states.
    - Updates are started by the user; there is no automatic update.
 6. **Uninstall without leftovers.**
@@ -146,8 +146,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - The user backs up all data and settings, or chosen parts, and if they choose, Project files
      (the recent Projects or chosen folders), into one ZIP archive. The archive has a manifest
      with schema version, app version, contents and a checksum per entry.
-   - Backups are saved where the user chooses, so they survive an uninstall. Only the backups taken
-     before an update or a restore live in the data root.
+   - Backups are saved where the user chooses, so they survive an uninstall. Only the safety copies
+     taken before an update or a restore live in the data root.
    - Automatic backups are optional (R-NF-18). The user switches them on and off and sets when they
      run, the target folder, the contents and how many are kept. They stay off until a target
      folder is chosen, and every failure is reported.

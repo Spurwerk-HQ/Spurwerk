@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-1, O-9, O-24 · [01](../plan/01-review.md) F20 ·
+- **Related:** O-1, O-9, O-24, O-57, O-61, O-62 · [01](../plan/01-review.md) F20 ·
   [04](../plan/04-architecture.md) §2, §6, §10, §11 · R-NF-6, R-NF-7, R-SEC-2 · ADR-0008 ·
   ADR-0015
 
