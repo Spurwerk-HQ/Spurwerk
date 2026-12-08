@@ -96,18 +96,22 @@ the riskiest assumptions are tried in spikes, and the design system exists. M0a 
 code.
 
 - In this order:
-  1. The reference hardware for each desktop platform and architecture (A2, O-52); the research of
-     UI and UX practice and of the accessibility standards and laws in `docs/design/` (R-UI-22),
-     and the conformance target decided from it (O-36).
-  2. Spikes, each measured on the reference hardware against its exit criterion:
+  1. The reference hardware and the test machines (A2, O-52, O-73; decided 2026-12-08, 03
+     §4.17); the research of UI and UX practice and of the accessibility standards and laws in
+     `docs/design/` (R-UI-22), and the conformance target decided from it (O-36).
+  2. Spikes, each against its exit criterion; a spike that measures does so on the reference
+     hardware in the reference profile, and the first one writes into the runbook how each setting
+     of the profile is applied:
      - plan canvas: a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target;
      - 3D view: the same layout extruded, its frame rate recorded for R-NF-21 (O-52);
      - docking (O-16): a panel undocked to a second monitor and the layout restored (R-UI-2) on
-       Windows, macOS, Wayland and X11;
+       Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
+       show on two monitors is recorded as not verified; the macOS part waits for a Mac (O-74);
      - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
        (O-34): both questions answered;
-     - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA, VoiceOver and
-       Orca, judged against the conformance target;
+     - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA on Windows,
+       checked by @greluc by script, and by Orca in the Linux virtual machine, judged against the
+       conformance target; VoiceOver waits for a Mac (O-74);
      - emergency-stop path: a latch thread and priority lanes to a fake TCP peer and a fake serial
        peer, with a blocked UI thread and a full queue; the time from input to the peer's wire is
        recorded for O-45, and the design goes into ADR-0011;
@@ -146,8 +150,8 @@ written result against its exit criterion; the research and version 1 of the des
 ### M0b — Walking skeleton
 
 **Usable result:** the application starts on all five desktop targets, shows the workbench with
-its five empty workspaces in English and German, built from the design system and usable with a
-keyboard and a screen reader, and saves and opens an empty Project.
+its five empty workspaces in English and German, built from the design system, usable with a
+keyboard and exposed to screen readers through AccessKit, and saves and opens an empty Project.
 
 - Cargo workspace with the layer-0 to layer-4 skeleton crates (`spwk-` prefix), workspace lints,
   `clippy.toml`, `rust-toolchain.toml`, `deny.toml`; `xtask` with the architecture test and the
@@ -200,8 +204,8 @@ matches its schema; a synthetic
 test pack placed in the data root appears in the language selector with its completeness, and its
 missing messages show in `en-GB`; a synthetic theme that sets one token changes the look without a
 restart, and the `xtask` check fails on a colour literal in view code; the logs hold no user name
-or path; the workbench is operated with the keyboard alone and read by a screen reader on each
-platform.
+or path; the workbench is operated with the keyboard alone, and its accessibility-tree tests pass
+(manual screen-reader checks: O-74).
 
 ### M1a — Plan a layout
 
@@ -236,9 +240,10 @@ installation, prints it and gets a parts list.
 layout planned with imported XTrackCAD parameter files reopens identically on a machine without
 those files, and its embedded entries keep their origin and licence notice; the format has a
 published JSON Schema; a saved Project holds no user name, host name or absolute path (R-SEC-3); a
-small layout is planned with the keyboard and a screen reader alone; the exported track plan and
-parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation and pass a checklist of reading order,
-headings, table headers and alternative texts with NVDA, VoiceOver and Orca (ADR-0013 rule 7);
+small layout is planned with the keyboard alone, and the accessibility-tree tests of its views
+pass; the exported track plan and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the
+human checklist of reading order, headings, table headers and alternative texts with a screen
+reader, ADR-0013 rule 7: O-74);
 the exported SVG, PNG and CSV pass their conformance tests; after a forced crash the autosave
 snapshot restores the last edits, and with autosave off nothing is written.
 
@@ -509,10 +514,11 @@ is met, in German.
   present and validated; the format register checked against the latest editions (R-IO-12 to
   R-IO-14).
 - Startup target; the update check (R-SEC-11); accessibility review against the conformance
-  target (O-36) with screen-reader tests on each platform and the accessibility conformance
-  statement (R-UI-27); usability tests of the whole app (R-UI-28); the user-guide chapter
-  "Accessibility" (R-DOC-9); the final security review of every parser and network service; legal
-  review if third-party data is offered (O-23); packages of the desktop variant per platform (O-25)
+  target (O-36), with screen-reader tests on each platform as far as testers are available
+  (O-74), and the accessibility conformance statement that names what was not tested (R-UI-27);
+  usability tests of the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9);
+  the final security review of every parser and network service; legal review if third-party
+  data is offered (O-23); packages of the desktop variant per platform (O-25)
   with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); the
   distribution channels of the Linux packages decided (O-41); minimum versions re-checked (O-40);
   signed artefacts without operating-system code signing, explained in the user guide (O-11).
@@ -521,9 +527,10 @@ is met, in German.
 
 **Acceptance:** the release checklist in the runbook (written in M0) passes. It holds at least:
 every M requirement checked against its acceptance test; the accessibility review against the
-conformance target with screen-reader tests on each platform, and the conformance statement
-published (R-UI-27); the findings of the usability tests filed (R-UI-28); every document kind of
-the list in 03 §4.14 that belongs to the release present and validated (R-IO-12); the format
+conformance target, with screen-reader tests on each platform as far as testers are available
+(O-74), and the conformance statement published (R-UI-27); the findings of the usability tests
+filed (R-UI-28); every document kind of the list in 03 §4.14 that belongs to the release present
+and validated (R-IO-12); the format
 register checked against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a
 reproducible build verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the
 emergency-stop budget met on the reference hardware (R-SAFE-11); the legal review done if

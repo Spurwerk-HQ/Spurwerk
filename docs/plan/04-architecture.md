@@ -672,13 +672,14 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   state and value. The plan canvas and the control panel expose their objects as accessibility
   nodes, with focusable objects, an object list and the inspector as the accessible alternative
   (R-UI-25); occupancy, signal aspects, findings and the emergency stop are announced (R-UI-24).
-  Whether this reaches the screen readers of all three platforms is verified in the M0 spike
-  (O-37).
+  Whether this reaches the screen readers is verified in the M0 spike on Windows and Linux; macOS
+  follows once a Mac is available (O-37, O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); reduced motion sets every animation-duration
   token to zero.
 - **Verification:** accessibility-tree tests in CI (§12), screen-reader tests before every
-  release, a conformance statement per release (R-UI-27), usability tests before 1.0 (R-UI-28).
+  release once testers with screen readers are available (O-74), a conformance statement per
+  release that names what was not tested (R-UI-27), usability tests before 1.0 (R-UI-28).
 
 ## 8. Platforms and packaging
 
