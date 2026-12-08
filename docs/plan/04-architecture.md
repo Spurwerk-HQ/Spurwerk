@@ -876,7 +876,8 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; egui 0.38 needs 1.95 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
-| GPU | `wgpu` (through `egui-wgpu`) | 31.0.1 | Version follows egui |
+| GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
+| Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |
 | Curves | `kurbo` | 0.13.1 | Offset curves, Bézier fitting |
 | Math | `glam` (`DVec2`/`DVec3` in the model) | 0.34.3 | |
@@ -911,6 +912,10 @@ read for native code and for connections of its own (privacy gate) before it is 
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml`, `package.toml` and theme token files |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); read for native code and limits before use |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.0, 0.8.2 | |
+
+Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
+`eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0, whose newest release is 30.0.2; the
+windowing crate `winit`, which `eframe` requires, had no row (checked on crates.io, O-40).
 
 ## 11. Native-code exception register
 
