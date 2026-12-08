@@ -58,8 +58,8 @@ are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the dec
 
 | Tier | What it is | Runs | Can | Cannot | From |
 |---|---|---|---|---|---|
-| **Data package** | Data in a package (07 §4) | Read by the app's parsers | Add content: track libraries, signal systems, rule tables, templates, languages | Run code | M8 |
-| **Extension** | Code in a package | In the sandbox, inside the app (§6) | Everything the open extension points (§3) and its capabilities (§7) allow | Reach files, network, processes, other extensions' data, the screen or hardware directly | After 1.0 (O-32) |
+| **Data package** | Data in a package (07 §4) | Read by the app's parsers | Add content: track libraries, signal systems, rule tables, templates, languages | Run code | M8b |
+| **Extension** | Code in a package | In the sandbox, inside the app (§6) | Everything the open extension points (§3) and its capabilities (§7) allow | Reach files, network, processes, other extensions' data, the screen or hardware directly | M8c for stage 1 and user scripts, further kinds after 1.0 (O-32) |
 | **Companion program** | Any program in any language | In its own process, outside Spurwerk (§12) | Anything on the user's computer; towards Spurwerk only the integration API with its capabilities | Touch Spurwerk's memory, files or hardware directly | After 1.0 (O-33) |
 | **Built-in component** | A Rust crate contributed to the project | Compiled into the app (07 §2) | The full internal ports, after review | – | Any milestone |
 | **Fork** | A changed copy under GPL-3.0-or-later | – | Anything, under the licence | – | Always |
@@ -350,9 +350,15 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
   install.
 - Updates are never automatic. When the user refreshes an index, versions that the index has
   revoked are switched off with the reason shown; there is no background check (R-EXT-19).
-- Proposed policy for an index that distributes extensions (O-30): source published, each build
-  reproduced from it by the index, a review before listing, a licence compatible with
-  GPL-3.0-or-later (O-31), and a revocation list.
+- An index may distribute extensions as well as data packages; a download is always started by
+  the user (O-30). The project runs one index (ADR-0016 rule 5), entered in the app and read only
+  on the user's action, under this policy: source published, each build reproduced from it by the
+  index, a review before listing, a licence compatible with GPL-3.0-or-later (O-31), and a
+  revocation list.
+- An index of a third party that the user adds may offer extensions too. The app checks their
+  signatures against that index's key, shows the publisher and the index, and says when the index
+  is added that the project does not review it; the sandbox, the capabilities and the limits apply
+  unchanged.
 
 ## 11. Privacy
 
@@ -423,15 +429,15 @@ one combined program. The extension interface is such a binding.
 | Stage | Content |
 |---|---|
 | Before M7 | Sandbox technology (O-10); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
-| M8 | Packages and the index for data packages (07 §4, O-29) |
-| After 1.0, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit |
+| M8b | Packages and the project's index with data packages (07 §4, O-29, O-30) |
+| M8c, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit; user scripts and script languages, with one script language shipped with the app; extensions in package indexes (O-30) |
 | After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |
-| After 1.0, stage 3 | Operation: rule scripts and script languages, strategies, control panel elements, simulation models |
+| After 1.0, stage 3 | Operation: strategies, control panel elements, simulation models |
 | After 1.0, stage 4 | Companion programs and the integration API (O-33); protocol drivers only after their own ADR |
 
-Whether stage 1 or more comes into 1.0 is O-32.
+Stage 1 and user scripts are part of release 1.0, decided by @greluc on 2026-12-08 (O-32).
 
 ## 16. Open points
 
-The open points of this document are O-10 and O-29 to O-33 in the
-[register](../open-points.md).
+The open points of this document are O-10, O-29, O-31 and O-33 in the
+[register](../open-points.md); O-30 and O-32 are decided.

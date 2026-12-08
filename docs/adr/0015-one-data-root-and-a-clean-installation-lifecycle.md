@@ -209,4 +209,4 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
   data, and deleting it cannot be undone.
 - **Always keep the data root on uninstall** — rejected: it leaves remains, against @greluc's goal.
 - **MSIX for its automatic clean-up** — rejected while O-11 rules out code signing.
-- **Automatic updates** — ruled out by `AGENTS.md` (no runtime download of code).
+- **Automatic updates** — ruled out by `AGENTS.md` (no automatic download of code).

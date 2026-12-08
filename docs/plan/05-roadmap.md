@@ -8,8 +8,8 @@ milestone from M0b on ends in something a user can do, and M0a ends in the decis
 design system that the code depends on. Requirements are in [03](03-requirements.md), the
 architecture in [04](04-architecture.md), open decisions in the [register](../open-points.md).
 Milestones have no dates. Their order of acceptance is binding, and their scope moves only by a
-change to this document. Three milestones have two parts (M0a and M0b, M1a and M1b, M8a and M8b);
-a name without a letter means both parts, so "in M0" means by the end of M0b.
+change to this document. Three milestones have parts (M0a and M0b, M1a and M1b, M8a to M8c); a
+name without a letter means all its parts, so "in M0" means by the end of M0b.
 
 ## 1. Overview
 
@@ -26,18 +26,20 @@ flowchart LR
     M5 ==> M7["M7<br/>automation,<br/>operations"]
     M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
     M5 --> M8b["M8b<br/>more backends,<br/>packages"]
-    M7 ==> M9["M9<br/>release 1.0"]
+    M7 ==> M8c["M8c<br/>extensions,<br/>user scripts"]
+    M8b --> M8c
+    M8c ==> M9["M9<br/>release 1.0"]
     M1b --> M9
     M6 --> M9
     M8a --> M9
-    M8b --> M9
 ```
 
-The thick arrows are the critical path: M0a, M0b, M1a, M2, M3, M4, M5, M7 and M9. It carries the
-risks that decide whether the product works: the canvas and the PDF path (the M0a spikes, M1a),
+The thick arrows are the critical path: M0a, M0b, M1a, M2, M3, M4, M5, M7, M8c and M9. It carries
+the risks that decide whether the product works: the canvas and the PDF path (the M0a spikes, M1a),
 the electrical analysis (M3), the emergency-stop path and the operation runtime (the M0a spike,
-M4) and real hardware (M5). The other milestones depend on it only where the arrows show: their
-work may start once those milestones are accepted, and their acceptance keeps the order of §3.
+M4), real hardware (M5) and code from outside the app that drives trains (M8c). The other
+milestones depend on it only where the arrows show: their work may start once those milestones
+are accepted, and their acceptance keeps the order of §3.
 
 **Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
 SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional installer and data
@@ -449,9 +451,8 @@ Virtual layout in fast-forward and shows its conflicts.
   session log; turntables and transfer tables.
 - Operating sessions in fast-forward, capacity and conflict analysis, recording and replay.
 - Sandbox technology (O-10) and version 1 of the extension interface (08 §5) decided before this
-  milestone, with ADR-0008 accepted or replaced, even though scripts and extensions ship after
-  1.0 in stages (08 §15, O-32); the event rules run on the `rules` extension point that scripts
-  implement later.
+  milestone, with ADR-0008 accepted or replaced; the event rules run on the `rules` extension
+  point that user scripts implement in M8c (O-32).
 
 **Acceptance:** over a corpus of scenarios and property tests with fault injection, automation
 never drives into an occupied block or past a signal at danger and treats unconfirmed commands as
@@ -496,14 +497,46 @@ track-library and theme packages, and makes a theme in the theme editor.
   and icon sets, themes as packages (R-UI-18 to R-UI-20).
 - Language packs with their own fonts, and right-to-left and complex scripts as far as O-28
   allows (R-L10N-9).
-- Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the data
-  package kinds of 07 §4.2, track libraries among them; the user-guide chapter "Packages and
-  extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
+- Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the
+  project's package index as a satellite repository with the data packages (ADR-0016 rule 5,
+  O-30); the data package kinds of 07 §4.2, track libraries among them; the user-guide chapter
+  "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
 
 **Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
 queue included; a package with a broken signature or over its size limits is refused, and the
 package parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check
 and installs as a theme pack; a language pack with its own font shows its script.
+
+### M8c — Extensions and user scripts
+
+**Usable result:** the user installs an extension that adds a check, an importer, an exporter, an
+assistant or a list, from a file or a package index, and runs a script that drives trains and
+switches routes on the Virtual layout through the interlocking.
+
+- The sandbox (O-10) in `extension-host` with version 1 of the extension interface; capabilities
+  with their grant dialog, declared UI with origin marks, safe mode and quarantine (R-EXT-7 to
+  R-EXT-12, R-EXT-17, R-EXT-18, R-EXT-21, R-SEC-9, R-SEC-10).
+- Stage 1 of 08 §15: extensions for plan-check rules, importers, exporters, assistants and lists,
+  and facets on any object (R-EXT-6a, R-EXT-14a).
+- User scripts in the script language shipped with the app, driving and switching only through
+  the runtime and the interlocking while the user has switched them on for the operating session
+  (R-AUT-9, R-EXT-16, R-SEC-7, R-SAFE-7).
+- Extensions in the project's package index under the policy of 08 §10.2, extensions from indexes
+  of third parties marked as such, and revocation when the user refreshes an index (O-30,
+  R-EXT-19).
+- The development kit with Rust bindings, templates, harness and developer mode; the developer
+  guide "Writing an extension" and the generated API reference (R-EXT-13, R-DOC-7).
+
+**Acceptance:** for every extension kind of stage 1 a sample extension passes its extension
+point's contract suite inside the sandbox; a hostile test extension that tries to reach files or
+the network, exceed its memory or time limits, loop for ever or return an invalid edit is stopped
+without affecting the app, the operation runtime or a running session, and one that fails
+repeatedly is quarantined; over a corpus of scenarios on the Virtual layout a script never drives
+into an occupied block or past a signal at danger, and when it fails or is switched off the
+runtime stops the trains it directed; in the fault-injection suite a stop request from an
+extension reaches the emergency-stop latch within the latency budget while the extension host is
+saturated (R-SAFE-11); a version the index revokes is switched off when the index is refreshed; a
+Project with the facets of a removed extension opens and keeps that part unchanged.
 
 ### M9 — Release 1.0
 
@@ -519,10 +552,10 @@ is met, in German.
   target (O-36), with screen-reader tests on each platform as far as testers are available
   (O-74), and the accessibility conformance statement that names what was not tested (R-UI-27);
   usability tests of the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9);
-  the final security review of every parser and network service; legal review if third-party
-  data is offered (O-23); packages of the desktop variant per platform (O-25)
-  with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); the
-  every package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40);
+  the final security review of every parser, network service and the sandbox's host interface;
+  legal review if third-party data is offered (O-23); packages of the desktop variant per platform
+  (O-25) with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); every
+  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40);
   signed artefacts without operating-system code signing, explained in the user guide (O-11).
 - Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
@@ -545,29 +578,29 @@ Every requirement of 03 and its milestone. "After 1.0" holds the **C** requireme
 conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anything moved out of
 1.0. An ID listed twice is delivered in parts; withdrawn IDs are not listed.
 
-| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M9 | After 1.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 9, 11, 16, 18 | | | 17 |
-| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | | | | | | 4 | 8, 9 (import as package) | | |
-| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–13, 15 | | | | | | 14 | | | |
-| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | |
-| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | 11, 14, 15 |
-| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | 9–11 |
-| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | 4–6, 8, 10 |
-| R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | 7, 9 |
-| R-DEC | | | | | | | | | 1–6 | | | 7 | | 8 |
-| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 6–9, 13, 16 | | 10, 17–19, 21 |
-| R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | 13–16, 18, 21 |
-| R-AUT | | | | | | | | | | 1–8, 11–13 | | | | 9, 10, 14 |
-| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | 5, 7 |
-| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 | 12 (layout book), 14 (register review) | 8–10, 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
-| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | 4 | |
-| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
-| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 11 | 7 (with R-AUT-9), 8, 9, 10 (with R-EXT-6) |
-| R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | | 7 (with R-EXT-6) |
-| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (extensions, integration API) |
-| R-EXT | | 1, 2, 3 (build) | | | | | | 3 (run time), 4 | | | | 5 | | 6–21 (stages in 08 §15) |
+| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 9, 11, 16, 18 | | | | 17 |
+| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | | | | | | 4 | 8, 9 (import as package) | | | |
+| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–13, 15 | | | | | | 14 | | | | |
+| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
+| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
+| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
+| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
+| R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
+| R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
+| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 6–9, 13, 16 | | | 10, 17–19, 21 |
+| R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | | 13–16, 18, 21 |
+| R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
+| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
+| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 | | 12 (layout book), 14 (register review) | 8–10, 16 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
+| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
+| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 7, 9, 10 (extensions) | 11 | 8, 10 (companion programs, with R-EXT-20) |
+| R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | 7 (extensions) | | 7 (companion programs) |
+| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (integration API) |
+| R-EXT | | 1, 2, 3 (build) | | | | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 
 Requirements met from their milestone onwards stay binding for every later one (for example
 R-UI-3, R-UI-5, R-UI-21 to R-UI-24, R-L10N-1, R-SEC-2, R-EXT-1, R-EXT-2 and R-SAFE-*). The hard

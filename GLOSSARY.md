@@ -393,6 +393,12 @@ a theme pack, a track library, a signal system, a rule table, a template, or an 
 Installed by the user.
 _Avoid_: add-on, bundle
 
+**Package index** [Paketindex]:
+A signed list of packages at an address the user added, from which the user installs data
+packages and extensions, and through which its publisher revokes versions; read only when the user
+refreshes it. The project runs one; anyone can run others.
+_Avoid_: store, marketplace, repository (alone), feed
+
 **Extension** [Erweiterung]:
 Code from outside the app, delivered as a package, that implements an extension point, adds facets
 or object kinds, and runs in a sandbox with the capabilities the user granted; what other tools
