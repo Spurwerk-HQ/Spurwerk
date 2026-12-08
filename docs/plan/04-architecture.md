@@ -955,9 +955,10 @@ drivers are system libraries reached through wgpu, not bundled code.
   release tag is frozen, and the schema generated from the code must equal the schema in
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub
   Pages site under versioned paths (rule 4, O-61).
-- The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` v7.0.1 has
-  no object-format input, so the checkout step and every other tool that reads the Git data are
-  verified in M0a (O-63).
+- The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
+  itself since v6.0.3; the checkout step and every other tool that reads the Git data are
+  verified in M0a (O-63). Corrected 2026-12-08: this item said that `actions/checkout` v7.0.1 has
+  no object-format input and therefore needs verifying.
 - Fuzz targets for every parser of untrusted input. They run briefly on every PR that touches a
   parser and longer in a scheduled daily job; a crash blocks the merge, and the durations are
   fixed in M0. `cargo-fuzz` needs a nightly toolchain only for its sanitizers and `--build-std`;

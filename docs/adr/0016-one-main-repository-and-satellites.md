@@ -69,11 +69,14 @@ Checked at the sources on 2026-12-08:
 - **SHA-256 repositories:**
   - GitHub offers them in public preview since 2026-12-03 (GitHub Changelog). A repository's hash
     algorithm cannot be changed after it is created.
-  - GitHub asks for Git 2.30 or later and to confirm that other implementations, such as libgit2,
-    support SHA-256. Object IDs have 64 hexadecimal characters.
+  - GitHub asks for Git 2.30 or later, and 2.41 or later to clone an empty SHA-256 repository, and
+    to confirm that other implementations, such as libgit2, support SHA-256. Object IDs have 64
+    hexadecimal characters.
   - The manual of `git init` (Git 2.54.0) states that SHA-256 and SHA-1 repositories do not
     interoperate at present.
   - `actions/checkout` (release v7.0.1, its `action.yml`) has no input for the object format.
+    Corrected 2026-12-08: it needs none, because it detects a SHA-256 repository itself since
+    v6.0.3 (its changelog, O-63).
   - The remote `Spurwerk-HQ/Spurwerk` advertises `object-format=sha256` (`git ls-remote`, Git
     2.56.1).
 
@@ -136,7 +139,8 @@ Checked at the sources on 2026-12-08:
 9. **SHA-256.**
    - Every repository of the organisation uses the SHA-256 object format; @greluc chose it for the
      main repository, where it cannot be changed.
-   - Contributors need Git 2.30 or later.
+   - Contributors need Git 2.30 or later; cloning an empty repository, such as a new satellite,
+     needs Git 2.41 or later.
    - Before CI is built in M0b, every tool that reads or writes the Git data is verified against
      SHA-256 (O-63): editors and Git clients, the checkout in CI, the release pipeline with signed
      tags, the SBOM and reproducible builds, and the DCO and CLA checks.
@@ -163,8 +167,11 @@ Checked at the sources on 2026-12-08:
   checked against a pinned schema version.
 - **SHA-256 has a price.**
   - GitHub's support is a public preview and may change.
-  - `actions/checkout` offers no object-format input, so CI needs a verified way to check out
-    the repository (O-63).
+  - Tools built on a Git library instead of the `git` program, such as libgit2, JGit, go-git and
+    GitHub Desktop, lack SHA-256 support or offer it only as an option, so each is checked before
+    it is used (O-63). Corrected 2026-12-08: this consequence said that `actions/checkout` offers
+    no object-format input and CI needs a verified way to check out; it detects the format
+    itself since v6.0.3.
   - Contributors with an old Git or a tool without SHA-256 support cannot work on the repository.
 - **Outsiders read the specifications on the Pages site,** not in the repository tree.
 
