@@ -1,0 +1,30 @@
+name: Question
+description: Ask about the plan, the documents or how to contribute.
+labels:
+  - question
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [README](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/README.md), the [map of the documentation](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/README.md) and the [contributing guide](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md) answer many questions. Ask here what they leave open.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What you want to do, and what you have read so far.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues for this question.
+          required: true
+        - label: I follow the project's [Code of Conduct](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CODE_OF_CONDUCT.md).
+          required: true

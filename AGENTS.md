@@ -102,7 +102,9 @@ exists, code and documents move together in the same commit.
   the CLA roster.
 - Diagrams are Mermaid or plain-text trees; no binary diagram files.
 - Every top-level directory has a `README.md` saying what belongs there; a crate's purpose lives
-  in its crate-level `//!` documentation and in 04 §3.
+  in its crate-level `//!` documentation and in 04 §3. `.github/` is the exception, because GitHub
+  would show a `.github/README.md` instead of the repository's own: it holds only GitHub's files
+  (issue forms, pull request template, `CODEOWNERS`, workflows).
 
 ## Requirements, decisions and open points
 

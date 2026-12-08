@@ -1,0 +1,54 @@
+name: Problem in the documentation
+description: Report an error, a gap, a stale statement or a contradiction in a document.
+labels:
+  - documentation
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The documents under [`docs/`](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs) are the project's single source of truth, so a mistake in them is a bug. Use this form for the plan, a decision record, the glossary, the contributing guide or any other document in the repository.
+  - type: input
+    id: location
+    attributes:
+      label: Document and section
+      placeholder: docs/plan/04-architecture.md §9.3
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Wrong fact
+        - Missing information
+        - Outdated statement or source
+        - Contradiction between documents
+        - Unclear wording
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: Quote the passage, or name the documents that contradict each other, and say what is wrong or missing.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested correction
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: For a fact such as a standard, a law, a protocol, a licence or a crate version, link the primary source and give its version and the date you checked it.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues for this problem.
+          required: true
+        - label: I follow the project's [Code of Conduct](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CODE_OF_CONDUCT.md).
+          required: true

@@ -1,0 +1,119 @@
+name: Bug report
+description: Report something in Spurwerk that does not work as it should.
+type: Bug
+labels:
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a security vulnerability privately, never here: see the [security policy](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/SECURITY.md). Report a mistake in a document with the form "Problem in the documentation".
+
+        Spurwerk is not a safety device: if a train does not stop, use the stop on your command station or booster.
+  - type: input
+    id: version
+    attributes:
+      label: Spurwerk version
+      description: The version you run or, for a build of your own, its commit.
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Variant
+      options:
+        - Desktop app
+        - Server variant
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows, x86-64
+        - Windows, arm64
+        - Linux, x86-64
+        - Linux, arm64
+        - macOS, Apple Silicon
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system version
+      description: The version of the operating system; on Linux the distribution and its release, and whether you use Wayland or X11.
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - Installer
+        - Portable version
+        - Flatpak
+        - AppImage
+        - DEB package
+        - OCI container image
+        - Built from source
+    validations:
+      required: true
+  - type: dropdown
+    id: activity
+    attributes:
+      label: Activity
+      description: The part of a layout's life where it happens.
+      multiple: true
+      options:
+        - Plan
+        - Simulate
+        - Build
+        - Manage
+        - Operate and control
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any message word for word.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest series of steps that shows the bug. Attach a small Project file that shows it, if it is yours to share.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware
+      description: The command station, booster, decoders, feedback bus, JMRI host or MQTT broker involved, with models and firmware versions, or "virtual layout".
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: The relevant lines of the log. Check them for user names, host names, IP addresses and local paths before you paste them.
+      render: text
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and found no report of this bug.
+          required: true
+        - label: I attach no data files of other tools, such as track parameter files or decoder definitions, and no layouts of other people without their permission.
+          required: true
+        - label: I follow the project's [Code of Conduct](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CODE_OF_CONDUCT.md).
+          required: true
