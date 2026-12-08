@@ -23,7 +23,7 @@ the [register](../open-points.md).
 
 ### 1.2 Life cycle in one model
 
-The tool serves five activities on **one Project** (`CONTEXT.md`), not five applications:
+The tool serves five activities on **one Project** (`GLOSSARY.md`), not five applications:
 
 ```mermaid
 flowchart LR
