@@ -665,6 +665,10 @@ of UI and UX practice and of the accessibility standards and laws that apply (R-
 conformance target (O-36), the design system (R-UI-23), then the UI. Both documents live in
 `docs/design/` and exist before any UI code beyond the M0 spike.
 
+- **Conformance target** (O-36, decided 2026-12-08): WCAG 2.2 level AA as WCAG2ICT interprets
+  it and EN 301 549 V4.1.1 clauses 5, 10, 11 and 12; web pages WCAG 2.2 level AA as web content
+  and clause 9; no AAA success criterion. The UI follows "Design Windows apps", Apple's Human
+  Interface Guidelines and the GNOME Human Interface Guidelines (R-UI-21, R-UI-24).
 - **Design system:** principles, design tokens (§7.7), typography, layout, palettes, iconography,
   components with states and keyboard and screen-reader behaviour, interaction patterns,
   Control-panel and throttle patterns, the reserved safety controls, writing style and motion.

@@ -354,6 +354,11 @@ The one set of principles, design tokens, components, patterns and writing rules
 of the UI follows; written before the UI is built and changed before the UI that needs a change.
 _Avoid_: style guide (alone), UI kit (the crate that implements it)
 
+**Conformance target** [Konformitätsziel]:
+The accessibility standards, with their editions and level, that the app conforms to, and the
+design guidelines its UI follows (O-36); each release's conformance statement reports against it.
+_Avoid_: compliance level, accessibility level (alone)
+
 **Theme** [Theme]:
 The look of the UI: a manifest and design token values, bundled with the app or installed by the
 user; tokens it does not set come from its base theme and finally from the default theme.
