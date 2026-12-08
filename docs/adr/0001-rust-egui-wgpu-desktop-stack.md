@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-7, O-8, O-16, O-28, O-34, O-37 · [01](../plan/01-review.md) F12, F16, F21 ·
+- **Related:** O-7, O-8, O-16, O-28, O-34, O-37, O-76 · [01](../plan/01-review.md) F12, F16, F21 ·
   R-NF-1, R-NF-4 · ADR-0012 · ADR-0014
 
 ## Context
@@ -20,7 +20,8 @@ Tallyline use the same UI stack successfully.
 ## Decision
 
 We will build a native desktop application in Rust (edition 2024, stable toolchain pinned in
-`rust-toolchain.toml`) with:
+`rust-toolchain.toml`, minimum Rust version 1.100.1 as `rust-version`, decided by @greluc on
+2026-12-08, O-76) with:
 
 - `eframe`/`egui` on the wgpu backend for the UI, with native Wayland and X11, AccessKit and the
   clipboard enabled (default features, or an explicit list that keeps them);

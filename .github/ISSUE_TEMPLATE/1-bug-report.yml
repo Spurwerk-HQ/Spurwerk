@@ -55,6 +55,7 @@ body:
         - Flatpak
         - AppImage
         - DEB package
+        - RPM package
         - OCI container image
         - Built from source
     validations:

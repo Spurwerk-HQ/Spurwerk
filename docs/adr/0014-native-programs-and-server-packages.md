@@ -1,4 +1,4 @@
-# ADR-0014 — Native programs per platform; Flatpak, AppImage and DEB for the Linux desktop; the server variant as DEB package and OCI image
+# ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
 > **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
 
@@ -6,7 +6,7 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
-  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 ·
+  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-75 ·
   ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
@@ -25,6 +25,9 @@
   - Flatpak is needed only for the Linux desktop app, not for the server.
   - Later that day: the Linux desktop app also ships as an AppImage and a DEB package, besides
     the Flatpak (O-58).
+  - Later that day, deciding O-40: the minimum versions are Windows 11, macOS 26, Debian 13 and
+    Ubuntu 26.04, and Red Hat Enterprise Linux 10 and Rocky Linux 10. The last two install
+    software as RPM packages, so the Linux desktop app also ships as an RPM package.
 
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
@@ -73,6 +76,35 @@ Checked at the sources on 2026-12-07:
   - `docker run -p` without an address publishes on all interfaces; `-p 127.0.0.1:…` publishes on
     the host's loopback address only.
 
+Checked at the sources on 2026-12-08 (O-40, with the
+[research findings](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/minimum-os-versions/docs/research/minimum-os-versions.md)):
+
+- **Windows 11** (Windows 11 release information):
+  - Version 24H2 is build 26100. It gets updates until 2027-10-12 for Enterprise and Education
+    and until 2029-10-09 as Enterprise LTSC 2024; for Home and Pro they have ended.
+  - Windows Server 2025 is build 26100 as well.
+  - The hosted Windows runners are Windows Server 2022 and 2025 on x86-64 and Windows 11 25H2 on
+    arm64.
+- **macOS:** Apple publishes no support dates; its security releases of 2026-11-09 cover macOS 27,
+  26 and 15. The hosted Apple Silicon runners offer macOS 15 and 26.
+- **Debian and Ubuntu:** Debian 13 (glibc 2.41) has security support until 2028-08-09 and LTS
+  until 2030-06-30. Ubuntu 26.04 (glibc 2.43) has standard support until May 2031 and hosted
+  runners on x86-64 and arm64.
+- **Red Hat Enterprise Linux 10** (Red Hat product life cycles): released 2025-05-20, full support
+  until 2030-05-31, maintenance support until 2035-05-31. It ships no X server apart from Xwayland
+  (Red Hat blog).
+- **Rocky Linux 10** (its release notes, its package repository and its website):
+  - Released 2025-06-11, with general support until 2030-05-31 and security support until
+    2035-05-31.
+  - Built for x86-64 at the x86-64-v3 level and for arm64, with glibc 2.39 and rpm 4.19.1.1.
+  - Rocky Linux is "designed to be 100% bug-for-bug compatible" with Red Hat Enterprise Linux.
+  - Docker Hub has the image `rockylinux/rockylinux:10` for amd64 and arm64.
+- **RPM** (rpm.org): rpm 4.x uses the v4 package format. The v6 format of rpm 6.x is a draft,
+  which rpm 4.x reads only with limitations. Fedora's documentation site, which serves the RPM
+  packaging guidelines, answered an automated read only with a bot check.
+- **Flatpak:** the Freedesktop SDK runtimes 25.08 (glibc 2.42) and 26.08 (glibc 2.44) are current;
+  24.08 reached its end of life on 2026-10-03.
+
 ## Decision
 
 1. **Desktop variant.**
@@ -85,15 +117,20 @@ Checked at the sources on 2026-12-07:
 2. **Minimum versions.**
    - Every operating system of either variant has a minimum version in the platform table of
      03 §4.17.
-   - It is fixed for the desktop variant in M0 and for the server variant with R-NF-9, from the
-     vendors' support lifecycles and the floors of the Rust toolchain and the graphics stack, each
-     read at the source at that time.
-   - It is re-checked before every release (O-40).
-3. **Linux desktop as Flatpak, AppImage and DEB package.**
-   - The Linux desktop app ships in three formats, each for x86-64 and arm64 and each with the same
-     program: a Flatpak, an AppImage and a DEB package (O-58).
+   - @greluc fixed them for the desktop variant on 2026-12-08 (O-40); the server variant's are
+     fixed with R-NF-9 (O-75). Each comes from the vendors' support lifecycles and the floors of
+     the Rust toolchain and the graphics stack, read at the source at that time.
+   - A minimum version is raised with the first release after its vendor ends security updates
+     for it. Debian's LTS counts, and so does Windows 11 Enterprise LTSC 2024 for version 24H2.
+   - Every minimum version is re-checked before every release (O-40).
+3. **Linux desktop as Flatpak, AppImage, DEB package and RPM package.**
+   - The Linux desktop app ships in four formats, each for x86-64 and arm64 and each with the same
+     program: a Flatpak, an AppImage, a DEB package and an RPM package (O-58).
+   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39,
+     the C library of Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40).
    - **Flatpak:**
-     - It runs on a current stable Flatpak runtime.
+     - It runs on the Freedesktop runtime 26.08 and moves to a newer stable runtime before that one
+       reaches its end of life (O-40).
      - Its permissions are only the display (Wayland, X11 as fallback), the GPU (`--device=dri`),
        the network for LAN hardware and JMRI (`--share=network`) and serial devices
        (`--device=all`).
@@ -114,8 +151,17 @@ Checked at the sources on 2026-12-07:
      - It installs machine-wide with administrator rights, as the format requires, and registers
        the launcher entry and the file type `.spwk`.
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
-     - Its package name differs from the server's (O-44). The distribution releases it supports
-       are part of O-40.
+     - Its package name differs from the server's (O-44). It supports Debian 13 and Ubuntu 26.04
+       (O-40).
+   - **RPM package:**
+     - It uses the RPM v4 package format, which the rpm of Enterprise Linux 10 reads, and follows
+       the packaging guidelines read at the source when it is first built (O-25). It has no service
+       and no system user.
+     - It installs machine-wide with administrator rights, as the format requires, and registers
+       the launcher entry and the file type `.spwk`.
+     - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
+     - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is part
+       of O-44.
    - The distribution channels (for the Flatpak Flathub, a repository of our own or a bundle) are
      O-41. Further Linux formats are O-25.
 4. **Server variant.** The server variant is the `headless` build of `app`: a native Linux program
@@ -126,7 +172,7 @@ Checked at the sources on 2026-12-07:
    - It uses the binary format 2.0 of `deb(5)` and follows the Debian Policy current at build time.
    - It carries a systemd service unit named after the package and runs as an unprivileged system
      user of its own.
-   - The Debian releases it supports are part of O-40.
+   - The Debian releases it supports are part of O-75.
 6. **OCI container image.**
    - It conforms to the OCI Image Format Specification in the latest edition at build time.
    - It is an image index with one native image per CPU architecture, runs as a non-root user, and
@@ -150,8 +196,9 @@ Checked at the sources on 2026-12-07:
    - Every package of either variant is a signed release artefact listed in the SBOM (R-SEC-6).
      A packaging tool outside the minimal tool set of O-12 needs @greluc's approval (O-25).
    - CI builds and tests natively on each desktop platform and architecture, including the
-     Flatpak, the AppImage and the desktop DEB package, each with the install, update, uninstall
-     and leftover checks of ADR-0015 rule 9.
+     Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
+     update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
+     Linux 10 run these checks for the releases that no hosted runner offers (03 §4.17).
    - Once the server variant exists, CI also builds both server packages for x86-64 and arm64 and
      smoke-tests each against the virtual layout: install, start, a request on loopback, stop.
    - The installer formats for Windows and macOS stay O-25.
@@ -167,7 +214,7 @@ Checked at the sources on 2026-12-07:
   - Every native-code dependency, such as the bundled `libzstd`, must build for all of them.
 - **No Intel Macs.** Users with an Intel Mac cannot run the desktop variant; Rust supports
   `x86_64-apple-darwin` only at Tier 2.
-- **Three Linux desktop formats serve different users.**
+- **Four Linux desktop formats serve different users.**
   - The Flatpak fits the desktop app: Flathub accepts graphical apps, and Flatpak keeps the data
     root in one folder that `--delete-data` removes. Serial devices need the broad `--device=all`
     permission, and file access through the portal must work for every place the user keeps
@@ -177,7 +224,13 @@ Checked at the sources on 2026-12-07:
   - The DEB package needs administrator rights and fits Debian-based systems. It has no sandbox,
     so file and serial access follow the user's own rights. Removing it leaves each user's data
     root, which the app's removal command deletes (ADR-0015 rule 6).
-  - CI builds and checks three Linux formats on two architectures.
+  - The RPM package does the same for Red Hat Enterprise Linux and Rocky Linux. Both ship no X
+    server apart from Xwayland, so the app runs there on Wayland.
+  - CI builds and checks four Linux formats on two architectures.
+- **Recent minimum versions.** Windows 10, macOS 15 and older, Debian 12, Ubuntu 24.04 and older
+  and Enterprise Linux 9 and older cannot run the desktop variant.
+- **One minimum version is not tested.** No test machine runs Windows 11 24H2 on arm64; each
+  release's notes say so. Red Hat Enterprise Linux 10 is tested only through Rocky Linux 10.
 - **The container image needs documentation.** The user guide covers passing serial devices,
   publishing ports on loopback, and that `--device` does not follow a re-plugged device.
 - **The emergency-stop guarantees reach the server variant.** They also add the rule that track
@@ -193,6 +246,13 @@ Checked at the sources on 2026-12-07:
   `x86_64-apple-darwin` is only Tier 2 in Rust.
 - **Only a Flatpak for the Linux desktop** — widened by @greluc on 2026-12-08 to the Flatpak, an
   AppImage and a DEB package, for users without Flatpak or who want one file or a system package.
+  With the minimum versions he added an RPM package, the system package of Red Hat Enterprise
+  Linux and Rocky Linux.
+- **Red Hat Enterprise Linux and Rocky Linux through the Flatpak and the AppImage only** — not
+  chosen: @greluc asked for a system package there as well (O-40).
+- **Older minimum versions, such as Windows 10, Debian 12 or Ubuntu 24.04** — not chosen by
+  @greluc (O-40). Windows 10 gets only paid Extended Security Updates, and no hosted runner offers
+  it.
 - **The server variant as a Flatpak** — dropped by @greluc on 2026-12-08. Flatpak targets desktop
   apps, exports no systemd service, needs `--device=all` for serial ports, and Flathub does not
   accept console software.
