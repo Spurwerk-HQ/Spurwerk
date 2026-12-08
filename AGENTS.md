@@ -409,6 +409,8 @@ relying on any command.
 - a UI element, pattern or interaction → the design system in `docs/design/` first, then its
   `ui-kit` component, its accessibility nodes and tests, the gallery; a change of the conformance
   target → O-36, ADR-0012, R-UI-21, R-UI-24 and the conformance statement;
+- the logo, the app icon or another brand asset → the design system first, the files in
+  `branding/` under CC BY-SA 4.0 with their SPDX lines (ADR-0004 rule 10, O-77);
 - the emergency-stop path, its crates or a backend's priority lane → ADR-0011, the fault-injection
   suite and the latency budget, the `hal` contract suite, the user guide's statement of limits,
   and @greluc's review;

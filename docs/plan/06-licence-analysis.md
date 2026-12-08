@@ -233,6 +233,9 @@ Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 thro
    them (GPL FAQ, checked on 2026-12-07); an additional permission under GPL-3.0 §7 is O-31
    ([08](08-extension-system.md) §14). Companion programs (ADR-0009) talk to the app over a
    protocol as separate programs (§5) and choose their own licence.
+7. Our logo, app icon and other brand assets are licensed under CC BY-SA 4.0 (ADR-0004 rule 10,
+   O-77), which may be included in GPLv3 adaptations but not the reverse; whether the CLA must
+   cover contributions under CC BY-SA 4.0 is O-56.
 
 Language packs and theme packs both start from a template exported from our files. Which licence a
 shared pack carries is O-55; until it is decided, a language pack carries GPL-3.0-or-later
