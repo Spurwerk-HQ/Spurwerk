@@ -76,7 +76,7 @@ ADR names is "chosen and verified at source in M0".
 | [`docs/plan/07-modularity-and-extensibility.md`](docs/plan/07-modularity-and-extensibility.md) | Components, extension points and their contract suites, packages |
 | [`docs/plan/08-extension-system.md`](docs/plan/08-extension-system.md) | Extensions and companion programs: tiers, extension kinds, interface, sandbox, capabilities, protection against failure and data corruption, security, privacy |
 | [`docs/adr/`](docs/adr/README.md) | Decision records; [`docs/open-points.md`](docs/open-points.md) is the register of open owner decisions and verifications (`O-…`) |
-| [`CONTEXT.md`](CONTEXT.md) | The glossary; use its terms in code, issues and commits |
+| [`GLOSSARY.md`](GLOSSARY.md) | The glossary; use its terms in code, issues and commits |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution process: Conventional Commits, DCO sign-off, CLA, merge rules |
 
 ## The documentation is the project (HARD RULE)
@@ -442,7 +442,13 @@ ADR-0016). Issues live in its GitHub Issues, accessed with the `gh` CLI; creatin
 issues needs @greluc's yes ("External writes").
 See [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 
+### Triage labels
+
+The five default role names are the label strings on GitHub: `needs-triage`, `needs-info`,
+`ready-for-agent`, `ready-for-human`, `wontfix`. See
+[`docs/agents/triage-labels.md`](docs/agents/triage-labels.md).
+
 ### Domain docs
 
-Single-context: one [`CONTEXT.md`](CONTEXT.md) and [`docs/adr/`](docs/adr/) at the repo root. See
-[`docs/agents/domain.md`](docs/agents/domain.md).
+Single-context: one [`GLOSSARY.md`](GLOSSARY.md) and [`docs/adr/`](docs/adr/) at the repo root.
+See [`docs/agents/domain.md`](docs/agents/domain.md).

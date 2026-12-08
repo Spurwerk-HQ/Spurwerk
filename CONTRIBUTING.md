@@ -35,7 +35,7 @@ behaviour to [lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com).
 | `docs/design/` (from M0) | The research of UI and UX practice and accessibility standards, and the design system |
 | [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
 | [`docs/open-points.md`](docs/open-points.md) | Open owner decisions and verifications |
-| [`CONTEXT.md`](CONTEXT.md) | The glossary |
+| [`GLOSSARY.md`](GLOSSARY.md) | The glossary |
 | [`AGENTS.md`](AGENTS.md) | The binding working rules, for coding agents and humans alike |
 
 ## Asking questions and suggesting features

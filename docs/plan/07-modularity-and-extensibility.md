@@ -26,7 +26,7 @@ are R-EXT-* in [03](03-requirements.md), the decisions are
 | **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | After 1.0 (O-32) |
 | **Companion program** | Developers | Anything a sandbox cannot do, as a separate program in any language (08 §12) | Its own process, connected through the integration API | After 1.0 (O-33) |
 
-The terms are in [`CONTEXT.md`](../../CONTEXT.md): **Component**, **Extension point**, **Package**,
+The terms are in [`GLOSSARY.md`](../../GLOSSARY.md): **Component**, **Extension point**, **Package**,
 **Extension**, **Capability**. "Module" means a layout module (R-TRK-11); parts of the software are
 crates, components or extensions.
 

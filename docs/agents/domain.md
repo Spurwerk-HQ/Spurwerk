@@ -6,7 +6,7 @@ How agents and the engineering skills read this repository's domain documentatio
 
 ## Before exploring, read these
 
-- **[`CONTEXT.md`](../../CONTEXT.md)** at the repository root: the glossary.
+- **[`GLOSSARY.md`](../../GLOSSARY.md)** at the repository root: the glossary.
 - **[`docs/adr/`](../adr/README.md)**: the ADRs that touch the area you are about to work in, and
   [`docs/open-points.md`](../open-points.md) for what is still undecided.
 - **[`docs/plan/04-architecture.md`](../plan/04-architecture.md)** §3–§5 for the crate map and the
@@ -14,11 +14,11 @@ How agents and the engineering skills read this repository's domain documentatio
 
 ## File structure
 
-The repository is single-context: one glossary and one ADR folder.
+The repository is single-context: one glossary and one ADR folder, no `GLOSSARY-MAP.md`.
 
 ```text
 /
-├── CONTEXT.md
+├── GLOSSARY.md
 ├── docs/
 │   ├── adr/
 │   ├── open-points.md
@@ -29,12 +29,12 @@ The repository is single-context: one glossary and one ADR folder.
 ## Use the glossary's vocabulary
 
 When your output names a domain concept (an issue title, a type or test name, a commit message),
-use the term as `CONTEXT.md` defines it and avoid the synonyms it lists under _Avoid_. Model
+use the term as `GLOSSARY.md` defines it and avoid the synonyms it lists under _Avoid_. Model
 railway terms differ between scales, countries and manufacturers; the glossary fixes one English
 term per concept and names its German equivalent.
 
 If a concept is not in the glossary yet, either you are inventing language the project does not
-use (reconsider) or there is a real gap: add the term to `CONTEXT.md` in the same change.
+use (reconsider) or there is a real gap: add the term to `GLOSSARY.md` in the same change.
 
 ## Flag ADR conflicts
 

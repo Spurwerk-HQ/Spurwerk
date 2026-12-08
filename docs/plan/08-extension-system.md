@@ -12,7 +12,7 @@ are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the dec
 [ADR-0007](../adr/0007-components-behind-extension-points.md),
 [ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md) and
 [ADR-0009](../adr/0009-integration-api-for-companion-programs.md). Terms are in
-[`CONTEXT.md`](../../CONTEXT.md): an **Extension** is what other tools call a plug-in or add-on.
+[`GLOSSARY.md`](../../GLOSSARY.md): an **Extension** is what other tools call a plug-in or add-on.
 
 ## 1. Goals and principles
 
