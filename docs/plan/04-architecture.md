@@ -689,8 +689,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   Tier 1 Rust target of its platform and architecture; no emulation or compatibility layer and no
   browser shell. Each platform gets an installer and a portable version (R-NF-13, §8.1). The
   minimum version of each operating system: the platform table in 03 §4.17 (O-40).
-- **Linux desktop as Flatpak, AppImage and DEB package** (R-NF-13, O-58, decided by @greluc on
-  2026-12-08): the Linux desktop app ships in three formats, each for x86-64 and arm64.
+- **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
+  @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
+  in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
     the display (Wayland, X11 as fallback), the GPU (`--device=dri`), the network for LAN hardware
     and JMRI (`--share=network`) and serial devices (`--device=all`, which Flatpak documents as the
@@ -706,19 +707,28 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     DEB package (ADR-0014 rule 5), without a service and without a system user. It installs
     machine-wide with administrator rights, as the format requires, and registers the launcher
     entry and the `.spwk` file type; its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). Its
-    package name differs from the server's (O-44); the distribution releases it supports are part
-    of O-40.
+    package name differs from the server's (O-44); it supports Debian 13 and Ubuntu 26.04
+    (03 §4.17, O-40).
+  - **RPM package** in the RPM v4 format, which the rpm of Enterprise Linux 10 reads (4.19.1.1 in
+    Rocky Linux 10, checked 2026-12-08; the v6 format is a draft), without a service and without a
+    system user. It installs machine-wide with administrator rights, as the format requires, and
+    registers the launcher entry and the `.spwk` file type; its data root is
+    `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
+    (03 §4.17, O-40); its package name is part of O-44, its build tool and packaging guidelines
+    of O-25.
+  - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
+    C library of Enterprise Linux 10 (O-40).
 
-  The channels of all three (Flathub, repositories of our own, single-file downloads): O-41.
+  The channels of all four (Flathub, repositories of our own, single-file downloads): O-41.
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
   the texts of the web interface; no window) as a native Linux program for x86-64 and arm64
-  (O-40), used through the network services of `server`. The technology of its web interface
-  (`server-web`) is O-48; how it is set up without a window is designed with R-NF-9. It is
-  packaged two ways, each built in CI from the signed tag and smoke-tested against the Virtual
-  layout (install, start, a request on loopback, stop); Flatpak and AppImage are for the desktop
-  only, and the desktop DEB package is a package of its own:
+  (minimum versions: O-75), used through the network services of `server`. The technology of its
+  web interface (`server-web`) is O-48; how it is set up without a window is designed with R-NF-9.
+  It is packaged two ways, each built in CI from the signed tag and smoke-tested against the Virtual
+  layout (install, start, a request on loopback, stop); the Flatpak, the AppImage and the RPM
+  package are for the desktop only, and the desktop DEB package is a package of its own:
   - **DEB package** in the binary format 2.0 of `deb(5)`, following the Debian Policy current at
     build time (4.7.4.1 on 2026-12-07), with a systemd service unit named after the package
     (Policy §9.3.1); it runs as an unprivileged system user of its own;
@@ -768,7 +778,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 |---|---|
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
 | macOS | The folder named after the bundle identifier (fixed in M0) in `~/Library/Application Support`, caches included |
-| Linux, desktop DEB package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
+| Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
 | Linux, AppImage | The same path; used as the portable version, the data folder next to the AppImage file (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/<app-id>`, which Flatpak sets as `$XDG_DATA_HOME` |
 | Portable version, every platform | The data folder inside the portable folder |
@@ -789,8 +799,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   recent-files list, window-state files of macOS) is outside the app's control; the app switches
   off what it can, such as window restoration it does not need, and the user guide lists the rest.
 - **Install:** per user without administrator rights; machine-wide only where the package format
-  offers it, and with administrator rights only where the format requires them (the DEB
-  packages). The AppImage needs no installation. The installed files are the program and its
+  offers it, and with administrator rights only where the format requires them (the DEB and
+  RPM packages). The AppImage needs no installation. The installed files are the program and its
   read-only resources (bundled language packs, themes, the bundled Catalogue).
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
@@ -801,10 +811,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   files.
 - **Uninstall:** removes the program and the installer's entries, then asks whether to delete the
   data root, offers a backup first (R-NF-17) and, with a yes, deletes it. On macOS, for the
-  Flatpak, the AppImage, the desktop DEB package and the portable version, which have no
+  Flatpak, the AppImage, the desktop DEB and RPM packages and the portable version, which have no
   uninstaller of ours, the app offers the same removal as a command (R-NF-15, ADR-0015 rule 6),
   and `flatpak uninstall --delete-data` removes the Flatpak's folder. Removing the desktop DEB
-  package with the package manager leaves the user's data root, which a package of the system
+  or RPM package with the package manager leaves the user's data root, which a package of the system
   cannot reach in every user's home; the in-app command deletes it. The DEB package of the server
   variant keeps `/var/lib/<package>` on remove and deletes it on purge, as Debian Policy §10.7.3
   and §10.8 do for configuration and logs; a container volume is removed by the user, as the user
@@ -814,12 +824,12 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   the user sets (R-NF-17, R-NF-18). Backups go where the user saves them, so they survive an
   uninstall; only the safety copies taken before an update or a restore live in the data root.
 - **Checks in CI:** install, update over every released version with a filled data root, and
-  uninstall on each platform and package format (on Linux the Flatpak, the AppImage and the
-  desktop DEB package, each on x86-64 and arm64), each followed by a leftover check that lists
-  every file, folder and registry entry outside the data root and the installation; the portable
-  version is checked to write nothing outside its folder. A filled data root with Projects is
-  backed up and restored on every platform, including backups from every released version and a
-  damaged backup that must change nothing (ADR-0015 rule 9).
+  uninstall on each platform and package format (on Linux the Flatpak, the AppImage, the desktop
+  DEB package and the RPM package, each on x86-64 and arm64), each followed by a leftover check
+  that lists every file, folder and registry entry outside the data root and the installation;
+  the portable version is checked to write nothing outside its folder. A filled data root with
+  Projects is backed up and restored on every platform, including backups from every released
+  version and a damaged backup that must change nothing (ADR-0015 rule 9).
 
 ## 9. Security, safety and privacy
 
@@ -972,9 +982,11 @@ drivers are system libraries reached through wgpu, not bundled code.
   R-NF-10 are absolute gates.
 - CI builds and tests natively on each platform and architecture of the desktop variant (Windows
   and Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux
-  the Flatpak, the AppImage and the desktop DEB package, O-58), with the install, update,
-  uninstall, leftover, backup and restore checks of §8.1, and, once the server variant exists,
-  its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014, ADR-0015).
+  the Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
+  update, uninstall, leftover, backup and restore checks of §8.1, and, once the server variant
+  exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014,
+  ADR-0015). Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases
+  that no hosted runner offers (03 §4.17).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
   carries a CycloneDX SBOM made with `cargo-cyclonedx` and Sigstore Cosign signatures of its
   artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in

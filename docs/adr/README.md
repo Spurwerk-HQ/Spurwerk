@@ -27,7 +27,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Proposed | O-38, O-45, O-52 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Proposed | O-34, O-36, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Proposed | O-39, O-42 |
-| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage and DEB for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-40, O-41, O-44, O-49 |
+| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-41, O-44, O-49, O-75 |
 | [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-25, O-43, O-44, O-49 |
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Proposed | O-56, O-61, O-62, O-63 |
 

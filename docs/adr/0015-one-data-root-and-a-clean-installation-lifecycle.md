@@ -6,8 +6,8 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
-  O-9 · O-11 · O-12 · O-25 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 · ADR-0010 ·
-  ADR-0014 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
+  O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 ·
+  ADR-0010 · ADR-0014 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
 
@@ -24,7 +24,8 @@ On 2026-12-07 @greluc asked for five things:
 On 2026-12-08 @greluc added two things. Next to undo and redo, the app needs an autosave that the
 user configures and switches on and off. It also needs backups of all data and settings that can
 be restored. Later that day he decided that the Linux desktop app ships as a Flatpak, an AppImage
-and a DEB package (ADR-0014 rule 3, O-58).
+and a DEB package (ADR-0014 rule 3, O-58). With the minimum versions he added an RPM package for
+Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40).
 
 Checked at the sources on 2026-12-07:
 
@@ -77,8 +78,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      safety copies, logs and caches.
    - The `platform` port resolves the data root at start, from the table in 04 §8.1 (defaults in
      O-43): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on Linux
-     for the AppImage and the desktop DEB package, the Flatpak folder, the portable data folder,
-     `/var/lib/<package>` or a volume for the server variant.
+     for the AppImage, the desktop DEB package and the RPM package, the Flatpak folder, the
+     portable data folder, `/var/lib/<package>` or a volume for the server variant.
    - It deliberately departs from two conventions. On macOS, caches stay in the data root and
      nothing is written to Preferences. On Linux, settings, state and caches stay below
      `$XDG_DATA_HOME/spurwerk` instead of the four XDG folders.
@@ -88,8 +89,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      portable data folder) and nothing into system folders.
    - The desktop installer registers only the file type `.spwk`, the launcher entry and the
      uninstall entry.
-   - The desktop DEB package installs the program machine-wide and registers the same file type
-     and launcher entry; its uninstall entry is the package manager's.
+   - The desktop DEB package and the RPM package install the program machine-wide and register
+     the same file type and launcher entry; their uninstall entry is the package manager's.
    - The server variant's DEB package also installs its systemd unit and an unprivileged system
      user and keeps its data root in `/var/lib/<package>` (ADR-0014 rule 5); a purge removes them.
    - The server variant writes its own logs into its data root. The systemd journal holds only
@@ -99,11 +100,11 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - What the operating system or a graphics driver writes on its own is switched off where the app
      can, such as unused window restoration on macOS, and is listed in the user guide.
 3. **Installers.**
-   - Each desktop platform gets an installer: on Linux the Flatpak and the desktop DEB package
-     (O-58), on Windows and macOS a format and tool decided in O-25.
+   - Each desktop platform gets an installer: on Linux the Flatpak, the desktop DEB package and
+     the RPM package (O-58), on Windows and macOS a format and tool decided in O-25.
    - An installer installs per user without administrator rights, and machine-wide only where the
-     format offers it. The DEB package is the exception: its format installs machine-wide with
-     administrator rights.
+     format offers it. The DEB and RPM packages are the exception: their formats install
+     machine-wide with administrator rights.
    - MSIX is out while O-11 rules out code signing, because Windows installs only signed MSIX
      packages.
    - An installer tool is chosen with its licence checked; a tool outside the minimal tool set of
@@ -138,8 +139,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - On macOS, for the Linux packages and for the portable version, which have no uninstaller of
      ours, the app offers "remove all Spurwerk data from this computer" as a command. The user
      guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting
-     the file for the AppImage, and removing the package for the desktop DEB package. The package
-     manager leaves every user's data root in place, so each user runs the command first.
+     the file for the AppImage, and removing the package for the desktop DEB package and the RPM
+     package. The package manager leaves every user's data root in place, so each user runs the
+     command first.
    - The server variant follows its package manager: purge for the DEB package, removing the
      volume for the container.
 7. **Backup and restore.**
@@ -184,7 +186,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
   `~/Library/Caches` on macOS will not find the data there. macOS does not clear the app's caches
   on its own, so the app limits and clears them itself.
 - **The uninstaller asks one more question.** Removing the portable version, the macOS app and
-  the Linux packages needs a command in the app; for the desktop DEB package each user runs it.
+  the Linux packages needs a command in the app; for the desktop DEB and RPM packages each user
+  runs it.
 - **Some traces remain outside the app's control.** The user guide names what the system and
   graphics drivers write on their own, such as shader caches and recent-file lists.
 - **MSIX is out while O-11 stands,** and the installer tool needs a licence check.

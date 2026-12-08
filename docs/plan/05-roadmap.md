@@ -129,10 +129,10 @@ code.
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned; every crate of M0 and M1 verified at source
   (version, licence, native code, `unsafe` surface), `zstd` against its register row (04 §11); the
-  fuzz toolchain (O-15); the minimum operating-system versions of the desktop variant and how each
-  is tested (machines or virtual machines named in the runbook), entered in the platform table of
-  03 §4.17 (O-40); the data-root defaults confirmed (O-43); the application identifiers (O-44);
-  the tools for the CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the
+  fuzz toolchain (O-15); the test machines of the desktop minimum versions, decided on 2026-12-08
+  (O-40), set up and named in the runbook as the platform table of 03 §4.17 lists them; the
+  data-root defaults confirmed (O-43); the application identifiers (O-44); the tools for the
+  CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the
   source (O-46, O-51); the user guide's format (O-47); the licence of shared packs (O-55); the
   base URI of the published schemas (O-61) and the
   licence of specifications and schemas (O-62); every tool that reads the Git data verified
@@ -178,11 +178,11 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
   folder layout; settings in the data root with their schema version and migration; local logs in
   the data root (R-NF-22); an installer and a portable build per platform and architecture in
-  provisional formats (O-25), on Linux the Flatpak, the AppImage and the desktop DEB package
-  (ADR-0014 rule 3); update over the previous build; uninstall with the question about the data
-  root, and the in-app command that removes all Spurwerk data where there is no uninstaller of ours
-  (macOS, the Linux packages, the portable build; ADR-0015 rule 6); the leftover checks in CI
-  (R-NF-13 to R-NF-16).
+  provisional formats (O-25), on Linux the Flatpak, the AppImage, the desktop DEB package and the
+  RPM package (ADR-0014 rule 3); update over the previous build; uninstall with the question about
+  the data root, and the in-app command that removes all Spurwerk data where there is no
+  uninstaller of ours (macOS, the Linux packages, the portable build; ADR-0015 rule 6); the
+  leftover checks in CI (R-NF-13 to R-NF-16).
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the
@@ -191,7 +191,8 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 
 **Acceptance:** a pre-release built from a signed tag installs and starts as a native program on
 Windows and Linux (Wayland and X11) on x86-64 and arm64 and on macOS on Apple Silicon, each at the
-minimum version of the platform table on the machines the runbook names (O-40); a second,
+minimum version of the platform table on the machines the runbook names, or at the oldest version
+a test machine runs where none runs the minimum (03 §4.17, O-40); a second,
 independent build of the same tag gives bit-identical artefacts, and the SBOM and the signatures
 verify; installing over the previous build keeps the settings; uninstalling with "delete my data",
 or the in-app removal command where there is no uninstaller, leaves nothing the leftover check

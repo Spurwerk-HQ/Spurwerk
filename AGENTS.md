@@ -30,8 +30,8 @@ selected features of other tools
 
 The **desktop variant** runs natively on Windows and Linux (x86-64 and arm64) and on macOS on
 Apple Silicon, with an installer and a portable version (R-NF-4, R-NF-13); on Linux it ships as a
-Flatpak, an AppImage and a DEB package (O-58). A later **server variant** runs the operation
-runtime without a window as a native Linux program, packaged as a DEB package and an OCI
+Flatpak, an AppImage, a DEB package and an RPM package (O-58). A later **server variant** runs the
+operation runtime without a window as a native Linux program, packaged as a DEB package and an OCI
 container image (R-NF-12, ADR-0014). Minimum versions: the platform table in 03 §4.17 (O-40).
 Everything the app writes for a user lives in one data root (R-NF-14, ADR-0015).
 
@@ -411,8 +411,9 @@ relying on any command.
   suite and the latency budget, the `hal` contract suite, the user guide's statement of limits,
   and @greluc's review;
 - a supported platform, CPU architecture, minimum version or package format → the platform table
-  in 03 §4.17 with the sources and the date checked, O-25, O-40 or O-41, ADR-0014, ADR-0015, 04 §8,
-  the CI matrix, the install, update, uninstall and leftover checks and the package smoke tests.
+  in 03 §4.17 with the sources and the date checked, O-25, O-40, O-41 or O-75, ADR-0014, ADR-0015,
+  04 §8, the CI matrix, the install, update, uninstall and leftover checks and the package smoke
+  tests.
 
 ## Git and pull requests
 
