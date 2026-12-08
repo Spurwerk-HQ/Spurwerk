@@ -325,6 +325,63 @@ PDFs and downloads were not fetched; each would answer the point named.
   DB's rules page) and of other infrastructure managers were not researched.
 - **Trademarks.** Whether "NEM" or "MOROP" is a registered mark was not checked.
 
+## Addendum 2026-12-08: the documents read
+
+With @greluc's yes, the PDFs listed under "Not reached or uncertain" were downloaded and read
+on 2026-12-08, except the NMRA RP-7.x documents and the INB 2026 edition of Ril 301. They are
+not kept and not committed.
+
+- **NEM.** NEM 002 (edition 2019), NEM 003 (2014), NEM 103 (2024), NEM 111 (2016, file dated
+  20240907), NEM 680 (2006) and NEM 681 (2007) each carry the line "© by MOROP - Nachdruck
+  auch auszugsweise erlaubt, Belegexemplar an MOROP-Präsidenten" (reprinting, also in part,
+  allowed; a specimen copy to the MOROP president). NEM 003 has the member associations
+  publish and distribute the NEM in their area, electronically only as PDF (referring to NEM 002
+  Beiblatt 2i), and translations go to the MOROP president. NEM 002 sorts the NEM into binding
+  standards, recommendations and documentations and lets a product be called conforming to an
+  NEM only when it does not deviate from the binding standard.
+- **NMRA.** The "Important Notices and Disclaimers" PDF: NMRA standards documents are
+  copyrighted under US and international law, and making them available "does not waive any
+  rights in copyright"; their use is wholly voluntary; they come as is, without a warranty of
+  non-infringement or freedom from patent infringement; only the English version is the approved
+  document; NMRA gives no interpretations. It grants no right of reproduction and says nothing
+  about implementing the values.
+- **ESO.** The PDF at gesetze-im-internet.de (last amended 31 August 2015) replaces every signal
+  picture with the note that the signals cannot be shown, naming the Federal Law Gazette as the
+  place to find them. Paragraph (7) makes the description decisive for a signal's look and the
+  pictures only explanatory. Paragraph (4) lets the Eisenbahn-Bundesamt approve signals that
+  deviate from the ESO with temporary validity on federal railways, and the supreme state
+  transport authority on other railways. Ks does not appear; the Unification Treaty annex adds
+  the DV 301 signals of the Deutsche Reichsbahn and names Hf 0, Hl 13 and Sv 4 as no longer
+  applied from 18 December 1995.
+- **Ril 301** (INB 2027 edition, valid from 13 December 2026). Its first page states that the
+  rulebook is protected by copyright, that DB InfraGO AG holds the exclusive and unrestricted
+  right of use, and that any reproduction for passing on to third parties needs DB InfraGO's
+  consent. Module 301.0001 (1) lists its contents: the ESO signals used at DB, the provisions of
+  the implementing rules, the use of signals that deviate from the ESO with temporary validity,
+  DB's additions and orientation signs. Module 301.0102 defines the Ks signals and names no legal
+  basis for them. Its notices of change record approvals of the Eisenbahn-Bundesamt for Ne 12
+  and Ne 13 (decision of 21 December 2009) and Ne 14 as signals deviating from the ESO with
+  temporary validity. A covering letter updates Ril 301 with the entry into force of the INB.
+- **INB 2026 main document** (as of 1 October 2026). The network-access rules and the
+  operational-technical rules are annexes 3.2.1.2.2 and 3.2.1.2.3 of the INB and are provided
+  free of charge on the internet; printed copies and a paid update service are sold. Users of
+  the network undertake to observe and apply both. The main document states no terms of
+  reproduction.
+
+What follows from it (inference):
+
+- The NEM notice permits what the first counsel question in the findings asked about: even a
+  table that takes over all values of one NEM table may be reprinted, with a specimen copy to
+  the MOROP president. It is more specific than MOROP's website notice. Naming an NEM in the
+  product follows NEM 002 only for full conformance.
+- For NMRA tables the question stays open: the notice reserves copyright without granting
+  reproduction.
+- The ESO text alone describes every ESO signal in words, and the description is the binding
+  form, so ESO signal data can rest on the regulation text without its pictures.
+- Ks rests on Ril 301 in the documents read; whether Ks was approved under paragraph (4) of the
+  ESO is not stated there. Free provision under the INB grants no right of reproduction, so Ril
+  301 stays a source of facts only, as the findings above say.
+
 ## Sources
 
 All read on 2026-12-08.
@@ -350,3 +407,16 @@ All read on 2026-12-08.
 - https://www.wipo.int/wipolex/en/text/126788 — Directive 96/9/EC, Art. 3(1) and 7(1), text as adopted.
 - https://www.copyright.gov/title17/92chap1.html — 17 U.S.C. § 102(b); edition undated.
 - https://fra.europa.eu/de/caselaw-reference/cjeu-case-c-58821-p-judgment — case record of C-588/21 P: date, formation, ECLI, outcome.
+
+Read for the addendum on 2026-12-08, as PDFs:
+
+- https://www.morop.eu/images/NEM_register/NEM_D/nem002_de_2019.pdf — NEM 002, edition 2019.
+- https://www.morop.eu/downloads/nem/de/nem003_d.pdf — NEM 003, edition 2014.
+- https://www.morop.org/images/NEM_register/NEM_D/nem103_de_2024.pdf — NEM 103, edition 2024.
+- https://www.morop.eu/images/NEM_register/NEM_D/nem111_de_2016_20240907.pdf — NEM 111, edition 2016 (20240907).
+- https://www.morop.org/downloads/nem/de/nem680_d.pdf — NEM 680, edition 2006.
+- https://www.morop.org/downloads/nem/de/nem681_d.pdf — NEM 681, edition 2007.
+- https://www.nmra.org/sites/default/files/standards/nmra_standards_rp_notice_disclaimer-1.pdf — NMRA notices and disclaimers; undated.
+- https://www.gesetze-im-internet.de/eso_1959/ESO_1959.pdf — ESO 1959; last amended 31 August 2015.
+- https://www.dbinfrago.com/resource/blob/13699534/f8aa2f00d7c281a066d7846bbeb1e41a/Ril-301-INB-2027-data.pdf — Ril 301, valid from 13 December 2026.
+- https://www.dbinfrago.com/resource/blob/13131410/de1379c5c082540f5f2a323012e2e53f/INB-2026-Hauptdokument-data.pdf — INB 2026 main document, as of 1 October 2026.
