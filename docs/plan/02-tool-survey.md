@@ -668,7 +668,7 @@ in 06 §3.
 | LCC/OpenLCB (NMRA S-9.7) | Event network, train control since 2024 | Open, CC BY-SA 4.0 | CAN, TCP | growing in the USA | low to medium |
 | S88 / S88-N | Feedback shift register | Community specification | through command stations or HSI-88 (direct HSI-88: R-HW-19) | wide (Märklin) | medium |
 | ECoS PC interface | ASCII object protocol | Free after forum registration, terms unknown (O-21). Checked 2026-12-08: ESU's FAQ calls it an open protocol; the document's own terms are behind the login (06 §3) | TCP 15471 | ECoS | high (DACH) |
-| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21). Corrected 2026-12-08: Märklin publishes a CS2 document only, behind a software licence that allows interoperability where the law does; no CS3 document was found (06 §3) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
+| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21). Corrected 2026-12-08: Märklin publishes a CS2 document only, behind a software licence that allows interoperability where the law does; no CS3 document was found (06 §3). Checked 2026-12-08: that licence also limits the files offered for download to the use Märklin provides, and it is not accepted before the O-21 review (06 §3) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
 | DCC-EX native | Text commands | Open, firmware GPL-3.0 | serial, TCP | DIY, growing fast | **high** |
 | WiThrottle | Handheld protocol | Documented by JMRI | TCP, mDNS | JMRI, DCC-EX and many apps | **high** (as a server) |
 | SRCP | Generic text protocol | Open (0.8.4) | TCP 4303 | declining | low |
