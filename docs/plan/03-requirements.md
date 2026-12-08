@@ -499,7 +499,9 @@ Hosted CI runners run automated builds, installation checks and UI tests only. A
 desktop session: it runs the install, update, uninstall and leftover checks of the DEB package, the
 RPM package and the AppImage (ADR-0015 rule 9). Red Hat Enterprise Linux 10 is checked through
 Rocky Linux 10, which is designed to be bug-for-bug compatible with it. No test machine runs
-Windows 11 24H2 on arm64; each release's notes say so (O-40). Milestone
+Windows 11 24H2 on arm64; each release's notes say so (O-40). On the hosted Windows arm64 runner
+no process can take the foreground, so a UI test that needs window activation can fail there
+only (O-68). Milestone
 acceptances check accessibility automatically, with the accessibility-tree tests and the PDF
 validators. The screen-reader tests before each release and the human checks of exported PDFs
 wait for testers with screen readers, VoiceOver also for a Mac (O-74); testers who join test on

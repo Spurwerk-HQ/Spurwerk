@@ -61,11 +61,16 @@ Checked at the sources on 2026-12-08:
     a secret.
   - GitHub's plans page promises public repositories of a Free organisation "a full feature set";
     the pages read do not list rulesets, the merge queue or Pages for Free organisations one by
-    one.
+    one. Corrected 2026-12-08: GitHub's feature pages do list them. Repository rulesets and Pages
+    are available in public repositories of Free organisations, and the merge queue in every
+    public repository an organisation owns; rulesets for a whole organisation need GitHub Team or
+    Enterprise (O-61).
 - **Flathub:** an app ID under `io.github.` has at least four components and maps to a repository
   URL that must be reachable: `io.github.Spurwerk_HQ.Spurwerk` maps to
   `https://github.com/Spurwerk-HQ/Spurwerk`. For a repository of an organisation, an admin of the
-  organisation verifies the app.
+  organisation verifies the app. Corrected 2026-12-08: Flathub wants the domain part in lower case
+  with `-` turned into `_`, so the example is `io.github.spurwerk_hq.Spurwerk`; Flathub's linter
+  maps it to `https://github.com/spurwerk-hq/spurwerk`, which resolves (O-44).
 - **SHA-256 repositories:**
   - GitHub offers them in public preview since 2026-12-03 (GitHub Changelog). A repository's hash
     algorithm cannot be changed after it is created.

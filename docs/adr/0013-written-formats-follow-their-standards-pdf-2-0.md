@@ -29,7 +29,10 @@ Checked at the sources on 2026-12-07:
   PDF Association publishes; WTPDF also has a conformance level for reuse.
 - veraPDF validates PDF/A-4, PDF/UA-2 and WTPDF; it is a Java application.
 - `krilla` 0.8.2, the PDF candidate in 04 §10, documents PDF 1.4 to 2.0 and validated export for
-  PDF/A-1 to PDF/A-4 and PDF/UA-1; no support for PDF/UA-2 was found.
+  PDF/A-1 to PDF/A-4 and PDF/UA-1; no support for PDF/UA-2 was found. Corrected 2026-12-08: its
+  validated export also covers PDF/A-4f and PDF/A-4e, the latter without any 3D feature, and its
+  PDF/UA-1 mode is limited to PDF 1.4 to 1.7, so it cannot be combined with PDF 2.0 or PDF/A-4
+  (O-39).
 - JSON is RFC 8259 (STD 90, December 2017), which references ECMA-404 normatively; I-JSON
   (RFC 7493, Standards Track, March 2015) is a stricter profile: UTF-8, no surrogate or
   noncharacter code points, no duplicate member names, numbers within IEEE 754 binary64.
@@ -47,9 +50,11 @@ the sources on 2026-12-07:
   sold by ISO, with a dated revision in preparation.
 - PDF/A-4e allows a 3D stream only with the subtype U3D or PRC (veraPDF rule 6.1.6.1-3, citing
   ISO 19005-4:2020 Annex B). veraPDF's validation profiles contain the PDF/A-4e rules; its
-  documentation lists PDF/A-4 without naming 4e. Whether one file can conform to PDF/A-4e, PDF/UA-2
-  and WTPDF at once could not be confirmed at a source (pdfa.org and iso.org refused automated
-  reading of the relevant pages).
+  documentation lists PDF/A-4 without naming 4e. Corrected 2026-12-08: only its page on validation
+  rules does so; its command-line documentation names the flavours `4e` and `4f`, and veraPDF
+  1.30.4 ships the profiles `PDFA-4E.xml` and `PDFA-4F.xml` (O-42). Whether one file can conform
+  to PDF/A-4e, PDF/UA-2 and WTPDF at once could not be confirmed at a source (pdfa.org and iso.org
+  refused automated reading of the relevant pages).
 - Adobe Acrobat and Acrobat Reader turn the autoplay of 3D content off by default "due to security
   vulnerabilities"; the reader trusts the document once or always, or enables it in the
   preferences. Mozilla's pdf.js closed 3D support as unlikely to be implemented. Support in other

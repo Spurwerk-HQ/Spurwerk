@@ -883,7 +883,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95 |
+| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95; Cargo's `trim-paths` is stable only from 1.101 (O-51) |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
@@ -912,9 +912,9 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Game-controller input | Chosen and verified at source in M0 | – | `input-controllers` (R-CTL-20); system libraries (§11) |
 | Stop-device input | Chosen and verified at source in M5 (ADR-0011) | – | `input-stop-devices` (R-SAFE-10); system libraries (§11) |
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
-| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | – | Versions and the transparency log verified at the source in M0 (R-SEC-6, O-46) |
+| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | 0.5.10 / 3.1.6 | Versions checked on 2026-12-08, Cosign's at its GitHub releases. Versions, the CycloneDX edition and the transparency log fixed at the source in M0 (R-SEC-6, O-46); `cargo-cyclonedx` writes CycloneDX 1.3 unless `--spec-version` names another edition, and the latest edition is 1.7 |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |
-| PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39) |
+| PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39). Corrected 2026-12-08: `krilla` also validates PDF/A-4f and PDF/A-4e (without 3D), and its PDF/UA-1 mode is limited to PDF 1.7; `printpdf` writes no tagged structure and offers only PDF/A-1b, PDF/A-2b and PDF/X-1a, so it meets ADR-0013 only with a tagging and PDF/A-4 layer of our own |
 | DXF | `dxf` | 0.6.2 | |
 | 3D assets | `gltf` | 1.4.1 | |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis |
@@ -978,15 +978,17 @@ drivers are system libraries reached through wgpu, not bundled code.
   fuzz job or a stable alternative.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   They run on the reference hardware (O-52), as a self-hosted runner or as a recorded run per
-  milestone. A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and
-  R-NF-10 are absolute gates.
+  milestone; GitHub says self-hosted runners should almost never serve a public repository, and
+  O-68 records the controls one would need. A regression above a tolerance fixed in M0 fails;
+  the targets of R-NF-1 and R-NF-10 are absolute gates.
 - CI builds and tests natively on each platform and architecture of the desktop variant (Windows
   and Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux
   the Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
   update, uninstall, leftover, backup and restore checks of §8.1, and, once the server variant
   exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014,
   ADR-0015). Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases
-  that no hosted runner offers (03 §4.17).
+  that no hosted runner offers (03 §4.17). The hosted Ubuntu 26.04 runners have glibc 2.43, so
+  the Linux programs are built in an environment with glibc 2.39 at most (ADR-0014 rule 3, O-68).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
   carries a CycloneDX SBOM made with `cargo-cyclonedx` and Sigstore Cosign signatures of its
   artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in
