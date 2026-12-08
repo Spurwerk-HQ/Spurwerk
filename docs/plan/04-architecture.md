@@ -914,7 +914,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
 | Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | 0.5.10 / 3.1.6 | Versions checked on 2026-12-08, Cosign's at its GitHub releases. Versions, the CycloneDX edition and the transparency log fixed at the source in M0 (R-SEC-6, O-46); `cargo-cyclonedx` writes CycloneDX 1.3 unless `--spec-version` names another edition, and the latest edition is 1.7 |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |
-| PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39) |
+| PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39). Corrected 2026-12-08: `krilla` also validates PDF/A-4f and PDF/A-4e (without 3D), and its PDF/UA-1 mode is limited to PDF 1.7; `printpdf` writes no tagged structure and offers only PDF/A-1b, PDF/A-2b and PDF/X-1a, so it meets ADR-0013 only with a tagging and PDF/A-4 layer of our own |
 | DXF | `dxf` | 0.6.2 | |
 | 3D assets | `gltf` | 1.4.1 | |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis |
