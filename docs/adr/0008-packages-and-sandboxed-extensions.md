@@ -22,7 +22,7 @@ show the way for texts. The initial plan asks that user scripts run only in a We
 without file system or network access; R-AUT-9 and R-SEC-7 make that a requirement, and O-10
 leaves the sandbox technology open until before M7. Code from outside the project must not bypass
 the interlocking or the emergency stop (R-SAFE-*), open connections (privacy gate) or make a
-Project unreadable (R-NF-6). `AGENTS.md` rules out runtime download of code. The FSF reads an
+Project unreadable (R-NF-6). `AGENTS.md` rules out automatic download of code. The FSF reads an
 interpreted program that uses bindings to GPL facilities as linked to them (GPL FAQ, checked on
 2026-12-07).
 
@@ -78,15 +78,18 @@ tier that serves a need first, and distribute data and code as **packages**:
 10. **Versioning.** The extension interface is versioned `MAJOR.MINOR`; minor versions only add,
     including newly opened extension points; the previous major version stays supported for one
     release after a new one.
-11. **Distribution of code.** Until O-30 is decided, extensions install only from a file the user
-    chose; an index distributes data packages. Revocations of an index take effect when the user
-    refreshes it, never in the background.
+11. **Distribution of code.** Extensions install on the user's action from a file the user chose
+    or from an index the user added (O-30). The project runs one index (ADR-0016 rule 5) under the
+    policy of 08 §10.2; an index of a third party may offer extensions too, and the app says that
+    the project does not review it. Revocations of an index take effect when the user refreshes
+    it, never in the background.
 12. **Licence.** An extension conveyed to others carries a licence compatible with
     GPL-3.0-or-later, and the project's index accepts only such extensions; an additional
     permission under GPL-3.0 §7 is O-31.
-13. **Timing.** Data packages in M8 (language packs from M0); version 1 of the extension interface
-    designed with O-10 before M7, so the event rules of M7 use its extension point; extensions after
-    1.0 in stages (08 §15), how much in 1.0 is O-32.
+13. **Timing.** Data packages in M8b (language packs from M0); version 1 of the extension
+    interface designed with O-10 before M7, so the event rules of M7 use its extension point;
+    stage 1 of 08 §15 and user scripts, with one script language shipped with the app, in M8c as
+    part of 1.0 (O-32); the further stages after 1.0.
 
 ## Consequences
 
@@ -97,6 +100,8 @@ tier that serves a need first, and distribute data and code as **packages**:
 - The sandbox, the capability checks, the declarative UI, facets and object kinds, services and the
   versioned interface are a large piece of work, and the interface becomes a compatibility promise
   for every release.
+- Release 1.0 waits for the sandbox, stage 1 and user scripts (O-32), and the project's index
+  reviews and rebuilds from source every extension it lists (O-30).
 - Extensions are slower than built-in code and cannot draw their own UI; demanding features stay
   built-in components.
 - Protocol drivers as extensions, the community path to the long tail of hardware, wait for their

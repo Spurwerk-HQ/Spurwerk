@@ -23,7 +23,7 @@ are R-EXT-* in [03](03-requirements.md), the decisions are
 |---|---|---|---|---|
 | **Built-in component** | Project contributors | A Hardware backend, importer, exporter, check rule, assistant, simulation model, workspace or other UI contribution | A Rust crate compiled into the app, behind an extension point (§3) | M0 |
 | **Package** of data | Users and the community, without programming | Track libraries, structures, vehicle types, signal systems, rule tables, decoder definitions, templates, language packs, themes (§4) | Data read by parsers with limits; never code | Language packs M0, all kinds M8 |
-| **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | After 1.0 (O-32) |
+| **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | Stage 1 and user scripts in M8c, further kinds after 1.0 (O-32) |
 | **Companion program** | Developers | Anything a sandbox cannot do, as a separate program in any language (08 §12) | Its own process, connected through the integration API | After 1.0 (O-33) |
 
 The terms are in [`GLOSSARY.md`](../../GLOSSARY.md): **Component**, **Extension point**, **Package**,
@@ -218,7 +218,7 @@ ADR in M8, before the package index is built (O-29).
 | Article database release | A release of the open article database (R-LIB-9) | `store-catalogue` (`catalogue`) | M8 |
 | Operator style | Panel look of an interlocking type and the choice among the operating-rule sets built into `interlocking` (R-CTL-21) | `store-catalogue` (`ui-panel`, `interlocking`) | After 1.0 |
 | Sound profile | Locomotive sounds for simulation (R-SIM-14) | `store-catalogue` (`virtual-layout`, `audio`) | After 1.0 |
-| Extension | Code for the sandbox (08) | `extension-host` | After 1.0 |
+| Extension | Code for the sandbox (08) | `extension-host` | M8c (O-32) |
 
 `packages` hands each kind to its reader through the installed-content port (§2.3) and depends on
 none of them. A data package holds no code: its formats contain no expressions beyond what the
@@ -273,7 +273,7 @@ extensions, and runs sandboxed with the capabilities the user granted. Companion
 the app from outside through the integration API. Both are specified in
 [08](08-extension-system.md): tiers, extension kinds per area, the interface, the sandbox,
 capabilities, UI contributions, protection against failure and data corruption, IT security,
-privacy, the development kit, the licence and the stages after 1.0.
+privacy, the development kit, the licence and the stages in which it comes.
 
 ## 6. Security and privacy
 
@@ -294,10 +294,11 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 | M1 | Importers, exporters and check rules registered as components behind their ports |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
-| M8 | Package envelope, signatures and index (O-29, R-EXT-5, R-LIB-8); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
-| After 1.0 | The extension system in stages (08 §15) |
+| M8b | Package envelope, signatures and index (O-29, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
+| M8c | The sandbox, stage 1 of the extension system and user scripts; extensions in package indexes (08 §15, O-30, O-32) |
+| After 1.0 | The further stages of the extension system (08 §15) |
 
 ## 8. Open points
 
-The open points of this document are O-10 and O-29 to O-33 in the
-[register](../open-points.md).
+The open points of this document are O-10, O-29, O-31 and O-33 in the
+[register](../open-points.md); O-30 and O-32 are decided.

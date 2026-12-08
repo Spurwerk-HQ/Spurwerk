@@ -165,7 +165,9 @@ describes the plan.
   new tools, checks, importers and exporters, electrical and simulation models, own data on any
   object, new object kinds, panels, rules and services for other extensions. It is written in any
   language that compiles for the sandbox and runs there with the capabilities the user grants.
-  Extensions come after 1.0, with a development kit and the guide "Writing an extension". An
+  The first extensions (checks, importers, exporters, assistants, lists, facets and user scripts)
+  come with release 1.0, with a development kit and the guide "Writing an extension"; further
+  kinds follow after it. An
   extension you give to others carries a licence compatible with `GPL-3.0-or-later` (O-31).
 - **A companion program** is a separate program in any language that connects to a running
   Spurwerk through the integration API with the capabilities the user grants (ADR-0009, after 1.0,

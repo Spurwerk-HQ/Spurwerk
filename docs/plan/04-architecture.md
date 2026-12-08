@@ -238,7 +238,8 @@ event-rule conditions and actions, simulation models, client protocols and UI co
 **components behind extension points** (ADR-0007): each implements one port, carries a descriptor
 the UI lists it by, passes its extension point's contract suite, and is composed explicitly by
 `app`; optional components can be left out of a build and switched off at run time. Users extend
-the app with **packages** of data and, after 1.0, with **sandboxed extensions** that implement the
+the app with **packages** of data and with **sandboxed extensions** (stage 1 and user scripts in
+1.0, further kinds after it, O-32) that implement the
 same ports, add facets and object kinds to the model and offer services to each other (ADR-0008),
 and with **companion programs** over the integration API (ADR-0009). Components, extension points
 and packages: [07](07-modularity-and-extensibility.md); the extension system with its sandbox,
@@ -858,7 +859,7 @@ last line.
 | # | Destination | Data | When | Default |
 |---|---|---|---|---|
 | D1 | Hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values | While connected | No connection until configured |
-| D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages, R-EXT-5; extensions only after O-30) | HTTP request without user data | On the user's action | Off |
+| D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered and is read only on the user's action) | HTTP request without user data | On the user's action | Off |
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |

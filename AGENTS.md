@@ -205,8 +205,8 @@ is decided. Stack rules that already bind:
 - The tool set is minimal (O-12): `cargo-deny` and SHA-pinned Actions, plus signed release
   artefacts and an SBOM per release (R-SEC-6); no `cargo-vet`, no vendoring, no attestations, no
   operating-system code signing (O-11).
-- No runtime download of code, no auto-update, no telemetry. Extensions install only from a file
-  the user chose until @greluc decides O-30.
+- No automatic download of code, no auto-update, no telemetry. Extensions install only on the
+  user's action, from a file the user chose or an index the user added (O-30).
 
 ### Privacy gate (HARD RULE)
 

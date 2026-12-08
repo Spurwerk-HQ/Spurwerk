@@ -126,7 +126,8 @@ Checked at the sources on 2026-12-08:
      through Rust code.
    - Foreseen, each decided when its trigger comes:
      - the open article database under the ODbL, with O-27 in M2;
-     - the index of data packages, with O-29 in M8;
+     - the package index for data packages and extensions, with O-29 in M8b (O-30, decided
+       2026-12-08);
      - an asset repository, only if fonts, models or sounds would push the main repository
        towards 1 GB;
      - a website as the organisation's Pages site, only when there is something to show.
