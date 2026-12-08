@@ -1,0 +1,522 @@
+# Requirements
+
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-08.
+
+The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
+its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
+them is [04](04-architecture.md), with modularity and extensibility in
+[07](07-modularity-and-extensibility.md) and the extension system in [08](08-extension-system.md);
+the milestone that delivers each one is in the coverage table of [05](05-roadmap.md). Open decisions are in the [register](../open-points.md).
+
+## 1. Goal
+
+One open-source desktop application in which a model railway is **planned, simulated, built,
+managed, operated and controlled**, on one Project and one layout model. It offers the feature
+set of XTrackCAD, LiveRail and JMRI and selected features of other planning, control and
+management programs (02), so that no second tool is needed between the first sketch and the
+operating session.
+
+"The feature set" means **feature parity per area** with the priorities below (O-19): every area
+of the reference tools has requirements; within an area the long tail is prioritised by benefit.
+In hardware the goal is **full native parity**: every system JMRI supports gets a native backend
+(R-HW-4 to R-HW-10, R-HW-18); until its backend exists, a system is reached through the JMRI
+backend (R-HW-3), which stays available afterwards. Full native parity follows after release 1.0
+(O-26).
+
+## 2. How to read this document
+
+- **IDs** are stable and never reused: `R-<AREA>-<n>`, assumptions `A<n>` ([`AGENTS.md`](../../AGENTS.md)).
+  A dropped requirement keeps its row as `Withdrawn (YYYY-MM-DD)` with the reason and its
+  replacement. A new or moved ID updates the coverage table in 05 in the same commit.
+- **Priority (P):**
+  - **M** — must: required for release 1.0;
+  - **S** — should: planned for 1.0, moved to the first release after it if the milestones need
+    the room;
+  - **C** — could: after 1.0, kept so the architecture leaves room for it.
+  - **Conditional M** — a must worded "Once … exist(s)": binding from the milestone that delivers
+    what it names; where that comes after 1.0, so does the requirement, and 1.0 does not wait for
+    it. The coverage table in 05 lists such rows under the milestone of their trigger.
+- **Release** — a version published from 1.0 on. The milestone builds before it are
+  pre-releases: signed and with an SBOM like a release, but with provisional installer and data
+  formats; R-NF-6, R-NF-16 and the conformance statement of R-UI-27 apply from release 1.0
+  (05 §1).
+- **Hard requirement** — a must marked "Hard requirement" in its text: no other requirement,
+  decision, setting, component, deadline or milestone scope may weaken it, a conflict is decided in
+  its favour, and only @greluc changes it.
+- **Source** — where the feature comes from:
+  - **XTC** XTrackCAD, **LR** LiveRail ([liverail.io](https://liverail.io/), O-18), **JMRI**;
+  - **PP** other planning programs, **CP** other control programs, **MP** management programs,
+    each as listed in 02;
+  - **Owner** — asked for by @greluc; **Own** — no surveyed tool offers it (a gap in the market).
+- Requirements describe behaviour, not implementation; where the architecture fixes how, the
+  requirement links 04.
+
+## 3. Assumptions
+
+| ID | Assumption | Consequence if wrong |
+|---|---|---|
+| A1 | Users are hobbyists, clubs and module groups; a Project is edited by one person at a time | Concurrent editing would need a merge model for the Project format (ADR-0005) |
+| A2 | Performance targets refer to the reference hardware that @greluc fixes in M0 for each desktop platform and architecture (O-52): a mid-range laptop or the platform's nearest equivalent, with an integrated GPU that offers Vulkan, Metal or DirectX 12 | Targets in R-NF-1, R-NF-3, R-NF-10, R-NF-19 to R-NF-21 and R-SAFE-11 are re-measured on the new reference |
+| A3 | A large layout has about 5,000 track pieces, 300 feedback sections, 150 blocks, 400 routes, 200 signals, 300 feeders in 10 power districts, 500 accessory addresses, 50 trains running and 1,000 vehicles in the Collection | Benchmarks and limits (R-SEC-2, R-NF-10, R-NF-20) are re-sized |
+| A4 | Users who want XTrackCAD or JMRI data have those tools installed or download the files themselves (O-60) | A separately shipped data package after the legal review O-23 and an ADR (ADR-0004 rule 4) |
+| A5 | Hardware and JMRI hosts sit on a trusted LAN segment; their protocols have no authentication (04 §9.1; cited by R-HW-15 and R-SEC-4) | Additional transport security per backend |
+| A6 | "LiveRail" in the initial plan is the product at liverail.io (O-18, confirmed by @greluc on 2026-12-07). Resolved 2026-12-08: O-18 is decided, so this is no longer an assumption; the row keeps its ID | – |
+| A7 | The electrical design covers the low-voltage side of a layout; mains wiring is out of scope (cited by R-ELC-1 and R-ELC-10) | – |
+
+## 4. Requirements
+
+### 4.1 Track planning (R-TRK)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-TRK-1 | Place Catalogue track articles (sectional track, turnouts, crossings, slips, turntables, transfer tables) by snapping their endpoints to open endpoints; the Catalogue is filtered by scale, gauge and manufacturer | M | XTC, LR, PP |
+| R-TRK-2 | Draw free track as straight, arc (from endpoint, tangent, centre or chord), circle, cubic Bézier and clothoid (curvature changing linearly), and convert between them where the geometry allows | M | XTC |
+| R-TRK-3 | Lay parallel track at a given track-centre distance, for one or several tracks at once | M | XTC, LR |
+| R-TRK-4 | Choose the easement per connection (none, sharp, normal, broad, clothoid) and see the resulting offset; the presets take their values per scale from the Project's rule table (R-CHK-9) or, without one, from the defaults of the scale (R-LIB-3) | M | XTC |
+| R-TRK-5 | Flex track snaps to the nearest open endpoint and keeps the Project's minimum radius (R-CHK-1) | M | XTC, LR |
+| R-TRK-6 | Join, connect, split and cut track; close small gaps; place insulated joints in one or both rails | M | XTC |
+| R-TRK-7 | Heights per endpoint (defined, computed from neighbours, from a grade), grade along a path, and a printable height and grade profile along any route | M | XTC, LR |
+| R-TRK-8 | Helix assistant: from radius, turns and required clearance it derives grade and height and places the helix | S | XTC, LR |
+| R-TRK-9 | Turnout designer for regular, curved, wye, three-way, crossing, single and double slip and crossover turnouts from length, offset and angle or frog number; the result becomes a Catalogue entry | S | XTC, PP |
+| R-TRK-10 | Layers with visibility, lock, colour and module flag; multi-level layouts with each level on its own layers | M | XTC, LR |
+| R-TRK-11 | Modules: module standards with defined interfaces (track positions and heights at the module ends); a module plan can be imported into a layout and checked at its interfaces | S | XTC, LR |
+| R-TRK-12 | Drawing objects: lines, dimension lines, shapes, text, notes with text, links or attached documents (embedded in the Project, never linked by a local path), ruler and protractor | M | XTC |
+| R-TRK-13 | Room and benchwork outline: walls, doors, windows, sockets, table shapes (rectangle, L, free form, rounded edges), access hatches; a background image scaled by a known length and embedded in the Project | M | LR, XTC |
+| R-TRK-14 | Snap grid, magnetic snap, exact coordinate entry, rotate and align, mirror (left and right turnouts swap) | M | XTC |
+| R-TRK-15 | Tunnels with portals, bridges of several kinds, roadbed and hidden track, each shown as such in the plan | S | XTC, LR |
+| R-TRK-16 | Dual-gauge and three-rail track; several scales and gauges in one Project | S | Own |
+| R-TRK-17 | Convert a plan to another scale or gauge | C | XTC |
+| R-TRK-18 | Catenary planning with manufacturer libraries: masts, spans, wire lengths, and the parts in the parts list | S | PP |
+| R-TRK-19 | Reusable groups of track pieces, saved to the Catalogue and placed like an article | S | PP |
+
+### 4.2 Libraries and Catalogue (R-LIB)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-LIB-1 | Catalogue of track articles with manufacturer, article number, geometry, conductors and frog type, clearance data and price; scale-dependent and scale-independent entries; every entry records its origin and licence, and an entry imported from another tool's installation carries its licence notice wherever it is embedded or exported and never goes into a package the app builds or into the article database (ADR-0004) | M | XTC, LR |
+| R-LIB-2 | A starter set of own track definitions for the most common track systems, built from manufacturer data and measurement (ADR-0004 rule 6) | M | Own |
+| R-LIB-3 | Scales and gauges catalogue including narrow gauges, with their standard values (NEM, NMRA) | M | XTC |
+| R-LIB-4 | Catalogue editor for own track articles, structures and vehicle types | S | XTC, LR |
+| R-LIB-5 | Catalogue search with fit filters (exact, compatible) and favourites | S | XTC |
+| R-LIB-6 | A Project embeds the Catalogue entries it uses; a Catalogue update reaches placed pieces only on request and shows the differences (04 §2) | M | XTC |
+| R-LIB-7 | Catalogue of structures and vehicle types with their dimensions | S | XTC, LR |
+| R-LIB-8 | Packages (track libraries, structures, signal systems, decoder definitions, language packs) from an index the user chooses, signed and with a licence per package, downloaded only when the user starts it (04 §9.3 D2); the package envelope is R-EXT-5 | S | PP, Own |
+| R-LIB-9 | An open, community-maintained article database under the ODbL: our own Catalogue definitions (R-LIB-2) are published as its first release, contributions are reviewed outside the app, and the app imports its releases as a package (R-LIB-8); set-up O-27; started for 1.0 (O-22) | M | Owner |
+
+### 4.3 Plan checks (R-CHK)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-CHK-1 | Minimum radius and maximum grade per Project, checked live; a violation is marked where it occurs | M | XTC, LR |
+| R-CHK-2 | Clearance with real vehicle envelopes (overhang on curves, longest vehicle) and with standard clearance profiles (NEM, NMRA) | M | Own, PP |
+| R-CHK-3 | Track-centre distance on straight and curved track | M | PP |
+| R-CHK-4 | Height clearance above lower track (bridges, tunnels, helix) | M | XTC, LR |
+| R-CHK-5 | Unconnected endpoints, gaps, overlaps and stranded track | M | XTC |
+| R-CHK-6 | Aisle width, reach from the table edge, and pieces that cannot be cut lying across benchwork joints | S | LR |
+| R-CHK-7 | Every finding has a reason code, a location, an explanation in plain language and, where possible, a proposed fix that is applied as one undoable command | M | LR, Own |
+| R-CHK-8 | Reverse curves without an intermediate straight long enough for the longest vehicle (buffer locking) | S | Own |
+| R-CHK-9 | Rule tables (NEM, NMRA, own) chosen per Project | S | Own |
+| R-CHK-10 | Usable length of sidings, platform tracks and staging tracks, shown and checked against the longest train meant to use them | S | PP |
+
+### 4.4 Electrical design and analysis (R-ELC)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-ELC-1 | Conductor model for two-rail DC and DCC and three-rail AC with centre studs, on the low-voltage side of the layout (A7, 04 §4.2); catenary and dual-gauge track join it with R-TRK-18 and R-TRK-16 | M | LR, Own |
+| R-ELC-2 | Electrical design objects: insulated joints, feeders, buses and droppers, wires with gauge and length, command station outputs, boosters, DC throttles, auto-reversers, frog polarisers, circuit breakers, switches, diodes, relays and current detectors | M | LR |
+| R-ELC-3 | Live polarity analysis: every conductor segment shows the polarity terminal of its source for the current turnout positions | M | LR |
+| R-ELC-4 | Short circuits are found and marked where they arise, with their cause | M | LR |
+| R-ELC-5 | Dead and partly powered sections are found and marked | M | LR |
+| R-ELC-6 | Reversing figures are found over all turnout positions, and each needs a reversing section that is insulated at both ends, switched by an auto-reverser or a turnout contact, and longer than the longest train using it | M | LR, Own |
+| R-ELC-7 | Turnout-position-dependent checks: frog types (insulated, powered, switchable), frog shorts and dead sections for each position, reported with the positions that cause them | M | LR |
+| R-ELC-8 | Power district and booster boundaries: a conductor reached by two sources must be insulated; districts and their boosters are shown and checked | M | LR, Own |
+| R-ELC-9 | Feedback sections (current detection, contact sections in three-rail track, point sensors) are part of the design and map to blocks | M | LR |
+| R-ELC-10 | Quantitative analysis: voltage drop over wire and rail resistance and booster load from vehicle current draw, on the low-voltage side (A7); raised to M by @greluc on 2026-12-08 as the core of the electrical design | M | Own, Owner |
+| R-ELC-11 | Wire gauge recommendation from current and length against a selectable rule table | S | LR |
+| R-ELC-12 | DC operation analysis: which throttle feeds each section for every position of the section and reversing switches (cab control), with several throttles; the objects themselves are R-ELC-2 | S | LR |
+| R-ELC-13 | Accessory wiring: turnout motors, signals with their lamps or arms, accessory decoders with automatic address assignment and a warning on duplicate addresses | M | LR |
+| R-ELC-14 | Wiring views filtered by kind (track power, feedback, accessories, control) and mirrored as seen from below the benchwork, on screen and in print | S | LR |
+
+### 4.5 Simulation (R-SIM)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-SIM-1 | Every Project can be simulated without hardware: the virtual layout implements the same hardware interface as the real backends, so control configuration, control panel and automation, and timetables once they exist (R-OPS-3), run on it unchanged (ADR-0003) | M | Owner |
+| R-SIM-2 | Electrical simulation with vehicles on the track: wheelsets bridging insulated joints, frogs under a train, boosters tripping, reversing sections switching; a simple mode (power spreads from a feed point) and an exact mode (only wired track is powered) | M | LR |
+| R-SIM-3 | Train movement from speed profiles, train mass and grade: acceleration, braking, momentum and stalling on a grade | M | LR, CP |
+| R-SIM-4 | Decoder behaviour from its CVs (speed table, start voltage, momentum, speed steps), so a virtual run brakes and stops like the real model | S | Own |
+| R-SIM-5 | Trains shown running on the 2D plan and in 3D, with follow and cab cameras | S | LR, XTC |
+| R-SIM-6 | Full operating sessions on the virtual layout with fast-forward: routes, signals and automation, and the fast clock, timetables and car forwarding once they exist (R-CTL-12, R-OPS-1, R-OPS-3, R-OPS-4) | M | Owner, JMRI |
+| R-SIM-7 | Capacity and conflict analysis of timetables and automated runs: occupancy over time, conflicts, waiting times | S | JMRI, MP |
+| R-SIM-8 | Mixed real and simulated hardware: real backends for part of the layout, the virtual layout for the rest (missing feedback, unbuilt sections, hidden staging) | S | Own |
+| R-SIM-9 | Recording and replay of the event log of real or simulated sessions against the same configuration | S | Own |
+| R-SIM-10 | Fault injection on the virtual layout: stuck turnout, lost feedback message, dirty section, decoder that ignores a command, lost connection; the safety tests of R-SAFE-3, R-SAFE-4 and R-SAFE-11 use it | M | Own |
+| R-SIM-11 | Shunting in simulation: coupling, uncoupling at uncoupling tracks, numbered wagons, a crash when coupling too fast, and generated shunting tasks on the user's own track and wagons | C | LR, XTC, CP |
+| R-SIM-12 | Simulated hardware advertises the capabilities of a chosen real device (for example a command station with RailCom), so a configuration can be tried before the hardware is bought | S | Own |
+| R-SIM-13 | Collision and derailment detection (turnout thrown under a train, signal passed at danger) with a log entry | S | JMRI |
+| R-SIM-14 | Locomotive sound in simulation from sound profiles | C | JMRI |
+| R-SIM-15 | Training scenarios with goals, time limits and scoring, evaluated from the session recording | C | CP |
+
+### 4.6 Building (R-BLD)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-BLD-1 | Parts list per article with quantities, manufacturers and prices, including the parts that connections and wiring imply (rail joiners, insulated joiners, feeder wire and connectors), as CSV, JSON and print | M | XTC, LR, Owner |
+| R-BLD-2 | Shopping list: what the Project needs minus what the Collection holds, with totals | M | LR |
+| R-BLD-3 | Benchwork: frames, legs, cross members (open grid, L-girder, flat top), segments and joints, with a cut list in finished lumber and board sizes | S | XTC, LR |
+| R-BLD-4 | Roadbed shapes, cut-outs and risers as DXF for CNC and laser cutting | S | PP |
+| R-BLD-5 | 1:1 templates on tiled pages (A4 to A1, Letter) with alignment marks, glue overlap, a test ruler, centre lines and the roadbed outline; printer margin calibration | M | XTC, LR |
+| R-BLD-6 | Wiring documentation: wiring, feeder, bus and cable lists with wire gauges and lengths, terminal and connector plans | M | Own |
+| R-BLD-7 | Address plan of locomotive, accessory and feedback addresses with duplicate checks, printable | M | LR, Own |
+| R-BLD-8 | Commissioning assistant: each power district and feedback section is tested in turn against the design, and the results are recorded | S | Own |
+| R-BLD-9 | Build tracking: tasks per section (benchwork, track, wiring, scenery), progress and notes | C | Own |
+| R-BLD-10 | Consumables estimate: ballast, glue, cork, screws | C | LR |
+| R-BLD-11 | 3D printing exports (STL, 3MF) for structures, portals, bridges and roadbed pieces | C | PP |
+| R-BLD-12 | Control panel fronts at 1:1 as SVG, PDF and DXF for building physical panels, with the panel's wiring list | S | LR, CP |
+| R-BLD-13 | Calculators: scale speed, scale conversion, grade, minimum radius for a vehicle length, LED series resistor, voltage drop, booster current budget | S | CP |
+
+### 4.7 Scenery and 3D (R-SCN)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-SCN-1 | 3D view of the whole layout (room, benchwork, track, terrain, structures), updated live from the 2D plan; orbit, fly and walk | S | LR, PP |
+| R-SCN-2 | Terrain as a height field, sculpted with brushes, derived from track heights or imported from a height-map image; tunnels under terrain with portals | S | LR, PP |
+| R-SCN-3 | Structures, roads, platforms, water, trees, fences and walls from the Catalogue | S | LR, PP |
+| R-SCN-4 | Vehicles as glTF models in 3D | C | LR |
+| R-SCN-5 | Regional styles (signals, default assets) per country | C | LR |
+| R-SCN-6 | Camera paths with key frames in 3D, exported as an image sequence | C | PP |
+| R-SCN-7 | The 3D view mirrors live operation of the real layout, with trains at their tracked positions | S | CP |
+| R-SCN-8 | glTF export of the layout model, and glTF import of own models of structures | C | PP |
+
+### 4.8 Collection and management (R-COL)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-COL-1 | Rolling-stock inventory: vehicles with manufacturer, article number, EAN, era, railway company, number, dimensions, current draw, condition, storage place, photos, purchase data and value, extending the records of R-COL-10 | M | XTC, JMRI, MP |
+| R-COL-2 | Collection import and export as CSV; JMRI roster import (R-IO-4) | M | XTC, JMRI |
+| R-COL-3 | Maintenance: run hours and distance from operation, service intervals and reminders, maintenance records | S | MP, CP |
+| R-COL-4 | Spare articles (track, accessories) owned by the user, used by the shopping list (R-BLD-2) | M | LR |
+| R-COL-5 | Trains as named compositions of vehicles, with their total length and mass checked against the limits of the train (R-AUT-6); needed by the plan checks, the electrical design and the simulation (R-CHK-10, R-ELC-6, R-SIM-3) | M | JMRI, CP |
+| R-COL-6 | Search, filters, groups and reports (value, insurance list) | S | MP |
+| R-COL-7 | Catalogue data for rolling stock from CSV or JSON imports and open community data sets, never from scraped manufacturer catalogues (O-22) | C | MP |
+| R-COL-8 | Wish list and sales records; literature, software and accessories as item types; spare parts and documents per item; user-defined fields | S | MP |
+| R-COL-9 | Labels and reports with barcodes or QR codes from a designer; queries without a query language | C | MP |
+| R-COL-10 | Vehicles with the data that planning, the electrical design and the simulation need, before the full inventory (R-COL-1): dimensions and clearance envelope, mass, current draw, address and a speed profile entered by hand or taken from the vehicle type where the Catalogue has one (R-LIB-7); stored in the Collection and used by R-CHK-2, R-CHK-8, R-ELC-10, R-SIM-3 and R-AUT-1 | M | Own |
+
+### 4.9 Decoders (R-DEC)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-DEC-1 | Decoder definitions (CVs, functions, programming panes) from the user's JMRI installation (R-IO-4) and own definitions | M | JMRI |
+| R-DEC-2 | Read and write CVs in service mode and by programming on the main, through every backend that offers it | M | JMRI |
+| R-DEC-3 | Symbolic programming panes: speed table, function mapping, lights, sound, momentum, addresses | M | JMRI |
+| R-DEC-4 | CV backups with history and differences; restore to a decoder | M | JMRI, Own |
+| R-DEC-5 | Decoder identification from its manufacturer and version CVs, with the matching definition proposed | S | JMRI |
+| R-DEC-6 | Speed profiling with feedback sections (measured speed per speed step, forward and reverse) and speed matching between locomotives | S | JMRI, CP |
+| R-DEC-7 | Automatic locomotive registration (RailComPlus, mfx, DCC-A) where the hardware supports it | S | CP |
+| R-DEC-8 | Decoder firmware and sound updates through manufacturer protocols | C | MP |
+
+### 4.10 Hardware (R-HW)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-HW-1 | One hardware abstraction with capability descriptors; backends are interchangeable and the UI shows only what the active backend can do (ADR-0003) | M | Own |
+| R-HW-2 | The virtual layout is a backend like any other (R-SIM-1) | M | Owner |
+| R-HW-3 | JMRI backend over JMRI's JSON protocol: power, turnouts, sensors, lights, signal masts, reporters, memories and throttles | M | Owner, JMRI |
+| R-HW-4 | Direct backend for the Z21 LAN protocol, including feedback and RailCom reports it forwards | M | CP |
+| R-HW-5 | Direct backend for DCC-EX over serial and TCP | M | JMRI, CP |
+| R-HW-6 | Direct backend for LocoNet over TCP, implemented from independent sources after O-21 | S | JMRI, CP |
+| R-HW-7 | Direct backend for BiDiB, after the process its terms require (06 §3) | S | CP |
+| R-HW-8 | Direct backend for Märklin CS2 and CS3, after the terms of its specification are read (O-21) | S | JMRI, CP |
+| R-HW-9 | Direct backend for ESU ECoS, after the terms of its specification are read (O-21) | S | JMRI, CP |
+| R-HW-10 | Direct backend for LCC/OpenLCB | C | JMRI |
+| R-HW-11 | Withdrawn (2026-12-07): "further systems by demand" no longer matches the goal of full native parity (O-19); replaced by R-HW-18 for the systems JMRI supports and R-HW-19 for the others | – | – |
+| R-HW-12 | Several command stations and backends at once (for example one for driving, one for accessories, a separate feedback bus), with a map of which object uses which backend | M | CP |
+| R-HW-13 | Booster management: state and short-circuit reports per power district, power on and off per district | S | CP |
+| R-HW-14 | Feedback: occupancy, RailCom addresses, transponders and RFID tags, point sensors | M | JMRI, CP |
+| R-HW-15 | Connections only to configured hosts and ports on a trusted LAN segment (A5); while the connection dialog is open, service discovery (mDNS) on the local link finds devices that announce themselves, and each found device is shown for the user to confirm before any connection (O-50) | M | Own |
+| R-HW-16 | Generic backend for self-built nodes (Arduino, ESP32, relay boards): MQTT through brokers the user enters (O-50) and a documented serial text protocol for inputs, outputs and servos, with servo end-position calibration | S | JMRI, CP |
+| R-HW-17 | Analogue block control: track power per block through relays or PWM controllers, with the safety logic in the interlocking | C | CP |
+| R-HW-18 | Native backends for every further hardware system JMRI supports (list in 02 §1.3, checked on 2026-12-07, protocols per system on 2026-12-08): LocoNet over serial, USB and Bluetooth interfaces, XpressNet with its interfaces (Lenz, Roco, Hornby, Atlas, Viessmann, ZTC), NCE, EasyDCC, SPROG, TAMS Master Control (P50X), Fleischmann Twin Centre (LocoNet), Märklin CdB CC-Schnitte (the Märklin CAN bus over USB, with R-HW-8), Uhlenbrock Intellibox serial and USB, ZIMO MX-1, Digikeijs DR5000, OpenDCC, Lionel TMCC, Wangrow System One, MRC, MERG CBUS, C/MRI, CTI Acela, Modbus, SRCP, Digi XBee, IPOCS (IPOCSMR), Raspberry Pi GPIO, X10 and Insteon power-line controllers, NAC Services RPS, Dcc4Pc, DCC Specialties, Oak Tree Systems, Protrak Grapevine, TracTronics SECSI, Maple Systems panels, RFID readers, Anyma DMX, speedometers (Bachrus, KPF-Zeller), the RailDriver and the QSI Quantum Programmer; the TCS CS-105 through LCC (R-HW-10); each after the terms of its specification are cleared (ADR-0004); after 1.0 (O-26) | C | JMRI, Owner |
+| R-HW-19 | Direct backends for systems and protocols JMRI does not list, by demand (Selectrix, ZIMO ZCAN, S88 through the HSI-88 interface); P50X belongs to R-HW-18. Corrected 2026-12-08: JMRI speaks P50X to the TAMS Master Control (02 §1.3) | C | CP |
+| R-HW-20 | Protocol monitor per backend: the messages sent and received, decoded where the protocol is known, filterable, and saved on request to a file the user chooses, without secrets | S | JMRI, CP |
+| R-HW-21 | Configuration of LCC and BiDiB nodes, with an archive of node configurations and their differences | C | JMRI, CP |
+
+### 4.11 Control (R-CTL)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-CTL-1 | Control panel: a track diagram generated from the track plan or drawn on a grid, with turnouts, signals, blocks, routes, buttons, indicators and labels; usable with mouse and keyboard, and by touch as R-UI-6 states | M | JMRI, CP, LR |
+| R-CTL-2 | Software throttles with function keys, several at once, and consist control | M | JMRI, CP |
+| R-CTL-3 | Handheld throttles through a WiThrottle-compatible server | M | JMRI |
+| R-CTL-4 | A server compatible with the Z21 app and the WLANmaus | S | JMRI |
+| R-CTL-5 | Blocks derived from feedback sections and signals and editable, with their length from the track plan | M | CP |
+| R-CTL-6 | Routes generated from the topology and edited; entry-exit operation; queued route requests | M | JMRI, CP |
+| R-CTL-7 | Interlocking: conflicting routes, flank protection, overlaps, locking and section-by-section release behind the train | M | CP, Own |
+| R-CTL-8 | Signal systems as data (aspects, rules, speed meanings); German signals Hp/Vr, Ks, Hl, Sh and Zs including speed indicators are part of 1.0; aspects follow from the interlocking state | M | Own |
+| R-CTL-9 | Further countries' signal systems (Austria, Switzerland, Netherlands, United Kingdom, North America) | S | JMRI |
+| R-CTL-10 | Signal system editor | S | JMRI |
+| R-CTL-11 | Turntables and transfer tables with positions, controlled through their decoders | S | JMRI, CP |
+| R-CTL-12 | Fast clock with a rate, synchronised with the clocks of command stations that have one, and clock displays | S | JMRI |
+| R-CTL-13 | Web control panel for phones and tablets in the browser (O-20) | C | JMRI |
+| R-CTL-14 | Sound and announcements triggered by events (station announcements, ambient sound) | C | CP |
+| R-CTL-15 | CTC-style dispatcher panel (code buttons, traffic locking) | C | JMRI |
+| R-CTL-16 | Cab-signalling display in the cab view | C | JMRI |
+| R-CTL-17 | Lighting scenes and a day and night cycle following the fast clock, through accessory decoders, decoder functions and self-built outputs (R-HW-16) | S | CP |
+| R-CTL-18 | Road vehicles with stop points as accessories, and animated level crossings in simulation | C | CP, PP |
+| R-CTL-19 | Physical control panels: buttons, switches and indicators of a built panel mapped to control panel elements through self-built nodes, BiDiB, or LCC once R-HW-10 exists | S | CP |
+| R-CTL-20 | Game controllers and USB joysticks as throttles, with configurable axes, buttons and response curves | S | CP |
+| R-CTL-21 | Interlocking operator styles as data packages (panel look and operating rules), German relay and electronic interlockings first, with counted auxiliary operations (substitute signal, written order) and line block | C | CP |
+| R-CTL-22 | Train numbers in the control panel's blocks, stepped along with the train from train tracking and identification | S | CP |
+| R-CTL-23 | Driving with simulated train mass and a brake handle in the throttle, momentum computed in the software instead of the decoder | S | CP |
+
+### 4.12 Automation (R-AUT)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-AUT-1 | Automatic block-to-block train control: routes requested through the interlocking, stopping at brake and stop points computed from the speed profile and feedback | M | CP |
+| R-AUT-2 | **Mixed operation:** every train has a control mode (manual or automatic, and manual with protection and timetable once R-AUT-4 and R-OPS-3 exist), so some trains are driven by hand while others run fully automatically; automatic trains treat blocks held by manual trains as occupied and never route into them (04 §4.3) | M | Owner, CP |
+| R-AUT-3 | A Train changes its control mode during operation, only at a standstill or at a block boundary the interlocking accepts; a train is never controlled by a throttle and the automation at the same time | M | Owner |
+| R-AUT-4 | Manual with protection: the runtime stops a hand-driven train before a signal at danger or an occupied block | S | Owner |
+| R-AUT-5 | Destination-based and random runs, sequences of destinations, and staging (shadow station) management with selection rules (length, type, waiting time) | M | CP |
+| R-AUT-6 | Train attributes for automation: length, type, maximum speed, direction rules, allowed and forbidden blocks | M | CP |
+| R-AUT-7 | Train tracking from feedback (which train is where), detection of unexpected occupancy and, where RailCom reports it, of a train running in the wrong direction, and manual correction | M | JMRI, CP |
+| R-AUT-8 | Event rules and sequences (conditions, actions, timers) without programming | S | JMRI, CP |
+| R-AUT-9 | Sandboxed user scripts (O-10) that act only through the runtime and the interlocking, as an extension kind (R-EXT-6) | C | JMRI |
+| R-AUT-10 | Learn mode: record an operator's driving and play it back | C | JMRI |
+| R-AUT-11 | Deadlock avoidance when blocks and routes are allocated automatically | S | JMRI |
+| R-AUT-12 | Shuttle trains, push-pull trains and reversing in terminal stations | S | CP |
+| R-AUT-13 | Estimated train positions from speed profiles and commands where feedback sections are missing, shown as estimates; the interlocking and the automation never release a lock or confirm a command on an estimate (R-SAFE-4) | S | CP |
+| R-AUT-14 | Coupling and splitting trains in automation at places the user defines, with the train records (R-COL-5) updated | C | CP |
+
+### 4.13 Operations (R-OPS)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-OPS-1 | Timetables with stations, train types, stops, dwell times and days of operation; running times computed from distance and speed | S | JMRI, CP |
+| R-OPS-2 | Train graph (time-distance diagram) view and print | S | JMRI |
+| R-OPS-3 | Timetable-driven automation with the fast clock (control mode "timetable", R-AUT-2) | S | CP |
+| R-OPS-4 | Car forwarding: industries, sidings, yards, staging, waybills and car cards, switch lists and manifests | S | JMRI |
+| R-OPS-5 | Operating sessions with roles (dispatcher, yardmaster, driver) on several devices, operator areas, train reporting between areas and delays that carry over | C | JMRI, CP |
+| R-OPS-6 | Session log and statistics (punctuality, run hours that feed R-COL-3) | S | JMRI, CP |
+| R-OPS-7 | Exhibition mode: unattended operation within opening hours, each opening started by a person, because track power comes on only by a user action (R-SAFE-2) and the layout never resumes driving on its own after a fault (R-SAFE-3); guest throttle sessions with limited rights (R-SEC-8) and time and without personal data; a demonstration screen | C | CP |
+| R-OPS-8 | Passenger information from the timetable and live operation: departure boards in a window or on a second screen, timetable posters as PDF, small displays through self-built nodes | S | CP |
+| R-OPS-9 | Timetable documents: working timetables, station timetables, posters and rolling-stock circulation plans | S | CP, JMRI |
+
+### 4.14 Interchange (R-IO)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-IO-1 | Import XTrackCAD parameter files from the user's installation into the Catalogue | M | XTC |
+| R-IO-2 | Import XTrackCAD layouts (`.xtc`, `.xtce`) into Projects | M | XTC, LR |
+| R-IO-3 | OMRIF import and export | S | PP |
+| R-IO-4 | Import JMRI decoder definitions, roster entries and signal systems from the user's installation | M | JMRI |
+| R-IO-5 | Export plans as PDF (R-IO-12, R-IO-13), SVG and PNG | M | XTC, LR |
+| R-IO-6 | DXF export of plan, roadbed and benchwork; DXF import of a room outline and of manufacturer turnout templates | S | XTC, PP |
+| R-IO-7 | CSV import and export for lists (parts, wiring, address and route lists); the Collection's CSV is R-COL-2 | M | XTC, JMRI |
+| R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, WinTrack, 3rd PlanIt, RailModeller) only where the format is documented, or after O-21 | C | LR, PP |
+| R-IO-9 | Timetable import and export (FPLedit, XPLN, CSV, JMRI) | C | JMRI, CP |
+| R-IO-10 | Export of the control configuration as a JMRI or Rocrail panel file | C | PP |
+| R-IO-11 | Import of control-program projects (Rocrail, iTrain, TrainController, Win-Digipet) and of command-station vehicle lists (Z21 app, CS2/CS3) for users who switch, where the format is documented or after O-21 | S | CP, Owner |
+| R-IO-12 | PDF export of every document kind that a feature in the release produces, each with print preview (R-UI-7), paper size and scale, in the print style (ADR-0010); the document kinds and the requirement each belongs to are listed below this table, and each kind is due with its requirement; a layout book combines chosen documents with a cover and contents (ADR-0013) | M | Owner, XTC, LR |
+| R-IO-13 | Every PDF is PDF 2.0 (ISO 32000-2) and conforms to PDF/A-4 (ISO 19005-4) for archiving and to PDF/UA-2 (ISO 14289-2) and Well-Tagged PDF (WTPDF) for accessibility and reuse, each in its latest edition: fonts embedded, text kept as text and drawings as vectors, a tagged structure with reading order, document language, headings, tables and an alternative text for every figure, an sRGB output intent, metadata without user names, host names or paths (R-SEC-3); on request PDF/A-4f with the document's data embedded as CSV or JSON, or PDF/A-4e with an interactive 3D model (R-IO-15); every export is checked against these standards by an independent validator in CI (O-39) (ADR-0013) | M | Owner |
+| R-IO-14 | Every file format the app writes conforms fully to its published standard or specification, in the edition the format register (04 §6.1) names with version and date checked; the editions are checked before every release, and a newer edition is adopted by a change of the register that records which readers stay compatible: JSON per RFC 8259 and ECMA-404 in the stricter I-JSON profile (RFC 7493), JSON Schema for every published schema (R-DOC-3), and ZIP, Zstandard, CSV, SVG, PNG, PDF, DXF, glTF, 3MF, TOML, Fluent and every other written format; a format without a published specification is not written without an ADR; every writer has conformance tests, with an independent validator where one exists (ADR-0013) | M | Owner |
+| R-IO-15 | "Real 3D in PDF" as an export option the user chooses: a PDF that shows the 3D view (R-SCN-1), such as the view of the layout, embeds the 3D model as an interactive 3D annotation the reader can rotate and zoom, with the camera views the user chose as predefined views. The file then conforms to PDF/A-4e instead of PDF/A-4 and still to PDF/UA-2 and WTPDF; the annotation shows a 2D view of the model and carries an alternative text, so viewers without 3D show the picture and screen readers read the description; no JavaScript. The 3D format and the check that the profiles combine: O-42; the user guide says which viewers show 3D and that some ask the reader to allow it (ADR-0013) | S | Owner |
+| R-IO-16 | Export of roster entries to JMRI, and import and export of JMRI operations files (locations, cars, trains) | C | JMRI |
+
+**Document kinds (R-IO-12).** A kind is part of a release when the requirement it belongs to is;
+05 checks the list in M9.
+
+| Document kind | Requirement |
+|---|---|
+| A view of the layout: the 2D plan with chosen layers and overlays | R-IO-5 |
+| The 3D view as an image, or on request as an interactive 3D model | R-SCN-1, R-IO-15 |
+| The track plan to scale with dimensions, grid and legend | R-IO-5 |
+| 1:1 templates | R-BLD-5 |
+| Parts lists of track, turnouts, decoders and every other article; the shopping list | R-BLD-1, R-BLD-2 |
+| Wiring, feeder, power district and feedback section lists | R-BLD-6 |
+| Address plan | R-BLD-7 |
+| Commissioning records | R-BLD-8 |
+| Control panel diagram, signal and route tables | R-CTL-1, R-CTL-6, R-CTL-8 |
+| Control panel fronts | R-BLD-12 |
+| Height and grade profiles | R-TRK-7 |
+| Benchwork cut lists | R-BLD-3 |
+| Plan-check and electrical-analysis reports | R-CHK-7, R-ELC-3 to R-ELC-10 |
+| Collection inventory; vehicle and decoder data sheets with their CVs | R-COL-1, R-DEC-4 |
+| Maintenance log | R-COL-3 |
+| Timetables and the train graph | R-OPS-1, R-OPS-2 |
+| Car cards, waybills and switch lists | R-OPS-4 |
+| Timetable posters and timetable documents | R-OPS-8, R-OPS-9 |
+| Session reports | R-OPS-6 |
+| Layout book | R-IO-12 |
+
+### 4.15 User interface (R-UI)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-UI-1 | One workbench with five workspaces (Plan, Simulate, Build, Manage, Operate) that share the Project and the selection (04 §7.1) | M | Own |
+| R-UI-2 | Docking layout over one or several monitors, kept per user | M | CP |
+| R-UI-3 | Every command reachable by keyboard; configurable shortcuts, except that the emergency-stop shortcut can be changed but never unassigned (R-SAFE-10) | M | Own |
+| R-UI-4 | Screen-reader support through AccessKit; UI scale from 80 to 200 % | M | LR, Own |
+| R-UI-5 | Overlays and states never rely on colour alone; patterns and labels make them readable for colour-blind users | M | Own |
+| R-UI-6 | Touch operation of the control panel and throttles | S | CP |
+| R-UI-7 | Print preview for every printable output | M | XTC |
+| R-UI-8 | Metric and imperial units, decimal and fractional inches | M | XTC, LR |
+| R-UI-9 | Guided first start: import from an XTrackCAD or JMRI installation, a sample layout, a tour | S | LR |
+| R-UI-10 | Five bundled themes: Dark (the theme the app starts with), Light, High contrast light, High contrast dark and Dimmed for darkened layout rooms (O-35), with values from the design system (R-UI-23); where the platform reports them, the app follows the operating system's light or dark preference and its high-contrast setting (O-34) (ADR-0010) | M | Owner |
+| R-UI-11 | Project templates: save a Project as a template and start from one | S | LR |
+| R-UI-12 | A read-only viewer to share a Project with people who do not edit it (O-8) | C | PP |
+| R-UI-13 | A simplified beginner profile of the workbench | C | PP |
+| R-UI-14 | Theming: every colour, font, text size, spacing, stroke, pattern, icon and animation duration of the workbench, the plan canvas, the control panel and the 3D view comes from named design tokens, never from literal values in view code; themes are packs of token values loaded at run time and switched without a restart (ADR-0010) | M | Owner |
+| R-UI-15 | Users create, install, update and remove their own themes as theme packs, from a folder or ZIP file they choose, and as packages once R-EXT-5 exists; a theme inherits every token it does not set from its base theme, so a theme that changes one colour is complete | M | Owner |
+| R-UI-16 | Bundled themes meet WCAG 2.2 level AA contrast for text and components, the high-contrast themes level AAA for text, checked by `cargo xtask check`; user themes are checked on install; for the safety tokens (emergency stop, track power, short circuit, occupied, signal at danger, error findings) a theme below AA falls back to its base values; no theme removes the patterns, symbols and labels of a state (R-UI-5) or replaces the emergency-stop and track-power symbols | M | Owner, Own |
+| R-UI-17 | Theme tools in the app: export a template with a comment per token, a gallery of every widget, state, canvas overlay and control panel element, a theme check (syntax, unknown and obsolete tokens, contrast) with file and line, and reload on request | M | Owner |
+| R-UI-18 | A theme editor in the app: derive a user theme from the current one, change tokens with colour pickers and live preview, and save it as a theme pack | S | Owner |
+| R-UI-19 | The plan canvas and the control panel can each use a theme other than the workbench's, for example a dark control panel on a second screen | S | Owner |
+| R-UI-20 | Theme packs may bring fonts and icon sets under a licence that allows redistribution; icons are SVG in a restricted subset without scripts or external references | S | Owner |
+| R-UI-21 | The UI and UX follow established best practices for desktop applications and the conventions of each supported platform, and conform to the common usability and UI design standards chosen after the research (O-36), as found by the research of R-UI-22 and laid down in the design system (R-UI-23); usability and accessibility are acceptance criteria of every UI change, not a later polish (ADR-0012) | M | Owner |
+| R-UI-22 | Before the UI is implemented beyond the M0 spike, a documented research with sources in `docs/design/`: UI and UX best practices for desktop, drawing and control applications, usability standards, the accessibility standards and legal requirements that apply to the app and its distribution, the accessibility interfaces of each platform, and how comparable tools solve the same tasks; each source in its latest version, with version and date checked; its results become requirements, the design system and the conformance target (O-36) (ADR-0012) | M | Owner |
+| R-UI-23 | One design system for the whole app, developed from the research before UI decisions are made and before the UI is built, kept as a living spec in `docs/design/`: principles, the design-token set (ADR-0010), typography, layout and spacing, colour and state palettes, iconography, components with their states and their keyboard and screen-reader behaviour, interaction patterns (selection, canvas tools, drag and drop, confirmation, undo, errors, empty states, progress, notifications), control-panel and throttle patterns, the reserved safety controls, the writing style of UI texts, and motion; every UI element follows it, and `ui-kit` implements its components (ADR-0012) | M | Owner |
+| R-UI-24 | The UI conforms to the accessibility standards chosen after the research (O-36; default: WCAG 2.2 level AA as applied to software by the W3C's WCAG2ICT, and clause 11 "Software" of EN 301 549) and is prepared for assistive technology from the first UI: screen readers through the platform accessibility interfaces (R-UI-4), full keyboard operation with a visible focus (R-UI-3), scaling (R-UI-4), no state by colour alone (R-UI-5), high contrast (R-UI-10), and announcements of the state changes that matter in operation (occupancy, signal aspects, findings, emergency stop) (ADR-0012) | M | Owner |
+| R-UI-25 | Everything shown or done on the plan canvas and the control panel is also reachable by keyboard and screen reader through an accessible alternative (focusable objects on the canvas, an object list, the inspector); the 3D view shows nothing that is not also available elsewhere (ADR-0012) | M | Own |
+| R-UI-26 | The app follows the operating system's accessibility settings where the platform reports them: high contrast, reduced motion and text scaling (O-34, O-37) | M | Own |
+| R-UI-27 | Accessibility is verified: automated UI tests check names, roles, states and focus order in the accessibility tree; before every release the critical workflows (plan, wire, drive, emergency stop) are tested with the screen readers of each platform; each release publishes an accessibility conformance statement (ADR-0012) | M | Owner, Own |
+| R-UI-28 | Usability tests of the critical workflows with users, including users of assistive technology, before release 1.0; findings become issues | M | Owner |
+
+### 4.16 Localisation (R-L10N)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-L10N-1 | All UI texts live in Fluent catalogues, `en-GB` and `de-DE` from the first UI milestone, never inline in view code; `en-GB` is the complete source catalogue with a translator comment per message (ADR-0006) | M | Owner |
+| R-L10N-2 | Further languages are added as language packs (Fluent files and a manifest) that the app loads at run time, without code changes, a rebuild or a new release (ADR-0006) | M | XTC, LR, Owner |
+| R-L10N-3 | Numbers, dates and units are formatted for the language and region of the selected language pack, from its formatting conventions | M | Own |
+| R-L10N-4 | User guide in English and German | S | Own |
+| R-L10N-5 | Users install, update and remove language packs themselves, from a folder or ZIP file they choose, into their data root; a user pack can override single messages of a bundled language or add a regional variant that falls back to its parent (for example `de-AT` to `de-DE`) | M | Owner |
+| R-L10N-6 | Every message falls back along the pack's fallback chain to `en-GB`; the UI never shows a raw message ID; the language selector shows each language's completeness; the language changes without a restart | M | Owner |
+| R-L10N-7 | Translator tools in the app: export the `en-GB` catalogue with its comments as a template, and check a pack for Fluent syntax errors, missing and obsolete messages and variables that differ from `en-GB`, with file and line | M | Owner |
+| R-L10N-8 | A pack being edited is reloaded on request without restarting the app | S | Owner |
+| R-L10N-9 | Languages in scripts the bundled fonts do not cover, through a font the pack brings or names; right-to-left and complex scripts once O-28 is verified | S | Owner |
+
+### 4.17 Non-functional (R-NF)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-NF-1 | The plan canvas pans and zooms at 60 frames per second on a large layout (A3) on the reference hardware (A2): over a scripted pan and zoom, 95 % of the frames take at most 16.7 ms (O-52) | M | Owner |
+| R-NF-2 | The UI never blocks on I/O or long computations; derived data is recomputed in the background, and a slow frame never delays a stop command (04 §5) | M | Own |
+| R-NF-3 | The window is usable within 3 seconds of a cold start without a Project on the reference hardware (A2): the workbench is drawn and accepts input (O-52) | S | Own |
+| R-NF-4 | The desktop variant runs on Windows and Linux (Wayland and X11), each on x86-64 (AMD64) and arm64, and on macOS on Apple Silicon from the first release, on each as a native program built for that CPU architecture, without an emulation or compatibility layer (such as Rosetta 2, Windows' x64 emulation on Arm or WSL) and without a browser shell; each operating system has a minimum version in the platform table below (O-40, ADR-0014) | M | Owner |
+| R-NF-5 | Every function works offline | M | Owner |
+| R-NF-6 | Every Project written by a released version opens in every later version (forward-only migrations, ADR-0005); an older version opens a Project of a newer schema read-only, with a message that says so | M | Own |
+| R-NF-7 | Atomic save and recovery after a crash, with an autosave that the user switches on and off and configures: the interval and how many earlier versions its ring keeps per Project; on by default, with defaults fixed in M1. Autosave writes snapshots of every open Project with unsaved changes into the data root (R-NF-14), never into the user's Project file; after a crash the app offers the newest snapshot, and the user can open any earlier version in the ring. Switching autosave off says that a crash then loses every change since the last save (04 §6) | M | XTC, LR, Owner |
+| R-NF-8 | Undo and redo across all facets of a Project (04 §4.5) | M | XTC |
+| R-NF-9 | The operation runtime runs headless as the server variant (for example on a single-board computer at the layout) with the `server` as its interface; platforms and packages: R-NF-12 | C | Own |
+| R-NF-10 | The live electrical analysis shows the result of an edit within 100 ms on a large layout (A3) on the reference hardware (A2), measured from the edit command to the updated result (O-52) | M | Own |
+| R-NF-11 | A browser version with the full feature set, after 1.0; until then the architecture keeps it possible (platform services behind ports, 04 §8, O-8) | C | Owner |
+| R-NF-12 | Once the server variant exists (R-NF-9), it runs on Linux as a native program for each CPU architecture of the platform table, is used through the network services of `server` (for example the web control panel, R-CTL-13), and is packaged as a DEB package and an OCI container image that runs in Docker and Podman (no Flatpak; Flatpak is for the Linux desktop app, R-NF-13). Every package keeps R-SEC-5 (the documented container start publishes ports on the host's loopback address only), R-SAFE-2 and the hard requirements R-SAFE-8 to R-SAFE-11 with the inputs it has, and is a release artefact under R-SEC-6 (04 §8, ADR-0014) | M | Owner |
+
+**Platform table (R-NF-4, R-NF-12).** The minimum versions are fixed in M0 for the desktop variant
+and with R-NF-9 for the server variant, from the vendors' support lifecycles and the floors of the
+toolchain and the graphics stack read at the source at that time, and re-checked before every
+release (O-40). The CPU architectures were decided by @greluc on 2026-12-07.
+
+| Variant | Operating system | CPU architectures | Minimum version |
+|---|---|---|---|
+| Desktop | Windows | x86-64 (AMD64) and arm64 | Fixed in M0 (O-40) |
+| Desktop | Linux with Wayland or X11, as a Flatpak, an AppImage or a DEB package | x86-64 (AMD64) and arm64 | Fixed in M0 (O-40): kernel, C library, graphics stack, Flatpak runtime, the distribution releases of the DEB package |
+| Desktop | macOS | arm64 (Apple Silicon); Intel Macs are not a target | Fixed in M0 (O-40) |
+| Server | Linux: DEB package, OCI container image | x86-64 (AMD64) and arm64 | Fixed with R-NF-9 (O-40): Debian releases of the DEB package, container base image |
+
+**Installation, data, updates and backups (R-NF-13 to R-NF-18).** How these work per platform and
+package: 04 §6, §8.1 and ADR-0015.
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-NF-13 | Every desktop platform gets an installer and a portable version. The installer installs per user without administrator rights (machine-wide where the package format offers it; the DEB package always installs machine-wide with administrator rights, as its format requires) and registers only the file type `.spwk`, the launcher entry and its uninstall entry: no service, autostart, driver or other system change. The portable version runs without installation from any folder the user can write to, a removable drive included, and writes nothing outside its folder apart from what the operating system or a graphics driver writes on its own (R-NF-14): no file type, launcher entry, registry entry or data root elsewhere. On Linux the desktop app ships as a Flatpak, an AppImage and a DEB package, and the AppImage is the portable version (decided by @greluc on 2026-12-08, O-58, ADR-0014 rule 3); the AppImage's portable check, further package formats and the macOS portable check: O-25 | M | Owner |
+| R-NF-14 | Everything the app writes for a user lives under one data root per user and installation (one folder per platform, O-43): settings, Collection, Catalogue, user language packs, themes and other packages, extensions and their data, autosave versions, backups, logs and caches. The app writes nothing to the Windows registry (apart from what the installer registers, R-NF-13), to other folders of the user profile or to system folders, and nothing into the installation directory except the data folder of the portable version. Project files and exports are files the user saves where they choose, by default in the user's documents folder. What the operating system or a graphics driver writes on its own (for example shader caches or the system file dialog's recent-files list) is avoided where the app can and listed in the user guide | M | Owner |
+| R-NF-15 | Uninstalling leaves nothing behind: it removes the program, its file type, launcher and uninstall entries, then asks whether to delete the data root as well, offers a backup of it first (R-NF-17), and with a yes deletes it completely. Project files and exports saved elsewhere stay the user's. Where there is no uninstaller of ours (macOS, the Flatpak, the AppImage, the desktop DEB package, the portable version), the app offers the same removal of its data root as a command, and the user guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting the file for the AppImage, removing the package for the DEB package, which leaves each user's data root to that command. A test after uninstall finds no file, folder or registry entry of the app apart from the items that R-NF-14 lists as written by the operating system or a graphics driver (O-43) | M | Owner |
+| R-NF-16 | A newer version installs over an existing installation without uninstalling first, in the same installation scope, and never changes the data root during installation; the portable version is updated by replacing its program files and keeps its data folder. On its first start the new version takes over settings, Collection, Catalogue, installed packages and all other data of the data root through forward-only migrations tested from every released version, after saving the previous state as a backup in the data root; a failed migration leaves the data unchanged and says so. Projects of every released version open as R-NF-6 states. An older version never overwrites data of a newer schema: it opens it read-only or offers the backup of its own version | M | Owner |
+| R-NF-17 | Backup and restore of all data and settings: the user saves the whole data root or chosen parts of it (settings, Collection, Catalogue, packages and extensions with their data) and, if they choose, Project files (the recent Projects or chosen folders) as one backup archive, and restores all of it or chosen parts on the same or another computer, between the installed and the portable version and across platforms. Before a restore the app shows what the backup holds, checks its integrity and saves the current state, so a restore can be undone; a damaged backup changes nothing; restored Projects go to a folder the user chooses and never overwrite a file without asking. The archive has a schema version and is migrated like the data root; secrets such as pairing tokens are left out | M | Owner |
+| R-NF-18 | Automatic backups (R-NF-17) that the user switches on and off and configures: when they run (on a schedule or when the app closes), the target folder (for example an external drive), what they include and how many are kept. They stay off until the user chooses a target folder, and a missed or failed backup is reported, never silent | S | Owner |
+
+**Performance targets and logs (R-NF-19 to R-NF-22).** The values that are still open are fixed
+with O-52 before the milestone that builds the function.
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-NF-19 | Automatic stopping accuracy: on the virtual layout, a train under automation (R-AUT-1) stops within a tolerance of its computed stop point, given in scale millimetres per scale (O-52) | M | Own, CP |
+| R-NF-20 | Runtime reaction: with 50 trains running on a large layout (A3) on the virtual layout, a feedback event leads to the command it causes within a latency measured on the reference hardware (A2, O-52) | M | Own |
+| R-NF-21 | The 3D view (R-SCN-1) keeps a frame rate on a large layout (A3) with terrain on the reference hardware (A2, O-52) | S | Own |
+| R-NF-22 | Local logs: the app logs into its data root (R-NF-14), rotated and limited in size, free of personal data and secrets, and never sends them anywhere; the user can open and delete them and passes them on only by choice | M | Own |
+
+### 4.18 Security and privacy (R-SEC)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-SEC-1 | No account, cloud, telemetry, analytics, crash reporting or remote logging; network traffic only to the destinations of the data-flow inventory (04 §9.3) | M | Owner |
+| R-SEC-2 | Every parser of untrusted input has limits for size (compressed and decompressed), count and depth and a fuzz target; a path from an archive is never used as a file path | M | Owner |
+| R-SEC-3 | Saved Project files and exported files carry no user names, host names, absolute local paths or other hidden metadata; files attached to a Project are embedded (R-TRK-12, R-TRK-13), and hardware connections live in the settings, not in the Project (04 §2). A backup (R-NF-17) is the user's own copy, not an export: it keeps the configured hardware hosts and the paths of the Projects it holds, and the app says so before saving it | M | Own |
+| R-SEC-4 | TLS wherever a peer offers it, verified with the operating system's trust store or a pinned certificate; peers without TLS are reached only on the trusted LAN segment of A5 | M | Owner |
+| R-SEC-5 | Every network service of the product (WiThrottle, Z21, web) is off by default and bound to loopback until the user enables the LAN; pairing token and rate limits | M | Own |
+| R-SEC-6 | Signed release artefacts and an SBOM per release: a CycloneDX SBOM and Sigstore Cosign signatures (O-46) | M | Owner |
+| R-SEC-7 | Once user scripts exist (R-AUT-9), they are extensions (R-EXT-16) and run in the sandbox of R-SEC-9, without file system or network access, acting only through the runtime and the interlocking | M | Own |
+| R-SEC-8 | Optional operator roles for club sessions: guests drive but cannot change the configuration; the roles of R-OPS-5 and the guest sessions of R-OPS-7 build on them | C | JMRI |
+| R-SEC-9 | Once extensions exist (R-EXT-6), they run in the sandbox of 08 §6: no file system, network, processes, threads or wall-clock time; limits for memory, operations and time per call; only the capabilities the user granted; a failing extension is stopped and switched off without affecting the rest of the app | M | Own |
+| R-SEC-10 | Once extensions or companion programs exist (R-EXT-6, R-EXT-20), each sees only the data its capabilities grant; the Collection, which holds personal data, needs its own capability; extensions get no user names, host names, paths, environment, clipboard or screen (08 §11) | M | Own |
+| R-SEC-11 | An update check the user switches on: off by default; when on, one anonymous request to the project's release feed at start, showing a newer version and where to get it; it never downloads or installs anything (O-13, 04 §9.3 D3) | S | Owner |
+| R-SEC-12 | Release builds are reproducible: the same source, lock file and toolchain give bit-identical artefacts, checked in CI by an independent second build (O-51) | M | Owner |
+
+### 4.19 Operational safety (R-SAFE)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-SAFE-1 | Withdrawn (2026-12-08): it repeated the hard requirements in a weaker form ("a priority path to every backend"); replaced by R-SAFE-8 to R-SAFE-10 | – | – |
+| R-SAFE-2 | No track power at startup unless the user switches it on | M | Own |
+| R-SAFE-3 | On connection loss the runtime enters the configured safe state (default: stop automation, global stop when the link returns, never resume driving on its own) | M | Own |
+| R-SAFE-4 | Automation treats a command as done only when feedback confirms it, or as a fault after a timeout | M | CP, Own |
+| R-SAFE-5 | Speed limits and safety settings can only be made stricter by settings | M | Own |
+| R-SAFE-6 | The documentation states that the software is not a safety device and that the layout's own protection stays the last line | M | Own |
+| R-SAFE-7 | Once extensions or companion programs exist, none of them switches track power on, loosens a safety limit, or delays or releases an emergency stop; their commands go through the runtime and the interlocking with a rate limit, only while the user has switched them on for the operating session; when one fails or is switched off, the runtime stops the trains it directed (08 §9.3) | M | Own |
+| R-SAFE-8 | **Hard requirement.** The emergency stop works under all circumstances: in every workspace, mode and state of the app (during dialogs, saving, loading, imports, long computations, high load, in safe mode, with any theme, language pack, setting, package or extension), and nothing can block, delay, suppress, override, hide or release it: no other part of the app, no automation, script, extension, companion program, network client, setting or failing component. It is never optional, needs no confirmation and is released only by an explicit action of the user (ADR-0011) | M | Owner |
+| R-SAFE-9 | **Hard requirement.** The emergency stop has a path of its own from every input to every connected command station and booster that shares no thread, lock, queue or rate limit with other work: each input reaches the latch through a channel of its own; a stop message from a network client is recognised before any queue or rate limit; the latch hands the stop to every backend without waiting on any one of them, and each backend writes it through a writer of its own ahead of every queued command. It reaches all connected backends at once with the effect of O-38 and is repeated until feedback confirms it or the connection counts as lost; until the release every backend drops queued drive and track-power commands and refuses new ones; the UI shows for each backend whether the stop is confirmed (ADR-0011) | M | Owner, Own |
+| R-SAFE-10 | **Hard requirement.** Several independent inputs trigger the emergency stop: an on-screen control in every workspace that no dialog, menu or view covers or disables; a keyboard shortcut that works wherever the focus is and can be changed but never unassigned; handheld throttles (R-CTL-3, R-CTL-4) and the stop control on every page of the web interface; dedicated stop devices read outside the UI thread; and stop requests of extensions and companion programs, which can trigger it but never release it. A watchdog triggers it when the UI or the operation runtime stops responding during operation, and a backend switches on the command station's own connection watchdog where the hardware offers one, so the layout stops when the app is lost. While track power is on and no input outside the UI thread is enabled, the desktop shows a lasting notice; the server variant switches track power on only while a stop input that a person can operate is enabled (ADR-0011, ADR-0014) | M | Owner, Own |
+| R-SAFE-11 | **Hard requirement.** The emergency stop is proven by fault-injection tests (R-SIM-10) in CI against the virtual layout and in every backend's contract suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network client and, once they exist, extension, high load. From input to the wire it stays within a latency budget: an upper bound that @greluc sets before M4 (O-45) and that M4 confirms by measurement on the reference hardware (A2, O-52); CI checks every change against a CI-specific bound with repeated runs, and the reference hardware checks the budget before every release. The user guide states its limits (no software stops a layout when the computer, its power supply or the connection fails) and that a physical stop on the command station or booster within reach stays necessary (R-SAFE-6) | M | Owner, Own |
+
+### 4.20 Documentation (R-DOC)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-DOC-1 | User guide for every workspace, with tutorials | M | XTC, JMRI |
+| R-DOC-2 | Context help in the app, linked to the guide | S | XTC, LR |
+| R-DOC-3 | Published JSON Schemas of the Project format and the interchange formats | S | Own |
+| R-DOC-4 | Hardware compatibility list with the tested backends and their capabilities | M | JMRI |
+| R-DOC-5 | Migration guides for users of TrainController, XTrackCAD, JMRI and LiveRail | S | Owner |
+| R-DOC-6 | A user-guide chapter "Adding a language" (export the template, translate, check, install, share, contribute upstream) and a "Translations" section in `CONTRIBUTING.md` on how a pack becomes a bundled language (ADR-0006) | M | Owner |
+| R-DOC-7 | A user-guide chapter "Packages and extensions" (install, update, remove, signatures, licences; capabilities, safe mode and quarantine once extensions exist); with the development kit (R-EXT-13) a developer guide "Writing an extension" and the generated API reference; with the integration API (R-EXT-20) its protocol reference (ADR-0008, ADR-0009) | S | Owner |
+| R-DOC-8 | A user-guide chapter "Creating a theme" (export the template, edit or use the theme editor, check, install, share) and a "Themes" section in `CONTRIBUTING.md` on how a theme becomes a bundled theme (ADR-0010) | M | Owner |
+| R-DOC-9 | The user guide and the context help meet the accessibility standard of R-UI-24 (structure, text alternatives for images, readable without colour) and have a chapter "Accessibility" on the app's accessibility features and settings (ADR-0012) | M | Owner |
+
+### 4.21 Modularity and extensibility (R-EXT)
+
+| ID | Requirement | P | Source |
+|---|---|---|---|
+| R-EXT-1 | Every kind of pluggable function has one extension point, listed with its port and contract suite in 07 §3.1 (hardware backends, connections, importers, exporters, plan-check rules, assistants, event-rule conditions and actions, simulation models, client protocols, storage, platform services, UI contributions and data kinds); implementations are composed explicitly in the binary, and adding or removing one touches no other implementation (ADR-0007, 07 §3) | M | Owner |
+| R-EXT-2 | Every extension point has a contract test suite that every implementation, built in or extension, passes | M | Own |
+| R-EXT-3 | Optional components can be left out of a build (feature sets `full`, `headless`, `minimal`) and switched off in the settings; a component that is off starts no thread, opens no connection and shows no UI; the safety core is never optional (07 §2.4); part of 1.0 (O-32) | M | Owner |
+| R-EXT-4 | A component list shows every built-in component, package and extension with version, licence, origin, capabilities and state; part of 1.0 (O-32) | M | Own |
+| R-EXT-5 | Packages: one envelope with a manifest (ID, version, kinds, licence, requirements, dependencies) for all content distributed outside a release; installed, updated with the previous version kept, and removed by the user from a file or an index (R-LIB-8); format details O-29; part of 1.0 (O-32) (ADR-0008) | M | Owner |
+| R-EXT-6 | Sandboxed extensions in code that can extend every activity (planning, Catalogue, checks, electrical design, simulation, building, 3D, Collection, decoders, control, automation, operations, interchange, user interface; 08 §3), written in any language that compiles for the sandbox and installed by the user; protocol drivers only after an ADR of their own; sandbox technology O-10, timing O-32 (ADR-0008) | C | Owner, JMRI |
+| R-EXT-7 | Once extensions exist, each declares its capabilities from a fixed list; the user grants them at install in plain language, marked by risk, and can revoke them; an update that needs more asks again (08 §7) | M | Own |
+| R-EXT-8 | Once extensions exist, they never draw: they declare views, canvas tools and contributions that the app renders with its own widgets, keyboard and screen-reader support; emergency stop and track power are reserved, and every extension element carries an origin mark; texts are Fluent messages under the package ID with fallback to the extension's source language (08 §8) | M | Own |
+| R-EXT-9 | Once extensions exist, their edits are command batches with undo and redo, checked by the domain and applied whole or not at all; their calls never run on the UI or runtime thread, and a trap, hang or limit ends the call, never the app (08 §5.3, §9.1) | M | Own |
+| R-EXT-10 | Once extensions exist, an extension's Project data is its own part with its own schema version; a Project opens without the extension or with a damaged part, keeps that part unchanged and shows what is missing; a Project never contains code (08 §9.2) | M | Own |
+| R-EXT-11 | Once extensions exist, the extension interface is versioned `MAJOR.MINOR`; minor versions only add, the previous major version stays supported for one release after a new one, and an extension for an unsupported major version is refused at install with a clear message (08 §5.7) | M | Own |
+| R-EXT-12 | Once extensions exist, they are deterministic: time only from the `Clock`, randomness only from a seeded source of the app, so simulation and replay stay exact (R-SIM-9) | M | Own |
+| R-EXT-13 | Once extensions exist, a development kit: interface description with generated bindings (Rust first), a template per kind, sample extensions, a local harness with the contract suites and the virtual layout, a developer mode that loads from a folder and records calls for replay (08 §13) | M | Own |
+| R-EXT-14 | Extensions can attach their own typed facets to any object of a Project by its stable ID, and define new object kinds placed in the layout (including electrical component models with terminals and per-state connections as data) that take part in selection, undo, the inspector, printing and the 3D view like built-in objects (08 §4) | C | Owner |
+| R-EXT-15 | Extensions can offer versioned services to extensions that declare them as dependencies; a call between extensions runs with the capabilities both hold, and dependency cycles are refused (08 §5.4) | C | Owner |
+| R-EXT-16 | Script languages are extensions: an interpreter that compiles for the sandbox runs user scripts, each with its own capability grant, so R-AUT-9 is not tied to one language (08 §5.5) | C | Owner |
+| R-EXT-17 | Once extensions exist, a safe mode starts the app with every extension switched off, on request and offered after an unclean shutdown; an extension that fails repeatedly is quarantined until the user switches it on again (08 §9.4) | M | Own |
+| R-EXT-18 | Once extensions exist, their output is validated before use, their data parts are checked against their declared schema on every write, a migration of a part runs on a copy, and installed packages are checked against their hashes when an extension is activated (08 §9.1, §9.2) | M | Own |
+| R-EXT-19 | Once an index distributes extensions (O-30), versions the index revokes are switched off with the reason when the user refreshes the index; there is no background check and no automatic update (08 §10.2) | M | Own |
+| R-EXT-20 | An integration API for companion programs in any language: a versioned protocol served by `server`, off by default, bound to loopback, pairing per program, capabilities and rate limits per program, the LAN only by explicit choice with TLS (ADR-0009, O-33) | C | Owner, JMRI |
+| R-EXT-21 | Once extensions exist, their contributions, schemas and capabilities are declared in the manifest and shown before any of their code runs; an extension is activated only when one of its contributions is used or an event it subscribed to occurs (08 §5.1, §5.2) | M | Own |

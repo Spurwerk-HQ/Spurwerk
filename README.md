@@ -1,0 +1,56 @@
+# Spurwerk
+
+> Planning phase: there is no code and no release yet. Short form: SPWK.
+
+Spurwerk is a planned open-source desktop application for model railways that covers a layout's
+whole life in one tool:
+
+- **Plan:** track plans from manufacturer libraries, flex track and easements, heights, grades and
+  helices, a 3D view, and an electrical design that is checked live for short circuits, wrong
+  polarity, dead sections and reversing sections.
+- **Simulate:** run the planned layout before building it: trains that brake like the real models,
+  the wiring under load, signals, automation and timetables in fast-forward, and a mix of real and
+  simulated hardware while the layout is being built.
+- **Build:** parts and shopping lists, wiring, feeder and address lists, benchwork and roadbed
+  documents, 1:1 templates, and a guided commissioning of the real layout.
+- **Manage:** rolling stock, decoders and their CVs, maintenance records.
+- **Operate and control:** control panel, throttles, routes, signals and interlocking, automatic
+  operation, timetables and car forwarding, on real hardware or on a virtual layout.
+
+It aims at the combined feature set of [XTrackCAD](https://xtrackcad.org/), LiveRail and
+[JMRI](https://www.jmri.org/), plus selected features of other tools. It is local-first: no
+account, no cloud and no telemetry.
+
+**Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
+arm64) and on macOS on Apple Silicon, installed or as a portable version; on Linux as a Flatpak,
+an AppImage or a DEB package.
+It keeps everything it stores in one folder, so updates take over all settings and data, and
+uninstalling can leave nothing behind. Undo and redo, a configurable autosave and backups of all
+data and settings, with restore, protect the user's work. A later server variant runs the layout
+control without a window on Linux, for example on a single-board computer at the layout, and is
+used from a browser; it will ship as a DEB package and an OCI container image for Docker and
+Podman.
+
+## Status
+
+The project is being planned. Start with [`docs/README.md`](docs/README.md):
+
+- [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md) — the initial plan (German)
+- [`docs/plan/01-review.md`](docs/plan/01-review.md) — its review
+- [`docs/plan/03-requirements.md`](docs/plan/03-requirements.md),
+  [`04-architecture.md`](docs/plan/04-architecture.md),
+  [`05-roadmap.md`](docs/plan/05-roadmap.md) — the living plan
+- [`docs/open-points.md`](docs/open-points.md) — what is still to be decided
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [Contributor License Agreement](CLA.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Licence
+
+Licensed under the [GNU General Public License, version 3 or any later version](LICENSE.md)
+(`GPL-3.0-or-later`, ADR-0004). The project's own Catalogue data, published as the open article
+database, will be licensed under the Open Database License (ODbL, ADR-0004 rule 6). Track
+libraries, decoder definitions and other data of third-party tools are not part of this repository
+and keep their own licences.

@@ -1,0 +1,437 @@
+# Extension system
+
+> **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
+> reviewed: 2026-12-08.
+
+The extension system lets authors and developers outside the project add functions to Spurwerk:
+what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
+as possible, so that the app can be extended in every conceivable direction, while IT security,
+privacy and protection against failure and data corruption stay guaranteed. The components and
+extension points it builds on are in [07](07-modularity-and-extensibility.md), the requirements
+are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the decisions are
+[ADR-0007](../adr/0007-components-behind-extension-points.md),
+[ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md) and
+[ADR-0009](../adr/0009-integration-api-for-companion-programs.md). Terms are in
+[`CONTEXT.md`](../../CONTEXT.md): an **Extension** is what other tools call a plug-in or add-on.
+
+## 1. Goals and principles
+
+### 1.1 Flexibility
+
+- **Every activity can be extended:** planning, Catalogue, checks, electrical design, simulation,
+  building, 3D, Collection, decoders, hardware, control, automation, operations, interchange and
+  the user interface (§3).
+- **The model can be extended**, not only the functions: extensions attach their own data to any
+  object and define new kinds of objects (§4).
+- **Extensions build on each other** through services (§5.4); **any programming language** that
+  compiles for the sandbox can be used (§5.6), and script languages are themselves extensions
+  (§5.5).
+- **What a sandbox cannot do** goes to a companion program over the integration API (§12) or into
+  the app itself as a built-in component; the GPL keeps every further path open (§2).
+
+### 1.2 Safety
+
+- **IT security:** code from outside runs isolated, with only the capabilities the user granted
+  (§6, §7, §10).
+- **Privacy:** an extension has no network and sees only the data its capabilities grant (§11).
+- **Failure:** an extension can fail, hang or exhaust its limits without stopping the app, the
+  operation runtime or an emergency stop (§9.1, §9.3).
+- **Data integrity:** an extension cannot write a Project the app cannot read, and every change it
+  makes can be undone or rolled back (§9.2).
+
+### 1.3 Principles
+
+1. **Safety wins.** Where flexibility and safety conflict, the safe design is taken and the need is
+   served by a higher tier (§2), never by weakening the sandbox.
+2. **The lowest tier that serves a need.** Data before code, sandboxed code before a companion
+   program, a companion program before a change to the app.
+3. **Same ports as the app.** Extensions implement the extension points that built-in components
+   implement (ADR-0007); the interface grows by opening further extension points in minor versions
+   (§5.7).
+4. **Declared before run.** What an extension contributes and needs is in its manifest; the user
+   sees it before any of its code runs (§5.1).
+5. **The app owns the screen, the data and the hardware.** Extensions declare UI that the app
+   renders, propose edits that the domain checks, and request actions that the runtime and the
+   interlocking decide.
+
+## 2. Tiers
+
+| Tier | What it is | Runs | Can | Cannot | From |
+|---|---|---|---|---|---|
+| **Data package** | Data in a package (07 §4) | Read by the app's parsers | Add content: track libraries, signal systems, rule tables, templates, languages | Run code | M8 |
+| **Extension** | Code in a package | In the sandbox, inside the app (§6) | Everything the open extension points (§3) and its capabilities (§7) allow | Reach files, network, processes, other extensions' data, the screen or hardware directly | After 1.0 (O-32) |
+| **Companion program** | Any program in any language | In its own process, outside Spurwerk (§12) | Anything on the user's computer; towards Spurwerk only the integration API with its capabilities | Touch Spurwerk's memory, files or hardware directly | After 1.0 (O-33) |
+| **Built-in component** | A Rust crate contributed to the project | Compiled into the app (07 §2) | The full internal ports, after review | – | Any milestone |
+| **Fork** | A changed copy under GPL-3.0-or-later | – | Anything, under the licence | – | Always |
+
+## 3. What can be extended
+
+| Area | Extension kinds | Extension point (07 §3.1) | Example |
+|---|---|---|---|
+| Planning | Canvas tools from interaction primitives (§8); assistants that generate track; new object kinds (§4) | UI contribution; Assistant; object kinds extend the model (§4) | A yard-ladder generator; a tool that lays a FREMO module end |
+| Catalogue | Catalogue importers; own attributes of Catalogue entries as facets | Importer; facets extend the model (§4) | An import of a manufacturer's published article list |
+| Checks | Plan-check rules with findings and fixes; rule tables as data | Plan-check rule; rule tables are a Data kind | A club's module standard as a check |
+| Electrical | Component models: terminals, switching per state, behaviour in simulation; analyses that report findings | Terminals and switching extend the model (§4); behaviour: Simulation model; analyses: Plan-check rule | A new auto-reverser or frog polariser |
+| Simulation | Vehicle-dynamics models, decoder behaviour models, fault models, training scenarios (R-SIM-15) | Simulation model; training scenarios: not yet | The momentum curve of one decoder family |
+| Building | Lists, reports and document templates; exporters; calculators | Exporter; document templates and calculators: not yet | A cable-loom list for a club's connector standard |
+| Scenery and 3D | Asset packs as data; generators that return meshes | Asset packs are a Data kind; mesh generators: not yet | Procedural rock faces or fences |
+| Collection | Own fields and item types as facets; reports; importers | Importer, Exporter; Collection fields and item types: not yet | Insurance report of a club's rolling stock |
+| Decoders | Definitions as data; programming panes as declared forms; identification rules | Definitions are a Data kind; UI contribution; identification rules: not yet | Panes for a manufacturer's new sound decoder |
+| Hardware | Device profiles for simulated hardware (R-SIM-12); protocol drivers only after their own ADR (§9.3) | Device profiles: not yet; protocol drivers: hardware backend | A simulated command station with the capabilities of a real one |
+| Control | Control panel elements (symbol, states, actions); throttle layouts; signal systems and operator styles as data | UI contribution; signal systems and operator styles are Data kinds | A panel element for a level crossing |
+| Automation | Event-rule conditions and actions; scripts (R-AUT-9); strategies for destination and staging choice | Event-rule condition and action, scripts through a script language (§5.5); strategies: not yet | A rule for an exhibition sequence |
+| Operations | Car-forwarding rules, timetable generators and checks, operating documents | Generators: Assistant; checks: Plan-check rule; documents: Exporter; car-forwarding rules: not yet | A regular-interval timetable generator |
+| Interchange | Importers and exporters for any format | Importer, Exporter | An export for a club's online module register |
+| User interface | Panels, inspector sections, commands with menu entries and shortcut proposals, dashboards, status items, workspace layouts; themes as theme packs (ADR-0010) | UI contribution; themes are a Data kind | A dashboard of track occupancy for a show |
+| Integration | Services for other extensions (§5.4); companion programs (§12) | None: services are a mechanism of the interface (§5.4), companion programs use the integration API (§12) | A shared library of module standards |
+
+"Not yet" marks an extension kind that is not an extension point yet; its extension point is
+designed with version 1 of the extension interface (O-10, before M7) and then added to 07 §3.1.
+
+Closed to extensions, because they carry safety or integrity: the emergency-stop path (R-SAFE-8,
+ADR-0011), the interlocking's conflict and locking logic, track power and the safety limits
+(R-SAFE-*), the Project format and its migrations, the sandbox and the capability checks
+themselves.
+
+## 4. Extending the model: facets and object kinds
+
+How the model holds facets and extension objects is in 04 §4.6.
+
+- **Facets.** An extension can attach its own typed data to any object of a Project (a Track
+  piece, vehicle, block, signal, industry) by its stable ID. The data is declared by a schema in
+  the manifest, stored in the extension's own part of the Project file (§9.2), edited through
+  commands with undo and redo, removed with its object in the same command, and shown in the
+  inspector through declared forms.
+- **Object kinds.** An extension can define new kinds of objects placed in the layout. Their
+  geometry is made of the app's primitives (points, lines, arcs, Béziers, polygons, endpoints,
+  terminals); their 2D symbol and 3D look are data in the package. They take part in selection,
+  snapping, undo, layers, the inspector, printing and the 3D view like built-in objects.
+- **Electrical component models.** An object kind can declare terminals and the connections
+  between them per state as data, so the live topological analysis (04 §4.2) includes it without
+  running extension code; its behaviour in simulation (when it switches) runs in the extension.
+- **Simulation models.** Vehicle, decoder and fault models run on the simulation's fixed time step
+  and are deterministic (§6), so replay stays exact (R-SIM-9). Each call has a deadline inside the
+  Virtual layout's step; a model that misses it is replaced by a fallback model that stops the
+  affected train, and the case is reported. The virtual layout's emergency-stop lane does not wait
+  for the step (04 §5.3, ADR-0011).
+- **Rules that keep the model sound.** The domain never interprets extension data except through
+  the extension; core invariants (connections, topology, polarity) are checked by the domain; an
+  extension cannot change the meaning of a built-in object, only add facets to it.
+
+## 5. The extension interface
+
+### 5.1 Manifest and declared contributions
+
+Besides the package fields (07 §4.1) the manifest of an extension declares:
+
+- the extension kinds it implements and the interface versions it supports (§5.7);
+- its contributions: commands with names and shortcut proposals, menu places, panels, inspector
+  sections, file types for import and export, check rules with their reason codes, object kinds
+  and facet types with their schemas, panel elements, services offered and services needed;
+- the schemas of its Project part and its settings;
+- the capabilities it needs (§7), its source language and its texts.
+
+The app reads all of this without running the extension: menus, the component list and the
+capability dialog show what an extension adds before any of its code runs. A shortcut proposal
+never replaces an existing shortcut; the user decides (R-UI-3).
+
+### 5.2 Activation and life cycle
+
+- **Install, grant, enable:** on the user's action (07 §4.3); capabilities granted in plain
+  language (§7).
+- **Activate on demand:** an extension is instantiated when one of its contributions is first used
+  or an event it subscribed to occurs (a Project opened, an operating session started), so
+  installed extensions cost no start-up time (R-NF-3).
+- **Instances hold no lasting state:** what must survive is written to its Project part or its
+  settings through the app; an idle instance may be unloaded.
+- **Disable, update, remove, quarantine** end all its instances; its contributions disappear
+  from the UI, its data stays (§9.2).
+
+### 5.3 Reading, writing, events
+
+- **Reading:** immutable snapshots of what its capabilities cover, with queries by ID, by kind, by
+  region and along topology paths, so a large layout (A3) is not copied whole.
+- **Writing:** command batches on the Project aggregate, checked by the domain and applied whole
+  or not at all as one undo step named after the extension's command; refusals come back with
+  their reason.
+- **Events:** subscriptions to Project changes by kind, runtime events, the simulation's time
+  step and the fast clock, delivered in order. An extension that falls behind receives the latest
+  state instead of an unbounded queue, and is told so.
+- **Operation:** commands go through the runtime's public commands and the interlocking (§9.3).
+  A stop request goes to the emergency-stop latch instead, on a channel of its own (§7).
+- **Time:** only from the `Clock` (simulation or real time); randomness only from a seeded source
+  the app provides.
+
+### 5.4 Services between extensions
+
+An extension can offer a service: an interface of its own, versioned, declared in its manifest.
+Another extension that declares it as a dependency can call it. Calls go through the app, never
+through shared memory, and run with the capabilities **both** extensions hold, so a call never
+gives the caller more than it was granted. Dependency cycles are refused at install. Services let
+the community build on each other, for example a library of module standards that several check
+and tool extensions use.
+
+### 5.5 Script languages as extensions
+
+An interpreter that compiles for the sandbox is itself an extension of kind "script language". A
+user script is a small package that depends on it and gets its own capability grant; the
+interpreter runs it with the capabilities both hold (§5.4). New script languages therefore need no
+new code in the app, and R-AUT-9 is not tied to one language.
+
+### 5.6 Interface description and programming languages
+
+The interface is written once in a language-neutral interface description (for example WIT of
+the WebAssembly Component Model), chosen and verified at source with O-10. The development kit
+generates bindings from it: Rust first, further languages as the sandbox's toolchains allow. The
+API reference is generated from the same description.
+
+### 5.7 Versioning
+
+- The extension interface has a version `MAJOR.MINOR`. A minor version only adds: new extension
+  points, functions an extension may ignore, enum variants with a defined fallback. A major version
+  may change or remove.
+- An app supports the current major version and, for one release after a new major version, the
+  previous one, with deprecation warnings in developer mode. An extension for an unsupported major
+  version is refused at install with a clear message, never loaded in part.
+- An extension can ask whether an optional function exists, so one build works with several minor
+  versions.
+
+## 6. The sandbox
+
+The technology is O-10. The ADR that decides it must meet these requirements:
+
+- **Isolation:** no file system, network, processes, environment, threads or wall-clock time; the
+  only way out is the interface of §5, gated by capabilities.
+- **Limits:** memory per instance, operations and time per call, a share of the worker pool per
+  extension; reaching a limit stops the call with a refusal, never the app.
+- **Determinism:** the same inputs give the same outputs, including floating-point results, as
+  verified for the chosen engine; time from the `Clock`, randomness seeded by the app.
+- **Language neutrality:** extensions in more than one programming language through the interface
+  description of §5.6. This follows from the flexibility goal and leaves WebAssembly (an
+  interpreter or a runtime); Rhai and other script languages stay possible as script-language
+  extensions (§5.5).
+- **Browser:** the same extensions run in a browser build (R-NF-11), there possibly on the
+  browser's own WebAssembly engine, with the same limits and determinism.
+- **Native code:** pure Rust, or a row in the native-code register with @greluc's approval
+  (04 §11).
+- **Assurance:** a fuzz target for the host interface; an update of the engine that fixes a
+  security flaw is a security release.
+
+## 7. Capabilities and consent
+
+An extension declares its capabilities; the user grants them at install, shown in plain language
+and marked by risk, and can revoke them in the component list; revoking one disables the extension.
+An update that needs more asks again (R-EXT-7).
+
+| Capability | Allows | Risk shown |
+|---|---|---|
+| `project.read` | Read snapshots of the open Project and of the Catalogue entries it uses | Low |
+| `project.edit.own` | Edit only its own facets and object kinds, through commands | Low |
+| `project.edit` | Edit any object of the Project, through commands | Medium |
+| `catalogue.read` | Read the Catalogue | Low |
+| `catalogue.add` | Add own entries to the Catalogue (Catalogue importers, generators) | Medium |
+| `collection.read` | Read the Collection, which holds personal data: prices, purchase records, photos, maintenance | Medium |
+| `collection.edit` | Add or change Collection items, through commands | Medium |
+| `file.import` | Receive the bytes of a file the user chose in the app's own dialog | Low |
+| `file.export` | Hand bytes to the app, which writes them to a file the user chooses | Low |
+| `runtime.observe` | Receive runtime events and state snapshots | Low |
+| `runtime.command` | Send the runtime's public commands, each checked by the interlocking, only while the user has switched the extension on for the operating session (§9.3) | High |
+| `simulation.model` | Provide models the virtual layout runs (vehicle, decoder, component, faults) | Low |
+| `connection` | Exchange bytes over one connection the user configured for it; protocol drivers only, after their own ADR (§9.3) | High |
+
+No capability gives: file paths, network access, the clipboard or the screen, the settings or data
+of the app and of other extensions, secrets, drawing outside declared UI, switching track power
+on, loosening a safety limit, or delaying or releasing an emergency stop. An extension's stop
+request is an input of the emergency-stop latch on a channel of its own per extension: it can
+trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04 §5.2).
+
+## 8. User interface
+
+- **Declared, never drawn.** An extension declares views from the app's elements: forms with typed
+  parameters (number with unit and range, length, angle, choice, address, a reference to a
+  Catalogue entry, object, block or train), tables, trees, charts, text, images from its package,
+  and overlays of geometry in layout coordinates. The app renders them with its widgets, the
+  active theme, keyboard operation and screen-reader support, and never by colour alone (R-UI-3 to
+  R-UI-5). Extensions name design tokens of the theme (ADR-0010) and set no colours, fonts or sizes
+  of their own, so every extension follows the user's theme.
+- **Canvas tools** are built from interaction primitives: pick a point, an object or an endpoint,
+  drag a handle under constraints, and show the preview geometry the extension returns.
+- **Places:** panels docked in workspaces, inspector sections, context-menu entries, commands in
+  menus and the command palette, control panel elements, throttle layouts, dashboards, status items,
+  and notifications with a rate limit.
+- **Texts** are Fluent messages in its package under its package ID, with fallback to its source
+  language; user language packs can override them (ADR-0006).
+- **Reserved:** the emergency-stop and track-power controls keep their place, size and symbol, and
+  no extension element may imitate them. Every extension element carries an origin mark, so the
+  user always sees which extension shows it.
+
+## 9. Protection against failure and data corruption
+
+### 9.1 Isolation and limits
+
+- An extension never runs on the UI thread or the runtime thread: planning calls run on the bounded
+  worker pool (04 §5.1) and are cancelled when a newer edit overtakes them; operation calls run on
+  an operation worker of their own per extension (§9.3, 04 §5.4).
+- A trap, a limit reached or a hang ends the call, never the app; a watchdog ends a call that
+  exceeds its time.
+- Everything an extension returns is validated before use: finite coordinates, sizes and counts
+  within limits, existing message IDs, references to existing objects, data matching its declared
+  schema.
+
+### 9.2 Data integrity
+
+- Extensions read immutable snapshots; they cannot change shared state.
+- Every edit is a command batch that the domain checks against its invariants and applies whole or
+  not at all; an extension cannot produce a Project the app cannot read.
+- An extension's data lives in its own part of the Project file, `ext/<package-id>.json.zst`, with
+  its own schema version in the part's manifest entry, which names the extension's package ID and
+  version as the owner (04 §6, ADR-0005); every write is checked against its schema and size
+  limits. The app never depends on extension data for
+  its own invariants, so a damaged extension part never stops a Project from opening: the part is
+  kept, the extension is switched off and the user is told (R-EXT-10).
+- A migration of an extension's part runs on a copy; the original stays until the user saves the
+  migrated Project, and the version before is kept: in the autosave ring (R-NF-7) when autosave is
+  on, otherwise as a copy in the data root that the user can open.
+- Saving stays atomic (ADR-0005); installed packages are checked against their hashes when an
+  extension is activated, and a damaged one is switched off, never loaded in part.
+
+### 9.3 Operation and hardware
+
+- Extensions in operation run outside the runtime thread; the runtime receives their commands by
+  channel, with a rate limit per extension. A slow or failing extension cannot delay the runtime,
+  the interlocking or an emergency stop (R-SAFE-8 to R-SAFE-10, R-NF-2). Extensions follow the
+  latch's published state: while a stop is latched, the runtime refuses their driving and
+  track-power commands, and their operation calls are told the layout is stopped (04 §5.2).
+- An extension with `runtime.command` acts only while the user has switched it on for the
+  operating session, like the automation; switching it off, a failure or a limit reached makes the
+  runtime stop the trains it was directing, as on connection loss (R-SAFE-3).
+- No extension switches track power on, loosens a safety limit, or delays or releases an emergency
+  stop (R-SAFE-7). Every command goes through the interlocking. The emergency stop does not pass
+  the extension host or the runtime at all: it has a path of its own (R-SAFE-8 to R-SAFE-11,
+  ADR-0011).
+- **Protocol drivers** would let the community reach the long tail of R-HW-18 and R-HW-19 without a
+  release. Because the emergency stop and the safe state of that hardware then depend on code from
+  outside the project, they are offered only after their own ADR and @greluc's approval, covering
+  at least: the emergency stop through the driver with a deadline, after which the app closes the
+  connection and reports; the `hal` contract suite passed before first use; and no driving until
+  the user confirms the driver for their layout.
+
+### 9.4 Recovery
+
+- **Safe mode:** the app starts with every extension switched off on request, and offers to after
+  an unclean shutdown.
+- **Quarantine:** an extension that fails repeatedly (the number is a setting) is switched off
+  until the user switches it on again, with the reason shown.
+- **Roll back:** the previous version of an extension stays installed until the user removes it
+  (07 §4.3); its edits can be undone, and earlier Project versions stay in the autosave ring when
+  autosave is on (R-NF-7).
+- **Diagnosis:** a local log per extension, and in developer mode a recording of the calls of a
+  failing run that the user may attach to a bug report; nothing is sent by the app.
+
+## 10. IT security
+
+### 10.1 Threats and measures
+
+| Threat | Measures |
+|---|---|
+| A malicious extension steals, damages or encrypts data | Sandbox without files and network (§6); capabilities (§7); edits only as undoable commands; the version before a migration kept (§9.2); signatures, review and revocation (§10.2) |
+| A vulnerable extension is exploited through a crafted Project from someone else | Limits per call; extension data checked against its schema; the exploit stays inside the sandbox and its capabilities |
+| One extension uses another to exceed its own rights (confused deputy) | Calls between extensions run with the capabilities both hold (§5.4) |
+| Exhausting memory, time or the event stream | Limits per call and instance, back-pressure, quarantine (§9) |
+| Disguising a safety control or another extension | Declared UI only; reserved controls; origin marks (§8) |
+| A compromised index or package | Signatures checked against the key of the index the user added; publisher shown; hashes; revocation; key handling in O-29 |
+| A flaw in the sandbox engine | The engine under the supply-chain rules and `cargo-deny` advisories; fuzz target for the host interface; security releases |
+| A companion program misuses the integration API | Off by default, loopback, pairing per program, capabilities per program, rate limits, TLS for the LAN (§12) |
+
+### 10.2 Distribution and trust
+
+- Packages are signed; the app shows the publisher and whether the signature belongs to an index
+  the user added. Unsigned extensions install only in developer mode or with a confirmation per
+  install.
+- Updates are never automatic. When the user refreshes an index, versions that the index has
+  revoked are switched off with the reason shown; there is no background check (R-EXT-19).
+- Proposed policy for an index that distributes extensions (O-30): source published, each build
+  reproduced from it by the index, a review before listing, a licence compatible with
+  GPL-3.0-or-later (O-31), and a revocation list.
+
+## 11. Privacy
+
+- An extension has no network, so it cannot send data anywhere. Data leaves only through files the
+  user exports in the app's own dialog.
+- It sees only the data its capabilities grant; the Collection, which holds personal data, needs
+  `collection.read` (R-SEC-10). It gets no user names, host names, paths or environment, so it
+  cannot put them into an export (R-SEC-3).
+- Telemetry, analytics and remote logging are impossible for extensions; their logs stay local.
+- Companion programs run outside Spurwerk's protection; the pairing dialog says so, and they get
+  only what their capabilities grant through the integration API (§12).
+
+## 12. Companion programs and the integration API
+
+Some needs cannot be met in a sandbox: a club's online service, a native hardware SDK, a large
+computation, an existing tool in another environment. For them Spurwerk offers an **integration
+API** (ADR-0009), after 1.0 (O-33):
+
+- a versioned message protocol (JSON over WebSocket) served by the `server` crate, with the same
+  read, write, event and capability model as extensions (§5.3, §7), without `connection` and
+  `simulation.model`;
+- off by default and bound to loopback (R-SEC-5); a program pairs once with a token the user
+  confirms and receives only the capabilities the user grants it; rate limits per program;
+- reaching it from the LAN needs the user's explicit choice and TLS (R-SEC-4);
+- connected programs appear in the component list and can be disconnected; `runtime.command`
+  needs the session switch of §9.3; a lost or failing companion leads to the same safe state;
+- a companion program's stop request is recognised on the listener's own thread, before any
+  parsing queue or rate limit, and goes on a channel of its own to the emergency-stop latch: it
+  can trigger a stop, never release one (ADR-0011, 04 §5.2).
+
+A companion program is a separate program under the user's control: Spurwerk protects its own
+memory, files, hardware and the interlocking from it, but not the rest of the user's computer.
+
+## 13. For authors: the development kit
+
+With the first extensions (R-EXT-13):
+
+- the interface description and generated bindings, Rust first;
+- a template per extension kind and sample extensions in the repository;
+- a local harness: the contract suites of 07 §3, synthetic test layouts, the virtual layout in
+  fast-forward;
+- developer mode: load from a folder, reload on request, unsigned, detailed log, call recording
+  and replay (§9.4);
+- the generated API reference and the developer guide "Writing an extension" (R-DOC-7);
+- the stability promise of §5.7, and a path to propose an extension as a built-in component.
+
+## 14. Licence
+
+The FSF's reading of the GPL (GPL FAQ, checked on 2026-12-07): a program run by an interpreter is
+only data to it, but when the interpreter provides bindings to facilities released under the GPL,
+the interpreted program is effectively linked to them and must be released in a GPL-compatible
+way; plug-ins that make function calls to the main program and share data structures with it form
+one combined program. The extension interface is such a binding.
+
+- **Default:** an extension conveyed to others carries a licence compatible with
+  GPL-3.0-or-later, and the project's own index accepts only such extensions. An extension a user
+  writes and keeps for their own use is not conveyed; GPL-3.0 §2 lets anyone make and run such
+  works without conditions.
+- **Option for @greluc (O-31):** an additional permission under GPL-3.0 §7 for extensions that use
+  only the extension interface, which would allow extensions under any licence. Only copyright
+  holders can grant it: the CLA covers contributions (CLA §2), but not code adopted from other GPL
+  projects ([06](06-licence-analysis.md) §7), whose authors would each have to agree.
+- A companion program talks to Spurwerk over a protocol as a separate program
+  ([06](06-licence-analysis.md) §5); its licence is its author's choice.
+
+## 15. When it comes
+
+| Stage | Content |
+|---|---|
+| Before M7 | Sandbox technology (O-10); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
+| M8 | Packages and the index for data packages (07 §4, O-29) |
+| After 1.0, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit |
+| After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |
+| After 1.0, stage 3 | Operation: rule scripts and script languages, strategies, control panel elements, simulation models |
+| After 1.0, stage 4 | Companion programs and the integration API (O-33); protocol drivers only after their own ADR |
+
+Whether stage 1 or more comes into 1.0 is O-32.
+
+## 16. Open points
+
+The open points of this document are O-10 and O-29 to O-33 in the
+[register](../open-points.md).

@@ -1,0 +1,21 @@
+# Documentation
+
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-08.
+
+`docs/` is the project's single source of truth ([`AGENTS.md`](../AGENTS.md), "The documentation
+is the project"). This file says what belongs where. A new directory or top-level file under
+`docs/` gets its row here in the same commit.
+
+| Path | What belongs there |
+|---|---|
+| [`plan/`](plan/) | The plan, numbered: the owner's initial plan, verbatim and in German (00), its review (01), the survey of reference and other tools (02), requirements (03), architecture (04), roadmap (05), licence analysis (06), modularity and extensibility (07), the extension system (08) |
+| [`adr/`](adr/README.md) | Architecture decision records `NNNN-kebab-title.md`, their index and the template `0000-template.md` |
+| [`open-points.md`](open-points.md) | The single register of open owner decisions and open verifications (`O-…`) |
+| [`cla-signatures.md`](cla-signatures.md) | The public roster of contributors who signed the [CLA](../CLA.md) |
+| [`agents/`](agents/) | Per-repository configuration for agents and the engineering skills: issue tracker, domain docs |
+| `design/` | The research of UI and UX practice and of the accessibility standards and laws, and the design system; from M0, before the UI is built (ADR-0012) |
+| `spec/` | The specifications of the formats and interfaces that programs or people outside the project read or write: per format a folder with the specification text, a JSON Schema per version and examples (ADR-0016 rule 2); from the first persisted format in M0b |
+| `user/` | The user guide, from the first milestone with a window |
+| `runbook/` | Operational procedures: release checklist, opt-in hardware test procedure; from M0 |
+
+Diagrams are Mermaid or plain-text trees, never binary files.

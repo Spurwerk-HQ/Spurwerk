@@ -1,0 +1,562 @@
+# Roadmap
+
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-08.
+
+The milestones from the first code to release 1.0. They replace the phases of the
+[initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
+milestone from M0b on ends in something a user can do, and M0a ends in the decisions and the
+design system that the code depends on. Requirements are in [03](03-requirements.md), the
+architecture in [04](04-architecture.md), open decisions in the [register](../open-points.md).
+Milestones have no dates. Their order of acceptance is binding, and their scope moves only by a
+change to this document. Three milestones have two parts (M0a and M0b, M1a and M1b, M8a and M8b);
+a name without a letter means both parts, so "in M0" means by the end of M0b.
+
+## 1. Overview
+
+```mermaid
+flowchart LR
+    M0a["M0a<br/>decisions, spikes,<br/>design system"] ==> M0b["M0b<br/>walking skeleton"]
+    M0b ==> M1a["M1a<br/>plan a layout"]
+    M1a --> M1b["M1b<br/>themes, translations,<br/>backups"]
+    M1a ==> M2["M2<br/>heights, checks,<br/>build documents"]
+    M2 ==> M3["M3<br/>electrical design"]
+    M3 ==> M4["M4<br/>control and<br/>Virtual layout"]
+    M4 ==> M5["M5<br/>real hardware"]
+    M5 --> M6["M6<br/>collection,<br/>decoders"]
+    M5 ==> M7["M7<br/>automation,<br/>operations"]
+    M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
+    M5 --> M8b["M8b<br/>more backends,<br/>packages"]
+    M7 ==> M9["M9<br/>release 1.0"]
+    M1b --> M9
+    M6 --> M9
+    M8a --> M9
+    M8b --> M9
+```
+
+The thick arrows are the critical path: M0a, M0b, M1a, M2, M3, M4, M5, M7 and M9. It carries the
+risks that decide whether the product works: the canvas and the PDF path (the M0a spikes, M1a),
+the electrical analysis (M3), the emergency-stop path and the operation runtime (the M0a spike,
+M4) and real hardware (M5). The other milestones depend on it only where the arrows show: their
+work may start once those milestones are accepted, and their acceptance keeps the order of §3.
+
+**Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
+SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional installer and data
+formats (O-25). R-NF-6, R-NF-16 and the accessibility conformance statement of R-UI-27 apply from
+release 1.0. A pre-release migrates the data of the one before it where that is cheap; where it is
+not, its release notes say what does not carry over.
+
+## 2. Definition of done (every milestone)
+
+- `cargo xtask check` passes natively on Windows and Linux on x86-64 and arm64 and on macOS on
+  Apple Silicon, for the feature sets `full`, `headless` and `minimal`: format, Clippy with the
+  workspace lints, rustdoc, tests, the architecture test, `cargo-deny`, licence headers.
+- Domain and engine code is written test-first, with property tests for geometry, topology and the
+  electrical analysis and snapshot tests for parsers and exports; persisted formats live in the
+  data root and have migration tests from every earlier version (R-NF-14, R-NF-16); from M1b,
+  which builds backup and restore, every new part of the data root is covered by backup and
+  restore, the update and the leftover checks (ADR-0015); every new implementation of an extension
+  point passes that extension point's contract suite (R-EXT-2).
+- Every new parser of untrusted input has limits and a fuzz target (R-SEC-2), which runs on every
+  pull request that touches the parser and in the scheduled daily fuzz run (04 §12); a crash
+  blocks the merge. Every new parser and network service gets a security review in the milestone
+  that builds it; M9 is the final pass.
+- Every new UI text is in the `en-GB` catalogue with a translator comment and in `de-DE`; a
+  changed meaning gets a new message ID (ADR-0006); every new UI element takes its look from design
+  tokens, each new token has a comment in the default theme and a value in every bundled theme that
+  passes the contrast check (ADR-0010); every new UI element follows the design system, which
+  changes first where it lacks something (ADR-0012), and every new `ui-kit` component appears in
+  the gallery; every new command is reachable by keyboard and readable by a screen reader, and the
+  accessibility-tree tests pass; no state is shown by colour alone (R-UI-5).
+- From M4, every change passes the emergency-stop fault-injection suite in CI against its CI
+  bound, the run on the reference hardware checks the latency budget before every pre-release and
+  release (R-SAFE-11, ADR-0011, O-45), and every change to the path, its crates or a backend's
+  priority lane is reviewed by @greluc.
+- A new network destination, a new data category sent to one, or a dependency that opens
+  connections enters the data-flow inventory (04 §9.3) with @greluc's approval before the code.
+- Every file the milestone writes conforms to its edition in the format register (04 §6.1) and
+  passes its conformance tests; every new document kind of R-IO-12 gets its PDF export as PDF 2.0
+  with PDF/A-4, PDF/UA-2 and WTPDF, validated in CI (R-IO-13, R-IO-14, ADR-0013).
+- Every new or changed format or interface that others read or write has its specification and
+  schema in `docs/spec/`; a released version is never changed, and the format guard passes
+  (ADR-0016).
+- Benchmarks of the canvas and the electrical analysis run on the reference hardware (A2, O-52),
+  as a self-hosted runner or as a recorded run per milestone: a regression above the tolerance
+  fixed in M0 fails, and R-NF-1 and R-NF-10 are absolute gates.
+- The documents the milestone touches are updated in the same commits, a new or moved requirement
+  ID in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the
+  user guide covers the new workflows (R-DOC-1) and follows the accessibility standard (R-DOC-9).
+- No real hardware in tests; hardware tests are opt-in and visibly skipped.
+
+## 3. Milestones
+
+### M0a — Decisions, spikes and the design system
+
+**Usable result:** none for users yet. The decisions the code depends on are made and recorded,
+the riskiest assumptions are tried in spikes, and the design system exists. M0a writes no product
+code.
+
+- In this order:
+  1. The reference hardware for each desktop platform and architecture (A2, O-52); the research of
+     UI and UX practice and of the accessibility standards and laws in `docs/design/` (R-UI-22),
+     and the conformance target decided from it (O-36).
+  2. Spikes, each measured on the reference hardware against its exit criterion:
+     - plan canvas: a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target;
+     - 3D view: the same layout extruded, its frame rate recorded for R-NF-21 (O-52);
+     - docking (O-16): a panel undocked to a second monitor and the layout restored (R-UI-2) on
+       Windows, macOS, Wayland and X11;
+     - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
+       (O-34): both questions answered;
+     - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA, VoiceOver and
+       Orca, judged against the conformance target;
+     - emergency-stop path: a latch thread and priority lanes to a fake TCP peer and a fake serial
+       peer, with a blocked UI thread and a full queue; the time from input to the peer's wire is
+       recorded for O-45, and the design goes into ADR-0011;
+     - PDF (O-39): one tagged PDF 2.0 file that the chosen validator accepts with the PDF/A-4,
+       PDF/UA-2 and WTPDF profiles, and whether that validator has PDF/A-4e profiles (O-42);
+     - Flatpak (O-49): the permissions of ADR-0014 rule 3 tried with the file-chooser portal, the
+       accessibility bus and the settings portal;
+     - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
+       started with and without FUSE, and run as the portable version with its data folder next
+       to the file (ADR-0015 rule 4).
+  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0007 and ADR-0010 to
+     ADR-0015, with the results of the spikes. ADR-0008 follows before M7 (O-10), ADR-0009 with
+     O-33 after 1.0.
+  4. Version 1 of the design system with the design-token set and the values of every bundled
+     theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
+- Also decided or fixed in M0a: the toolchain pinned; every crate of M0 and M1 verified at source
+  (version, licence, native code, `unsafe` surface), `zstd` against its register row (04 §11); the
+  fuzz toolchain (O-15); the minimum operating-system versions of the desktop variant and how each
+  is tested (machines or virtual machines named in the runbook), entered in the platform table of
+  03 §4.17 (O-40); the data-root defaults confirmed (O-43); the application identifiers (O-44);
+  the tools for the CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the
+  source (O-46, O-51); the user guide's format (O-47); the licence of shared packs (O-55); the
+  format editions still to verify (O-57); the base URI of the published schemas (O-61) and the
+  licence of specifications and schemas (O-62); every tool that reads the Git data verified
+  against the repository's SHA-256 object format, the checkout in CI included (O-63).
+- Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
+  procedure and the equipment @greluc provides for it; the names of the hardware-test variable,
+  the data-root override variable and the portable marker; the CI runners per platform and
+  architecture; the changelog `xtask`; the final lint set; the benchmark tolerance and the fuzz
+  durations.
+
+**Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
+written result against its exit criterion; the research and version 1 of the design system are in
+`docs/design/` and reviewed by @greluc.
+
+### M0b — Walking skeleton
+
+**Usable result:** the application starts on all five desktop targets, shows the workbench with
+its five empty workspaces in English and German, built from the design system and usable with a
+keyboard and a screen reader, and saves and opens an empty Project.
+
+- Cargo workspace with the layer-0 to layer-4 skeleton crates (`spwk-` prefix), workspace lints,
+  `clippy.toml`, `rust-toolchain.toml`, `deny.toml`; `xtask` with the architecture test and the
+  licence-header check; CI with Actions pinned by full commit SHA; the signed release pipeline
+  with a CycloneDX SBOM and Cosign signatures (R-SEC-6, O-46), reproducible release builds checked
+  in CI (R-SEC-12, O-51) and the minimal supply-chain tool set (O-12).
+- Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
+  through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
+  ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
+  R-IO-14); version 1 of its specification and schemas in `docs/spec/` and the format guard in CI
+  (ADR-0016 rules 2 and 3).
+- Workbench (R-UI-1 to R-UI-4): the five workspaces, the docking layout over one or several
+  monitors kept per user, configurable shortcuts, UI scale from 80 to 200 %.
+- Accessibility (R-UI-24): AccessKit in `ui-kit`, the first design-system components with their
+  accessibility nodes, keyboard operation and visible focus, no state by colour alone (R-UI-5),
+  the accessibility-tree tests in CI (R-UI-27).
+- Languages (ADR-0006): `l10n` with typed message IDs and the `xtask` catalogue checks, the
+  bundled `en-GB` and `de-DE` packs, user packs from the data root with per-message fallback,
+  formatting conventions from the manifest, language switch without restart, the pack loader's
+  fuzz target.
+- Themes (ADR-0010): `theme` with typed token IDs, the commented default theme and the Dark
+  theme, the mapping onto egui's style in `ui-kit`, the `xtask` theme checks, theme switch without
+  restart, the theme loader's fuzz target.
+- Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
+  folder layout; settings in the data root with their schema version and migration; local logs in
+  the data root (R-NF-22); an installer and a portable build per platform and architecture in
+  provisional formats (O-25), on Linux the Flatpak, the AppImage and the desktop DEB package
+  (ADR-0014 rule 3); update over the previous build; uninstall with the question about the data
+  root, and the in-app command that removes all Spurwerk data where there is no uninstaller of ours
+  (macOS, the Linux packages, the portable build; ADR-0015 rule 6); the leftover checks in CI
+  (R-NF-13 to R-NF-16).
+- Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
+  `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
+  component descriptors and the declarative form model; the
+  contract-suite structure in `testkit`; the feature sets `full`, `headless` and `minimal` built in
+  CI (R-EXT-1, R-EXT-2, R-EXT-3 at build time).
+
+**Acceptance:** a pre-release built from a signed tag installs and starts as a native program on
+Windows and Linux (Wayland and X11) on x86-64 and arm64 and on macOS on Apple Silicon, each at the
+minimum version of the platform table on the machines the runbook names (O-40); a second,
+independent build of the same tag gives bit-identical artefacts, and the SBOM and the signatures
+verify; installing over the previous build keeps the settings; uninstalling with "delete my data",
+or the in-app removal command where there is no uninstaller, leaves nothing the leftover check
+finds; the portable build runs from a removable drive and writes nothing outside its folder (on
+macOS as far as the Gatekeeper check of ADR-0015 rule 4 allows); the architecture test fails on a
+deliberately wrong dependency and on a crate without metadata; the `minimal` build starts; an empty
+Project round-trips, and a Project whose part exceeds the reader's limits is refused; the format
+guard fails on a deliberate change of a frozen schema version and on a writer that no longer
+matches its schema; a synthetic
+test pack placed in the data root appears in the language selector with its completeness, and its
+missing messages show in `en-GB`; a synthetic theme that sets one token changes the look without a
+restart, and the `xtask` check fails on a colour literal in view code; the logs hold no user name
+or path; the workbench is operated with the keyboard alone and read by a screen reader on each
+platform.
+
+### M1a — Plan a layout
+
+**Usable result:** a user plans a layout from a manufacturer's track library or their XTrackCAD
+installation, prints it and gets a parts list.
+
+- Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its storage format with ADR
+  (O-27), every entry with its origin and licence (R-LIB-1); the starter set (R-LIB-2); XTrackCAD
+  parameter-file import.
+- Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
+  track, easements, join and split, layers, drawing objects and notes with embedded attachments,
+  snapping and exact input in metric and imperial units (R-UI-8); undo and redo; autosave that the
+  user switches on and off and configures (interval, versions kept), with crash recovery and the
+  ring of earlier versions (R-NF-7, ADR-0015 rule 8).
+- 2D canvas with retained buffers, level of detail and spatial index.
+- First checks (minimum radius, unconnected endpoints; the maximum grade follows with heights in
+  M2); the parts list with the rail joiners and insulated joiners the connections imply (R-BLD-1);
+  PDF, SVG and PNG export with print preview; CSV export of lists (R-IO-7).
+- PDF export (ADR-0013): the document model; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF on the path
+  the M0a spike proved (O-39), validated in CI; the plan view, the track plan to scale and the
+  parts lists of track and turnouts as the first documents (R-IO-12, R-IO-13).
+- Importers, exporters and check rules as components behind their extension points, each with its
+  contract suite (07 §3).
+- Accessible plan canvas: focusable track pieces, the object list and the inspector as the
+  accessible alternative (R-UI-25); the user guide follows the accessibility standard (R-DOC-9); a
+  usability test of planning a layout (R-UI-28).
+
+**Acceptance:** a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; a
+layout planned with imported XTrackCAD parameter files reopens identically on a machine without
+those files, and its embedded entries keep their origin and licence notice; the format has a
+published JSON Schema; a saved Project holds no user name, host name or absolute path (R-SEC-3); a
+small layout is planned with the keyboard and a screen reader alone; the exported track plan and
+parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation and pass a checklist of reading order,
+headings, table headers and alternative texts with NVDA, VoiceOver and Orca (ADR-0013 rule 7);
+the exported SVG, PNG and CSV pass their conformance tests; after a forced crash the autosave
+snapshot restores the last edits, and with autosave off nothing is written.
+
+### M1b — Themes, translations and backups
+
+**Usable result:** the user switches between the bundled themes or makes their own, a translator
+adds a language without a new release, and all data and settings so far are backed up and
+restored on another computer.
+
+- Translator tools: template export, pack check, install from a folder or ZIP file, reload; the
+  user-guide chapter "Adding a language" and the "Translations" section of `CONTRIBUTING.md`
+  updated to the real workflow (R-L10N-5, R-L10N-7, R-L10N-8, R-DOC-6).
+- Themes: the bundled Light, High contrast light, High contrast dark and Dimmed themes; following
+  the operating system's light, dark, high-contrast and reduced-motion settings; user theme packs
+  from a folder or ZIP file; template export, gallery, theme check, reload; the user-guide chapter
+  "Creating a theme" and the "Themes" section of `CONTRIBUTING.md` (R-UI-10, R-UI-15, R-UI-16,
+  R-UI-17, R-UI-26, R-DOC-8).
+- Backup and restore of all data and settings so far (settings, Catalogue, packages, chosen
+  Projects) as one archive, restored in full or in parts on another platform or between the
+  installed and the portable version, with integrity check and a safety copy of the current state
+  first; the uninstaller's offer of a backup uses it (R-NF-17, ADR-0015 rule 7).
+
+**Acceptance:** a user theme pack installs from a ZIP file and inherits every token it does not
+set, and a pack below AA for a safety token falls back to its base values; the theme check reports
+a syntax error with file and line, and the gallery shows every component in every state; the app
+follows a change of the operating system's light, dark, high-contrast and reduced-motion settings
+where the platform reports them (O-34); a translation template, filled in and checked, installs
+from a ZIP file and reloads without a restart, and the pack check reports a variable that differs
+from `en-GB` with file and line; a backup of settings and Projects restores on another platform, a
+damaged backup changes nothing, and a restore is undone from the safety copy taken before it.
+
+### M2 — Heights, checks and building documents
+
+**Usable result:** a multi-level layout with grades and a helix is checked for clearance with the
+user's real vehicles, and its 1:1 templates and shopping list are printed.
+
+- Heights, grades, profiles, helix assistant; room, benchwork outline, background image;
+  tunnels, bridges and roadbed; reusable track groups.
+- Vehicles with dimensions, mass, current draw, address and a speed profile entered by hand or
+  taken from their vehicle type, and trains as compositions of them (R-COL-10, R-COL-5).
+- Plan checks with the maximum grade, vehicle envelopes, track centres, height clearance, aisle
+  width, reverse curves, usable track lengths, rule tables; findings with fixes.
+- Catalogue search with fit filters and favourites (R-LIB-5); structures and vehicle types in the
+  Catalogue (R-LIB-7).
+- 1:1 templates on tiled pages; Collection storage (O-9) for vehicles, trains and spare articles,
+  covered by backup and restore, the update and the leftover checks (R-NF-17, ADR-0015); shopping
+  list.
+- XTrackCAD layout import; Project templates.
+- Set-up of the open article database (O-27); its first release under the ODbL from the starter
+  set (R-LIB-9).
+
+**Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
+fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence import with every
+Track piece connected, and an opt-in test does the same with the samples of an installed XTrackCAD;
+a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shopping list equals the
+parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
+reported (R-CHK-10).
+
+### M3 — Electrical design
+
+**Usable result:** the user wires the planned layout for two-rail DCC, three-rail AC or DC and
+sees live where it is dead, shorted or needs a reversing section and how much voltage it loses;
+wiring, feeder and address lists are printed.
+
+- Conductor model, design objects, live topological analysis with reversing detection and
+  Turnout-position-dependent checks, power districts and feedback sections.
+- Quantitative analysis: voltage drop over wire and rail resistance and booster load from the
+  current draw of the vehicles (R-ELC-10); the DC operation analysis per switch state (R-ELC-12).
+- Overlays readable without colour; wiring views filtered by kind and mirrored as seen from below
+  (R-ELC-14); wire-gauge recommendation.
+- Accessory wiring: turnout motors, signals, accessory decoders with address assignment and the
+  warning on duplicate addresses (R-ELC-13).
+- Wiring documentation and the address plan of accessory and feedback addresses (locomotive
+  addresses follow with the Collection in M6); parts lists with feeder wire, connectors and
+  accessory decoders (R-BLD-1); calculators.
+
+**Acceptance:** a corpus of known wiring faults (shorts across frogs, missing gaps at district
+boundaries, reversing loops without a reversing section, dead sidings) is reported completely
+with the causing turnout positions; the voltage drops and booster loads of a reference network
+match a hand calculation within 1 %; a DC layout with two throttles shows the feeding throttle of
+every section for each switch state; an edit on a large layout updates the analysis within the
+R-NF-10 target.
+
+### M4 — Control configuration and the Virtual layout
+
+**Usable result:** without any hardware, the user drives trains on the planned layout, sets
+routes on a generated control panel and watches German signals show the right aspects; a train
+bridging a gap between districts trips the simulated booster.
+
+- Blocks, routes, interlocking, signal systems as data (German Hp/Vr, Ks, Hl, Sh, Zs), Control
+  panel, throttles, touch operation of both (R-UI-6); panel fronts for building as SVG and PDF
+  (DXF follows with the DXF writer in M8a).
+- Before the path is built: the effect of the emergency stop confirmed (O-38), its latency budget
+  and watchdog limits set by @greluc (O-45), and the value of R-NF-20 fixed (O-52).
+- Operation runtime; `hal` with capability descriptors; the virtual layout with vehicle dynamics
+  from the speed profiles of M2 and the electrical simulation; fault injection on the Virtual
+  layout (R-SIM-10); trains on the 2D plan; collision and derailment detection.
+- Emergency stop on its own path (ADR-0011): the latch on its own thread with a channel per input;
+  a writer of its own for every backend's priority lane and a hand-off that never waits on one
+  lane; queued drive and track-power commands dropped until the release; the latch state
+  published to the runtime and the UI; the on-screen control, the keyboard shortcut and the notice
+  shown while no input outside the UI thread is enabled; the UI and runtime watchdogs; the
+  fault-injection suite in CI against its CI bound, including a simulation model that misses its
+  deadline (04 §5.3), and the budget confirmed on the reference hardware (R-SAFE-8 to R-SAFE-11).
+- Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
+  and the emergency stop (R-UI-24, R-UI-25); a usability test of driving and stopping (R-UI-28).
+
+**Acceptance:** interlocking tests cover every conflict class of 04 §4.3; for each German signal
+system the aspect table matches the interlocking states (R-CTL-8); a scripted train bridging a gap
+between power districts trips the simulated booster (R-SIM-2); the emergency stop reaches the
+Virtual layout within the budget under each of these faults: blocked UI thread, hung runtime, full
+command queues and high load, and after it no queued drive command reaches the virtual layout; with
+lost feedback, a stuck turnout and a decoder that ignores a command, the runtime reports a fault
+instead of a confirmed command (R-SAFE-4); the reaction latency with 50 trains meets R-NF-20; the
+announcements of occupancy, signal aspects and the emergency stop pass the accessibility-tree
+tests; the virtual layout runs a scripted session deterministically in fast-forward.
+
+### M5 — Real hardware
+
+**Usable result:** the same control panel and throttles drive a real layout through JMRI, DCC-EX or
+a Z21, several of them at once, with handheld throttles over WiThrottle.
+
+- Before the backends: the `rustls` crypto provider (O-14); the mDNS advertisement decided (O-53)
+  and the certificate verifier checked (O-54); the native-code rows of 04 §11 for the serial and
+  stop-device crates approved; the Z21 protocol's notice re-checked (O-21); recorded traffic
+  captured on the equipment the runbook names, by @greluc or with his yes per capture.
+- Backends: JMRI JSON, DCC-EX, Z21 LAN (O-17); object-to-backend map; feedback; connections to
+  configured hosts, with mDNS discovery while the connection dialog is open (O-50); TLS where
+  offered; the protocol monitor of each backend (R-HW-20).
+- Safe state on connection loss; WiThrottle server off by default with loopback, pairing and
+  rate limits; simulated hardware with the capabilities of a chosen device; mixed real and
+  simulated hardware; commissioning assistant.
+- Hardware compatibility list; the safety statement in the documentation with the limits of the
+  emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
+- Emergency stop on real hardware: the priority lane in every backend, proven by its contract
+  suite; the command stations' connection watchdogs where offered; handheld throttles, whose stop
+  is recognised before any queue or rate limit of `server`, and dedicated stop devices as inputs
+  outside the UI thread; a flooding network client added to the fault-injection suite (R-SAFE-8 to
+  R-SAFE-11).
+- Backends as components with the `hal` contract suite; the component list with switching at run
+  time (R-EXT-3, R-EXT-4).
+
+**Acceptance:** each backend passes the shared contract tests against recorded traffic and the
+Virtual layout, the emergency stop ahead of a full queue included; two backends run at once with
+the object-to-backend map (R-HW-12), and real and simulated hardware run mixed against recorded
+traffic (R-SIM-8); the WiThrottle server is off by default and bound to loopback until enabled,
+refuses a client without pairing, and limits a flooding client while that client's stop message
+still reaches the latch; a TLS peer with an untrusted certificate is refused; opt-in hardware tests
+pass on the equipment the runbook names, with @greluc's yes per run; a cut connection leads to the
+safe state in tests; with the UI thread blocked, a handheld throttle and a stop device still stop
+the virtual layout.
+
+### M6 — Collection and decoders
+
+**Usable result:** the user manages their rolling stock, imports the JMRI roster, reads and writes
+Decoder CVs with symbolic panes, keeps CV backups and profiles locomotive speeds; a virtual run
+brakes like the real model.
+
+- Collection inventory with photos, CSV, reports and maintenance; wish list, sales, further item
+  types and user-defined fields; locomotive addresses in the address plan and decoders in the
+  parts lists.
+- Backups take in the Collection's photos; automatic backups that the user switches on and
+  off and configures (schedule or on closing, target folder, contents, how many are kept), with
+  every failure reported (R-NF-17, R-NF-18, ADR-0015 rule 7).
+- Decoder definitions from the user's JMRI installation or a download the user starts (O-60); CV
+  programming in service mode and on the main; CV backups with history; identification; speed
+  profiling and matching.
+- Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 fixed (O-52).
+- Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the
+  extension interface (08 §5) designed for their decision before M7; the legal review of O-21 for
+  the M8b backends and imports carried out, and the process the BiDiB terms require started.
+
+**Acceptance:** importing a JMRI roster and its decoder definitions from a test installation
+(synthetic files under our licence) reproduces every CV; a CV write is never sent to real hardware
+without the user's action; a synthetic decoder with known speed-table and momentum CVs stops in the
+Virtual layout within the R-NF-19 tolerance of the point computed from its CVs (R-SIM-4); speed
+profiling on the virtual layout reproduces a synthetic profile (R-DEC-6); a CV backup restores to a
+Decoder unchanged (R-DEC-4); a failed automatic backup to a missing folder is reported (R-NF-18); a
+Collection with photos restores from a backup.
+
+### M7 — Automation and operations
+
+**Usable result:** trains run automatically from block to block, by destination, from staging or
+by timetable, while the user drives other trains by hand; a whole operating session runs on the
+Virtual layout in fast-forward and shows its conflicts.
+
+- Automatic train control with brake and stop points; **mixed operation** with control modes per
+  Train, hand-over at standstill or an accepted block boundary, manual with protection;
+  destinations, staging, train attributes, train tracking with estimated positions where
+  feedback is missing, train numbers in the panel, deadlock avoidance, shuttle trains; event rules
+  without programming; driving with simulated train mass.
+- Timetables, train graph, timetable documents, fast clock with hardware clocks, car forwarding,
+  session log; turntables and transfer tables.
+- Operating sessions in fast-forward, capacity and conflict analysis, recording and replay.
+- Sandbox technology (O-10) and version 1 of the extension interface (08 §5) decided before this
+  milestone, with ADR-0008 accepted or replaced, even though scripts and extensions ship after
+  1.0 in stages (08 §15, O-32); the event rules run on the `rules` extension point that scripts
+  implement later.
+
+**Acceptance:** over a corpus of scenarios and property tests with fault injection, automation
+never drives into an occupied block or past a signal at danger and treats unconfirmed commands as
+faults (R-SAFE-4); a manual train holding a block is never entered by an automatic train;
+automatic stops meet R-NF-19; a timetable session on the fast clock runs every train to its stops
+in order and the train graph shows it; car forwarding produces switch lists that move every car of
+a synthetic layout to its destination; the capacity analysis reports a known conflict of a test
+timetable; a recorded session replays to the same result.
+
+### M8a — 3D, benchwork and CAD
+
+**Usable result:** the user walks through the layout in 3D with terrain and structures and builds
+the benchwork from cut lists and DXF files.
+
+- 3D view, terrain, structures; trains in 3D with cab view; the 3D view mirroring live operation;
+  the value of R-NF-21 fixed before (O-52).
+- "Real 3D in PDF" as an export option: the model of the 3D view as an interactive 3D annotation
+  under PDF/A-4e, PDF/UA-2 and WTPDF, after O-42 (R-IO-15, ADR-0013 rule 9).
+- Benchwork designer, roadbed DXF, DXF export and import, control panel fronts as DXF (R-BLD-12);
+  OMRIF import and export.
+- Turnout designer, modules, dual-gauge and three-rail track, catenary, with their conductors in
+  the electrical analysis (R-ELC-1); Catalogue editor (R-LIB-4).
+
+**Acceptance:** the 3D view of a large layout with terrain meets R-NF-21 on the reference
+hardware; a 3D PDF of a test layout passes the validators for PDF/A-4e, PDF/UA-2 and WTPDF and
+shows its 2D view and alternative text in a viewer without 3D; the DXF files pass their conformance
+tests and an independent DXF reader reads the same geometry back; the cut list of a synthetic
+benchwork matches its frames; a dual-gauge test layout is analysed without false findings.
+
+### M8b — More backends, packages and themes
+
+**Usable result:** the user connects a LocoNet, BiDiB, Märklin or ESU system directly, installs
+track-library and theme packages, and makes a theme in the theme editor.
+
+- Backends LocoNet over TCP (after O-21), BiDiB (after its process), Märklin CS2/CS3 and ECoS
+  (after O-21), the generic backend for self-built nodes; booster management; automatic
+  locomotive registration; Z21-app server; further signal systems and the signal system editor;
+  import of control-program projects (after O-21).
+- Lighting scenes with a day and night cycle; physical control panels; game controllers as
+  Throttles; passenger information.
+- Theme editor, separate themes for the plan canvas and the control panel, theme packs with fonts
+  and icon sets, themes as packages (R-UI-18 to R-UI-20).
+- Language packs with their own fonts, and right-to-left and complex scripts as far as O-28
+  allows (R-L10N-9).
+- Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the data
+  package kinds of 07 §4.2, track libraries among them; the user-guide chapter "Packages and
+  extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
+
+**Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
+queue included; a package with a broken signature or over its size limits is refused, and the
+package parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check
+and installs as a theme pack; a language pack with its own font shows its script.
+
+### M9 — Release 1.0
+
+**Usable result:** a released, signed 1.0 with its user guide, in English and, as far as R-L10N-4
+is met, in German.
+
+- User guide complete with tutorials, context help, migration guides (TrainController,
+  XTrackCAD, JMRI, LiveRail); guided first start.
+- The layout book that combines chosen documents in one PDF; every document kind of R-IO-12
+  present and validated; the format register checked against the latest editions (R-IO-12 to
+  R-IO-14).
+- Startup target; the update check (R-SEC-11); accessibility review against the conformance
+  target (O-36) with screen-reader tests on each platform and the accessibility conformance
+  statement (R-UI-27); usability tests of the whole app (R-UI-28); the user-guide chapter
+  "Accessibility" (R-DOC-9); the final security review of every parser and network service; legal
+  review if third-party data is offered (O-23); packages of the desktop variant per platform (O-25)
+  with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); the
+  distribution channels of the Linux packages decided (O-41); minimum versions re-checked (O-40);
+  signed artefacts without operating-system code signing, explained in the user guide (O-11).
+- Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
+  (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
+
+**Acceptance:** the release checklist in the runbook (written in M0) passes. It holds at least:
+every M requirement checked against its acceptance test; the accessibility review against the
+conformance target with screen-reader tests on each platform, and the conformance statement
+published (R-UI-27); the findings of the usability tests filed (R-UI-28); every document kind of
+the list in 03 §4.14 that belongs to the release present and validated (R-IO-12); the format
+register checked against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a
+reproducible build verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the
+emergency-stop budget met on the reference hardware (R-SAFE-11); the legal review done if
+third-party data is offered (O-23); install, update, uninstall and leftover checks passed on every
+platform and architecture.
+
+## 4. Requirement coverage
+
+Every requirement of 03 and its milestone. "After 1.0" holds the **C** requirements, the
+conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anything moved out of
+1.0. An ID listed twice is delivered in parts; withdrawn IDs are not listed.
+
+| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M9 | After 1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R-TRK | | | 1–6, 10, 12, 14 | | 7, 8, 13, 15, 19 | | | | | | 9, 11, 16, 18 | | | 17 |
+| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release) | | | | | | 4 | 8, 9 (import as package) | | |
+| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–10 | | | | | | | | | |
+| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | |
+| R-SIM | | | | | | | 1–3, 5 (2D), 10, 13 | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | 11, 14, 15 |
+| R-BLD | | | 1 (track and joiners) | | 2, 5 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | 9–11 |
+| R-SCN | | | | | | | | | | | 1–3, 7 | | | 4–6, 8 |
+| R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | 7, 9 |
+| R-DEC | | | | | | | | | 1–6 | | | 7 | | 8 |
+| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 6–9, 13, 16 | | 10, 17–19, 21 |
+| R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | 13–16, 18, 21 |
+| R-AUT | | | | | | | | | | 1–8, 11–13 | | | | 9, 10, 14 |
+| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | 5, 7 |
+| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13 | | 2 | | | | 4 | | 3, 6, 15 | 11 | 12 (layout book), 14 (register review) | 8–10, 16 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13 |
+| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | 4 | |
+| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 11 | 7 (with R-AUT-9), 8, 9, 10 (with R-EXT-6) |
+| R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | | 7 (with R-EXT-6) |
+| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (extensions, integration API) |
+| R-EXT | | 1, 2, 3 (build) | | | | | | 3 (run time), 4 | | | | 5 | | 6–21 (stages in 08 §15) |
+
+Requirements met from their milestone onwards stay binding for every later one (for example
+R-UI-3, R-UI-5, R-UI-21 to R-UI-24, R-L10N-1, R-SEC-2, R-EXT-1, R-EXT-2 and R-SAFE-*). The hard
+requirements R-SAFE-8 to R-SAFE-11 are never traded against the scope of a milestone.
+
+## 5. Hardware backend order
+
+Decided by @greluc (O-17), after the virtual layout (M4) and JMRI (M5): DCC-EX first, then Z21,
+both in M5; then LocoNet over TCP, BiDiB, Märklin CS2/CS3 and ECoS in M8b, in this order, each
+after its specification terms are cleared (ADR-0004, O-21); then LCC and the further systems of
+full native parity (R-HW-18, O-19) after 1.0 (O-26), reachable through the JMRI backend
+until then. R-HW-19 follows by demand.

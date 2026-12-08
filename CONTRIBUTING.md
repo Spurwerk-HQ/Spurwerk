@@ -1,0 +1,251 @@
+# Contributing to Spurwerk
+
+Thank you for your interest. Spurwerk is in its planning phase: the documents under
+[`docs/`](docs/README.md) are the product for now, and contributions to them are as welcome as
+code will be later.
+
+## Table of Contents
+
+- [Code of Conduct](#code-of-conduct)
+- [Project documentation map](#project-documentation-map)
+- [Asking questions and suggesting features](#asking-questions-and-suggesting-features)
+- [Reporting a security vulnerability](#reporting-a-security-vulnerability)
+- [Third-party tools and data](#third-party-tools-and-data)
+- [Translations](#translations)
+- [Themes](#themes)
+- [Packages and extensions](#packages-and-extensions)
+- [Pull requests](#pull-requests)
+- [Contributor License Agreement (CLA)](#contributor-license-agreement-cla)
+- [Developer Certificate of Origin (DCO)](#developer-certificate-of-origin-dco)
+- [Commit messages](#commit-messages)
+- [Style guides](#style-guides)
+- [Licence](#licence)
+
+## Code of Conduct
+
+This project follows the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). Report unacceptable
+behaviour to [lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com).
+
+## Project documentation map
+
+| Document | What it holds |
+|---|---|
+| [`docs/README.md`](docs/README.md) | What belongs where under `docs/` |
+| [`docs/plan/`](docs/plan/) | Initial plan, review, tool survey, requirements, architecture, roadmap, licence analysis, modularity and extensibility, the extension system |
+| `docs/design/` (from M0) | The research of UI and UX practice and accessibility standards, and the design system |
+| [`docs/adr/`](docs/adr/README.md) | Architecture decision records |
+| [`docs/open-points.md`](docs/open-points.md) | Open owner decisions and verifications |
+| [`CONTEXT.md`](CONTEXT.md) | The glossary |
+| [`AGENTS.md`](AGENTS.md) | The binding working rules, for coding agents and humans alike |
+
+## Asking questions and suggesting features
+
+Open an issue in the GitHub repository
+[`Spurwerk-HQ/Spurwerk`](https://github.com/Spurwerk-HQ/Spurwerk/issues), with its issue
+templates once they exist. A feature request names the problem, the people it helps, and, where it
+comes from another tool, which tool and how it behaves there.
+
+## Reporting a security vulnerability
+
+Do not report a vulnerability in public. E-mail
+[lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com) with the subject
+*"Security report: Spurwerk"*. A `SECURITY.md` with private vulnerability reporting follows with
+the GitHub repository.
+
+## Third-party tools and data
+
+- Code from another project may be copied or ported only if its licence can be combined with
+  GPL-3.0-or-later code and the source has a row in the register of cleared sources
+  ([06](docs/plan/06-licence-analysis.md) §7); submit it as third-party material under § 6 of the
+  [CLA](CLA.md), keep its authors' copyright notices and the SPDX identifier its licence requires
+  (ADR-0004 rule 8), and name its origin in the commit message.
+  Code and data under GPL-2.0-only (JMRI) never enter the repository (ADR-0004).
+- Do not commit data files of other tools (track parameter files, decoder definitions, signal
+  systems). The app imports such data from the user's own installation or from a download the
+  user starts at the original source. Shipping or offering it needs a legal review (O-23) and an
+  accepted ADR (ADR-0004, O-60).
+- Describe the behaviour of commercial tools only from their public documentation. Do not
+  decompile them; an undocumented file format is reverse-engineered only after the legal review
+  (O-21) and an accepted ADR.
+- Do not commit layouts, photos or decoder backups of other people without their permission.
+
+## Translations
+
+Every UI language of Spurwerk is a **language pack**: a folder named by its language tag (for
+example `fr-FR` or `de-AT`) with [Fluent](https://projectfluent.org/) text files and a short
+manifest `language.toml`. The app loads packs at run time, so a new language needs no programming,
+no build and no new release ([ADR-0006](docs/adr/0006-ui-languages-as-fluent-language-packs.md),
+[04 §7.6](docs/plan/04-architecture.md)). Until the app exists this section describes the planned
+workflow; the user guide gets the step-by-step chapter "Adding a language" with the translator
+tools (R-DOC-6).
+
+**Adding a language for yourself**
+
+1. In the app, export the translation template: the English source texts (`en-GB`), each with a
+   comment that says where it appears and what its variables mean, and a manifest to fill in.
+2. Translate the `.ftl` files with any text editor. Keep each message ID and its variables
+   (`{ $count }`); use Fluent's selectors for plurals, gender and cases of your language. Fill in
+   the manifest: names, fallback language, decimal separator, digit grouping, date and time
+   formats.
+3. Let the app check the pack: it lists syntax errors, missing and obsolete messages and changed
+   variables, with file and line.
+4. Install the pack from its folder or as a ZIP file. Untranslated messages appear in the fallback
+   language, so a partial pack is usable from the start.
+
+A regional variant needs only the messages that differ: a `de-AT` pack with `de-DE` as its
+fallback, or a pack that corrects a few terms of a bundled language.
+
+**Contributing a language to the project**
+
+- Open an issue first, so two people do not translate the same language at once.
+- Submit the pack as a pull request; it becomes part of the project under `GPL-3.0-or-later` and
+  needs a signed [CLA](CLA.md). A translation of the project's texts is a derivative work, so a pack
+  you share with others carries the same licence.
+- A bundled language is checked by `cargo xtask check` like `en-GB` and `de-DE`; its maintainers
+  keep it up to date with new texts, which otherwise appear in its fallback language.
+- Corrections to `en-GB` and `de-DE` are welcome in the same way. A change of meaning in `en-GB`
+  gets a new message ID, so no language keeps showing an outdated translation.
+
+## Themes
+
+Every look of Spurwerk is a **theme pack**: a folder with a manifest `theme.toml` and token files
+in TOML that set the colours, fonts, sizes, patterns and icons of the workbench, the plan canvas,
+the control panel and the 3D view. The bundled themes (Dark, which the app starts with, Light,
+High contrast light, High contrast dark and Dimmed) are packs like any other, and the app switches
+themes at run time
+([ADR-0010](docs/adr/0010-themes-as-token-based-theme-packs.md),
+[04 §7.7](docs/plan/04-architecture.md)). Until the app exists this section describes the planned
+workflow; the user guide gets the step-by-step chapter "Creating a theme" (R-DOC-8).
+
+**Creating a theme for yourself**
+
+1. In the app, either derive a theme from the current one in the theme editor, or export the theme
+   template: every token of the default theme with a comment that says where it is used, and a
+   manifest to fill in.
+2. Set only the tokens you want to change; everything else comes from the base theme you name, so
+   a theme that changes one colour is complete. A theme may cover only some areas, for example only
+   the control panel.
+3. Look at the result in the gallery, which shows every widget, state and canvas overlay, and let
+   the app check the pack: it lists syntax errors, unknown and obsolete tokens and contrast below
+   WCAG 2.2 level AA, with file and line.
+4. Install the pack from its folder, as a ZIP file or as a package. For the safety tokens
+   (emergency stop, track power, short circuit, occupied, signal at danger, error findings) whose
+   contrast is too low, the app uses the value of the nearest theme up the inheritance chain that
+   passes, at the latest the bundled default theme. The emergency-stop and track-power symbols
+   cannot be replaced.
+
+A theme you share carries the licence you state in its manifest; fonts and icons in it need a
+licence that allows redistribution.
+
+**Contributing a theme to the project**
+
+- Open an issue first: a further bundled theme needs @greluc's approval (O-35), and every bundled
+  theme is maintained with every new token.
+- Submit the pack as a pull request; it becomes part of the project under `GPL-3.0-or-later` and
+  needs a signed [CLA](CLA.md).
+- A bundled theme follows the design system, meets WCAG 2.2 level AA for every text and component
+  (a high-contrast theme level AAA for text), and keeps its state colours distinguishable for the
+  common forms of colour-vision deficiency; `cargo xtask check` verifies the contrast.
+
+## Packages and extensions
+
+Spurwerk can be extended in several ways ([07](docs/plan/07-modularity-and-extensibility.md),
+[08](docs/plan/08-extension-system.md), ADR-0007 to ADR-0009). Until the app exists this section
+describes the plan.
+
+- **A built-in component** (a hardware backend, importer, exporter, check rule, assistant): a
+  crate that implements its extension point, passes that extension point's contract suite and is
+  added to the composition in `app`. It touches no other implementation. Open an issue first, as
+  for every larger change.
+- **A package of data** (track library, structures, vehicle types, signal system, rule table, own
+  decoder definitions, Project template, language pack, theme pack): no programming needed. Data
+  from other tools does not go into a package; only the project may offer such data, after the
+  legal review and an ADR of its own (ADR-0004, O-60). A package needs a licence; the project's
+  own data, such as the open article database, is published under the ODbL (R-LIB-9).
+- **An extension in code**, what other tools call a plug-in or add-on, can extend every activity:
+  new tools, checks, importers and exporters, electrical and simulation models, own data on any
+  object, new object kinds, panels, rules and services for other extensions. It is written in any
+  language that compiles for the sandbox and runs there with the capabilities the user grants.
+  Extensions come after 1.0, with a development kit and the guide "Writing an extension". An
+  extension you give to others carries a licence compatible with `GPL-3.0-or-later` (O-31).
+- **A companion program** is a separate program in any language that connects to a running
+  Spurwerk through the integration API with the capabilities the user grants (ADR-0009, after 1.0,
+  O-33). Its licence is your choice.
+
+## Pull requests
+
+- Open an issue first for anything larger than a typo, so the change can be agreed before work
+  starts.
+- The repository uses SHA-256 object IDs (ADR-0016 rule 9): clone it with Git 2.30 or later, and
+  use editors and Git tools that support SHA-256 repositories.
+- A change to a format or interface in [`docs/spec/`](docs/README.md) changes its specification,
+  schema version, migration and tests together; a released version is never changed (ADR-0016).
+- Keep a pull request small and about one thing. A change to a requirement or an accepted ADR needs
+  the maintainer's approval before it is merged.
+- Fill in the pull request template once it exists; until then, say what changed, why, and which
+  requirement IDs (`R-…`) it touches.
+- A user-visible change adds a fragment under [`changelog.d/`](changelog.d/README.md).
+- Pull requests are merged with a merge commit or a rebase, never squashed.
+
+## Contributor License Agreement (CLA)
+
+Every contributor signs the project's [Individual CLA](CLA.md) once before the first contribution
+is merged, by adding a row to the roster [`docs/cla-signatures.md`](docs/cla-signatures.md) as
+§ 11 of the CLA describes.
+
+## Developer Certificate of Origin (DCO)
+
+Every commit carries a `Signed-off-by:` trailer matching the commit author, certifying the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/). Create it with
+`git commit -s`; never type it by hand.
+
+## Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+`<type>(<scope>): <summary>`.
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`, `style`, `chore`.
+- Scope: a crate, a document area (`plan`, `adr`) or `deps`.
+- Summary: imperative mood, lower-case start, no full stop. `!` after the type or scope marks a
+  breaking change.
+- The body explains why, and names the requirement IDs.
+
+## Style guides
+
+### Language
+
+Everything in the repository is written in British English with -ise. User-interface texts live
+in Fluent catalogues: `en-GB` is the source with a translator comment per message, `de-DE` is kept
+complete, and further languages are language packs ([Translations](#translations)).
+
+### Rust
+
+- The [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html), without the
+  rules marked `[chrome]`, plus the project rules in [`AGENTS.md`](AGENTS.md) ("Rust
+  conventions"). `rustfmt` formats, Clippy with the workspace lints must pass.
+- No `unwrap`, `expect` or `panic!` outside tests; errors are typed enums.
+- Every `.rs` file starts with the SPDX licence header of ADR-0004 rule 8.
+
+### User interface
+
+Every part of the UI follows the design system in `docs/design/`, written before the UI is built
+([ADR-0012](docs/adr/0012-ui-from-researched-standards-and-one-design-system.md)); a change that
+needs a new component or pattern proposes the design-system change first. Every element is
+usable with the keyboard alone and readable by a screen reader, takes its look from design tokens
+and never shows a state by colour alone. The emergency-stop control and its path are never
+touched by unrelated changes (ADR-0011).
+
+### Comments
+
+Documentation comments, and where they help, short technical comments that describe the current
+state of the code. No history, no commented-out code, no `TODO`: open work is an issue.
+
+### Documents
+
+Every document under `docs/` carries its `Doc type` line below the title. Diagrams are Mermaid or
+plain-text trees.
+
+## Licence
+
+By contributing, you agree that your contributions are licensed under the project licence,
+[`GPL-3.0-or-later`](LICENSE.md) (ADR-0004), and the [CLA](CLA.md).

@@ -1,0 +1,303 @@
+# Modularity and extensibility
+
+> **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
+> reviewed: 2026-12-08.
+
+How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
+built-in components, by users and the community without programming through packages of data, and
+by code from outside the app through extensions, whose system is specified in
+[08](08-extension-system.md). The crate map is in [04](04-architecture.md) §3, the requirements
+are R-EXT-* in [03](03-requirements.md), the decisions are
+[ADR-0002](../adr/0002-crates-by-bounded-context-in-layers.md),
+[ADR-0003](../adr/0003-hardware-abstraction-with-backends.md),
+[ADR-0006](../adr/0006-ui-languages-as-fluent-language-packs.md),
+[ADR-0007](../adr/0007-components-behind-extension-points.md) and
+[ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md). Open decisions are in the
+[register](../open-points.md).
+
+## 1. Goals and terms
+
+### 1.1 Ways to extend
+
+| Way | Who | What | Runs as | From |
+|---|---|---|---|---|
+| **Built-in component** | Project contributors | A Hardware backend, importer, exporter, check rule, assistant, simulation model, workspace or other UI contribution | A Rust crate compiled into the app, behind an extension point (§3) | M0 |
+| **Package** of data | Users and the community, without programming | Track libraries, structures, vehicle types, signal systems, rule tables, decoder definitions, templates, language packs, themes (§4) | Data read by parsers with limits; never code | Language packs M0, all kinds M8 |
+| **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | After 1.0 (O-32) |
+| **Companion program** | Developers | Anything a sandbox cannot do, as a separate program in any language (08 §12) | Its own process, connected through the integration API | After 1.0 (O-33) |
+
+The terms are in [`CONTEXT.md`](../../CONTEXT.md): **Component**, **Extension point**, **Package**,
+**Extension**, **Capability**. "Module" means a layout module (R-TRK-11); parts of the software are
+crates, components or extensions.
+
+### 1.2 Principles
+
+1. **One way in per kind of function.** Every kind of pluggable function has exactly one extension
+   point. Built-in components and extensions implement the same port and carry the same kind of
+   descriptor, so the UI treats them alike and never names a concrete implementation.
+2. **Explicit composition.** The binary composes the application from its components at start;
+   there is no global service registry, no registration at link time and no dependency-injection
+   container ([`AGENTS.md`](../../AGENTS.md), "Tech stack").
+3. **Contracts instead of trust.** Every extension point has a contract test suite; an
+   implementation, built in or not, is accepted only when it passes.
+4. **Least privilege.** A data package holds no code. An extension sees and does only what the
+   capabilities the user granted allow.
+5. **Durable Projects.** A Project opens without the packages and extensions that contributed to
+   it, and never contains code.
+6. **Safety first.** No component outside the safety core and no extension can bypass the
+   interlocking, delay or release an emergency stop, switch track power on or disguise a safety
+   control (R-SAFE-*). The emergency stop runs on a path of its own that nothing can impede
+   (R-SAFE-8, ADR-0011).
+
+## 2. Components
+
+### 2.1 What a component is
+
+A component is a part of the application that the user sees and switches as a whole: a workspace,
+an optional service (the `server`, the 3D view), a hardware backend, an importer, an exporter, a
+set of check rules, an assistant, or an installed extension. It is built from one or more crates
+(04 §3). Every component has a **descriptor**:
+
+- a stable ID (a newtype, never a free string in code) and a version;
+- its name and description as message IDs (ADR-0006);
+- its extension point, which tells the UI what it offers: file types for importers and exporters,
+  capability descriptors for backends (ADR-0003), a parameter form for assistants (08 §8);
+- its origin (built in, or an extension with its package ID), licence and, for extensions, the
+  capabilities granted;
+- its settings as a declarative form, so the settings dialog is generated, not written per
+  component.
+
+The safety core (operation runtime, interlocking, the emergency-stop path with the
+`emergency-stop` crate of ADR-0011) and the domain model are not components: they are always
+present and cannot be switched off.
+
+### 2.2 Crate metadata and the architecture test
+
+Every crate declares its layer (0 to 4) and its kind in its manifest under
+`[package.metadata.spwk]`. Kinds: `kernel`, `domain`, `port`, `engine`, `adapter`, `ui`, `app`,
+`support`, `extension-host`, and the **implementation kinds**, one per family of extension
+points: `backend` (the virtual layout is one in layer 2), `connection`, `storage`, `platform`,
+`importer`, `exporter`, `assistant` and `client-protocol`. A crate that implements an importer and
+an exporter of one format, such as `interchange-omrif`, declares both. The `xtask` architecture
+test reads them from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
+
+| Rule | Checked from |
+|---|---|
+| Dependencies point to the same or a lower layer; no cycles | layer |
+| No crate of an implementation kind depends on another crate of an implementation kind; it receives what it needs through ports, by constructor | kind |
+| Only `app`, and crates of kind `support` in tests (`testkit` with the virtual layout), depend on crates of an implementation kind and on `extension-host`; every other crate depends on ports | kind |
+| Layers 0 to 2 build for `wasm32-unknown-unknown` and use no platform API (04 §3.1) | layer; CI build |
+| A crate without metadata, or with an unknown layer or kind, fails | metadata |
+
+### 2.3 Composition
+
+At start, `app` builds one value that holds, per extension point, the enabled implementations with
+their descriptors. It passes each part by constructor to the component that uses it: importers,
+exporters and assistants to the UI, check rules to `plan-check`, backends to the runtime, rule
+conditions and actions to `rules`, simulation models to `virtual-layout`, client protocols to
+`server`, the stores to the model thread (04 §5.4), and to `packages` the reader of each package
+kind (§4.2) through the installed-content port of `ports-storage`. `extension-host` is the reader
+of extension packages and adds installed extensions to the same lists as adapters of the same
+ports. The arrows below show what is passed; none is a dependency between the crates it joins.
+
+```mermaid
+flowchart LR
+    APP["app<br/>(composition root)"] -- "backends" --> RT["runtime"]
+    APP -- "importers, exporters,<br/>assistants" --> UI["ui"]
+    APP -- "check rules" --> PC["plan-check"]
+    APP -- "conditions, actions" --> RU["rules"]
+    APP -- "simulation models" --> VL["virtual-layout"]
+    APP -- "client protocols" --> SRV["server"]
+    APP -- "stores" --> MT["model thread"]
+    APP -- "readers, through the<br/>installed-content port" --> PK["packages"]
+    EH["extension-host"] -- "extensions as<br/>port adapters" --> APP
+```
+
+- A component is constructed only when it is enabled; a backend only when a configured
+  connection uses it.
+- A component that fails at construction is reported in the component list with its reason and
+  left out; the app starts without it (startup self-test, 04 §3.6).
+- Components shut down in the reverse order of construction.
+
+### 2.4 Switching components on and off
+
+- **At build time:** `app` has one Cargo feature per optional component. Three named sets are built
+  in CI:
+  - `full`, the default: every component;
+  - `headless`, the server variant (R-NF-9, R-NF-12): the model thread with `format-project`,
+    `store-collection`, `store-catalogue`, `store-settings` and `store-secrets`; the backends with
+    `transport`; `server` with its client protocols; `platform-native`, `data-root` and `backup`;
+    `l10n` for the texts of the web interface; no crate of kind `ui`, and no `extension-host`
+    until the design of the server variant (R-NF-9) decides whether extensions run there;
+  - `minimal`: the Plan workspace with `ui`, `ui-kit` and `ui-canvas`, `format-project`,
+    `store-settings`, `platform-native`, `data-root`, `l10n` and `theme`, and from M4 the Virtual
+    layout.
+
+  The domain model and the safety core (§2.1) are in every set. The `minimal` build proves that
+  every other component is optional. A browser build (R-NF-11) later selects the components that
+  have browser implementations of their ports.
+- **At run time:** the component list in the settings switches every optional component on or off.
+  A component that is off starts no thread, opens no connection and shows no UI. Hiding workspaces
+  is the base of the beginner profile (R-UI-13).
+- The component list also shows installed packages and extensions with version, licence, origin,
+  capabilities and state (R-EXT-4).
+
+## 3. Extension points
+
+### 3.1 The extension points
+
+| Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
+|---|---|---|---|---|
+| Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); LocoNet, BiDiB, Märklin, ECoS, self-built nodes (M8); R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Connection | `ports-connection` (L1) | Serial, TCP, UDP, WebSocket, TLS and MQTT in `transport` (M5); WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; limits; fuzz target | Yes |
+| Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); licence notices of third-party entries (04 §2) | Yes, including lists, reports and operating documents (08 §3) |
+| Plan-check rule | `plan-check` (L2) | Radius, grade, unconnected endpoints (M1); clearance and the rest of R-CHK (M2) | Corpus of layouts with known faults: every fault found, no false finding | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
+| Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
+| Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
+| Simulation model | `vehicle-dynamics` (L2) | Vehicle and decoder models in `vehicle-dynamics`, fault models in `virtual-layout` (M4) | Deterministic over replay for a seed and time step; within the deadline of the virtual layout's step; a missed deadline puts in the fallback model, which stops the train (04 §5.3) | Yes: vehicle, decoder, component and fault models (08 §4) |
+| Client protocol | `server` (L3) | WiThrottle (M5), Z21 app and WLANmaus (M8), web panel after 1.0, the integration API after 1.0 (O-33) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
+| Storage | `ports-storage` (L1) | Project format (M0), Collection store (M2, O-9); the other stores of 04 §3.5 with the functions they serve | Round trip; migrations from every earlier version | No |
+| Platform service | `ports-platform` (L1) | The file service with atomic save, the data root, workers and timers in `platform-native`, audio output in `audio`; browser versions later (04 §8) | Per target; an interrupted save leaves the previous file intact | No |
+| UI contribution | `ports-component` (L1), rendered by `ui-kit` (L4) | The five workspaces, panels, inspector sections, canvas tools, control panel elements and throttle layouts | UI tests of critical flows; accessibility-tree tests (R-UI-27) | Through declared views and contributions (08 §8) |
+| Data kind | The installed-content port in `ports-storage` (L1); the reader of each kind (L3) | The package kinds of §4.2 | Parser limits, fuzz target, schema version | As packages (§4) |
+
+Every extension kind of 08 §3 names its extension point there. Object kinds and facets extend the
+model (04 §4.6), services between extensions and script languages are mechanisms of the extension
+interface (08 §5.4, §5.5), and companion programs use the integration API; none of them is an
+extension point. The kinds marked there as "not an extension point yet" get one designed with
+version 1 of the extension interface (O-10, before M7).
+
+### 3.2 Rules for every extension point
+
+- A port is a trait, or a small set of traits, with its types in the lowest layer that can name
+  them. No technology type (JSON DTO, SQL row, wire frame, egui type) crosses it (04 §3.1).
+- Its descriptor tells the UI what an implementation offers, so adding an implementation needs no
+  change to the UI.
+- It has a contract test suite in `testkit`. Every implementation runs it in its own tests; an
+  extension runs it through the development kit (08 §13).
+- Adding or removing an implementation touches its own crate, the feature list and composition in
+  `app`, and the documents that list implementations (the protocol notes in 02, the hardware
+  compatibility list, the user guide), and nothing else.
+- A port that extensions can implement changes only together with the extension interface version
+  (08 §5.7). A port used only inside the workspace changes freely, with its implementations, in one
+  commit.
+
+## 4. Packages
+
+### 4.1 The envelope
+
+Everything distributable outside a release is a package: one ZIP file with a manifest
+`package.toml` and its content. The manifest holds:
+
+- a stable package ID and a version (semantic versioning);
+- the kinds of content it contains (§4.2);
+- its licence as an SPDX expression, with the licence text in the package;
+- its authors and a description;
+- its requirements: the app versions, the format and schema versions of its data, and for an
+  extension the extension interface versions (08 §5.7);
+- dependencies on other packages, by ID and version range;
+- for an extension, its declared contributions, the capabilities it needs and the languages of
+  its texts (08 §5.1, §7).
+
+The exact format, the file extension, the signature scheme and the index format are decided by an
+ADR in M8, before the package index is built (O-29).
+
+### 4.2 Kinds
+
+| Kind | Content | Read by (used by) | From |
+|---|---|---|---|
+| Language | A language pack (ADR-0006) | `l10n` | M0 as a folder; M8 as a package |
+| Theme | A theme pack with optional fonts and icon set (ADR-0010) | `theme` | M1 as a folder; M8 as a package |
+| Track library | Track articles (R-LIB-1) | `store-catalogue` (`catalogue`) | M8 |
+| Structures, vehicle types | Catalogue entries with their dimensions (R-LIB-7) | `store-catalogue` (`catalogue`) | M8 |
+| Signal system | Aspects, rules and speed meanings (R-CTL-8) | `store-catalogue` (`catalogue`, `control`) | M8 |
+| Rule table | NEM, NMRA or own rules for the checks (R-CHK-9) | `store-catalogue` (`plan-check`) | M8 |
+| Decoder definitions | Own definitions (R-DEC-1); third-party ones only after O-23 | `store-catalogue` (`catalogue`) | M8 |
+| Project template | A Project saved as a template (R-UI-11) | `format-project` (`project`) | M8 |
+| Article database release | A release of the open article database (R-LIB-9) | `store-catalogue` (`catalogue`) | M8 |
+| Operator style | Panel look of an interlocking type and the choice among the operating-rule sets built into `interlocking` (R-CTL-21) | `store-catalogue` (`ui-panel`, `interlocking`) | After 1.0 |
+| Sound profile | Locomotive sounds for simulation (R-SIM-14) | `store-catalogue` (`virtual-layout`, `audio`) | After 1.0 |
+| Extension | Code for the sandbox (08) | `extension-host` | After 1.0 |
+
+`packages` hands each kind to its reader through the installed-content port (§2.3) and depends on
+none of them. A data package holds no code: its formats contain no expressions beyond what the
+reading crate evaluates itself (Fluent functions the app registers, rule tables as data). An
+operator style selects one of the operating-rule sets built into `interlocking`; it cannot define
+or change interlocking logic.
+
+### 4.3 Install, update, remove
+
+- A package is installed from a file the user chooses or from an index the user added (R-LIB-8,
+  04 §9.3 D2), only on the user's action: never automatically, never at start, never from a
+  Project file.
+- Before installing, the app checks the manifest, licence, requirements and dependencies and
+  verifies the signature. A package from an index must be signed with that index's key. A package
+  from a file shows its signer, or "unsigned" with a warning; an unsigned extension needs the
+  user's confirmation each time.
+- Packages live in the data root, one folder per package ID and version. Several versions of
+  a package may be installed; one is active.
+- An update happens only on the user's request. One that needs further capabilities or another
+  major extension interface version asks again. The previous version stays until the user
+  removes it, so an update can be undone.
+- Removing a package deletes its files. Projects keep their embedded Catalogue snapshots (R-LIB-6)
+  and their extension data (08 §9.2).
+- Packages are untrusted input: archive limits and path rules of the Project file (ADR-0005), a
+  parser with limits and a fuzz target per kind (R-SEC-2).
+
+### 4.4 Packages and Projects
+
+A Project embeds snapshots of the Catalogue entries it uses (04 §2), so it never depends on an
+installed data package. A Project never contains code. Its manifest has one entry per part with
+the part's name, schema version and owner: the core, or the package ID and version of an
+extension, whose data lies in its own part `ext/<package-id>.json.zst` (04 §6, ADR-0005).
+Opening a Project never installs or runs anything. For a missing extension the app says which one
+is missing, keeps its part and shows its objects read-only (04 §4.6); the user installs the
+extension from a source they choose.
+
+### 4.5 Packages the app builds
+
+The app builds packages from the user's own work: a track library, Structures or vehicle types
+from the Catalogue editor, a Project template, a theme or a language pack. Every Catalogue entry
+records its origin and licence (04 §2). Entries imported from a third-party installation, such as
+XTrackCAD parameter files or JMRI decoder definitions, are left out of every package the app builds,
+the Catalogue snapshots of a Project template included, and out of submissions to the article
+database (R-LIB-9, ADR-0004); the app lists what it left out. Where such an entry is embedded in a
+Project or an export, it carries its licence notice.
+
+## 5. Extensions
+
+Extensions are code from outside the app that implements the extension points marked "open to
+extensions" in §3.1, adds facets and object kinds to the model (04 §4.6), offers services to other
+extensions, and runs sandboxed with the capabilities the user granted. Companion programs reach
+the app from outside through the integration API. Both are specified in
+[08](08-extension-system.md): tiers, extension kinds per area, the interface, the sandbox,
+capabilities, UI contributions, protection against failure and data corruption, IT security,
+privacy, the development kit, the licence and the stages after 1.0.
+
+## 6. Security and privacy
+
+Packages are rows of the threat model (04 §9.1); extensions and companion programs are covered in
+08 §9 to §12. For packages:
+
+- Data packages are untrusted input with limits and fuzz targets, and hold no code.
+- No package opens a network connection; downloads from an index are destination D2 of the
+  data-flow inventory (04 §9.3), started by the user.
+- Signatures show who published a package; they do not make its content trustworthy, so the limits
+  apply to signed packages as well.
+
+## 7. When it comes
+
+| Milestone | Modularity and extensibility |
+|---|---|
+| M0 | ADR-0007 accepted or replaced; crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
+| M1 | Importers, exporters and check rules registered as components behind their ports |
+| M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
+| Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
+| M8 | Package envelope, signatures and index (O-29, R-EXT-5, R-LIB-8); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
+| After 1.0 | The extension system in stages (08 §15) |
+
+## 8. Open points
+
+The open points of this document are O-10 and O-29 to O-33 in the
+[register](../open-points.md).

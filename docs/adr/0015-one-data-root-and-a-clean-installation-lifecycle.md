@@ -1,0 +1,207 @@
+# ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
+
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+
+- **Status:** Proposed
+- **Date:** 2026-12-07
+- **Deciders:** @greluc
+- **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
+  O-9 · O-11 · O-12 · O-25 · O-43 · O-44 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 · ADR-0010 ·
+  ADR-0014 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
+
+## Context
+
+On 2026-12-07 @greluc asked for five things:
+
+- A portable version next to the installers on all three desktop platforms.
+- Everything the app writes (user data, settings and the like) kept in one central place, not
+  spread over the computer.
+- Nothing left behind after uninstalling.
+- All usual operations working: installation, uninstallation and an update over an existing
+  installation.
+- An update that takes over the settings, the data and the saved Projects.
+
+On 2026-12-08 @greluc added two things. Next to undo and redo, the app needs an autosave that the
+user configures and switches on and off. It also needs backups of all data and settings that can
+be restored. Later that day he decided that the Linux desktop app ships as a Flatpak, an AppImage
+and a DEB package (ADR-0014 rule 3, O-58).
+
+Checked at the sources on 2026-12-07:
+
+- **Windows.**
+  - The known folders `FOLDERID_LocalAppData` (`%LOCALAPPDATA%`) and `FOLDERID_RoamingAppData`
+    (`%APPDATA%`) are per user. Their paths can differ through folder redirection, so they are
+    resolved through `SHGetKnownFolderPath`.
+  - Windows Installer installs per user without a UAC prompt with `ALLUSERS=2` and
+    `MSIINSTALLPERUSER=1` (Windows Installer 5.0 or later), into `%LocalAppData%\Programs`.
+  - A major upgrade needs a new ProductCode with a stable UpgradeCode, and it cannot cross the
+    installation context.
+  - MSIX packages must be signed with a code-signing certificate that chains to a root the device
+    trusts. A virtualised packaged app's redirected writes to AppData are removed on uninstall.
+  - SmartScreen warns about a downloaded file that has no reputation.
+  - WiX Toolset 7.0.1 (2026-10-26) is under MS-RL, with binaries under the OSMF EULA (FireGiant
+    documents a fee only from US$10,000 annual revenue), and builds for `arm64`.
+  - Inno Setup 7.1.1 (2026-10-28) supports x64 and Arm64 and per-user installs
+    (`PrivilegesRequired=lowest`). Its own licence asks commercial users to buy a licence.
+- **macOS.**
+  - Apple's File System Programming Guide (archived, last updated 2018) puts app data in
+    `~/Library/Application Support/<bundle ID>` and caches in `~/Library/Caches/<bundle ID>`. Files
+    in `~/Library/Preferences` are written only through `NSUserDefaults`.
+  - Apple's help uninstalls an app by moving it to the Trash; it does not say what happens to its
+    files in `~/Library`.
+  - Gatekeeper "opens apps from randomized, read-only locations" when necessary (Apple Platform
+    Security).
+  - An app that is not notarised opens after "Open Anyway" in System Settings > Privacy & Security.
+  - The latest release is macOS 27.2.1.
+- **Linux.**
+  - The XDG Base Directory Specification 0.8 (2021-05-08) splits user files into
+    `$XDG_CONFIG_HOME` (`~/.config`), `$XDG_DATA_HOME` (`~/.local/share`), `$XDG_STATE_HOME`
+    (`~/.local/state`) and `$XDG_CACHE_HOME` (`~/.cache`).
+  - Flatpak sets these variables to folders below `~/.var/app/<app-id>`, and
+    `flatpak uninstall --delete-data` removes that folder.
+  - AppImage needs FUSE. The static type-2 runtime no longer needs `libfuse2`, and
+    `--appimage-extract-and-run` is the fallback. AppImage's portable mode points `$HOME` or
+    `$XDG_CONFIG_HOME` at a `.home` or `.config` folder next to the AppImage.
+  - Debian Policy 4.7.4.1 keeps configuration files on remove and deletes them on purge (§10.7.3),
+    and log files are removed on purge (§10.8).
+
+The plan already has schema versions with forward-only migrations for persisted formats (04 §6),
+Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no automatic update
+(`AGENTS.md`, "Supply chain").
+
+## Decision
+
+1. **One data root.**
+   - Everything the app writes for a user lives under one data root per user and installation. It
+     holds settings, Collection, Catalogue, packages, extensions and their data, autosave versions,
+     backups, logs and caches.
+   - The `platform` port resolves the data root at start, from the table in 04 §8.1 (defaults in
+     O-43): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on Linux
+     for the AppImage and the desktop DEB package, the Flatpak folder, the portable data folder,
+     `/var/lib/<package>` or a volume for the server variant.
+   - It deliberately departs from two conventions. On macOS, caches stay in the data root and
+     nothing is written to Preferences. On Linux, settings, state and caches stay below
+     `$XDG_DATA_HOME/spurwerk` instead of the four XDG folders.
+   - A command-line option and a `SPWK_` environment variable select another data root.
+2. **Nothing elsewhere.**
+   - The app writes no registry values, nothing into its installation directory (except the
+     portable data folder) and nothing into system folders.
+   - The desktop installer registers only the file type `.spwk`, the launcher entry and the
+     uninstall entry.
+   - The desktop DEB package installs the program machine-wide and registers the same file type
+     and launcher entry; its uninstall entry is the package manager's.
+   - The server variant's DEB package also installs its systemd unit and an unprivileged system
+     user and keeps its data root in `/var/lib/<package>` (ADR-0014 rule 5); a purge removes them.
+   - The server variant writes its own logs into its data root. The systemd journal holds only
+     what systemd records about the service itself.
+   - Project files and exports are documents saved where the user chooses, by default in the
+     user's documents folder.
+   - What the operating system or a graphics driver writes on its own is switched off where the app
+     can, such as unused window restoration on macOS, and is listed in the user guide.
+3. **Installers.**
+   - Each desktop platform gets an installer: on Linux the Flatpak and the desktop DEB package
+     (O-58), on Windows and macOS a format and tool decided in O-25.
+   - An installer installs per user without administrator rights, and machine-wide only where the
+     format offers it. The DEB package is the exception: its format installs machine-wide with
+     administrator rights.
+   - MSIX is out while O-11 rules out code signing, because Windows installs only signed MSIX
+     packages.
+   - An installer tool is chosen with its licence checked; a tool outside the minimal tool set of
+     O-12 needs @greluc's approval (O-25).
+4. **Portable version.**
+   - Each desktop platform gets a portable version: a folder on Windows; on Linux the AppImage with
+     a data folder next to it (O-58); on macOS a folder with the app and its data folder.
+   - A marker in the program folder (named in M0) makes the app use the data folder inside the
+     portable folder as its data root. For the AppImage, whose program folder is read-only, the
+     marker and the data folder lie next to the AppImage file.
+   - M0 checks how the app inside the AppImage finds that folder. If it cannot, O-25 decides
+     whether an archive becomes the Linux portable version.
+   - The portable version registers nothing.
+   - On macOS, M0 checks whether Gatekeeper's randomised read-only locations hide the data folder
+     next to the app. If they do, O-25 decides how the macOS portable version works or whether
+     macOS gets only the installer.
+5. **Update over an existing installation.**
+   - The installer installs over the old version in the same scope and never touches the data root.
+   - On its first start the new version first copies the affected parts into a backup in the data
+     root. It then migrates each part of the data root (settings, Collection, Catalogue, package
+     registry, folder layout) forward, with tests from every released version.
+   - The backup is kept until the next update has succeeded.
+   - A failed migration leaves the data unchanged and is reported.
+   - An older version opens newer data read-only or offers its own backup.
+   - Projects stay where they are and open as R-NF-6 states.
+   - Updates are started by the user; there is no automatic update.
+6. **Uninstall without leftovers.**
+   - The uninstaller removes the program and its entries. It then asks, with no answer
+     preselected, whether to delete the data root, and offers a backup first.
+   - An unattended uninstall keeps the data root unless a documented option says otherwise, so an
+     administrator's script never deletes a user's Collection by accident.
+   - On macOS, for the Linux packages and for the portable version, which have no uninstaller of
+     ours, the app offers "remove all Spurwerk data from this computer" as a command. The user
+     guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting
+     the file for the AppImage, and removing the package for the desktop DEB package. The package
+     manager leaves every user's data root in place, so each user runs the command first.
+   - The server variant follows its package manager: purge for the DEB package, removing the
+     volume for the container.
+7. **Backup and restore.**
+   - The user backs up all data and settings, or chosen parts, and if they choose, Project files
+     (the recent Projects or chosen folders), into one ZIP archive. The archive has a manifest
+     with schema version, app version, contents and a checksum per entry.
+   - Backups are saved where the user chooses, so they survive an uninstall. Only the backups taken
+     before an update or a restore live in the data root.
+   - Automatic backups are optional (R-NF-18). The user switches them on and off and sets when they
+     run, the target folder, the contents and how many are kept. They stay off until a target
+     folder is chosen, and every failure is reported.
+   - A restore works on any platform, installed or portable, through the same migrations, in full
+     or for chosen parts. It first shows what the backup holds, checks every checksum, and saves
+     the current state, so the restore itself can be undone. A damaged backup changes nothing.
+     Restored Projects go to a folder the user chooses and never overwrite a file without asking.
+   - The restore treats the archive as untrusted input, with limits and a fuzz target (R-SEC-2),
+     and never uses a path from it as a file path.
+   - Secrets such as pairing tokens are left out. The backup keeps the configured hardware hosts and
+     Project paths it needs, unlike an export (R-SEC-3), and the user is told that it holds
+     personal data.
+8. **Autosave.**
+   - Autosave is on by default; the user switches it off and on and sets its interval and how many
+     earlier versions it keeps per Project (R-NF-7).
+   - It writes snapshots of open Projects with unsaved changes into the data root, never into the
+     user's file. After a crash it offers the newest snapshot.
+   - Switching it off is allowed and explained: a crash then loses every change since the last
+     save.
+9. **Checks.**
+   - CI installs, updates over every released version with a filled data root, and uninstalls on
+     each platform, architecture and package format.
+   - CI backs up a filled data root with Projects and restores it on every platform, including
+     a backup from every released version and a damaged backup that must change nothing.
+   - A leftover check then lists every file, folder and registry entry outside the data root and
+     the installation.
+   - The portable version is checked to write nothing outside its folder.
+
+## Consequences
+
+- **Removal, backup, moving to a new computer and support are simple.** All three come down to one
+  folder.
+- **Some users look in the wrong place.** Those who expect `~/.config` on Linux or
+  `~/Library/Caches` on macOS will not find the data there. macOS does not clear the app's caches
+  on its own, so the app limits and clears them itself.
+- **The uninstaller asks one more question.** Removing the portable version, the macOS app and
+  the Linux packages needs a command in the app; for the desktop DEB package each user runs it.
+- **Some traces remain outside the app's control.** The user guide names what the system and
+  graphics drivers write on their own, such as shader caches and recent-file lists.
+- **MSIX is out while O-11 stands,** and the installer tool needs a licence check.
+- **The macOS portable version is uncertain until M0.**
+- **The lifecycle checks add CI work** on every platform and package format.
+- **Every persisted part of the data root needs migrations and tests** from every released version.
+
+## Alternatives considered
+
+- **Follow each platform's split conventions** (the four XDG folders, Caches and Preferences on
+  macOS, Roaming and Local AppData on Windows) — rejected. It spreads the data over several places,
+  against @greluc's request, and the uninstaller would have to know them all.
+- **Roaming AppData on Windows** — rejected as the default. The Collection with its photos can
+  grow large, and the data root must not be split between Roaming and Local.
+- **Settings in the Windows registry** — rejected: a second place, and no portable version.
+- **Always delete the data root on uninstall** — rejected. The Collection is the user's personal
+  data, and deleting it cannot be undone.
+- **Always keep the data root on uninstall** — rejected: it leaves remains, against @greluc's goal.
+- **MSIX for its automatic clean-up** — rejected while O-11 rules out code signing.
+- **Automatic updates** — ruled out by `AGENTS.md` (no runtime download of code).

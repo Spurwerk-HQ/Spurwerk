@@ -1,0 +1,128 @@
+# ADR-0011 — Emergency stop on an independent path that nothing can impede
+
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+
+- **Status:** Proposed
+- **Date:** 2026-12-07
+- **Deciders:** @greluc
+- **Related:** R-SAFE-2 to R-SAFE-11 · R-NF-2 · R-EXT-3 · R-UI-16 · O-38 · O-45 · O-52 · ADR-0003 ·
+  ADR-0007 · ADR-0008 · ADR-0009 · ADR-0010 · ADR-0014 · [04](../plan/04-architecture.md) §3.4, §5.2, §9.2 ·
+  [08](../plan/08-extension-system.md) §9.3
+
+## Context
+
+A model railway is a physical system: a train that cannot be stopped crashes, derails or falls off
+the layout, and people stand next to it. The plan already asked for an emergency stop that is
+always reachable, with a priority path to every backend (ADR-0003). @greluc made it a hard
+requirement on 2026-12-07: the emergency stop must work under all circumstances and must never be
+impeded by any other part of the app, by extensions or by anything similar.
+
+The app has many parts that could stand in the way: the UI thread, which egui also uses for
+keyboard and mouse input; the operation runtime and its automation; the interlocking; command
+queues and rate limits in the backends; the extension host, companion programs and network
+clients (ADR-0008, ADR-0009); settings, themes and language packs. Any of them can hang, flood a
+queue or fail. Beyond the app, no software can act when the computer, its power supply or the
+connection to the command station fails; the command station's and booster's own stop and the
+Booster's short-circuit shutdown stay the last line (R-SAFE-6).
+
+## Decision
+
+We will treat the emergency stop as a hard requirement (R-SAFE-8 to R-SAFE-11) and give it a path
+of its own:
+
+1. **Invariant.** In every workspace, mode and state of the app, the emergency stop is triggered
+   from any of its inputs and reaches every connected command station and booster. Nothing may
+   block, delay, suppress, override, hide or release it. A conflict with any other requirement,
+   decision or setting is decided in its favour.
+2. **Latch crate.** A layer-2 crate `emergency-stop` holds the emergency-stop latch (idle,
+   triggered, then per backend sent, confirmed or lost, finally released) and the watchdog's
+   decision logic, without I/O and exhaustively tested. It belongs to the safety core and is never
+   optional (ADR-0007, R-EXT-3).
+3. **Thread of its own.**
+   - `app` runs the latch on a thread that does nothing else.
+   - Every input has its own channel into it, and a trigger is idempotent, so no input can crowd
+     out another.
+   - A stop message from a network client, an extension or a companion program is recognised
+     where it is read, before any queue or rate limit of `server` or the extension host, and goes
+     straight into its channel.
+   - The path shares no thread, lock, queue or rate limit with other work, waits for nothing but
+     the write of the stop itself, and logs and updates the UI without waiting for either.
+4. **Priority lane in every backend.**
+   - `hal` gives every backend an emergency-stop entry apart from its command queue.
+   - The latch hands the stop to every backend without waiting on any one of them, so a slow or
+     hung backend delays no other.
+   - Each backend writes the stop through a writer of its own, which takes the connection at the
+     next frame boundary ahead of every queued frame. It repeats the stop until feedback confirms
+     it or the connection counts as lost, and reports the outcome to the latch.
+   - Until the release every backend drops its queued drive and track-power commands and refuses
+     new ones.
+   - The latch publishes its state; the UI shows for each backend whether the stop is confirmed.
+   - The `hal` contract suite proves this for every backend, the virtual layout and any later
+     protocol driver (08 §9.3).
+5. **Effect.** An emergency stop stops every locomotive and switches track power off on every
+   connected command station and booster where the hardware offers both (O-38). Automation and
+   extensions in operation stop with it. Releasing it is an explicit user action; track power and
+   driving return only by further explicit actions, never on their own.
+6. **Inputs.**
+   - An on-screen control in a reserved place in every workspace, drawn above every dialog, menu
+     and view, with a symbol no theme replaces (ADR-0010).
+   - A keyboard shortcut read at the start of every frame before any widget, which can be changed
+     but never unassigned.
+   - Handheld throttles and the stop control on every page of the web interface, through `server`
+     (R-CTL-3, R-CTL-4, R-CTL-13).
+   - Dedicated stop devices read on a thread of their own (the crate is chosen and verified at
+     source in M5).
+   - Stop requests of extensions and companion programs, which trigger the stop but never release
+     it (ADR-0008, ADR-0009).
+   - Every input except the on-screen control and the shortcut keeps working when the UI thread
+     hangs. While track power is on and no such input is enabled, the desktop shows a lasting
+     notice. The server variant switches track power on only while a stop input that a person
+     operates is enabled (ADR-0014 rule 7).
+7. **Watchdogs.** During operation the UI thread and the runtime send heartbeats to the latch
+   thread; a heartbeat missed for longer than a limit that @greluc sets before M4 (O-45) triggers
+   the emergency stop and is reported. Where a command station offers a connection watchdog that
+   stops the layout when its client is lost, the backend switches it on (a `hal` capability), and
+   the app shows whether it is active.
+8. **No way around it.** No extension, script, companion program, network client, package or
+   setting has an API or capability that releases, delays or suppresses an emergency stop or
+   hides its control (ADR-0008, ADR-0009). Settings can only make it stricter (R-SAFE-5).
+9. **Proof.**
+   - A spike in M0a builds the latch thread and two lanes and records the first time from input
+     to the wire.
+   - A fault-injection suite runs in CI against the virtual layout and in every backend's contract
+     suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
+     client and, once they exist, extension, high load. It measures the time from input to the
+     wire.
+   - The latency budget is an upper bound that @greluc sets before M4 (O-45) and that M4 confirms
+     on the reference hardware (O-52). CI checks every change against a CI-specific bound with
+     repeated runs; the reference hardware checks the budget before every release.
+   - Every change to the path, its crates or a backend's priority lane passes this suite and is
+     reviewed by @greluc.
+10. **Limits stated.** The user guide states what no software can do and that a physical stop on
+    the command station or booster within reach stays necessary (R-SAFE-6, R-SAFE-11).
+
+## Consequences
+
+- No single failure inside the app stops the emergency stop: a hung UI leaves the handheld and
+  device inputs and the watchdog, a hung runtime leaves the path itself, and a flooded queue is
+  overtaken.
+- Every backend needs a priority lane and passes a larger contract suite; every new backend
+  costs more.
+- Until M5 brings handheld throttles and stop devices, the desktop has no input outside the UI
+  thread and shows its notice while track power is on; M5 needs a crate for stop devices.
+- Every backend writes from two places on one connection, so its lane and its queue writer must
+  hand over at frame boundaries, which the contract suite checks.
+- A watchdog limit that is too tight stops a layout on a slow machine; it is measured, not
+  guessed, and a false stop is the safe failure.
+- Releasing takes more than one action, which slows down the restart of an operating session.
+
+## Alternatives considered
+
+- **Emergency stop as a runtime command with the highest priority** — simple, but a hung or busy
+  runtime would hold it back.
+- **Emergency stop through the UI only** — a hung UI thread would make it unreachable.
+- **A separate watchdog process with its own connection** — survives a crash of the app, but many
+  command stations accept one client only or share its session state, and it doubles the
+  connection logic; reconsidered if the fault-injection results ask for it.
+- **Relying on the hardware's own stop buttons** — they stay the last line, but they do not stop
+  what the app's automation does, and not every user keeps them within reach.

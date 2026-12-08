@@ -1,0 +1,261 @@
+# Licence analysis: freedom to offer what other tools offer
+
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-08.
+
+The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest
+freedom to offer the ideas and functions of other model railway tools? This document is the
+analysis behind [ADR-0004](../adr/0004-licence-and-third-party-data.md). It is an engineering
+assessment, **not legal advice**; O-23 records the legal review before the first release that
+ships third-party data. @greluc chose option D, `GPL-3.0-or-later`, on 2026-12-07 (O-4, §6);
+§7 is the register of sources whose code may be taken under that licence.
+
+## 1. What a licence controls, and what it does not
+
+| What we want to take from another tool | Protected by | Does our licence choice matter? |
+|---|---|---|
+| **Ideas, features, workflows, algorithms, behaviour** (e.g. "routes with flank protection", "helix assistant", "speed profiling") | Not protected by copyright: EU Software Directive 2009/24/EC Art. 1(2) excludes ideas and principles, including those underlying interfaces; the CJEU (C-406/10, *SAS Institute v WPL*, 2012) held that functionality, programming languages and data-file formats are not protected | **No.** Free under any licence, as long as no code, text or artwork is copied |
+| **File formats and protocols** (reading another tool's files, speaking a command station's protocol) | Not protected as such (same sources); observing a program's behaviour cannot be excluded by contract (Directive Art. 5(3), 8), decompilation for interoperability only under Art. 6. Specification **documents** are copyrighted texts and may come with terms of use | **No**, but the terms of a specification document can restrict who may use it (§3) |
+| **Source code** of another project | Copyright, under that project's licence | **Yes**: only code whose licence is compatible with ours can be copied or ported (a translation to Rust is a derivative work) |
+| **Data**: track libraries, decoder definitions, signal systems, article catalogues | Copyright where the selection or expression is creative, and in the EU the sui generis **database right** (Directive 96/9/EC) where a substantial investment went into the collection | **Yes** for copying into the product; **no** for importing the user's own copy at run time |
+| **Names, logos, look** (trademarks, icons, UI artwork, manuals, screenshots) | Trademark and copyright | Independent of our licence: never copy artwork or text; use product names only to describe compatibility ("imports XTrackCAD files") |
+| **Patents** | Patent law | Rarely relevant here; Apache-2.0 and GPL-3.0 add an explicit patent licence from contributors |
+
+**Consequence:** the freedom the owner asks for — offering the ideas and functions of other tools —
+exists regardless of the licence, provided the project reimplements instead of copying. The
+licence decides only which third-party **code and data** can become part of the product, and
+what others may do with our work.
+
+**Legal sources, checked on 2026-12-08.** The wording of Art. 1(2) of Directive 2009/24/EC (23 April
+2009) was read in the text as adopted on legislation.gov.uk; EUR-Lex served no content to the
+automated reader, so the current EU text and its in-force status are unverified. C-406/10 is a
+Grand Chamber judgment of 2 May 2012, EU:C:2012:259 (WIPO Lex record); CURIA served no text, so
+the holding rests on that record and on published commentary. The FSF licence list was read in
+its revision of 2026-04-22 (§4). The legal review O-23 reads all three at the source.
+
+## 2. Licences in this ecosystem
+
+From the tool survey ([02](02-tool-survey.md)); "unverified" points need a check before code or
+data from that project is used. Until its files show a version clause, a GPL-2.0 source counts
+as GPL-2.0-only, which closes it to us like JMRI's code (§5), and a GPL-3.0 source counts as
+GPL-3.0-only.
+
+| Project | Licence | What would be worth taking |
+|---|---|---|
+| JMRI (code) | GPL-2.0-only with a linking exception worded like the GNU Classpath exception (`LICENSE.txt`); documentation CC BY-SA 4.0. The 5.18 draft release notes say JMRI is now available only under the GPL; re-checked on 2026-12-08: 5.18 is not released, its notes are still a draft, and `LICENSE.txt` still carries the exception. The GPL-2.0-only handling (§5) does not change either way | Code: little (Java); behaviour and documentation: much (ideas are free) |
+| JMRI decoder definitions (`xml/decoders`) | GPL-2.0 **only** ("version 2" without "or later" in the file headers) | The most complete open set of decoder CV models (905 definitions, 38 manufacturer folders): high value |
+| JMRI signal systems | GPL-2.0 (with the code; unverified) | Little for German-speaking users: the only German definition is "DB HV 1969", marked "Missing aspect mapping, not finished"; no Ks, Hl, Sh or Zs; nothing for Austria (checked on jmri.org/xml/signals on 2026-12-07) |
+| XTrackCAD | GPL-2.0-or-later: "or (at your option) any later version" in the source headers (for example `app/bin/ctrain.c`), and `GPL-2+` for `Files: *` in `debian/copyright` of 5.3.1GA-1 (checked 2026-12-08); SourceForge says "GPLv2" | Ideas and the documented formats |
+| XTrackCAD parameter files | No licence file in the folder; Debian covers them as GPL-2.0-or-later; an upstream statement per file is unverified | Track libraries: high value |
+| LiveRail (liverail.io) | Proprietary; reverse engineering forbidden by its terms | Ideas only |
+| Templot5 | GPL-3.0, version clause unverified: `README.txt` on the SourceForge files page (2025-01-06) says "released under GNU/GPLv3" without "or later", and the project summary page names no licence; the source headers are only in a download archive and were not read (2026-12-08) | Turnout geometry for hand-built track |
+| DCC-EX (incl. EX-RAIL) | GPL-3.0-or-later: "either version 3 of the License, or (at your option) any later version" in the header of `CommandStation-EX.ino` (`DCC-EX/CommandStation-EX`, branch `master`, checked 2026-12-08) | Protocol knowledge (the protocol itself is free to implement) |
+| FPLedit | GPL-3.0 without "or later": `LICENSE` of `fpledit/fpledit` on GitHub is the plain GPL-3.0 text, and the source files carry no licence header (checked 2026-12-08); counts as GPL-3.0-only | `.fpl` timetable format knowledge |
+| BiDiB-Wizard, jbidibc | GPL-3.0 (version clause unverified) | Protocol knowledge; the BiDiB specification has its own terms (§3) |
+| Traintastic | GPL-2.0 ("only" or "or later" unverified) | Architecture ideas; independent LocoNet implementation as a reference of behaviour |
+| DCCExpressHub, TauStellwerk, KLAUS (ZIMO) | GPL-3.0 (version clause unverified) | Ideas |
+| Railmops, Model Railroad System | GPL-2.0 per 02 §4 (version clause unverified) | Ideas: traffic generation, car forwarding, timetable generation |
+| TrainDatabase | GPL-3.0 per 02 §4 (version clause unverified) | Ideas; how the Z21 app export is read (O-21) |
+| jTrainGraph | No licence found (unverified) | Ideas only |
+| RailControl | GPL-3.0-or-later (`debian/copyright` of the Debian package 026+dfsg1-6, checked 2026-12-08; source on GitHub, `teddych/railcontrol`) | Ideas: browser-based control |
+| ZIMO protocol libraries (DCC, Z21, MDU, DECUP, ZCAN.Gluon) | MPL-2.0 (`zcan`: MIT) | Reference implementations of protocols, decoder update protocols |
+| Trainmaster, BTrain | MIT | Ideas, small code |
+| JCS | Apache-2.0 | Ideas, small code |
+| `dcc-rs` (Rust) | MPL-2.0 | DCC packet code |
+| OMRIF schema | "free to use", no named licence | The format (free to implement anyway) |
+| railML | CC BY-NC-ND (CC BY-ND after certification) | Not usable as data or schema in an open product |
+| Rocrail | Proprietary since 2015 per Wikipedia (until then GPL-3.0); unverified, because the project's own pages on rocrail-wiki.net refused automated access on 2026-12-08 | Ideas only |
+| Commercial tools (TrainController, Win-Digipet, iTrain, SCARM, AnyRail, WinTrack, EEP, MBControl, …) | proprietary | Ideas only |
+
+## 3. Specifications with their own terms
+
+| Specification | Terms (as surveyed) | Effect |
+|---|---|---|
+| NMRA DCC (S-9.x), RCN | Copyrighted documents; implementing them is unrestricted | Free to implement |
+| Roco Z21 LAN protocol | Freely downloadable PDF, no stated terms | Free to implement once the PDF's notice is re-checked (O-21, before M5) |
+| BiDiB | Royalty-free with obligations: inform the working group before publishing, disclose the implementation, coordinate extensions, test interoperability, fix incompatibilities within two months, logo only with permission | Compatible with open source; the obligations are process work, independent of our licence |
+| LocoNet Personal Edition | Private, non-commercial use only; Digitrax trade secret; commercial use needs a licence | **Not usable** as a source for an open-source implementation (an OSI licence cannot exclude commercial use). Implement only from independent sources (observed traffic, as Traintastic did) after O-21, or reach LocoNet through JMRI or a Z21 gateway |
+| ESU ECoS PC interface | Free download after forum registration; terms unknown | Read the terms before implementing (O-21) |
+| Märklin CS2 CAN protocol | Published PDF; terms unverified | Read the terms before implementing (O-21) |
+| LCC/OpenLCB (NMRA S-9.7) | Documents under CC BY-SA 4.0 | Free to implement; quoting the text brings CC BY-SA duties |
+| WiThrottle | Documented by JMRI | Free to implement (server and client) |
+| JMRI JSON | Protocol of a GPL-2.0-only project, documented on its website (CC BY-SA 4.0); the JSON Schema files in its source tree carry no licence statement of their own and so fall under `LICENSE.txt` (checked 2026-12-08) | Free to implement from the documentation and observed messages; schema and source files are never copied or used to generate code (§5.1) |
+| DCC-EX native | Documented by the project; the firmware is GPL-3.0-or-later (§2) | Free to implement; firmware code only after a row in §7 |
+| MQTT | Open standard; the model-railway topics are JMRI's conventions, documented under CC BY-SA 4.0 | Free to implement; quoting JMRI's text brings CC BY-SA duties |
+| XpressNet | Documentation freely available, no formal licence (02 §5); the notice of the current document unverified | Read the terms before implementing (R-HW-18) |
+| P50 / P50X | Community and manufacturer documentation; terms unverified | Read the terms before implementing (R-HW-18, through TAMS Master Control) |
+| SRCP | Open specification (0.8.4); terms unverified | Read the terms before implementing (R-HW-18) |
+| Selectrix SX1 (NEM 680, 681) | MOROP standards; terms of the documents unverified | Read the terms before implementing (R-HW-19) |
+| ZIMO ZCAN | Documented by ZIMO; reference libraries MPL-2.0 and MIT (§2); terms of the document unverified | Read the terms before implementing (R-HW-19) |
+| S88 / S88-N with the HSI-88 interface | Community specification; terms of the HSI-88 documentation unverified | Read the terms before implementing (R-HW-19) |
+
+Every further system of R-HW-18 has a protocol of its own whose terms are **unverified**; each is
+read before its backend is built:
+
+| Protocol | Terms |
+|---|---|
+| NCE (PowerPro, PowerCab) | unverified |
+| CVP EasyDCC | unverified |
+| SPROG | unverified |
+| ZIMO MX-1 | unverified |
+| Lionel TMCC | unverified |
+| Wangrow System One | unverified |
+| MRC | unverified |
+| MERG CBUS | unverified |
+| C/MRI | unverified |
+| CTI Electronics Acela | unverified |
+| Modbus (also Maple Systems panels) | unverified |
+| Digi XBee | unverified |
+| IPOCS (IPOCSMR) | unverified |
+| X10 and Insteon power-line control | unverified |
+| NAC Services RPS | unverified |
+| Dcc4Pc | unverified |
+| DCC Specialties | unverified |
+| Oak Tree Systems RCI | unverified |
+| Protrak Grapevine | unverified |
+| TracTronics SECSI | unverified |
+| Anyma DMX | unverified |
+| RFID readers | unverified |
+| Speedometers (Bachrus, KPF-Zeller) | unverified |
+| PI Engineering RailDriver | unverified |
+| QSI Quantum Programmer | unverified |
+
+## 4. The options
+
+Compatibility rules used below (FSF licence list, revision of 2026-04-22, read on 2026-12-08):
+permissive licences (MIT, BSD, ISC, Zlib) combine with every GPL version; Apache-2.0 combines with
+GPL-3.0 but **not** with GPL-2.0; MPL-2.0 combines with permissive code (file-level copyleft) and
+with the GPL through its secondary-licence clause, unless a file carries the "Incompatible With
+Secondary Licenses" notice; **GPL-2.0-only and GPL-3.0 cannot be combined in one work**. The same
+list names the ODbL a free copyleft licence for data that is incompatible with the GPL.
+
+| Option | Can include GPL-2.0-only code/data (JMRI) | Can include GPL-3.0 code (DCC-EX, Templot5, FPLedit) | Can include Apache-2.0-only Rust crates | Others may reuse our code in… | Assessment |
+|---|---|---|---|---|---|
+| **A. `MIT OR Apache-2.0`** (initial plan) | No (in the binary); yes as a separate data package (§5) | No (in the binary) | Yes | anything, including GPL projects and commercial products | Widest outbound freedom; every permissive and MPL source usable; GPL only at arm's length |
+| **B. MPL-2.0** | No | No | Yes | anything; our files stay open | Like A, with file-level copyleft; no gain in inbound freedom |
+| **C. GPL-2.0-or-later** | Yes (the combination is distributed as GPL-2.0) | Yes (distributed as GPL-3.0) — but never both at once | Only under GPL-3.0 distribution; a GPL-2.0 distribution excludes Apache-2.0-only crates | GPL projects only | Must pick one GPL version per release; the Rust ecosystem's Apache-2.0 crates make a GPL-2.0 release hard |
+| **D. GPL-3.0-or-later** (as Tallyline; chosen, §6) | No (GPL-2.0-only is incompatible) | Yes | Yes | GPL-3.0 projects only | Opens GPL-3.0 code, still closes JMRI's data and code, and closes permissive reuse |
+| **E. AGPL-3.0** | No | Yes | Yes | AGPL projects only | Adds network duties without benefit for a desktop tool |
+| **F. EUPL-1.2** | Through its compatibility clause the combination can be relicensed to GPL-2.0 or GPL-3.0 | as C | as C | via the compatibility clause | In effect C with extra complexity |
+
+**No single licence opens everything:** JMRI's GPL-2.0-only material and the GPL-3.0 projects
+exclude each other in every option. The choice is therefore between maximum outbound freedom
+with GPL at arm's length (A) and access to one GPL family at the price of closing the other and
+all permissive reuse (C or D).
+
+## 5. Ways to use material that our licence cannot include
+
+Under GPL-3.0-or-later, code under GPL-3.0 and GPL-2.0-or-later can become part of the product
+after the check of §7. GPL-2.0-only material (JMRI's code, decoder definitions and signal systems)
+cannot: the program and our own data never contain it. For data files of other tools, whatever
+their licence, @greluc decided on 2026-12-08 (O-60, ADR-0004 rule 4):
+
+- the app may read them from the user's own installation or from a download the user starts at
+  the original source, also before the legal review;
+- shipping or offering them needs the legal review O-23 and an accepted ADR;
+- JMRI's GPL-2.0-only decoder definitions may then be offered only as a separately shipped data
+  package (way 3), with an ADR of their own.
+
+The material is reached in these ways:
+
+1. **Separate process over a protocol.** Talking to JMRI over its JSON API, or launching a GPL
+   tool as its own program, keeps the programs separate works. This is how the JMRI backend
+   (ADR-0003) reaches every system JMRI supports until its native backend exists. The backend is
+   built from JMRI's protocol documentation and from observed messages; JMRI's JSON Schema files
+   and source files are never committed and never used to generate code (§3).
+2. **User's own copy at run time.** Importing XTrackCAD parameter files or JMRI decoder
+   definitions from the user's installation, or from a download the user starts at the original
+   source, copies nothing into the product. Every Catalogue entry records its origin and licence.
+   An entry imported from a third-party installation or download carries its licence notice when
+   it is embedded in a Project or exported, and it is left out of the packages the app builds and
+   out of submissions to the open article database (R-LIB-9).
+3. **A separate data package as an aggregate.** GPL data files shipped as separate files next to
+   the program, under their own licence with its text and source (the XML or text files are their
+   own source), are "mere aggregation" in the GPL's terms and do not change the program's licence.
+   Converted data stays under its licence and stays a separate file; it is never compiled into the
+   binary. This needs the legal review of O-23, an accepted ADR, and strict compliance: JMRI
+   enforced its licence against KAM over copied decoder files (*Jacobsen v. Katzer*, 2008).
+4. **Not in-process plugins.** Loading GPL-2.0-only code as a plugin into our process makes one
+   combined work in the FSF's reading; the plugin boundary is a separate process.
+
+Our own Catalogue data under the ODbL (§6 rule 3) meets the same boundary from the other side:
+since the FSF reads the ODbL as incompatible with the GPL (§4), the starter set (R-LIB-2) and the
+releases of the article database are best kept as separate data files next to the program, never
+compiled into the binary; O-23 confirms this.
+
+## 6. Recommendation and decision
+
+The analysis recommended keeping **`MIT OR Apache-2.0`** (option A), with the CLA and DCO as in
+p4kx:
+
+- It already gives the freedom that matters most: every idea, feature and workflow of every tool
+  can be reimplemented, every file format and open protocol can be supported, and all permissive
+  and MPL code in the ecosystem can be used.
+- GPL material is reached at arm's length (§5): JMRI as a backend process, the user's own
+  XTrackCAD and JMRI files, and after the legal review possibly separate GPL data packages.
+- It gives the widest outbound freedom: manufacturers, clubs and other projects (including GPL
+  projects of either version) can reuse our code, which serves the goal of becoming the hub
+  between tools (OMRIF, JMRI, XTrackCAD, FPLedit formats).
+- The CLA keeps the project able to relicense later if a GPL integration ever becomes essential;
+  no option can undo the GPL-2.0-only versus GPL-3.0 split.
+
+**Decision (@greluc, 2026-12-07, O-4): option D, `GPL-3.0-or-later`**, with the CLA and DCO. It
+trades outbound freedom for inbound freedom: the code of XTrackCAD (GPL-2.0-or-later) and of the
+GPL-3.0 projects (DCC-EX, Templot5, FPLedit, BiDiB tools) can be ported instead of reimplemented,
+while every permissive, Apache-2.0 and MPL-2.0 source stays usable. JMRI's GPL-2.0-only material
+stays at arm's length (§5), and our code can be reused only in GPL-3.0-compatible projects. The
+CLA keeps a later relicensing possible for the code it covers; code adopted from other projects
+(§7) keeps its licence and can be relicensed only with its authors' consent (O-31).
+
+Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 through ADR-0008):
+
+1. Code from another project only after its source has a row in §7; adopted code keeps its
+   authors' copyright notices; no UI text, icons, manuals or screenshots of other tools.
+2. Implement formats and protocols from their documentation and from observed behaviour; read the
+   terms of a specification before using it (§3); never use the LocoNet Personal Edition.
+3. Build our own Catalogue data from primary sources (manufacturer data sheets and measurements),
+   never by extracting another tool's library wholesale (database right); publish it as the open
+   article database under the ODbL (O-22). Whether the CLA must cover contributions under the
+   ODbL is O-56.
+4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
+   installation or from a download the user starts at the original source; shipping or offering
+   them only after O-23 and an accepted ADR, JMRI's GPL-2.0-only decoder definitions only as a
+   separately shipped data package with an ADR of their own (§5, O-60).
+5. Product names only to describe compatibility; no logos; "RailCom" and similar marks
+   descriptively.
+6. Extensions (ADR-0008) that are conveyed to others carry a licence compatible with
+   GPL-3.0-or-later, because the FSF reads code that uses bindings to GPL facilities as linked to
+   them (GPL FAQ, checked on 2026-12-07); an additional permission under GPL-3.0 §7 is O-31
+   ([08](08-extension-system.md) §14). Companion programs (ADR-0009) talk to the app over a
+   protocol as separate programs (§5) and choose their own licence.
+
+Language packs and theme packs both start from a template exported from our files. Which licence a
+shared pack carries is O-55; until it is decided, a language pack carries GPL-3.0-or-later
+(ADR-0006) and a theme the licence its author states (ADR-0010).
+
+## 7. Register of cleared sources
+
+A source may give code to the product (ADR-0004 rule 1) only with a row here, added in the same
+commit as the first adopted code. The licence is verified in the source files themselves (headers
+and licence file of the exact release or commit), not taken from a project page; a source whose
+files disagree with each other is not cleared.
+
+| Source (release or commit) | Licence as verified, and where | What may be taken | Checked on | By |
+|---|---|---|---|---|
+| – | – | – | – | – |
+
+No source is cleared yet. Likely candidates from §2, with the version clause as checked on
+2026-12-08 at the URLs of §2:
+
+| Candidate | Licence found | SPDX identifier of a ported file |
+|---|---|---|
+| XTrackCAD | GPL-2.0-or-later in the source headers (the project page says "GPLv2") | `GPL-3.0-or-later` |
+| DCC-EX | GPL-3.0-or-later in the source header | `GPL-3.0-or-later` |
+| FPLedit | GPL-3.0 text without "or later", no source headers | `GPL-3.0-only` |
+| Templot5 | GPL-3.0 per `README.txt`; headers not read | `GPL-3.0-only` until the headers show otherwise |
+| BiDiB-Wizard, jbidibc | GPL-3.0, version clause unverified | to be read |
+| ZIMO protocol libraries | MPL-2.0 (`zcan`: MIT) | `MPL-2.0` (`zcan`: `MIT`) |
+| `dcc-rs` | MPL-2.0 | `MPL-2.0` |
+
+A file with ported code carries the identifier its source's licence requires, combined with ours
+where the file mixes both; ADR-0004 rule 8 names the forms. The register row is written only
+after the exact release or commit has been read.

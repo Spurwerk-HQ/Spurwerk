@@ -1,0 +1,111 @@
+# ADR-0004 — Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented
+
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+
+- **Status:** Proposed
+- **Date:** 2026-12-07
+- **Deciders:** @greluc
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-60 · R-LIB-9 · ADR-0003 · [01](../plan/01-review.md) F26 ·
+  [06 licence analysis](../plan/06-licence-analysis.md) · [02](../plan/02-tool-survey.md)
+
+## Context
+
+The goal is to offer the ideas and functions of other model railway tools in one product. Ideas,
+features, behaviour, file formats and protocols are not protected by copyright (EU Software
+Directive Art. 1(2); CJEU C-406/10); code, data collections, texts and artwork are. The valuable
+third-party material in this ecosystem is split between GPL-2.0-only (JMRI's code and decoder
+definitions), GPL-2.0-or-later (XTrackCAD), GPL-3.0 (DCC-EX, Templot5, FPLedit, BiDiB tools) and
+permissive or MPL-2.0 code (ZIMO protocol libraries, several new projects). GPL-2.0-only and
+GPL-3.0 cannot be combined in one work under any licence. Some protocol specifications carry
+their own terms (LocoNet Personal Edition: non-commercial only; BiDiB: royalty-free with
+obligations). The legal sources were read on 2026-12-08 as far as they could be reached; the
+current EU text of the Directive and the judgment's text are still unverified (06 §1). JMRI's
+code is GPL-2.0-only with a linking exception, and the draft notes of JMRI 5.18 announce the GPL
+alone; neither changes rule 2 (06 §2). The full analysis is [06](../plan/06-licence-analysis.md).
+@greluc chose
+GPL-3.0-or-later on 2026-12-07 (O-4) and allowed taking code from compatible sources after a
+licence check per source.
+
+## Decision
+
+We will license our own code and documentation as **`GPL-3.0-or-later`**, with the DCO and the
+Individual CLA (`CLA.md`, O-3), and:
+
+1. **take code only from cleared sources:** code from a source whose licence can be distributed
+   under GPL-3.0-or-later (permissive licences, Apache-2.0, MPL-2.0 without the "Incompatible With
+   Secondary Licenses" notice, LGPL, GPL-2.0-or-later, GPL-3.0 and GPL-3.0-or-later) may be
+   copied or ported once the source has a row in the register of cleared sources
+   ([06](../plan/06-licence-analysis.md) §7): licence verified in the source files themselves,
+   scope of what is taken, and the date. Adopted code keeps its authors'
+   copyright notices in the SPDX header of every file it reaches, and its origin is named in the
+   commit message;
+2. **never take GPL-2.0-only code or data into the product** (JMRI): it is reached only at arm's
+   length, as a separate process over a protocol (the JMRI backend, ADR-0003) or as data imported
+   from the user's own installation or from a download the user starts. JMRI's decoder definitions
+   may be offered only as a separately shipped data package, after the legal review (O-23) and an
+   ADR of their own, never as part of the program or of our own data (O-60);
+3. **reimplement everything else:** features, workflows and behaviour of any tool, and the code of
+   any source without a register row, are rebuilt from public documentation and observation; no UI
+   text, icons, manuals or screenshots of other tools are copied;
+4. **data files of other tools** (XTrackCAD parameter files, JMRI decoder definitions and signal
+   systems) are imported from the user's own installation or from a download the user starts at
+   the original source, before and after the legal review. Shipping or offering them needs the
+   legal review (O-23) and an accepted ADR, and then only as a separately shipped data package,
+   never compiled into the binary (O-60). Imported entries keep their origin and licence; packages
+   the app builds, Project templates and submissions to the article database leave them out
+   ([04](../plan/04-architecture.md) §2);
+5. implement formats and protocols from their documentation and from observed behaviour, after
+   reading the terms of the specification; never from the LocoNet Personal Edition; import an
+   undocumented format of a commercial product only after O-21 and an accepted ADR for that
+   format; commercial tools are never decompiled;
+6. build our own Catalogue data from primary sources (manufacturer data sheets, measurements),
+   never by extracting another tool's library wholesale (EU database right); our Catalogue data is
+   published as the open article database under the ODbL (O-22, R-LIB-9). Because the FSF lists
+   the ODbL as incompatible with the GPL, the starter set and the article-database releases are
+   kept as data files next to the program, never compiled into the binary (06 §4, §5); the legal
+   review (O-23) confirms this;
+7. use other products' names only to describe compatibility, never their logos;
+8. start every `.rs` file with these two lines, followed by a blank line:
+
+   ```rust
+   // SPDX-License-Identifier: GPL-3.0-or-later
+   // SPDX-FileCopyrightText: The Spurwerk contributors
+   ```
+
+   A file with adopted code adds one `SPDX-FileCopyrightText` line per original copyright holder,
+   and its `SPDX-License-Identifier` line names what the source's licence requires
+   ([06](../plan/06-licence-analysis.md) §7): `GPL-3.0-or-later` for a GPL-2.0-or-later or
+   GPL-3.0-or-later source, `GPL-3.0-only` for a GPL-3.0-only source, and an `AND` expression
+   where a file mixes our code with code under another licence, such as
+   `GPL-3.0-or-later AND MPL-2.0`;
+9. `cargo-deny` allows only dependency licences that can be distributed under GPL-3.0-or-later;
+   GPL-2.0-only, proprietary and non-commercial licences are denied.
+
+## Consequences
+
+- Every idea of every tool stays available; in addition, the code of XTrackCAD and of the GPL-3.0
+  projects (DCC-EX, Templot5, FPLedit, BiDiB tools) can be ported after its check, which saves
+  reimplementing their geometry, protocol and format code.
+- The whole product is copyleft: anyone who distributes it or a derivative must publish the
+  source under GPL-3.0-or-later. Manufacturers and projects under permissive or GPL-2.0-only
+  licences cannot take our code into their own products.
+- JMRI's decoder definitions and code remain outside the product whatever we do; the first-run
+  experience needs a guided import ("point to your XTrackCAD or JMRI installation") and a starter
+  set of our own track definitions.
+- Every adopted source costs a licence check and a register row; a source whose files disagree with
+  its stated licence is not used.
+- Code from a GPL-3.0-only source (FPLedit, and Templot5 until its headers say otherwise) makes the
+  product as a whole distributable under GPL-3.0 only, not under a later version, for as long as
+  that code is in it; our own files keep `GPL-3.0-or-later`.
+- The CLA keeps a later relicensing possible for the code it covers; code adopted from other
+  projects (06 §7) keeps its licence and can be relicensed only with its authors' consent (O-31).
+  The GPL-2.0-only versus GPL-3.0 split stays whatever we choose.
+
+## Alternatives considered
+
+- **`MIT OR Apache-2.0`** (initial plan, the analysis's recommendation) — widest outbound freedom
+  and every permissive source usable, but no GPL code in the product; GPL-3.0 sources would have
+  to be reimplemented (06 §4 A).
+- **GPL-2.0-or-later** — can include either GPL family per release, never both, and a GPL-2.0
+  release excludes Apache-2.0-only crates (06 §4 C).
+- **MPL-2.0, AGPL-3.0, EUPL-1.2** — no gain in inbound freedom for a desktop tool (06 §4 B, E, F).
