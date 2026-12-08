@@ -719,7 +719,7 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
-  The channels of all four (Flathub, repositories of our own, single-file downloads): O-41.
+  The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
@@ -933,7 +933,7 @@ windowing crate `winit`, which `eframe` requires, had no row (checked on crates.
 |---|---|---|---|---|---|
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
-| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the dated release 20251108 or the continuous build, both with x86-64 and arm64 runtimes (checked 2026-12-08) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified | Starts the Linux desktop AppImage (§8, O-58) | To be verified in M0 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
+| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the dated release 20251108 or the continuous build, both with x86-64 and arm64 runtimes (checked 2026-12-08) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | To be verified in M0 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
 (`aws-lc-rs` or `ring`, C and assembler), `rusqlite` with bundled SQLite (if O-9 chooses it),

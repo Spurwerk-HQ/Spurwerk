@@ -44,6 +44,8 @@ Checked at the sources on 2026-12-07:
     documents a fee only from US$10,000 annual revenue), and builds for `arm64`.
   - Inno Setup 7.1.1 (2026-10-28) supports x64 and Arm64 and per-user installs
     (`PrivilegesRequired=lowest`). Its own licence asks commercial users to buy a licence.
+    Corrected 2026-12-08: the licence allows any use, commercial use included; the request to buy
+    a commercial licence is on Inno Setup's website, not in the licence (O-25).
 - **macOS.**
   - Apple's File System Programming Guide (archived, last updated 2018) puts app data in
     `~/Library/Application Support/<bundle ID>` and caches in `~/Library/Caches/<bundle ID>`. Files
