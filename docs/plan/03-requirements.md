@@ -63,7 +63,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | ID | Assumption | Consequence if wrong |
 |---|---|---|
 | A1 | Users are hobbyists, clubs and module groups; a Project is edited by one person at a time | Concurrent editing would need a merge model for the Project format (ADR-0005) |
-| A2 | Performance targets refer to the reference hardware that @greluc fixes in M0 for each desktop platform and architecture (O-52): a mid-range laptop or the platform's nearest equivalent, with an integrated GPU that offers Vulkan, Metal or DirectX 12 | Targets in R-NF-1, R-NF-3, R-NF-10, R-NF-19 to R-NF-21 and R-SAFE-11 are re-measured on the new reference |
+| A2 | Performance targets refer to the reference hardware that @greluc decided on 2026-12-08 (O-52): one x86-64 desktop under Windows 11, measured in the reference profile, which approximates a mid-range laptop with an integrated GPU (§4.17). Windows on arm64, Linux and macOS have no reference hardware, and no performance target is measured on them; a native Linux reference added later measures under Wayland and checks X11 for function only. The decision replaces the assumption of a mid-range laptop for each desktop platform and architecture | Targets in R-NF-1, R-NF-3, R-NF-10, R-NF-19 to R-NF-21 and R-SAFE-11 are re-measured on the new reference |
 | A3 | A large layout has about 5,000 track pieces, 300 feedback sections, 150 blocks, 400 routes, 200 signals, 300 feeders in 10 power districts, 500 accessory addresses, 50 trains running and 1,000 vehicles in the Collection | Benchmarks and limits (R-SEC-2, R-NF-10, R-NF-20) are re-sized |
 | A4 | Users who want XTrackCAD or JMRI data have those tools installed or download the files themselves (O-60) | A separately shipped data package after the legal review O-23 and an ADR (ADR-0004 rule 4) |
 | A5 | Hardware and JMRI hosts sit on a trusted LAN segment; their protocols have no authentication (04 §9.1; cited by R-HW-15 and R-SEC-4) | Additional transport security per backend |
@@ -405,7 +405,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-UI-24 | The UI conforms to the accessibility standards chosen after the research (O-36; default: WCAG 2.2 level AA as applied to software by the W3C's WCAG2ICT, and clause 11 "Software" of EN 301 549) and is prepared for assistive technology from the first UI: screen readers through the platform accessibility interfaces (R-UI-4), full keyboard operation with a visible focus (R-UI-3), scaling (R-UI-4), no state by colour alone (R-UI-5), high contrast (R-UI-10), and announcements of the state changes that matter in operation (occupancy, signal aspects, findings, emergency stop) (ADR-0012) | M | Owner |
 | R-UI-25 | Everything shown or done on the plan canvas and the control panel is also reachable by keyboard and screen reader through an accessible alternative (focusable objects on the canvas, an object list, the inspector); the 3D view shows nothing that is not also available elsewhere (ADR-0012) | M | Own |
 | R-UI-26 | The app follows the operating system's accessibility settings where the platform reports them: high contrast, reduced motion and text scaling (O-34, O-37) | M | Own |
-| R-UI-27 | Accessibility is verified: automated UI tests check names, roles, states and focus order in the accessibility tree; before every release the critical workflows (plan, wire, drive, emergency stop) are tested with the screen readers of each platform; each release publishes an accessibility conformance statement (ADR-0012) | M | Owner, Own |
+| R-UI-27 | Accessibility is verified: automated UI tests check names, roles, states and focus order in the accessibility tree; once testers with screen readers are available, the critical workflows (plan, wire, drive, emergency stop) are tested with the screen readers of each platform before every release (O-74); each release publishes an accessibility conformance statement that names the workflows and platforms not tested with a screen reader (ADR-0012). Amended 2026-12-08 with @greluc's approval (O-73) | M | Owner, Own |
 | R-UI-28 | Usability tests of the critical workflows with users, including users of assistive technology, before release 1.0; findings become issues | M | Owner |
 | R-UI-29 | Touch and pen operation of the plan canvas: drag and drop, pinch to zoom, a long press for the context menu, and switches for multiple selection and snapping | C | Owner |
 
@@ -451,6 +451,34 @@ release (O-40). The CPU architectures were decided by @greluc on 2026-12-07.
 | Desktop | Linux with Wayland or X11, as a Flatpak, an AppImage or a DEB package | x86-64 (AMD64) and arm64 | Fixed in M0 (O-40): kernel, C library, graphics stack, Flatpak runtime, the distribution releases of the DEB package |
 | Desktop | macOS | arm64 (Apple Silicon); Intel Macs are not a target | Fixed in M0 (O-40) |
 | Server | Linux: DEB package, OCI container image | x86-64 (AMD64) and arm64 | Fixed with R-NF-9 (O-40): Debian releases of the DEB package, container base image |
+
+**Reference hardware and test machines (A2, O-52, O-73).** Decided by @greluc on 2026-12-08. The
+reference hardware is the machine on which the performance targets and the emergency-stop budget
+are measured; a test machine is a machine, virtual machine or hosted CI runner on which a desktop
+target is checked for function, minimum version and accessibility. One machine may hold both
+roles.
+
+The reference hardware is an x86-64 desktop under Windows 11 with an AMD Ryzen 9 9950X3D (16
+cores, 32 threads), 96 GB of RAM, the processor's integrated AMD Radeon graphics and an NVIDIA
+GeForce RTX 5090. It measures in the **reference profile**, which approximates a mid-range laptop:
+rendering on the integrated GPU, the process limited to four cores with eight threads, processor
+boost off, and a 1920 × 1080 window at 100 % scale. The first spike that measures verifies how each
+setting is applied and writes it into the runbook.
+
+| Desktop target | Reference hardware | Test machine | Manual screen-reader check |
+|---|---|---|---|
+| Windows, x86-64 | The desktop, in the reference profile | The desktop | Narrator and NVDA in the AccessKit spike, by @greluc (O-37) |
+| Windows, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None |
+| Linux, x86-64, Wayland and X11 | None; performance is not measured | A virtual machine on the desktop with a Wayland and an X11 session, chosen in the first spike that needs it for two virtual monitors, 3D acceleration and audio for Orca | Orca in the AccessKit spike (O-37) |
+| Linux, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None |
+| macOS, arm64 | None; performance is not measured | Hosted CI runner (O-68) | None; VoiceOver waits for a Mac (O-74) |
+
+Hosted CI runners run automated builds, installation checks and UI tests only. Milestone
+acceptances check accessibility automatically, with the accessibility-tree tests and the PDF
+validators. The screen-reader tests before each release and the human checks of exported PDFs
+wait for testers with screen readers, VoiceOver also for a Mac (O-74); testers who join test on
+their own machines, and the runbook records per test only the platform, the screen reader and its
+version.
 
 **Installation, data, updates and backups (R-NF-13 to R-NF-18).** How these work per platform and
 package: 04 §6, §8.1 and ADR-0015.

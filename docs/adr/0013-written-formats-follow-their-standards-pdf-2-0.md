@@ -6,8 +6,8 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-IO-5, R-IO-12 to R-IO-15 · R-UI-7 · R-UI-24 · R-DOC-3 · R-SEC-3 · R-BLD-1 ·
-  R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · O-57 · ADR-0005 · ADR-0006 · ADR-0010 · ADR-0012 ·
-  [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
+  R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · O-57 · O-73 · O-74 · ADR-0005 · ADR-0006 · ADR-0010 ·
+  ADR-0012 · [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
 
 ## Context
 
@@ -86,7 +86,8 @@ accessible:
    exists: veraPDF for PDF/A-4, PDF/UA-2 and WTPDF, a JSON Schema validator for JSON, others as the
    register names. Which validators run in CI is part of O-39 and the tool set of O-12. The
    criteria of PDF/UA-2 that need a human are checked per release with a screen reader on each
-   bundled document kind.
+   bundled document kind once a tester with a screen reader is available (O-74); until then the
+   release's conformance statement names the document kinds not checked by a human.
 8. **Library.** The PDF library must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF. Whether a crate
    does, and how a gap is closed (an upstream contribution where licence and maintainers allow, or
    a tagging layer of our own), is verified in the PDF spike of M0a and decided with an ADR before

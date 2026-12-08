@@ -429,3 +429,20 @@ _Avoid_: report (alone), export bundle
 A right an extension or companion program declares and the user grants, for example to read the
 project or to propose edits; nothing outside its capabilities is reachable.
 _Avoid_: permission (alone), privilege
+
+### Verification
+
+**Reference hardware** [Referenzhardware]:
+The one machine on which the performance targets and the emergency-stop budget are measured,
+always in the reference profile.
+_Avoid_: test machine, benchmark machine, target hardware
+
+**Reference profile** [Referenzprofil]:
+The fixed limits of graphics, processor and window size under which the reference hardware
+measures, chosen to approximate a mid-range laptop.
+_Avoid_: throttling profile, benchmark settings
+
+**Test machine** [Testgerät]:
+A machine, virtual machine or hosted CI runner on which a desktop target is checked for function,
+minimum version and accessibility; one machine may also be the reference hardware.
+_Avoid_: reference hardware, test rig
