@@ -72,7 +72,7 @@ GPL-3.0-only.
 
 | Specification | Terms (as surveyed) | Effect |
 |---|---|---|
-| NMRA DCC (S-9.x), RCN | Copyrighted documents; implementing them is unrestricted | Free to implement |
+| NMRA DCC (S-9.x), RCN | Copyrighted documents; implementing them is unrestricted. Corrected 2026-12-08: NMRA states copyright without waiver and allows reproduction on written application, but says nothing about implementing its documents; "unrestricted" rests on copyright law, under which methods and facts are free, not on a stated term (O-72). The RCN terms were not re-read | Free to implement |
 | Roco Z21 LAN protocol | Freely downloadable PDF, no stated terms | Free to implement once the PDF's notice is re-checked (O-21, before M5) |
 | BiDiB | Royalty-free with obligations: inform the working group before publishing, disclose the implementation, coordinate extensions, test interoperability, fix incompatibilities within two months, logo only with permission | Compatible with open source; the obligations are process work, independent of our licence |
 | LocoNet Personal Edition | Private, non-commercial use only; Digitrax trade secret; commercial use needs a licence | **Not usable** as a source for an open-source implementation (an OSI licence cannot exclude commercial use). Implement only from independent sources (observed traffic, as Traintastic did) after O-21, or reach LocoNet through JMRI or a Z21 gateway |
@@ -86,7 +86,7 @@ GPL-3.0-only.
 | XpressNet | Documentation freely available, no formal licence (02 §5); the notice of the current document unverified | Read the terms before implementing (R-HW-18) |
 | P50 / P50X | Community and manufacturer documentation; terms unverified | Read the terms before implementing (R-HW-18, through TAMS Master Control) |
 | SRCP | Open specification (0.8.4); terms unverified | Read the terms before implementing (R-HW-18) |
-| Selectrix SX1 (NEM 680, 681) | MOROP standards; terms of the documents unverified | Read the terms before implementing (R-HW-19) |
+| Selectrix SX1 (NEM 680, 681) | MOROP standards; terms of the documents unverified. Checked 2026-12-08: MOROP offers the NEM as a free download and asks that a publication name them as MOROP standards; its website notice reserves public or commercial reproduction of site content to its written consent, under Swiss law; NEM 680 and 681 have the status D (documentation), not N (binding standard); the notice inside the documents is unverified (O-72) | Read the terms before implementing (R-HW-19) |
 | ZIMO ZCAN | Documented by ZIMO; reference libraries MPL-2.0 and MIT (§2); terms of the document unverified | Read the terms before implementing (R-HW-19) |
 | S88 / S88-N with the HSI-88 interface | Community specification; terms of the HSI-88 documentation unverified | Read the terms before implementing (R-HW-19) |
 
