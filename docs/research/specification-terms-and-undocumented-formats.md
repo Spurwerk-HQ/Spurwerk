@@ -442,6 +442,37 @@ Uncertain or not researched:
 - ESU's FAQ dates from 2011; whether ESU still offers the description on the same terms is
   unknown.
 
+## Addendum 2026-12-08: the Z21 protocol PDF read
+
+With @greluc's yes, the German Z21 LAN protocol PDF (document version 1.13 of 6 November 2023,
+78 pages) was downloaded and read on 2026-12-08. It is not kept and not committed. The Märklin
+PDFs were not downloaded, because the download area asks to accept Märklin's licence agreement
+first; the LocoNet Personal Edition was left out, as above.
+
+- **"Rechtliches, Haftungsausschluss".** Modelleisenbahn GmbH disclaims every liability for the
+  content and for damage from using or not using the information, gives no warranty of
+  currency, correctness or completeness, and may change the information without notice. The
+  copyright in the information it created stays with it. Reproducing the information or using
+  it in other electronic or printed publications is not permitted without express consent.
+  The section names trademarks of third parties; LocoNet is named as a registered trademark of
+  Digitrax.
+- **No licence.** The document states no licence and says nothing about implementing the
+  protocol, about programs or about interoperability.
+- **Tunnelled LocoNet.** The LocoNet messages pass the Z21 raw; the document does not describe
+  the LocoNet protocol and refers to Digitrax for it, pointing to the LocoNet specification and
+  its Personal Edition "zu Lernzwecken" (for learning).
+
+What follows from it (inference):
+
+- The document's clause and the FAQ fit together when an implementation is not a "publication":
+  the FAQ needs no licence to use the protocol, and the clause stops reproducing the document
+  or carrying its information into other publications. Whether a program, its source code or
+  its documentation counts as such a publication is the question left for the legal review
+  (O-21). Until then the PDF is never committed or republished, and Spurwerk's own documents
+  describe the protocol in their own words, without its tables.
+- A Z21 backend that offers LocoNet through the tunnel needs LocoNet knowledge, which the Z21
+  document does not give; the LocoNet route of 06 §3 (independent sources only) applies to it.
+
 ## Sources
 
 All read on 2026-12-08.
@@ -450,6 +481,7 @@ All read on 2026-12-08.
 - https://www.z21.eu/de/downloads/anleitungen — German V1.13 listing and link, no terms.
 - https://www.z21.eu/en/faq-support/faq — FAQ 5.12 (no licence), 1.4, 1.5, 3.2 (export); no date.
 - https://www.z21.eu/de/agb and https://www.z21.eu/en/gtc — website terms §3.3; Fassung August 2020 / version 01/08/20.
+- https://www.z21.eu/media/Kwc_Basic_DownloadTag_Component/47-1652-959-downloadTag/default/69bad87e/1783594010/z21-lan-protokoll.pdf — Z21 LAN Protokoll, document version 1.13 of 6 November 2023 (read for the addendum).
 - https://www.esu.eu/en/support/faq/digital-systems/ecos-command-station/ — PC interface FAQ, entry of 04.11.2011.
 - https://www.esu.eu/en/unternehmen/information/terms-of-use/ — ESU terms of use, undated.
 - https://www.esu.eu/en/forum/forums-overview/ , https://www.esu.eu/en/downloads/ , https://www.esu.eu/en/downloads/software/ — registration, no public interface download.
