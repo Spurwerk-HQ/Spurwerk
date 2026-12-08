@@ -61,7 +61,9 @@ Checked at the sources on 2026-12-07:
   - The runtime is the executable part of every AppImage; it mounts the payload through FUSE and
     starts the entry point. The type 2 runtime is C code, linked statically, so the target
     system needs no `libfuse2`. It has dated releases (the latest is 20251108) and a continuous
-    build, each for x86-64 and arm64 among others.
+    build, each for x86-64 and arm64 among others. Corrected 2026-12-08: 20251108 is the only dated
+    release; the project supports only the continuous build, and dated releases get no updates
+    (O-25).
   - Without working FUSE, `--appimage-extract-and-run` extracts the AppImage, runs it and removes
     the extracted files afterwards.
   - Portable mode: a folder next to the AppImage named after it plus `.home` or `.config` becomes
