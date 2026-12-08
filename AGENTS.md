@@ -23,8 +23,10 @@ that covers the whole life of a layout in one tool:
 - **operate and control** it: control panel, throttles, routes and signals, automation,
   timetables and operations, on real hardware or on the virtual layout.
 
-It aims at the combined feature set of XTrackCAD, LiveRail and JMRI, plus selected features of
-other tools ([`docs/plan/02-tool-survey.md`](docs/plan/02-tool-survey.md)).
+It aims at the combined feature set of XTrackCAD, LiveRail and JMRI (the reference tools), offers
+the functions of AnyRail (the inspiration tool) where they fit its principles (O-64), and adds
+selected features of other tools
+([`docs/plan/02-tool-survey.md`](docs/plan/02-tool-survey.md)).
 
 The **desktop variant** runs natively on Windows and Linux (x86-64 and arm64) and on macOS on
 Apple Silicon, with an installer and a portable version (R-NF-4, R-NF-13); on Linux it ships as a
@@ -145,8 +147,10 @@ exists, code and documents move together in the same commit.
   GPL-2.0-only data can then only be a separately shipped data package with an ADR of its own,
   never part of the program or our own data (O-60). Commercial tools (LiveRail, SCARM,
   AnyRail, TrainController, iTrain and others) are studied only through their public
-  documentation; never decompile them, and reverse-engineer an undocumented file format only
-  after the legal review (O-21) and an accepted ADR. Details: ADR-0004.
+  documentation; never decompile them, and reverse-engineer an undocumented file format only after
+  the legal review (O-21) and an accepted ADR. Trackplanner.io is not evaluated at all, because its
+  terms forbid it (O-65): agents do not access its pages, and nothing in the repository describes
+  its functions, uses its data or rests on it. Details: ADR-0004.
 - **No secrets** (tokens, client certificates, passwords) in code, tests, logs, fixtures or
   commits.
 

@@ -18,8 +18,9 @@ whole life in one tool:
   operation, timetables and car forwarding, on real hardware or on a virtual layout.
 
 It aims at the combined feature set of [XTrackCAD](https://xtrackcad.org/), LiveRail and
-[JMRI](https://www.jmri.org/), plus selected features of other tools. It is local-first: no
-account, no cloud and no telemetry.
+[JMRI](https://www.jmri.org/), offers the functions of the track planner AnyRail where
+they fit its principles, and adds selected features of other tools. It is
+local-first: no account, no cloud and no telemetry.
 
 **Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
 arm64) and on macOS on Apple Silicon, installed or as a portable version; on Linux as a Flatpak,

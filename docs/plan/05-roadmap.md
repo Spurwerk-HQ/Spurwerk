@@ -213,8 +213,10 @@ installation, prints it and gets a parts list.
   parameter-file import.
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
-  snapping and exact input in metric and imperial units (R-UI-8); undo and redo; autosave that the
-  user switches on and off and configures (interval, versions kept), with crash recovery and the
+  snapping and exact input in metric and imperial units (R-UI-8); selection and measuring tools,
+  locks and copying between Projects (R-TRK-20); the sectional-track aids (R-TRK-22); undo and
+  redo; autosave that the user switches on and off and configures (interval, versions kept), with
+  crash recovery and the
   ring of earlier versions (R-NF-7, ADR-0015 rule 8).
 - 2D canvas with retained buffers, level of detail and spatial index.
 - First checks (minimum radius, unconnected endpoints; the maximum grade follows with heights in
@@ -224,7 +226,8 @@ installation, prints it and gets a parts list.
   the M0a spike proved (O-39), validated in CI; the plan view, the track plan to scale and the
   parts lists of track and turnouts as the first documents (R-IO-12, R-IO-13).
 - Importers, exporters and check rules as components behind their extension points, each with its
-  contract suite (07 §3).
+  contract suite (07 §3); every import with its preview of recognised, placed and unmatched
+  pieces (R-IO-17).
 - Accessible plan canvas: focusable track pieces, the object list and the inspector as the
   accessible alternative (R-UI-25); the user guide follows the accessibility standard (R-DOC-9); a
   usability test of planning a layout (R-UI-28).
@@ -273,16 +276,22 @@ damaged backup changes nothing, and a restore is undone from the safety copy tak
 user's real vehicles, and its 1:1 templates and shopping list are printed.
 
 - Heights, grades, profiles, helix assistant; room, benchwork outline, background image;
-  tunnels, bridges and roadbed; reusable track groups.
+  tunnels, bridges and roadbed; reusable track groups; display modes and the height slice
+  (R-TRK-21); the automatic connection (R-TRK-23); the benchwork outline assistant (R-TRK-24);
+  manufacturer pier systems and helix kits (R-TRK-25).
 - Vehicles with dimensions, mass, current draw, address and a speed profile entered by hand or
   taken from their vehicle type, and trains as compositions of them (R-COL-10, R-COL-5).
 - Plan checks with the maximum grade, vehicle envelopes, track centres, height clearance, aisle
-  width, reverse curves, usable track lengths, rule tables; findings with fixes.
+  width, reverse curves, usable track lengths, rule tables; findings with fixes; joints and flex
+  track, graded thresholds with severities and ignored findings, vertical alignment, and the
+  operational design notes (R-CHK-11 to R-CHK-13, R-CHK-15); the standard trains of each scale
+  for the checks until the user has entered vehicles (R-SIM-16).
 - Catalogue search with fit filters and favourites (R-LIB-5); structures and vehicle types in the
   Catalogue (R-LIB-7).
 - 1:1 templates on tiled pages; Collection storage (O-9) for vehicles, trains and spare articles,
   covered by backup and restore, the update and the leftover checks (R-NF-17, ADR-0015); shopping
-  list.
+  list, by pack and by the dealer the user assigns (R-BLD-14); planning from the owned articles
+  (R-LIB-10).
 - XTrackCAD layout import; Project templates.
 - Set-up of the open article database (O-27); its first release under the ODbL from the starter
   set (R-LIB-9).
@@ -310,7 +319,8 @@ wiring, feeder and address lists are printed.
   warning on duplicate addresses (R-ELC-13).
 - Wiring documentation and the address plan of accessory and feedback addresses (locomotive
   addresses follow with the Collection in M6); parts lists with feeder wire, connectors and
-  accessory decoders (R-BLD-1); calculators.
+  accessory decoders (R-BLD-1); calculators; the drill holes of feeders, turnout motors,
+  uncoupling tracks and signals on the 1:1 templates (R-BLD-15).
 
 **Acceptance:** a corpus of known wiring faults (shorts across frogs, missing gaps at district
 boundaries, reversing loops without a reversing section, dead sidings) is reported completely
@@ -332,7 +342,8 @@ bridging a gap between districts trips the simulated booster.
   and watchdog limits set by @greluc (O-45), and the value of R-NF-20 fixed (O-52).
 - Operation runtime; `hal` with capability descriptors; the virtual layout with vehicle dynamics
   from the speed profiles of M2 and the electrical simulation; fault injection on the Virtual
-  layout (R-SIM-10); trains on the 2D plan; collision and derailment detection.
+  layout (R-SIM-10); trains on the 2D plan; collision and derailment detection; the test drive in
+  the Plan workspace without control configuration (R-SIM-16).
 - Emergency stop on its own path (ADR-0011): the latch on its own thread with a channel per input;
   a writer of its own for every backend's priority lane and a hand-off that never waits on one
   lane; queued drive and track-power commands dropped until the release; the latch state
@@ -448,12 +459,12 @@ timetable; a recorded session replays to the same result.
 **Usable result:** the user walks through the layout in 3D with terrain and structures and builds
 the benchwork from cut lists and DXF files.
 
-- 3D view, terrain, structures; trains in 3D with cab view; the 3D view mirroring live operation;
-  the value of R-NF-21 fixed before (O-52).
+- 3D view, terrain with its contour lines in the 2D plan (R-SCN-9), structures; trains in 3D with
+  cab view; the 3D view mirroring live operation; the value of R-NF-21 fixed before (O-52).
 - "Real 3D in PDF" as an export option: the model of the 3D view as an interactive 3D annotation
   under PDF/A-4e, PDF/UA-2 and WTPDF, after O-42 (R-IO-15, ADR-0013 rule 9).
 - Benchwork designer, roadbed DXF, DXF export and import, control panel fronts as DXF (R-BLD-12);
-  OMRIF import and export.
+  the building checks against the benchwork (R-CHK-14); OMRIF import and export.
 - Turnout designer, modules, dual-gauge and three-rail track, catenary, with their conductors in
   the electrical analysis (R-ELC-1); Catalogue editor (R-LIB-4).
 
@@ -527,21 +538,21 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 
 | Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | 1–6, 10, 12, 14 | | 7, 8, 13, 15, 19 | | | | | | 9, 11, 16, 18 | | | 17 |
-| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release) | | | | | | 4 | 8, 9 (import as package) | | |
-| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–10 | | | | | | | | | |
+| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 9, 11, 16, 18 | | | 17 |
+| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | | | | | | 4 | 8, 9 (import as package) | | |
+| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–13, 15 | | | | | | 14 | | | |
 | R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | |
-| R-SIM | | | | | | | 1–3, 5 (2D), 10, 13 | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | 11, 14, 15 |
-| R-BLD | | | 1 (track and joiners) | | 2, 5 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | 9–11 |
-| R-SCN | | | | | | | | | | | 1–3, 7 | | | 4–6, 8 |
+| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | 11, 14, 15 |
+| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | 9–11 |
+| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7 | | 8 |
 | R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 6–9, 13, 16 | | 10, 17–19, 21 |
 | R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | | 9, 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | 5, 7 |
-| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13 | | 2 | | | | 4 | | 3, 6, 15 | 11 | 12 (layout book), 14 (register review) | 8–10, 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13 |
+| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 | 12 (layout book), 14 (register review) | 8–10, 16 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 11 | 7 (with R-AUT-9), 8, 9, 10 (with R-EXT-6) |
