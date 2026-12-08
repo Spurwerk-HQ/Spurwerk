@@ -45,7 +45,11 @@ Checked at the sources on 2026-12-08:
 - **Cargo:** crates.io refuses packages with dependencies given only by Git or only by path; a
   path dependency must also name a version published on crates.io as a separate crate. A publish
   is permanent: a version can be yanked, never deleted, and crate names are first come, first
-  served.
+  served. Corrected 2026-12-08: the Cargo book calls a publish "generally permanent"; a version
+  can never be overwritten and its code cannot be deleted, but the crates.io usage policy lets an
+  owner delete a whole crate published less than 72 hours ago, or one with a single owner, fewer
+  than 1,000 downloads in each month since it was published and no dependent crate. crates.io has
+  no way to reserve a name without publishing a crate (O-67).
 - **GitHub Pages:** at most one site per repository, served at `https://<owner>.github.io/<repository>`;
   an organisation site needs a repository named `<owner>.github.io`. A site may be at most 1 GB,
   with a soft bandwidth limit of 100 GB a month; publishing with a custom GitHub Actions workflow
