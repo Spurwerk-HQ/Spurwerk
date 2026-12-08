@@ -25,10 +25,16 @@ itself, so assistive technology sees nothing of them unless the app exposes it.
 
 Sources checked on 2026-12-07: WCAG 2.2 sets the success criteria and levels (w3.org); the W3C's
 WCAG2ICT, an informative Group Note, explains how WCAG 2 applies to non-web software; EN 301 549 is
-the European standard of accessibility requirements for ICT and has a clause 11 "Software". Its
-current version, and which laws apply to a free open-source desktop app and its distribution, are
-not settled yet (O-36). Whether egui with AccessKit reaches the screen readers of all three
-platforms is to be verified (O-37).
+the European standard of accessibility requirements for ICT and has a clause 11 on software.
+Whether egui with AccessKit reaches the screen readers of all three platforms is to be verified
+(O-37).
+
+Checked again on 2026-12-08 (O-36): WCAG 2.2 is the Recommendation of 2024-12-12 and WCAG2ICT the
+Group Note of 2025-12-11. EN 301 549 is current in V4.1.1 (2026-09), aligned with WCAG 2.2, and
+its clause 11 is "Non-web software". In the reading of the research, no accessibility law binds
+the app while it is free and has no shop, paid service or e-book function; the conformance target,
+and whether legal counsel confirms that reading, are still open (O-36). Corrected 2026-12-08: this
+context named clause 11 "Software"; in V4.1.1 it is "Non-web software".
 
 ## Decision
 
