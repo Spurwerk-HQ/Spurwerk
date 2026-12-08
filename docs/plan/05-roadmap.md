@@ -191,6 +191,8 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   component descriptors and the declarative form model; the
   contract-suite structure in `testkit`; the feature sets `full`, `headless` and `minimal` built in
   CI (R-EXT-1, R-EXT-2, R-EXT-3 at build time).
+- Before the first pre-release: the trademark registers searched again, above all for the goods
+  and services of the application "spuerwerk GTM", and the result put to @greluc (O-67).
 
 **Acceptance:** a pre-release built from a signed tag installs and starts as a native program on
 Windows and Linux (Wayland and X11) on x86-64 and arm64 and on macOS on Apple Silicon, each at the
