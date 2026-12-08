@@ -378,15 +378,16 @@ tests; the virtual layout runs a scripted session deterministically in fast-forw
 **Usable result:** the same control panel and throttles drive a real layout through JMRI, DCC-EX or
 a Z21, several of them at once, with handheld throttles over WiThrottle.
 
-- Before the backends: the `rustls` crypto provider (O-14); the mDNS advertisement decided (O-53)
-  and the certificate verifier checked (O-54); the native-code rows of 04 §11 for the serial and
+- Before the backends: the `rustls` crypto provider (O-14); the certificate verifier checked
+  (O-54); the native-code rows of 04 §11 for the serial and
   stop-device crates approved; the Z21 protocol's notice re-checked (O-21); recorded traffic
   captured on the equipment the runbook names, by @greluc or with his yes per capture.
 - Backends: JMRI JSON, DCC-EX, Z21 LAN (O-17); object-to-backend map; feedback; connections to
   configured hosts, with mDNS discovery while the connection dialog is open (O-50); TLS where
   offered; the protocol monitor of each backend (R-HW-20).
 - Safe state on connection loss; WiThrottle server off by default with loopback, pairing and
-  rate limits; simulated hardware with the capabilities of a chosen device; mixed real and
+  rate limits, and its mDNS advertisement with a switch of its own, off by default (O-53);
+  simulated hardware with the capabilities of a chosen device; mixed real and
   simulated hardware; commissioning assistant.
 - Hardware compatibility list; the safety statement in the documentation with the limits of the
   emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
@@ -402,7 +403,8 @@ a Z21, several of them at once, with handheld throttles over WiThrottle.
 Virtual layout, the emergency stop ahead of a full queue included; two backends run at once with
 the object-to-backend map (R-HW-12), and real and simulated hardware run mixed against recorded
 traffic (R-SIM-8); the WiThrottle server is off by default and bound to loopback until enabled,
-refuses a client without pairing, and limits a flooding client while that client's stop message
+is advertised over mDNS only while its switch is on and it is reachable on the LAN, refuses a
+client without pairing, and limits a flooding client while that client's stop message
 still reaches the latch; a TLS peer with an untrusted certificate is refused; opt-in hardware tests
 pass on the equipment the runbook names, with @greluc's yes per run; a cut connection leads to the
 safe state in tests; with the UI thread blocked, a handheld throttle and a stop device still stop
@@ -489,7 +491,8 @@ track-library and theme packages, and makes a theme in the theme editor.
 
 - Backends LocoNet over TCP (after O-21), BiDiB (after its process), Märklin CS2/CS3 and ECoS
   (after O-21), the generic backend for self-built nodes; booster management; automatic
-  locomotive registration; Z21-app server; further signal systems and the signal system editor;
+  locomotive registration; Z21-app server with its mDNS advertisement switch (O-53); further
+  signal systems and the signal system editor;
   import of control-program projects (after O-21).
 - Lighting scenes with a day and night cycle; physical control panels; game controllers as
   Throttles; passenger information.

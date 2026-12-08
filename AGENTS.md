@@ -213,8 +213,9 @@ is decided. Stack rules that already bind:
 Local-first: no account, no cloud, no telemetry, analytics, crash reporting or remote logging.
 The app talks only to the destinations in the data-flow inventory (04 §9.3): hardware and JMRI
 hosts the user configures, MQTT brokers the user enters, mDNS discovery queries on the local
-network while the connection dialog is open (no advertisement, O-53), downloads the user starts,
-the opt-in update check and the clients of `server`. A new destination, a new data category sent
+network while the connection dialog is open, the mDNS advertisement of a server only when the user
+switches it on (O-53), downloads the user starts, the opt-in update check and the clients of
+`server`. A new destination, a new data category sent
 to an existing one, or a dependency that opens connections of its own needs @greluc's prior
 approval and updates the inventory in the same PR. Exported files carry no user names, host names
 or absolute local paths.

@@ -208,7 +208,7 @@ types only, no I/O.
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: serial, TCP, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-*` | One crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
-| `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). No mDNS advertisement of its services (O-53). The interface of the server variant (§8). |
+| `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
 | `server-withrottle` | A WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
 | `server-z21` | A server for the Z21 app and the WLANmaus (R-CTL-4). |
 | `server-web` | The web interface of the server variant and the web control panel (R-CTL-13); its technology is O-48. |
@@ -863,11 +863,11 @@ last line.
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
+| D6 | The link-local mDNS multicast group (R-SEC-5) | Advertisement of a service of `server`: its service type, instance name and port, the computer's host name and address | While that service runs, is reachable on the LAN and its advertisement switch is on | Off |
 
-D5 was approved by @greluc on 2026-12-08. An mDNS advertisement of `server`'s services is not
-approved and stays off (O-53). Whether the operating system's certificate verifier behind
-`rustls-platform-verifier` opens connections of its own (revocation data, intermediate
-certificates) is verified before M5 (O-54); no row covers it until then.
+D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). Whether the operating system's
+certificate verifier behind `rustls-platform-verifier` opens connections of its own (revocation
+data, intermediate certificates) is verified before M5 (O-54); no row covers it until then.
 
 Local storage: Project files, exports and backups where the user saves them; settings, secrets,
 Collection, Catalogue, the package registry, user language packs and themes, installed packages
@@ -903,7 +903,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend |
 | TLS | `rustls`, `rustls-platform-verifier` | 0.23.x stable, 0.7.1 | Crypto provider is a native-code exception (O-14); whether the OS verifier opens connections of its own is O-54 |
 | Serial | `serialport` / `tokio-serial` | 4.10.1 / 5.5.0 | Native parts on some platforms (§11) |
-| Discovery | `mdns-sd` | 0.22.1 | Queries only, while the connection dialog is open (§9.3 D5); no advertisement (O-53) |
+| Discovery | `mdns-sd` | 0.22.1 | Queries while the connection dialog is open (§9.3 D5) and the advertisement of `server`'s services when switched on (§9.3 D6, O-53) |
 | HTTP client | Chosen and verified at source in M0 | – | Downloads (D2) and the update check (D3, R-SEC-11); opens no connection beyond the request |
 | HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
 | MQTT client | Chosen and verified at source in M0 | – | The generic backend for self-built nodes (R-HW-16) |

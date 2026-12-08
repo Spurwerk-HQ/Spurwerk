@@ -375,7 +375,8 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 
 Some needs cannot be met in a sandbox: a club's online service, a native hardware SDK, a large
 computation, an existing tool in another environment. For them Spurwerk offers an **integration
-API** (ADR-0009), after 1.0 (O-33):
+API** (ADR-0009), after 1.0 (O-33); @greluc decides its design again before it is built. The
+proposal:
 
 - a versioned message protocol (JSON over WebSocket) served by the `server` crate, with the same
   read, write, event and capability model as extensions (§5.3, §7), without `connection` and
