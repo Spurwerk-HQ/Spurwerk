@@ -519,13 +519,14 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   export), CSV for lists and the Collection, glTF of the layout (export); later JMRI panel files,
   the JMRI roster and operations files, timetables and own glTF structures (§3.5).
 - **JSON** in every written file follows RFC 8259 and ECMA-404 in the I-JSON profile (RFC 7493):
-  UTF-8, unique member names, numbers within binary64, integers outside ±(2^53−1) as strings
-  (ADR-0013).
+  UTF-8, unique member names, numbers within binary64, integers outside ±(2^53−1) as strings, and
+  the solidus `/` unescaped, as ECMA-404 allows (ADR-0013, O-57).
 
 ### 6.1 Format register
 
 Every format the app writes conforms fully to the edition named here; a newer edition updates
-this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07;
+this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07,
+those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
@@ -534,9 +535,9 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12); RFC 7493 (2015-03); the ECMA-404 edition verified in M0 (O-57) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11) is the newest edition found; the current release confirmed in M0 (O-57) | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
@@ -546,7 +547,7 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 | 3MF | 3MF Core Specification; ISO/IEC 25422 | Core 1.4.0 (2025-02); ISO/IEC 25422:2025 builds on Core 1.3.0 | Verified when built | 3D printing (R-BLD-11) |
 | STL | No specification by a standards body found | Verified when built; an ADR if none exists (rule 2 of ADR-0013) | – | 3D printing (R-BLD-11) |
 | TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme token files, manifests (ADR-0006, ADR-0010) |
-| Fluent | Project Fluent syntax | Verified in M0 (O-57) | The pack check (R-L10N-7) | Translation template (ADR-0006) |
+| Fluent | Project Fluent syntax | Fluent Syntax 1.0 (2019-04-17), the current edition | The pack check (R-L10N-7) | Translation template (ADR-0006) |
 | OMRIF, JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-3, R-IO-9, R-IO-10 |
 
 Corrected 2026-12-08: the glTF row named R-BLD-11 (3D printing, written as STL and 3MF) as its
@@ -875,7 +876,8 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; egui 0.38 needs 1.95 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
-| GPU | `wgpu` (through `egui-wgpu`) | 31.0.1 | Version follows egui |
+| GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
+| Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |
 | Curves | `kurbo` | 0.13.1 | Offset curves, Bézier fitting |
 | Math | `glam` (`DVec2`/`DVec3` in the model) | 0.34.3 | |
@@ -910,6 +912,10 @@ read for native code and for connections of its own (privacy gate) before it is 
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml`, `package.toml` and theme token files |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); read for native code and limits before use |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.0, 0.8.2 | |
+
+Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
+`eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0, whose newest release is 30.0.2; the
+windowing crate `winit`, which `eframe` requires, had no row (checked on crates.io, O-40).
 
 ## 11. Native-code exception register
 
@@ -949,14 +955,17 @@ drivers are system libraries reached through wgpu, not bundled code.
   release tag is frozen, and the schema generated from the code must equal the schema in
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub
   Pages site under versioned paths (rule 4, O-61).
-- The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` v7.0.1 has
-  no object-format input, so the checkout step and every other tool that reads the Git data are
-  verified in M0a (O-63).
+- The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
+  itself since v6.0.3; the checkout step and every other tool that reads the Git data are
+  verified in M0a (O-63). Corrected 2026-12-08: this item said that `actions/checkout` v7.0.1 has
+  no object-format input and therefore needs verifying.
 - Fuzz targets for every parser of untrusted input. They run briefly on every PR that touches a
   parser and longer in a scheduled daily job; a crash blocks the merge, and the durations are
-  fixed in M0. `cargo-fuzz` uses a nightly toolchain for its sanitizers, which conflicts with
-  the stable-only rule; O-15 decides between a registered exception for the fuzz job and a
-  stable alternative.
+  fixed in M0. `cargo-fuzz` needs a nightly toolchain only for its sanitizers and `--build-std`;
+  without a sanitizer it builds on stable, and memory errors in C code such as `libzstd` then go
+  unseen unless they crash. Every coverage-guided engine compiles C or C++ (§11), and
+  `cargo-fuzz` does not support Windows. O-15 decides the route: a registered exception for the
+  fuzz job or a stable alternative.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   They run on the reference hardware (O-52), as a self-hosted runner or as a recorded run per
   milestone. A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and

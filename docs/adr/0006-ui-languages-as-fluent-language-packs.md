@@ -32,7 +32,8 @@ loads at run time:
    A new or changed UI text updates both in the same commit.
 2. **Pack format.** A language pack is a folder named by its BCP 47 tag (`fr-FR`, `de-AT`)
    containing Fluent files (`.ftl`, in the Fluent syntax edition that the format register of
-   [04](../plan/04-architecture.md) §6.1 names, verified in M0, O-57), one per UI area as in
+   [04](../plan/04-architecture.md) §6.1 names: Fluent Syntax 1.0, verified on 2026-12-08,
+   O-57), one per UI area as in
    `en-GB`, and a
    manifest `language.toml` with: tag, native and English name, fallback chain (default `en-GB`),
    pack version, formatting conventions (decimal separator, digit grouping, date and time
