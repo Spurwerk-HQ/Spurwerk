@@ -978,15 +978,17 @@ drivers are system libraries reached through wgpu, not bundled code.
   fuzz job or a stable alternative.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   They run on the reference hardware (O-52), as a self-hosted runner or as a recorded run per
-  milestone. A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and
-  R-NF-10 are absolute gates.
+  milestone; GitHub says self-hosted runners should almost never serve a public repository, and
+  O-68 records the controls one would need. A regression above a tolerance fixed in M0 fails;
+  the targets of R-NF-1 and R-NF-10 are absolute gates.
 - CI builds and tests natively on each platform and architecture of the desktop variant (Windows
   and Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux
   the Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
   update, uninstall, leftover, backup and restore checks of §8.1, and, once the server variant
   exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014,
   ADR-0015). Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases
-  that no hosted runner offers (03 §4.17).
+  that no hosted runner offers (03 §4.17). The hosted Ubuntu 26.04 runners have glibc 2.43, so
+  the Linux programs are built in an environment with glibc 2.39 at most (ADR-0014 rule 3, O-68).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
   carries a CycloneDX SBOM made with `cargo-cyclonedx` and Sigstore Cosign signatures of its
   artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in

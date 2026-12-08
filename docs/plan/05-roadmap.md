@@ -80,8 +80,9 @@ not, its release notes say what does not carry over.
   schema in `docs/spec/`; a released version is never changed, and the format guard passes
   (ADR-0016).
 - Benchmarks of the canvas and the electrical analysis run on the reference hardware (A2, O-52),
-  as a self-hosted runner or as a recorded run per milestone: a regression above the tolerance
-  fixed in M0 fails, and R-NF-1 and R-NF-10 are absolute gates.
+  as a self-hosted runner, which GitHub advises against for a public repository (O-68), or as a
+  recorded run per milestone: a regression above the tolerance fixed in M0 fails, and R-NF-1 and
+  R-NF-10 are absolute gates.
 - The documents the milestone touches are updated in the same commits, a new or moved requirement
   ID in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the
   user guide covers the new workflows (R-DOC-1) and follows the accessibility standard (R-DOC-9).

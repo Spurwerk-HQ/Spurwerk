@@ -86,7 +86,9 @@ Checked at the sources on 2026-12-08 (O-40, with the
   - The hosted Windows runners are Windows Server 2022 and 2025 on x86-64 and Windows 11 25H2 on
     arm64.
 - **macOS:** Apple publishes no support dates; its security releases of 2026-11-09 cover macOS 27,
-  26 and 15. The hosted Apple Silicon runners offer macOS 15 and 26.
+  26 and 15. The hosted Apple Silicon runners offer macOS 15 and 26. Corrected 2026-12-08: the
+  runner label `xcode-27` also offers macOS 27 to public repositories, and the macOS 15 images are
+  deprecated from 2027-08-02 and retired on 2027-11-29 (O-68).
 - **Debian and Ubuntu:** Debian 13 (glibc 2.41) has security support until 2028-08-09 and LTS
   until 2030-06-30. Ubuntu 26.04 (glibc 2.43) has standard support until May 2031 and hosted
   runners on x86-64 and arm64.
