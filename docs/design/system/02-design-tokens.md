@@ -1,0 +1,123 @@
+# Design tokens
+
+> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+
+How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
+[03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
+[synthesis](../research/05-synthesis.md) §2.2 and part 04 §5 of the research.
+
+## 1. Three layers
+
+| Layer | What it holds | Who names it |
+|---|---|---|
+| Palette | The raw values of one theme, named by hue and step, for example `palette.violet-deep` | Only the role tokens of the same theme |
+| Role | What a value is for, by role, rank and state, for example `surface.panel`, `text.secondary`, `status.error` | View code, drawing code and component tokens |
+| Component | A value of one part of one component in one state, for example `component.button.primary-fill-hover` | Only that component in `ui-kit` |
+
+- A role token refers to a palette entry or to another role; a component token refers to a role.
+- Two roles share a palette entry only when they must change together; otherwise each has its own.
+- View code never names a palette entry. It names role tokens, and `ui-kit` names component
+  tokens, through the typed constants of ADR-0010 rule 1.
+- The component tokens are set in each component's table ([08](08-component-format.md) §1), from
+  version 1b.
+
+## 2. Names
+
+- A role token is `<group>.<role>`, a component token `component.<component>.<part>-<state>`;
+  lower-case ASCII, words joined by a hyphen, group and role by a full stop.
+- Names say what a value is for, never what it looks like: `status.error`, not `red`.
+- A text or symbol colour that sits on a fill is named after the fill: `accent.on-fill`.
+- The groups of version 1a:
+
+| Group | Contents | Values |
+|---|---|---|
+| `surface` | Window, panel, raised and sunken surfaces | [03](03-colour-and-themes.md) §4 |
+| `border` | Hairlines and control borders | [03](03-colour-and-themes.md) §4 |
+| `text` | Text ranks and links | [03](03-colour-and-themes.md) §4 |
+| `accent` | The accent: fill, content on the fill, edge | [03](03-colour-and-themes.md) §5 |
+| `selection` | Selected items | [03](03-colour-and-themes.md) §5 |
+| `focus` | The two-tone focus indicator | [03](03-colour-and-themes.md) §5 |
+| `status` | Error, warning and success, each in two forms | [03](03-colour-and-themes.md) §6 |
+| `safety` | Emergency stop | [03](03-colour-and-themes.md) §7 |
+| `control-panel` | Control-panel states | [03](03-colour-and-themes.md) §8 |
+| `canvas` | Canvas background and grid | [03](03-colour-and-themes.md) §9 |
+| `type` | Text styles | [04](04-typography.md) §3 |
+| `space`, `size`, `radius`, `stroke` | Lengths | [05](05-layout-and-density.md) |
+| `motion`, `easing` | Durations and curves | [06](06-motion.md) |
+
+Version 1b adds the groups of the plan canvas overlays, the 3D view, the icons, the line patterns
+and the print style.
+
+## 3. Kinds of value
+
+| Kind | Form |
+|---|---|
+| Colour | sRGB, `#RRGGBB` or `#RRGGBBAA` (ADR-0010 rule 3); version 1 uses opaque colours only |
+| Length | dip, a multiple of the base unit of 4 dip unless it is a stroke width |
+| Text style | Family, weight, size and line height in dip, and OpenType features |
+| Duration | Milliseconds |
+| Easing | A cubic Bézier curve given by its two inner control points |
+| Pattern | A dash sequence in dip, or a named hatch |
+| Symbol | The name of an icon in the icon set |
+
+Lengths scale with the UI scale (R-UI-4); text styles also scale with the platform's text
+scaling (R-UI-26, [04](04-typography.md) §6).
+
+## 4. Declared contrast pairs
+
+The token schema lists which tokens meet, so that contrast is tested on the pairs that the UI
+really draws (synthesis §2.2):
+
+| Kind of pair | Minimum | Bundled high-contrast themes |
+|---|---|---|
+| Text on its background | 4.5:1 | 7:1 |
+| Non-text: a border, edge, symbol, line or indicator that identifies a control or a state | 3:1 | 3:1 |
+| Focus: the better of the two tones of the focus indicator against each colour it can sit on | 3:1 | 3:1 |
+| Step: two neighbouring states of one element that also differ in pattern or symbol | measured, no minimum | measured |
+
+No text style counts as large text, so every text pair is held to 4.5:1. The pairs of version 1a
+and their measured ratios are in [03](03-colour-and-themes.md) §11.
+
+## 5. Tests
+
+From M1, `cargo xtask check` runs these tests on the real theme files, never on copies of their
+values:
+
+1. **Literals.** No colour, size or font literal outside the `theme` crate (ADR-0010 rule 1).
+2. **Completeness.** The default theme sets every token with a comment; every bundled theme
+   resolves every token along its base chain (ADR-0010 rules 2 and 4).
+3. **Round trip.** Reading a bundled theme file and writing it again gives the same file, and
+   reading that gives the same token values.
+4. **Contrast.** Every declared pair in every bundled theme meets its minimum of §4, measured with
+   the relative luminance of WCAG 2.2.
+5. **Colour vision.** The check simulates protan, deutan and tritan vision with the published
+   matrices that part 03 §5.2 of the research names, over the status and control-panel state
+   tokens; a pair that falls below 3:1 under simulation fails unless the two states also differ
+   in pattern or symbol.
+6. **Second cue.** Every state and status token has a pattern or symbol token beside its colour
+   (R-UI-5).
+7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17).
+
+Until the bundled theme files exist in M1, the tables in [03](03-colour-and-themes.md) are the
+source of the values; from then on the theme files are, and a change to them updates those tables
+in the same change.
+
+## 6. Themes and inheritance
+
+A theme sets values for role tokens and, where a component needs it, for component tokens; every
+token it does not set resolves along its base chain to the default theme (ADR-0010 rule 4). The
+bundled themes of [03](03-colour-and-themes.md) §1 set every colour role. A user theme may set any
+token; a safety token below its minimum falls back as ADR-0010 rule 7 says.
+
+## 7. What a theme cannot change
+
+The patterns, symbols and labels that carry a state, the emergency-stop and track-power symbols,
+the declared contrast pairs and the minimums of §4 (R-UI-5, R-UI-16, ADR-0010 rule 7).
+
+## 8. Adding, changing and removing a token
+
+- **Add:** the token with its comment in the default theme, a value in every bundled theme, its
+  declared pairs, an entry in the gallery, and its row in the tables of this design system.
+- **Change a value:** the contrast of every pair it is part of, measured again and recorded.
+- **Rename:** the old name stays as an alias (ADR-0010 rule 9).
+- **Remove:** the theme check reports the old name as obsolete (ADR-0010 rule 9).

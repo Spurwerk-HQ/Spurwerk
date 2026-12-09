@@ -217,8 +217,8 @@ their target, and the label and accessible name from one Fluent message; capital
 
 ## 3. Questions for @greluc
 
-Each is registered in [`open-points.md`](../../open-points.md); the design system waits for the
-answers where it needs them.
+Each is registered in [`open-points.md`](../../open-points.md). @greluc decided all five on
+2026-12-09; the outcomes are in the register and in the [design system](../system/README.md).
 
 | Point | Question | From |
 |---|---|---|

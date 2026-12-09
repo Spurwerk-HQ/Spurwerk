@@ -1,0 +1,261 @@
+# Colour and themes
+
+> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+
+The themes of Spurwerk and the colour role tokens of version 1a, with every value and every
+measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
+[synthesis](../research/05-synthesis.md) §2.2 to §2.4 and parts 02 §6.1, 03 §4 and §5 and 04 §4 to
+§6 of the research.
+
+## 1. Themes
+
+| Theme | Kind | For | Text minimum |
+|---|---|---|---|
+| Dark | Bundled; the theme the app starts with | Most work, at a desk or in the layout room | 4.5:1 |
+| Light | Bundled | Bright rooms, print preview, users who prefer it | 4.5:1 |
+| Dimmed | Bundled | Darkened layout rooms during a night session: lower luminance, no glare | 4.5:1 |
+| High contrast dark | Bundled | The platform's high-contrast setting with a dark preference | 7:1 |
+| High contrast light | Bundled | The platform's high-contrast setting with a light preference | 7:1 |
+| System contrast | Built at run time from the platform's contrast colours (O-78) | Windows contrast themes | The user's colours |
+
+The five bundled themes are those of R-UI-10 and O-35; System contrast is no theme pack and is
+never written to disk.
+
+## 2. Following the platform
+
+Where the platform reports a setting (part 02 §6.1 of the research; what eframe passes on is
+O-34), the app follows it:
+
+| Setting | What the app does |
+|---|---|
+| Light or dark | Switches between a light and a dark theme that the user picks; Light and Dark unless changed |
+| High contrast, with the colours handed over (Windows contrast themes) | Uses System contrast (§3) |
+| High contrast, reported as on or off only (macOS "Increase contrast", GNOME and KDE high contrast) | Uses High contrast dark or High contrast light, after the light or dark preference |
+| Shapes as well as colour (macOS, GNOME) | Nothing to switch: every state already has its shape (R-UI-5) |
+| Reduce transparency (macOS) | Nothing to switch: version 1 has no translucent token |
+| Accent colour | Not taken: the accent has a fixed meaning here (§5); a user theme may change its value |
+
+The user can turn off following the platform and pick a theme by hand. Reduced motion and text
+scaling are covered in [06](06-motion.md) §4 and [04](04-typography.md) §6.
+
+## 3. System contrast
+
+A Windows contrast theme hands the app the user's own colours, and an app that follows it draws
+only with those colour pairs (part 02 §2 of the research). System contrast maps the roles onto
+them:
+
+| Role tokens | System colour |
+|---|---|
+| `surface.*`, `canvas.background` | Window |
+| `text.primary`, `text.secondary`, `border.*`, `canvas.grid-*`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
+| `text.disabled` | Grey text |
+| `text.link` | Hot light |
+| `accent.fill`, `selection.fill` | Highlight |
+| `accent.on-fill`, `selection.on-fill`, `focus.inner` | Highlight text |
+| Component tokens of buttons (version 1b) | Button face, button text |
+
+- `status.*`, `safety.*` and `control-panel.*` take the values of High contrast dark when the
+  window colour is darker than mid grey, and of High contrast light otherwise. Where such a value
+  falls below its minimum against the window colour, the value of the other high-contrast theme is
+  used.
+- The app does not check or change the user's other colours.
+- Transient surfaces (menus, popovers, tooltips) get a border of 2 dip in Window text.
+
+## 4. Surfaces, borders and text
+
+- **Surfaces** step from `surface.window` (the frame) to `surface.panel` (docked panels) to
+  `surface.raised` (menus, popovers, tooltips); `surface.sunken` is the inside of input fields and
+  wells. Neighbouring surfaces differ by a small lightness step and a hairline, never by a shadow.
+- **Borders:** `border.hairline` separates panels and rows and carries no meaning;
+  `border.control` outlines a control and meets 3:1, so that controls are found without their text
+  (WCAG 2.2 SC 1.4.11).
+- **Text:** `text.primary` for content and labels, `text.secondary` for supporting text, both at
+  least 4.5:1 on every surface; `text.disabled` marks unavailable controls and is exempt from the
+  minimum (SC 1.4.3), so it never carries information that is needed.
+- **Links** (`text.link`) are always underlined, so that they never rely on colour (§5).
+
+## 5. The accent
+
+The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 2026-12-09).
+
+| Token | Role | In the dark themes | In the light themes |
+|---|---|---|---|
+| `accent.fill` | Fill of the primary action and of the active tool | Deep violet | Deep violet |
+| `accent.on-fill` | Text and symbols on the fill | White, or light grey in Dimmed | White |
+| `accent.edge` | Lines in accent colour: the edge of the primary button, the marker of the active tool | A lighter violet that meets 3:1 | Deep violet |
+| `selection.fill` | Background of selected rows and items | Deep violet | A violet tint, `#E6DFF2` |
+| `selection.indicator` | A 3 dip bar at the leading edge of a selected row | Lighter violet | Deep violet |
+| `focus.ring`, `focus.inner` | The two-tone focus indicator ([05](05-layout-and-density.md) §4) | Lighter violet and white | Deep violet and white |
+| `text.link` | Links, underlined | Primary text colour | Deep violet |
+
+- **Why one violet in every theme.** The deep violet has no text contrast on dark surfaces, and the
+  lighter violet tints that do read as pink, which @greluc rejected; so in the dark themes the
+  violet is a fill behind white text, a lighter violet draws only lines, and links are underlined
+  primary text.
+- **Uses:** the primary action, the selection, the focus, the active tool, links, and on the
+  control panel the elements of a route being entered.
+- **Never:** a state, a status, a finding, a large surface, decoration, or a control-panel state
+  (O-81). Violet has no meaning in indicator or safety standards, but colour-blind viewers see it
+  as blue (part 03 §5.1), so no state in version 1 is blue.
+- **Selection and primary action** share the fill in the dark themes and differ in shape: the
+  primary button has a 1 dip `accent.edge` outline, a selected row the 3 dip indicator bar. An
+  element is never both.
+
+## 6. Status
+
+| Status | Base token, for symbols, borders and bars (3:1) | Text token, for words (4.5:1) | Symbol |
+|---|---|---|---|
+| Error | `status.error` | `status.error-text` | Error symbol (version 1b) |
+| Warning | `status.warning` | `status.warning-text` | Warning symbol |
+| Success | `status.success` | `status.success-text` | Success symbol |
+| Information | none: `text.primary` | none: `text.primary` | Information symbol |
+
+- Red means danger or failure, yellow an abnormal condition, green normal (part 03 §4.3 to §4.5,
+  **unverified** in detail). These meanings hold in every view and theme.
+- Each status has two forms because one value cannot meet 4.5:1 as text and stay a strong
+  colour on every surface: the base for symbols and bars, the text form for words.
+- Information has no colour of its own: a blue would collide with the accent for colour-blind
+  viewers (§5).
+- A status always shows its symbol and its text; the colour is never the only cue.
+
+## 7. Safety colours
+
+- **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text label
+  and a symbol, firing on press. It does not borrow the red on yellow that machinery reserves for
+  emergency-stop devices (part 03 §4.4, **unverified** in detail), because the software is no
+  safety device (R-SAFE-6). In Dark the fill is a lighter red with a dark label, as white text on a
+  strong red does not reach 4.5:1 there. The control's size, place, symbol and shortcut follow in
+  version 1b.
+- **Track power** is shown by symbol and label, never by red or green alone (synthesis §2.3): off
+  uses the warning symbol and `status.warning`, on a neutral symbol.
+- **Short circuit** uses `status.error` and `control-panel.short-circuit` with its symbol, and is
+  announced at once (version 1b).
+- These are safety tokens under R-UI-16 and ADR-0010 rule 7: a user theme cannot push them below
+  their minimum.
+
+## 8. Control-panel states
+
+A neutral set of our own (O-81, decided by @greluc on 2026-12-09): normal states are grey steps
+that grow brighter and wider as they matter more, and only a deviation has a colour. No convention
+of a prototype railway is copied; a theme pack that covers only the control-panel group can bring
+regional colours.
+
+| State | Colour token | Line, as drawn in version 1a's specimen | Second cue |
+|---|---|---|---|
+| Free | `control-panel.track-free` | Solid, 3 dip | none needed: the base state |
+| Train route set | `control-panel.route` | Solid, 3 dip | Chevrons in the direction of travel |
+| Shunting route set | `control-panel.route` | Dashed, 3 dip | The dash |
+| Occupied | `control-panel.occupied` | Solid, 7 dip | Width; the train number where known |
+| Unknown (missing feedback, failed detector, power error) | `control-panel.unknown` | Dotted, 5 dip | A question-mark symbol |
+| Short circuit | `control-panel.short-circuit` | Solid, 5 dip | An exclamation-mark symbol |
+
+- Flank protection, locked elements and the train position take the colour of their track's state
+  and add marks or labels of their own; version 1b draws them with the control-panel element.
+- Unknown is never drawn as occupied (synthesis §2.3).
+- In the high-contrast themes route and occupied share one colour and differ by width and symbol.
+- The accent appears on the control panel only for focus, for the selection while editing, and
+  for the elements of a route being entered.
+
+## 9. Canvas
+
+`canvas.background` is the ground of the plan canvas and the control panel; `canvas.grid-minor`
+and `canvas.grid-major` draw the grid, which is an aid without a contrast minimum. The overlays of
+the plan canvas (selection, snap targets, polarity, findings) follow in version 1b. Layer colours
+that the user assigns are Project data, not tokens (ADR-0010 rule 11).
+
+## 10. Values
+
+| Token | Dark | Light | Dimmed | HC dark | HC light |
+|---|---|---|---|---|---|
+| `surface.window` | `#17181A` | `#ECEDEF` | `#0D0E0F` | `#000000` | `#FFFFFF` |
+| `surface.panel` | `#1D1F22` | `#F7F8F9` | `#121314` | `#000000` | `#FFFFFF` |
+| `surface.raised` | `#26292D` | `#FFFFFF` | `#191A1C` | `#000000` | `#FFFFFF` |
+| `surface.sunken` | `#121315` | `#FFFFFF` | `#0A0B0C` | `#000000` | `#FFFFFF` |
+| `border.hairline` | `#2F3237` | `#D9DCE0` | `#24262A` | `#FFFFFF` | `#000000` |
+| `border.control` | `#767B83` | `#7A7F87` | `#62666C` | `#FFFFFF` | `#000000` |
+| `text.primary` | `#E8E9EB` | `#1A1C1F` | `#B9BCC1` | `#FFFFFF` | `#000000` |
+| `text.secondary` | `#A8ACB2` | `#53585F` | `#8A8E94` | `#FFFFFF` | `#000000` |
+| `text.disabled` | `#6A6F76` | `#9A9EA5` | `#55595F` | `#A0A0A0` | `#6E6E6E` |
+| `text.link` | `#E8E9EB` | `#3C1F66` | `#B9BCC1` | `#FFFFFF` | `#3C1F66` |
+| `accent.fill` | `#3C1F66` | `#3C1F66` | `#3C1F66` | `#3C1F66` | `#3C1F66` |
+| `accent.on-fill` | `#FFFFFF` | `#FFFFFF` | `#C9CCD0` | `#FFFFFF` | `#FFFFFF` |
+| `accent.edge` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#3C1F66` |
+| `selection.fill` | `#3C1F66` | `#E6DFF2` | `#3C1F66` | `#3C1F66` | `#3C1F66` |
+| `selection.on-fill` | `#FFFFFF` | `#1A1C1F` | `#C9CCD0` | `#FFFFFF` | `#FFFFFF` |
+| `selection.indicator` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#000000` |
+| `focus.ring` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#000000` |
+| `focus.inner` | `#FFFFFF` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
+| `status.error` | `#E5484D` | `#C9302C` | `#C8444A` | `#FF6B6B` | `#A4161A` |
+| `status.error-text` | `#FF9592` | `#B42318` | `#E07D7A` | `#FF8C8C` | `#A4161A` |
+| `status.warning` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
+| `status.warning-text` | `#F2C94C` | `#7E5300` | `#CFAA45` | `#FFD24D` | `#6B4500` |
+| `status.success` | `#3DA35D` | `#2F855A` | `#358C51` | `#5BE38A` | `#0B5D2C` |
+| `status.success-text` | `#7BD88F` | `#1F6B43` | `#66B878` | `#5BE38A` | `#0B5D2C` |
+| `safety.stop-fill` | `#F25C5E` | `#C8102E` | `#D0353A` | `#FF7070` | `#B00020` |
+| `safety.stop-on-fill` | `#17181A` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
+| `canvas.background` | `#141518` | `#FAFAFB` | `#0F1011` | `#000000` | `#FFFFFF` |
+| `canvas.grid-minor` | `#2F3237` | `#D9DCE0` | `#24262A` | `#3A3A3A` | `#C8C8C8` |
+| `canvas.grid-major` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
+| `control-panel.track-free` | `#6A6F76` | `#8C9198` | `#5E6268` | `#A0A0A0` | `#5F5F5F` |
+| `control-panel.route` | `#B0B5BC` | `#53585F` | `#9EA2A8` | `#FFFFFF` | `#000000` |
+| `control-panel.occupied` | `#FFFFFF` | `#000000` | `#C9CCD0` | `#FFFFFF` | `#000000` |
+| `control-panel.unknown` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
+| `control-panel.short-circuit` | `#E5484D` | `#C9302C` | `#C8444A` | `#FF6B6B` | `#A4161A` |
+
+## 11. Measured contrast
+
+Every declared pair of version 1a ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
+relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
+meets its minimum.
+
+| Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
+|---|---|---|---|---|---|---|---|
+| `text.primary` | `surface.window` | 4.5 (HC 7) | 14.6 | 14.5 | 10.1 | 21.0 | 21.0 |
+| `text.secondary` | `surface.window` | 4.5 (HC 7) | 7.7 | 6.1 | 5.8 | 21.0 | 21.0 |
+| `text.link` | `surface.window` | 4.5 (HC 7) | 14.6 | 11.3 | 10.1 | 21.0 | 13.2 |
+| `text.primary` | `surface.panel` | 4.5 (HC 7) | 13.5 | 16.0 | 9.7 | 21.0 | 21.0 |
+| `text.secondary` | `surface.panel` | 4.5 (HC 7) | 7.2 | 6.7 | 5.6 | 21.0 | 21.0 |
+| `text.link` | `surface.panel` | 4.5 (HC 7) | 13.5 | 12.4 | 9.7 | 21.0 | 13.2 |
+| `text.primary` | `surface.raised` | 4.5 (HC 7) | 12.0 | 17.0 | 9.1 | 21.0 | 21.0 |
+| `text.secondary` | `surface.raised` | 4.5 (HC 7) | 6.4 | 7.1 | 5.2 | 21.0 | 21.0 |
+| `text.link` | `surface.raised` | 4.5 (HC 7) | 12.0 | 13.2 | 9.1 | 21.0 | 13.2 |
+| `text.primary` | `surface.sunken` | 4.5 (HC 7) | 15.3 | 17.0 | 10.3 | 21.0 | 21.0 |
+| `text.secondary` | `surface.sunken` | 4.5 (HC 7) | 8.1 | 7.1 | 5.9 | 21.0 | 21.0 |
+| `text.link` | `surface.sunken` | 4.5 (HC 7) | 15.3 | 13.2 | 10.3 | 21.0 | 13.2 |
+| `accent.on-fill` | `accent.fill` | 4.5 (HC 7) | 13.2 | 13.2 | 8.2 | 13.2 | 13.2 |
+| `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 13.2 | 13.1 | 8.2 | 13.2 | 13.2 |
+| `status.error-text` | `surface.panel` | 4.5 (HC 7) | 7.8 | 6.1 | 6.5 | 9.3 | 7.7 |
+| `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 10.4 | 6.3 | 8.4 | 14.5 | 8.4 |
+| `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.4 | 6.0 | 7.6 | 12.7 | 8.0 |
+| `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.4 | 5.8 | 4.9 | 7.8 | 7.3 |
+| `border.control` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
+| `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
+| `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
+| `accent.edge` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 13.2 |
+| `selection.indicator` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 21.0 |
+| `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.5 | 12.4 | 11.5 | 21.0 | 21.0 |
+| `focus.ring` or `focus.inner` | `surface.raised` | 3 | 14.6 | 13.2 | 10.8 | 21.0 | 21.0 |
+| `focus.ring` or `focus.inner` | `accent.fill` | 3 | 13.2 | 13.2 | 8.2 | 13.2 | 13.2 |
+| `focus.ring` or `focus.inner` | `selection.fill` | 3 | 13.2 | 10.2 | 8.2 | 13.2 | 13.2 |
+| `status.error` | `surface.panel` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
+| `status.warning` | `surface.panel` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
+| `status.success` | `surface.panel` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
+| `safety.stop-fill` | `surface.panel` | 3 | 5.0 | 5.5 | 3.7 | 7.8 | 7.3 |
+| `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 8.0 | 6.3 |
+| `control-panel.route` | `canvas.background` | 3 | 8.8 | 6.8 | 7.4 | 21.0 | 21.0 |
+| `control-panel.occupied` | `canvas.background` | 3 | 18.2 | 20.1 | 11.8 | 21.0 | 21.0 |
+| `control-panel.unknown` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
+| `control-panel.short-circuit` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
+| `control-panel.route` | `control-panel.track-free` | none | 2.4 | 2.2 | 2.3 | 2.6 | 3.2 |
+| `control-panel.occupied` | `control-panel.route` | none | 2.0 | 2.9 | 1.5 | 1.0 | 1.0 |
+
+## 12. Colour vision
+
+- The normal control-panel states differ in lightness, line width and pattern, not in hue, so
+  they stay apart in protan, deutan and tritan vision.
+- Unknown (yellow) and short circuit (red) can look alike to protan and deutan viewers; they
+  differ in pattern (dotted against solid) and in symbol.
+- Red is weakest on dark surfaces for protan viewers (part 03 §5.1): every red token meets at least
+  3:1 against its surface in Dark, and every red state has a symbol.
+- The simulation of [02](02-design-tokens.md) §5 test 5 runs from M1; simulations do not replace
+  the usability tests with colour-blind people (R-UI-28).

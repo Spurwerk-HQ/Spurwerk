@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-08.
+> ADR-0011 are accepted). Last reviewed: 2026-12-09.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -646,9 +646,11 @@ themes/
 - **Resolution:** a token resolves along the theme's base chain to the default theme, so a partial
   theme is complete. The theme changes at run time; the plan canvas and the control panel may use
   a theme of their own (R-UI-19); the app follows the operating system's light or dark preference
-  and its high-contrast setting where the platform reports them (O-34).
+  and its high-contrast setting where the platform reports them (O-34), and builds a sixth theme,
+  System contrast, at run time from the contrast colours a platform hands over, as Windows does
+  (O-78).
 - **Values:** the token set and the values of the bundled themes come from the design system
-  (§7.8, R-UI-23).
+  (§7.8, R-UI-23; [docs/design/system/](../design/system/README.md)).
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
   safety tokens fall back to the base values when a theme makes them unreadable; state patterns,
   symbols and labels and the emergency-stop and track-power symbols cannot be changed by a theme
@@ -682,8 +684,8 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   Whether this reaches the screen readers is verified in the M0 spike on Windows and Linux; macOS
   follows once a Mac is available (O-37, O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
-  the platform reports them (R-UI-26, O-34, O-37); reduced motion sets every animation-duration
-  token to zero.
+  the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling up to
+  its maximum (O-78); reduced motion sets every animation-duration token to zero.
 - **Verification:** accessibility-tree tests in CI (§12), screen-reader tests before every
   release once testers with screen readers are available (O-74), a conformance statement per
   release that names what was not tested (R-UI-27), usability tests before 1.0 (R-UI-28).
