@@ -1,0 +1,29 @@
+[package]
+name = "spwk-spike-text-and-theme"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for O-28 and O-34: text layout and run-time themes in egui. Never merged."
+
+[dependencies]
+eframe = { version = "=0.38.0", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "system_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+winit = "0.30.13"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_UI_Accessibility",
+    "Win32_UI_WindowsAndMessaging",
+] }

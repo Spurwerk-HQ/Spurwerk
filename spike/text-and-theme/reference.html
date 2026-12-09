@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reference rendering of the O-28 samples</title>
+<style>
+  body { margin: 16px; background: #1b1b1b; color: #e8e8e8; font: 14px "Segoe UI", sans-serif; }
+  table { border-spacing: 24px 10px; }
+  td.label { color: #a8a8a8; white-space: nowrap; }
+  td.text { font-size: 22px; }
+  .rtl-row { display: flex; flex-direction: row-reverse; gap: 8px; align-items: center; font-size: 22px; }
+  button { font: inherit; font-size: 14px; }
+</style>
+</head>
+<body>
+<p>Browser reference (bidi and shaping by the browser), same texts as <code>src/samples.rs</code>,
+each line with <code>dir="auto"</code>.</p>
+<table>
+  <tr><td class="label">Latin (reference)</td><td class="text" dir="auto">Turnout 12 switched to diverging</td></tr>
+  <tr><td class="label">Hebrew</td><td class="text" dir="auto">שלום עולם</td></tr>
+  <tr><td class="label">Hebrew with Latin and digits</td><td class="text" dir="auto">גרסה 2.5 של Spurwerk</td></tr>
+  <tr><td class="label">Arabic (joining forms)</td><td class="text" dir="auto">مرحبا بالعالم</td></tr>
+  <tr><td class="label">Arabic with digits</td><td class="text" dir="auto">القطار 42 يصل في 10:15</td></tr>
+  <tr><td class="label">Devanagari (conjuncts, reordering)</td><td class="text" dir="auto">हिन्दी क्षत्रिय नमस्ते</td></tr>
+  <tr><td class="label">Tamil</td><td class="text" dir="auto">தமிழ் மொழி</td></tr>
+  <tr><td class="label">Thai</td><td class="text" dir="auto">ภาษาไทย</td></tr>
+  <tr><td class="label">Japanese (fallback)</td><td class="text" dir="auto">日本語のテキスト</td></tr>
+  <tr><td class="label">Text field, Arabic prefilled</td><td class="text"><input dir="auto" value="مرحبا 42 Spurwerk" style="font-size:22px"></td></tr>
+  <tr><td class="label">Right-to-left row</td><td><div class="rtl-row" dir="rtl"><button>إلغاء</button><button>موافق</button><span>هل تريد الحفظ؟</span></div></td></tr>
+</table>
+</body>
+</html>
