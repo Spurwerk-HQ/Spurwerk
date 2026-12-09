@@ -712,7 +712,7 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     and JMRI (`--share=network`) and serial devices (`--device=all`, which Flatpak documents as the
     route to them for want of a narrower one, checked 2026-12-07); Projects are opened and saved
     through the file-chooser portal, without broad file system access (O-49). Flatpak keeps the
-    data root in `~/.var/app/<app-id>` (§8.1).
+    data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
     `--appimage-extract-and-run`; its type 2 runtime is third-party native code (§11). It is
     also the Linux portable version, with its data folder next to the AppImage file (ADR-0015
@@ -722,19 +722,24 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     DEB package (ADR-0014 rule 5), without a service and without a system user. It installs
     machine-wide with administrator rights, as the format requires, and registers the launcher
     entry and the `.spwk` file type; its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). Its
-    package name differs from the server's (O-44); it supports Debian 13 and Ubuntu 26.04
-    (03 §4.17, O-40).
+    package name is `spurwerk` (ADR-0017); it supports Debian 13 and Ubuntu 26.04 (03 §4.17,
+    O-40).
   - **RPM package** in the RPM v4 format, which the rpm of Enterprise Linux 10 reads (4.19.1.1 in
     Rocky Linux 10, checked 2026-12-08; the v6 format is a draft), without a service and without a
     system user. It installs machine-wide with administrator rights, as the format requires, and
     registers the launcher entry and the `.spwk` file type; its data root is
     `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
-    (03 §4.17, O-40); its package name is part of O-44, its build tool and packaging guidelines
-    of O-25.
+    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017), its build tool and packaging
+    guidelines are part of O-25.
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
+- **Identifiers** (ADR-0017, O-44, decided by @greluc on 2026-12-09): under the project's own
+  domain `spurwerk.org`, `org.spurwerk.spurwerk` is the macOS bundle identifier, the Flatpak app
+  ID and the AppStream ID of every Linux package. The desktop DEB and RPM packages are named
+  `spurwerk`, the AppImage `Spurwerk-<version>-<arch>.AppImage`, and the server's DEB package
+  and OCI image `spurwerk-server`.
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
@@ -744,14 +749,14 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   It is packaged two ways, each built in CI from the signed tag and smoke-tested against the Virtual
   layout (install, start, a request on loopback, stop); the Flatpak, the AppImage and the RPM
   package are for the desktop only, and the desktop DEB package is a package of its own:
-  - **DEB package** in the binary format 2.0 of `deb(5)`, following the Debian Policy current at
-    build time (4.7.4.1 on 2026-12-07), with a systemd service unit named after the package
-    (Policy §9.3.1); it runs as an unprivileged system user of its own;
-  - **OCI container image** conforming to the OCI Image Format Specification (v1.1.1, the latest
-    release on 2026-12-07), as an image index with one native image per CPU architecture, running
-    as a non-root user and tested with Docker and Podman. Serial devices are passed with
-    `--device`, which does not follow a device that is unplugged and plugged in again; the user
-    guide shows how to handle that.
+  - **DEB package** `spurwerk-server` in the binary format 2.0 of `deb(5)`, following the Debian
+    Policy current at build time (4.7.4.1 on 2026-12-07), with a systemd service unit named after
+    the package (Policy §9.3.1); it runs as an unprivileged system user of its own;
+  - **OCI container image** `spurwerk-server` conforming to the OCI Image Format Specification
+    (v1.1.1, the latest release on 2026-12-07), as an image index with one native image per CPU
+    architecture, running as a non-root user and tested with Docker and Podman. Serial devices are
+    passed with `--device`, which does not follow a device that is unplugged and plugged in again;
+    the user guide shows how to handle that.
 - **Safety and security in every package:** network services stay off until configured (R-SEC-5);
   inside a container they bind to the container's interface, and the documented start publishes
   their ports on the host's loopback address only (`docker run -p` without an address publishes on
@@ -792,12 +797,12 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Installation | Data root (default, O-43) |
 |---|---|
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
-| macOS | The folder named after the bundle identifier (fixed in M0) in `~/Library/Application Support`, caches included |
+| macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included |
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
 | Linux, AppImage | The same path; used as the portable version, the data folder next to the AppImage file (ADR-0015 rule 4, O-25) |
-| Linux, Flatpak | The same path inside the app's folder `~/.var/app/<app-id>`, which Flatpak sets as `$XDG_DATA_HOME` |
+| Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
 | Portable version, every platform | The data folder inside the portable folder |
-| Server variant, DEB package | `/var/lib/<package>` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
+| Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
 | Server variant, OCI image | One volume mounted at a documented path; the container writes nowhere else |
 
 - **Override:** a command-line option and an environment variable with the prefix `SPWK_` (name
@@ -979,7 +984,7 @@ drivers are system libraries reached through wgpu, not bundled code.
 - The format guard of ADR-0016 rule 3, from the first persisted format in M0b: a version in a
   release tag is frozen, and the schema generated from the code must equal the schema in
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub
-  Pages site under versioned paths (rule 4, O-61).
+  Pages site at `https://spurwerk.org/` under versioned paths (rule 4, ADR-0017).
 - The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
   itself since v6.0.3; the checkout step and every other tool that reads the Git data are
   verified in M0a (O-63). Corrected 2026-12-08: this item said that `actions/checkout` v7.0.1 has

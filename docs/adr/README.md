@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-08.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -30,6 +30,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-41, O-44, O-49, O-75 |
 | [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-25, O-43, O-44, O-49 |
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Proposed | O-56, O-61, O-62, O-63 |
+| [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-25, O-41, O-44, O-61 |
 
 Decisions already scheduled for an ADR: Collection storage (O-9, M2), Catalogue storage format
 (O-27, M1) and the open article database (O-27, M2), sandbox technology for scripts and extensions

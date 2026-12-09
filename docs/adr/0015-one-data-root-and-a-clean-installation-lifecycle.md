@@ -1,13 +1,13 @@
 # ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
   O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 ·
-  ADR-0010 · ADR-0014 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
+  ADR-0010 · ADR-0014 · ADR-0017 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
 
@@ -116,7 +116,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      a data folder next to it (O-58); on macOS a folder with the app and its data folder.
    - A marker in the program folder (named in M0) makes the app use the data folder inside the
      portable folder as its data root. For the AppImage, whose program folder is read-only, the
-     marker and the data folder lie next to the AppImage file.
+     marker and the data folder lie next to the AppImage file. Their names carry no version, so a
+     newer AppImage placed beside them finds the same data (ADR-0017).
    - M0 checks how the app inside the AppImage finds that folder. If it cannot, O-25 decides
      whether an archive becomes the Linux portable version.
    - The portable version registers nothing.
