@@ -1,0 +1,19 @@
+[package]
+name = "spwk-spike-accesskit"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for O-37: what egui and AccessKit expose to screen readers. Never merged."
+
+[dependencies]
+eframe = { version = "=0.38.0", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+egui_extras = { version = "=0.38.0", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
