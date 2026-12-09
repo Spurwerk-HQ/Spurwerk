@@ -231,7 +231,8 @@ or absolute local paths.
   here are more specific where they differ; the guide allows a codebase to avoid panics entirely,
   and this one does.
 - **No nightly and no unstable features.** The toolchain is pinned in `rust-toolchain.toml`; the
-  minimum Rust version is 1.100.1, set as `rust-version` in the workspace manifest (O-76).
+  minimum Rust version is 1.101, set as `rust-version` in the workspace manifest once it is
+  released (planned for 2026-12-24, O-76).
 - **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`) and cannot
   change them; the set is in [04](docs/plan/04-architecture.md) §12. They are set to `warn`,
   `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. An exception is a

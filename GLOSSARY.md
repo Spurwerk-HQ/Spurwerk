@@ -472,6 +472,18 @@ The fixed limits of graphics, processor and window size under which the referenc
 measures, chosen to approximate a mid-range laptop.
 _Avoid_: throttling profile, benchmark settings
 
+**Release key** [Release-Schlüssel]:
+The key pair with which Cosign signs the files of a release. Its private key is seen only by the
+signing job of the protected release environment and kept offline by the owner; its public key
+is published with its fingerprint so that anyone can verify a release.
+_Avoid_: signing key (alone), package key
+
+**Second build** [Zweitbuild]:
+A build of a release tag that runs apart from the first build, on another machine and image,
+with no shared cache or artefact and in a varied environment; every file it produces must match
+the first build's bit for bit before the release is published.
+_Avoid_: rebuild, verification build
+
 **Test machine** [Testgerät]:
 A machine, virtual machine or hosted CI runner on which a desktop target is checked for function,
 minimum version and accessibility; one machine may also be the reference hardware.

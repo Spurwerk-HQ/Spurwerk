@@ -199,8 +199,11 @@ Checked at the sources on 2026-12-08 (O-40, with the
    - An ordered shutdown by systemd or the container runtime sends the emergency stop before the
      runtime ends.
 8. **Release and CI.**
-   - Every package of either variant is a signed release artefact listed in the SBOM (R-SEC-6).
-     A packaging tool outside the minimal tool set of O-12 needs @greluc's approval (O-25).
+   - Every package of either variant is a signed release artefact listed in the SBOM (R-SEC-6),
+     with the components that Cargo does not know, which `cargo xtask sbom` adds from a list in
+     the repository: the AppImage and Flatpak runtimes, the container base image by digest, and
+     the bundled fonts and icon sets (O-46). A packaging tool outside the minimal tool set of
+     O-12 needs @greluc's approval (O-25).
    - CI builds and tests natively on each desktop platform and architecture, including the
      Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
      update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
