@@ -421,7 +421,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-L10N-6 | Every message falls back along the pack's fallback chain to `en-GB`; the UI never shows a raw message ID; the language selector shows each language's completeness; the language changes without a restart | M | Owner |
 | R-L10N-7 | Translator tools in the app: export the `en-GB` catalogue with its comments as a template, and check a pack for Fluent syntax errors, missing and obsolete messages and variables that differ from `en-GB`, with file and line | M | Owner |
 | R-L10N-8 | A pack being edited is reloaded on request without restarting the app | S | Owner |
-| R-L10N-9 | Languages in scripts the bundled fonts do not cover, through a font the pack brings or names; right-to-left and complex scripts once O-28 is verified | S | Owner |
+| R-L10N-9 | Languages in scripts the bundled fonts do not cover, through a font the pack brings or names; complex scripts that run left to right, and right-to-left scripts once egui supports bidirectional text (O-28, register of egui deviations in [design system 08](../design/system/08-component-format.md) §2). Amended 2026-12-09 with @greluc's approval: right-to-left scripts wait for bidirectional text in egui (O-28) | S | Owner |
 
 ### 4.17 Non-functional (R-NF)
 
@@ -491,7 +491,7 @@ setting is applied and writes it into the runbook.
 |---|---|---|---|
 | Windows, x86-64 | The desktop, in the reference profile | The desktop (Windows 11 26H2); for the minimum build 26100 the hosted Windows Server 2025 runner, which shares it with Windows 11 24H2 (O-68) | Narrator and NVDA in the AccessKit spike, by @greluc (O-37) |
 | Windows, arm64 | None; performance is not measured | Hosted CI runner with Windows 11 25H2 (O-68) | None |
-| Linux, x86-64, Wayland and X11 | None; performance is not measured | A virtual machine with Debian 13 on the desktop, with a Wayland and an X11 session, chosen in the first spike that needs it for two virtual monitors, 3D acceleration and audio for Orca; hosted CI runners with Ubuntu 26.04 and containers of Debian 13 and Rocky Linux 10 (O-68) | Orca in the AccessKit spike (O-37) |
+| Linux, x86-64, Wayland and X11 | None; performance is not measured | A virtual machine on the desktop, set up in the text and theme spike (O-28, O-34) on 2026-12-09: VirtualBox 7.2.22, which runs there through the Windows Hypervisor Platform because Hyper-V is active, with Debian 13.8, GNOME 48 in a Wayland and an X11 session, Orca, two virtual monitors and audio, and software rendering through Mesa, because 3D acceleration fails under this backend (chosen by @greluc on 2026-12-09); hosted CI runners with Ubuntu 26.04 and containers of Debian 13 and Rocky Linux 10 (O-68) | Orca in the AccessKit spike (O-37) |
 | Linux, arm64 | None; performance is not measured | Hosted CI runners with Ubuntu 26.04 and containers of Debian 13 and Rocky Linux 10 (O-68) | None |
 | macOS, arm64 | None; performance is not measured | Hosted CI runner with macOS 26 (O-68) | None; VoiceOver waits for a Mac (O-74) |
 

@@ -41,8 +41,8 @@ of a state.
 
 | Component | Rule of the design system | What egui forces | How the UI handles it | Until | Approved |
 |---|---|---|---|---|---|
-| – | – | – | – | – | – |
+| Every component that shows text | Text starts at the leading edge and runs in its script's direction ([04](04-typography.md) §7); languages in right-to-left scripts ([03](../../plan/03-requirements.md) R-L10N-9) | egui 0.38.0 has no bidirectional algorithm and no paragraph direction: a line that mixes right-to-left text with digits or Latin is laid out in logical order from the left, and a run that one font covers is shaped in one direction, which mirrors Latin words and numbers inside right-to-left text | No language pack in a right-to-left script is offered; complex scripts that run left to right are supported (O-28) | egui supports bidirectional text ([emilk/egui#1016](https://github.com/emilk/egui/issues/1016)) | @greluc, 2026-12-09 |
 
-No deviation is recorded yet. The M0 spike fills the first rows from what it finds about egui's
-style, AccessKit and the platform settings (O-34, O-37); each row needs @greluc's approval and
-names the egui release it was found in, so that it is checked again when egui is updated.
+The M0 spike recorded the first row from what it found about egui's text layout (O-28); rows from
+AccessKit (O-37) follow from its spike. Each row needs @greluc's approval and names the egui
+release it was found in, so that it is checked again when egui is updated.

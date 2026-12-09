@@ -618,8 +618,10 @@ languages/
 - **Formatting:** plural rules come from CLDR through `fluent-bundle`; number and date formats
   from the pack's manifest; lengths follow the unit setting, not the language.
 - **Scripts:** a pack for a script the bundled fonts do not cover brings a font under a licence
-  that allows redistribution or names a system font; right-to-left and complex scripts depend on
-  egui's text layout (O-28).
+  that allows redistribution or names a system font, registered at run time with
+  `Context::add_font`. Complex scripts that run left to right are shaped correctly; right-to-left
+  scripts wait until egui supports bidirectional text (O-28, register of egui deviations in
+  [design system 08](../design/system/08-component-format.md) §2).
 - **Safety:** emergency stop and track power are recognisable by icon, shape and position, never
   by text alone, so a pack cannot disguise them.
 
@@ -648,7 +650,8 @@ themes/
   a theme of their own (R-UI-19); the app follows the operating system's light or dark preference
   and its high-contrast setting where the platform reports them (O-34), and builds a sixth theme,
   System contrast, at run time from the contrast colours a platform hands over, as Windows does
-  (O-78).
+  (O-78). eframe passes on only the light or dark preference on Windows; the app reads the other
+  settings itself through `ports-platform` (O-34, O-83).
 - **Values:** the token set and the values of the bundled themes come from the design system
   (§7.8, R-UI-23; [docs/design/system/](../design/system/README.md)).
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
@@ -685,7 +688,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   follows once a Mac is available (O-37, O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling up to
-  its maximum (O-78); reduced motion sets every animation-duration token to zero.
+  its maximum (O-78); reduced motion sets every animation-duration token to zero. eframe 0.38.0
+  reports none of these settings, so `platform-native` reads them from the platform and reports
+  their changes; how, on each platform and without `unsafe` code of our own, is O-83.
 - **Verification:** accessibility-tree tests in CI (§12), screen-reader tests before every
   release once testers with screen readers are available (O-74), a conformance statement per
   release that names what was not tested (R-UI-27), usability tests before 1.0 (R-UI-28).
