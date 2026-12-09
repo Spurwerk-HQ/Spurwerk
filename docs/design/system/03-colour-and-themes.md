@@ -120,12 +120,13 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
 
 ## 7. Safety colours
 
-- **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text label
-  and a symbol, firing on press. It does not borrow the red on yellow that machinery reserves for
+- **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text
+  label and a symbol, firing on press. It does not borrow the red on yellow that machinery reserves for
   emergency-stop devices (part 03 §4.4, **unverified** in detail), because the software is no
-  safety device (R-SAFE-6). In Dark the fill is a lighter red with a dark label, as white text on a
-  strong red does not reach 4.5:1 there. The control's size, place, symbol and shortcut follow in
-  version 1b.
+  safety device (R-SAFE-6). Dark, Light and Dimmed share one strong red, `#DA1A32`, with a white
+  label (decided by @greluc on 2026-12-09): a darker red falls below 3:1 against the dark panels,
+  where protan viewers see it as almost black (part 03 §5.1), and a lighter red with a dark label
+  looks pale. The control's size, place, symbol and shortcut follow in version 1b.
 - **Track power** is shown by symbol and label, never by red or green alone (synthesis §2.3): off
   uses the warning symbol and `status.warning`, on a neutral symbol.
 - **Short circuit** uses `status.error` and `control-panel.short-circuit` with its symbol, and is
@@ -191,8 +192,8 @@ that the user assigns are Project data, not tokens (ADR-0010 rule 11).
 | `status.warning-text` | `#F2C94C` | `#7E5300` | `#CFAA45` | `#FFD24D` | `#6B4500` |
 | `status.success` | `#3DA35D` | `#2F855A` | `#358C51` | `#5BE38A` | `#0B5D2C` |
 | `status.success-text` | `#7BD88F` | `#1F6B43` | `#66B878` | `#5BE38A` | `#0B5D2C` |
-| `safety.stop-fill` | `#F25C5E` | `#C8102E` | `#D0353A` | `#FF7070` | `#B00020` |
-| `safety.stop-on-fill` | `#17181A` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
+| `safety.stop-fill` | `#DA1A32` | `#DA1A32` | `#DA1A32` | `#FF7070` | `#B00020` |
+| `safety.stop-on-fill` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
 | `canvas.background` | `#141518` | `#FAFAFB` | `#0F1011` | `#000000` | `#FFFFFF` |
 | `canvas.grid-minor` | `#2F3237` | `#D9DCE0` | `#24262A` | `#3A3A3A` | `#C8C8C8` |
 | `canvas.grid-major` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
@@ -227,7 +228,7 @@ meets its minimum.
 | `status.error-text` | `surface.panel` | 4.5 (HC 7) | 7.8 | 6.1 | 6.5 | 9.3 | 7.7 |
 | `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 10.4 | 6.3 | 8.4 | 14.5 | 8.4 |
 | `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.4 | 6.0 | 7.6 | 12.7 | 8.0 |
-| `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.4 | 5.8 | 4.9 | 7.8 | 7.3 |
+| `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.0 | 5.0 | 5.0 | 7.8 | 7.3 |
 | `border.control` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
@@ -240,7 +241,7 @@ meets its minimum.
 | `status.error` | `surface.panel` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
 | `status.warning` | `surface.panel` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
 | `status.success` | `surface.panel` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
-| `safety.stop-fill` | `surface.panel` | 3 | 5.0 | 5.5 | 3.7 | 7.8 | 7.3 |
+| `safety.stop-fill` | `surface.panel` | 3 | 3.2 | 4.7 | 3.6 | 7.8 | 7.3 |
 | `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 8.0 | 6.3 |
 | `control-panel.route` | `canvas.background` | 3 | 8.8 | 6.8 | 7.4 | 21.0 | 21.0 |
 | `control-panel.occupied` | `canvas.background` | 3 | 18.2 | 20.1 | 11.8 | 21.0 | 21.0 |
