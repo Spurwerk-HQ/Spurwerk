@@ -85,7 +85,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - It deliberately departs from two conventions. On macOS, caches stay in the data root and
      nothing is written to Preferences. On Linux, settings, state and caches stay below
      `$XDG_DATA_HOME/spurwerk` instead of the four XDG folders.
-   - A command-line option and a `SPWK_` environment variable select another data root.
+   - The command-line option `--data-root <path>` and the environment variable `SPWK_DATA_ROOT`
+     select another data root. The option takes precedence over the variable, the variable over the
+     portable marker (rule 4), and the marker over the default.
 2. **Nothing elsewhere.**
    - The app writes no registry values, nothing into its installation directory (except the
      portable data folder) and nothing into system folders.
@@ -114,10 +116,12 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 4. **Portable version.**
    - Each desktop platform gets a portable version: a folder on Windows; on Linux the AppImage with
      a data folder next to it (O-58); on macOS a folder with the app and its data folder.
-   - A marker in the program folder (named in M0) makes the app use the data folder inside the
-     portable folder as its data root. For the AppImage, whose program folder is read-only, the
-     marker and the data folder lie next to the AppImage file. Their names carry no version, so a
-     newer AppImage placed beside them finds the same data (ADR-0017).
+   - An empty marker file `spurwerk.portable` in the program folder makes the app use the folder
+     `spurwerk-data` beside it as its data root. The app ignores the marker's content and creates
+     the data folder at its first start; the portable archive contains the marker. On macOS both lie
+     next to the app. For the AppImage, whose program folder is read-only, the marker and the data
+     folder lie next to the AppImage file. Their names carry no version, so a newer AppImage placed
+     beside them finds the same data (ADR-0017).
    - M0 checks how the app inside the AppImage finds that folder. If it cannot, O-25 decides
      whether an archive becomes the Linux portable version.
    - The portable version registers nothing.

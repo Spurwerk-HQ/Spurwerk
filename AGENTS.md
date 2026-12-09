@@ -167,8 +167,10 @@ people near the layout.
   that action. Ask with the exact command, its target and how to stop it. Approval is per action
   and never carries over.
 - Development, tests and demos run against the virtual layout (the simulated command station).
-  Hardware tests are opt-in through an environment variable (prefix `SPWK_`, name fixed in M0),
-  never run in CI, and are skipped visibly when it is unset.
+  Hardware tests are opt-in through the environment variable `SPWK_HARDWARE_TEST`, whose value is
+  the path to a hardware-test file outside the repository that names the connection and the
+  addresses the tests may use. They never run in CI and are skipped visibly when it is unset. An
+  agent sets it only with @greluc's yes for that run, as above.
 - Firmware updates of hardware are out of scope for agents altogether.
 
 ### External writes (HARD RULE)
@@ -229,11 +231,11 @@ or absolute local paths.
   and this one does.
 - **No nightly and no unstable features.** The toolchain is pinned in `rust-toolchain.toml`; the
   minimum Rust version is 1.100.1, set as `rust-version` in the workspace manifest (O-76).
-- **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`). Deny level:
-  `unsafe_code` (forbid), `missing_docs`, `clippy::pedantic`, `unwrap_used`, `expect_used`,
-  `panic`, `todo`, `unimplemented`, `unreachable`, `indexing_slicing`, `dbg_macro`,
-  `print_stdout`, `print_stderr`, `allow_attributes_without_reason`, `wildcard_enum_match_arm`.
-  Tests may unwrap, expect, panic and index (`clippy.toml`). The final set is fixed in M0.
+- **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`) and cannot
+  change them; the set is in [04](docs/plan/04-architecture.md) §12. They are set to `warn`,
+  `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. An exception is a
+  lint suppression at the code it concerns ("Code comments"). Tests may unwrap, expect, panic and
+  index (`clippy.toml`).
 - **Types:** newtypes for IDs and units (length, angle, scale, voltage, current, DCC address);
   model geometry in `f64`, `f32` only on the GPU side, relative to a local origin. Expected
   outcomes are `enum` variants, never strings or codes. No boolean control parameters in public
@@ -320,8 +322,9 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   and exports; fuzz targets for every parser of untrusted input; UI tests for critical flows and
   accessibility-tree tests for every view (R-UI-27); the emergency-stop fault-injection suite from
   M4 (R-SAFE-11).
-- Test layouts are synthetic or files whose licence allows them in the repository; real user
-  layouts are opt-in through an environment variable and never committed.
+- Test layouts are synthetic or files whose licence allows them in the repository; real user layouts
+  are opt-in through `SPWK_REAL_LAYOUTS`, the path to a folder of them outside the repository. Their
+  tests never run in CI and are skipped visibly when it is unset; the layouts are never committed.
 - Build and test only through Cargo and `cargo xtask`, never through an IDE runner.
 
 ## Code comments (HARD RULE)
@@ -367,9 +370,9 @@ comments; both short and precise, describing only the current state.
 ## Commands
 
 None yet. From M0 the intended interface is `cargo xtask check` (format, Clippy, rustdoc, tests,
-architecture rules, `cargo-deny`, licence headers) plus `cargo fmt`, `cargo clippy --workspace
---all-targets --locked -- -D warnings` and `cargo test --workspace --locked`. Check the tree before
-relying on any command.
+architecture rules, `cargo-deny`, licence headers, changelog fragments) plus `cargo fmt`, `cargo
+clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked`; at
+a release, `cargo xtask changelog <version>`. Check the tree before relying on any command.
 
 ## When you change…
 

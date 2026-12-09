@@ -141,13 +141,13 @@ code.
   the Cosign signatures and reproducible builds verified at the source (O-46, O-51); the user
   guide's format (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of
   the published schemas and the licence of specifications and schemas, both decided on 2026-12-09
-  (O-61, O-62); every tool that reads the Git data verified against the repository's SHA-256 object
-  format, the checkout in CI included (O-63).
+  (O-61, O-62); the names of the data-root override, hardware-test and real-layout variables and of
+  the portable marker, the changelog `xtask` and the workspace lint set, all fixed on 2026-12-09 (04
+  §8.1, §12; ADR-0015); every tool that reads the Git data verified against the repository's SHA-256
+  object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
-  procedure and the equipment @greluc provides for it; the names of the hardware-test variable,
-  the data-root override variable and the portable marker; the CI runners per platform and
-  architecture; the changelog `xtask`; the final lint set; the benchmark tolerance and the fuzz
-  durations.
+  procedure and the equipment @greluc provides for it; the CI runners per platform and architecture;
+  the benchmark tolerance and the fuzz durations.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in

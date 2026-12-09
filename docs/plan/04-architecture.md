@@ -799,14 +799,16 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
 | macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included |
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
-| Linux, AppImage | The same path; used as the portable version, the data folder next to the AppImage file (ADR-0015 rule 4, O-25) |
+| Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
-| Portable version, every platform | The data folder inside the portable folder |
+| Portable version, every platform | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the portable folder; on macOS both lie next to the app (ADR-0015 rule 4) |
 | Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
 | Server variant, OCI image | One volume mounted at a documented path; the container writes nowhere else |
 
-- **Override:** a command-line option and an environment variable with the prefix `SPWK_` (name
-  fixed in M0) select another data root, for tests and for users who keep their data elsewhere.
+- **Override:** the command-line option `--data-root <path>` and the environment variable
+  `SPWK_DATA_ROOT` select another data root, for tests and for users who keep their data elsewhere.
+  The option takes precedence over the variable, the variable over the portable marker, and the
+  marker over the default (ADR-0015 rule 1).
 - **Layout:** fixed subfolders for settings, secrets, Collection, Catalogue, the package registry,
   packages (language packs, themes, track libraries, extensions with their data), autosave versions,
   session recordings, backups, logs and caches; the layout carries a schema version like every
@@ -967,7 +969,32 @@ drivers are system libraries reached through wgpu, not bundled code.
 - `cargo xtask check`: format, Clippy with the workspace lints, rustdoc with warnings denied,
   tests, the architecture test, `cargo-deny`, licence headers, the language-catalogue checks
   (ADR-0006) and the theme checks: token IDs, no literals outside `theme`, completeness and
-  contrast of the bundled themes (ADR-0010).
+  contrast of the bundled themes (ADR-0010), and the `changelog.d/` fragments.
+- `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
+  ([`changelog.d/README.md`](../../changelog.d/README.md)).
+- **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09): declared once
+  in `[workspace.lints]`. Every crate has `[lints] workspace = true`, which Cargo lets no crate
+  extend or override, so an exception is an `#[expect]` or an `#[allow]` with a reason at the code
+  it concerns. Every lint is `warn` except `unsafe_code`, which is `forbid`; `cargo xtask check` and
+  CI pass `-D warnings`, so no warning is merged.
+  - rustc: `unsafe_code`, `missing_docs`, `unreachable_pub`, `unnameable_types`,
+    `missing_debug_implementations`, `unused_qualifications`, `elided_lifetimes_in_paths`,
+    `let_underscore_drop`, `non_ascii_idents`, `unused_crate_dependencies`. An integration-test or
+    benchmark crate that does not use every dependency of its package allows the last one at its
+    crate root, with a reason.
+  - rustdoc: `missing_crate_level_docs` and `unescaped_backticks`; the rustdoc lints that warn by
+    default fail the check through `-D warnings`.
+  - Clippy: the group `pedantic` with `priority = -1`; `unwrap_used`, `expect_used`, `panic`,
+    `todo`, `unimplemented`, `unreachable`, `indexing_slicing`, `dbg_macro`, `print_stdout`,
+    `print_stderr`, `allow_attributes_without_reason`, `wildcard_enum_match_arm`; against swallowed
+    errors and aborts `let_underscore_must_use`, `map_err_ignore`, `unused_result_ok`, `exit`,
+    `string_slice`; for determinism `iter_over_hash_type`, `float_cmp_const`, `lossy_float_literal`;
+    against shared state `clone_on_ref_ptr`, `rc_mutex`, `mutex_atomic`, `mutex_integer`; for module
+    files `mod_module_files` (no `mod.rs`).
+  - `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and
+    `allow-indexing-slicing-in-tests` to `true`.
+  - A new pinned toolchain (O-76) is checked against this set; a renamed or removed lint is replaced
+    in the same change.
 - CI builds the feature sets `full`, `headless` and `minimal` (ADR-0007), so an optional component
   that another part depends on fails the build, and builds layers 0–2 for
   `wasm32-unknown-unknown` (§3.1, 07 §2.2).

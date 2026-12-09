@@ -229,8 +229,12 @@ complete, and further languages are language packs ([Translations](#translations
 
 - The [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html), without the
   rules marked `[chrome]`, plus the project rules in [`AGENTS.md`](AGENTS.md) ("Rust
-  conventions"). `rustfmt` formats, Clippy with the workspace lints must pass.
+  conventions"). `rustfmt` formats; Clippy with the workspace lints of
+  [04 §12](docs/plan/04-architecture.md) must pass without a warning.
 - No `unwrap`, `expect` or `panic!` outside tests; errors are typed enums.
+- Tests run against the virtual layout. A hardware test runs only when `SPWK_HARDWARE_TEST` names a
+  hardware-test file, a test on real user layouts only when `SPWK_REAL_LAYOUTS` names a folder of
+  them; otherwise both are skipped visibly, and neither runs in CI.
 - Every `.rs` file starts with the SPDX licence header of ADR-0004 rule 8.
 
 ### User interface
