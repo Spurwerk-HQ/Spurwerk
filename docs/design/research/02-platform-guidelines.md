@@ -314,6 +314,46 @@ table switches per platform. Linux follows GNOME (O-36); KDE is named where it d
 - **High contrast** follows two models: Windows hands the app the user's own colours (S6), while
   macOS and GNOME switch the app to a higher-contrast style of its own palette (S22, S37).
 
+### 7.2 Keys for the emergency stop
+
+Checked on 2026-12-09 for the default shortcut of the emergency stop (R-SAFE-10, part 01 §8 item
+2): a non-character key on every keyboard that no platform or assistive technology reserves.
+"Free" means no default binding in the sources read; a key bound only together with a screen
+reader's own modifier counts as free when pressed alone. Versions: Windows 11, macOS 27, GNOME 51,
+KDE Plasma 6.8.4 (S77), NVDA 2026.3.2 (S78), JAWS 2027 (S80), winit 0.30.13 (S82), whose
+pre-release 0.31.0-beta.5 has the same keys (S83).
+
+| Candidate | Platforms | Assistive technologies | Keyboards | Result |
+|---|---|---|---|---|
+| Shift+Escape | Free on Windows 11, macOS 27, GNOME 51 and KDE Plasma 6; nearby are Ctrl+Shift+Esc (Task Manager), Ctrl+Esc (Start, and System Activity in KDE) and ⌥⌘Esc (Force Quit) (S53, S52, S68, S69, S72) | Free in Narrator, NVDA, JAWS, VoiceOver, Orca, Windows Magnifier and macOS Zoom; Shift alone pauses NVDA's speech (S54, S55, S63, S64, S71, S78, S80) | Every keyboard, without an Fn layer; winit delivers Escape with the Shift modifier (S82) | Default |
+| Pause | Free; only Win+Pause opens Settings (S53) | Free (S54, S71, S78, S80) | Desktop keyboards; missing on most laptops (S84) and on Apple keyboards (S65) | Second default where the key exists |
+| F12, Shift+F12 | Free when pressed alone; reserved for debuggers as a system-wide hot key on Windows (S57); a media key by default on Macs and many laptops (S62, S66, S84) | Free when pressed alone (S54, S78, S80) | Present, but needs Fn on Macs and many laptops | Rejected: without Fn the stop would silently not fire |
+| Ctrl+F12 | Show Desktop in KDE Plasma 6 (S72, S76) | – | As F12 | Rejected |
+| Scroll Lock | Free (S53, S68, S72) | Free | Missing on laptops and Apple keyboards; a toggle with a lamp (S58, S65) | Rejected |
+| F9 | Toggles the side pane in the GNOME HIG (S35); the Japanese input method reserves F6 to F10 while text is selected (S60, S61); a media key on Macs (S66) | Free when pressed alone | As F12 | Rejected |
+| F11 | Fn-F11 shows the desktop on macOS (S52) | Free | As F12 | Rejected |
+| Ctrl+Space, Ctrl+Shift+Space, Ctrl+Alt+Space | Input-method and input-source switching on Windows and macOS (S53, S52); ⇧⌘Space asks Siri on macOS 27 (S52) | Holding Ctrl+Alt+Space shows the desktop in Windows Magnifier (S55); ⌃⌥ is the VoiceOver modifier (S63) | Every keyboard | Rejected |
+| Ctrl+Backspace | Deletes a word in text (S53) | Free | Every keyboard | Rejected |
+| Ctrl+Period | Punctuation switch of the Chinese input method (S59); ⌘-period cancels on macOS (§7) | Free | Every keyboard | Rejected |
+| Ctrl+Escape | Start menu on Windows, System Activity in KDE (S53, S72) | Free | Every keyboard | Rejected |
+| Numeric keypad, Insert, Caps Lock | Mouse Keys on every platform (S56, S67, S70, S73) | Screen-reader commands and modifiers (S54, S63, S71, S78, S80) | Keypad missing on laptops | Rejected |
+
+Further reserved keys found on the way, beyond those of §8 item 3:
+
+- Windows: Ctrl+Esc, Ctrl+Shift+Esc, Alt+Esc, Win+Pause, Ctrl+Space; Ctrl+Period and Shift+Space
+  in input methods (S53, S59, S60);
+- macOS: Fn-F11, ⌃Space, ⌃⌥Space, ⇧⌘Space, ⌥⌘Esc (S52);
+- GNOME: Alt+Esc, Super+Esc (S68, S69);
+- KDE Plasma: Ctrl+F12, Ctrl+Esc, Ctrl+Alt+Esc, and Ctrl+F9 for Present Windows (S72, S75);
+- screen readers: the numeric keypad, Insert and Caps Lock (S54, S63, S71, S78, S80).
+
+Not verified: whether keys reach the app during Narrator's scan mode, an open VoiceOver menu or
+rotor, NVDA or JAWS menus, macOS menu tracking, input-method composition or Magnifier reading;
+what a PC keyboard's Pause key delivers on macOS. KDE's defaults come from S72 to S76, not from
+KWin's own binding file; NVDA's commands come from S78, of whose user guide (S79) only the first
+100 000 characters were read; JAWS's older keystroke list (S81) served as a cross-check only.
+Chrome opens its task manager on Shift+Esc (S85), which matters for the web interface only.
+
 ## 8. Implications for the design system
 
 1. A platform profile in the design system holds the modifier, redo, quit, settings label and
@@ -323,7 +363,8 @@ table switches per platform. Linux follows GNOME (O-36); KDE is named where it d
    the latter a stated gap-fill for GNOME that KDE's rule supports (R-UI-3, R-UI-21).
 3. Shortcut tables use the logical modifier and the standard bindings of §7 and avoid every key a
    platform reserves (Windows logo and Application keys, Ctrl+Alt, Alt+letter, Alt+F4 to Alt+F8,
-   Option-⌘ screen zoom, Super); the emergency-stop shortcut is chosen under the same rule (R-UI-3).
+   Option-⌘ screen zoom, Super); the emergency-stop shortcut is chosen under the same rule (R-UI-3),
+   from the keys checked in §7.2.
 4. Docked panels are named regions, cycled with F6 and Shift+F6 and exposed as named groups in the
    accessibility tree (R-UI-3, R-UI-25).
 5. The dialog element places buttons by role per platform, makes only safe actions the default,
@@ -390,6 +431,9 @@ table switches per platform. Linux follows GNOME (O-36); KDE is named where it d
    Ctrl+Shift+comma, F3 and Ctrl+R; KDE's settings label is **unverified**.
 10. **Unverified platform facts**, to check before a decision rests on them: macOS shortcuts for
     app zoom; an app-readable macOS text size; window decorations on Wayland under GNOME.
+11. **Japanese input method.** It reserves F6 to F10 while text is selected (S60, S61), which
+    touches pane cycling with F6 and the menu bar's F10 (§7); whether that conflicts in practice
+    is checked in M0.
 
 ## 10. Sources
 
@@ -448,8 +492,40 @@ and the version given is the latest change-log entry. GNOME's pages are under
 | S46 | Qt, [QDialogButtonBox](https://doc.qt.io/qt-6/qdialogbuttonbox.html), [qplatformdialoghelper.cpp](https://github.com/qt/qtbase/blob/dev/src/gui/kernel/qplatformdialoghelper.cpp) (button layouts) | Qt 6.12.1 documentation; source on branch `dev` | 2026-12-09 |
 | S47 | AccessKit, [repository](https://github.com/AccessKit/accesskit): README, `README-APPLICATION-DEVELOPERS.md`, `adapters/windows/src/{node,adapter}.rs`, `adapters/macos/src/{node,event}.rs`, `adapters/atspi-common/src/node.rs` | Branch `main` | 2026-12-09 |
 | S48 | crates.io, [accesskit](https://crates.io/crates/accesskit), [accesskit_windows](https://crates.io/crates/accesskit_windows), [accesskit_macos](https://crates.io/crates/accesskit_macos), [accesskit_unix](https://crates.io/crates/accesskit_unix), [accesskit_winit](https://crates.io/crates/accesskit_winit) | 0.25.2 (2026-10-25); 0.35.3, 0.27.3, 0.24.2, 0.34.3 (2026-12-06) | 2026-12-09 |
-| S49 | docs.rs, [accesskit](https://docs.rs/accesskit/latest/accesskit/): `Action`, `Live` | 0.25.2 | 2026-12-09 |
+| S49 | docs.rs, [accesskit](https://docs.rs/accesskit/latest/accesskit/): `Action`, `Live`, `Role` | 0.25.2 | 2026-12-09 |
 | S50 | docs.rs, [winit `Theme`](https://docs.rs/winit/latest/winit/window/enum.Theme.html), [0.31.0-beta.5](https://docs.rs/winit/0.31.0-beta.5/winit/window/enum.Theme.html) | 0.30.13, latest stable; 0.31.0-beta.5 pre-release (2026-12-08) | 2026-12-09 |
 | S51 | docs.rs, [egui `Modifiers`](https://docs.rs/egui/latest/egui/struct.Modifiers.html) | 0.38.0 | 2026-12-09 |
 | S52 | Apple Support, [Mac keyboard shortcuts](https://support.apple.com/en-us/102650), [Move and arrange app windows on Mac](https://support.apple.com/guide/mac-help/work-with-app-windows-mchlp2469/mac) | Published 2026-09-14; user guide for macOS 27 | 2026-12-09 |
 | S53 | Microsoft Support, [Keyboard shortcuts in Windows](https://support.microsoft.com/en-us/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec) | No date shown | 2026-12-09 |
+| S54 | Microsoft Support, [Appendix B: Narrator keyboard commands](https://support.microsoft.com/en-us/windows/appendix-b-narrator-keyboard-commands-and-touch-gestures-8bdab3f4-b3e9-4554-7f28-8b15bd37410a) | Windows 11 standard layout; no date shown | 2026-12-09 |
+| S55 | Microsoft Support, [Keyboard shortcuts for Magnifier](https://support.microsoft.com/en-us/accessibility/windows/magnifier/keyboard-shortcuts-for-magnifier) | Windows 11; no date shown | 2026-12-09 |
+| S56 | Microsoft Support, [Windows keyboard shortcuts for accessibility](https://support.microsoft.com/en-us/windows/windows-keyboard-shortcuts-for-accessibility-021bcb62-45c8-e4ef-1e4f-41b8c1fc87fd) | No date shown | 2026-12-09 |
+| S57 | Microsoft Learn, [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) | Updated 2025-07-01 | 2026-12-09 |
+| S58 | Microsoft Support, [Turn off Scroll Lock](https://support.microsoft.com/en-us/office/turn-off-scroll-lock-a78492cc-c124-4782-a38b-df46669520e0) | No date shown | 2026-12-09 |
+| S59 | Microsoft Support, [Microsoft Simplified Chinese IME](https://support.microsoft.com/en-us/windows/microsoft-simplified-chinese-ime-9b962a3b-2fa4-4f37-811c-b1886320dd72) | No date shown | 2026-12-09 |
+| S60 | Microsoft Support, [Microsoft Japanese IME](https://support.microsoft.com/windows/microsoft-japanese-ime-da40471d-6b91-4042-ae8b-713a96476916) | No date shown | 2026-12-09 |
+| S61 | Microsoft Support (ja-JP), [Some function keys aren't working the way they did before](https://support.microsoft.com/ja-jp/windows/hardware/input-devices/some-function-keys-aren-t-working-the-way-they-did-before) | Windows 10 2004 and later; no date shown | 2026-12-09 |
+| S62 | Apple Support, [How to use the function keys on your Mac](https://support.apple.com/en-us/102439) | Published 2025-12-08 | 2026-12-09 |
+| S63 | Apple, VoiceOver User Guide: [General commands](https://support.apple.com/guide/voiceover/cpvokys01/mac), [Keyboard commands](https://support.apple.com/guide/voiceover/vo2681/mac) | Content for macOS 26, selector lists 27; no date shown | 2026-12-09 |
+| S64 | Apple, Mac User Guide: [Zoom in on your Mac screen](https://support.apple.com/guide/mac-help/mchl779716b8/mac) | macOS 27 | 2026-12-09 |
+| S65 | Apple, Mac User Guide: [Windows keys on a Mac keyboard](https://support.apple.com/guide/mac-help/windows-keys-on-a-mac-keyboard-cpmh0152/mac) | macOS 27 | 2026-12-09 |
+| S66 | Apple, MacBook Pro Essentials: [Magic Keyboard for MacBook Pro](https://support.apple.com/en-ae/guide/macbook-pro/apdab672d5e9/mac) | 2026, macOS 27 | 2026-12-09 |
+| S67 | Apple, Mac User Guide: [Mouse Keys](https://support.apple.com/guide/mac-help/mh27469/mac) | macOS 27 | 2026-12-09 |
+| S68 | GNOME Help, [Useful keyboard shortcuts](https://help.gnome.org/users/gnome-help/stable/shell-keyboard-shortcuts.html) | Branch gnome-51 | 2026-12-09 |
+| S69 | GNOME Help, [Set keyboard shortcuts](https://help.gnome.org/users/gnome-help/stable/keyboard-shortcuts-set.html) | Branch gnome-51 | 2026-12-09 |
+| S70 | GNOME Help, [Mouse Keys](https://help.gnome.org/users/gnome-help/stable/mouse-mousekeys.html) | Branch gnome-51 | 2026-12-09 |
+| S71 | [Orca help](https://help.gnome.org/users/orca/stable/): the Orca modifier, controlling Orca, flat review, mouse, where am I, reading, speech settings, time and date, tables, structural navigation, find, debugging | Branch gnome-51 | 2026-12-09 |
+| S72 | KDE documentation, [Common keyboard shortcuts](https://docs.kde.org/stable_kf6/en/khelpcenter/fundamentals/kbd.html) | `stable_kf6`; no revision shown | 2026-12-09 |
+| S73 | KDE documentation, [Accessibility](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/kcmaccess/index.html) | Plasma 6.6, 2026-05-10 | 2026-12-09 |
+| S74 | KDE documentation, [Plasma shortcuts](https://docs.kde.org/stable_kf6/en/plasma-desktop/plasma-desktop/shortcuts.html) | No revision shown | 2026-12-09 |
+| S75 | KDE [bug 508187](https://bugs.kde.org/show_bug.cgi?id=508187) and KWin [commit ef387180](https://invent.kde.org/plasma/kwin/-/commit/ef387180c57687936c2ce071a6606f0fc049db8e) | 2026-01-22; fixed in 6.7.0, picked into 6.6 | 2026-12-09 |
+| S76 | KDE [bug 514985](https://bugs.kde.org/show_bug.cgi?id=514985) | Resolved as later on 2026-11-14, for Plasma 7.0 | 2026-12-09 |
+| S77 | KDE, [announcements](https://kde.org/announcements/) | Plasma 6.8.4, 2026-12-01 | 2026-12-09 |
+| S78 | NV Access, [NVDA Commands Quick Reference](https://download.nvaccess.org/documentation/keyCommands.html) | NVDA 2026.3.2 | 2026-12-09 |
+| S79 | NV Access, [NVDA User Guide](https://download.nvaccess.org/documentation/userGuide.html) | NVDA 2026.3.2; first 100 000 characters read | 2026-12-09 |
+| S80 | Freedom Scientific, [JAWS hotkeys](https://www.freedomscientific.com/training/jaws/hotkeys/) | No version shown; the current release is JAWS 2027 (November 2026) | 2026-12-09 |
+| S81 | Freedom Scientific, [JAWS keystrokes](https://support.freedomscientific.com/content/html/jawshq/JAWS-Keystrokes.html) | Last revised 2013-09-12; a cross-check only | 2026-12-09 |
+| S82 | docs.rs, winit [`KeyCode`](https://docs.rs/winit/latest/winit/keyboard/enum.KeyCode.html), [`NamedKey`](https://docs.rs/winit/latest/winit/keyboard/enum.NamedKey.html), [`WindowEvent`](https://docs.rs/winit/latest/winit/event/enum.WindowEvent.html) | 0.30.13, latest stable | 2026-12-09 |
+| S83 | docs.rs, [winit 0.31.0-beta.5 `KeyCode`](https://docs.rs/winit/0.31.0-beta.5/winit/keyboard/enum.KeyCode.html) | Pre-release | 2026-12-09 |
+| S84 | Lenovo, [ThinkPad T14s Gen 4 user guide: keyboard shortcuts](https://download.lenovo.com/pccbbs/pubs/t14s_gen4/ug/html_en/en/Use_the_keyboard_shortcuts.html) | No date shown | 2026-12-09 |
+| S85 | Google, [Chrome keyboard shortcuts](https://support.google.com/chrome/answer/157179?hl=en) | No date shown | 2026-12-09 |
