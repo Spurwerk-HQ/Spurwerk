@@ -47,5 +47,5 @@ If it applies:
 - [ ] A change to the emergency-stop path passes the fault-injection suite, and the maintainer
   reviews it.
 - [ ] New tests run against the virtual layout; a hardware test is opt-in and skipped visibly
-  without its environment variable.
+  without `SPWK_HARDWARE_TEST`.
 - [ ] Commits written with an AI agent end with a `Co-Authored-By:` line naming the model.
