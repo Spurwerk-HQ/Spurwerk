@@ -84,9 +84,14 @@ as a **theme pack** that the app loads at run time:
     own, not the screen theme. Colours the user assigns in a Project (layer colours, R-TRK-10) are
     Project data; a theme only provides palettes for defaults. Extensions use theme tokens and
     cannot set colours of their own (08 §8).
-12. **Licence.** Bundled themes are part of the project under GPL-3.0-or-later. A user theme
-    carries the licence its author states in its manifest; a theme contributed to the project
-    becomes GPL-3.0-or-later and needs a signed CLA.
+12. **Licence.** Bundled themes are part of the project under GPL-3.0-or-later. The template
+    the app exports (rule 8: token names, their comments, the manifest skeleton) is licensed
+    `MIT OR Apache-2.0` and carries both licence texts (ADR-0004 rule 12). A user theme
+    started from the template carries the licence its author states in its manifest; a theme
+    the editor derives from another theme carries that theme's licence, which the editor
+    enters, so one derived from a bundled theme carries GPL-3.0-or-later (O-55, decided
+    2026-12-09). A theme contributed to the project becomes GPL-3.0-or-later and needs a
+    signed CLA.
 13. **Documentation.** The user guide has a chapter "Creating a theme"; `CONTRIBUTING.md` says how a
     theme becomes a bundled theme (R-DOC-8).
 

@@ -137,10 +137,10 @@ exists, code and documents move together in the same commit.
   cannot be reached.
 - **Third-party code and data (HARD RULE).** Code from another project is copied or ported only
   when its licence can be combined with GPL-3.0-or-later code (for example XTrackCAD, DCC-EX,
-  Templot5, FPLedit, permissive and MPL-2.0 sources; a GPL-3.0-only source limits the whole
-  product to GPL-3.0, ADR-0004) **and** the source has a row in the register of cleared sources
-  ([06](docs/plan/06-licence-analysis.md) §7), with the licence verified in the source files
-  themselves; adopted code keeps its authors' copyright notices and the SPDX identifier its
+  permissive and MPL-2.0 sources; never a GPL-3.0-only source such as FPLedit, which would
+  limit the whole product to GPL-3.0, ADR-0004) **and** the source has a row in the register of
+  cleared sources ([06](docs/plan/06-licence-analysis.md) §7), with the licence verified in the
+  source files themselves; adopted code keeps its authors' copyright notices and the SPDX identifier its
   licence requires (ADR-0004 rule 8), and its origin is named in the commit message. Code and
   data under GPL-2.0-only (JMRI) never enter the repository. Data files of other tools
   (XTrackCAD parameter files, JMRI decoder definitions, signal systems) are never committed; the
@@ -381,8 +381,9 @@ relying on any command.
   tests from every earlier version; anything stored for the user → the data root (04 §8.1), the
   backup archive, the update and leftover checks;
 - a format or interface that programs or people outside the project read or write → its
-  specification and schema in `docs/spec/` in the same commit; a released version is never
-  changed, a change is a new version (ADR-0016 rules 2 and 3);
+  specification and schema in `docs/spec/` in the same commit, under `MIT OR Apache-2.0` with
+  the marking of ADR-0004 rule 12; a released version is never changed, a change is a new
+  version (ADR-0016 rules 2 and 3);
 - the repository layout, a new repository of the organisation or the object format → ADR-0016,
   O-2, O-56 and @greluc, who creates every repository;
 - network access or stored user data → data-flow inventory (04 §9) and @greluc's approval;

@@ -37,7 +37,7 @@ its revision of 2026-04-22 (§4). The legal review O-23 reads all three at the s
 From the tool survey ([02](02-tool-survey.md)); "unverified" points need a check before code or
 data from that project is used. Until its files show a version clause, a GPL-2.0 source counts
 as GPL-2.0-only, which closes it to us like JMRI's code (§5), and a GPL-3.0 source counts as
-GPL-3.0-only.
+GPL-3.0-only, from which ADR-0004 rule 1 takes no code either.
 
 | Project | Licence | What would be worth taking |
 |---|---|---|
@@ -210,12 +210,15 @@ GPL-3.0 projects (DCC-EX, Templot5, FPLedit, BiDiB tools) can be ported instead 
 while every permissive, Apache-2.0 and MPL-2.0 source stays usable. JMRI's GPL-2.0-only material
 stays at arm's length (§5), and our code can be reused only in GPL-3.0-compatible projects. The
 CLA keeps a later relicensing possible for the code it covers; code adopted from other projects
-(§7) keeps its licence and can be relicensed only with its authors' consent (O-31).
+(§7) keeps its licence and can be relicensed only with its authors' consent (O-31). Changed
+2026-12-09 by @greluc: code from GPL-3.0-only sources such as FPLedit is not taken, so the
+product stays distributable under any later GPL version (ADR-0004 rule 1).
 
 Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 through ADR-0008):
 
-1. Code from another project only after its source has a row in §7; adopted code keeps its
-   authors' copyright notices; no UI text, icons, manuals or screenshots of other tools.
+1. Code from another project only after its source has a row in §7, never from a GPL-3.0-only
+   source; adopted code keeps its authors' copyright notices; no UI text, icons, manuals or
+   screenshots of other tools.
 2. Implement formats and protocols from their documentation and from observed behaviour; read the
    terms of a specification before using it (§3); never use the LocoNet Personal Edition.
 3. Build our own Catalogue data from primary sources (manufacturer data sheets and measurements),
@@ -230,16 +233,22 @@ Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 thro
    descriptively.
 6. Extensions (ADR-0008) that are conveyed to others carry a licence compatible with
    GPL-3.0-or-later, because the FSF reads code that uses bindings to GPL facilities as linked to
-   them (GPL FAQ, checked on 2026-12-07); an additional permission under GPL-3.0 §7 is O-31
-   ([08](08-extension-system.md) §14). Companion programs (ADR-0009) talk to the app over a
+   them (GPL FAQ, checked on 2026-12-07); there is no additional permission under GPL-3.0 §7,
+   and the development kit and its bindings are GPL-3.0-or-later (O-31,
+   [08](08-extension-system.md) §14). Companion programs (ADR-0009) talk to the app over a
    protocol as separate programs (§5) and choose their own licence.
 7. Our logo, app icon and other brand assets are licensed under CC BY-SA 4.0 (ADR-0004 rule 10,
    O-77), which may be included in GPLv3 adaptations but not the reverse; whether the CLA must
    cover contributions under CC BY-SA 4.0 is O-56.
+8. The specifications and JSON Schemas in `docs/spec/` and the theme template the app exports
+   are licensed `MIT OR Apache-2.0`, so that any tool, including GPL-2.0-only ones, may copy
+   them (ADR-0004 rule 12, O-62); version 1.1 of the CLA must cover it (O-56).
 
-Language packs and theme packs both start from a template exported from our files. Which licence a
-shared pack carries is O-55; until it is decided, a language pack carries GPL-3.0-or-later
-(ADR-0006) and a theme the licence its author states (ADR-0010).
+Language packs and theme packs both start from a template exported from our files (O-55,
+decided 2026-12-09). A translation adapts our texts, so a shared language pack carries
+GPL-3.0-or-later (ADR-0006 rule 8). The theme template is `MIT OR Apache-2.0`, so a theme of
+its author's own values carries the licence its author states, while one derived from another
+theme carries that theme's licence (ADR-0010 rule 12).
 
 ## 7. Register of cleared sources
 
@@ -263,9 +272,9 @@ cleared yet. Likely candidates from §2, with the version clause as checked on
 |---|---|---|
 | XTrackCAD | GPL-2.0-or-later in the source headers (the project page says "GPLv2") | `GPL-3.0-or-later` |
 | DCC-EX | GPL-3.0-or-later in the source header | `GPL-3.0-or-later` |
-| FPLedit | GPL-3.0 text without "or later", no source headers | `GPL-3.0-only` |
-| Templot5 | GPL-3.0 per `README.txt`; headers not read | `GPL-3.0-only` until the headers show otherwise |
-| BiDiB-Wizard, jbidibc | GPL-3.0, version clause unverified | to be read |
+| FPLedit | GPL-3.0 text without "or later", no source headers | none: not taken (GPL-3.0-only, ADR-0004 rule 1) |
+| Templot5 | GPL-3.0 per `README.txt`; headers not read | `GPL-3.0-or-later` if the headers say "or later"; otherwise not taken |
+| BiDiB-Wizard, jbidibc | GPL-3.0, version clause unverified | `GPL-3.0-or-later` if the files say "or later"; otherwise not taken |
 | ZIMO protocol libraries | MPL-2.0 (`zcan`: MIT) | `MPL-2.0` (`zcan`: `MIT`) |
 | `dcc-rs` | MPL-2.0 | `MPL-2.0` |
 

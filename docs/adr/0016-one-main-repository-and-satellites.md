@@ -1,6 +1,6 @@
 # ADR-0016 — One main repository; satellite repositories only for a separate lifecycle
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-08
@@ -118,8 +118,8 @@ Checked at the sources on 2026-12-08:
 4. **Publication.**
    - A GitHub Actions workflow publishes the specifications and schemas of every release on the
      GitHub Pages site of the main repository, under versioned paths.
-   - The base URI of the schemas' `$id` is fixed before the first schema is published (O-61), and
-     so is the licence of specifications and schemas (O-62).
+   - The base URI of the schemas' `$id` is fixed before the first schema is published (O-61).
+     Specifications and schemas are licensed `MIT OR Apache-2.0` (O-62, ADR-0004 rule 12).
 5. **Satellite repositories only for a separate lifecycle.**
    - A part gets a repository of its own only when it has its own licence, its own contributors or
      its own release cycle. It must talk to the program only through a versioned format, never
