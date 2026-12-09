@@ -99,5 +99,7 @@ Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand
 
 Every length is in **dip**, the logical pixel of the platform: the effective pixel of Windows, the
 point of Apple and the logical pixel of GNOME and KDE. Whether egui's logical pixel equals it on
-each platform is checked in the M0 spike ([research](../research/05-synthesis.md) §4). Durations
-are in milliseconds; colours are sRGB.
+each platform is checked in the M0 spike ([research](../research/05-synthesis.md) §4). On
+Windows it does: at a display scale of 150 % eframe 0.38.0 reports 1.5 physical pixels per egui
+point (checked 2026-12-09); on Linux only the scale of 100 % has been checked so far, and macOS
+waits for a Mac. Durations are in milliseconds; colours are sRGB.

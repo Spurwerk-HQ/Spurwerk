@@ -91,6 +91,10 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
 ## 8. Checks for the M0 spike and M1
 
 - Whether egui renders Noto Sans with correct hinting at 12 and 14 dip on each platform.
-- Whether egui applies OpenType features (part 03 §6.1).
+- Whether egui applies OpenType features (part 03 §6.1). Answered 2026-12-09 for egui 0.38.0:
+  only a font's default features apply and none can be selected; variation axes such as the
+  weight can be set per font or per text section (O-28).
 - The zero and the 1, l and I of Noto Sans Mono (§4).
-- Which platform settings for text eframe passes on (O-34, O-37).
+- Which platform settings for text eframe passes on (O-34, O-37). Answered 2026-12-09 for eframe
+  0.38.0: none; neither text scaling nor the text cursor width reaches egui, so the app reads them
+  itself (O-34, O-83).

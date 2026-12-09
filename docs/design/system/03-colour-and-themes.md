@@ -23,8 +23,9 @@ never written to disk.
 
 ## 2. Following the platform
 
-Where the platform reports a setting (part 02 §6.1 of the research; what eframe passes on is
-O-34), the app follows it:
+Where the platform reports a setting (part 02 §6.1 of the research), the app follows it. eframe
+passes on only the light or dark preference, and only on Windows; the app reads the other settings
+itself (O-34, O-83).
 
 | Setting | What the app does |
 |---|---|
