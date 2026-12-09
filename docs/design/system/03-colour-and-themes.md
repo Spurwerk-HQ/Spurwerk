@@ -123,10 +123,11 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
 - **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text
   label and a symbol, firing on press. It does not borrow the red on yellow that machinery
   reserves for emergency-stop devices (part 03 §4.4, **unverified** in detail), because the
-  software is no safety device (R-SAFE-6). Dark, Light and Dimmed share one strong red, `#DA1A32`, with a white
-  label (decided by @greluc on 2026-12-09): a darker red falls below 3:1 against the dark panels,
-  where protan viewers see it as almost black (part 03 §5.1), and a lighter red with a dark label
-  looks pale. The control's size, place, symbol and shortcut follow in version 1b.
+  software is no safety device (R-SAFE-6). Dark, Light and Dimmed share one strong red,
+  `#DA1A32`, with a white label (decided by @greluc on 2026-12-09): a darker red falls below 3:1
+  against the dark panels, where protan viewers see it as almost black (part 03 §5.1), and a
+  lighter red with a dark label looks pale. The control's size, place, symbol and shortcut follow
+  in version 1b.
 - **Track power** is shown by symbol and label, never by red or green alone (synthesis §2.3): off
   uses the warning symbol and `status.warning`, on a neutral symbol.
 - **Short circuit** uses `status.error` and `control-panel.short-circuit` with its symbol, and is
