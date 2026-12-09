@@ -672,9 +672,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   and clause 9; no AAA success criterion. The UI follows "Design Windows apps", Apple's Human
   Interface Guidelines and the GNOME Human Interface Guidelines (R-UI-21, R-UI-24).
 - **Design system:** principles, design tokens (§7.7), typography, layout, palettes, iconography,
-  components with states and keyboard and screen-reader behaviour, interaction patterns,
-  Control-panel and throttle patterns, the reserved safety controls, writing style, motion and the
-  brand (logo and app icon, O-77).
+  components with states and keyboard and screen-reader behaviour, interaction patterns, the plan
+  canvas and its overlays, control-panel and throttle patterns, the reserved safety controls, the
+  print style, writing style, motion and the brand (logo and app icon, O-77).
   `ui-kit` implements its components; the gallery (R-UI-17) shows them; a UI change that needs
   something new changes the design system first.
 - **Accessibility layer:** AccessKit (R-UI-4) exposes every `ui-kit` component with name, role,
