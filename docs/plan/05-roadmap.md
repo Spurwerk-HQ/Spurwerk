@@ -133,9 +133,10 @@ code.
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0005, ADR-0007 and
-     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010 and ADR-0017, whose
-     rules hold with any UI toolkit, were accepted on 2026-12-09. ADR-0008 follows before M7 (O-10),
-     ADR-0009 with O-33 after 1.0.
+     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016 and
+     ADR-0017, whose rules hold with any UI toolkit, were accepted on 2026-12-09; the SHA-256 checks
+     of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is replaced.
+     ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
