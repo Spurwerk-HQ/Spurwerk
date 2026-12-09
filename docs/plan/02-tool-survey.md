@@ -153,8 +153,10 @@ uses the first as the reference (A6), confirmed by @greluc on 2026-12-07 (O-18).
     rule-based topology and polarity check is **unverified**. The vendor calls it a planning aid,
     not an electrical certificate, for the low-voltage side only.
 - **Control panels:** a panel builder with track diagram, LEDs, push buttons, toggles, route
-  buttons, emergency stop, controllers, reversing switches and section panels; works in the
-  simulator and in 3D; **SVG export at full size**.
+  buttons, a master power button, controllers, reversing switches and section panels; works in
+  the simulator and in 3D; **SVG export at full size**. Corrected 2026-12-09: this list named an
+  emergency stop; the release notes of 2.2.0 name a master power button, and no public page of
+  the vendor names an emergency stop.
 - **Scenery:** ground painting, ballast, roads, platforms, buildings with roof types, trees,
   hedges, fences, walls, water, retaining walls, bridges (stone arch, viaduct, steel girder,
   trestle), tunnels under sculpted terrain, cars by decade, regional styles (United Kingdom,
