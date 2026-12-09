@@ -1,6 +1,6 @@
 # Licence analysis: freedom to offer what other tools offer
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-08.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest
 freedom to offer the ideas and functions of other model railway tools? This document is the
@@ -243,16 +243,20 @@ shared pack carries is O-55; until it is decided, a language pack carries GPL-3.
 
 ## 7. Register of cleared sources
 
-A source may give code to the product (ADR-0004 rule 1) only with a row here, added in the same
-commit as the first adopted code. The licence is verified in the source files themselves (headers
+A source may give code to the product (ADR-0004 rule 1), or a font or an icon set (ADR-0004 rule
+11), only with a row here, added in the same commit as the first adopted code or with the decision
+to bundle the font or icon set. The licence is verified in the source files themselves (headers
 and licence file of the exact release or commit), not taken from a project page; a source whose
 files disagree with each other is not cleared.
 
 | Source (release or commit) | Licence as verified, and where | What may be taken | Checked on | By |
 |---|---|---|---|---|
-| – | – | – | – | – |
+| Noto Sans, tag `NotoSans-v2.015` (2024-11-20) of `notofonts/latin-greek-cyrillic` | `OFL-1.1`: `OFL.txt` at the tag, "Copyright 2022 The Noto Project Authors", no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
+| Noto Sans Mono, tag `NotoSansMono-v2.014` (2023-09-30) of the same repository | `OFL-1.1`: `OFL.txt` at the tag, same notice, no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
+| Tabler Icons, tag `v3.56.0` (2026-12-07) of `tabler/tabler-icons` | `MIT`: `LICENSE` at the tag, "Copyright (c) 2020-2026 Paweł Kuna"; the SVG sources carry no licence header | Icon files, bundled with their notice (design system version 1b) | 2026-12-09 | Claude, for @greluc |
 
-No source is cleared yet. Likely candidates from §2, with the version clause as checked on
+The font files' own licence metadata is read again when M1 bundles them. No source of code is
+cleared yet. Likely candidates from §2, with the version clause as checked on
 2026-12-08 at the URLs of §2:
 
 | Candidate | Licence found | SPDX identifier of a ported file |

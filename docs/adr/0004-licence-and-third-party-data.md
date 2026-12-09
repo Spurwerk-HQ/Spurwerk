@@ -1,12 +1,13 @@
 # ADR-0004 — Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62, O-77 · R-LIB-9 · ADR-0003 ·
-  [01](../plan/01-review.md) F26 · [06 licence analysis](../plan/06-licence-analysis.md) ·
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62, O-77, O-82 · R-LIB-9 ·
+  ADR-0003 · [01](../plan/01-review.md) F26 ·
+  [06 licence analysis](../plan/06-licence-analysis.md) ·
   [02](../plan/02-tool-survey.md)
 
 ## Context
@@ -88,7 +89,16 @@ Individual CLA (`CLA.md`, O-3), and:
     under GPL-3.0-or-later. Every SVG carries the lines
     `SPDX-License-Identifier: CC-BY-SA-4.0` and
     `SPDX-FileCopyrightText: The Spurwerk contributors` in an XML comment, and
-    `branding/README.md` asks that a changed fork use its own name and logo.
+    `branding/README.md` asks that a changed fork use its own name and logo;
+11. **bundle fonts and icon sets only from cleared sources:** a font under the SIL Open Font
+    Licence 1.1 or a permissive licence, and an icon set under MIT, ISC, Apache-2.0 or a comparable
+    permissive licence, each with a row in the register of cleared sources (06 §7) for the exact
+    release, the licence read in that release's files. A font with a Reserved Font Name is bundled
+    only unmodified, so it is never subset. The licence text and copyright notice of every bundled
+    font and icon set ship with every installation and package in the third-party notices, and the
+    app shows them. An icon file taken from a set keeps its notice as SPDX lines in an XML comment;
+    an icon of our own is licensed like the code. Added 2026-12-09 with @greluc's approval: Noto
+    Sans and Noto Sans Mono (O-82) and Tabler Icons are the first such sources.
 
 ## Consequences
 

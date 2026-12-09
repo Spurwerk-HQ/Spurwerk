@@ -1,12 +1,13 @@
 # ADR-0010 — Themes as token-based theme packs, bundled and installable by users
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-UI-4, R-UI-5, R-UI-10, R-UI-14 to R-UI-20, R-UI-23, R-UI-26 · R-DOC-8 · R-SEC-2 ·
-  R-EXT-5 · R-EXT-17 · R-TRK-10 · O-34 · O-35 · O-55 · ADR-0001 · ADR-0006 · ADR-0008 · ADR-0012 · [04](../plan/04-architecture.md) §3.5, §7.7 ·
+  R-EXT-5 · R-EXT-17 · R-TRK-10 · O-34 · O-35 · O-55 · O-78 · ADR-0001 · ADR-0006 · ADR-0008 ·
+  ADR-0012 · [04](../plan/04-architecture.md) §3.5, §7.7 ·
   [07](../plan/07-modularity-and-extensibility.md) §4.2
 
 ## Context
@@ -50,7 +51,10 @@ as a **theme pack** that the app loads at run time:
    (R-UI-23, ADR-0012). Their state palettes stay distinguishable for the common forms of
    colour-vision deficiency. Where the platform reports them (O-34), the app follows the operating
    system's light or dark preference between a light and a dark theme the user picks, and its
-   high-contrast setting with the matching high-contrast theme.
+   high-contrast setting with the matching high-contrast theme. Where the platform hands the app
+   its contrast colours, as Windows contrast themes do, the app instead builds a sixth theme from
+   them at run time, System contrast, which is no theme pack; the design system maps the tokens
+   onto those colours. Amended 2026-12-09 with @greluc's approval (O-78).
 6. **Sources of packs.** User themes live in the data root; the user installs, updates and
    removes them from a folder or ZIP file they choose, or as packages (R-EXT-5). The theme changes
    at run time without a restart. The plan canvas and the control panel may each use a theme other

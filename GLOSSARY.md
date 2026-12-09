@@ -377,6 +377,11 @@ One named, semantic value of the look, such as a colour, font, size, pattern or 
 code uses instead of a literal value, for example `selection` or `route-locked`.
 _Avoid_: style variable, colour constant
 
+**Accent colour** [Akzentfarbe]:
+The one colour that marks interaction: the primary action, the selection, the focus, the active
+tool and links. It never marks a state or a status.
+_Avoid_: brand colour, highlight colour, primary colour
+
 **Component** [Komponente]:
 A part of the application the user sees and switches as a whole: a workspace, an optional
 service, a hardware backend, an importer, an exporter, a set of check rules, an assistant or an
