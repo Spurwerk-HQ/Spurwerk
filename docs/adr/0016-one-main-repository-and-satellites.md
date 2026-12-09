@@ -7,7 +7,7 @@
 - **Deciders:** @greluc
 - **Related:** R-DOC-3 · R-LIB-9 · R-SEC-11 · R-EXT-13 · O-2 · O-12 · O-27 · O-29 · O-44 · O-56 ·
   O-61 · O-62 · O-63 · ADR-0004 · ADR-0005 · ADR-0007 · ADR-0008 · ADR-0010 · ADR-0012 ·
-  ADR-0013 · ADR-0014 · [04](../plan/04-architecture.md) §6, §6.1, §9.3, §12
+  ADR-0013 · ADR-0014 · ADR-0017 · [04](../plan/04-architecture.md) §6, §6.1, §9.3, §12
 
 ## Context
 
@@ -118,7 +118,8 @@ Checked at the sources on 2026-12-08:
 4. **Publication.**
    - A GitHub Actions workflow publishes the specifications and schemas of every release on the
      GitHub Pages site of the main repository, under versioned paths.
-   - The base URI of the schemas' `$id` is fixed before the first schema is published (O-61).
+   - The site is served at the project's own domain, `https://spurwerk.org/`, and the `$id` of
+     every schema starts with `https://spurwerk.org/schemas/` (ADR-0017, O-61).
      Specifications and schemas are licensed `MIT OR Apache-2.0` (O-62, ADR-0004 rule 12).
 5. **Satellite repositories only for a separate lifecycle.**
    - A part gets a repository of its own only when it has its own licence, its own contributors or
@@ -166,8 +167,9 @@ Checked at the sources on 2026-12-08:
   CI, one release pipeline, one issue tracker and one CLA.
 - **Formats are guarded more strictly than a second repository would guard them.** The CI blocks
   a silent change, and the specification cannot drift from the code that writes the files.
-- **One stable name.** The update check, the release feed and a possible `io.github.` app ID (O-44)
-  name one repository that does not move.
+- **One stable name.** The update check and the release feed name one repository that does not
+  move; the application identifier and the schema addresses use the project's own domain
+  (ADR-0017).
 - **Costs of one repository.**
   - It grows, and CI needs path filters and tests of the affected crates to stay fast.
   - Write access covers everything.

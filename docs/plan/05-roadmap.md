@@ -127,21 +127,22 @@ code.
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0005, ADR-0007 and
-     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006 and ADR-0010, whose rules hold
-     with any UI toolkit, were accepted on 2026-12-09. ADR-0008 follows before M7 (O-10), ADR-0009
-     with O-33 after 1.0.
+     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010 and ADR-0017, whose
+     rules hold with any UI toolkit, were accepted on 2026-12-09. ADR-0008 follows before M7 (O-10),
+     ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
-- Also decided or fixed in M0a: the toolchain pinned, no older than the minimum Rust version
-  1.100.1 (O-76); every crate of M0 and M1 verified at source (version, licence, native code,
-  `unsafe` surface), `zstd` against its register row (04 §11); the fuzz toolchain (O-15); the test machines of the desktop minimum versions, decided on 2026-12-08
-  (O-40), set up and named in the runbook as the platform table of 03 §4.17 lists them; the
-  data-root defaults confirmed (O-43); the application identifiers (O-44); the tools for the
-  CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the
-  source (O-46, O-51); the user guide's format (O-47); the licence of shared packs (O-55); the
-  base URI of the published schemas (O-61) and the
-  licence of specifications and schemas (O-62); every tool that reads the Git data verified
-  against the repository's SHA-256 object format, the checkout in CI included (O-63).
+- Also decided or fixed in M0a: the toolchain pinned, no older than the minimum Rust version 1.100.1
+  (O-76); every crate of M0 and M1 verified at source (version, licence, native code, `unsafe`
+  surface), `zstd` against its register row (04 §11); the fuzz toolchain (O-15); the test machines
+  of the desktop minimum versions, decided on 2026-12-08 (O-40), set up and named in the runbook as
+  the platform table of 03 §4.17 lists them; the data-root defaults confirmed (O-43); the
+  application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM,
+  the Cosign signatures and reproducible builds verified at the source (O-46, O-51); the user
+  guide's format (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of
+  the published schemas and the licence of specifications and schemas, both decided on 2026-12-09
+  (O-61, O-62); every tool that reads the Git data verified against the repository's SHA-256 object
+  format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
   procedure and the equipment @greluc provides for it; the names of the hardware-test variable,
   the data-root override variable and the portable marker; the CI runners per platform and

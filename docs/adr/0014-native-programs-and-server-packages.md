@@ -1,13 +1,14 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
   R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-75 ·
-  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
+  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · [03](../plan/03-requirements.md) §4.17 ·
+  [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
 
@@ -140,10 +141,10 @@ Checked at the sources on 2026-12-08 (O-40, with the
        (`--device=all`).
      - Projects are opened and saved through the file-chooser portal, without broad file system
        access.
-     - The data root lies in `~/.var/app/<app-id>` (ADR-0015).
+     - The data root lies in `~/.var/app/org.spurwerk.spurwerk` (ADR-0015, ADR-0017).
    - **AppImage:**
      - One file that runs without installation, built with a stable dated release of the type 2
-       runtime.
+       runtime and named `Spurwerk-<version>-<arch>.AppImage` (ADR-0017).
      - The data root is `$XDG_DATA_HOME/spurwerk`, or the data folder next to the AppImage when it
        is used as the portable version (ADR-0015 rule 4).
      - M0 verifies the arm64 build, the FUSE fallback and how the app finds the folder next to the
@@ -155,8 +156,7 @@ Checked at the sources on 2026-12-08 (O-40, with the
      - It installs machine-wide with administrator rights, as the format requires, and registers
        the launcher entry and the file type `.spwk`.
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
-     - Its package name differs from the server's (O-44). It supports Debian 13 and Ubuntu 26.04
-       (O-40).
+     - Its package name is `spurwerk` (ADR-0017). It supports Debian 13 and Ubuntu 26.04 (O-40).
    - **RPM package:**
      - It uses the RPM v4 package format, which the rpm of Enterprise Linux 10 reads, and follows
        the packaging guidelines read at the source when it is first built (O-25). It has no service
@@ -164,8 +164,8 @@ Checked at the sources on 2026-12-08 (O-40, with the
      - It installs machine-wide with administrator rights, as the format requires, and registers
        the launcher entry and the file type `.spwk`.
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
-     - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is part
-       of O-44.
+     - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is
+       `spurwerk` (ADR-0017).
    - The distribution channels are O-41, decided on 2026-12-08: for now every package is an
      artefact of a GitHub release. Further Linux formats are O-25.
 4. **Server variant.** The server variant is the `headless` build of `app`: a native Linux program
@@ -174,11 +174,12 @@ Checked at the sources on 2026-12-08 (O-40, with the
    as a DEB package and an OCI container image, not as a Flatpak.
 5. **DEB package.**
    - It uses the binary format 2.0 of `deb(5)` and follows the Debian Policy current at build time.
-   - It carries a systemd service unit named after the package and runs as an unprivileged system
-     user of its own.
+   - It is named `spurwerk-server` (ADR-0017), carries a systemd service unit named after the
+     package and runs as an unprivileged system user of its own.
    - The Debian releases it supports are part of O-75.
 6. **OCI container image.**
-   - It conforms to the OCI Image Format Specification in the latest edition at build time.
+   - It is named `spurwerk-server` (ADR-0017) and conforms to the OCI Image Format Specification
+     in the latest edition at build time.
    - It is an image index with one native image per CPU architecture, runs as a non-root user, and
      is tested with Docker and Podman.
    - Serial devices are passed with `--device`. The user guide shows how to handle a device that is
