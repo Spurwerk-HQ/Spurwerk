@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -12,13 +12,13 @@ implements the components, and the gallery shows them (R-UI-17).
 
 Version 1 comes in two changes, so that each can be reviewed on its own:
 
-- **Version 1a, the foundations (this version):** principles, the design-token architecture,
-  colour and themes, typography, layout and density, motion, the writing style of UI texts, and
-  the format in which components are specified.
-- **Version 1b:** the components and their tables, the interaction patterns, the plan canvas and
-  its overlays with the role-mapping table of the accessible alternative, the control-panel and
-  throttle patterns, the reserved safety controls with the emergency-stop shortcut and symbol,
-  the iconography, and the print style.
+- **Version 1a, the foundations:** principles, the design-token architecture, colour and themes,
+  typography, layout and density, motion, the writing style of UI texts, and the format in which
+  components are specified.
+- **Version 1b, this version:** the components and their tables, the interaction patterns, the
+  plan canvas and its overlays with the role-mapping table of the accessible alternative, the
+  control-panel and throttle patterns, the reserved safety controls with the emergency-stop
+  shortcut and symbol, the iconography, and the print style.
 
 The brand, the logo and the app icon with their colours and wordmark (O-77), follows version 1 in
 `branding/`. No UI code beyond the M0 spike is written before version 1 is complete and @greluc
@@ -30,13 +30,32 @@ has reviewed it (ADR-0012 rule 1).
 |---|---|---|
 | O-78 | Bundled high-contrast themes, plus a System contrast theme built at run time from the colours a platform hands over; text follows the platform's text scaling up to the platform's maximum | [03](03-colour-and-themes.md) §1 to §3, [04](04-typography.md) §6 |
 | O-79 | Sentence case for every UI text in every language that has letter case | [07](07-writing-style.md) §2 |
-| O-80 | The on-screen emergency stop fires on press and is red with a text label and a symbol, without the yellow of machinery; its shortcut and symbol follow in version 1b | [03](03-colour-and-themes.md) §7 |
+| O-80 | The on-screen emergency stop fires on press and is red with a text label and a symbol, without the yellow of machinery; completed in version 1b: an octagon outline with a bar as its symbol, Shift+Escape on every platform and Pause where the key exists as its shortcut | [03](03-colour-and-themes.md) §7, [16](16-safety-controls.md) §1, §3, §5 |
 | O-81 | A neutral set of control-panel states of our own: grey steps for normal states, colour only for a deviation; the accent marks interaction only | [03](03-colour-and-themes.md) §5, §8 |
 | O-82 | Noto Sans for text and Noto Sans Mono for numbers, both under the SIL Open Font Licence 1.1, under rule 11 of ADR-0004 | [04](04-typography.md) §1 |
 
 Further choices of the same review: the deep violet `#3C1F66` as the accent in every theme, Tabler
-Icons with our own railway symbols as the icon set (version 1b), small radii, compact density, one
-primary action per context, and tests over the real token files.
+Icons with our own railway symbols as the icon set, small radii, compact density, one primary
+action per context, and tests over the real token files.
+
+Version 1b rests on these choices of @greluc on 2026-12-09:
+
+| Question | Decision | Where |
+|---|---|---|
+| Track power | The power symbol with a label that states the state; "off" adds the warning symbol | [16](16-safety-controls.md) §4 |
+| Place of the safety controls | The trailing end of the toolbar in every window, at least 48 dip high | [16](16-safety-controls.md) §2 |
+| Releasing the emergency stop | One activation in the notice band; track power stays off, throttles at 0 | [16](16-safety-controls.md) §6 |
+| Real hardware or virtual layout | A label with a symbol in every operation view and the status bar, no coloured frame | [16](16-safety-controls.md) §7 |
+| Control panel | A schematic on a grid at 0°, 45° and 90°, edited only in the Plan workspace | [15](15-control-panel-and-throttle.md) §2 |
+| Signal aspects | Lamp colours as on prototype signals, each with a shape of its own | [15](15-control-panel-and-throttle.md) §4 |
+| Throttle | A vertical slider, a rotary knob as an option; a direction change brakes to 0; digit keys switch F0 to F9 | [15](15-control-panel-and-throttle.md) §6 |
+| Mouse wheel on canvases | Scrolls; Ctrl or ⌘ zooms; a setting swaps them | [14](14-plan-canvas.md) §3 |
+| Canvas grid | Dots, switchable | [14](14-plan-canvas.md) §2 |
+| Polarity | Orange for A, turquoise and dashed for B | [14](14-plan-canvas.md) §5 |
+| Toolbars | Icons only, with name and shortcut in the tooltip | [10](10-components-actions.md) §3 |
+| Destructive actions | A standard button with error-coloured label and border; a red fill is the emergency stop's alone | [13](13-patterns.md) §7 |
+| Decoder writes | One confirmation per batch, after an automatic backup | [13](13-patterns.md) §8 |
+| Print | Black and grey on white, colour as an addition that can be switched off, no violet | [17](17-print-style.md) §1 |
 
 ## Files
 
@@ -50,6 +69,15 @@ primary action per context, and tests over the real token files.
 | [`06-motion.md`](06-motion.md) | Durations, easing, when motion is used, reduced motion and blinking |
 | [`07-writing-style.md`](07-writing-style.md) | Voice, capitalisation, labels, buttons, errors, numbers and units |
 | [`08-component-format.md`](08-component-format.md) | The table every component gets, and the register of deviations that egui forces |
+| [`09-iconography.md`](09-iconography.md) | The icon set, sizes, colour, the register of meanings and our own railway symbols |
+| [`10-components-actions.md`](10-components-actions.md) | Button, toggle button, toolbar, menu bar and menus, context menu |
+| [`11-components-input.md`](11-components-input.md) | Text field, number field, check box, radio group, drop-down list, slider, search field |
+| [`12-components-containers.md`](12-components-containers.md) | Window and docked panel, tabs, dialog, inspector, table and list, tree, status bar, tooltip, progress indicator, toast |
+| [`13-patterns.md`](13-patterns.md) | Platform profile, Escape and Enter, keyboard, selection, undo and confirmation, destructive actions, decoder writes, feedback and messages |
+| [`14-plan-canvas.md`](14-plan-canvas.md) | Layers, navigation, tools, selection and snapping, overlays, the accessible alternative with its role table, the 3D view |
+| [`15-control-panel-and-throttle.md`](15-control-panel-and-throttle.md) | The control-panel model, its elements and signal aspects, operating it, and the throttle |
+| [`16-safety-controls.md`](16-safety-controls.md) | Emergency stop and track power: place, look, shortcut, notice band, release, real or virtual hardware |
+| [`17-print-style.md`](17-print-style.md) | Prints and exported files: tokens, lines and type, printing without colour, page furniture |
 
 ## Changing the design system
 

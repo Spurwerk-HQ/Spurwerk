@@ -1,0 +1,78 @@
+# Print style
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+How printed plans, lists, templates and every exported PDF and image look. They use a print style
+of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
+R-BLD-5, R-BLD-12, ADR-0013, the [synthesis](../research/05-synthesis.md) §2.3 item 7, and part 01
+§3.3 of the research.
+
+## 1. Decision
+
+Black and grey on white, readable on any printer; states keep their line styles and labels.
+Polarity and layer colours are added in colour, and the print dialog can switch the colour off. No
+violet on paper: the accent marks interaction, and paper has none (decided by @greluc on
+2026-12-09).
+
+## 2. Tokens
+
+The print group has one value per token, outside every theme; a theme pack cannot change it.
+
+| Token | Value | Used for | Contrast on `print.paper` |
+|---|---|---|---|
+| `print.paper` | `#FFFFFF` | The page | – |
+| `print.ink` | `#000000` | Text, track, outlines, symbols | 21.0 |
+| `print.ink-secondary` | `#555555` | Supporting text, dimension lines, benchwork | 7.4 |
+| `print.grid` | `#C8C8C8` | Grid and cutting aids, without a minimum | 1.6 |
+| `print.polarity-a` | `#B4560F` | Polarity A, a colour addition | 4.9 |
+| `print.polarity-b` | `#0B7A84` | Polarity B, a colour addition, dashed | 5.0 |
+| `print.error` | `#B00020` | Error symbols of findings | 7.3 |
+| `print.warning` | `#8A5A00` | Warning symbols of findings | 5.9 |
+
+Measured on 2026-12-09 like [03](03-colour-and-themes.md) §11. Text is always `print.ink` or
+`print.ink-secondary`, so every text pair meets 4.5:1; the colours of the additions are used for
+lines and symbols only and meet 3:1.
+
+## 3. Lines and type
+
+- Print lengths are in millimetres and type sizes in points, not in dip.
+- No line is thinner than 0.25 mm, so that it survives every printer; track lines are 0.5 mm, and
+  the line widths of states keep their order from the screen ([03](03-colour-and-themes.md) §8).
+- Patterns are the screen's `pattern.dash` and `pattern.dot`; on paper, dash and gap keep their
+  proportion to the line width.
+- Text is Noto Sans, numbers Noto Sans Mono ([04](04-typography.md)): body 10 pt, captions and
+  labels on plans 8 pt at least, titles 14 pt. On 1:1 templates the geometry is at true scale and
+  only the labels follow these sizes.
+
+## 4. Without colour
+
+With the colour switched off, or on a printer without colour:
+
+- polarity A prints as a solid line in `print.ink` and polarity B as a dashed one, with "A" and "B"
+  in the legend;
+- layer colours print as `print.ink`, and layers are told apart by their names in the legend;
+- every state, finding and overlay keeps its pattern, symbol or label, so nothing is lost.
+
+The print preview shows the output as it will print (R-UI-7).
+
+## 5. Page furniture
+
+- A title block on every page: Project name, document kind, scale or "1:1", page number of the
+  total, date, paper size.
+- Scaled plans carry a scale bar; 1:1 templates carry the test ruler, alignment marks and glue
+  overlaps of R-BLD-5.
+- A legend on every page that uses a pattern, symbol or colour addition.
+- No user names, host names or absolute local paths on the page or in the metadata (privacy gate);
+  the PDF names Spurwerk and its version as the producer in its metadata only.
+
+## 6. Accessible documents
+
+Every PDF is tagged with its structure, reading order, language and the alternative texts of its
+figures from the `en-GB` and `de-DE` catalogues, and passes the PDF/A-4, PDF/UA-2 and WTPDF checks
+of ADR-0013. Colour never carries a meaning alone (R-UI-5).
+
+## 7. Tests
+
+- The contrast check runs over the print tokens.
+- Every document kind is rendered without colour and checked that its states stay apart.
+- The validators of ADR-0013 run on every document kind.

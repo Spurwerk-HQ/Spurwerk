@@ -379,8 +379,17 @@ _Avoid_: style variable, colour constant
 
 **Accent colour** [Akzentfarbe]:
 The one colour that marks interaction: the primary action, the selection, the focus, the active
-tool and links. It never marks a state or a status.
+tool, a control the user switched on, and links. It never marks a state of the layout or a status.
 _Avoid_: brand colour, highlight colour, primary colour
+
+**Notice band** [Hinweisband]:
+The band below the toolbar of every window that reports an emergency stop or a lost connection,
+with each backend's state and the button that releases the stop.
+_Avoid_: banner, alert bar
+
+**Print style** [Druckstil]:
+The look of prints and exported files, set by tokens of its own apart from the screen themes.
+_Avoid_: print theme
 
 **Component** [Komponente]:
 A part of the application the user sees and switches as a whole: a workspace, an optional

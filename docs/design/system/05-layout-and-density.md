@@ -1,6 +1,6 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
@@ -29,13 +29,16 @@ Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-
 | `size.target-min` | 24 | The smallest pointer target anywhere (WCAG 2.2 SC 2.5.8) |
 | `size.touch-target` | 40 | Targets of the control panel and the throttles when used by touch |
 | `size.safety-min` | 48 | The smallest side of the emergency-stop and track-power controls |
+| `size.panel-cell` | 32 | A cell of the control-panel grid at a zoom of 100 % ([15](15-control-panel-and-throttle.md) §2) |
+| `size.handle` | 8 | The drawn size of a selection handle on a canvas; it is hit within `size.target-min` |
 
 - A control's height is its text's line height plus padding ([04](04-typography.md) §6); the
   values above are what that gives at 100 %.
 - WCAG 2.2 accepts a smaller target when enough space surrounds it; the design system uses no
   target smaller than 24 dip, so the exception is never needed.
 - The emergency stop and track power stand apart from the edges of the window and from other
-  controls by at least `space.4`; version 1b places them.
+  controls by at least `space.4`; [16](16-safety-controls.md) §2 places them.
+- Icon sizes and the icon stroke are in [09](09-iconography.md) §2.
 
 ## 3. Shape
 
@@ -55,6 +58,11 @@ Round shapes only where the shape carries meaning: radio buttons, signal lamps a
 | `stroke.focus` | 2 | The focus ring (`focus.ring`), with a 1 dip inner line (`focus.inner`) between it and the element |
 | `stroke.selection-indicator` | 3 | The bar at the leading edge of a selected row (`selection.indicator`) |
 | `stroke.contrast-border` | 2 | Borders of transient surfaces in the high-contrast and System contrast themes |
+
+| Token | Dash and gap (dip) | Used for |
+|---|---|---|
+| `pattern.dash` | 9, 6 | Shunting routes on the control panel, polarity B on the plan canvas |
+| `pattern.dot` | 1, 6, with round caps | The unknown state on the control panel |
 
 - **No shadows, no gradients, no blur.** Depth comes from the surface step and a line: a menu or
   popover is `surface.raised` with a `border.control` outline.

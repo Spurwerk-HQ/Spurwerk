@@ -1,0 +1,134 @@
+# Interaction patterns
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+The patterns that recur across components and workspaces: what the platform profile holds, what
+Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
+actions and decoder writes are guarded, and where feedback and messages go. Sources: R-UI-3,
+R-UI-21, R-UI-23, R-DEC-4, R-SAFE-8, the [synthesis](../research/05-synthesis.md) §2.5 to §2.9,
+and parts 01 §8, 02 §7 and §8 and 03 §3 of the research.
+
+## 1. Decisions
+
+| Question | Decision, 2026-12-09 (@greluc) |
+|---|---|
+| Look of destructive actions | A standard button with its label in `status.error-text` and its border in `status.error` |
+| Confirming decoder writes | One confirmation per write batch with every change listed; the old values are backed up first |
+
+## 2. The platform profile
+
+One profile per platform holds what differs (part 02 §8 item 1); `ui-kit` components read it, and
+view code never asks for the operating system:
+
+| Entry | Windows | macOS | Linux |
+|---|---|---|---|
+| Primary modifier | Ctrl | ⌘ | Ctrl |
+| Redo | Ctrl+Y and Ctrl+Shift+Z | ⇧⌘Z | Shift+Ctrl+Z |
+| Quit | Alt+F4 | ⌘Q | Ctrl+Q |
+| Settings | "Settings", no shortcut | "Settings…", ⌘-comma | "Preferences", Ctrl+comma |
+| Find next | F3 | ⌘G | Ctrl+G |
+| Access keys | Alt plus a letter | None | Alt plus a letter |
+| Dialog button order | Action buttons first, Cancel last | Cancel first, the default last | Cancel first, the action last |
+| Modifier for nudging and placing without snapping | Alt | Option | Alt |
+| Notation of shortcuts | Ctrl+Shift+S | ⇧⌘S | Shift+Ctrl+S |
+
+Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).
+
+## 3. Escape and Enter
+
+- **Escape** cancels the innermost transient state and never commits: it closes a menu, popover or
+  tooltip, cancels a drag, a route being entered or a text edit, drops the active tool, then the
+  selection, and cancels a dialog. On macOS ⌘-period does the same (part 02 §7).
+- **Enter** activates the default button of a dialog, which is only ever a safe, likely action;
+  a dialog whose main action is destructive or irreversible has no default button.
+- Shift+Escape is the emergency stop ([16](16-safety-controls.md) §5) and is never used for
+  anything else.
+
+## 4. Keyboard and focus
+
+- Every command is in the menu bar (part 02 §8 item 2) and in the command search, which lists each
+  command with its shortcut and so teaches it (part 03 §3.3).
+- The key map is data: the app lists its shortcuts, lets the user change them and exports them for
+  the user guide and the gallery (part 04 §6 item 10). A new binding is checked against the keys
+  of part 02 §7.2 and the app's own bindings.
+- F6 and Shift+F6 cycle the docked panels and the notice band; Tab moves within a panel in reading
+  order; no panel traps the focus.
+- The focus indicator shows on keyboard focus only, on every focusable element, canvas objects
+  included ([05](05-layout-and-density.md) §3).
+- Shortcuts do not act while an input method is composing text.
+
+## 5. Selection
+
+- One selection is shared by all workspaces, the canvases, the object list and the inspector.
+- Its mark differs from focus and from every layout state ([03](03-colour-and-themes.md) §5).
+- Selecting is not an action: it never changes the layout, the Project or the hardware
+  ([01](01-principles.md) §6).
+
+## 6. Undo and confirmation
+
+- Every edit of a Project is a command with undo and redo and asks for no confirmation; the menu
+  item names the action ("Undo move of 3 objects").
+- A confirmation is only for an effect that undo cannot reverse: deleting a file from disk,
+  overwriting a backup, removing a user theme or package, writing to a decoder (§8). It names the
+  action and its effect, its buttons name the outcome ("Delete project", "Cancel"), never OK, Yes
+  or No, and the safe action is the default (part 03 §3.4).
+- Commands in operation, such as switching a turnout or setting a route, are never confirmed;
+  they can only be countered. The emergency stop needs no confirmation (R-SAFE-8).
+
+## 7. Destructive actions
+
+- A destructive button is a standard button with its label in `status.error-text` and its border
+  in `status.error` (decided by @greluc on 2026-12-09). A red fill belongs to the emergency stop
+  alone, so that it stays unmistakable.
+- A destructive button is never the default and sits where the platform's button order puts an
+  action; its label names what is destroyed.
+
+## 8. Writing to a decoder
+
+- Before a batch is written, the app reads the decoder's current values and stores them as a
+  backup (R-DEC-4).
+- One confirmation per batch lists every CV with its meaning, old value and new value, and names
+  the backend and track ("Programming track, CS3"). Its action button names the count ("Write 12
+  CVs"); there is no default button (decided by @greluc on 2026-12-09).
+- The write shows its progress per CV and its outcome per CV as the backend reports it; a failed
+  CV keeps its error, and nothing is retried on its own.
+- "Restore backup" writes the stored values back; it is the way to reverse a write and asks for
+  the same confirmation (part 01 §8 item 10).
+
+## 9. Feedback and progress
+
+| Duration | Feedback |
+|---|---|
+| Below 1 s | None beyond the result |
+| 1 s to 10 s | A busy indicator at the place of the action |
+| Over 10 s | Per cent done and a Cancel button |
+
+These follow part 03 §3.5. Long work never blocks the UI: the result arrives as a message, and
+the rest of the app stays operable.
+
+## 10. Where messages go
+
+| Kind | Where | Example |
+|---|---|---|
+| A wrong value | Below its field, with the error symbol, on leaving the field or on commit, never while typing | "The radius must be at least 360 mm." |
+| A safety event | The notice band ([16](16-safety-controls.md) §6) | Emergency stop, lost connection |
+| A lasting state | The status bar | "Virtual layout", no external stop input |
+| Finished background work | A toast ([12](12-components-containers.md) §10) | "Parts list exported." |
+| A decision the user must take | A dialog ([12](12-components-containers.md) §3) | "Delete project?" |
+| Results of checks | The findings list and markers ([14](14-plan-canvas.md) §5) | Polarity conflict |
+
+- Every message also goes to the message log, so a toast is never the only route to it.
+- An error says what happened and how to fix it, next to its cause ([07](07-writing-style.md)).
+- System notifications are opt-in and only for finished background work while the user is in
+  another app; never for safety events (part 02 §8 item 18).
+
+## 11. Drag and drop
+
+- Every drag has a keyboard and a menu way to the same result (WCAG 2.2 SC 2.5.7): cut and paste,
+  the inspector's values, or keys that move the selection ([14](14-plan-canvas.md) §6).
+- Escape cancels a drag; nothing changes until the drop.
+
+## 12. Empty states
+
+An empty view says in one sentence what belongs there and offers the one action that starts it,
+such as "No locomotives yet." with "Add locomotive".

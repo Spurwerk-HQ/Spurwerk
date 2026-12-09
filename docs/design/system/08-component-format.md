@@ -1,10 +1,12 @@
 # Component format and egui deviations
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 The table that specifies every component of the design system, and the register of the places
-where egui forces the UI to deviate from it. Version 1b fills both. Sources: the
-[synthesis](../research/05-synthesis.md) §2.8 and §2.9.
+where egui forces the UI to deviate from it. The components of version 1b use this table in
+[10](10-components-actions.md) to [12](12-components-containers.md) and
+[15](15-control-panel-and-throttle.md) and [16](16-safety-controls.md); the register stays empty
+until the M0 spike. Sources: the [synthesis](../research/05-synthesis.md) §2.8 and §2.9.
 
 ## 1. The component table
 

@@ -1,0 +1,138 @@
+# Plan canvas and 3D view
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
+and screen-reader users, and what the 3D view may show. The control panel shares the navigation
+and the accessible alternative ([15](15-control-panel-and-throttle.md)). Sources: R-TRK-10,
+R-UI-5, R-UI-25, R-UI-29, ADR-0012, the [synthesis](../research/05-synthesis.md) §2.3 and §2.7, and
+parts 02 §6.2, §7 and §8, 03 §3.1 and §3.2 and 04 §2.6 and §6 of the research.
+
+## 1. Decisions
+
+| Question | Decision, 2026-12-09 (@greluc) |
+|---|---|
+| Mouse wheel | Scrolls; with Ctrl (⌘ on macOS) it zooms at the pointer; a setting makes the plain wheel zoom |
+| Grid | Dots, switchable in the view |
+| Polarity colours | Orange for polarity A, turquoise and dashed for polarity B |
+
+## 2. Layers
+
+Drawn from back to front:
+
+1. `canvas.background`;
+2. the grid: dots at the grid spacing of the Project in `canvas.grid-minor`, every fifth in
+   `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
+   hides them all;
+3. room and benchwork outlines in `text.secondary`;
+4. track and objects, layer by layer: a layer's colour is Project data (ADR-0010 rule 11); a new
+   layer starts in `text.primary`, and a colour the user picks below 3:1 against
+   `canvas.background` gets a warning in the layer settings; inactive layers draw in
+   `text.disabled` and take no input;
+5. the overlay of the active facet (§5);
+6. the selection, its handles and snap feedback (§4);
+7. the focus ring.
+
+## 3. Navigation and tools
+
+| Input | Action |
+|---|---|
+| Wheel | Scrolls vertically; with Shift horizontally |
+| Ctrl+wheel (⌘ on macOS) | Zooms at the pointer |
+| Touchpad | Two fingers pan, a pinch zooms |
+| Middle button drag, or Space held with a drag | Pans |
+| Ctrl+plus, Ctrl+minus, Ctrl+0 (⌘ on macOS) | Zoom in, zoom out, zoom to 100 % (part 02 §7) |
+| "Zoom to fit" | Fits the layout, moving with `motion.slow` |
+| Touch (R-UI-29) | Drag pans or moves, a pinch zooms, a long press opens the context menu |
+
+- "Mouse wheel zooms" in the settings swaps the wheel and Ctrl+wheel for users of CAD programs.
+- **Tools are modes** with two indicators: the tool's button in `accent.fill` and the pointer
+  shape (part 03 §3.2). Escape drops the tool back to Select, then clears the selection.
+- Single-key tool shortcuts act only while the canvas has focus, which WCAG 2.2 SC 2.1.4 allows,
+  and can be remapped like every shortcut.
+- The context menu depends on the tool and the selection; each of its items is also in the menu
+  bar or the inspector (part 02 §8 item 14).
+- While a track piece is in hand, keys fix it, rotate it and join it to the next free endpoint
+  (part 04 §6 item 9); their bindings are in the key map.
+
+## 4. Selection, focus and snapping
+
+- **Selection** draws the object's outline in `selection.indicator` with
+  `stroke.selection-indicator` and square handles of `size.handle` at its ends, each hit within
+  `size.target-min`. The selection is shared by all workspaces, the object list and the inspector
+  ([04](../../plan/04-architecture.md) §7.1).
+- **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
+  selection in shape and colour, and both can show at once.
+- **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and
+  a label beside the pointer gives the resulting angle and gap before release (part 03 §3.2).
+  Holding Alt (Option on macOS) places the piece without snapping; R-UI-29 adds a switch for
+  touch.
+- Exact values are typed in the inspector, never only dragged (part 03 §3.1).
+
+## 5. Overlays
+
+Each facet of the layout model has its overlay; one is active at a time, chosen in the view.
+
+| Overlay | Drawing | Second cue |
+|---|---|---|
+| Polarity, electrical facet | Rail of polarity A in `canvas.polarity-a`, solid; polarity B in `canvas.polarity-b` with `pattern.dash` | The dash; the labels "A" and "B" in the legend and the inspector |
+| Isolating gap | A short bar across the rail in `text.primary` | Its shape |
+| Polarity conflict | The finding marker at the point where A meets B | Error symbol and text |
+| Feeder | A filled dot on the rail with a short lead | Its shape and its name |
+| Heights and grades | Heights at endpoints, grades along the track, in `type.number-caption` | The figures themselves |
+| Blocks and feedback sections | A bracket along the track with the block name | The name |
+| Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
+| Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
+
+- At a zoom where the two rails of a track lie less than 3 dip apart, a track draws as one line and
+  the polarity overlay shows a split line along it.
+- A grade above the Project's limit is a warning finding, not a colour of the track.
+- Orange and turquoise have the same lightness, so polarity B always carries its dash
+  ([03](03-colour-and-themes.md) §12).
+
+## 6. The accessible alternative
+
+Everything on the plan canvas and the control panel is reachable by keyboard and screen reader
+(R-UI-25) in three ways: focusable objects on the canvas, the object list, and the inspector.
+
+| Input | Action on a canvas |
+|---|---|
+| Tab | Enters the canvas at the focused or first object; the next Tab leaves it |
+| Arrow keys | Move the focus to the nearest object in that direction |
+| Shift+arrow keys | Move the focus and add the object to the selection |
+| Space | Selects the focused object, or removes it from the selection |
+| Alt+arrow keys (Option on macOS) | Move the selection by the nudge step; with Shift by ten steps |
+| Enter | Opens the focused object in the inspector |
+| Shift+F10, Menu key | Opens the context menu of the focused object |
+| F6 | Moves to the next panel, such as the object list |
+
+Each object is a node in an AccessKit subtree of the canvas. AccessKit maps its `Canvas` role to
+an image on Windows and macOS (part 02 §6.2), so the canvas is a container instead. The first
+choice are the graphics roles of AccessKit 0.25.2; how the three adapters pass them on is checked
+in the M0 spike (part 02 §8 item 12, O-37), and where one drops a role, the fallback is used.
+
+| Canvas element | Role, first choice | Fallback | Name, for example | States and actions |
+|---|---|---|---|---|
+| Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
+| Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
+| Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` starts a join |
+| Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |
+| Block on the control panel | `GraphicsObject` | `Group` | "Block B4, occupied, ICE 512" | `ShowContextMenu` |
+| Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |
+| Layer, overlay | `Group` | `Group` | "Overlay polarity" | None |
+
+- The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
+  with kind, name and state, filtered by the view; it shares the selection with the canvas.
+- Names come from Fluent messages with the object's data as variables; a state change of the
+  focused object is announced politely.
+
+## 7. The 3D view
+
+- The 3D view shows nothing that is not also available elsewhere (R-UI-25, ADR-0012); it is never
+  the only way to a value or an action.
+- Its tokens are `scene.background`, `scene.ground` and `scene.grid`; the selected object takes
+  `selection.indicator` as its outline. Materials of models are article or Project data, not
+  tokens.
+- Drag orbits, Shift+drag pans, the wheel follows §3; arrow keys orbit, Ctrl+plus and Ctrl+minus
+  zoom. The view is a `Group` in the accessibility tree with a text summary of the camera and the
+  selection.

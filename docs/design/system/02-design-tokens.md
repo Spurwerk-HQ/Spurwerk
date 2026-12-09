@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -18,8 +18,7 @@ How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. T
 - Two roles share a palette entry only when they must change together; otherwise each has its own.
 - View code never names a palette entry. It names role tokens, and `ui-kit` names component
   tokens, through the typed constants of ADR-0010 rule 1.
-- The component tokens are set in each component's table ([08](08-component-format.md) §1), from
-  version 1b.
+- The component tokens are set in each component's table ([08](08-component-format.md) §1).
 
 ## 2. Names
 
@@ -27,26 +26,27 @@ How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. T
   lower-case ASCII, words joined by a hyphen, group and role by a full stop.
 - Names say what a value is for, never what it looks like: `status.error`, not `red`.
 - A text or symbol colour that sits on a fill is named after the fill: `accent.on-fill`.
-- The groups of version 1a:
+- The groups of version 1:
 
 | Group | Contents | Values |
 |---|---|---|
-| `surface` | Window, panel, raised and sunken surfaces | [03](03-colour-and-themes.md) §4 |
+| `surface` | Window, panel, raised and sunken surfaces; hover and pressed fills | [03](03-colour-and-themes.md) §4 |
 | `border` | Hairlines and control borders | [03](03-colour-and-themes.md) §4 |
 | `text` | Text ranks and links | [03](03-colour-and-themes.md) §4 |
 | `accent` | The accent: fill, content on the fill, edge | [03](03-colour-and-themes.md) §5 |
 | `selection` | Selected items | [03](03-colour-and-themes.md) §5 |
 | `focus` | The two-tone focus indicator | [03](03-colour-and-themes.md) §5 |
 | `status` | Error, warning and success, each in two forms | [03](03-colour-and-themes.md) §6 |
-| `safety` | Emergency stop | [03](03-colour-and-themes.md) §7 |
-| `control-panel` | Control-panel states | [03](03-colour-and-themes.md) §8 |
-| `canvas` | Canvas background and grid | [03](03-colour-and-themes.md) §9 |
+| `safety` | Emergency stop | [03](03-colour-and-themes.md) §7, [16](16-safety-controls.md) |
+| `control-panel` | Control-panel states and signal lamps | [03](03-colour-and-themes.md) §8, [15](15-control-panel-and-throttle.md) |
+| `canvas` | Canvas background, grid and polarity overlay | [03](03-colour-and-themes.md) §9, [14](14-plan-canvas.md) |
+| `scene` | Background, ground and grid of the 3D view | [03](03-colour-and-themes.md) §9 |
+| `print` | The print style, outside every theme | [17](17-print-style.md) §2 |
+| `symbol` | Icons by meaning | [09](09-iconography.md) §5 |
+| `pattern` | Line patterns | [05](05-layout-and-density.md) §4 |
 | `type` | Text styles | [04](04-typography.md) §3 |
 | `space`, `size`, `radius`, `stroke` | Lengths | [05](05-layout-and-density.md) |
-| `motion`, `easing` | Durations and curves | [06](06-motion.md) |
-
-Version 1b adds the groups of the plan canvas overlays, the 3D view, the icons, the line patterns
-and the print style.
+| `motion`, `easing`, `delay` | Durations, curves and delays | [06](06-motion.md) |
 
 ## 3. Kinds of value
 
@@ -75,8 +75,9 @@ really draws (synthesis §2.2):
 | Focus: the better of the two tones of the focus indicator against each colour it can sit on | 3:1 | 3:1 |
 | Step: two neighbouring states of one element that also differ in pattern or symbol | measured, no minimum | measured |
 
-No text style counts as large text, so every text pair is held to 4.5:1. The pairs of version 1a
-and their measured ratios are in [03](03-colour-and-themes.md) §11.
+No text style counts as large text, so every text pair is held to 4.5:1. The pairs of version 1
+and their measured ratios are in [03](03-colour-and-themes.md) §11, those of the print style in
+[17](17-print-style.md) §2.
 
 ## 5. Tests
 
@@ -111,8 +112,10 @@ token; a safety token below its minimum falls back as ADR-0010 rule 7 says.
 
 ## 7. What a theme cannot change
 
-The patterns, symbols and labels that carry a state, the emergency-stop and track-power symbols,
-the declared contrast pairs and the minimums of §4 (R-UI-5, R-UI-16, ADR-0010 rule 7).
+The patterns, symbols and labels that carry a state, the shapes of the signal aspects, the
+emergency-stop and track-power symbols and controls ([16](16-safety-controls.md) §9), the print
+group, the declared contrast pairs and the minimums of §4 (R-UI-5, R-UI-16, ADR-0010 rules 7 and
+11).
 
 ## 8. Adding, changing and removing a token
 

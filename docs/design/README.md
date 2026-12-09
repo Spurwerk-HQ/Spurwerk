@@ -10,4 +10,4 @@ rule 1). A new file or directory under `docs/design/` gets its row here in the s
 | Path | What belongs there |
 |---|---|
 | [`research/`](research/README.md) | The research of R-UI-22 in four parts and its synthesis: what the standards and laws, the platform guidelines, usability research and comparable tools ask of the design system |
-| [`system/`](system/README.md) | The design system of R-UI-23: principles, design tokens, colour and themes, typography, layout, motion, writing style and the component format (version 1a); components, patterns and iconography follow in version 1b |
+| [`system/`](system/README.md) | The design system of R-UI-23: principles, design tokens, colour and themes, typography, layout, motion, writing style, the component format, iconography, components, interaction patterns, the plan canvas, the control panel and throttle, the safety controls and the print style (version 1b) |
