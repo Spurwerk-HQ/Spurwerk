@@ -13,6 +13,7 @@ use crate::Args;
 use crate::canvas::{Canvas, CanvasEvent, Roles};
 use crate::log::Log;
 use crate::model::{PlanObject, sample_plan};
+use crate::probe::Probe;
 use crate::shots::Capture;
 use crate::tour::{self, Action, Tour};
 
@@ -71,6 +72,7 @@ pub struct SpikeApp {
     pub(crate) pace: Duration,
     pub(crate) tour_from: usize,
     pub(crate) tour_text: String,
+    pub(crate) probe: Option<Probe>,
     last_focus: Option<Id>,
     /// Id of the status bar's live region in the last frame.
     pub(crate) status_id: Option<Id>,
@@ -81,7 +83,7 @@ impl SpikeApp {
     pub fn new(_cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         let mut log = Log::new(&args.log);
         log.line(format!(
-            "start: canvas roles {}, stable live ids {}, tour {}, pace {} ms",
+            "start: canvas roles {}, stable live ids {}, tour {}, probe {}, pace {} ms",
             if args.fallback_roles {
                 "fallback"
             } else {
@@ -89,6 +91,7 @@ impl SpikeApp {
             },
             args.stable_live_ids,
             args.tour,
+            args.probe,
             args.step.as_millis()
         ));
         Self {
@@ -113,6 +116,7 @@ impl SpikeApp {
             pace: args.step,
             tour_from: args.tour_from,
             tour_text: String::new(),
+            probe: args.probe.then(|| Probe::new(args.step)),
             last_focus: None,
             status_id: None,
             capture: Capture::new(),
@@ -231,7 +235,13 @@ impl SpikeApp {
             return;
         }
         self.last_focus = focus;
-        let name = focus.map_or_else(
+        let name = self.focus_name(focus);
+        self.log.line(format!("focus: {name}"));
+    }
+
+    /// The tour key or plan object of the focused widget, for the log.
+    pub(crate) fn focus_name(&self, focus: Option<Id>) -> String {
+        focus.map_or_else(
             || "nothing".to_owned(),
             |id| {
                 self.ids.iter().find(|(_, v)| **v == id).map_or_else(
@@ -246,8 +256,7 @@ impl SpikeApp {
                     |(k, _)| (*k).to_owned(),
                 )
             },
-        );
-        self.log.line(format!("focus: {name}"));
+        )
     }
 
     fn screenshot(&mut self, ctx: &egui::Context) {
@@ -266,6 +275,8 @@ impl SpikeApp {
 impl eframe::App for SpikeApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.stop_shortcut(&ctx);
+        self.drive_probe(&ctx);
         self.drive_tour(&ctx);
         self.screenshot(&ctx);
         egui::Panel::top("menu").show(ui, |ui| self.menu_bar(ui));

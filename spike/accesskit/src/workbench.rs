@@ -13,13 +13,14 @@ use crate::tour::Tour;
 impl SpikeApp {
     pub(crate) fn menu_bar(&mut self, ui: &mut Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| {
+            let file = ui.menu_button("File", |ui| {
                 let _ = ui.button("New project");
                 let _ = ui.button("Open…");
                 if ui.button("Quit").clicked() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
+            self.ids.insert("menu.file", file.response.id);
             ui.menu_button("Edit", |ui| {
                 let _ = ui.button("Undo");
                 let _ = ui.button("Redo");

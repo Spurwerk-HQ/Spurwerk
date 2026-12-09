@@ -27,6 +27,13 @@ cargo run --locked --release -- --tour --step-ms 4000 --stable-live-ids
 when the notice band appears. `--tour-from <n>` starts the tour at step n. F12 saves a screenshot
 to `live-shots/`.
 
+`--probe` runs the Shift+Escape probe of design system 16 §5 instead: each scenario puts the
+focus into a text field, onto a canvas object, into an open menu or a modal dialog, logs a ready
+line with the keys to send, and logs the state again once they have arrived. The app takes
+Shift+Escape at the start of each frame, before any widget.
+[`windows/shift-escape-probe.ps1`](accesskit/windows/shift-escape-probe.ps1) sends the keys and
+records NVDA's speech beside it.
+
 ### Windows
 
 [`windows/uia.ps1`](accesskit/windows/uia.ps1) logs the window's UI Automation focus, live-region

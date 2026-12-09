@@ -4,13 +4,15 @@
 //! Throwaway spike for O-37: what egui 0.38 and AccessKit expose to screen readers.
 //!
 //! Never merged. Usage:
-//! `spwk-spike-accesskit [--tour] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
+//! `spwk-spike-accesskit [--tour] [--probe] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
 //! [--stable-live-ids] [--log <file>]`.
 
 mod app;
 mod canvas;
 mod log;
 mod model;
+mod probe;
+mod shortcut;
 mod shots;
 mod tour;
 mod workbench;
@@ -22,6 +24,8 @@ use std::time::Duration;
 pub struct Args {
     /// Whether the scripted tour starts with the window.
     pub tour: bool,
+    /// Whether the Shift+Escape probe starts with the window, one pace after it opens.
+    pub probe: bool,
     /// How long each tour step stays before the next one.
     pub step: Duration,
     /// Whether the canvas starts with the fallback roles of design system 14 §6.
@@ -37,6 +41,7 @@ pub struct Args {
 fn parse_args() -> Args {
     let mut args = Args {
         tour: false,
+        probe: false,
         step: Duration::from_millis(4000),
         fallback_roles: false,
         stable_live_ids: false,
@@ -47,6 +52,7 @@ fn parse_args() -> Args {
     while let Some(a) = it.next() {
         match a.as_str() {
             "--tour" => args.tour = true,
+            "--probe" => args.probe = true,
             "--fallback-roles" => args.fallback_roles = true,
             "--stable-live-ids" => args.stable_live_ids = true,
             "--tour-from" => {
