@@ -6,7 +6,8 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
-  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-75 ·
+  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-68 ·
+  O-75 ·
   ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · [03](../plan/03-requirements.md) §4.17 ·
   [04](../plan/04-architecture.md) §5.2, §8, §12
 
@@ -204,6 +205,9 @@ Checked at the sources on 2026-12-08 (O-40, with the
      Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
      update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
      Linux 10 run these checks for the releases that no hosted runner offers (03 §4.17).
+   - The runners are GitHub's hosted standard runners under fixed labels, never a `-latest` label:
+     `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and `macos-26`. The Linux
+     programs are built in a Rocky Linux 10 container with glibc 2.39 (rule 3, O-68).
    - Once the server variant exists, CI also builds both server packages for x86-64 and arm64 and
      smoke-tests each against the virtual layout: install, start, a request on loopback, stop.
    - The installer formats for Windows and macOS stay O-25.
@@ -215,7 +219,7 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Native builds cost CI capacity.**
   - Five desktop targets (Windows and Linux on x86-64 and arm64, macOS on Apple Silicon) and two
     server architectures each need runners that build and test on that architecture; the runners
-    are chosen in M0.
+    are named in rule 8 (O-68).
   - Every native-code dependency, such as the bundled `libzstd`, must build for all of them.
 - **No Intel Macs.** Users with an Intel Mac cannot run the desktop variant; Rust supports
   `x86_64-apple-darwin` only at Tier 2.
