@@ -11,7 +11,7 @@ measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: th
 
 | Theme | Kind | For | Text minimum |
 |---|---|---|---|
-| Dark | Bundled; the theme the app starts with | Most work, at a desk or in the layout room | 4.5:1 |
+| Dark | Bundled; the default theme, which sets every token, and the theme the app starts with | Most work, at a desk or in the layout room | 4.5:1 |
 | Light | Bundled | Bright rooms, print preview, users who prefer it | 4.5:1 |
 | Dimmed | Bundled | Darkened layout rooms during a night session: lower luminance, no glare | 4.5:1 |
 | High contrast dark | Bundled | The platform's high-contrast setting with a dark preference | 7:1 |

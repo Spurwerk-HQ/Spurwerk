@@ -85,7 +85,7 @@ From M1, `cargo xtask check` runs these tests on the real theme files, never on 
 values:
 
 1. **Literals.** No colour, size or font literal outside the `theme` crate (ADR-0010 rule 1).
-2. **Completeness.** The default theme sets every token with a comment; every bundled theme
+2. **Completeness.** Dark, the default theme, sets every token with a comment; every bundled theme
    resolves every token along its base chain (ADR-0010 rules 2 and 4).
 3. **Round trip.** Reading a bundled theme file and writing it again gives the same file, and
    reading that gives the same token values.

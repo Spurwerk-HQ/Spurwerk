@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-09.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -126,8 +126,9 @@ code.
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
-  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0007 and ADR-0010 to
-     ADR-0015, with the results of the spikes. ADR-0008 follows before M7 (O-10), ADR-0009 with
+  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0007 and ADR-0011 to
+     ADR-0015, with the results of the spikes. ADR-0010, whose rules hold with any UI toolkit,
+     was accepted on 2026-12-09. ADR-0008 follows before M7 (O-10), ADR-0009 with
      O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
@@ -176,7 +177,7 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   bundled `en-GB` and `de-DE` packs, user packs from the data root with per-message fallback,
   formatting conventions from the manifest, language switch without restart, the pack loader's
   fuzz target.
-- Themes (ADR-0010): `theme` with typed token IDs, the commented default theme and the Dark
+- Themes (ADR-0010): `theme` with typed token IDs, the Dark theme as the commented default
   theme, the mapping onto egui's style in `ui-kit`, the `xtask` theme checks, theme switch without
   restart, the theme loader's fuzz target.
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and

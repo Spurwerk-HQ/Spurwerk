@@ -119,7 +119,7 @@ workflow; the user guide gets the step-by-step chapter "Creating a theme" (R-DOC
 **Creating a theme for yourself**
 
 1. In the app, either derive a theme from the current one in the theme editor, or export the theme
-   template: every token of the default theme with a comment that says where it is used, and a
+   template: every token name with a comment that says where it is used, without values, and a
    manifest to fill in.
 2. Set only the tokens you want to change; everything else comes from the base theme you name, so
    a theme that changes one colour is complete. A theme may cover only some areas, for example only

@@ -633,8 +633,8 @@ optional fonts and icon set) and token files in TOML that set only what differs 
 
 ```text
 themes/
-├── default/             every token with a comment, bundled; end of every chain
-├── dark/                bundled; the theme the app starts with
+├── dark/                bundled; the default theme: every token with a comment, end of every
+│                        chain, and the theme the app starts with
 ├── light/               bundled
 ├── high-contrast-light/ bundled, WCAG level AAA for text
 ├── high-contrast-dark/  bundled, WCAG level AAA for text
