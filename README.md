@@ -1,4 +1,9 @@
-# Spurwerk
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/spurwerk-logo-on-dark.svg">
+    <img alt="Spurwerk" src="branding/spurwerk-logo-on-light.svg" height="48">
+  </picture>
+</h1>
 
 > Planning phase: there is no code and no release yet. Short form: SPWK.
 
