@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62, O-77, O-82 · R-LIB-9 ·
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-31, O-55, O-56, O-60, O-62, O-77, O-82 · R-LIB-9 ·
   ADR-0003 · [01](../plan/01-review.md) F26 ·
   [06 licence analysis](../plan/06-licence-analysis.md) ·
   [02](../plan/02-tool-survey.md)
@@ -31,17 +31,19 @@ licence check per source.
 
 ## Decision
 
-We will license our own code and documentation as **`GPL-3.0-or-later`**, with the DCO and the
-Individual CLA (`CLA.md`, O-3), and:
+We will license our own code and documentation as **`GPL-3.0-or-later`**, except what rule 12
+names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
 
 1. **take code only from cleared sources:** code from a source whose licence can be distributed
    under GPL-3.0-or-later (permissive licences, Apache-2.0, MPL-2.0 without the "Incompatible With
-   Secondary Licenses" notice, LGPL, GPL-2.0-or-later, GPL-3.0 and GPL-3.0-or-later) may be
+   Secondary Licenses" notice, LGPL, GPL-2.0-or-later and GPL-3.0-or-later) may be
    copied or ported once the source has a row in the register of cleared sources
    ([06](../plan/06-licence-analysis.md) §7): licence verified in the source files themselves,
    scope of what is taken, and the date. Adopted code keeps its authors'
    copyright notices in the SPDX header of every file it reaches, and its origin is named in the
-   commit message;
+   commit message. Code under GPL-3.0-only (FPLedit; Templot5 and the BiDiB tools unless their
+   files say "or later") is never taken, because it would keep the product from a later GPL
+   version (decided by @greluc on 2026-12-09);
 2. **never take GPL-2.0-only code or data into the product** (JMRI): it is reached only at arm's
    length, as a separate process over a protocol (the JMRI backend, ADR-0003) or as data imported
    from the user's own installation or from a download the user starts. JMRI's decoder definitions
@@ -78,11 +80,11 @@ Individual CLA (`CLA.md`, O-3), and:
    A file with adopted code adds one `SPDX-FileCopyrightText` line per original copyright holder,
    and its `SPDX-License-Identifier` line names what the source's licence requires
    ([06](../plan/06-licence-analysis.md) §7): `GPL-3.0-or-later` for a GPL-2.0-or-later or
-   GPL-3.0-or-later source, `GPL-3.0-only` for a GPL-3.0-only source, and an `AND` expression
+   GPL-3.0-or-later source, and an `AND` expression
    where a file mixes our code with code under another licence, such as
    `GPL-3.0-or-later AND MPL-2.0`;
 9. `cargo-deny` allows only dependency licences that can be distributed under GPL-3.0-or-later;
-   GPL-2.0-only, proprietary and non-commercial licences are denied;
+   GPL-2.0-only, GPL-3.0-only, proprietary and non-commercial licences are denied;
 10. license the logo, the app icon and the other brand assets in `branding/` under
     **CC BY-SA 4.0** (O-77). Creative Commons lists GPLv3 as a compatible licence for BY-SA 4.0,
     one way only (checked 2026-12-08), so an app icon built into the program stays distributable
@@ -99,11 +101,24 @@ Individual CLA (`CLA.md`, O-3), and:
     app shows them. An icon file taken from a set keeps its notice as SPDX lines in an XML comment;
     an icon of our own is licensed like the code. Added 2026-12-09 with @greluc's approval: Noto
     Sans and Noto Sans Mono (O-82) and Tabler Icons are the first such sources.
+12. **license specifications, schemas and the theme template under `MIT OR Apache-2.0`**
+    (O-62, O-55): the specifications and JSON Schemas in `docs/spec/` (ADR-0016 rule 2), among
+    them the token schema of themes, the interface description of extensions and the
+    integration API, and the theme template the app exports (ADR-0010 rule 12), so that any
+    tool, including GPL-2.0-only ones such as JMRI, may copy them. `docs/spec/README.md` states
+    the licence for everything below it, `LICENSE-MIT` and `LICENSE-APACHE` sit in
+    `docs/spec/`, a file whose format has comments carries the lines
+    `SPDX-License-Identifier: MIT OR Apache-2.0` and
+    `SPDX-FileCopyrightText: The Spurwerk contributors`, and the exported template carries both
+    lines and both licence texts. Everything else stays `GPL-3.0-or-later`: the bundled themes,
+    the language packs (ADR-0006 rule 8), the extension development kit and the bindings it
+    generates (ADR-0008 rule 12). Version 1.1 of the CLA must cover this licence (O-56). Added
+    2026-12-09 with @greluc's approval.
 
 ## Consequences
 
-- Every idea of every tool stays available; in addition, the code of XTrackCAD and of the GPL-3.0
-  projects (DCC-EX, Templot5, FPLedit, BiDiB tools) can be ported after its check, which saves
+- Every idea of every tool stays available; in addition, the code of XTrackCAD and of
+  GPL-3.0-or-later projects such as DCC-EX can be ported after its check, which saves
   reimplementing their geometry, protocol and format code.
 - The whole product is copyleft: anyone who distributes it or a derivative must publish the
   source under GPL-3.0-or-later. Manufacturers and projects under permissive or GPL-2.0-only
@@ -113,11 +128,16 @@ Individual CLA (`CLA.md`, O-3), and:
   set of our own track definitions.
 - Every adopted source costs a licence check and a register row; a source whose files disagree with
   its stated licence is not used.
-- Code from a GPL-3.0-only source (FPLedit, and Templot5 until its headers say otherwise) makes the
-  product as a whole distributable under GPL-3.0 only, not under a later version, for as long as
-  that code is in it; our own files keep `GPL-3.0-or-later`.
+- No code from a GPL-3.0-only source enters the product, so the product as a whole stays
+  distributable under GPL-3.0 or any later version. FPLedit's timetable format is implemented
+  from its documentation and files (rule 5), and the turnout designer builds on XTrackCAD and
+  on published prototype standards, not on Templot5's code.
+- Any tool, including proprietary and GPL-2.0-only ones, may copy our specifications, schemas
+  and theme template (rule 12); the program, the language packs and the development kit stay
+  copyleft, so an extension conveyed to others carries a GPL-compatible licence (ADR-0008
+  rule 12).
 - The CLA keeps a later relicensing possible for the code it covers; code adopted from other
-  projects (06 §7) keeps its licence and can be relicensed only with its authors' consent (O-31).
+  projects (06 §7) keeps its licence and can be relicensed only with its authors' consent.
   The GPL-2.0-only versus GPL-3.0 split stays whatever we choose.
 
 ## Alternatives considered

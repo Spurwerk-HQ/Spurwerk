@@ -1,6 +1,6 @@
 # ADR-0008 — Packages for data, sandboxed extensions for code
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -84,8 +84,10 @@ tier that serves a need first, and distribute data and code as **packages**:
     the project does not review it. Revocations of an index take effect when the user refreshes
     it, never in the background.
 12. **Licence.** An extension conveyed to others carries a licence compatible with
-    GPL-3.0-or-later, and the project's index accepts only such extensions; an additional
-    permission under GPL-3.0 §7 is O-31.
+    GPL-3.0-or-later, and the project's index accepts only such extensions; there is no
+    additional permission under GPL-3.0 §7. The development kit and the bindings it generates
+    are GPL-3.0-or-later; the interface description is a specification under
+    `MIT OR Apache-2.0` (ADR-0004 rule 12). Decided by @greluc on 2026-12-09 (O-31).
 13. **Timing.** Data packages in M8b (language packs from M0); version 1 of the extension
     interface designed with O-10 before M7, so the event rules of M7 use its extension point;
     stage 1 of 08 §15 and user scripts, with one script language shipped with the app, in M8c as

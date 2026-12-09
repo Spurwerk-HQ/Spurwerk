@@ -133,8 +133,10 @@ workflow; the user guide gets the step-by-step chapter "Creating a theme" (R-DOC
    passes, at the latest the bundled default theme. The emergency-stop and track-power symbols
    cannot be replaced.
 
-A theme you share carries the licence you state in its manifest; fonts and icons in it need a
-licence that allows redistribution.
+The exported template is licensed `MIT OR Apache-2.0`, so a theme you build from it carries the
+licence you state in its manifest. A theme you derive in the theme editor from another theme
+carries that theme's licence, which the editor enters: `GPL-3.0-or-later` for a bundled theme.
+Fonts and icons in a theme need a licence that allows redistribution.
 
 **Contributing a theme to the project**
 
@@ -168,10 +170,12 @@ describes the plan.
   The first extensions (checks, importers, exporters, assistants, lists, facets and user scripts)
   come with release 1.0, with a development kit and the guide "Writing an extension"; further
   kinds follow after it. An
-  extension you give to others carries a licence compatible with `GPL-3.0-or-later` (O-31).
+  extension you give to others carries a licence compatible with `GPL-3.0-or-later`; the
+  development kit and the bindings it generates are `GPL-3.0-or-later` (O-31).
 - **A companion program** is a separate program in any language that connects to a running
   Spurwerk through the integration API with the capabilities the user grants (ADR-0009, after 1.0,
-  O-33). Its licence is your choice.
+  O-33). Its licence is your choice; the specification of the integration API is
+  `MIT OR Apache-2.0`.
 
 ## Pull requests
 
@@ -181,6 +185,7 @@ describes the plan.
   use editors and Git tools that support SHA-256 repositories.
 - A change to a format or interface in [`docs/spec/`](docs/README.md) changes its specification,
   schema version, migration and tests together; a released version is never changed (ADR-0016).
+  Everything in `docs/spec/` is licensed `MIT OR Apache-2.0` (ADR-0004 rule 12).
 - Keep a pull request small and about one thing. A change to a requirement or an accepted ADR needs
   the maintainer's approval before it is merged.
 - Fill in the pull request template: what changed and why, the issue it resolves, the requirement

@@ -1,6 +1,6 @@
 # ADR-0006 — UI languages as Fluent language packs, loaded at run time and installable by users
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -66,8 +66,9 @@ loads at run time:
    recognisable by icon, shape and position, not by their text alone, so a wrong or malicious
    translation cannot disguise them.
 8. **Licence.** Bundled and contributed translations are part of the project (GPL-3.0-or-later,
-   CLA, ADR-0004). A translation of our catalogues is a derivative work: a pack shared with others
-   carries GPL-3.0-or-later.
+   CLA, ADR-0004). A translation of our catalogues adapts our texts (UrhG §§ 3, 23(1); GPL-3.0
+   § 0 and § 5(c)), so a pack shared with others carries GPL-3.0-or-later; a pack made for
+   one's own use needs no licence (GPL-3.0 § 2). Confirmed by @greluc on 2026-12-09 (O-55).
 9. **Documentation.** The user guide has a chapter "Adding a language" (template, translate, check,
    install, share, contribute); `CONTRIBUTING.md` says how a pack becomes a bundled language
    (R-DOC-6).

@@ -1,7 +1,7 @@
 # Extension system
 
 > **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
-> reviewed: 2026-12-08.
+> reviewed: 2026-12-09.
 
 The extension system lets authors and developers outside the project add functions to Spurwerk:
 what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
@@ -412,18 +412,28 @@ The FSF's reading of the GPL (GPL FAQ, checked on 2026-12-07): a program run by 
 only data to it, but when the interpreter provides bindings to facilities released under the GPL,
 the interpreted program is effectively linked to them and must be released in a GPL-compatible
 way; plug-ins that make function calls to the main program and share data structures with it form
-one combined program. The extension interface is such a binding.
+one combined program. The extension interface is such a binding. The FAQ itself leaves to the
+courts where the line lies, and EU law leaves the ideas and principles of an interface
+unprotected (Directive 2009/24/EC Art. 1(2)); the rules below follow the FSF's reading.
 
-- **Default:** an extension conveyed to others carries a licence compatible with
-  GPL-3.0-or-later, and the project's own index accepts only such extensions. An extension a user
-  writes and keeps for their own use is not conveyed; GPL-3.0 §2 lets anyone make and run such
-  works without conditions.
-- **Option for @greluc (O-31):** an additional permission under GPL-3.0 §7 for extensions that use
-  only the extension interface, which would allow extensions under any licence. Only copyright
-  holders can grant it: the CLA covers contributions (CLA §2), but not code adopted from other GPL
-  projects ([06](06-licence-analysis.md) §7), whose authors would each have to agree.
+Decided by @greluc on 2026-12-09 (O-31):
+
+- An extension conveyed to others carries a licence compatible with GPL-3.0-or-later, and the
+  project's own index accepts only such extensions. An extension a user writes and keeps for
+  their own use is not conveyed; GPL-3.0 §2 lets anyone make and run such works without
+  conditions.
+- There is no additional permission under GPL-3.0 §7 for extensions. It would cover only code
+  whose copyright holders grant it, not code adopted from other GPL projects
+  ([06](06-licence-analysis.md) §7), and anyone who conveys a copy may remove it.
+- The development kit (§13) and the bindings it generates are GPL-3.0-or-later. The interface
+  description is a specification under `MIT OR Apache-2.0` (ADR-0004 rule 12), so another tool
+  may implement the interface or generate bindings of its own.
 - A companion program talks to Spurwerk over a protocol as a separate program
-  ([06](06-licence-analysis.md) §5); its licence is its author's choice.
+  ([06](06-licence-analysis.md) §5); its licence is its author's choice, and the specification
+  of the integration API is `MIT OR Apache-2.0`. The FAQ counts communication over a socket as
+  a sign of separate programs unless it is intimate, such as an exchange of complex internal
+  data structures; the integration API carries the extensions' data model (§12), so that
+  caveat may apply.
 
 ## 15. When it comes
 
@@ -440,5 +450,5 @@ Stage 1 and user scripts are part of release 1.0, decided by @greluc on 2026-12-
 
 ## 16. Open points
 
-The open points of this document are O-10, O-29, O-31 and O-33 in the
-[register](../open-points.md); O-30 and O-32 are decided.
+The open points of this document are O-10, O-29 and O-33 in the
+[register](../open-points.md); O-30, O-31 and O-32 are decided.

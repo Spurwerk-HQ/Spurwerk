@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-08.
+> reviewed: 2026-12-09.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -300,5 +300,5 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 
 ## 8. Open points
 
-The open points of this document are O-10, O-29, O-31 and O-33 in the
-[register](../open-points.md); O-30 and O-32 are decided.
+The open points of this document are O-10, O-29 and O-33 in the
+[register](../open-points.md); O-30, O-31 and O-32 are decided.
