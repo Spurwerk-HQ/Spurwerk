@@ -25,7 +25,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows; the docking crate is chosen in M0 (O-16) |
+| egui | eframe windows; the docking crate is chosen in M0 (O-16); egui 0.38.0 exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives every panel the role and name above (O-37) |
 | Tests | Standard, plus the docking check of O-16 |
 | Sources | R-UI-1, R-UI-2; part 02 §7 and §8 item 4 |
 
@@ -70,7 +70,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | Button order ([13](13-patterns.md) §2) |
 | Text | The title asks or names the task; buttons name outcomes, never OK, Yes or No ([07](07-writing-style.md)) |
 | Motion | `motion.normal` to open; none under reduced motion |
-| egui | An egui window in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2) |
+| egui | An egui window in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2); egui 0.38.0's `Modal` is a `Dialog` without a name and without the modal flag ([emilk/egui#9085](https://github.com/emilk/egui/issues/9085)), so `ui-kit` names it from the title and marks it modal (O-37) |
 | Tests | Standard, plus focus return and the safety controls staying operable while it is open |
 | Sources | Part 02 §7 and §8 item 5; part 03 §3.4 |
 
@@ -91,7 +91,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Labels without colon ([07](07-writing-style.md)); units as in the number field |
 | Motion | None |
-| egui | A layout of our own in `ui-kit` |
+| egui | A layout of our own in `ui-kit`; egui 0.38.0's `heading` is a plain label ([emilk/egui#9086](https://github.com/emilk/egui/issues/9086)), so `ui-kit` gives section headings the `Heading` role (O-37) |
 | Tests | Standard, plus the multiple-selection states |
 | Sources | Part 03 §3.1; R-UI-25 |
 
@@ -112,7 +112,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | The modifier for adding to the selection |
 | Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip |
 | Motion | None |
-| egui | A table crate chosen in M0, styled in `ui-kit`, or a widget of our own |
+| egui | A table crate chosen in M0, styled in `ui-kit`, or a widget of our own; egui_extras 0.38.0's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)), so `ui-kit` sets these roles itself (O-37) |
 | Tests | Standard, plus 100 000 rows for speed and the row count |
 | Sources | [04](04-typography.md) §4; [05](05-layout-and-density.md) §2 |
 
@@ -154,7 +154,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Short; coordinates in the Project's units |
 | Motion | None |
-| egui | A layout of our own in `ui-kit` |
+| egui | A layout of our own in `ui-kit`; its live node keeps a fixed id ([13](13-patterns.md) §10) |
 | Tests | Standard |
 | Sources | [16](16-safety-controls.md) §4 and §7 |
 

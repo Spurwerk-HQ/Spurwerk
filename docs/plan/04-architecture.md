@@ -684,8 +684,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   state and value. The plan canvas and the control panel expose their objects as accessibility
   nodes, with focusable objects, an object list and the inspector as the accessible alternative
   (R-UI-25); occupancy, signal aspects, findings and the emergency stop are announced (R-UI-24).
-  Whether this reaches the screen readers is verified in the M0 spike on Windows and Linux; macOS
-  follows once a Mac is available (O-37, O-74).
+  On Windows the M0 spike verified with NVDA and Narrator that it reaches the screen readers, with
+  gaps in egui's own widgets that `ui-kit` fills (O-37); Orca on Linux follows, and macOS once a
+  Mac is available (O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling up to
   its maximum (O-78); reduced motion sets every animation-duration token to zero. eframe 0.38.0

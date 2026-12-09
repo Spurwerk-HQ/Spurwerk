@@ -108,8 +108,12 @@ Everything on the plan canvas and the control panel is reachable by keyboard and
 
 Each object is a node in an AccessKit subtree of the canvas. AccessKit maps its `Canvas` role to
 an image on Windows and macOS (part 02 §6.2), so the canvas is a container instead. The first
-choice are the graphics roles of AccessKit 0.25.2; how the three adapters pass them on is checked
-in the M0 spike (part 02 §8 item 12, O-37), and where one drops a role, the fallback is used.
+choice are the graphics roles of AccessKit 0.25.2, and where an adapter drops a role, the fallback
+is used. On Windows the M0 spike found both sets usable (O-37): UI Automation receives
+`GraphicsDocument` as a document, `GraphicsObject` as a pane, `GraphicsSymbol` as an image and the
+fallback as group and button, and NVDA and Narrator read every node of the graphics roles by its
+name. Neither set carries the selected state on Windows, so there the description says it
+([08](08-component-format.md) §2). Orca and VoiceOver are checked later (O-37, O-74).
 
 | Canvas element | Role, first choice | Fallback | Name, for example | States and actions |
 |---|---|---|---|---|
