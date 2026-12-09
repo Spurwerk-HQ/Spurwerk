@@ -107,8 +107,10 @@ Checked at the sources on 2026-12-08:
    - The specification of a version is written before that version is first released. The format
      register (04 §6.1) links to it.
 3. **Format guard in CI,** from the first persisted format in M0b:
-   - A version contained in a release tag is frozen: CI fails when its specification or schema
-     changes. A change adds a new version with its migration and tests.
+   - A version contained in a release tag, from `v1.0.0` on, is frozen: CI fails when its
+     specification or schema changes. A change adds a new version with its migration and
+     tests. Before 1.0.0 a version may change in place, because pre-releases share no data
+     (O-70).
    - Every written file validates against its schema (ADR-0013 rule 6). A test compares the
      schema generated from the code with the checked-in schema, so a format cannot change
      unnoticed.

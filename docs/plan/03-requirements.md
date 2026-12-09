@@ -42,9 +42,10 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
   - **Conditional M** — a must worded "Once … exist(s)": binding from the milestone that delivers
     what it names; where that comes after 1.0, so does the requirement, and 1.0 does not wait for
     it. The coverage table in 05 lists such rows under the milestone of their trigger.
-- **Release** — a version published from 1.0 on. The milestone builds before it are
-  pre-releases: signed and with an SBOM like a release, but with provisional installer and data
-  formats; R-NF-6, R-NF-16 and the conformance statement of R-UI-27 apply from release 1.0
+- **Release** — a version published from 1.0 on. The milestone builds before it are pre-releases:
+  signed and with an SBOM like a release, but with provisional installer and data formats, named
+  `1.0.0-alpha.N`, `1.0.0-beta.N` and `1.0.0-rc.N`, and sharing no data with each other or with a
+  release (O-70); R-NF-6, R-NF-16 and the conformance statement of R-UI-27 apply from release 1.0
   (05 §1).
 - **Hard requirement** — a must marked "Hard requirement" in its text: no other requirement,
   decision, setting, component, deadline or milestone scope may weaken it, a conflict is decided in

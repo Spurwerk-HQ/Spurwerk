@@ -23,8 +23,8 @@ below, and `cargo xtask changelog <version>` folds the fragments into the sectio
 
 ## At a release
 
-`cargo xtask changelog <version>` takes the version as the release process names it (O-70) and,
-in the release commit:
+`cargo xtask changelog <version>` takes the version without the tag's `v`, such as
+`1.0.0-alpha.1` (O-70), and, in the release commit:
 
 - adds the section `## [<version>] - <YYYY-MM-DD>` directly below `## [Unreleased]`, dated with the
   day it runs (UTC);
@@ -34,8 +34,10 @@ in the release commit:
   with a slug follow in alphabetical order;
 - appends a link to the issue to every item of an issue fragment, e.g.
   `([#42](https://github.com/Spurwerk-HQ/Spurwerk/issues/42))`;
-- updates the link references at the end of `CHANGELOG.md` in the form the release process fixes
-  (O-70);
+- updates the link references at the end of `CHANGELOG.md` (O-70): the new version compares with
+  the previous tag, `[1.0.0-alpha.2]: https://github.com/Spurwerk-HQ/Spurwerk/compare/v1.0.0-alpha.1...v1.0.0-alpha.2`;
+  the first version links to its release, `…/releases/tag/v1.0.0-alpha.1`; and `[Unreleased]`
+  compares the new tag with `HEAD`;
 - deletes the folded fragments.
 
 It changes nothing while a fragment breaks the rules above.

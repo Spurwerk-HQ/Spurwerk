@@ -367,7 +367,8 @@ comments; both short and precise, describing only the current state.
   pass on the hard rules that apply (real hardware, third-party code, privacy).
 - **Review and verification:** review the diff for requirement and ADR coverage, privacy and
   hardware boundaries, docs, tests and generated artefacts; report exactly what was and was not
-  run.
+  run. The agent part of a security review (05 §2) runs in a session without the context in
+  which the code was written.
 
 ## Commands
 

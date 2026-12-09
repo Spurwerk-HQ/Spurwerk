@@ -460,17 +460,17 @@ A right an extension or companion program declares and the user grants, for exam
 project or to propose edits; nothing outside its capabilities is reachable.
 _Avoid_: permission (alone), privilege
 
-### Verification
+### Releases
 
-**Reference hardware** [Referenzhardware]:
-The one machine on which the performance targets and the emergency-stop budget are measured,
-always in the reference profile.
-_Avoid_: test machine, benchmark machine, target hardware
+**Pre-release** [Vorabversion]:
+The signed build of an accepted milestone before 1.0.0: `1.0.0-alpha.N`, `1.0.0-beta.N` once
+every milestone before M9 is accepted, and `1.0.0-rc.N` at the end of M9. It shares no data with
+any other pre-release or with a release.
+_Avoid_: beta (for every pre-release), preview, nightly
 
-**Reference profile** [Referenzprofil]:
-The fixed limits of graphics, processor and window size under which the reference hardware
-measures, chosen to approximate a mid-range laptop.
-_Avoid_: throttling profile, benchmark settings
+**Release** [Release]:
+A version published from 1.0.0 on, numbered by Semantic Versioning.
+_Avoid_: build, pre-release
 
 **Release key** [Release-Schlüssel]:
 The key pair with which Cosign signs the files of a release. Its private key is seen only by the
@@ -483,6 +483,18 @@ A build of a release tag that runs apart from the first build, on another machin
 with no shared cache or artefact and in a varied environment; every file it produces must match
 the first build's bit for bit before the release is published.
 _Avoid_: rebuild, verification build
+
+### Verification
+
+**Reference hardware** [Referenzhardware]:
+The one machine on which the performance targets and the emergency-stop budget are measured,
+always in the reference profile.
+_Avoid_: test machine, benchmark machine, target hardware
+
+**Reference profile** [Referenzprofil]:
+The fixed limits of graphics, processor and window size under which the reference hardware
+measures, chosen to approximate a mid-range laptop.
+_Avoid_: throttling profile, benchmark settings
 
 **Test machine** [Testgerät]:
 A machine, virtual machine or hosted CI runner on which a desktop target is checked for function,

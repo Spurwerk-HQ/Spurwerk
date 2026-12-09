@@ -474,21 +474,24 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 ## 6. Persistence and formats
 
 - **Project file** (ADR-0005): a ZIP container with the extension `.spwk` and stored entries only:
-  an uncompressed `manifest.json` (format ID, the container's schema version, writing app
-  version, and one entry per part with
-  its name, schema version and owner: core, or package ID and version), one part per facet and
-  the embedded Catalogue snapshot, each as JSON in one Zstandard frame (`<part>.json.zst`,
-  written with `libzstd`, O-24), the parts of extensions under `ext/<package-id>.json.zst`, and
-  attachments as they are (background images, photos). Embedded Catalogue entries keep their
-  origin and licence, with the licence notice of an entry from a third-party installation (§2). A
-  JSON Schema per part is generated from the code, compared in CI with the schema of the
-  specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
+  an uncompressed `manifest.json` (format ID, the container's schema version, writing app version,
+  and one entry per part with its name, schema version and owner: core, or package ID and version),
+  one part per facet and the embedded Catalogue snapshot, each as JSON in one Zstandard frame
+  (`<part>.json.zst`, written with `libzstd`, O-24), the parts of extensions under
+  `ext/<package-id>.json.zst`, and attachments as they are (background images, photos). Embedded
+  Catalogue entries keep their origin and licence, with the licence notice of an entry from a
+  third-party installation (§2). A JSON Schema per part is generated from the code, compared in CI
+  with the schema of the specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
+  Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
+  (O-70).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it goes through the file-chooser portal, whose behaviour is verified with O-49.
-- **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a
-  schema version, forward-only migrations with tests from every released version, limits when it
-  is read, and atomic writes through the file service; so has the layout of the data root (§8.1).
+- **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a schema
+  version, forward-only migrations with tests from every released version, limits when it is read,
+  and atomic writes through the file service; so has the layout of the data root (§8.1). Before
+  1.0.0 every pre-release keeps the data root in a folder of its own named by its version and
+  migrates nothing from another pre-release (O-70).
 - **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of
   every open Project with unsaved changes at the configured interval, in the Project format, into
   the autosave folder of the data root (§8.1, `store-autosave`), never into the user's file; the
@@ -1045,18 +1048,19 @@ drivers are system libraries reached through wgpu, not bundled code.
   never a `-latest` label: `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and
   `macos-26` (O-68). The Ubuntu 26.04 runners have glibc 2.43, so the Linux programs are built in a
   Rocky Linux 10 container with glibc 2.39 (ADR-0014 rule 3, O-40); the tests also run on the hosts.
-- CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
-  carries a CycloneDX 1.7 SBOM in JSON, made with `cargo-cyclonedx` and completed by `cargo xtask
-  sbom`, and a Sigstore bundle for every shipped file, the SBOM and `SHA256SUMS` (R-SEC-6, O-46).
-  Cosign signs with the release key, which only the signing job of the protected `release`
-  environment sees, and logs into Rekor v2 through the signing configuration from Sigstore's TUF
-  repository; the tool versions are verified at the source in M0. CI checks that release builds are
-  reproducible with a second build on another hosted image of the same architecture; Windows arm64
-  has one image, where a second job builds (R-SEC-12, O-51, O-68). The second build shares no cache
-  or artefact with the first and varies build path, user, locale, time zone and umask; every shipped
-  file must match bit for bit on every platform, a mismatch stops the release, and diffoscope
-  explains it. Docker Buildx's default provenance attestations are turned off. The supply-chain tool
-  set is minimal (O-12): `cargo-deny`, no `cargo-vet`, no vendoring, no attestations.
+- CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
+  which only @greluc creates (O-70). Every release carries a CycloneDX 1.7 SBOM in JSON, made with
+  `cargo-cyclonedx` and completed by `cargo xtask sbom`, and a Sigstore bundle for every shipped
+  file, the SBOM and `SHA256SUMS` (R-SEC-6, O-46). Cosign signs with the release key, which only the
+  signing job of the protected `release` environment sees, and logs into Rekor v2 through the
+  signing configuration from Sigstore's TUF repository; the tool versions are verified at the source
+  in M0. CI checks that release builds are reproducible with a second build on another hosted image
+  of the same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51,
+  O-68). The second build shares no cache or artefact with the first and varies build path, user,
+  locale, time zone and umask; every shipped file must match bit for bit on every platform, a
+  mismatch stops the release, and diffoscope explains it. Docker Buildx's default provenance
+  attestations are turned off. The supply-chain tool set is minimal (O-12): `cargo-deny`, no
+  `cargo-vet`, no vendoring, no attestations.
 - Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
   (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
