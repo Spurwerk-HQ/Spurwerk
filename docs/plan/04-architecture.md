@@ -492,14 +492,15 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   and atomic writes through the file service; so has the layout of the data root (§8.1). Before
   1.0.0 every pre-release keeps the data root in a folder of its own named by its version and
   migrates nothing from another pre-release (O-70).
-- **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of
-  every open Project with unsaved changes at the configured interval, in the Project format, into
-  the autosave folder of the data root (§8.1, `store-autosave`), never into the user's file; the
-  snapshot is an immutable snapshot of the model thread (§5.1), so it neither blocks the UI nor
-  sees a half-applied command. Each Project has a ring of earlier versions whose size the user
-  sets; saving also puts the replaced state into the ring. After a crash the app offers the newest
-  snapshot; any version in the ring opens as a new, unsaved Project. With autosave off nothing is
-  written, and the settings say what that means for a crash.
+- **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of every
+  open Project with unsaved changes at the configured interval (10 minutes by default), in the
+  Project format, into the autosave folder of the data root (§8.1, `store-autosave`), never into the
+  user's file; the snapshot is an immutable snapshot of the model thread (§5.1), so it neither
+  blocks the UI nor sees a half-applied command. Each Project has a ring of earlier versions whose
+  size the user sets (5 versions by default, O-43); saving also puts the replaced state into the
+  ring. After a crash the app offers the newest snapshot; any version in the ring opens as a new,
+  unsaved Project. With autosave off nothing is written, and the settings say what that means for a
+  crash.
 - **Backups** (R-NF-17, R-NF-18): a backup is a ZIP archive with a manifest (schema version, app
   version, contents, a checksum per entry) and the chosen parts of the data root and Projects. It
   is written as a temporary file and renamed. Restoring reads it as untrusted input (§6 limits),
@@ -803,10 +804,10 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
 Everything the app writes for a user lives under one **data root** (R-NF-14, ADR-0015). The
 `platform` port resolves it once at start; no other code builds a path to user data.
 
-| Installation | Data root (default, O-43) |
+| Installation | Data root (O-43) |
 |---|---|
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
-| macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included |
+| macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included; the cache folder is excluded from backups through Foundation's `isExcludedFromBackup` (macOS 10.10 and later, checked 2026-12-09) |
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
 | Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
@@ -822,6 +823,12 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   packages (language packs, themes, track libraries, extensions with their data), autosave versions,
   session recordings, backups, logs and caches; the layout carries a schema version like every
   persisted format (§6), kept by `data-root`.
+- **Pre-releases:** Before 1.0.0 every pre-release keeps its data in `pre-releases/<version>/` below
+  the data root, in the portable data folder and under an override as well; a release from 1.0.0
+  uses the data root itself (O-70). At start, a pre-release or release that finds the folders of
+  other pre-releases names them with their size and offers to delete them, with a backup first and
+  no answer preselected; it never deletes them unasked, and the user can turn the question off
+  (O-43).
 - **Outside the data root:** Project files and exports, where the user saves them (by default in
   the user's documents folder); the installer's own entries (file type `.spwk`, launcher entry,
   uninstall entry), which the uninstaller removes. Nothing else: no registry values of the app,
@@ -841,15 +848,16 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   its own version (R-NF-16). The portable version and the AppImage are updated by replacing their program
   files.
 - **Uninstall:** removes the program and the installer's entries, then asks whether to delete the
-  data root, offers a backup first (R-NF-17) and, with a yes, deletes it. On macOS, for the
-  Flatpak, the AppImage, the desktop DEB and RPM packages and the portable version, which have no
-  uninstaller of ours, the app offers the same removal as a command (R-NF-15, ADR-0015 rule 6),
-  and `flatpak uninstall --delete-data` removes the Flatpak's folder. Removing the desktop DEB
-  or RPM package with the package manager leaves the user's data root, which a package of the system
-  cannot reach in every user's home; the in-app command deletes it. The DEB package of the server
-  variant keeps `/var/lib/<package>` on remove and deletes it on purge, as Debian Policy §10.7.3
-  and §10.8 do for configuration and logs; a container volume is removed by the user, as the user
-  guide says.
+  data root, with "delete" preselected, offers a backup first (R-NF-17) and, with a yes, deletes it;
+  an unattended uninstall deletes it as well unless a documented option keeps it, and an uninstall
+  that is part of an update never touches it (O-43). On macOS, for the Flatpak, the AppImage, the
+  desktop DEB and RPM packages and the portable version, which have no uninstaller of ours, the app
+  offers the same removal as a command (R-NF-15, ADR-0015 rule 6), and `flatpak uninstall
+  --delete-data` removes the Flatpak's folder. Removing the desktop DEB or RPM package with the
+  package manager leaves the user's data root, which a package of the system cannot reach in every
+  user's home; the in-app command deletes it. The DEB package of the server variant keeps
+  `/var/lib/<package>` on remove and deletes it on purge, as Debian Policy §10.7.3 and §10.8 do for
+  configuration and logs; a container volume is removed by the user, as the user guide says.
 - **Backup and transfer:** the data root, or chosen parts, and chosen Projects are saved as one
   backup archive (§6) and restored on any platform, installed or portable, by hand or on a schedule
   the user sets (R-NF-17, R-NF-18). Backups go where the user saves them, so they survive an

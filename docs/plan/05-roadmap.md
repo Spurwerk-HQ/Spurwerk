@@ -143,8 +143,9 @@ code.
   M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
   register row (04 §11); the fuzz toolchain (O-15); the test machines of the desktop minimum
   versions, decided on 2026-12-08 (O-40), set up and named in the runbook as the platform table of
-  03 §4.17 lists them; the data-root defaults confirmed (O-43); the application identifiers, decided
-  on 2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM, the Cosign signatures and
+  03 §4.17 lists them; the data-root locations, the uninstall, the folders of pre-releases and the
+  autosave defaults, decided on 2026-12-09 (O-43); the application identifiers, decided on
+  2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM, the Cosign signatures and
   reproducible builds verified at the source, with the release key, the SBOM edition, the
   transparency log and the second build decided on 2026-12-09 (O-46, O-51); the user guide's format
   (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of the published
@@ -240,9 +241,9 @@ installation, prints it and gets a parts list.
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
   snapping and exact input in metric and imperial units (R-UI-8); selection and measuring tools,
   locks and copying between Projects (R-TRK-20); the sectional-track aids (R-TRK-22); undo and
-  redo; autosave that the user switches on and off and configures (interval, versions kept), with
-  crash recovery and the
-  ring of earlier versions (R-NF-7, ADR-0015 rule 8).
+  redo; autosave that the user switches on and off and configures (interval and versions kept,
+  10 minutes and 5 versions by default), with crash recovery and the ring of earlier versions
+  (R-NF-7, ADR-0015 rule 8).
 - 2D canvas with retained buffers, level of detail and spatial index.
 - First checks (minimum radius, unconnected endpoints; the maximum grade follows with heights in
   M2); the parts list with the rail joiners and insulated joiners the connections imply (R-BLD-1);

@@ -78,13 +78,14 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - Everything the app writes for a user lives under one data root per user and installation. It
      holds settings, Collection, Catalogue, packages, extensions and their data, autosave versions,
      safety copies, logs and caches.
-   - The `platform` port resolves the data root at start, from the table in 04 §8.1 (defaults in
-     O-43): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on Linux
-     for the AppImage, the desktop DEB package and the RPM package, the Flatpak folder, the
+   - The `platform` port resolves the data root at start, from the table in 04 §8.1 (O-43, confirmed
+     on 2026-12-09): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on
+     Linux for the AppImage, the desktop DEB package and the RPM package, the Flatpak folder, the
      portable data folder, `/var/lib/<package>` or a volume for the server variant.
    - It deliberately departs from two conventions. On macOS, caches stay in the data root and
-     nothing is written to Preferences. On Linux, settings, state and caches stay below
-     `$XDG_DATA_HOME/spurwerk` instead of the four XDG folders.
+     nothing is written to Preferences; the cache folder is excluded from backups. On Linux,
+     settings, state and caches stay below `$XDG_DATA_HOME/spurwerk` instead of the four XDG
+     folders.
    - The command-line option `--data-root <path>` and the environment variable `SPWK_DATA_ROOT`
      select another data root. The option takes precedence over the variable, the variable over the
      portable marker (rule 4), and the marker over the default.
@@ -140,13 +141,17 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - Updates are started by the user; there is no automatic update.
    - These migrations start with 1.0.0. Before it, every pre-release keeps the data root in a
      folder of its own named by its version, never reads or changes the folder of another
-     pre-release, and release 1.0.0 takes over none of them (O-70). Whether the app offers to
-     remove the folders of earlier pre-releases is decided with O-43.
+     pre-release, and release 1.0.0 takes over none of them (O-70). The folder is
+     `pre-releases/<version>/` below the data root. At start the app offers to delete the
+     folders of other pre-releases, with a backup first and no answer preselected, and never
+     deletes them unasked (O-43).
 6. **Uninstall without leftovers.**
-   - The uninstaller removes the program and its entries. It then asks, with no answer
-     preselected, whether to delete the data root, and offers a backup first.
-   - An unattended uninstall keeps the data root unless a documented option says otherwise, so an
-     administrator's script never deletes a user's Collection by accident.
+   - The uninstaller removes the program and its entries. It then asks whether to delete the
+     data root, with "delete" preselected, and offers a backup first (O-43).
+   - An unattended uninstall deletes the data root as well, unless a documented option keeps
+     it, so an administrator's script can keep a user's Collection.
+   - An uninstall that is part of an update, such as the removal of the old version during an
+     upgrade, never touches the data root (rule 5).
    - On macOS, for the Linux packages and for the portable version, which have no uninstaller of
      ours, the app offers "remove all Spurwerk data from this computer" as a command. The user
      guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting
@@ -175,7 +180,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      personal data.
 8. **Autosave.**
    - Autosave is on by default; the user switches it off and on and sets its interval and how many
-     earlier versions it keeps per Project (R-NF-7).
+     earlier versions it keeps per Project (R-NF-7). It starts with 10 minutes and 5 versions
+     (O-43).
    - It writes snapshots of open Projects with unsaved changes into the data root, never into the
      user's file. After a crash it offers the newest snapshot.
    - Switching it off is allowed and explained: a crash then loses every change since the last
