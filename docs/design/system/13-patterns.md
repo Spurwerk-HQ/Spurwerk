@@ -56,6 +56,8 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - The focus indicator shows on keyboard focus only, on every focusable element, canvas objects
   included ([05](05-layout-and-density.md) §3).
 - Shortcuts do not act while an input method is composing text.
+- Every focusable widget in `ui-kit` has a fixed id. egui's automatic ids shift when a panel
+  appears above, such as the notice band, and egui then drops the focus (O-37).
 
 ## 5. Selection
 
@@ -122,6 +124,8 @@ the rest of the app stays operable.
   band) has a fixed id in `ui-kit`. When egui's automatic id of a live node changes, for example
   because a panel appears above it, AccessKit's Windows adapter announces its old text again
   (O-37, [emilk/egui#8917](https://github.com/emilk/egui/issues/8917)).
+- A live node announces only a change of its text, so `ui-kit` announces a message that repeats
+  the one before it again, such as a second "Emergency stop released." (O-37).
 - An error says what happened and how to fix it, next to its cause ([07](07-writing-style.md)).
 - System notifications are opt-in and only for finished background work while the user is in
   another app; never for safety events (part 02 §8 item 18).
