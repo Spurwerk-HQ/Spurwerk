@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-09.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -10,19 +10,21 @@ implements the components, and the gallery shows them (R-UI-17).
 
 ## Versions
 
-Version 1 comes in two changes, so that each can be reviewed on its own:
+Version 1 comes in three changes, so that each can be reviewed on its own:
 
 - **Version 1a, the foundations:** principles, the design-token architecture, colour and themes,
   typography, layout and density, motion, the writing style of UI texts, and the format in which
   components are specified.
-- **Version 1b, this version:** the components and their tables, the interaction patterns, the
+- **Version 1b:** the components and their tables, the interaction patterns, the
   plan canvas and its overlays with the role-mapping table of the accessible alternative, the
   control-panel and throttle patterns, the reserved safety controls with the emergency-stop
   shortcut and symbol, the iconography, and the print style.
+- **Version 1c, this version:** the brand: the symbol, the wordmark, the logo, the app icon, the
+  organisation avatar and the social preview (O-77), with their files in
+  [`branding/`](../../../branding/README.md).
 
-The brand, the logo and the app icon with their colours and wordmark (O-77), follows version 1 in
-`branding/`. No UI code beyond the M0 spike is written before version 1 is complete and @greluc
-has reviewed it (ADR-0012 rule 1).
+No UI code beyond the M0 spike is written before version 1 is complete and @greluc has reviewed it
+(ADR-0012 rule 1).
 
 ## Decisions it rests on
 
@@ -57,6 +59,8 @@ Version 1b rests on these choices of @greluc on 2026-12-09:
 | Decoder writes | One confirmation per batch, after an automatic backup | [13](13-patterns.md) §8 |
 | Print | Black and grey on white, colour as an addition that can be switched off, no violet | [17](17-print-style.md) §1 |
 
+Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand.md) §1.
+
 ## Files
 
 | File | Contents |
@@ -78,6 +82,7 @@ Version 1b rests on these choices of @greluc on 2026-12-09:
 | [`15-control-panel-and-throttle.md`](15-control-panel-and-throttle.md) | The control-panel model, its elements and signal aspects, operating it, and the throttle |
 | [`16-safety-controls.md`](16-safety-controls.md) | Emergency stop and track power: place, look, shortcut, notice band, release, real or virtual hardware |
 | [`17-print-style.md`](17-print-style.md) | Prints and exported files: tokens, lines and type, printing without colour, page furniture |
+| [`18-brand.md`](18-brand.md) | The symbol, the wordmark, the logo, clear space and minimum size, the app icon, the avatar, the social preview and the README heading |
 
 ## Changing the design system
 

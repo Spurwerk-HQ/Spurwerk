@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img">
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+<title>Spurwerk</title>
+<rect width="48" height="48" rx="10" fill="#17181A"/>
+<path fill="#8E63DB" d="M20.7 12.12H27.3Q29.28 12.12 29.28 14.1V17.4Q29.28 18.72 27.96 18.72L25.98 20.04V29.94L33.9 33.24Q35.22 33.57 35.22 34.56V35.88H12.78V34.56Q12.78 33.57 14.1 33.24L22.02 29.94V20.04L20.04 18.72Q18.72 18.72 18.72 17.4V14.1Q18.72 12.12 20.7 12.12Z"/>
+</svg>
