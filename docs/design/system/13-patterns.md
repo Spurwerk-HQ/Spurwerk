@@ -118,6 +118,10 @@ the rest of the app stays operable.
 | Results of checks | The findings list and markers ([14](14-plan-canvas.md) §5) | Polarity conflict |
 
 - Every message also goes to the message log, so a toast is never the only route to it.
+- Every live node (the status bar's message, a toast, a search field's result count, the notice
+  band) has a fixed id in `ui-kit`. When egui's automatic id of a live node changes, for example
+  because a panel appears above it, AccessKit's Windows adapter announces its old text again
+  (O-37, [emilk/egui#8917](https://github.com/emilk/egui/issues/8917)).
 - An error says what happened and how to fix it, next to its cause ([07](07-writing-style.md)).
 - System notifications are opt-in and only for finished background work while the user is in
   another app; never for safety events (part 02 §8 item 18).

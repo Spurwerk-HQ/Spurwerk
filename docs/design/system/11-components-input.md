@@ -54,7 +54,7 @@ All input components share these rules:
 | Platform profile | Decimal separator from the language pack, never from the operating system alone |
 | Text | The unit symbol from the language pack; the value aligns at the end of the field |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, built on egui's text edit |
+| egui | A widget of our own in `ui-kit`, built on egui's text edit; egui 0.38.0's `DragValue` drops its unit from the value while it is edited, so NVDA reads the bare number (O-37) |
 | Tests | Standard, plus parsing tests for every unit format of R-UI-8 |
 | Sources | R-UI-8; part 03 §3.4 (forgiving formats); [04](04-typography.md) §4 |
 
@@ -138,7 +138,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Value text with its unit |
 | Motion | None |
-| egui | A styled egui slider |
+| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field (O-37) |
 | Tests | Standard |
 | Sources | Part 03 §3.1 |
 

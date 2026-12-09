@@ -90,7 +90,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2) |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | egui's menu in `ui-kit` on Windows and Linux; the macOS menu bar needs a crate chosen in M0 (part 02 §9 item 4) |
+| egui | egui's menu in `ui-kit` on Windows and Linux; the macOS menu bar needs a crate chosen in M0 (part 02 §9 item 4); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)), so `ui-kit` sets the roles above on those nodes (O-37) |
 | Tests | Standard, plus a test that every command of the key map is in a menu |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 

@@ -31,7 +31,7 @@ itself (O-34, O-83).
 |---|---|
 | Light or dark | Switches between a light and a dark theme that the user picks; Light and Dark unless changed |
 | High contrast, with the colours handed over (Windows contrast themes) | Uses System contrast (§3) |
-| High contrast, reported as on or off only (macOS "Increase contrast", GNOME and KDE high contrast) | Uses High contrast dark or High contrast light, after the light or dark preference |
+| High contrast, reported as on or off only (macOS "Increase contrast", GNOME high contrast). Corrected 2026-12-09: KDE was listed here, but its settings portal does not report high contrast (O-83) | Uses High contrast dark or High contrast light, after the light or dark preference |
 | Shapes as well as colour (macOS, GNOME) | Nothing to switch: every state already has its shape (R-UI-5) |
 | Reduce transparency (macOS) | Nothing to switch: version 1 has no translucent token |
 | Accent colour | Not taken: the accent has a fixed meaning here (§5); a user theme may change its value |
