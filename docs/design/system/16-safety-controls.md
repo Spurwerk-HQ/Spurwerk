@@ -105,12 +105,17 @@ lasting warning, "No emergency-stop input outside the app is enabled", with a li
 - **Changed, never unassigned** (R-UI-3, R-SAFE-10): the shortcut editor refuses to remove the
   last binding, a character key without a modifier (WCAG 2.2 SC 2.1.4), a key that part 02 §7.2
   lists as reserved, and a key the app already uses.
-- **Checked in M0** (O-37): that NVDA, which pauses speech when Shift is pressed, still speaks the
-  assertive announcement; that an input method composing text does not swallow the key; that egui
-  hands Shift+Escape to the app first; what a Pause key delivers on macOS. The AccessKit spike did
-  not reach them: the Windows checks are the ticket
-  [Shift+Escape checks for the emergency stop on Windows (O-37)](https://github.com/Spurwerk-HQ/Spurwerk/issues/99),
-  and the macOS check waits for a Mac (O-74).
+- **Checked in M0** (O-37), on Windows with egui 0.38.0 and NVDA 2026.3.2 in
+  [Shift+Escape checks for the emergency stop on Windows (O-37)](https://github.com/Spurwerk-HQ/Spurwerk/issues/99):
+  - `ui-kit` takes Shift+Escape at the start of each frame, before any widget runs. Taken there,
+    it reached the app with the focus in a text field, on a canvas object, in an open menu and in
+    a modal dialog, and the menu and the dialog stayed open. Left to egui, Shift+Escape closes a
+    modal dialog or a menu and cancels an edit in a number field, and egui aborts a drag on any
+    Escape before the app runs (its source).
+  - NVDA, which pauses speech when Shift is pressed, spoke the assertive announcement after every
+    Shift+Escape, also with Shift held for a second before Escape.
+  - Still open: whether an input method composing text swallows the key, and what a Pause key
+    delivers on macOS (O-74).
 - The web interface gets a binding of its own when it is designed, because Chrome reserves
   Shift+Escape (R-CTL-13).
 
