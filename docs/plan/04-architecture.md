@@ -474,21 +474,24 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 ## 6. Persistence and formats
 
 - **Project file** (ADR-0005): a ZIP container with the extension `.spwk` and stored entries only:
-  an uncompressed `manifest.json` (format ID, the container's schema version, writing app
-  version, and one entry per part with
-  its name, schema version and owner: core, or package ID and version), one part per facet and
-  the embedded Catalogue snapshot, each as JSON in one Zstandard frame (`<part>.json.zst`,
-  written with `libzstd`, O-24), the parts of extensions under `ext/<package-id>.json.zst`, and
-  attachments as they are (background images, photos). Embedded Catalogue entries keep their
-  origin and licence, with the licence notice of an entry from a third-party installation (§2). A
-  JSON Schema per part is generated from the code, compared in CI with the schema of the
-  specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
+  an uncompressed `manifest.json` (format ID, the container's schema version, writing app version,
+  and one entry per part with its name, schema version and owner: core, or package ID and version),
+  one part per facet and the embedded Catalogue snapshot, each as JSON in one Zstandard frame
+  (`<part>.json.zst`, written with `libzstd`, O-24), the parts of extensions under
+  `ext/<package-id>.json.zst`, and attachments as they are (background images, photos). Embedded
+  Catalogue entries keep their origin and licence, with the licence notice of an entry from a
+  third-party installation (§2). A JSON Schema per part is generated from the code, compared in CI
+  with the schema of the specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
+  Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
+  (O-70).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it goes through the file-chooser portal, whose behaviour is verified with O-49.
-- **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a
-  schema version, forward-only migrations with tests from every released version, limits when it
-  is read, and atomic writes through the file service; so has the layout of the data root (§8.1).
+- **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a schema
+  version, forward-only migrations with tests from every released version, limits when it is read,
+  and atomic writes through the file service; so has the layout of the data root (§8.1). Before
+  1.0.0 every pre-release keeps the data root in a folder of its own named by its version and
+  migrates nothing from another pre-release (O-70).
 - **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of
   every open Project with unsaved changes at the configured interval, in the Project format, into
   the autosave folder of the data root (§8.1, `store-autosave`), never into the user's file; the
@@ -531,6 +534,7 @@ those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
+The SBOM that the release pipeline writes is listed as well.
 
 | Format | Standard or specification | Edition | Validator | Written for |
 |---|---|---|---|---|
@@ -538,6 +542,7 @@ language and theme packs, have their specification and JSON Schemas in `docs/spe
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
 | JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
+| CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
@@ -781,13 +786,17 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
 - In a browser, protocols on raw UDP or TCP (Z21, LocoNet over TCP, DCC-EX over TCP, ECoS) cannot
   be reached directly; they need WebSerial where the device has a serial port, the JMRI backend
   over WebSocket, or a small native bridge, decided when the browser version is planned.
-- Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per release, generated with
-  `cargo-cyclonedx` (R-SEC-6, O-46); release builds are reproducible, which CI checks (R-SEC-12,
-  O-51); both tools and the transparency log are verified at the source in M0. No
-  operating-system code signing (O-11), so Windows SmartScreen and macOS Gatekeeper warn on first
-  start and the user guide says how to proceed. Package formats of the desktop variant on Windows
-  and macOS, and the checks of the AppImage as the Linux portable version: O-25.
-  Every package of either variant is a signed release artefact listed in the SBOM (R-SEC-6).
+- Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per release (R-SEC-6, O-46):
+  every shipped file, the SBOM and `SHA256SUMS` carry a Sigstore bundle of their own, signed with
+  the release key, whose public key lies in `release-keys/`. Release builds are reproducible, which
+  CI checks with a second build (R-SEC-12, O-51); the tool versions are verified at the source in
+  M0. No operating-system code signing (O-11), so Windows SmartScreen and macOS Gatekeeper warn on
+  first start and the user guide says how to proceed; on Apple Silicon the linker still adds an ad
+  hoc signature to every binary, which is no Developer ID signature, and whether it is deterministic
+  is checked in M0b. Package formats of the desktop variant on Windows and macOS, and the checks of
+  the AppImage as the Linux portable version: O-25. Every package of either variant is a signed
+  release artefact listed in the SBOM (R-SEC-6), with the components that Cargo does not know
+  (ADR-0014 rule 8).
 
 ### 8.1 Data root and the installation lifecycle
 
@@ -905,7 +914,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.100.1 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.100.1, decided by @greluc on 2026-12-08 (O-76); egui 0.38 needs 1.95; Cargo's `trim-paths` is stable only from 1.101 (O-51) |
+| Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
 | Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
@@ -934,7 +943,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Game-controller input | Chosen and verified at source in M0 | – | `input-controllers` (R-CTL-20); system libraries (§11) |
 | Stop-device input | Chosen and verified at source in M5 (ADR-0011) | – | `input-stop-devices` (R-SAFE-10); system libraries (§11) |
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
-| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures) | 0.5.10 / 3.1.6 | Versions checked on 2026-12-08, Cosign's at its GitHub releases. Versions, the CycloneDX edition and the transparency log fixed at the source in M0 (R-SEC-6, O-46); `cargo-cyclonedx` writes CycloneDX 1.3 unless `--spec-version` names another edition, and the latest edition is 1.7 |
+| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures), diffoscope (explains a mismatch of the two builds) | 0.5.10 / 3.1.6 / 341 | Versions checked on 2026-12-08, those of `cargo-cyclonedx` and Cosign again on 2026-12-09, Cosign's at its GitHub releases; fixed at the source in M0 (R-SEC-6, O-46, O-51). Decided on 2026-12-09: CycloneDX 1.7 in JSON through `--spec-version 1.7`, because the tool writes 1.3 without it, completed by `cargo xtask sbom`; Cosign signs with a key and logs into Rekor v2; diffoscope (GPL-3.0-or-later) runs only in CI |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |
 | PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39). Corrected 2026-12-08: `krilla` also validates PDF/A-4f and PDF/A-4e (without 3D), and its PDF/UA-1 mode is limited to PDF 1.7; `printpdf` writes no tagged structure and offers only PDF/A-1b, PDF/A-2b and PDF/X-1a, so it meets ADR-0013 only with a tagging and PDF/A-4 layer of our own |
 | DXF | `dxf` | 0.6.2 | |
@@ -972,11 +981,11 @@ drivers are system libraries reached through wgpu, not bundled code.
   contrast of the bundled themes (ADR-0010), and the `changelog.d/` fragments.
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
-- **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09): declared once
-  in `[workspace.lints]`. Every crate has `[lints] workspace = true`, which Cargo lets no crate
-  extend or override, so an exception is an `#[expect]` or an `#[allow]` with a reason at the code
-  it concerns. Every lint is `warn` except `unsafe_code`, which is `forbid`; `cargo xtask check` and
-  CI pass `-D warnings`, so no warning is merged.
+- **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against
+  1.101 again in M0a, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
+  workspace = true`, which Cargo lets no crate extend or override, so an exception is an `#[expect]`
+  or an `#[allow]` with a reason at the code it concerns. Every lint is `warn` except `unsafe_code`,
+  which is `forbid`; `cargo xtask check` and CI pass `-D warnings`, so no warning is merged.
   - rustc: `unsafe_code`, `missing_docs`, `unreachable_pub`, `unnameable_types`,
     `missing_debug_implementations`, `unused_qualifications`, `elided_lifetimes_in_paths`,
     `let_underscore_drop`, `non_ascii_idents`, `unused_crate_dependencies`. An integration-test or
@@ -1039,13 +1048,19 @@ drivers are system libraries reached through wgpu, not bundled code.
   never a `-latest` label: `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and
   `macos-26` (O-68). The Ubuntu 26.04 runners have glibc 2.43, so the Linux programs are built in a
   Rocky Linux 10 container with glibc 2.39 (ADR-0014 rule 3, O-40); the tests also run on the hosts.
-- CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
-  carries a CycloneDX SBOM made with `cargo-cyclonedx` and Sigstore Cosign signatures of its
-  artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in M0. CI
-  checks that release builds are reproducible with a second build on another hosted image of the
-  same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51, O-68).
-  The supply-chain tool set is minimal (O-12): `cargo-deny`, no `cargo-vet`, no vendoring, no
-  attestations.
+- CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
+  which only @greluc creates (O-70). Every release carries a CycloneDX 1.7 SBOM in JSON, made with
+  `cargo-cyclonedx` and completed by `cargo xtask sbom`, and a Sigstore bundle for every shipped
+  file, the SBOM and `SHA256SUMS` (R-SEC-6, O-46). Cosign signs with the release key, which only the
+  signing job of the protected `release` environment sees, and logs into Rekor v2 through the
+  signing configuration from Sigstore's TUF repository; the tool versions are verified at the source
+  in M0. CI checks that release builds are reproducible with a second build on another hosted image
+  of the same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51,
+  O-68). The second build shares no cache or artefact with the first and varies build path, user,
+  locale, time zone and umask; every shipped file must match bit for bit on every platform, a
+  mismatch stops the release, and diffoscope explains it. Docker Buildx's default provenance
+  attestations are turned off. The supply-chain tool set is minimal (O-12): `cargo-deny`, no
+  `cargo-vet`, no vendoring, no attestations.
 - Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
   (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning

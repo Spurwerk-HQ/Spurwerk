@@ -16,6 +16,7 @@ is the project"). This file says what belongs where. A new directory or top-leve
 | [`design/`](design/README.md) | The research of UI and UX practice and of the accessibility standards and laws (R-UI-22), and the design system (R-UI-23); both before the UI is built (ADR-0012) |
 | `spec/` | The specifications of the formats and interfaces that programs or people outside the project read or write: per format a folder with the specification text, a JSON Schema per version and examples (ADR-0016 rule 2); from the first persisted format in M0b |
 | `user/` | The user guide, from the first milestone with a window |
-| `runbook/` | Operational procedures: release checklist, opt-in hardware test procedure; from M0 |
+| `runbook/` | Operational procedures: release checklist, security-review checklist, opt-in hardware test procedure; from M0 |
+| `security-reviews/` | One record per security review of a parser or network service: what was reviewed, the version, the checklist and the reviewers; from M0b (O-70) |
 
 Diagrams are Mermaid or plain-text trees, never binary files.

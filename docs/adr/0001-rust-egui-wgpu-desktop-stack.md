@@ -1,6 +1,6 @@
 # ADR-0001 — Rust with egui/eframe and wgpu, no game engine
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -20,8 +20,8 @@ Tallyline use the same UI stack successfully.
 ## Decision
 
 We will build a native desktop application in Rust (edition 2024, stable toolchain pinned in
-`rust-toolchain.toml`, minimum Rust version 1.100.1 as `rust-version`, decided by @greluc on
-2026-12-08, O-76) with:
+`rust-toolchain.toml`, minimum Rust version 1.101 as `rust-version`, decided by @greluc on
+2026-12-08 and raised from 1.100.1 on 2026-12-09, O-76) with:
 
 - `eframe`/`egui` on the wgpu backend for the UI, with native Wayland and X11, AccessKit and the
   clipboard enabled (default features, or an explicit list that keeps them);

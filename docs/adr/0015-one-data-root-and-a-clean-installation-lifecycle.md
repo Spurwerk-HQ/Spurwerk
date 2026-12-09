@@ -138,6 +138,10 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - An older version opens newer data read-only or offers its own safety copy.
    - Projects stay where they are and open as R-NF-6 states.
    - Updates are started by the user; there is no automatic update.
+   - These migrations start with 1.0.0. Before it, every pre-release keeps the data root in a
+     folder of its own named by its version, never reads or changes the folder of another
+     pre-release, and release 1.0.0 takes over none of them (O-70). Whether the app offers to
+     remove the folders of earlier pre-releases is decided with O-43.
 6. **Uninstall without leftovers.**
    - The uninstaller removes the program and its entries. It then asks, with no answer
      preselected, whether to delete the data root, and offers a backup first.

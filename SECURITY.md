@@ -23,6 +23,16 @@ the changelog.
 A weakness in the published plan itself, such as a threat without a measure, is already public:
 report it with the issue form "Problem in the documentation".
 
+## Supported versions
+
+From 1.0.0, only the latest minor version receives security fixes, as patch releases.
+Pre-releases (`1.0.0-alpha.N`, `1.0.0-beta.N`, `1.0.0-rc.N`) receive none: a fix comes with the
+next pre-release. Each release lists its fixes in the `Security` section of the changelog.
+
+Every new parser and network service is reviewed for security in the milestone that builds
+it, and the review is recorded in `docs/security-reviews/`. A vulnerability found in a review
+is handled like a report: it stays a private security advisory until it is fixed.
+
 ## Scope
 
 Report privately anything that defeats a protection the plan sets, among them:

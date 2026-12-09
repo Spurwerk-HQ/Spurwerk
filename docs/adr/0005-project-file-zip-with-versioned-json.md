@@ -1,6 +1,6 @@
 # ADR-0005 — Project file: ZIP container with versioned, Zstandard-compressed JSON parts
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -27,7 +27,8 @@ We will store a Project as one ZIP file with the extension **`.spwk`** (O-1) who
 - `manifest.json`, **uncompressed**: format ID, integer schema version of the container, writing
   app version, and one entry per part with its name, its own integer schema version and its
   owner (the core, or an extension's package ID and version), so the file can be identified
-  without a decompressor;
+  without a decompressor; before 1.0.0 a pre-release opens only files whose writing app version
+  is its own (O-70);
 - one part per facet and the embedded snapshot of the Catalogue entries the Project uses, each as
   JSON compressed into a single Zstandard frame and named `<part>.json.zst`;
 - the data of each extension as its own part `ext/<package-id>.json.zst`, kept unchanged when the

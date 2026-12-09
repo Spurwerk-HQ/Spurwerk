@@ -44,8 +44,11 @@ are accepted, and their acceptance keeps the order of §3.
 **Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
 SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional installer and data
 formats (O-25). R-NF-6, R-NF-16 and the accessibility conformance statement of R-UI-27 apply from
-release 1.0. A pre-release migrates the data of the one before it where that is cheap; where it is
-not, its release notes say what does not carry over.
+release 1.0. A pre-release is named `1.0.0-alpha.N`; once every milestone before M9 is accepted,
+`1.0.0-beta.N`; and at the end of M9 `1.0.0-rc.N` (O-70). Pre-releases share no data: each keeps its
+data root in a folder of its own and opens no file that another pre-release wrote, and a format
+version is frozen only from 1.0.0 (ADR-0016 rule 3). Release 1.0.0 opens no data of a pre-release
+either.
 
 ## 2. Definition of done (every milestone)
 
@@ -59,9 +62,12 @@ not, its release notes say what does not carry over.
   restore, the update and the leftover checks (ADR-0015); every new implementation of an extension
   point passes that extension point's contract suite (R-EXT-2).
 - Every new parser of untrusted input has limits and a fuzz target (R-SEC-2), which runs on every
-  pull request that touches the parser and in the scheduled daily fuzz run (04 §12); a crash
-  blocks the merge. Every new parser and network service gets a security review in the milestone
-  that builds it; M9 is the final pass.
+  pull request that touches the parser and in the scheduled daily fuzz run (04 §12); a crash blocks
+  the merge. Every new parser and network service gets a security review in the milestone that
+  builds it: @greluc reviews it against the checklist in the runbook, and an agent session without
+  the context in which the code was written reviews it as well; the review is recorded in
+  `docs/security-reviews/`, and a vulnerability stays a private security advisory until it is fixed
+  (O-70); M9 is the final pass.
 - Every new UI text is in the `en-GB` catalogue with a translator comment and in `de-DE`; a
   changed meaning gets a new message ID (ADR-0006); every new UI element takes its look from design
   tokens, each new token has a comment in the default theme and a value in every bundled theme that
@@ -132,23 +138,26 @@ code.
      ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
-- Also decided or fixed in M0a: the toolchain pinned, no older than the minimum Rust version 1.100.1
-  (O-76); every crate of M0 and M1 verified at source (version, licence, native code, `unsafe`
-  surface), `zstd` against its register row (04 §11); the fuzz toolchain (O-15); the test machines
-  of the desktop minimum versions, decided on 2026-12-08 (O-40), set up and named in the runbook as
-  the platform table of 03 §4.17 lists them; the data-root defaults confirmed (O-43); the
-  application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM,
-  the Cosign signatures and reproducible builds verified at the source (O-46, O-51); the user
-  guide's format (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of
-  the published schemas and the licence of specifications and schemas, both decided on 2026-12-09
-  (O-61, O-62); the names of the data-root override, hardware-test and real-layout variables and of
-  the portable marker, the changelog `xtask` and the workspace lint set, all fixed on 2026-12-09 (04
-  §8.1, §12; ADR-0015); the CI runners, the place of the second build, the benchmark runs and the
-  DCO and CLA check, decided on 2026-12-09 (O-68, O-71); every tool that reads the Git data verified
+- Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
+  released (planned for 2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
+  M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
+  register row (04 §11); the fuzz toolchain (O-15); the test machines of the desktop minimum
+  versions, decided on 2026-12-08 (O-40), set up and named in the runbook as the platform table of
+  03 §4.17 lists them; the data-root defaults confirmed (O-43); the application identifiers, decided
+  on 2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM, the Cosign signatures and
+  reproducible builds verified at the source, with the release key, the SBOM edition, the
+  transparency log and the second build decided on 2026-12-09 (O-46, O-51); the user guide's format
+  (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of the published
+  schemas and the licence of specifications and schemas, both decided on 2026-12-09 (O-61, O-62);
+  the names of the data-root override, hardware-test and real-layout variables and of the portable
+  marker, the changelog `xtask` and the workspace lint set, all fixed on 2026-12-09 (04 §8.1, §12;
+  ADR-0015); the CI runners, the place of the second build, the benchmark runs and the DCO and CLA
+  check, decided on 2026-12-09 (O-68, O-71); the version scheme, the tags, the support window and
+  the security reviews, decided on 2026-12-09 (O-70); every tool that reads the Git data verified
   against the repository's SHA-256 object format, the checkout in CI included (O-63).
-- Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
-  procedure and the equipment @greluc provides for it; the benchmark tolerance and the fuzz
-  durations.
+- Fixed for the milestones after it: the runbook with the release checklist and the security-review
+  checklist (O-70), the hardware-test procedure and the equipment @greluc provides for it; the
+  benchmark tolerance and the fuzz durations.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in
@@ -162,9 +171,11 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 
 - Cargo workspace with the layer-0 to layer-4 skeleton crates (`spwk-` prefix), workspace lints,
   `clippy.toml`, `rust-toolchain.toml`, `deny.toml`; `xtask` with the architecture test and the
-  licence-header check; CI with Actions pinned by full commit SHA; the signed release pipeline
-  with a CycloneDX SBOM and Cosign signatures (R-SEC-6, O-46), reproducible release builds checked
-  in CI (R-SEC-12, O-51) and the minimal supply-chain tool set (O-12).
+  licence-header check; CI with Actions pinned by full commit SHA; the signed release pipeline with
+  a CycloneDX SBOM and Cosign signatures (R-SEC-6, O-46), reproducible release builds checked in CI
+  by a second build (R-SEC-12, O-51); @greluc creates the release key, the `release` environment and
+  its secrets, and publishes the public key in `release-keys/`, `SECURITY.md` and on spurwerk.org
+  and the minimal supply-chain tool set (O-12).
 - Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
   through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
   ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
@@ -200,22 +211,22 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 
 **Acceptance:** a pre-release built from a signed tag installs and starts as a native program on
 Windows and Linux (Wayland and X11) on x86-64 and arm64 and on macOS on Apple Silicon, each at the
-minimum version of the platform table on the machines the runbook names, or at the oldest version
-a test machine runs where none runs the minimum (03 §4.17, O-40); a second,
-independent build of the same tag gives bit-identical artefacts, and the SBOM and the signatures
-verify; installing over the previous build keeps the settings; uninstalling with "delete my data",
-or the in-app removal command where there is no uninstaller, leaves nothing the leftover check
-finds; the portable build runs from a removable drive and writes nothing outside its folder (on
-macOS as far as the Gatekeeper check of ADR-0015 rule 4 allows); the architecture test fails on a
-deliberately wrong dependency and on a crate without metadata; the `minimal` build starts; an empty
-Project round-trips, and a Project whose part exceeds the reader's limits is refused; the format
-guard fails on a deliberate change of a frozen schema version and on a writer that no longer
-matches its schema; a synthetic
-test pack placed in the data root appears in the language selector with its completeness, and its
-missing messages show in `en-GB`; a synthetic theme that sets one token changes the look without a
-restart, and the `xtask` check fails on a colour literal in view code; the logs hold no user name
-or path; the workbench is operated with the keyboard alone, and its accessibility-tree tests pass
-(manual screen-reader checks: O-74).
+minimum version of the platform table on the machines the runbook names, or at the oldest version a
+test machine runs where none runs the minimum (03 §4.17, O-40); a second, independent build of the
+same tag gives bit-identical files on every platform (O-51), and the SBOM and the signatures verify;
+installing a newer build of the same pre-release over the previous one keeps the settings, and a
+later pre-release starts with a data folder of its own and leaves the earlier one untouched (O-70);
+uninstalling with "delete my data", or the in-app removal command where there is no uninstaller,
+leaves nothing the leftover check finds; the portable build runs from a removable drive and writes
+nothing outside its folder (on macOS as far as the Gatekeeper check of ADR-0015 rule 4 allows); the
+architecture test fails on a deliberately wrong dependency and on a crate without metadata; the
+`minimal` build starts; an empty Project round-trips, and a Project whose part exceeds the reader's
+limits is refused; the format guard fails on a deliberate change of a frozen schema version and on a
+writer that no longer matches its schema; a synthetic test pack placed in the data root appears in
+the language selector with its completeness, and its missing messages show in `en-GB`; a synthetic
+theme that sets one token changes the look without a restart, and the `xtask` check fails on a
+colour literal in view code; the logs hold no user name or path; the workbench is operated with the
+keyboard alone, and its accessibility-tree tests pass (manual screen-reader checks: O-74).
 
 ### M1a — Plan a layout
 
@@ -557,15 +568,16 @@ is met, in German.
 - The layout book that combines chosen documents in one PDF; every document kind of R-IO-12
   present and validated; the format register checked against the latest editions (R-IO-12 to
   R-IO-14).
-- Startup target; the update check (R-SEC-11); accessibility review against the conformance
-  target (O-36), with screen-reader tests on each platform as far as testers are available
-  (O-74), and the accessibility conformance statement that names what was not tested (R-UI-27);
-  usability tests of the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9);
-  the final security review of every parser, network service and the sandbox's host interface;
-  legal review if third-party data is offered (O-23); packages of the desktop variant per platform
-  (O-25) with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); every
-  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40);
-  signed artefacts without operating-system code signing, explained in the user guide (O-11).
+- Startup target; the update check (R-SEC-11); accessibility review against the conformance target
+  (O-36), with screen-reader tests on each platform as far as testers are available (O-74), and the
+  accessibility conformance statement that names what was not tested (R-UI-27); usability tests of
+  the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9); the final security
+  review of every parser, network service and the sandbox's host interface, with an outside reviewer
+  where one can be found (O-70); legal review if third-party data is offered (O-23); packages of the
+  desktop variant per platform (O-25) with installer, portable version, update and clean uninstall
+  (R-NF-13 to R-NF-16); every package published as a GitHub release artefact (O-41); minimum
+  versions re-checked (O-40); signed artefacts without operating-system code signing, explained in
+  the user guide (O-11).
 - Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
 
