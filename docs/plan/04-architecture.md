@@ -592,9 +592,9 @@ theme packs (§7.7), keyboard operation for every command, scalable UI, print pr
 ### 7.6 Languages
 
 Every UI language is a language pack (ADR-0006): a folder named by its BCP 47 tag with Fluent files
-and a manifest `language.toml` (names, fallback chain, formatting conventions, optional font and
-credits). `en-GB` is the complete source catalogue with a translator comment per message; `de-DE`
-is bundled and complete.
+and a manifest `language.toml` (names, fallback chain, licence, formatting conventions, optional
+font and credits). `en-GB` is the complete source catalogue with a translator comment per message;
+`de-DE` is bundled and complete.
 
 ```text
 languages/
@@ -621,7 +621,8 @@ languages/
   that allows redistribution or names a system font, registered at run time with
   `Context::add_font`. Complex scripts that run left to right are shaped correctly; right-to-left
   scripts wait until egui supports bidirectional text (O-28, register of egui deviations in
-  [design system 08](../design/system/08-component-format.md) §2).
+  [design system 08](../design/system/08-component-format.md) §2), and a user pack with
+  right-to-left text installs with a warning.
 - **Safety:** emergency stop and track power are recognisable by icon, shape and position, never
   by text alone, so a pack cannot disguise them.
 

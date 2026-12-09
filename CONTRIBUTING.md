@@ -84,10 +84,11 @@ tools (R-DOC-6).
    comment that says where it appears and what its variables mean, and a manifest to fill in.
 2. Translate the `.ftl` files with any text editor. Keep each message ID and its variables
    (`{ $count }`); use Fluent's selectors for plurals, gender and cases of your language. Fill in
-   the manifest: names, fallback language, decimal separator, digit grouping, date and time
-   formats.
+   the manifest: names, fallback language, licence (`GPL-3.0-or-later` for a pack you share),
+   decimal separator, digit grouping, date and time formats.
 3. Let the app check the pack: it lists syntax errors, missing and obsolete messages and changed
-   variables, with file and line.
+   variables, with file and line. It warns about right-to-left text, which the app cannot lay
+   out correctly yet (O-28).
 4. Install the pack from its folder or as a ZIP file. Untranslated messages appear in the fallback
    language, so a partial pack is usable from the start.
 
