@@ -1,8 +1,8 @@
 # ADR-0016 — One main repository; satellite repositories only for a separate lifecycle
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-09.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-09 by @greluc
 - **Date:** 2026-12-08
 - **Deciders:** @greluc
 - **Related:** R-DOC-3 · R-LIB-9 · R-SEC-11 · R-EXT-13 · O-2 · O-12 · O-27 · O-29 · O-44 · O-56 ·
@@ -22,6 +22,10 @@ should be split across the repositories of the organisation `Spurwerk-HQ`:
 
 Later that day @greluc created the repository `Spurwerk-HQ/Spurwerk`, public and empty, with
 SHA-256 as its hash algorithm.
+
+On 2026-12-09 @greluc created private repositories in the organisation, also with SHA-256, in which
+he plans his own layouts and self-built devices. They are written in German and follow rules of
+their own; nothing in the main repository rests on them.
 
 Rules of this project that bear on the choice:
 
@@ -157,6 +161,18 @@ Checked at the sources on 2026-12-08:
    - Before CI is built in M0b, every tool that reads or writes the Git data is verified against
      SHA-256 (O-63): editors and Git clients, the checkout in CI, the release pipeline with signed
      tags, the SBOM and reproducible builds, and the DCO and CLA checks.
+10. **Private working repositories.**
+    - The organisation may hold private repositories in which @greluc plans his own layouts and
+      devices. They are not part of the product and not satellites: rules 5 to 7 do not bind them,
+      and their language, names and rules, those for agents included, are their own. They use
+      SHA-256 like every repository of the organisation (rule 9).
+    - They accept no contributions from others while they are private.
+    - The main repository neither links to them nor names them, and nothing in it rests on them.
+      What it needs from them, such as the equipment of the hardware tests, is written into the main
+      repository under its own rules.
+    - Before one of them becomes public or accepts a contribution, it becomes a satellite under
+      rules 5 to 7: in English, with a name under rule 6, its licence under ADR-0004 and agent
+      instructions that bind the hard rules of `AGENTS.md`.
 
 ## Consequences
 
@@ -188,6 +204,9 @@ Checked at the sources on 2026-12-08:
     itself since v6.0.3.
   - Contributors with an old Git or a tool without SHA-256 support cannot work on the repository.
 - **Outsiders read the specifications on the Pages site,** not in the repository tree.
+- **Private working repositories stay outside the product.** Their own rules may differ from those
+  of the main repository, and a fact from them reaches the main repository only when it is written
+  there.
 
 ## Alternatives considered
 
@@ -213,5 +232,9 @@ Checked at the sources on 2026-12-08:
   readers.
 - **Git submodules or subtrees for shared parts** — rejected: extra steps for every contributor
   and every CI job, with no gain over one repository.
+- **Private working repositories as satellites from the start** — rejected: renaming them and
+  writing them in English brings nothing while nobody else reads them.
+- **Private working repositories outside the organisation**, in @greluc's personal account — not
+  chosen: @greluc keeps them next to the product they serve.
 - **SHA-1 as the object format** — not chosen: @greluc created the repository with SHA-256, which
   cannot be changed afterwards.

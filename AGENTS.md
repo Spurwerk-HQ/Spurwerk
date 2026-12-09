@@ -391,7 +391,8 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   the marking of ADR-0004 rule 12; a released version is never changed, a change is a new
   version (ADR-0016 rules 2 and 3);
 - the repository layout, a new repository of the organisation or the object format → ADR-0016,
-  O-2, O-56 and @greluc, who creates every repository;
+  O-2, O-56 and @greluc, who creates every repository; nothing here links to or rests on the
+  private working repositories of ADR-0016 rule 10;
 - network access or stored user data → data-flow inventory (04 §9) and @greluc's approval;
 - a hardware backend or protocol → the protocol notes in 02, the backend's contract tests, the
   virtual layout if the interface changed;
