@@ -1,6 +1,6 @@
 # Motion
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 When the UI moves, how fast, and what replaces motion when the user asks for less. Sources: the
 [synthesis](../research/05-synthesis.md) §2.2 rule 7 and part 03 §7 of the research.
@@ -18,6 +18,13 @@ When the UI moves, how fast, and what replaces motion when the user asks for les
 | `easing.move` | Bézier (0.42, 0) (0.58, 1) | Elements moving from one place to another |
 
 Nothing lasts longer than 300 ms; part 03 §7 of the research finds that 500 ms already drags.
+
+Delays are not motion; they set how long something waits or stays:
+
+| Token | Value | Used for |
+|---|---|---|
+| `delay.tooltip` | 500 ms | Before a tooltip shows on hover ([12](12-components-containers.md) §8) |
+| `delay.toast` | 6000 ms | How long a toast stays where the platform reports no message duration ([12](12-components-containers.md) §10) |
 
 ## 2. When the UI moves
 

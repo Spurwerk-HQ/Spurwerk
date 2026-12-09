@@ -1,0 +1,116 @@
+# Components: actions
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
+[08](08-component-format.md) §1. **Standard tests** for every component here: an
+accessibility-tree test of role, name, states and actions; a gallery entry for every variant and
+state in every bundled theme; the smallest-window test ([05](05-layout-and-density.md) §7).
+Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in the M0 spike
+(O-37). Sources: the [synthesis](../research/05-synthesis.md) §2.8 and parts 02 §7 and §8 and 03
+§3.3 and §3.4 of the research.
+
+## 1. Button
+
+| Field | Content |
+|---|---|
+| Purpose | Starts a command where it sits. Not for going somewhere (a link), nor for a state (toggle button, check box) |
+| Anatomy | Container, optional leading icon, label |
+| Variants | Standard; primary, at most one per context ([01](01-principles.md) §6); destructive ([13](13-patterns.md) §7); icon-only, in toolbars, with its name in the tooltip |
+| Sizes | Height `size.control`; padding `space.3` at each side; icon `size.icon`; icon-only `size.control` square |
+| States | Rest, hover, pressed, focused, disabled; busy shows the busy mark in place of the icon and keeps the label |
+| Component tokens | `component.button.fill-rest` → `surface.raised`; `component.button.fill-hover` → `surface.hover`; `component.button.fill-pressed` → `surface.pressed`; `component.button.border-rest` → `border.control`; `component.button.label-rest` → `text.primary`; `component.button.label-disabled` → `text.disabled`; `component.button.border-disabled` → `border.hairline`; `component.button.primary-fill-rest` → `accent.fill`; `component.button.primary-label-rest` → `accent.on-fill`; `component.button.primary-border-rest` → `accent.edge`; `component.button.primary-border-hover` → `accent.on-fill`; `component.button.destructive-label-rest` → `status.error-text`; `component.button.destructive-border-rest` → `status.error`. System contrast: Button face and Button text ([03](03-colour-and-themes.md) §3) |
+| Keyboard | Space or Enter activates; in a dialog the default button answers Enter ([13](13-patterns.md) §3) |
+| Pointer and touch | Acts on release inside the button; leaving it before release cancels (WCAG 2.2 SC 2.5.2). The emergency stop is the one exception ([16](16-safety-controls.md) §3) |
+| Accessibility | Role `Button`, or `DefaultButton` for a dialog's default; name from the label, or from the tooltip text for icon-only; its shortcut as the keyboard-shortcut property; action `Click` |
+| Announcements | None of its own; the command's result is announced where [13](13-patterns.md) §10 puts it |
+| Platform profile | Place in a dialog's button row |
+| Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
+| Motion | None |
+| egui | A styled egui button for standard and icon-only; primary and destructive as variants in `ui-kit` if egui's style cannot set per-button borders (M0, O-34) |
+| Tests | Standard |
+| Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
+
+## 2. Toggle button
+
+| Field | Content |
+|---|---|
+| Purpose | Switches one thing on or off where its effect is immediate: a canvas tool, a view option, a locomotive function. Not for settings that need saving (check box) |
+| Anatomy | Container, icon or label, or both |
+| Variants | Standard; icon-only in toolbars; function button in a throttle ([15](15-control-panel-and-throttle.md) §6) |
+| Sizes | As the button; `size.touch-target` in throttles with touch |
+| States | Off as a standard button; on: fill `accent.fill`, content `accent.on-fill`, border `accent.edge`; hover, pressed, focused and disabled on top of either |
+| Component tokens | `component.toggle.fill-on` → `accent.fill`; `component.toggle.label-on` → `accent.on-fill`; `component.toggle.border-on` → `accent.edge`; off states as `component.button.*` |
+| Keyboard | Space toggles; Enter toggles; a momentary function acts while the key is held |
+| Pointer and touch | Toggles on release; a momentary function acts while pressed |
+| Accessibility | Role `Button` with the toggled state; name constant, the state in the toggled property |
+| Announcements | Polite when toggled by a shortcut while focus is elsewhere |
+| Platform profile | None |
+| Text | As the button; the name does not change with the state |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard |
+| Sources | [03](03-colour-and-themes.md) §5 (the accent marks the active tool); part 03 §3.2 |
+
+## 3. Toolbar
+
+| Field | Content |
+|---|---|
+| Purpose | Holds the frequent commands and tools of a window or panel. Every one of them is also in the menu bar |
+| Anatomy | Row, groups of icon-only buttons and toggle buttons separated by hairlines, overflow button, and in operational windows the safety controls at the trailing end ([16](16-safety-controls.md) §2) |
+| Variants | Window toolbar; panel toolbar in a panel's header |
+| Sizes | Height `size.control` plus `space.1` above and below; in a window with the safety controls `size.safety-min` plus `space.1` |
+| States | Its buttons' states; an overflowing group moves into the overflow menu, never the safety controls |
+| Component tokens | `component.toolbar.fill` → `surface.panel`; `component.toolbar.separator` → `border.hairline` |
+| Keyboard | One Tab stop; arrow keys move between its buttons; F6 reaches it as a region |
+| Pointer and touch | As its buttons; the tooltip shows after `delay.tooltip` |
+| Accessibility | Role `Toolbar` named after its window or panel |
+| Announcements | None |
+| Platform profile | None |
+| Text | Icon-only buttons with name and shortcut in the tooltip (decided by @greluc on 2026-12-09) |
+| Motion | None |
+| egui | A layout of our own in `ui-kit` |
+| Tests | Standard, plus overflow at the smallest width |
+| Sources | Part 02 §7; [05](05-layout-and-density.md) §5 |
+
+## 4. Menu bar and menus
+
+| Field | Content |
+|---|---|
+| Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
+| Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
+| Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
+| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
+| States | Item rest, hover, focused, disabled (kept visible), checked |
+| Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
+| Keyboard | F10 or Alt focuses the menu bar on Windows and Linux; arrows move; Enter activates; Escape closes one level; an access key jumps to its item |
+| Pointer and touch | An item acts on release |
+| Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property |
+| Announcements | None |
+| Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2) |
+| Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
+| Motion | `motion.fast` to open; none under reduced motion |
+| egui | egui's menu in `ui-kit` on Windows and Linux; the macOS menu bar needs a crate chosen in M0 (part 02 §9 item 4) |
+| Tests | Standard, plus a test that every command of the key map is in a menu |
+| Sources | Part 02 §7 and §8 items 1 and 2 |
+
+## 5. Context menu
+
+| Field | Content |
+|---|---|
+| Purpose | The actions for the object under the pointer or in focus. Never the only way to an action |
+| Anatomy | As a menu, without a menu bar |
+| Variants | One; its items depend on the object and the active tool |
+| Sizes | As a menu |
+| States | As a menu |
+| Component tokens | The `component.menu.*` tokens |
+| Keyboard | Shift+F10 or the Menu key opens it at the focused element; otherwise as a menu |
+| Pointer and touch | Secondary click or long press opens it at the pointer |
+| Accessibility | Role `Menu`; opened by the action `ShowContextMenu` |
+| Announcements | None |
+| Platform profile | None |
+| Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
+| Motion | As a menu |
+| egui | egui's context menu in `ui-kit` |
+| Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
+| Sources | Part 02 §7 and §8 item 14 |

@@ -1,6 +1,6 @@
 # Writing style of UI texts
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 How UI texts are written in `en-GB`, the source catalogue, and what every language pack keeps.
 Fluent, message IDs and translator comments follow ADR-0006 and `AGENTS.md`, "Language". Sources:

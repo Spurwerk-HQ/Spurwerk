@@ -397,7 +397,9 @@ PDF the app writes directly rather than from markup (S3). Spurwerk writes PDF 2.
    on release? For @greluc and the design system.
 2. **Default emergency-stop shortcut.** Which non-character key collides with no screen-reader,
    magnifier or platform key on Windows, macOS and Linux (2.1.4, EN 11.6.2, R-SAFE-10)? Part 02
-   lists the reserved keys; @greluc chooses.
+   lists the reserved keys; @greluc chooses. Answered 2026-12-09 (@greluc): Shift+Escape on every
+   platform, and Pause where the keyboard has it (part 02 §7.2; design system
+   [16](../system/16-safety-controls.md) §5).
 3. **EN 301 549 11.7.** The text does not say whether keeping to the platform's contrast setting
    means the platform's own contrast colours or allows a switch to Spurwerk's high-contrast theme
    (R-UI-10); its note 5 allows the app's own values as long as one mode keeps to the platform's
@@ -419,7 +421,9 @@ PDF the app writes directly rather than from markup (S3). Spurwerk writes PDF 2.
 9. **Blinking and live updates.** Whether the 5-s limit fits control-panel conventions (parts 03
    and 04), and whether live occupancy counts as essential auto-updating content under 2.2.2.
 10. **CV writes.** Under 3.3.4, confirm each write or each batch, and does restoring a CV backup
-    (R-DEC-4) count as the way to reverse a write?
+    (R-DEC-4) count as the way to reverse a write? Answered 2026-12-09 (@greluc): one confirmation
+    per batch, after an automatic backup whose restoring reverses the write (design system
+    [13](../system/13-patterns.md) §8).
 
 ## 9. Sources
 

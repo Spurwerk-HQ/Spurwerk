@@ -1,0 +1,164 @@
+# Safety controls
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+The reserved controls that act on the whole layout: the emergency stop, track power, the notice
+band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
+governs the path behind the emergency stop; this file governs what the user sees and does. The
+tables follow [08](08-component-format.md) §1. Sources: R-SAFE-2 to R-SAFE-4 and R-SAFE-8 to
+R-SAFE-10, ADR-0011 rules 4 to 6, O-80, the [synthesis](../research/05-synthesis.md) §2.10, and
+parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6 of the research.
+
+## 1. Decisions
+
+| Question | Decision, 2026-12-09 (@greluc) |
+|---|---|
+| Symbol of the emergency stop | An octagon outline with a horizontal bar, a symbol of our own |
+| Track power | The power symbol with a label that states the state; "off" adds the warning symbol |
+| Place | The trailing end of the toolbar in every window: track power, then the emergency stop |
+| Release | One activation of "Release emergency stop" in the notice band; the control itself never releases |
+| Shortcut | Shift+Escape on every platform, and Pause on keyboards that have the key |
+| Real hardware or virtual layout | A label with a symbol in the header of every operation view and in the status bar |
+
+## 2. Place and size
+
+- Every window that shows or controls operation carries both controls at the trailing end of its
+  toolbar (the right end in left-to-right languages): the main window, every undocked panel and
+  every throttle window. Track power comes first, the emergency stop last.
+- The toolbar row is `size.safety-min` high plus `space.1` above and below, so that both controls
+  meet their minimum. They stand `space.4` apart from each other and from the other tools, and the
+  menu bar or the title bar always lies between them and the window's own caption buttons.
+- The emergency stop is at least three times `size.safety-min` wide and grows with its label;
+  track power is as wide as its longest state label.
+- Both are drawn in a layer above every dialog, menu, popover and tooltip (ADR-0011 rule 6). A
+  modal dialog blocks the rest of the window, never these two controls; a menu or popover that
+  would overlap them opens beside them.
+- They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
+  tools overflow first; below the width both need, track power shows its symbol and the state word
+  only, and the emergency stop keeps its full size.
+
+## 3. Emergency-stop control
+
+| Field | Content |
+|---|---|
+| Purpose | Triggers the emergency stop of ADR-0011 for the whole layout. Not the stop of one locomotive ([15](15-control-panel-and-throttle.md) §5) |
+| Anatomy | Container, symbol, label, triggered outline |
+| Variants | One. No theme, language pack, setting or extension adds, removes, hides or restyles it ([02](02-design-tokens.md) §7) |
+| Sizes | Height at least `size.safety-min`; symbol `size.icon-large`; label `type.safety` |
+| States | Idle: fill `safety.stop-fill`, symbol and label `safety.stop-on-fill`. Hover: a 1 dip inner line in `safety.stop-on-fill`. Focused: the focus ring outside the control. Triggered: label "Emergency stop active" and a 3 dip inner outline in `safety.stop-on-fill`; the control stays red and operable. It is never disabled or busy, also when no command station is connected |
+| Component tokens | `component.stop.fill-rest` → `safety.stop-fill`; `component.stop.label-rest` → `safety.stop-on-fill`; `component.stop.outline-hover` and `component.stop.outline-triggered` → `safety.stop-on-fill` |
+| Keyboard | The shortcut of §5 from anywhere in the app. With focus on the control, Space or Enter triggers on key down |
+| Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing |
+| Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
+| Announcements | Assertive on trigger: "Emergency stop. All locomotives stopped, track power off."; assertive for every backend that does not confirm (§6) |
+| Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
+| Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
+| Motion | None; the triggered state appears at once and never blinks |
+| egui | A widget of our own in `ui-kit` in the top layer; its input goes to the latch's own channel (ADR-0011 rule 6), never through the command queue |
+| Tests | Accessibility-tree test; gallery entries for idle, hover, focused and triggered in every theme; smallest-window test; the fault-injection suite of ADR-0011 for the on-screen input |
+| Sources | O-80; ADR-0011 rules 5 and 6; R-SAFE-8, R-SAFE-10; part 01 §8; part 04 §2.6 |
+
+The symbol is ours and lives in `ui-kit`, not in the icon set, so that no icon set of a theme pack
+replaces it ([09](09-iconography.md) §6): a regular octagon outline with a horizontal bar across
+its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
+
+## 4. Track-power control
+
+| Field | Content |
+|---|---|
+| Purpose | Shows the track-power state of all connected command stations and boosters, and switches it. Not the emergency stop |
+| Anatomy | Container, power symbol, state label, warning symbol |
+| Variants | One; not restyled by themes ([02](02-design-tokens.md) §7) |
+| Sizes | Height at least `size.safety-min`; symbols `size.icon`; label `type.safety` |
+| States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when no backend reports it. While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
+| Component tokens | `component.track-power.fill-rest` → `surface.sunken`; `component.track-power.border-rest` → `border.control`; `component.track-power.label-rest` → `text.primary`; `component.track-power.symbol-off` → `status.warning`; `component.track-power.symbol-on` → `text.primary`; hover and pressed fills → `surface.hover`, `surface.pressed` |
+| Keyboard | Space or Enter toggles; no default shortcut, so that track power never comes on by a slip |
+| Pointer and touch | Acts on release inside the control; no confirmation, because switching on starts no train after a stop or at start (ADR-0011 rule 5) |
+| Accessibility | Role `Button` with the toggled state (a toggle button or check box to the platform); name "Track power"; the state as toggled and in the label |
+| Announcements | Polite for a change the user asked for; assertive when power goes off without a request |
+| Platform profile | None |
+| Text | Fluent messages for every state label; the control shows the reported state, never the requested one |
+| Motion | None |
+| egui | A widget of our own in `ui-kit`, in the same top layer as the emergency stop |
+| Tests | Accessibility-tree test; gallery entries for every state in every theme; smallest-window test |
+| Sources | R-SAFE-2, R-SAFE-4, R-SAFE-10; ADR-0011 rule 5; synthesis §2.3 |
+
+The power symbol is the common one: a circle open at the top with a vertical bar through the gap.
+It is ours in `ui-kit` for the same reason as the stop symbol. IEC 60417 lists power symbols, but
+its database is not public, so no symbol number is claimed.
+
+While track power is on and no stop input outside the UI thread is enabled, the status bar shows a
+lasting warning, "No emergency-stop input outside the app is enabled", with a link to the setting
+(R-SAFE-10). It cannot be dismissed while the condition holds.
+
+## 5. Shortcut
+
+- **Default:** Shift+Escape on every platform, and Pause where the keyboard has the key; both are
+  bound from the start. Shift+Escape exists on every keyboard without an Fn layer; Pause is a
+  single key on desktop keyboards. The keys were checked against Windows 11, macOS 27, GNOME 51,
+  KDE Plasma 6, Narrator, NVDA, JAWS, VoiceOver, Orca, Windows Magnifier and macOS Zoom on
+  2026-12-09; no source read reserves either (research part 02 §7.2).
+- **Wherever the focus is:** in every window of the app, in text fields, menus and dialogs and
+  during a drag. The app reads the shortcut before any widget sees the key (ADR-0011 rule 6).
+  Key down triggers; auto-repeat is ignored. Escape alone keeps its meaning ([13](13-patterns.md)
+  §3) and Shift+Escape never cancels anything first.
+- **Changed, never unassigned** (R-UI-3, R-SAFE-10): the shortcut editor refuses to remove the
+  last binding, a character key without a modifier (WCAG 2.2 SC 2.1.4), a key that part 02 §7.2
+  lists as reserved, and a key the app already uses.
+- **Checked in the M0 spike** (O-37): that NVDA, which pauses speech when Shift is pressed, still
+  speaks the assertive announcement; that an input method composing text does not swallow the key;
+  that egui hands Shift+Escape to the app first; what a Pause key delivers on macOS.
+- The web interface gets a binding of its own when it is designed, because Chrome reserves
+  Shift+Escape (R-CTL-13).
+
+## 6. Notice band and release
+
+When the emergency stop is triggered, every window shows the notice band directly below its
+toolbar, across the full width, above all content and dialogs but below the two controls:
+
+- a 2 dip border in `status.error` on `surface.panel`, the stop symbol in `status.error`, and the
+  title "Emergency stop triggered at 14:32:05. All locomotives stopped, track power off." in
+  `type.body-strong`;
+- one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sent", with
+  a static busy mark; "confirmed", with the success symbol; "lost", with the error symbol and the
+  text "No confirmation. Use the stop on the device itself.", announced assertively;
+- the button "Release emergency stop" at its trailing end, a standard button.
+
+Releasing:
+
+- One activation of the button releases the stop, with no confirmation and no hold (decided by
+  @greluc on 2026-12-09). Track power stays off and every throttle is at 0; power and driving
+  return only by further actions (ADR-0011 rule 5).
+- The emergency-stop control never releases; there is no shortcut for releasing, so a release
+  always needs the band.
+- The band is a region in the F6 order and its button is reachable with Tab. In the accessibility
+  tree it is a `Group` named "Emergency stop" whose title is an assertive live node.
+- After the release the band closes and a toast says "Emergency stop released. Track power is
+  off." ([12](12-components-containers.md) §10).
+
+The same band, with its cause, reports a stop that the watchdog triggered ("The app stopped
+responding; the watchdog stopped the layout.") and a stop after a lost connection (R-SAFE-3).
+
+## 7. Real hardware or virtual layout
+
+- Every operation view (control panel, throttle, the lists of Operate and Simulate) has a header
+  with its backend: "Real hardware: CS3" with the real-hardware symbol, or "Virtual layout" with
+  the virtual-layout symbol ([09](09-iconography.md) §5). The status bar shows the same for the
+  whole app; with mixed real and simulated hardware it names each.
+- No coloured frame marks real hardware (decided by @greluc on 2026-12-09): yellow means an
+  abnormal state, and a frame around every live view would wear out.
+
+## 8. Other safety events
+
+- **Short circuit:** the control panel marks the section ([03](03-colour-and-themes.md) §8), the
+  status bar shows the error with its symbol, and the event is announced assertively with the
+  booster's name.
+- **Connection loss:** the notice band reports the safe state of R-SAFE-3 with the backend's name.
+- Safety events never use system notifications, which focus modes hold back (part 02 §8 item 18).
+
+## 9. What no theme, pack or setting changes
+
+The place, size, symbols, labels and colours of both controls beyond what
+[03](03-colour-and-themes.md) §7 allows, the notice band, the default shortcut as the binding that
+exists until the user sets another, and the rule that a release needs the band (R-SAFE-8,
+ADR-0010 rule 7, ADR-0011).

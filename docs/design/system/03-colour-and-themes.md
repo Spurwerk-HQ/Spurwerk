@@ -1,8 +1,8 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
-The themes of Spurwerk and the colour role tokens of version 1a, with every value and every
+The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
 [synthesis](../research/05-synthesis.md) §2.2 to §2.4 and parts 02 §6.1, 03 §4 and §5 and 04 §4 to
 §6 of the research.
@@ -46,26 +46,30 @@ them:
 
 | Role tokens | System colour |
 |---|---|
-| `surface.*`, `canvas.background` | Window |
-| `text.primary`, `text.secondary`, `border.*`, `canvas.grid-*`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
+| `surface.*`, `canvas.background`, `scene.background`, `scene.ground` | Window |
+| `text.primary`, `text.secondary`, `border.*`, `canvas.grid-*`, `scene.grid`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
 | `text.disabled` | Grey text |
 | `text.link` | Hot light |
 | `accent.fill`, `selection.fill` | Highlight |
 | `accent.on-fill`, `selection.on-fill`, `focus.inner` | Highlight text |
-| Component tokens of buttons (version 1b) | Button face, button text |
+| Component tokens of buttons ([10](10-components-actions.md) §1) | Button face, button text |
 
-- `status.*`, `safety.*` and `control-panel.*` take the values of High contrast dark when the
-  window colour is darker than mid grey, and of High contrast light otherwise. Where such a value
-  falls below its minimum against the window colour, the value of the other high-contrast theme is
-  used.
+- `status.*`, `safety.*`, `control-panel.*` and `canvas.polarity-*` take the values of High
+  contrast dark when the window colour is darker than mid grey, and of High contrast light
+  otherwise. Where such a value falls below its minimum against the window colour, the value of
+  the other high-contrast theme is used.
 - The app does not check or change the user's other colours.
 - Transient surfaces (menus, popovers, tooltips) get a border of 2 dip in Window text.
+- Hover and pressed show a border of 2 dip in Highlight, because every surface is Window.
 
 ## 4. Surfaces, borders and text
 
 - **Surfaces** step from `surface.window` (the frame) to `surface.panel` (docked panels) to
   `surface.raised` (menus, popovers, tooltips); `surface.sunken` is the inside of input fields and
   wells. Neighbouring surfaces differ by a small lightness step and a hairline, never by a shadow.
+- **Hover and pressed:** `surface.hover` fills a control or row under the pointer and
+  `surface.pressed` one being pressed; text on both meets the text minimum. The high-contrast
+  themes keep these steps small, so that the error text keeps 7:1 on them.
 - **Borders:** `border.hairline` separates panels and rows and carries no meaning;
   `border.control` outlines a control and meets 3:1, so that controls are found without their text
   (WCAG 2.2 SC 1.4.11).
@@ -92,11 +96,14 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
   lighter violet tints that do read as pink, which @greluc rejected; so in the dark themes the
   violet is a fill behind white text, a lighter violet draws only lines, and links are underlined
   primary text.
-- **Uses:** the primary action, the selection, the focus, the active tool, links, and on the
-  control panel the elements of a route being entered.
-- **Never:** a state, a status, a finding, a large surface, decoration, or a control-panel state
-  (O-81). Violet has no meaning in indicator or safety standards, but colour-blind viewers see it
-  as blue (part 03 §5.1), so no state in version 1 is blue.
+- **Uses:** the primary action, the selection, the focus, the active tool, a toggle button, check
+  box or radio button that the user switched on, links, and on the control panel the elements of a
+  route being entered.
+- **Never:** a state of the layout or of operation, a status, a finding, a large surface,
+  decoration, or a control-panel state (O-81). Violet has no meaning in indicator or safety
+  standards, but colour-blind viewers see it as blue (part 03 §5.1), so no state in version 1 is
+  blue. The one blue-green, polarity B on the plan canvas, is always dashed and never marks a
+  selection ([14](14-plan-canvas.md) §5; decided by @greluc on 2026-12-09).
 - **Selection and primary action** share the fill in the dark themes and differ in shape: the
   primary button has a 1 dip `accent.edge` outline, a selected row the 3 dip indicator bar. An
   element is never both.
@@ -105,10 +112,10 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
 
 | Status | Base token, for symbols, borders and bars (3:1) | Text token, for words (4.5:1) | Symbol |
 |---|---|---|---|
-| Error | `status.error` | `status.error-text` | Error symbol (version 1b) |
-| Warning | `status.warning` | `status.warning-text` | Warning symbol |
-| Success | `status.success` | `status.success-text` | Success symbol |
-| Information | none: `text.primary` | none: `text.primary` | Information symbol |
+| Error | `status.error` | `status.error-text` | `alert-circle` ([09](09-iconography.md) §5) |
+| Warning | `status.warning` | `status.warning-text` | `alert-triangle` |
+| Success | `status.success` | `status.success-text` | `circle-check` |
+| Information | none: `text.primary` | none: `text.primary` | `info-circle` |
 
 - Red means danger or failure, yellow an abnormal condition, green normal (part 03 §4.3 to §4.5,
   **unverified** in detail). These meanings hold in every view and theme.
@@ -120,16 +127,18 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
 
 ## 7. Safety colours
 
-- **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text label
-  and a symbol, firing on press. It does not borrow the red on yellow that machinery reserves for
-  emergency-stop devices (part 03 §4.4, **unverified** in detail), because the software is no
-  safety device (R-SAFE-6). In Dark the fill is a lighter red with a dark label, as white text on a
-  strong red does not reach 4.5:1 there. The control's size, place, symbol and shortcut follow in
-  version 1b.
+- **Emergency stop** (O-80): `safety.stop-fill` with its label in `safety.stop-on-fill`, a text
+  label and a symbol, firing on press. It does not borrow the red on yellow that machinery
+  reserves for emergency-stop devices (part 03 §4.4, **unverified** in detail), because the
+  software is no safety device (R-SAFE-6). Dark, Light and Dimmed share one strong red,
+  `#DA1A32`, with a white label (decided by @greluc on 2026-12-09): a darker red falls below 3:1
+  against the dark panels, where protan viewers see it as almost black (part 03 §5.1), and a
+  lighter red with a dark label looks pale. The control's size, place, symbol and shortcut are in
+  [16](16-safety-controls.md).
 - **Track power** is shown by symbol and label, never by red or green alone (synthesis §2.3): off
   uses the warning symbol and `status.warning`, on a neutral symbol.
 - **Short circuit** uses `status.error` and `control-panel.short-circuit` with its symbol, and is
-  announced at once (version 1b).
+  announced at once ([16](16-safety-controls.md) §8).
 - These are safety tokens under R-UI-16 and ADR-0010 rule 7: a user theme cannot push them below
   their minimum.
 
@@ -140,17 +149,21 @@ that grow brighter and wider as they matter more, and only a deviation has a col
 of a prototype railway is copied; a theme pack that covers only the control-panel group can bring
 regional colours.
 
-| State | Colour token | Line, as drawn in version 1a's specimen | Second cue |
+| State | Colour token | Line | Second cue |
 |---|---|---|---|
 | Free | `control-panel.track-free` | Solid, 3 dip | none needed: the base state |
 | Train route set | `control-panel.route` | Solid, 3 dip | Chevrons in the direction of travel |
-| Shunting route set | `control-panel.route` | Dashed, 3 dip | The dash |
+| Shunting route set | `control-panel.route` | `pattern.dash`, 3 dip | The dash |
 | Occupied | `control-panel.occupied` | Solid, 7 dip | Width; the train number where known |
-| Unknown (missing feedback, failed detector, power error) | `control-panel.unknown` | Dotted, 5 dip | A question-mark symbol |
+| Unknown (missing feedback, failed detector, power error) | `control-panel.unknown` | `pattern.dot`, 5 dip | A question-mark symbol |
 | Short circuit | `control-panel.short-circuit` | Solid, 5 dip | An exclamation-mark symbol |
 
 - Flank protection, locked elements and the train position take the colour of their track's state
-  and add marks or labels of their own; version 1b draws them with the control-panel element.
+  and add marks or labels of their own ([15](15-control-panel-and-throttle.md) §3).
+- Signals are lamps and keep the lamp colours of prototype signals, each aspect with a shape of
+  its own: `control-panel.signal-stop`, `control-panel.signal-proceed` and
+  `control-panel.signal-caution` ([15](15-control-panel-and-throttle.md) §4). They are the one
+  exception to the neutral set (decided by @greluc on 2026-12-09).
 - Unknown is never drawn as occupied (synthesis §2.3).
 - In the high-contrast themes route and occupied share one colour and differ by width and symbol.
 - The accent appears on the control panel only for focus, for the selection while editing, and
@@ -160,8 +173,14 @@ regional colours.
 
 `canvas.background` is the ground of the plan canvas and the control panel; `canvas.grid-minor`
 and `canvas.grid-major` draw the grid, which is an aid without a contrast minimum. The overlays of
-the plan canvas (selection, snap targets, polarity, findings) follow in version 1b. Layer colours
-that the user assigns are Project data, not tokens (ADR-0010 rule 11).
+the plan canvas are in [14](14-plan-canvas.md) §5: selection and focus use their role tokens, snap
+targets `accent.edge`, and the two polarities `canvas.polarity-a` (orange, solid) and
+`canvas.polarity-b` (turquoise, dashed). Layer colours that the user assigns are Project data,
+not tokens (ADR-0010 rule 11).
+
+The 3D view has `scene.background`, which refers to `canvas.background`, `scene.grid`, which
+refers to `canvas.grid-major`, and `scene.ground` of its own, without a contrast minimum, because
+the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 
 ## 10. Values
 
@@ -171,6 +190,8 @@ that the user assigns are Project data, not tokens (ADR-0010 rule 11).
 | `surface.panel` | `#1D1F22` | `#F7F8F9` | `#121314` | `#000000` | `#FFFFFF` |
 | `surface.raised` | `#26292D` | `#FFFFFF` | `#191A1C` | `#000000` | `#FFFFFF` |
 | `surface.sunken` | `#121315` | `#FFFFFF` | `#0A0B0C` | `#000000` | `#FFFFFF` |
+| `surface.hover` | `#2E3136` | `#EEF0F2` | `#1D1F22` | `#141414` | `#EBEBEB` |
+| `surface.pressed` | `#373A40` | `#E2E5E8` | `#232528` | `#1F1F1F` | `#DCDCDC` |
 | `border.hairline` | `#2F3237` | `#D9DCE0` | `#24262A` | `#FFFFFF` | `#000000` |
 | `border.control` | `#767B83` | `#7A7F87` | `#62666C` | `#FFFFFF` | `#000000` |
 | `text.primary` | `#E8E9EB` | `#1A1C1F` | `#B9BCC1` | `#FFFFFF` | `#000000` |
@@ -186,25 +207,33 @@ that the user assigns are Project data, not tokens (ADR-0010 rule 11).
 | `focus.ring` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#000000` |
 | `focus.inner` | `#FFFFFF` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
 | `status.error` | `#E5484D` | `#C9302C` | `#C8444A` | `#FF6B6B` | `#A4161A` |
-| `status.error-text` | `#FF9592` | `#B42318` | `#E07D7A` | `#FF8C8C` | `#A4161A` |
+| `status.error-text` | `#FF9592` | `#B42318` | `#E07D7A` | `#FF8C8C` | `#8B0A0E` |
 | `status.warning` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
 | `status.warning-text` | `#F2C94C` | `#7E5300` | `#CFAA45` | `#FFD24D` | `#6B4500` |
 | `status.success` | `#3DA35D` | `#2F855A` | `#358C51` | `#5BE38A` | `#0B5D2C` |
 | `status.success-text` | `#7BD88F` | `#1F6B43` | `#66B878` | `#5BE38A` | `#0B5D2C` |
-| `safety.stop-fill` | `#F25C5E` | `#C8102E` | `#D0353A` | `#FF7070` | `#B00020` |
-| `safety.stop-on-fill` | `#17181A` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
+| `safety.stop-fill` | `#DA1A32` | `#DA1A32` | `#DA1A32` | `#FF7070` | `#B00020` |
+| `safety.stop-on-fill` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
 | `canvas.background` | `#141518` | `#FAFAFB` | `#0F1011` | `#000000` | `#FFFFFF` |
 | `canvas.grid-minor` | `#2F3237` | `#D9DCE0` | `#24262A` | `#3A3A3A` | `#C8C8C8` |
 | `canvas.grid-major` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
+| `canvas.polarity-a` | `#E8833A` | `#B4560F` | `#C46F31` | `#FF9F55` | `#8F3F00` |
+| `canvas.polarity-b` | `#2BB3C0` | `#0B7A84` | `#23949F` | `#4FE3F0` | `#005C63` |
 | `control-panel.track-free` | `#6A6F76` | `#8C9198` | `#5E6268` | `#A0A0A0` | `#5F5F5F` |
 | `control-panel.route` | `#B0B5BC` | `#53585F` | `#9EA2A8` | `#FFFFFF` | `#000000` |
 | `control-panel.occupied` | `#FFFFFF` | `#000000` | `#C9CCD0` | `#FFFFFF` | `#000000` |
 | `control-panel.unknown` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
 | `control-panel.short-circuit` | `#E5484D` | `#C9302C` | `#C8444A` | `#FF6B6B` | `#A4161A` |
+| `control-panel.signal-stop` | `#E5484D` | `#C9302C` | `#C8444A` | `#FF6B6B` | `#A4161A` |
+| `control-panel.signal-proceed` | `#3DA35D` | `#2F855A` | `#358C51` | `#5BE38A` | `#0B5D2C` |
+| `control-panel.signal-caution` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
+| `scene.background` | `#141518` | `#FAFAFB` | `#0F1011` | `#000000` | `#FFFFFF` |
+| `scene.ground` | `#1E2023` | `#E4E6E9` | `#16171A` | `#000000` | `#FFFFFF` |
+| `scene.grid` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
 
 ## 11. Measured contrast
 
-Every declared pair of version 1a ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
+Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
 meets its minimum.
 
@@ -222,12 +251,20 @@ meets its minimum.
 | `text.primary` | `surface.sunken` | 4.5 (HC 7) | 15.3 | 17.0 | 10.3 | 21.0 | 21.0 |
 | `text.secondary` | `surface.sunken` | 4.5 (HC 7) | 8.1 | 7.1 | 5.9 | 21.0 | 21.0 |
 | `text.link` | `surface.sunken` | 4.5 (HC 7) | 15.3 | 13.2 | 10.3 | 21.0 | 13.2 |
+| `text.primary` | `surface.hover` | 4.5 (HC 7) | 10.7 | 14.9 | 8.6 | 18.4 | 17.6 |
+| `text.secondary` | `surface.hover` | 4.5 (HC 7) | 5.7 | 6.2 | 5.0 | 18.4 | 17.6 |
+| `text.primary` | `surface.pressed` | 4.5 (HC 7) | 9.3 | 13.5 | 8.0 | 16.4 | 15.3 |
+| `text.secondary` | `surface.pressed` | 4.5 (HC 7) | 5.0 | 5.6 | 4.6 | 16.4 | 15.3 |
+| `text.primary` | `canvas.background` | 4.5 (HC 7) | 15.0 | 16.3 | 10.0 | 21.0 | 21.0 |
 | `accent.on-fill` | `accent.fill` | 4.5 (HC 7) | 13.2 | 13.2 | 8.2 | 13.2 | 13.2 |
 | `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 13.2 | 13.1 | 8.2 | 13.2 | 13.2 |
-| `status.error-text` | `surface.panel` | 4.5 (HC 7) | 7.8 | 6.1 | 6.5 | 9.3 | 7.7 |
+| `status.error-text` | `surface.panel` | 4.5 (HC 7) | 7.8 | 6.1 | 6.5 | 9.3 | 9.7 |
+| `status.error-text` | `surface.raised` | 4.5 (HC 7) | 6.9 | 6.5 | 6.1 | 9.3 | 9.7 |
+| `status.error-text` | `surface.hover` | 4.5 (HC 7) | 6.1 | 5.7 | 5.8 | 8.2 | 8.2 |
+| `status.error-text` | `surface.pressed` | 4.5 (HC 7) | 5.4 | 5.1 | 5.4 | 7.3 | 7.1 |
 | `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 10.4 | 6.3 | 8.4 | 14.5 | 8.4 |
 | `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.4 | 6.0 | 7.6 | 12.7 | 8.0 |
-| `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.4 | 5.8 | 4.9 | 7.8 | 7.3 |
+| `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.0 | 5.0 | 5.0 | 7.8 | 7.3 |
 | `border.control` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
@@ -240,14 +277,24 @@ meets its minimum.
 | `status.error` | `surface.panel` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
 | `status.warning` | `surface.panel` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
 | `status.success` | `surface.panel` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
-| `safety.stop-fill` | `surface.panel` | 3 | 5.0 | 5.5 | 3.7 | 7.8 | 7.3 |
+| `safety.stop-fill` | `surface.panel` | 3 | 3.2 | 4.7 | 3.6 | 7.8 | 7.3 |
+| `status.warning` | `surface.sunken` | 3 | 7.9 | 3.6 | 6.2 | 14.5 | 8.4 |
+| `accent.edge` | `canvas.background` | 3 | 4.3 | 12.7 | 3.7 | 21.0 | 13.2 |
+| `selection.indicator` | `canvas.background` | 3 | 4.3 | 12.7 | 3.7 | 21.0 | 21.0 |
+| `focus.ring` or `focus.inner` | `canvas.background` | 3 | 18.2 | 12.7 | 11.8 | 21.0 | 21.0 |
+| `canvas.polarity-a` | `canvas.background` | 3 | 6.7 | 4.7 | 5.1 | 10.3 | 7.2 |
+| `canvas.polarity-b` | `canvas.background` | 3 | 7.2 | 4.8 | 5.2 | 13.5 | 7.7 |
 | `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 8.0 | 6.3 |
 | `control-panel.route` | `canvas.background` | 3 | 8.8 | 6.8 | 7.4 | 21.0 | 21.0 |
 | `control-panel.occupied` | `canvas.background` | 3 | 18.2 | 20.1 | 11.8 | 21.0 | 21.0 |
 | `control-panel.unknown` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
 | `control-panel.short-circuit` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
+| `control-panel.signal-stop` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
+| `control-panel.signal-proceed` | `canvas.background` | 3 | 5.7 | 4.3 | 4.5 | 12.7 | 8.0 |
+| `control-panel.signal-caution` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
 | `control-panel.route` | `control-panel.track-free` | none | 2.4 | 2.2 | 2.3 | 2.6 | 3.2 |
 | `control-panel.occupied` | `control-panel.route` | none | 2.0 | 2.9 | 1.5 | 1.0 | 1.0 |
+| `canvas.polarity-a` | `canvas.polarity-b` | none | 1.0 | 1.0 | 1.0 | 1.3 | 1.0 |
 
 ## 12. Colour vision
 
@@ -257,5 +304,9 @@ meets its minimum.
   differ in pattern (dotted against solid) and in symbol.
 - Red is weakest on dark surfaces for protan viewers (part 03 §5.1): every red token meets at least
   3:1 against its surface in Dark, and every red state has a symbol.
+- The signal lamps red and green can look alike to protan and deutan viewers; their shapes, a
+  square and a triangle, tell them apart ([15](15-control-panel-and-throttle.md) §4).
+- The two polarities have the same lightness, so they look alike in greyscale and wherever their
+  hues merge; polarity B is always dashed ([14](14-plan-canvas.md) §5).
 - The simulation of [02](02-design-tokens.md) §5 test 5 runs from M1; simulations do not replace
   the usability tests with colour-blind people (R-UI-28).

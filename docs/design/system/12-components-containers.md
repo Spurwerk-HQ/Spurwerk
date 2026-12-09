@@ -1,0 +1,222 @@
+# Components: containers and feedback
+
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+
+Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
+indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
+tests of [10](10-components-actions.md). The notice band is in [16](16-safety-controls.md) §6.
+Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to §2.9 and parts 01
+§7, 02 §7 and §8 and 03 §3 of the research.
+
+## 1. Window and docked panel
+
+| Field | Content |
+|---|---|
+| Purpose | The main window holds the workbench of five workspaces (R-UI-1); docked panels hold its views and tools and can float or move to another screen (R-UI-2) |
+| Anatomy | Native window frame; menu bar; toolbar; workspace switcher; docking area of panels, each with a header (title, actions) and content; status bar |
+| Variants | Main window; floating panel window; throttle window |
+| Sizes | Main window at least 800 × 600 dip ([05](05-layout-and-density.md) §7); panel headers `size.control` |
+| States | Panel focused (its header title in `type.body-strong`), unfocused, collapsed |
+| Component tokens | `component.panel.fill` → `surface.panel`; `component.panel.header-fill` → `surface.window`; `component.panel.separator` → `border.hairline` |
+| Keyboard | F6 and Shift+F6 cycle the panels; a panel's menu offers "Move to…" and "Float", the keyboard way to docking |
+| Pointer and touch | Drag a header to dock or float; drag a separator to resize |
+| Accessibility | The window is `Window`; each panel a `Group` named by its title |
+| Announcements | None |
+| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7) |
+| Text | Panel titles are nouns |
+| Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
+| egui | eframe windows; the docking crate is chosen in M0 (O-16) |
+| Tests | Standard, plus the docking check of O-16 |
+| Sources | R-UI-1, R-UI-2; part 02 §7 and §8 item 4 |
+
+Floating panel windows and throttle windows that show operation carry the safety controls
+([16](16-safety-controls.md) §2).
+
+## 2. Tabs
+
+| Field | Content |
+|---|---|
+| Purpose | Switches between views of the same level inside a panel or dialog |
+| Anatomy | Tab list, tabs with label and optional icon, selection bar, tab panel |
+| Variants | Panel tabs; document tabs with a close button |
+| Sizes | Tabs `size.control` high |
+| States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel; unselected: `text.secondary`; hover, focused |
+| Component tokens | `component.tab.label-rest` → `text.secondary`; `component.tab.label-selected` → `text.primary`; `component.tab.bar-selected` → `selection.indicator` |
+| Keyboard | Arrow keys move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
+| Pointer and touch | A click selects on release |
+| Accessibility | Roles `TabList`, `Tab` with the selected state, `TabPanel` |
+| Announcements | None |
+| Platform profile | None |
+| Text | Short nouns; a long label truncates with an ellipsis and shows in full in the tooltip |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard |
+| Sources | Part 02 §7 |
+
+## 3. Dialog
+
+| Field | Content |
+|---|---|
+| Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
+| Anatomy | Title, content, button row |
+| Variants | Modal; confirmation ([13](13-patterns.md) §6) |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width |
+| States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
+| Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
+| Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
+| Pointer and touch | Buttons as in [10](10-components-actions.md) §1; a click outside does nothing |
+| Accessibility | Role `Dialog`, `AlertDialog` for a confirmation; name from the title; the content's first paragraph as description |
+| Announcements | The title and description are read when it opens |
+| Platform profile | Button order ([13](13-patterns.md) §2) |
+| Text | The title asks or names the task; buttons name outcomes, never OK, Yes or No ([07](07-writing-style.md)) |
+| Motion | `motion.normal` to open; none under reduced motion |
+| egui | An egui window in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2) |
+| Tests | Standard, plus focus return and the safety controls staying operable while it is open |
+| Sources | Part 02 §7 and §8 item 5; part 03 §3.4 |
+
+## 4. Inspector
+
+| Field | Content |
+|---|---|
+| Purpose | Shows and edits the exact values of the selection; with the object list, the canvases' accessible alternative (R-UI-25) |
+| Anatomy | Header with the selection's name and kind; sections with a heading; rows of label and field |
+| Variants | One object; several objects, showing shared values and "Mixed" where they differ |
+| Sizes | Rows `size.control`; labels in a column of their own, fields aligned |
+| States | Empty (nothing selected); read-only values for facets the workspace cannot edit |
+| Component tokens | The panel and field tokens |
+| Keyboard | Tab moves through the fields; each edit is a command with undo |
+| Pointer and touch | As its fields |
+| Accessibility | Each section a `Group` named by its heading; fields named by their labels |
+| Announcements | None |
+| Platform profile | None |
+| Text | Labels without colon ([07](07-writing-style.md)); units as in the number field |
+| Motion | None |
+| egui | A layout of our own in `ui-kit` |
+| Tests | Standard, plus the multiple-selection states |
+| Sources | Part 03 §3.1; R-UI-25 |
+
+## 5. Table and list
+
+| Field | Content |
+|---|---|
+| Purpose | Rows of objects with their properties: the object list, parts lists, address plans, rolling stock, findings |
+| Anatomy | Column headers, rows, cells, selection, sort marks |
+| Variants | Table with columns; single-column list |
+| Sizes | Rows `size.control` when cells hold fields, `size.row-dense` when read-mostly; headers in `type.caption-strong` |
+| States | Row rest, hover (`surface.hover`), selected (`selection.fill`, `selection.on-fill` and the indicator bar), focused; column sorted ascending or descending, with the `chevron-down` symbol turned to match |
+| Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
+| Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row |
+| Pointer and touch | A click selects; a click on a header sorts |
+| Accessibility | Roles `Table`, `Row`, `Cell`, `ColumnHeader` with the sort direction; or `List` and `ListItem`; the full row count even when rows are drawn on demand |
+| Announcements | None |
+| Platform profile | The modifier for adding to the selection |
+| Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip |
+| Motion | None |
+| egui | A table crate chosen in M0, styled in `ui-kit`, or a widget of our own |
+| Tests | Standard, plus 100 000 rows for speed and the row count |
+| Sources | [04](04-typography.md) §4; [05](05-layout-and-density.md) §2 |
+
+## 6. Tree
+
+| Field | Content |
+|---|---|
+| Purpose | A hierarchy: layers, the Collection's groups, a decoder's CV groups |
+| Anatomy | Rows with indentation, an expand symbol, an icon and a label |
+| Variants | One |
+| Sizes | As the table's rows; indentation `space.4` per level |
+| States | As the table's rows; expanded, collapsed |
+| Component tokens | The `component.table.*` tokens |
+| Keyboard | Right expands or moves to the first child; Left collapses or moves to the parent; otherwise as the table |
+| Pointer and touch | A click on the symbol expands; a click on the row selects |
+| Accessibility | Roles `Tree` and `TreeItem` with expanded and selected states and the level |
+| Announcements | None |
+| Platform profile | None |
+| Text | As the table |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard |
+| Sources | Part 02 §6.2 (the Tree role on each platform) |
+
+## 7. Status bar
+
+| Field | Content |
+|---|---|
+| Purpose | Lasting states of the whole app: the backend label, warnings such as a missing external stop input, the last message, the pointer's coordinates |
+| Anatomy | Segments separated by hairlines |
+| Variants | One per window that has a toolbar |
+| Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
+| States | A segment with a warning shows the warning symbol and text |
+| Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |
+| Keyboard | Its links and buttons are in the Tab order of the window's last region |
+| Pointer and touch | A segment with more detail opens it on click |
+| Accessibility | Role `Status`; its message segment a polite live node |
+| Announcements | Polite: new messages |
+| Platform profile | None |
+| Text | Short; coordinates in the Project's units |
+| Motion | None |
+| egui | A layout of our own in `ui-kit` |
+| Tests | Standard |
+| Sources | [16](16-safety-controls.md) §4 and §7 |
+
+## 8. Tooltip
+
+| Field | Content |
+|---|---|
+| Purpose | The name and shortcut of a control, or the full text of a truncated one. Never needed information (part 02 §8 item 16) |
+| Anatomy | Text in a small box |
+| Variants | One |
+| Sizes | Padding `space.1` and `space.2`; text `type.caption`; at most 60 characters a line |
+| States | Shown, hidden |
+| Component tokens | `component.tooltip.fill` → `surface.raised`; `component.tooltip.border` → `border.control`; `component.tooltip.text` → `text.primary` |
+| Keyboard | Shows at once when its control gets keyboard focus; Escape hides it |
+| Pointer and touch | Shows after `delay.tooltip`; stays while the pointer is over the control or the tooltip; long press on touch |
+| Accessibility | Role `Tooltip`; its text is the control's description; actions `ShowTooltip`, `HideTooltip` |
+| Announcements | None beyond the description |
+| Platform profile | None |
+| Text | Name, then the shortcut in the platform's notation, sentence case |
+| Motion | `motion.fast` to appear; none under reduced motion |
+| egui | egui's tooltip, styled in `ui-kit` |
+| Tests | Standard, plus WCAG 2.2 SC 1.4.13 (dismissible, hoverable, persistent) |
+| Sources | Part 02 §7 and §8 item 16 |
+
+## 9. Progress indicator
+
+| Field | Content |
+|---|---|
+| Purpose | Shows that work is running ([13](13-patterns.md) §9) |
+| Anatomy | Determinate: track, fill, per-cent figure, Cancel button. Busy: a mark |
+| Variants | Determinate; busy |
+| Sizes | Bar 4 dip high; busy mark `size.icon-small` |
+| States | Running, cancelled, failed (with the error symbol and text) |
+| Component tokens | `component.progress.track` → `surface.sunken`; `component.progress.fill` → `text.primary`; `component.progress.border` → `border.control` |
+| Keyboard | Cancel is a button |
+| Pointer and touch | Cancel is a button |
+| Accessibility | Role `ProgressIndicator` with value and value text |
+| Announcements | Polite when the work ends or fails |
+| Platform profile | None |
+| Text | "Exporting… 40 %" |
+| Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard, plus the reduced-motion form |
+| Sources | Part 03 §3.5 |
+
+## 10. Toast
+
+| Field | Content |
+|---|---|
+| Purpose | Reports finished background work or a minor result. Never a safety event, never the only route to a message ([13](13-patterns.md) §10) |
+| Anatomy | Box with text, an optional status symbol, at most one action, a close button |
+| Variants | Neutral; success; error with its symbol |
+| Sizes | Width at most 360 dip; text `type.body` |
+| States | Shown, paused while hovered or focused, gone |
+| Component tokens | `component.toast.fill` → `surface.raised`; `component.toast.border` → `border.control`; `component.toast.text` → `text.primary` |
+| Keyboard | F6 reaches it while it shows; Escape closes it |
+| Pointer and touch | The action and the close button act on release |
+| Accessibility | Role `Status` as a polite live node |
+| Announcements | Polite |
+| Platform profile | Stays as long as the platform's message duration where it is reported, otherwise `delay.toast` (part 02 §8 item 18) |
+| Text | One sentence; the action a verb |
+| Motion | `motion.normal` to slide in; none under reduced motion |
+| egui | A widget of our own in `ui-kit`, at the trailing bottom corner of the window |
+| Tests | Standard, plus pausing and the message log entry |
+| Sources | Part 02 §8 item 18 |

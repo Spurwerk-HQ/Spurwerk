@@ -1,6 +1,6 @@
 # Principles
 
-> **Doc type:** Living spec — version 1a. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
 
 Every rule of the design system serves one of these principles; where two rules conflict, the
 principle earlier in this list wins, so safety always comes first (ADR-0011). The sources are the
