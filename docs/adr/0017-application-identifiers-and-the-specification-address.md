@@ -56,8 +56,9 @@ and, where a date says so, again on 2026-12-09:
    RDAP shows 2036-12-09 as its expiry date.
    - Its registrant data is redacted and it renews automatically; it does not lapse while a
      released version names it.
-   - It is verified for the organisation `Spurwerk-HQ` on GitHub, with the TXT record kept in
-     place, before a Pages site uses it. No wildcard DNS records.
+   - It is verified for the organisation `Spurwerk-HQ` on GitHub, which @greluc did on
+     2026-12-09, before any Pages site used it; the TXT record stays in place. No wildcard DNS
+     records.
    - The app never contacts it: the schemas ship inside the app, and the data-flow inventory of
      [04](../plan/04-architecture.md) §9.3 gains no destination.
 2. **Application identifier `org.spurwerk.spurwerk`,** all in lower case. It is the macOS bundle
