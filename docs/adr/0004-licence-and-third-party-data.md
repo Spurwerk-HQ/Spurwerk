@@ -5,8 +5,9 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62 · R-LIB-9 · ADR-0003 · [01](../plan/01-review.md) F26 ·
-  [06 licence analysis](../plan/06-licence-analysis.md) · [02](../plan/02-tool-survey.md)
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-55, O-56, O-60, O-62, O-77 · R-LIB-9 · ADR-0003 ·
+  [01](../plan/01-review.md) F26 · [06 licence analysis](../plan/06-licence-analysis.md) ·
+  [02](../plan/02-tool-survey.md)
 
 ## Context
 
@@ -80,7 +81,14 @@ Individual CLA (`CLA.md`, O-3), and:
    where a file mixes our code with code under another licence, such as
    `GPL-3.0-or-later AND MPL-2.0`;
 9. `cargo-deny` allows only dependency licences that can be distributed under GPL-3.0-or-later;
-   GPL-2.0-only, proprietary and non-commercial licences are denied.
+   GPL-2.0-only, proprietary and non-commercial licences are denied;
+10. license the logo, the app icon and the other brand assets in `branding/` under
+    **CC BY-SA 4.0** (O-77). Creative Commons lists GPLv3 as a compatible licence for BY-SA 4.0,
+    one way only (checked 2026-12-08), so an app icon built into the program stays distributable
+    under GPL-3.0-or-later. Every SVG carries the lines
+    `SPDX-License-Identifier: CC-BY-SA-4.0` and
+    `SPDX-FileCopyrightText: The Spurwerk contributors` in an XML comment, and
+    `branding/README.md` asks that a changed fork use its own name and logo.
 
 ## Consequences
 

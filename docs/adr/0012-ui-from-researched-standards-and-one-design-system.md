@@ -6,7 +6,8 @@
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-UI-3 to R-UI-5, R-UI-10, R-UI-14, R-UI-17, R-UI-21 to R-UI-28 · R-DOC-9 · O-34 ·
-  O-36 · O-37 · O-73 · O-74 · ADR-0001 · ADR-0006 · ADR-0010 · [04](../plan/04-architecture.md) §7.8
+  O-36 · O-37 · O-73 · O-74 · O-77 · ADR-0001 · ADR-0006 · ADR-0010 ·
+  [04](../plan/04-architecture.md) §7.8
 
 ## Context
 
@@ -65,9 +66,10 @@ We will build the UI on researched standards and on one design system, in this o
    principles, the design-token set (ADR-0010), typography, layout, palettes, iconography,
    components with their states and keyboard and screen-reader behaviour, interaction patterns,
    Control-panel and throttle patterns, the reserved safety controls, the writing style of UI texts
-   (with ADR-0006) and motion. A UI change that needs something the design system lacks changes
-   the design system first. `ui-kit` implements its components, and the gallery (R-UI-17) shows
-   them.
+   (with ADR-0006), motion, and the brand: the logo and the app icon with their colours and
+   wordmark (O-77, decided by @greluc on 2026-12-08). A UI change that needs something the
+   design system lacks changes the design system first. `ui-kit` implements its components, and
+   the gallery (R-UI-17) shows them.
 5. **Accessibility in the architecture.** AccessKit is the accessibility layer (R-UI-4). Every
    `ui-kit` component exposes name, role, state and value; the plan canvas and the control panel
    expose their objects as accessibility nodes and offer the accessible alternative of R-UI-25;

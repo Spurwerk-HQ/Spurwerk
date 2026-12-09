@@ -359,6 +359,11 @@ The accessibility standards, with their editions and level, that the app conform
 design guidelines its UI follows (O-36); each release's conformance statement reports against it.
 _Avoid_: compliance level, accessibility level (alone)
 
+**App icon** [App-Symbol]:
+The image that stands for Spurwerk in the operating system and on its packages, made from the
+logo; it is not part of any theme's icon set.
+_Avoid_: application icon set, logo (for the icon)
+
 **Theme** [Theme]:
 The look of the UI: a manifest and design token values, bundled with the app or installed by the
 user; tokens it does not set come from its base theme and finally from the default theme.
