@@ -234,7 +234,9 @@ Every part of the UI follows the design system in `docs/design/`, written before
 needs a new component or pattern proposes the design-system change first. Every element is
 usable with the keyboard alone and readable by a screen reader, takes its look from design tokens
 and never shows a state by colour alone. The emergency-stop control and its path are never
-touched by unrelated changes (ADR-0011).
+touched by unrelated changes (ADR-0011). The logo, the app icon and the other brand assets in
+`branding/` are part of the design system and licensed under CC BY-SA 4.0, not under the GPL
+(ADR-0004 rule 10).
 
 ### Comments
 
