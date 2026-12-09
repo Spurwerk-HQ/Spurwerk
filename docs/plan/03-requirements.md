@@ -421,7 +421,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-L10N-6 | Every message falls back along the pack's fallback chain to `en-GB`; the UI never shows a raw message ID; the language selector shows each language's completeness; the language changes without a restart | M | Owner |
 | R-L10N-7 | Translator tools in the app: export the `en-GB` catalogue with its comments as a template, and check a pack for Fluent syntax errors, missing and obsolete messages and variables that differ from `en-GB`, with file and line | M | Owner |
 | R-L10N-8 | A pack being edited is reloaded on request without restarting the app | S | Owner |
-| R-L10N-9 | Languages in scripts the bundled fonts do not cover, through a font the pack brings or names; complex scripts that run left to right, and right-to-left scripts once egui supports bidirectional text (O-28, register of egui deviations in [design system 08](../design/system/08-component-format.md) §2). Amended 2026-12-09 with @greluc's approval: right-to-left scripts wait for bidirectional text in egui (O-28) | S | Owner |
+| R-L10N-9 | Languages in scripts the bundled fonts do not cover, through a font the pack brings or names; complex scripts that run left to right, and right-to-left scripts once egui supports bidirectional text (O-28, register of egui deviations in [design system 08](../design/system/08-component-format.md) §2). Amended 2026-12-09 with @greluc's approval: right-to-left scripts wait for bidirectional text in egui (O-28); until then a user pack with right-to-left text installs with a warning | S | Owner |
 
 ### 4.17 Non-functional (R-NF)
 

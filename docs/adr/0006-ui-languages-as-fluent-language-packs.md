@@ -1,13 +1,12 @@
 # ADR-0006 — UI languages as Fluent language packs, loaded at run time and installable by users
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-09.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-09 by @greluc, with rules 2, 3 and 6 amended on acceptance
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-L10N-1 to R-L10N-9 · R-DOC-6 · R-SEC-2 · R-LIB-8 · O-28 · O-55 · O-57 · ADR-0001 ·
-  ADR-0004 ·
-  ADR-0008 · [04](../plan/04-architecture.md) §3.5, §7.6
+  ADR-0004 · ADR-0008 · ADR-0010 · [04](../plan/04-architecture.md) §3.5, §7.6
 
 ## Context
 
@@ -20,7 +19,8 @@ plurals, grammatical gender and cases, so a translation format must let the tran
 code, decide the grammar. A file from another user is untrusted input (R-SEC-2). Project Fluent
 (`fluent-bundle` 0.16.0, Apache-2.0 OR MIT, checked on crates.io on 2026-12-07) is already the
 catalogue format of R-L10N-1; it brings the CLDR plural rules through its dependency
-`intl_pluralrules`, so a new language needs no code for its plurals.
+`intl_pluralrules`, so a new language needs no code for its plurals. Re-checked on crates.io on
+2026-12-09: 0.16.0 is still the latest version and still depends on `intl_pluralrules`.
 
 ## Decision
 
@@ -32,19 +32,22 @@ loads at run time:
    A new or changed UI text updates both in the same commit.
 2. **Pack format.** A language pack is a folder named by its BCP 47 tag (`fr-FR`, `de-AT`)
    containing Fluent files (`.ftl`, in the Fluent syntax edition that the format register of
-   [04](../plan/04-architecture.md) §6.1 names: Fluent Syntax 1.0, verified on 2026-12-08,
-   O-57), one per UI area as in
-   `en-GB`, and a
-   manifest `language.toml` with: tag, native and English name, fallback chain (default `en-GB`),
-   pack version, formatting conventions (decimal separator, digit grouping, date and time
-   patterns) so number and date formatting needs no code (R-L10N-3), an optional font (a file in
-   the pack or the name of a system font), and optional credits the translators write. A pack holds
-   no code; the only Fluent functions are those the app registers.
+   [04](../plan/04-architecture.md) §6.1 names: Fluent Syntax 1.0, verified on 2026-12-08, O-57),
+   one per UI area as in `en-GB`, and a manifest `language.toml` with: tag, native and English
+   name, fallback chain (default `en-GB`), pack version, licence as an SPDX expression,
+   formatting conventions (decimal separator, digit grouping, date and time patterns) so number
+   and date formatting needs no code (R-L10N-3), an optional font, and optional credits the
+   translators write. The font is either the name of a system font or a file in the pack under a
+   licence that allows redistribution; the manifest's licence expression names that licence too,
+   and the pack holds its text. A pack holds no code; the only Fluent functions are those the app
+   registers.
 3. **Sources of packs.** Bundled packs ship with the app. User packs live in the data root
    (`languages/<tag>/`); the user installs, updates and removes them from a folder or a ZIP file
    they choose, or as packages from an index (R-LIB-8). A user pack with the tag of a bundled
    language overrides it message by message; a regional pack (`de-AT`) declares its parent
-   (`de-DE`) as fallback and holds only what differs.
+   (`de-DE`) as fallback and holds only what differs. A pack whose messages contain right-to-left
+   characters (Unicode bidirectional class R or AL) installs with a warning that such text is laid
+   out wrongly until the UI toolkit supports bidirectional text (O-28, R-L10N-9).
 4. **Resolution.** Each message resolves along the chain user pack, bundled pack of the same tag,
    the fallback tags, `en-GB`. The UI never shows a raw message ID; the language selector shows each
    language's completeness. The language changes at run time without a restart.
@@ -55,8 +58,9 @@ loads at run time:
    every ID used exists, no ID is unused, the bundled packs parse and are complete, and their
    variables match `en-GB`.
 6. **Tools for translators, in the app** (R-L10N-7, R-L10N-8): export a template (the `en-GB`
-   files with their comments and a manifest skeleton) to a folder; check a pack (Fluent syntax,
-   missing and obsolete messages, variables that differ from `en-GB`) with file and line; reload a
+   files with their comments, and a manifest skeleton whose licence is `GPL-3.0-or-later`, with
+   the licence text) to a folder; check a pack (Fluent syntax, missing and obsolete messages,
+   variables that differ from `en-GB`, right-to-left characters) with file and line; reload a
    pack after editing without restarting.
 7. **Safety and security.** A pack is untrusted input: limits on pack and file size, file count,
    message count, string length and placeable nesting; a ZIP is read with the archive limits and
@@ -83,9 +87,13 @@ loads at run time:
   shows the gap.
 - The typed IDs, the `xtask` checks, the loader, the checker and the template export are work in
   M0 and M1, and every UI change needs a translator comment and the ID discipline of rule 5.
-- Right-to-left and complex scripts (Arabic, Hebrew, Indic scripts) depend on egui's text layout,
-  which is unverified (O-28); until it is verified, packs for those scripts may render
-  incorrectly.
+- The M0 spike with egui 0.38.0 answered O-28 on 2026-12-09: text is shaped correctly wherever a
+  font covers its script, Arabic joining and Devanagari conjuncts included; the system-font
+  fallback finds fonts for scripts the app does not bundle; a pack's font is registered at run
+  time. Right-to-left text is laid out wrongly, because egui has no bidirectional algorithm, so
+  no pack in a right-to-left script is bundled or offered until egui supports it (R-L10N-9,
+  design system 08 §2).
+- If ADR-0001 replaces egui, a new ADR revisits only the egui facts above; the rules stay.
 
 ## Alternatives considered
 
