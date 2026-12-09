@@ -1,6 +1,6 @@
 # Spurwerk — CLA Signatures
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-07.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
 
 This file is the public roster of Contributors who have signed the
 [Spurwerk Individual Contributor License Agreement](../CLA.md).
@@ -19,6 +19,7 @@ include addresses, phone numbers, or any other personal data.
 | Full legal name | GitHub handle                        | Commit email             | Signed on  | CLA version |
 |:----------------|:-------------------------------------|:-------------------------|:-----------|:------------|
 | Lucas Greuloch  | [@greluc](https://github.com/greluc) | lucas.greuloch@gmail.com | 2026-12-07 | 1.0         |
+| Lucas Greuloch  | [@greluc](https://github.com/greluc) | lucas.greuloch@gmail.com | 2026-12-09 | 1.1         |
 
 ## Entity (corporate) signatures
 

@@ -200,7 +200,10 @@ describes the plan.
 Every contributor signs the project's [Individual CLA](CLA.md) once before the first contribution
 is merged, by adding a row to the roster [`docs/cla-signatures.md`](docs/cla-signatures.md) as
 § 11 of the CLA describes. A check in CI compares the commit address of every commit in a pull
-request with the roster.
+request with the roster. The CLA covers every repository of the organisation `Spurwerk-HQ`, and
+the check accepts signatures of version 1.1 or later. A part made with an artificial-intelligence
+tool is reviewed by you before you submit it, and its commit names the tool in a
+`Co-Authored-By:` line (CLA § 4).
 
 ## Developer Certificate of Origin (DCO)
 

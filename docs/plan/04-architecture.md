@@ -1046,8 +1046,8 @@ drivers are system libraries reached through wgpu, not bundled code.
   same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51, O-68).
   The supply-chain tool set is minimal (O-12): `cargo-deny`, no `cargo-vet`, no vendoring, no
   attestations.
-- Checks on every pull request: the DCO sign-off and the CLA roster through a `cargo xtask` check
-  that uses only the `git` program (O-71); secret scanning with the gitleaks program in a fixed
-  version with a checked checksum, plus GitHub's secret scanning with push protection; workflow
-  linting with actionlint and zizmor. The gitleaks Action is not used, because it needs a licence
-  key for organisations.
+- Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
+  (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
+  the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
+  with push protection; workflow linting with actionlint and zizmor. The gitleaks Action is not
+  used, because it needs a licence key for organisations.

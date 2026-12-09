@@ -141,7 +141,7 @@ Checked at the sources on 2026-12-08:
    - The public `.github` repository holds the organisation profile and the default community
      health files for satellites; the main repository keeps its own files.
 7. **Contributions to a satellite.** Before a satellite accepts its first contribution:
-   - the CLA covers it (O-56);
+   - the CLA covers it; version 1.1 covers every repository of the organisation (O-56);
    - its licence follows ADR-0004;
    - its README and agent instructions bind the hard rules of `AGENTS.md`.
 8. **crates.io.** Nothing is published to crates.io without an ADR. A crate that must be
@@ -175,8 +175,8 @@ Checked at the sources on 2026-12-08:
   - Write access covers everything.
   - A required review by `CODEOWNERS` only takes effect once there is more than one maintainer.
   - The format guard and the schema comparison are work in M0b.
-- **Costs of satellites.** Each needs its own CI, settings and CLA coverage, and its data is
-  checked against a pinned schema version.
+- **Costs of satellites.** Each needs its own CI and settings, and its data is checked against a
+  pinned schema version; CLA 1.1 already covers it.
 - **SHA-256 has a price.**
   - GitHub's support is a public preview and may change.
   - Tools built on a Git library instead of the `git` program, such as libgit2, JGit, go-git and
