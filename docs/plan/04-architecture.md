@@ -973,6 +973,7 @@ windowing crate `winit`, which `eframe` requires, had no row (checked on crates.
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the dated release 20251108 or the continuous build, both with x86-64 and arm64 runtimes (checked 2026-12-08) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | To be verified in M0 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
+| `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
 (`aws-lc-rs` or `ring`, C and assembler), `rusqlite` with bundled SQLite (if O-9 chooses it),
@@ -1034,13 +1035,13 @@ drivers are system libraries reached through wgpu, not bundled code.
   confirms the checkout and the other tools that read the Git data (O-63). Corrected 2026-12-08:
   this item said that `actions/checkout` v7.0.1 has no object-format input and therefore needs
   verifying.
-- Fuzz targets for every parser of untrusted input. They run briefly on every PR that touches a
-  parser and longer in a scheduled daily job; a crash blocks the merge, and the durations are
-  fixed in M0. `cargo-fuzz` needs a nightly toolchain only for its sanitizers and `--build-std`;
-  without a sanitizer it builds on stable, and memory errors in C code such as `libzstd` then go
-  unseen unless they crash. Every coverage-guided engine compiles C or C++ (§11), and
-  `cargo-fuzz` does not support Windows. O-15 decides the route: a registered exception for the
-  fuzz job or a stable alternative.
+- Fuzz targets for every parser of untrusted input (ADR-0018, O-15): `cargo-fuzz` with libFuzzer on
+  the pinned stable toolchain with `--sanitizer none`, in the separate workspace `fuzz/`, on Linux
+  x86-64. A PR that touches a parser or `fuzz/` builds every target and runs each affected target
+  for 60 s, and a crash or a failed build blocks the merge; a scheduled daily job runs every target
+  for 3,600 s from the corpus in the Actions cache. A crash input of the daily job is uploaded only
+  encrypted to @greluc's OpenPGP key. Memory errors in C code such as `libzstd` go unseen unless
+  they crash; zstd is fuzzed upstream in OSS-Fuzz.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   @greluc runs them on the reference hardware (O-52) per milestone and before every release, and the
   recorded result goes into the repository; no self-hosted runner serves the public repository

@@ -62,12 +62,12 @@ either.
   restore, the update and the leftover checks (ADR-0015); every new implementation of an extension
   point passes that extension point's contract suite (R-EXT-2).
 - Every new parser of untrusted input has limits and a fuzz target (R-SEC-2), which runs on every
-  pull request that touches the parser and in the scheduled daily fuzz run (04 §12); a crash blocks
-  the merge. Every new parser and network service gets a security review in the milestone that
-  builds it: @greluc reviews it against the checklist in the runbook, and an agent session without
-  the context in which the code was written reviews it as well; the review is recorded in
-  `docs/security-reviews/`, and a vulnerability stays a private security advisory until it is fixed
-  (O-70); M9 is the final pass.
+  pull request that touches the parser and in the scheduled daily fuzz run (04 §12, ADR-0018); a
+  crash blocks the merge. Every new parser and network service gets a security review in the
+  milestone that builds it: @greluc reviews it against the checklist in the runbook, and an agent
+  session without the context in which the code was written reviews it as well; the review is
+  recorded in `docs/security-reviews/`, and a vulnerability stays a private security advisory until
+  it is fixed (O-70); M9 is the final pass.
 - Every new UI text is in the `en-GB` catalogue with a translator comment and in `de-DE`; a
   changed meaning gets a new message ID (ADR-0006); every new UI element takes its look from design
   tokens, each new token has a comment in the default theme and a value in every bundled theme that
@@ -133,33 +133,34 @@ code.
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0005, ADR-0007 and
-     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016 and
-     ADR-0017, whose rules hold with any UI toolkit, were accepted on 2026-12-09; the SHA-256 checks
-     of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is replaced.
-     ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
+     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
+     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09; the SHA-256
+     checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
+     replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
   released (planned for 2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
   M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
-  register row (04 §11); the fuzz toolchain (O-15); the test machines of the desktop minimum
-  versions, decided on 2026-12-08 (O-40), set up and named in the runbook as the platform table of
-  03 §4.17 lists them; the data-root locations, the uninstall, the folders of pre-releases and the
-  autosave defaults, decided on 2026-12-09 (O-43); the application identifiers, decided on
-  2026-12-09 (O-44, ADR-0017); the tools for the CycloneDX SBOM, the Cosign signatures and
-  reproducible builds verified at the source, with the release key, the SBOM edition, the
-  transparency log and the second build decided on 2026-12-09 (O-46, O-51); the user guide's format
-  (O-47); the licence of shared packs, decided on 2026-12-09 (O-55); the base URI of the published
-  schemas and the licence of specifications and schemas, both decided on 2026-12-09 (O-61, O-62);
-  the names of the data-root override, hardware-test and real-layout variables and of the portable
-  marker, the changelog `xtask` and the workspace lint set, all fixed on 2026-12-09 (04 §8.1, §12;
-  ADR-0015); the CI runners, the place of the second build, the benchmark runs and the DCO and CLA
-  check, decided on 2026-12-09 (O-68, O-71); the version scheme, the tags, the support window and
-  the security reviews, decided on 2026-12-09 (O-70); every tool that reads the Git data verified
-  against the repository's SHA-256 object format, the checkout in CI included (O-63).
+  register row (04 §11); the fuzz toolchain and the fuzz durations, decided on 2026-12-09 (O-15,
+  ADR-0018); the test machines of the desktop minimum versions, decided on 2026-12-08 (O-40), set up
+  and named in the runbook as the platform table of 03 §4.17 lists them; the data-root locations,
+  the uninstall, the folders of pre-releases and the autosave defaults, decided on 2026-12-09
+  (O-43); the application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the tools for the
+  CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the source, with the
+  release key, the SBOM edition, the transparency log and the second build decided on 2026-12-09
+  (O-46, O-51); the user guide's format (O-47); the licence of shared packs, decided on 2026-12-09
+  (O-55); the base URI of the published schemas and the licence of specifications and schemas, both
+  decided on 2026-12-09 (O-61, O-62); the names of the data-root override, hardware-test and
+  real-layout variables and of the portable marker, the changelog `xtask` and the workspace lint
+  set, all fixed on 2026-12-09 (04 §8.1, §12; ADR-0015); the CI runners, the place of the second
+  build, the benchmark runs and the DCO and CLA check, decided on 2026-12-09 (O-68, O-71); the
+  version scheme, the tags, the support window and the security reviews, decided on 2026-12-09
+  (O-70); every tool that reads the Git data verified against the repository's SHA-256 object
+  format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
   checklist (O-70), the hardware-test procedure and the equipment @greluc provides for it; the
-  benchmark tolerance and the fuzz durations.
+  benchmark tolerance.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in
