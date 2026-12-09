@@ -25,8 +25,12 @@ const POLL: Duration = Duration::from_millis(500);
 const SETTLE_FRAMES: u32 = 8;
 /// Factor of the large-text switch.
 const LARGE_TEXT: f32 = 1.5;
-/// A second proportional font for the run-time font switch.
+/// A second proportional font for the run-time font switch; it covers Latin, Hebrew and Arabic.
+#[cfg(windows)]
 const ALT_FONT: &str = r"C:\Windows\Fonts\segoeui.ttf";
+/// A second proportional font for the run-time font switch; it covers Latin, Hebrew and Arabic.
+#[cfg(not(windows))]
+const ALT_FONT: &str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
 /// Folder, relative to the working directory, for screenshots taken with F12.
 const LIVE_SHOTS: &str = "live-shots";
 

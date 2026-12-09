@@ -27,3 +27,13 @@ cargo run --locked --release -- --shots shots
 ```powershell
 cargo run --locked --release -- --no-system-fonts --pack-font C:\Windows\Fonts\arial.ttf --pack-font C:\Windows\Fonts\Nirmala.ttc
 ```
+
+F12 saves a screenshot to `live-shots/`.
+
+### Linux
+
+[`linux/`](text-and-theme/linux/) holds the scripts run in the Debian 13 test VM:
+`root-setup.sh` (build packages, automatic login of the test account), `user-build.sh` (Rust
+1.100.1 and the build), `set-session.sh` (GNOME on Wayland or on Xorg) and `linux-test.sh`, which
+runs the spike in the logged-in session, switches the GNOME settings with `gsettings` and logs
+what the settings portal reports.
