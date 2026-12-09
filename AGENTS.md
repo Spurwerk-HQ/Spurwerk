@@ -202,8 +202,9 @@ is decided. Stack rules that already bind:
   `unsafe`-heavy surface before it is accepted.
 - Verification failures are never "fixed" by disabling a check; an exception carries a reason and
   an expiry date.
-- GitHub Actions are pinned by full commit SHA with minimal `permissions`; secret scanning and
-  workflow linting run on every PR.
+- GitHub Actions are pinned by full commit SHA with minimal `permissions`; secret scanning (gitleaks
+  and GitHub's secret scanning), workflow linting (actionlint, zizmor) and the DCO and CLA check run
+  on every PR (04 §12).
 - The tool set is minimal (O-12): `cargo-deny` and SHA-pinned Actions, plus signed release
   artefacts and an SBOM per release (R-SEC-6); no `cargo-vet`, no vendoring, no attestations, no
   operating-system code signing (O-11).

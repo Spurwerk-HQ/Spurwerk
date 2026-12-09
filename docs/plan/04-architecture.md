@@ -1013,9 +1013,10 @@ drivers are system libraries reached through wgpu, not bundled code.
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub
   Pages site at `https://spurwerk.org/` under versioned paths (rule 4, ADR-0017).
 - The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
-  itself since v6.0.3; the checkout step and every other tool that reads the Git data are
-  verified in M0a (O-63). Corrected 2026-12-08: this item said that `actions/checkout` v7.0.1 has
-  no object-format input and therefore needs verifying.
+  itself since v6.0.3. CI uses v7.0.1, pinned by full commit SHA, and a test workflow in M0a
+  confirms the checkout and the other tools that read the Git data (O-63). Corrected 2026-12-08:
+  this item said that `actions/checkout` v7.0.1 has no object-format input and therefore needs
+  verifying.
 - Fuzz targets for every parser of untrusted input. They run briefly on every PR that touches a
   parser and longer in a scheduled daily job; a crash blocks the merge, and the durations are
   fixed in M0. `cargo-fuzz` needs a nightly toolchain only for its sanitizers and `--build-std`;
@@ -1024,20 +1025,29 @@ drivers are system libraries reached through wgpu, not bundled code.
   `cargo-fuzz` does not support Windows. O-15 decides the route: a registered exception for the
   fuzz job or a stable alternative.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
-  They run on the reference hardware (O-52), as a self-hosted runner or as a recorded run per
-  milestone; GitHub says self-hosted runners should almost never serve a public repository, and
-  O-68 records the controls one would need. A regression above a tolerance fixed in M0 fails;
-  the targets of R-NF-1 and R-NF-10 are absolute gates.
-- CI builds and tests natively on each platform and architecture of the desktop variant (Windows
-  and Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux
-  the Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
+  @greluc runs them on the reference hardware (O-52) per milestone and before every release, and the
+  recorded result goes into the repository; no self-hosted runner serves the public repository
+  (O-68). A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and R-NF-10 are
+  absolute gates.
+- CI builds and tests natively on each platform and architecture of the desktop variant (Windows and
+  Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux the
+  Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
   update, uninstall, leftover, backup and restore checks of §8.1, and, once the server variant
-  exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014,
-  ADR-0015). Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases
-  that no hosted runner offers (03 §4.17). The hosted Ubuntu 26.04 runners have glibc 2.43, so
-  the Linux programs are built in an environment with glibc 2.39 at most (ADR-0014 rule 3, O-68).
+  exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014, ADR-0015).
+  Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases that no hosted
+  runner offers (03 §4.17). The runners are GitHub's hosted standard runners under fixed labels,
+  never a `-latest` label: `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and
+  `macos-26` (O-68). The Ubuntu 26.04 runners have glibc 2.43, so the Linux programs are built in a
+  Rocky Linux 10 container with glibc 2.39 (ADR-0014 rule 3, O-40); the tests also run on the hosts.
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags. Every release
   carries a CycloneDX SBOM made with `cargo-cyclonedx` and Sigstore Cosign signatures of its
-  artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in
-  M0. CI checks that release builds are reproducible (R-SEC-12, O-51). The supply-chain tool set
-  is minimal (O-12): `cargo-deny`, no `cargo-vet`, no vendoring, no attestations.
+  artefacts (R-SEC-6, O-46); the tools and the transparency log are verified at the source in M0. CI
+  checks that release builds are reproducible with a second build on another hosted image of the
+  same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51, O-68).
+  The supply-chain tool set is minimal (O-12): `cargo-deny`, no `cargo-vet`, no vendoring, no
+  attestations.
+- Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
+  (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
+  the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
+  with push protection; workflow linting with actionlint and zizmor. The gitleaks Action is not
+  used, because it needs a licence key for organisations.

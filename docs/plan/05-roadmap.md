@@ -81,10 +81,10 @@ not, its release notes say what does not carry over.
 - Every new or changed format or interface that others read or write has its specification and
   schema in `docs/spec/`; a released version is never changed, and the format guard passes
   (ADR-0016).
-- Benchmarks of the canvas and the electrical analysis run on the reference hardware (A2, O-52),
-  as a self-hosted runner, which GitHub advises against for a public repository (O-68), or as a
-  recorded run per milestone: a regression above the tolerance fixed in M0 fails, and R-NF-1 and
-  R-NF-10 are absolute gates.
+- Benchmarks of the canvas and the electrical analysis run on the reference hardware (A2, O-52) as a
+  run that @greluc records per milestone and before every release, never on a self-hosted runner
+  (O-68): a regression above the tolerance fixed in M0 fails, and R-NF-1 and R-NF-10 are absolute
+  gates.
 - The documents the milestone touches are updated in the same commits, a new or moved requirement
   ID in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the
   user guide covers the new workflows (R-DOC-1) and follows the accessibility standard (R-DOC-9).
@@ -143,11 +143,12 @@ code.
   the published schemas and the licence of specifications and schemas, both decided on 2026-12-09
   (O-61, O-62); the names of the data-root override, hardware-test and real-layout variables and of
   the portable marker, the changelog `xtask` and the workspace lint set, all fixed on 2026-12-09 (04
-  §8.1, §12; ADR-0015); every tool that reads the Git data verified against the repository's SHA-256
-  object format, the checkout in CI included (O-63).
+  §8.1, §12; ADR-0015); the CI runners, the place of the second build, the benchmark runs and the
+  DCO and CLA check, decided on 2026-12-09 (O-68, O-71); every tool that reads the Git data verified
+  against the repository's SHA-256 object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist, the hardware-test
-  procedure and the equipment @greluc provides for it; the CI runners per platform and architecture;
-  the benchmark tolerance and the fuzz durations.
+  procedure and the equipment @greluc provides for it; the benchmark tolerance and the fuzz
+  durations.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in

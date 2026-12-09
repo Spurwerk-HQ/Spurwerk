@@ -182,8 +182,9 @@ describes the plan.
 
 - Open an issue first for anything larger than a typo, so the change can be agreed before work
   starts.
-- The repository uses SHA-256 object IDs (ADR-0016 rule 9): clone it with Git 2.30 or later, and
-  use editors and Git tools that support SHA-256 repositories.
+- The repository uses SHA-256 object IDs (ADR-0016 rule 9): clone it with Git 2.30 or later, and use
+  editors and Git tools that support SHA-256 repositories. Known not to work on 2026-12-09: GitHub
+  Desktop, Eclipse EGit and JGit, tools built on libgit2 1.x or go-git v5, and VS Code before 1.150.
 - A change to a format or interface in [`docs/spec/`](docs/README.md) changes its specification,
   schema version, migration and tests together; a released version is never changed (ADR-0016).
   Everything in `docs/spec/` is licensed `MIT OR Apache-2.0` (ADR-0004 rule 12).
@@ -198,13 +199,18 @@ describes the plan.
 
 Every contributor signs the project's [Individual CLA](CLA.md) once before the first contribution
 is merged, by adding a row to the roster [`docs/cla-signatures.md`](docs/cla-signatures.md) as
-§ 11 of the CLA describes.
+§ 11 of the CLA describes. A check in CI compares the commit address of every commit in a pull
+request with the roster. The CLA covers every repository of the organisation `Spurwerk-HQ`, and
+the check accepts signatures of version 1.1 or later. A part made with an artificial-intelligence
+tool is reviewed by you before you submit it, and its commit names the tool in a
+`Co-Authored-By:` line (CLA § 4).
 
 ## Developer Certificate of Origin (DCO)
 
 Every commit carries a `Signed-off-by:` trailer matching the commit author, certifying the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/). Create it with
-`git commit -s`; never type it by hand.
+`git commit -s`; never type it by hand. A check in CI verifies the trailer on every commit of a
+pull request.
 
 ## Commit messages
 

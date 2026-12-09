@@ -112,7 +112,7 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
     `SPDX-FileCopyrightText: The Spurwerk contributors`, and the exported template carries both
     lines and both licence texts. Everything else stays `GPL-3.0-or-later`: the bundled themes,
     the language packs (ADR-0006 rule 8), the extension development kit and the bindings it
-    generates (ADR-0008 rule 12). Version 1.1 of the CLA must cover this licence (O-56). Added
+    generates (ADR-0008 rule 12). CLA 1.1 covers this licence (its § 9, O-56). Added
     2026-12-09 with @greluc's approval.
 
 ## Consequences
@@ -136,8 +136,10 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
   and theme template (rule 12); the program, the language packs and the development kit stay
   copyleft, so an extension conveyed to others carries a GPL-compatible licence (ADR-0008
   rule 12).
-- The CLA keeps a later relicensing possible for the code it covers; code adopted from other
-  projects (06 §7) keeps its licence and can be relicensed only with its authors' consent.
+- The CLA keeps a later relicensing possible for what it covers: software to a licence the OSI
+  approves, data, documentation and media to a licence conformant with the Open Definition (CLA 1.1
+  § 9). Code adopted from other projects (06 §7) keeps its licence and can be relicensed only with
+  its authors' consent.
   The GPL-2.0-only versus GPL-3.0 split stays whatever we choose.
 
 ## Alternatives considered
