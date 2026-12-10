@@ -7,7 +7,7 @@
 - **Deciders:** @greluc
 - **Related:** R-EXT-5 to R-EXT-19, R-EXT-21 · R-LIB-8 · R-AUT-8 · R-AUT-9 · R-SEC-7 · R-SEC-9 ·
   R-SEC-10 · R-SAFE-7 · R-SAFE-8 · R-DOC-7 · O-10 · O-29 to O-32 · O-60 · ADR-0004 · ADR-0005 ·
-  ADR-0006 · ADR-0007 · ADR-0009 · ADR-0011 · ADR-0020 ·
+  ADR-0006 · ADR-0007 · ADR-0009 · ADR-0011 · ADR-0020 · ADR-0024 ·
   [07](../plan/07-modularity-and-extensibility.md) §4 · [08](../plan/08-extension-system.md)
 
 ## Context
@@ -31,11 +31,12 @@ interpreted program that uses bindings to GPL facilities as linked to them (GPL 
 We will extend the app from outside in tiers ([08](../plan/08-extension-system.md) §2), the lowest
 tier that serves a need first, and distribute data and code as **packages**:
 
-1. **Package envelope.** One ZIP file with a manifest `package.toml` (ID, version, kinds, SPDX
-   licence with its text, authors, requirements, dependencies; for an extension also its
-   contributions, capabilities and languages). Format details, file extension, signature scheme and
-   index format: an ADR in M8 (O-29). Packages are installed, updated (with the previous version
-   kept) and removed only on the user's action, from a file or an index the user added (R-LIB-8).
+1. **Package envelope.** One ZIP file with the extension `.spwkpkg` and a manifest `manifest.json`
+   (ID, version, kinds, SPDX licence with its text, authors, requirements, dependencies; for an
+   extension also its contributions, capabilities and languages). Format, file extension, signature
+   scheme and index format: ADR-0024 (O-29), with an index signed with minisign that pins every
+   package by its hash. Packages are installed, updated (with the previous version kept) and removed
+   only on the user's action, from a file or an index the user added (R-LIB-8).
 2. **Data packages** hold no code: language packs, theme packs (ADR-0010), track libraries,
    structures, vehicle types, signal systems, rule tables, own decoder definitions, Project
    templates, article database releases, and later operator styles, sound profiles and asset
@@ -108,8 +109,8 @@ tier that serves a need first, and distribute data and code as **packages**:
   built-in components.
 - Protocol drivers as extensions, the community path to the long tail of hardware, wait for their
   own safety ADR.
-- Signatures show who published a package but do not make it trustworthy; the limits and the
-  sandbox apply to signed packages too.
+- A signed index shows who published a package but does not make it trustworthy; the limits and the
+  sandbox apply to the packages it lists too.
 
 ## Alternatives considered
 

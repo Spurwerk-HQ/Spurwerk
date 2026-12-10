@@ -1,6 +1,6 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -155,7 +155,7 @@ Checked at the sources on 2026-12-08 (O-40, with the
    - **DEB package:**
      - It uses the binary format and Debian Policy of rule 5, without a service or a system user.
      - It installs machine-wide with administrator rights, as the format requires, and registers
-       the launcher entry and the file type `.spwk`.
+       the launcher entry and the file types `.spwk` and `.spwkpkg` (ADR-0024).
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - Its package name is `spurwerk` (ADR-0017). It supports Debian 13 and Ubuntu 26.04 (O-40).
    - **RPM package:**
@@ -163,7 +163,7 @@ Checked at the sources on 2026-12-08 (O-40, with the
        the packaging guidelines read at the source when it is first built (O-25). It has no service
        and no system user.
      - It installs machine-wide with administrator rights, as the format requires, and registers
-       the launcher entry and the file type `.spwk`.
+       the launcher entry and the file types `.spwk` and `.spwkpkg` (ADR-0024).
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is
        `spurwerk` (ADR-0017).

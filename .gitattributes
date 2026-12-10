@@ -21,6 +21,7 @@
 *.gz binary
 *.zst binary
 *.spwk binary
+*.spwkpkg binary
 *.msi binary
 *.pdf binary
 *.db binary

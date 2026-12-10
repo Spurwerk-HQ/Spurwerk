@@ -1,7 +1,7 @@
 # Extension system
 
 > **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
-> reviewed: 2026-12-09.
+> reviewed: 2026-12-10.
 
 The extension system lets authors and developers outside the project add functions to Spurwerk:
 what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
@@ -339,14 +339,15 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 | One extension uses another to exceed its own rights (confused deputy) | Calls between extensions run with the capabilities both hold (§5.4) |
 | Exhausting memory, time or the event stream | Limits per call and instance, back-pressure, quarantine (§9) |
 | Disguising a safety control or another extension | Declared UI only; reserved controls; origin marks (§8) |
-| A compromised index or package | Signatures checked against the key of the index the user added; publisher shown; hashes; revocation; key handling in O-29 |
+| A compromised index or package | The index's signature checked against the key the user added with it, and its version never lower than the last one accepted; every package checked against its SHA-256 and size in the index; publisher shown; revocation; keys handled as in ADR-0024 |
 | A flaw in the sandbox engine | The engine under the supply-chain rules and `cargo-deny` advisories; fuzz target for the host interface; security releases |
 | A companion program misuses the integration API | Off by default, loopback, pairing per program, capabilities per program, rate limits, TLS for the LAN (§12) |
 
 ### 10.2 Distribution and trust
 
-- Packages are signed; the app shows the publisher and whether the signature belongs to an index
-  the user added. Unsigned extensions install only in developer mode or with a confirmation per
+- Every index is signed, and every package is pinned in its index by SHA-256 and size (ADR-0024);
+  the app shows the publisher and the index the user added that lists the package. Unsigned
+  extensions, which no such index lists, install only in developer mode or with a confirmation per
   install.
 - Updates are never automatic. When the user refreshes an index, versions that the index has
   revoked are switched off with the reason shown; there is no background check (R-EXT-19).
@@ -355,10 +356,10 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
   on the user's action, under this policy: source published, each build reproduced from it by the
   index, a review before listing, a licence compatible with GPL-3.0-or-later (O-31), and a
   revocation list.
-- An index of a third party that the user adds may offer extensions too. The app checks their
-  signatures against that index's key, shows the publisher and the index, and says when the index
-  is added that the project does not review it; the sandbox, the capabilities and the limits apply
-  unchanged.
+- An index of a third party that the user adds may offer extensions too. The app checks the index's
+  signature against the public key the user entered with its address, shows the publisher and the
+  index, and says when the index is added that the project does not review it; the sandbox, the
+  capabilities and the limits apply unchanged.
 
 ## 11. Privacy
 
@@ -440,7 +441,7 @@ Decided by @greluc on 2026-12-09 (O-31):
 | Stage | Content |
 |---|---|
 | Before M7 | Sandbox technology (O-10); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
-| M8b | Packages and the project's index with data packages (07 §4, O-29, O-30) |
+| M8b | Packages and the project's index with data packages (07 §4, ADR-0024, O-30) |
 | M8c, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit; user scripts and script languages, with one script language shipped with the app; extensions in package indexes (O-30) |
 | After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |
 | After 1.0, stage 3 | Operation: strategies, control panel elements, simulation models |
@@ -450,5 +451,5 @@ Stage 1 and user scripts are part of release 1.0, decided by @greluc on 2026-12-
 
 ## 16. Open points
 
-The open points of this document are O-10, O-29 and O-33 in the
-[register](../open-points.md); O-30, O-31 and O-32 are decided.
+The open points of this document are O-10 and O-33 in the
+[register](../open-points.md); O-29 to O-32 are decided.
