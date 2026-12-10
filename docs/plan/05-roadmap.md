@@ -262,8 +262,7 @@ installation, prints it and gets a parts list.
   contract suite (07 §3); every import with its preview of recognised, placed and unmatched
   pieces (R-IO-17).
 - Accessible plan canvas: focusable track pieces, the object list and the inspector as the
-  accessible alternative (R-UI-25); the user guide follows the accessibility standard (R-DOC-9); a
-  usability test of planning a layout (R-UI-28).
+  accessible alternative (R-UI-25); the user guide follows the accessibility standard (R-DOC-9).
 
 **Acceptance:** a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; a layout
 planned with imported XTrackCAD parameter files holds only references to their entries, reopens
@@ -387,7 +386,7 @@ bridging a gap between districts trips the simulated booster.
   fault-injection suite in CI against its CI bound, including a simulation model that misses its
   deadline (04 §5.3), and the budget confirmed on the reference hardware (R-SAFE-8 to R-SAFE-11).
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
-  and the emergency stop (R-UI-24, R-UI-25); a usability test of driving and stopping (R-UI-28).
+  and the emergency stop (R-UI-24, R-UI-25).
 
 **Acceptance:** interlocking tests cover every conflict class of 04 §4.3; for each German signal
 system the aspect table matches the interlocking states (R-CTL-8); a scripted train bridging a gap
@@ -586,27 +585,25 @@ is met, in German.
   R-IO-14).
 - Startup target; the update check (R-SEC-11); accessibility review against the conformance target
   (O-36), with screen-reader tests on each platform as far as testers are available (O-74), and the
-  accessibility conformance statement that names what was not tested (R-UI-27); usability tests of
-  the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9); the final security
-  review of every parser, network service and the sandbox's host interface, with an outside reviewer
-  where one can be found (O-70); no third-party data in any release artefact (O-23); packages of the
-  desktop variant per platform (O-25) with installer, portable version, update and clean uninstall
-  (R-NF-13 to R-NF-16); every package published as a GitHub release artefact (O-41); minimum
-  versions re-checked (O-40); signed artefacts without operating-system code signing, explained in
-  the user guide (O-11).
+  accessibility conformance statement that names what was not tested (R-UI-27); the user-guide
+  chapter "Accessibility" (R-DOC-9); the final security review of every parser, network service and
+  the sandbox's host interface, with an outside reviewer where one can be found (O-70); no
+  third-party data in any release artefact (O-23); packages of the desktop variant per platform
+  (O-25) with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); every
+  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); signed
+  artefacts without operating-system code signing, explained in the user guide (O-11).
 - Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
 
 **Acceptance:** the release checklist in the runbook (written in M0) passes. It holds at least:
 every M requirement checked against its acceptance test; the accessibility review against the
 conformance target, with screen-reader tests on each platform as far as testers are available
-(O-74), and the conformance statement published (R-UI-27); the findings of the usability tests filed
-(R-UI-28); every document kind of the list in 03 §4.14 that belongs to the release present and
-validated (R-IO-12); the format register checked against the latest editions (R-IO-14); the minimum
-versions re-checked (O-40); a reproducible build verified and the SBOM and signatures checked
-(R-SEC-6, R-SEC-12); the emergency-stop budget met on the reference hardware (R-SAFE-11); no
-third-party data in any release artefact (O-23); install, update, uninstall and leftover checks
-passed on every platform and architecture.
+(O-74), and the conformance statement published (R-UI-27); every document kind of the list in
+03 §4.14 that belongs to the release present and validated (R-IO-12); the format register checked
+against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a reproducible build
+verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the emergency-stop budget met on
+the reference hardware (R-SAFE-11); no third-party data in any release artefact (O-23); install,
+update, uninstall and leftover checks passed on every platform and architecture.
 
 ## 4. Requirement coverage
 
@@ -630,7 +627,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
 | R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 7, 9, 10 (extensions) | 11 | 8, 10 (companion programs, with R-EXT-20) |
