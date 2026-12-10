@@ -148,7 +148,7 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); LocoNet, BiDiB, Märklin, ECoS, self-built nodes (M8); R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); BiDiB, self-built nodes (M8); LocoNet, Märklin, ECoS and R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
 | Connection | `ports-connection` (L1) | Serial, TCP, UDP, WebSocket, TLS and MQTT in `transport` (M5); WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); licence notices of third-party entries (04 §2) | Yes, including lists, reports and operating documents (08 §3) |

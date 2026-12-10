@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -17,7 +17,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0001](0001-rust-egui-wgpu-desktop-stack.md) | Rust with egui/eframe and wgpu, no game engine | Proposed | O-7, O-16, O-28, O-34, O-37 |
 | [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Proposed | O-7 |
 | [0003](0003-hardware-abstraction-with-backends.md) | Hardware only behind a hardware abstraction, with JMRI as one backend | Proposed | O-21 |
-| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Proposed | O-21, O-23, O-55, O-56, O-62 |
+| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Proposed | O-21, O-23, O-55, O-56, O-62, O-72 |
 | [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-61, O-62 |
 | [0006](0006-ui-languages-as-fluent-language-packs.md) | UI languages as Fluent language packs, loaded at run time and installable by users | Accepted | O-28, O-55 |
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Proposed | – |

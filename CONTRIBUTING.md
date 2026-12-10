@@ -63,9 +63,11 @@ privately and what it covers.
   systems). The app imports such data from the user's own installation or from a download the
   user starts at the original source. Shipping or offering it needs a legal review (O-23) and an
   accepted ADR (ADR-0004, O-60).
-- Describe the behaviour of commercial tools only from their public documentation. Do not
-  decompile them; an undocumented file format is reverse-engineered only after the legal review
-  (O-21) and an accepted ADR.
+- Describe the behaviour of commercial tools only from their public documentation. Do not decompile
+  them; an undocumented file format is reverse-engineered only after the legal review (O-21) and an
+  accepted ADR, and not before 1.0. Do not commit, quote or retell a protocol specification whose
+  terms restrict reproduction (Z21, BiDiB, ECoS, Märklin); code cites it by section (ADR-0004
+  rule 5).
 - Do not commit layouts, photos or decoder backups of other people without their permission.
 
 ## Translations
