@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-10.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -402,13 +402,14 @@ tests; the virtual layout runs a scripted session deterministically in fast-forw
 **Usable result:** the same control panel and throttles drive a real layout through JMRI, DCC-EX or
 a Z21, several of them at once, with handheld throttles over WiThrottle.
 
-- Before the backends: the `rustls` crypto provider (O-14); the certificate verifier checked
-  (O-54); the native-code rows of 04 §11 for the serial and
-  stop-device crates approved; the Z21 protocol's notice re-checked (O-21); recorded traffic
-  captured on the equipment the runbook names, by @greluc or with his yes per capture.
-- Backends: JMRI JSON, DCC-EX, Z21 LAN (O-17); object-to-backend map; feedback; connections to
-  configured hosts, with mDNS discovery while the connection dialog is open (O-50); TLS where
-  offered; the protocol monitor of each backend (R-HW-20).
+- Before the backends: the `rustls` crypto provider (O-14); the certificate verifier checked (O-54);
+  the native-code rows of 04 §11 for the serial and stop-device crates approved; nothing of the Z21
+  protocol PDF in the repository, neither its text and tables nor a protocol description of our own
+  (O-21, ADR-0004 rule 5); recorded traffic captured on the equipment the runbook names, by @greluc
+  or with his yes per capture.
+- Backends: JMRI JSON, DCC-EX, Z21 LAN without its LocoNet tunnel (O-17, O-21); object-to-backend
+  map; feedback; connections to configured hosts, with mDNS discovery while the connection dialog is
+  open (O-50); TLS where offered; the protocol monitor of each backend (R-HW-20).
 - Safe state on connection loss; WiThrottle server off by default with loopback, pairing and
   rate limits, and its mDNS advertisement with a switch of its own, off by default (O-53);
   simulated hardware with the capabilities of a chosen device; mixed real and
@@ -450,9 +451,10 @@ brakes like the real model.
   programming in service mode and on the main; CV backups with history; identification; speed
   profiling and matching.
 - Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 fixed (O-52).
-- Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the
-  extension interface (08 §5) designed for their decision before M7; the legal review of O-21 for
-  the M8b backends and imports carried out, and the process the BiDiB terms require started.
+- Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the extension
+  interface (08 §5) designed for their decision before M7; the BiDiB conditions written as a
+  checklist in the runbook, and @greluc's notice to the BiDiB working group sent before the
+  backend's implementation starts, with the request for consent to the term "BiDiB" (O-21, 06 §3).
 
 **Acceptance:** importing a JMRI roster and its decoder definitions from a test installation
 (synthetic files under our licence) reproduces every CV; a CV write is never sent to real hardware
@@ -510,14 +512,13 @@ benchwork matches its frames; a dual-gauge test layout is analysed without false
 
 ### M8b — More backends, packages and themes
 
-**Usable result:** the user connects a LocoNet, BiDiB, Märklin or ESU system directly, installs
-track-library and theme packages, and makes a theme in the theme editor.
+**Usable result:** the user connects a BiDiB system directly, installs track-library and theme
+packages, and makes a theme in the theme editor.
 
-- Backends LocoNet over TCP (after O-21), BiDiB (after its process), Märklin CS2/CS3 and ECoS
-  (after O-21), the generic backend for self-built nodes; booster management; automatic
-  locomotive registration; Z21-app server with its mDNS advertisement switch (O-53); further
-  signal systems and the signal system editor;
-  import of control-program projects (after O-21).
+- Backends BiDiB, with the working group's consent to the term (O-21), and the generic backend for
+  self-built nodes; booster management; automatic locomotive registration; Z21-app server with its
+  mDNS advertisement switch (O-53); further signal systems and the signal system editor; import of
+  control-program projects and command-station vehicle lists whose format is documented (O-21).
 - Lighting scenes with a day and night cycle; physical control panels; game controllers as
   Throttles; passenger information.
 - Theme editor, separate themes for the plan canvas and the control panel, theme packs with fonts
@@ -530,9 +531,10 @@ track-library and theme packages, and makes a theme in the theme editor.
   "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
 
 **Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
-queue included; a package with a broken signature or over its size limits is refused, and the
-package parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check
-and installs as a theme pack; a language pack with its own font shows its script.
+queue included, and the BiDiB backend meets the checklist of the BiDiB conditions (06 §3); a package
+with a broken signature or over its size limits is refused, and the package parser's fuzz target
+runs in CI; a theme made in the theme editor passes the theme check and installs as a theme pack; a
+language pack with its own font shows its script.
 
 ### M8c — Extensions and user scripts
 
@@ -617,11 +619,11 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
-| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 6–9, 13, 16 | | | 10, 17–19, 21 |
+| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 7, 13, 16 | | | 6, 8–10, 17–19, 21 |
 | R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | | 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
-| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 | | 12 (layout book), 14 (register review) | 8–10, 16 |
+| R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
@@ -636,8 +638,11 @@ requirements R-SAFE-8 to R-SAFE-11 are never traded against the scope of a miles
 
 ## 5. Hardware backend order
 
-Decided by @greluc (O-17), after the virtual layout (M4) and JMRI (M5): DCC-EX first, then Z21,
-both in M5; then LocoNet over TCP, BiDiB, Märklin CS2/CS3 and ECoS in M8b, in this order, each
-after its specification terms are cleared (ADR-0004, O-21); then LCC and the further systems of
-full native parity (R-HW-18, O-19) after 1.0 (O-26), reachable through the JMRI backend
-until then. R-HW-19 follows by demand.
+Decided by @greluc (O-17), after the virtual layout (M4) and JMRI (M5): DCC-EX first, then Z21, both
+in M5; then BiDiB in M8b, under the conditions of its terms (ADR-0004, O-21); then LCC and the
+further systems of full native parity (R-HW-18, O-19) after 1.0 (O-26), reachable through the JMRI
+backend until then. R-HW-19 follows by demand.
+
+Changed 2026-12-10 by @greluc (O-21): LocoNet over TCP, Märklin CS2/CS3 and ECoS, planned for M8b,
+moved after 1.0, because the research does not show that the terms of their specifications allow a
+backend under GPL-3.0-or-later; until then they too are reached through the JMRI backend.

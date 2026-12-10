@@ -150,11 +150,19 @@ exists, code and documents move together in the same commit.
   source. Shipping or offering them needs the legal review (O-23) and an accepted ADR; JMRI's
   GPL-2.0-only data can then only be a separately shipped data package with an ADR of its own,
   never part of the program or our own data (O-60). Commercial tools (LiveRail, SCARM,
-  AnyRail, TrainController, iTrain and others) are studied only through their public
-  documentation; never decompile them, and reverse-engineer an undocumented file format only after
-  the legal review (O-21) and an accepted ADR. Trackplanner.io is not evaluated at all, because its
-  terms forbid it (O-65): agents do not access its pages, and nothing in the repository describes
-  its functions, uses its data or rests on it. Details: ADR-0004.
+  AnyRail, TrainController, iTrain and others) are studied only through their public documentation;
+  never decompile them, and reverse-engineer an undocumented file format only after the legal review
+  (O-21) and an accepted ADR, and not before 1.0. Trackplanner.io is not evaluated at all, because
+  its terms forbid it (O-65): agents do not access its pages, and nothing in the repository
+  describes its functions, uses its data or rests on it. Details: ADR-0004.
+- **Specifications and rule sources.** A protocol is implemented only where the terms of its
+  specification, as read, carry it without legal counsel (ADR-0004 rule 5, O-21): before 1.0 the Z21
+  and BiDiB backends, after it LocoNet, Märklin and ECoS. A specification whose terms restrict
+  reproduction (Z21, BiDiB, ECoS, Märklin) is never committed, quoted or retold in the repository;
+  code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
+  rule tables, signal systems and the Catalogue only as values and rules in our own structure,
+  wording and drawings, each with its source and edition, never their text, tables or figures
+  (ADR-0004 rule 13, O-72).
 - **No secrets** (tokens, client certificates, passwords) in code, tests, logs, fixtures or
   commits.
 

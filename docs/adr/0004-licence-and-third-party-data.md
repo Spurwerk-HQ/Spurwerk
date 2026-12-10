@@ -1,12 +1,12 @@
 # ADR-0004 — Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-31, O-55, O-56, O-60, O-62, O-77, O-82 · R-LIB-9 ·
-  ADR-0003 · [01](../plan/01-review.md) F26 ·
+- **Related:** O-3, O-4, O-6, O-21, O-22, O-23, O-31, O-55, O-56, O-60, O-62, O-72, O-77, O-82 ·
+  R-LIB-9 · ADR-0003 · [01](../plan/01-review.md) F26 ·
   [06 licence analysis](../plan/06-licence-analysis.md) ·
   [02](../plan/02-tool-survey.md)
 
@@ -60,9 +60,13 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
    the app builds, Project templates and submissions to the article database leave them out
    ([04](../plan/04-architecture.md) §2);
 5. implement formats and protocols from their documentation and from observed behaviour, after
-   reading the terms of the specification; never from the LocoNet Personal Edition; import an
-   undocumented format of a commercial product only after O-21 and an accepted ADR for that
-   format; commercial tools are never decompiled;
+   reading the terms of the specification, and only where the terms as read carry it without legal
+   counsel or a request to the rights holder, otherwise after 1.0; never from the LocoNet Personal
+   Edition; a specification whose terms restrict reproduction (the Z21 LAN protocol, BiDiB, the ECoS
+   and Märklin documents) is never committed, shipped, quoted or retold in the repository, and code
+   cites it only by section; import an undocumented format of a commercial product only after O-21
+   and an accepted ADR for that format, and not before 1.0; commercial tools are never decompiled.
+   Changed 2026-12-10 with @greluc's approval (O-21);
 6. build our own Catalogue data from primary sources (manufacturer data sheets, measurements),
    never by extracting another tool's library wholesale (EU database right); our Catalogue data is
    published as the open article database under the ODbL (O-22, R-LIB-9). Because the FSF lists
@@ -114,6 +118,13 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
     the language packs (ADR-0006 rule 8), the extension development kit and the bindings it
     generates (ADR-0008 rule 12). CLA 1.1 covers this licence (its § 9, O-56). Added
     2026-12-09 with @greluc's approval.
+13. **build rule tables, signal systems and standard values as our own data** (O-72): the NEM, the
+    NMRA standards and recommended practices, the ESO and DB InfraGO's Ril 301 feed the rule tables
+    (R-CHK), the signal systems (R-CTL-8) and the standard values of the Catalogue (R-LIB-3,
+    R-TRK-4) only as values and rules in our own structure, wording and drawings, each entry naming
+    its source and edition; the documents' text, tables and figures are never taken. The NEM are
+    named as MOROP standards, and the app calls a value conforming to an NEM only where it follows
+    the binding standard without deviation (NEM 002). Added 2026-12-10 with @greluc's approval.
 
 ## Consequences
 
@@ -132,6 +143,9 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
   distributable under GPL-3.0 or any later version. FPLedit's timetable format is implemented
   from its documentation and files (rule 5), and the turnout designer builds on XTrackCAD and
   on published prototype standards, not on Templot5's code.
+- Before 1.0 the Z21 and BiDiB systems have direct backends, while LocoNet, Märklin and ECoS systems
+  are reached only through the JMRI backend, and only documented formats of other products are
+  imported (rule 5, O-21).
 - Any tool, including proprietary and GPL-2.0-only ones, may copy our specifications, schemas
   and theme template (rule 12); the program, the language packs and the development kit stay
   copyleft, so an extension conveyed to others carries a GPL-compatible licence (ADR-0008

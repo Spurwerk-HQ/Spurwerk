@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-10.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -248,12 +248,12 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-HW-1 | One hardware abstraction with capability descriptors; backends are interchangeable and the UI shows only what the active backend can do (ADR-0003) | M | Own |
 | R-HW-2 | The virtual layout is a backend like any other (R-SIM-1) | M | Owner |
 | R-HW-3 | JMRI backend over JMRI's JSON protocol: power, turnouts, sensors, lights, signal masts, reporters, memories and throttles | M | Owner, JMRI |
-| R-HW-4 | Direct backend for the Z21 LAN protocol, including feedback and RailCom reports it forwards | M | CP |
+| R-HW-4 | Direct backend for the Z21 LAN protocol, including feedback and RailCom reports it forwards, built under the Z21 conditions of O-21. Changed 2026-12-10: the LocoNet messages the Z21 tunnels follow LocoNet after 1.0 (R-HW-6, O-21) | M | CP |
 | R-HW-5 | Direct backend for DCC-EX over serial and TCP | M | JMRI, CP |
-| R-HW-6 | Direct backend for LocoNet over TCP, implemented from independent sources after O-21 | S | JMRI, CP |
-| R-HW-7 | Direct backend for BiDiB, after the process its terms require (06 §3) | S | CP |
-| R-HW-8 | Direct backend for Märklin CS2 and CS3, after the terms of its specification are read (O-21) | S | JMRI, CP |
-| R-HW-9 | Direct backend for ESU ECoS, after the terms of its specification are read (O-21) | S | JMRI, CP |
+| R-HW-6 | Direct backend for LocoNet over TCP, implemented from independent sources after O-21. Moved after 1.0 on 2026-12-10 (O-21): the research does not show that independent sources and Digitrax's patents allow a backend under GPL-3.0-or-later; until then LocoNet is reached through the JMRI backend (R-HW-3) | C | JMRI, CP |
+| R-HW-7 | Direct backend for BiDiB, after the process its terms require (06 §3). Refined 2026-12-10 (O-21): built under the twelve conditions of its terms and released only with the working group's consent to the term "BiDiB"; without that consent, after 1.0 | S | CP |
+| R-HW-8 | Direct backend for Märklin CS2 and CS3, after the terms of its specification are read (O-21). Moved after 1.0 on 2026-12-10 (O-21): the CAN document sits behind a licence @greluc does not accept, and the CS3 has no published document; until then through the JMRI backend (R-HW-3) | C | JMRI, CP |
+| R-HW-9 | Direct backend for ESU ECoS, after the terms of its specification are read (O-21). Moved after 1.0 on 2026-12-10 (O-21): the terms of the description allow only client software on PC systems, which the research does not reconcile with GPL-3.0-or-later and the server variant; until then through the JMRI backend (R-HW-3) | C | JMRI, CP |
 | R-HW-10 | Direct backend for LCC/OpenLCB | C | JMRI |
 | R-HW-11 | Withdrawn (2026-12-07): "further systems by demand" no longer matches the goal of full native parity (O-19); replaced by R-HW-18 for the systems JMRI supports and R-HW-19 for the others | – | – |
 | R-HW-12 | Several command stations and backends at once (for example one for driving, one for accessories, a separate feedback bus), with a map of which object uses which backend | M | CP |
@@ -274,11 +274,11 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-CTL-1 | Control panel: a track diagram generated from the track plan or drawn on a grid, with turnouts, signals, blocks, routes, buttons, indicators and labels; usable with mouse and keyboard, and by touch as R-UI-6 states | M | JMRI, CP, LR |
 | R-CTL-2 | Software throttles with function keys, several at once, and consist control | M | JMRI, CP |
 | R-CTL-3 | Handheld throttles through a WiThrottle-compatible server | M | JMRI |
-| R-CTL-4 | A server compatible with the Z21 app and the WLANmaus | S | JMRI |
+| R-CTL-4 | A server compatible with the Z21 app and the WLANmaus, built under the Z21 conditions of O-21 | S | JMRI |
 | R-CTL-5 | Blocks derived from feedback sections and signals and editable, with their length from the track plan | M | CP |
 | R-CTL-6 | Routes generated from the topology and edited; entry-exit operation; queued route requests | M | JMRI, CP |
 | R-CTL-7 | Interlocking: conflicting routes, flank protection, overlaps, locking and section-by-section release behind the train | M | CP, Own |
-| R-CTL-8 | Signal systems as data (aspects, rules, speed meanings); German signals Hp/Vr, Ks, Hl, Sh and Zs including speed indicators are part of 1.0; aspects follow from the interlocking state | M | Own |
+| R-CTL-8 | Signal systems as data (aspects, rules, speed meanings); German signals Hp/Vr, Ks, Hl, Sh and Zs including speed indicators are part of 1.0; aspects follow from the interlocking state; the data is our own, built from the ESO and DB InfraGO's Ril 301 (ADR-0004 rule 13, O-72) | M | Own |
 | R-CTL-9 | Further countries' signal systems (Austria, Switzerland, Netherlands, United Kingdom, North America) | S | JMRI |
 | R-CTL-10 | Signal system editor | S | JMRI |
 | R-CTL-11 | Turntables and transfer tables with positions, controlled through their decoders | S | JMRI, CP |
@@ -342,7 +342,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, WinTrack, 3rd PlanIt, RailModeller) only where the format is documented, or after O-21 | C | LR, CP |
 | R-IO-9 | Timetable import and export (FPLedit, XPLN, CSV, JMRI) | C | JMRI, CP |
 | R-IO-10 | Export of the control configuration as a JMRI or Rocrail panel file | C | AR, PP |
-| R-IO-11 | Import of control-program projects (Rocrail, iTrain, TrainController, Win-Digipet) and of command-station vehicle lists (Z21 app, CS2/CS3) for users who switch, where the format is documented or after O-21 | S | CP, Owner |
+| R-IO-11 | Import of control-program projects (Rocrail, iTrain, TrainController, Win-Digipet) and of command-station vehicle lists (Z21 app, CS2/CS3) for users who switch, where the format is documented or after O-21; before 1.0 only documented formats, the undocumented ones after it (decided 2026-12-10, O-21) | S | CP, Owner |
 | R-IO-12 | PDF export of every document kind that a feature in the release produces, each with print preview (R-UI-7), paper size and scale, in the print style (ADR-0010); the document kinds and the requirement each belongs to are listed below this table, and each kind is due with its requirement; a layout book combines chosen documents with a cover and contents (ADR-0013) | M | Owner, XTC, LR |
 | R-IO-13 | Every PDF is PDF 2.0 (ISO 32000-2) and conforms to PDF/A-4 (ISO 19005-4) for archiving and to PDF/UA-2 (ISO 14289-2) and Well-Tagged PDF (WTPDF) for accessibility and reuse, each in its latest edition: fonts embedded, text kept as text and drawings as vectors, a tagged structure with reading order, document language, headings, tables and an alternative text for every figure, an sRGB output intent, metadata without user names, host names or paths (R-SEC-3); on request PDF/A-4f with the document's data embedded as CSV or JSON, or PDF/A-4e with an interactive 3D model (R-IO-15); every export is checked against these standards by an independent validator in CI (O-39) (ADR-0013) | M | Owner |
 | R-IO-14 | Every file format the app writes conforms fully to its published standard or specification, in the edition the format register (04 §6.1) names with version and date checked; the editions are checked before every release, and a newer edition is adopted by a change of the register that records which readers stay compatible: JSON per RFC 8259 and ECMA-404 in the stricter I-JSON profile (RFC 7493), JSON Schema for every published schema (R-DOC-3), and ZIP, Zstandard, CSV, SVG, PNG, PDF, DXF, glTF, 3MF, TOML, Fluent and every other written format; a format without a published specification is not written without an ADR; every writer has conformance tests, with an independent validator where one exists (ADR-0013) | M | Owner |
