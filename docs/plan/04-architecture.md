@@ -410,10 +410,12 @@ flowchart LR
   runtime, `server`, the extension host and the UI; automation and extensions in operation stop on
   it.
 - **Reachability:** the handheld throttles, stop devices and watchdogs keep the stop reachable when
-  the UI thread hangs; a missed UI or runtime heartbeat triggers it (R-SAFE-8 to R-SAFE-11, O-38,
-  O-45). On the desktop, while track power is on and no stop input outside the UI thread (a
-  handheld throttle or a stop device) is enabled, the UI shows a persistent notice; the UI watchdog
-  still stops the layout if the UI thread hangs.
+  the UI thread hangs; a UI heartbeat missed for 3 s or a runtime heartbeat missed for 1 s
+  triggers it, and where Spurwerk sets a command station's connection watchdog, the latch thread
+  drives its heartbeat, so the command station stops the layout when the latch thread hangs
+  (R-SAFE-8 to R-SAFE-11, O-38, O-45). On the desktop, while track power is on and no stop input
+  outside the UI thread (a handheld throttle or a stop device) is enabled, the UI shows a
+  persistent notice; the UI watchdog still stops the layout if the UI thread hangs.
 - **Configuration during a session:** the runtime takes the control configuration from a model
   snapshot when an operating session starts. An edit during a session reaches it as a new snapshot,
   which it adopts only where no route is locked and no train is affected; the rest waits and is
@@ -466,7 +468,7 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Priority lane writer, one per backend | The stop write on the connection's priority write path | Its stop slot from the latch | The stop frame; the outcome to the latch |
-| Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value) |
+| Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
@@ -1044,7 +1046,7 @@ drivers are system libraries reached through wgpu, not bundled code.
 - From M4, the emergency-stop fault-injection suite runs on every change against the Virtual
   layout (R-SAFE-11, ADR-0011), including a simulation model that misses its deadline (§5.3).
   On hosted runners it checks a CI-specific bound with repeated runs and a percentile, both
-  fixed in M4. The latency budget itself, an upper bound @greluc sets before M4 (O-45), is
+  fixed in M4. The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is
   checked on the reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order
   (R-UI-27, ADR-0012).

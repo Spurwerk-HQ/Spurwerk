@@ -125,7 +125,7 @@ code.
        conformance target; VoiceOver waits for a Mac (O-74);
      - emergency-stop path: a latch thread and priority lanes to a fake TCP peer and a fake serial
        peer, with a blocked UI thread and a full queue; the time from input to the peer's wire is
-       recorded for O-45, and the design goes into ADR-0011;
+       recorded against the budget of O-45, and the design goes into ADR-0011;
      - PDF (O-39): one tagged PDF 2.0 file that the chosen validator accepts with the PDF/A-4,
        PDF/UA-2 and WTPDF profiles, and whether that validator has PDF/A-4e profiles (O-42);
      - Flatpak (O-49): the permissions of ADR-0014 rule 3 tried with the file-chooser portal, the
@@ -373,8 +373,8 @@ bridging a gap between districts trips the simulated booster.
 - Blocks, routes, interlocking, signal systems as data (German Hp/Vr, Ks, Hl, Sh, Zs), Control
   panel, throttles, touch operation of both (R-UI-6); panel fronts for building as SVG and PDF
   (DXF follows with the DXF writer in M8a).
-- Before the path is built: the effect of the emergency stop confirmed (O-38), its latency budget
-  and watchdog limits set by @greluc (O-45), and the value of R-NF-20 fixed (O-52).
+- Before the path is built: the value of R-NF-20 fixed (O-52). The effect of the emergency stop
+  (O-38), its latency budget and its watchdog limits (O-45) were set by @greluc on 2026-12-10.
 - Operation runtime; `hal` with capability descriptors; the virtual layout with vehicle dynamics
   from the speed profiles of M2 and the electrical simulation; fault injection on the Virtual
   layout (R-SIM-10); trains on the 2D plan; collision and derailment detection; the test drive in

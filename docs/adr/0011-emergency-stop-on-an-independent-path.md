@@ -1,6 +1,6 @@
 # ADR-0011 — Emergency stop on an independent path that nothing can impede
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -60,9 +60,12 @@ of its own:
    - The `hal` contract suite proves this for every backend, the virtual layout and any later
      protocol driver (08 §9.3).
 5. **Effect.** An emergency stop stops every locomotive and switches track power off on every
-   connected command station and booster where the hardware offers both (O-38). Automation and
-   extensions in operation stop with it. Releasing it is an explicit user action; track power and
-   driving return only by further explicit actions, never on their own.
+   connected command station and booster where the hardware offers both (O-38). A backend that
+   sends the two as separate commands sends the stop to the locomotives first and then switches
+   track power off, because a decoder with an energy store keeps its last speed while the track
+   carries no signal. Automation and extensions in operation stop with it. Releasing it is an
+   explicit user action; track power and driving return only by further explicit actions, never
+   on their own.
 6. **Inputs.**
    - An on-screen control in a reserved place in every workspace, drawn above every dialog, menu
      and view, with a symbol no theme replaces (ADR-0010).
@@ -79,10 +82,12 @@ of its own:
      notice. The server variant switches track power on only while a stop input that a person
      operates is enabled (ADR-0014 rule 7).
 7. **Watchdogs.** During operation the UI thread and the runtime send heartbeats to the latch
-   thread; a heartbeat missed for longer than a limit that @greluc sets before M4 (O-45) triggers
-   the emergency stop and is reported. Where a command station offers a connection watchdog that
-   stops the layout when its client is lost, the backend switches it on (a `hal` capability), and
-   the app shows whether it is active.
+   thread; a heartbeat missed for longer than its limit, 1 s for the runtime and 3 s for the UI
+   thread (O-45), triggers the emergency stop and is reported. Where a command station offers a
+   connection watchdog that stops the layout when its client is lost, the backend switches it on
+   (a `hal` capability), and the app shows whether it is active. Where Spurwerk sets that
+   watchdog's limit, the latch thread drives its heartbeat, every 200 ms with a stop after 1 s
+   without one (O-45), so the command station also stops the layout when the latch thread hangs.
 8. **No way around it.** No extension, script, companion program, network client, package or
    setting has an API or capability that releases, delays or suppresses an emergency stop or
    hides its control (ADR-0008, ADR-0009). Settings can only make it stricter (R-SAFE-5).
@@ -93,8 +98,8 @@ of its own:
      suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
      client and, once they exist, extension, high load. It measures the time from input to the
      wire.
-   - The latency budget is an upper bound that @greluc sets before M4 (O-45) and that M4 confirms
-     on the reference hardware (O-52). CI checks every change against a CI-specific bound with
+   - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), that M4 confirms on
+     the reference hardware (O-52). CI checks every change against a CI-specific bound with
      repeated runs; the reference hardware checks the budget before every release.
    - Every change to the path, its crates or a backend's priority lane passes this suite and is
      reviewed by @greluc.
@@ -114,6 +119,8 @@ of its own:
   hand over at frame boundaries, which the contract suite checks.
 - A watchdog limit that is too tight stops a layout on a slow machine; it is measured, not
   guessed, and a false stop is the safe failure.
+- A hung latch thread stops the layout through the command station's connection watchdog even
+  when nothing else fails; that too is the safe failure.
 - Releasing takes more than one action, which slows down the restart of an operating session.
 
 ## Alternatives considered
