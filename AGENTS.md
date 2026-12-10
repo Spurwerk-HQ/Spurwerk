@@ -145,16 +145,16 @@ exists, code and documents move together in the same commit.
   source files themselves; adopted code keeps its authors' copyright notices and the SPDX identifier its
   licence requires (ADR-0004 rule 8), and its origin is named in the commit message. Code and
   data under GPL-2.0-only (JMRI) never enter the repository. Data files of other tools
-  (XTrackCAD parameter files, JMRI decoder definitions, signal systems) are never committed; the
-  app reads them from the user's own installation or a download the user starts at the original
-  source. Shipping or offering them needs the legal review (O-23) and an accepted ADR; JMRI's
-  GPL-2.0-only data can then only be a separately shipped data package with an ADR of its own,
-  never part of the program or our own data (O-60). Commercial tools (LiveRail, SCARM,
-  AnyRail, TrainController, iTrain and others) are studied only through their public documentation;
-  never decompile them, and reverse-engineer an undocumented file format only after the legal review
-  (O-21) and an accepted ADR, and not before 1.0. Trackplanner.io is not evaluated at all, because
-  its terms forbid it (O-65): agents do not access its pages, and nothing in the repository
-  describes its functions, uses its data or rests on it. Details: ADR-0004.
+  (XTrackCAD parameter files, JMRI decoder definitions, signal systems) are never committed; the app
+  reads them from the user's own installation or a download the user starts at the original source.
+  The program and the project's releases never contain them, and a Project only references them; a
+  package of them is listed only in the project's package index, never in this repository, under
+  ADR-0004 rule 4 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
+  tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
+  their public documentation; never decompile them, and reverse-engineer an undocumented file format
+  only after the legal review (O-21) and an accepted ADR, and not before 1.0. Trackplanner.io is not
+  evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
+  in the repository describes its functions, uses its data or rests on it. Details: ADR-0004.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
   specification, as read, carry it without legal counsel (ADR-0004 rule 5, O-21): before 1.0 the Z21
   and BiDiB backends, after it LocoNet, Märklin and ECoS. A specification whose terms restrict

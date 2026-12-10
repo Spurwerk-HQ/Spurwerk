@@ -151,7 +151,7 @@ flowchart LR
 | Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); BiDiB, self-built nodes (M8); LocoNet, Märklin, ECoS and R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
 | Connection | `ports-connection` (L1) | Serial, TCP, UDP, WebSocket, TLS and MQTT in `transport` (M5); WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
-| Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); licence notices of third-party entries (04 §2) | Yes, including lists, reports and operating documents (08 §3) |
+| Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
 | Plan-check rule | `plan-check` (L2) | Radius, grade, unconnected endpoints (M1); clearance and the rest of R-CHK (M2); building checks (R-CHK-14, M8) | Corpus of layouts with known faults: every fault found, no false finding | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
 | Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix, automatic connection, benchwork outline, pier ramps (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
 | Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
@@ -213,7 +213,7 @@ ADR in M8, before the package index is built (O-29).
 | Structures, vehicle types | Catalogue entries with their dimensions (R-LIB-7) | `store-catalogue` (`catalogue`) | M8 |
 | Signal system | Aspects, rules and speed meanings (R-CTL-8) | `store-catalogue` (`catalogue`, `control`) | M8 |
 | Rule table | NEM, NMRA or own rules for the checks (R-CHK-9) | `store-catalogue` (`plan-check`) | M8 |
-| Decoder definitions | Own definitions (R-DEC-1); third-party ones only after O-23 | `store-catalogue` (`catalogue`) | M8 |
+| Decoder definitions | Own definitions (R-DEC-1); third-party ones only from the project's index under ADR-0004 rule 4, JMRI's with an ADR of their own (O-23, O-60) | `store-catalogue` (`catalogue`) | M8 |
 | Project template | A Project saved as a template (R-UI-11) | `format-project` (`project`) | M8 |
 | Article database release | A release of the open article database (R-LIB-9) | `store-catalogue` (`catalogue`) | M8 |
 | Operator style | Panel look of an interlocking type and the choice among the operating-rule sets built into `interlocking` (R-CTL-21) | `store-catalogue` (`ui-panel`, `interlocking`) | After 1.0 |
@@ -241,7 +241,8 @@ or change interlocking logic.
   major extension interface version asks again. The previous version stays until the user
   removes it, so an update can be undone.
 - Removing a package deletes its files. Projects keep their embedded Catalogue snapshots (R-LIB-6)
-  and their extension data (08 §9.2).
+  and their extension data (08 §9.2); the Catalogue keeps the version of an entry of third-party
+  data from the package that a Project references (04 §2).
 - Packages are untrusted input: archive limits and path rules of the Project file (ADR-0005), a
   parser with limits and a fuzz target per kind (R-SEC-2).
 
@@ -257,13 +258,14 @@ extension from a source they choose.
 
 ### 4.5 Packages the app builds
 
-The app builds packages from the user's own work: a track library, Structures or vehicle types
-from the Catalogue editor, a Project template, a theme or a language pack. Every Catalogue entry
-records its origin and licence (04 §2). Entries imported from a third-party installation, such as
-XTrackCAD parameter files or JMRI decoder definitions, are left out of every package the app builds,
-the Catalogue snapshots of a Project template included, and out of submissions to the article
-database (R-LIB-9, ADR-0004); the app lists what it left out. Where such an entry is embedded in a
-Project or an export, it carries its licence notice.
+The app builds packages from the user's own work: a track library, Structures or vehicle types from
+the Catalogue editor, a Project template, a theme or a language pack. Every Catalogue entry records
+its origin and licence (04 §2). Entries of third-party data, imported from another tool such as
+XTrackCAD parameter files or JMRI decoder definitions or taken from a package of third-party data,
+are left out of every package the app builds, the Catalogue snapshots of a Project template
+included, and out of submissions to the article database (R-LIB-9, ADR-0004); the app lists what it
+left out. A Project and every file that carries definitions keep only a reference to such an entry
+(04 §2, O-23).
 
 ## 5. Extensions
 

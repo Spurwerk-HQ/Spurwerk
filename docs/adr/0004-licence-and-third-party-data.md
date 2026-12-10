@@ -46,19 +46,24 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
    version (decided by @greluc on 2026-12-09);
 2. **never take GPL-2.0-only code or data into the product** (JMRI): it is reached only at arm's
    length, as a separate process over a protocol (the JMRI backend, ADR-0003) or as data imported
-   from the user's own installation or from a download the user starts. JMRI's decoder definitions
-   may be offered only as a separately shipped data package, after the legal review (O-23) and an
-   ADR of their own, never as part of the program or of our own data (O-60);
+   from the user's own installation or from a download the user starts. The app offers a download
+   the user starts at JMRI's own source, and the project builds no package of JMRI's data; a package
+   of JMRI's unmodified decoder definitions may be listed in the project's package index only under
+   rule 4 and an ADR of its own, never as part of the program or of our own data (O-60, O-23);
 3. **reimplement everything else:** features, workflows and behaviour of any tool, and the code of
    any source without a register row, are rebuilt from public documentation and observation; no UI
    text, icons, manuals or screenshots of other tools are copied;
 4. **data files of other tools** (XTrackCAD parameter files, JMRI decoder definitions and signal
-   systems) are imported from the user's own installation or from a download the user starts at
-   the original source, before and after the legal review. Shipping or offering them needs the
-   legal review (O-23) and an accepted ADR, and then only as a separately shipped data package,
-   never compiled into the binary (O-60). Imported entries keep their origin and licence; packages
-   the app builds, Project templates and submissions to the article database leave them out
-   ([04](../plan/04-architecture.md) §2);
+   systems) are imported from the user's own installation or from a download the user starts at the
+   original source (O-60). The program and every release of the project never contain them. Imported
+   entries keep their origin and licence; packages the app builds, Project templates and submissions
+   to the article database leave them out, and a Project or a file that carries definitions keeps
+   only a reference to them ([04](../plan/04-architecture.md) §2). The project's package index lists
+   a package of third-party data only when every file states its licence, that licence is free in
+   the sense of the Open Definition, every notice it requires travels with the package
+   ([06](../plan/06-licence-analysis.md) §5), the files are unmodified or each change is marked with
+   its date and its source offered, and nothing in it comes from a source whose terms forbid reuse.
+   Changed 2026-12-10 with @greluc's approval (O-23);
 5. implement formats and protocols from their documentation and from observed behaviour, after
    reading the terms of the specification, and only where the terms as read carry it without legal
    counsel or a request to the rights holder, otherwise after 1.0; never from the LocoNet Personal
@@ -67,12 +72,14 @@ names, with the DCO and the Individual CLA (`CLA.md`, O-3), and:
    cites it only by section; import an undocumented format of a commercial product only after O-21
    and an accepted ADR for that format, and not before 1.0; commercial tools are never decompiled.
    Changed 2026-12-10 with @greluc's approval (O-21);
-6. build our own Catalogue data from primary sources (manufacturer data sheets, measurements),
-   never by extracting another tool's library wholesale (EU database right); our Catalogue data is
-   published as the open article database under the ODbL (O-22, R-LIB-9). Because the FSF lists
-   the ODbL as incompatible with the GPL, the starter set and the article-database releases are
-   kept as data files next to the program, never compiled into the binary (06 §4, §5); the legal
-   review (O-23) confirms this;
+6. build our own Catalogue data from our own measurements and individual facts per article, each
+   entry naming its source; never by a systematic transfer of a manufacturer's tables, catalogue or
+   website, never from a source whose terms forbid reuse, and never by extracting another tool's
+   library wholesale (EU database right, O-23); our Catalogue data is published as the open article
+   database under the ODbL (O-22, R-LIB-9). Because the FSF lists the ODbL as incompatible with the
+   GPL, the starter set and the article-database releases are kept as data files next to the
+   program, never compiled into the binary (06 §4, §5). Changed 2026-12-10 with @greluc's
+   approval: the sources of our own data, and O-23 confirmed the separate data files;
 7. use other products' names only to describe compatibility, never their logos;
 8. start every `.rs` file with these two lines, followed by a blank line:
 
