@@ -1,6 +1,6 @@
 # ADR-0005 — Project file: ZIP container with versioned, Zstandard-compressed JSON parts
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -17,7 +17,7 @@ images, photos); it must open in every later version, be safe to read from stran
 inspectable without the app. JSON of a large layout is verbose and compresses very well.
 @greluc asked for the JSON to be compressed with Zstandard (RFC 8878). The Collection and the
 Catalogue are separate scopes with other access patterns (04 §2) and are decided separately
-(O-9).
+(O-9, O-27); the Collection reuses this container (ADR-0023).
 
 ## Decision
 

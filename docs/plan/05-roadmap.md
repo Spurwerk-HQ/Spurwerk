@@ -136,7 +136,7 @@ code.
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003, ADR-0005, ADR-0007 and
      ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
      and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0004
-     and ADR-0019 to ADR-0022 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
+     and ADR-0019 to ADR-0023 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
      hold up ADR-0016, because a tool that fails them is replaced. ADR-0008 follows before M7
      (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
@@ -202,7 +202,8 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   restart, the theme loader's fuzz target.
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
   folder layout; settings in the data root with their schema version and migration; local logs in
-  the data root (R-NF-22); an installer and a portable build per platform and architecture in
+  the data root (R-NF-22); the lock against a second instance on the same data root (R-NF-23,
+  ADR-0015 rule 10); an installer and a portable build per platform and architecture in
   provisional formats (O-25), on Linux the Flatpak, the AppImage, the desktop DEB package and the
   RPM package (ADR-0014 rule 3); update over the previous build; uninstall with the question about
   the data root, and the in-app command that removes all Spurwerk data where there is no
@@ -321,10 +322,10 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   for the checks until the user has entered vehicles (R-SIM-16).
 - Catalogue search with fit filters and favourites (R-LIB-5); structures and vehicle types in the
   Catalogue (R-LIB-7).
-- 1:1 templates on tiled pages; Collection storage (O-9) for vehicles, trains and spare articles,
-  covered by backup and restore, the update and the leftover checks (R-NF-17, ADR-0015); shopping
-  list, by pack and by the dealer the user assigns (R-BLD-14); planning from the owned articles
-  (R-LIB-10).
+- 1:1 templates on tiled pages; the Collection store (ADR-0023) for vehicles, trains and spare
+  articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
+  update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
+  user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
 - XTrackCAD layout import; Project templates.
 - Set-up of the open article database (O-27); its first release under the ODbL from the starter
   set (R-LIB-9).
@@ -334,7 +335,8 @@ fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence
 Track piece connected, and an opt-in test does the same with the samples of an installed XTrackCAD;
 a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shopping list equals the
 parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
-reported (R-CHK-10).
+reported (R-CHK-10); a Collection of the size of A3 loads and saves on the reference hardware within
+the limits fixed in M2 (ADR-0023).
 
 ### M3 — Electrical design
 
@@ -441,9 +443,10 @@ the virtual layout.
 Decoder CVs with symbolic panes, keeps CV backups and profiles locomotive speeds; a virtual run
 brakes like the real model.
 
-- Collection inventory with photos, CSV, reports and maintenance; wish list, sales, further item
-  types and user-defined fields; locomotive addresses in the address plan and decoders in the
-  parts lists.
+- Collection inventory with photos as files beside the Collection (ADR-0023), CSV, reports and
+  maintenance; the decision whether a photo import removes metadata such as the place the photo
+  was taken; wish list, sales, further item types and user-defined fields; locomotive addresses in
+  the address plan and decoders in the parts lists.
 - Backups take in the Collection's photos; automatic backups that the user switches on and
   off and configures (schedule or on closing, target folder, contents, how many are kept), with
   every failure reported (R-NF-17, R-NF-18, ADR-0015 rule 7).
@@ -626,7 +629,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 7, 9, 10 (extensions) | 11 | 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | 7 (extensions) | | 7 (companion programs) |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (integration API) |
