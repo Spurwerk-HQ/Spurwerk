@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-10.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -34,7 +34,7 @@ No UI code beyond the M0 spike is written before version 1 is complete and @grel
 | O-79 | Sentence case for every UI text in every language that has letter case | [07](07-writing-style.md) §2 |
 | O-80 | The on-screen emergency stop fires on press and is red with a text label and a symbol, without the yellow of machinery; completed in version 1b: an octagon outline with a bar as its symbol, Shift+Escape on every platform and Pause where the key exists as its shortcut | [03](03-colour-and-themes.md) §7, [16](16-safety-controls.md) §1, §3, §5 |
 | O-81 | A neutral set of control-panel states of our own: grey steps for normal states, colour only for a deviation; the accent marks interaction only | [03](03-colour-and-themes.md) §5, §8 |
-| O-82 | Noto Sans for text and Noto Sans Mono for numbers, both under the SIL Open Font Licence 1.1, under rule 11 of ADR-0004 | [04](04-typography.md) §1 |
+| O-82 | Noto Sans for text and Noto Sans Mono for numbers, both under the SIL Open Font Licence 1.1, under rule 2 of ADR-0022 | [04](04-typography.md) §1 |
 
 Further choices of the same review: the deep violet `#3C1F66` as the accent in every theme, Tabler
 Icons with our own railway symbols as the icon set, small radii, compact density, one primary

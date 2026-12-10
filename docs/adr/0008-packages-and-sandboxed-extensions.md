@@ -1,14 +1,14 @@
 # ADR-0008 — Packages for data, sandboxed extensions for code
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-EXT-5 to R-EXT-19, R-EXT-21 · R-LIB-8 · R-AUT-8 · R-AUT-9 · R-SEC-7 · R-SEC-9 ·
   R-SEC-10 · R-SAFE-7 · R-SAFE-8 · R-DOC-7 · O-10 · O-29 to O-32 · O-60 · ADR-0004 · ADR-0005 ·
-  ADR-0006 ·
-  ADR-0007 · ADR-0009 · ADR-0011 · [07](../plan/07-modularity-and-extensibility.md) §4 · [08](../plan/08-extension-system.md)
+  ADR-0006 · ADR-0007 · ADR-0009 · ADR-0011 · ADR-0020 ·
+  [07](../plan/07-modularity-and-extensibility.md) §4 · [08](../plan/08-extension-system.md)
 
 ## Context
 
@@ -42,7 +42,7 @@ tier that serves a need first, and distribute data and code as **packages**:
    packs. An operator style only selects among the operating-rule sets built into `interlocking`
    and adds none. Each kind has a parser with limits and a fuzz target. Packages the app builds,
    Project templates and submissions to the article database leave out Catalogue entries imported
-   from a third-party installation, and the app lists what it left out (ADR-0004, O-60).
+   from a third-party installation, and the app lists what it left out (ADR-0020, O-60).
 3. **Extensions** are code that can extend every activity (08 §3): they implement the extension
    points of ADR-0007 that are open to them, attach facets to any object and define new object
    kinds (08 §4), offer versioned services to other extensions (08 §5.4), and include script

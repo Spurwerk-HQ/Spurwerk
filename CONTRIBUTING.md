@@ -62,14 +62,14 @@ privately and what it covers.
 - Do not commit data files of other tools (track parameter files, decoder definitions, signal
   systems). The app imports such data from the user's own installation or from a download the user
   starts at the original source. The project never ships such data, and a package of it enters the
-  project's package index only under ADR-0004 rule 4 (O-23, O-60). Catalogue contributions come from
+  project's package index only under ADR-0020 rule 2 (O-23, O-60). Catalogue contributions come from
   your own measurements and individual facts per article, each with its source, never from a
-  manufacturer's tables, catalogue or website copied as a whole (ADR-0004 rule 6).
+  manufacturer's tables, catalogue or website copied as a whole (ADR-0020 rule 4).
 - Describe the behaviour of commercial tools only from their public documentation. Do not decompile
   them; an undocumented file format is reverse-engineered only after the legal review (O-21) and an
   accepted ADR, and not before 1.0. Do not commit, quote or retell a protocol specification whose
-  terms restrict reproduction (Z21, BiDiB, ECoS, Märklin); code cites it by section (ADR-0004
-  rule 5).
+  terms restrict reproduction (Z21, BiDiB, ECoS, Märklin); code cites it by section (ADR-0021
+  rule 1).
 - Do not commit layouts, photos or decoder backups of other people without their permission.
 
 ## Translations
@@ -165,9 +165,10 @@ describes the plan.
   for every larger change.
 - **A package of data** (track library, structures, vehicle types, signal system, rule table, own
   decoder definitions, Project template, language pack, theme pack): no programming needed. Data
-  from other tools does not go into a package; only the project may offer such data, after the
-  legal review and an ADR of its own (ADR-0004, O-60). A package needs a licence; the project's
-  own data, such as the open article database, is published under the ODbL (R-LIB-9).
+  from other tools does not go into a package the app builds; the project's package index lists a
+  package of it only under ADR-0020 rule 2, JMRI's only with an ADR of its own (O-23, O-60). A
+  package needs a licence; the project's own data, such as the open article database, is published
+  under the ODbL (R-LIB-9).
 - **An extension in code**, what other tools call a plug-in or add-on, can extend every activity:
   new tools, checks, importers and exporters, electrical and simulation models, own data on any
   object, new object kinds, panels, rules and services for other extensions. It is written in any
@@ -256,7 +257,7 @@ usable with the keyboard alone and readable by a screen reader, takes its look f
 and never shows a state by colour alone. The emergency-stop control and its path are never
 touched by unrelated changes (ADR-0011). The logo, the app icon and the other brand assets in
 `branding/` are part of the design system and licensed under CC BY-SA 4.0, not under the GPL
-(ADR-0004 rule 10).
+(ADR-0022 rule 1).
 
 ### Comments
 

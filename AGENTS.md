@@ -39,7 +39,7 @@ Everything the app writes for a user lives in one data root (R-NF-14, ADR-0015).
 [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md); its review is
 [`01-review.md`](docs/plan/01-review.md); the living plan is 03–05. The proposed stack is Rust
 (edition 2024, stable) with egui/eframe and wgpu (ADR-0001, Proposed, decided after an M0 spike);
-the licence is `GPL-3.0-or-later` (O-4, decided; ADR-0004, Proposed). Crate names carry the prefix
+the licence is `GPL-3.0-or-later` (O-4, decided; ADR-0004, accepted). Crate names carry the prefix
 `spwk-`, environment variables `SPWK_`, Project files the extension `.spwk`. Do not invent build
 commands, file paths, crates or type names that exist neither in `docs/` nor in the tree; if
 something is not written down, it has not been decided: ask. A crate or version that no accepted
@@ -76,7 +76,7 @@ ADR names is "chosen and verified at source in M0".
 | [`docs/plan/03-requirements.md`](docs/plan/03-requirements.md) | Requirements with IDs (`R-…`), priorities and assumptions (`A…`) |
 | [`docs/plan/04-architecture.md`](docs/plan/04-architecture.md) | Crates, layers, domain model, runtime, data scopes, hardware abstraction, data-flow inventory |
 | [`docs/plan/05-roadmap.md`](docs/plan/05-roadmap.md) | Milestones with acceptance criteria and requirement coverage |
-| [`docs/plan/06-licence-analysis.md`](docs/plan/06-licence-analysis.md) | What may be taken from other tools, licence options, the reasoning behind ADR-0004 |
+| [`docs/plan/06-licence-analysis.md`](docs/plan/06-licence-analysis.md) | What may be taken from other tools, licence options, the reasoning behind ADR-0004 and ADR-0020 to ADR-0022 |
 | [`docs/plan/07-modularity-and-extensibility.md`](docs/plan/07-modularity-and-extensibility.md) | Components, extension points and their contract suites, packages |
 | [`docs/plan/08-extension-system.md`](docs/plan/08-extension-system.md) | Extensions and companion programs: tiers, extension kinds, interface, sandbox, capabilities, protection against failure and data corruption, security, privacy |
 | [`docs/adr/`](docs/adr/README.md) | Decision records; [`docs/open-points.md`](docs/open-points.md) is the register of open owner decisions and verifications (`O-…`) |
@@ -149,20 +149,21 @@ exists, code and documents move together in the same commit.
   reads them from the user's own installation or a download the user starts at the original source.
   The program and the project's releases never contain them, and a Project only references them; a
   package of them is listed only in the project's package index, never in this repository, under
-  ADR-0004 rule 4 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
+  ADR-0020 rule 2 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
   tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
   their public documentation; never decompile them, and reverse-engineer an undocumented file format
   only after the legal review (O-21) and an accepted ADR, and not before 1.0. Trackplanner.io is not
   evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
-  in the repository describes its functions, uses its data or rests on it. Details: ADR-0004.
+  in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
+  ADR-0020 and ADR-0021.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
-  specification, as read, carry it without legal counsel (ADR-0004 rule 5, O-21): before 1.0 the Z21
+  specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): before 1.0 the Z21
   and BiDiB backends, after it LocoNet, Märklin and ECoS. A specification whose terms restrict
   reproduction (Z21, BiDiB, ECoS, Märklin) is never committed, quoted or retold in the repository;
   code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
   rule tables, signal systems and the Catalogue only as values and rules in our own structure,
   wording and drawings, each with its source and edition, never their text, tables or figures
-  (ADR-0004 rule 13, O-72).
+  (ADR-0021 rule 2, O-72).
 - **No secrets** (tokens, client certificates, passwords) in code, tests, logs, fixtures or
   commits.
 
@@ -431,7 +432,7 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   `ui-kit` component, its accessibility nodes and tests, the gallery; a change of the conformance
   target → O-36, ADR-0012, R-UI-21, R-UI-24 and the conformance statement;
 - the logo, the app icon or another brand asset → the design system first, the files in
-  `branding/` under CC BY-SA 4.0 with their SPDX lines (ADR-0004 rule 10, O-77);
+  `branding/` under CC BY-SA 4.0 with their SPDX lines (ADR-0022 rule 1, O-77);
 - the emergency-stop path, its crates or a backend's priority lane → ADR-0011, the fault-injection
   suite and the latency budget, the `hal` contract suite, the user guide's statement of limits,
   and @greluc's review;

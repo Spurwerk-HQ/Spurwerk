@@ -1,6 +1,6 @@
 # Typography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
 
 Typefaces, text styles and how text scales. Sources: the [synthesis](../research/05-synthesis.md)
 §2.5 and part 03 §6 of the research.
@@ -14,7 +14,7 @@ Typefaces, text styles and how text scales. Sources: the [synthesis](../research
 
 - Decided by @greluc on 2026-12-09 (O-82). Both are under the SIL Open Font Licence 1.1 without a
   Reserved Font Name, so they may be bundled with the program, subset and embedded in PDFs
-  (part 03 §6.2 of the research); they are bundled under rule 11 of ADR-0004, with their rows in
+  (part 03 §6.2 of the research); they are bundled under rule 2 of ADR-0022, with their rows in
   the register of cleared sources (06 §7).
 - The app bundles its faces instead of using the platform's, so that the layout and the
   smallest-window test ([05](05-layout-and-density.md) §7) hold on every platform.

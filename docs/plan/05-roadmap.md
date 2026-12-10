@@ -133,12 +133,12 @@ code.
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
-  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0005, ADR-0007 and
+  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003, ADR-0005, ADR-0007 and
      ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
-     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0019
-     on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not hold up ADR-0016, because a
-     tool that fails them is replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after
-     1.0.
+     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0004
+     and ADR-0019 to ADR-0022 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
+     hold up ADR-0016, because a tool that fails them is replaced. ADR-0008 follows before M7
+     (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
@@ -405,7 +405,7 @@ a Z21, several of them at once, with handheld throttles over WiThrottle.
 - Before the backends: the `rustls` crypto provider (O-14); the certificate verifier checked (O-54);
   the native-code rows of 04 §11 for the serial and stop-device crates approved; nothing of the Z21
   protocol PDF in the repository, neither its text and tables nor a protocol description of our own
-  (O-21, ADR-0004 rule 5); recorded traffic captured on the equipment the runbook names, by @greluc
+  (O-21, ADR-0021 rule 1); recorded traffic captured on the equipment the runbook names, by @greluc
   or with his yes per capture.
 - Backends: JMRI JSON, DCC-EX, Z21 LAN without its LocoNet tunnel (O-17, O-21); object-to-backend
   map; feedback; connections to configured hosts, with mDNS discovery while the connection dialog is
@@ -527,7 +527,7 @@ packages, and makes a theme in the theme editor.
   allows (R-L10N-9).
 - Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the
   project's package index as a satellite repository with the data packages (ADR-0016 rule 5, O-30),
-  with packages of third-party data only under ADR-0004 rule 4 (O-23); the data package kinds of 07
+  with packages of third-party data only under ADR-0020 rule 2 (O-23); the data package kinds of 07
   §4.2, track libraries among them; the user-guide chapter "Packages and extensions" (R-EXT-5,
   R-LIB-8, R-DOC-7).
 
@@ -639,7 +639,7 @@ requirements R-SAFE-8 to R-SAFE-11 are never traded against the scope of a miles
 ## 5. Hardware backend order
 
 Decided by @greluc (O-17), after the virtual layout (M4) and JMRI (M5): DCC-EX first, then Z21, both
-in M5; then BiDiB in M8b, under the conditions of its terms (ADR-0004, O-21); then LCC and the
+in M5; then BiDiB in M8b, under the conditions of its terms (ADR-0021, O-21); then LCC and the
 further systems of full native parity (R-HW-18, O-19) after 1.0 (O-26), reachable through the JMRI
 backend until then. R-HW-19 follows by demand.
 

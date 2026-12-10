@@ -17,7 +17,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0001](0001-rust-egui-wgpu-desktop-stack.md) | Rust with egui/eframe and wgpu, no game engine | Proposed | O-7, O-16, O-28, O-34, O-37 |
 | [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Proposed | O-7 |
 | [0003](0003-hardware-abstraction-with-backends.md) | Hardware only behind a hardware abstraction, with JMRI as one backend | Proposed | O-21 |
-| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Proposed | O-21, O-23, O-55, O-56, O-62, O-72 |
+| [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Accepted | O-55, O-56, O-60, O-62 |
 | [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-61, O-62 |
 | [0006](0006-ui-languages-as-fluent-language-packs.md) | UI languages as Fluent language packs, loaded at run time and installable by users | Accepted | O-28, O-55 |
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Proposed | – |
@@ -33,6 +33,9 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-25, O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
 | [0019](0019-user-guide-with-mdbook.md) | The user guide is built with mdBook and translated with gettext | Accepted | O-39, O-47 |
+| [0020](0020-third-party-data-and-our-own-catalogue-data.md) | Third-party data only from the user's side; our own Catalogue data from measurements and individual facts | Accepted | O-22, O-23, O-29, O-60 |
+| [0021](0021-specifications-and-rule-sources-of-others.md) | Others' formats, protocols and rule sources only as far as their terms carry them without counsel | Accepted | O-17, O-21, O-72 |
+| [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 
 Decisions already scheduled for an ADR: Collection storage (O-9, M2), Catalogue storage format
 (O-27, M1) and the open article database (O-27, M2), sandbox technology for scripts and extensions
