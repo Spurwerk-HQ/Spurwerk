@@ -60,9 +60,11 @@ privately and what it covers.
   (ADR-0004 rule 8), and name its origin in the commit message.
   Code and data under GPL-2.0-only (JMRI) never enter the repository (ADR-0004).
 - Do not commit data files of other tools (track parameter files, decoder definitions, signal
-  systems). The app imports such data from the user's own installation or from a download the
-  user starts at the original source. Shipping or offering it needs a legal review (O-23) and an
-  accepted ADR (ADR-0004, O-60).
+  systems). The app imports such data from the user's own installation or from a download the user
+  starts at the original source. The project never ships such data, and a package of it enters the
+  project's package index only under ADR-0004 rule 4 (O-23, O-60). Catalogue contributions come from
+  your own measurements and individual facts per article, each with its source, never from a
+  manufacturer's tables, catalogue or website copied as a whole (ADR-0004 rule 6).
 - Describe the behaviour of commercial tools only from their public documentation. Do not decompile
   them; an undocumented file format is reverse-engineered only after the legal review (O-21) and an
   accepted ADR, and not before 1.0. Do not commit, quote or retell a protocol specification whose

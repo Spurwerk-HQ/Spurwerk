@@ -264,14 +264,14 @@ installation, prints it and gets a parts list.
   accessible alternative (R-UI-25); the user guide follows the accessibility standard (R-DOC-9); a
   usability test of planning a layout (R-UI-28).
 
-**Acceptance:** a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; a
-layout planned with imported XTrackCAD parameter files reopens identically on a machine without
-those files, and its embedded entries keep their origin and licence notice; the format has a
-published JSON Schema; a saved Project holds no user name, host name or absolute path (R-SEC-3); a
-small layout is planned with the keyboard alone, and the accessibility-tree tests of its views
-pass; the exported track plan and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the
-human checklist of reading order, headings, table headers and alternative texts with a screen
-reader, ADR-0013 rule 7: O-74);
+**Acceptance:** a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; a layout
+planned with imported XTrackCAD parameter files holds only references to their entries, reopens
+identically on the same machine after those files change, and on a machine without them shows each
+such piece as a placeholder with the offer to import (O-23); the format has a published JSON Schema;
+a saved Project holds no user name, host name or absolute path (R-SEC-3); a small layout is planned
+with the keyboard alone, and the accessibility-tree tests of its views pass; the exported track plan
+and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the human checklist of reading
+order, headings, table headers and alternative texts with a screen reader, ADR-0013 rule 7: O-74);
 the exported SVG, PNG and CSV pass their conformance tests; after a forced crash the autosave
 snapshot restores the last edits, and with autosave off nothing is written.
 
@@ -526,9 +526,10 @@ packages, and makes a theme in the theme editor.
 - Language packs with their own fonts, and right-to-left and complex scripts as far as O-28
   allows (R-L10N-9).
 - Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the
-  project's package index as a satellite repository with the data packages (ADR-0016 rule 5,
-  O-30); the data package kinds of 07 §4.2, track libraries among them; the user-guide chapter
-  "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
+  project's package index as a satellite repository with the data packages (ADR-0016 rule 5, O-30),
+  with packages of third-party data only under ADR-0004 rule 4 (O-23); the data package kinds of 07
+  §4.2, track libraries among them; the user-guide chapter "Packages and extensions" (R-EXT-5,
+  R-LIB-8, R-DOC-7).
 
 **Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
 queue included, and the BiDiB backend meets the checklist of the BiDiB conditions (06 §3); a package
@@ -582,7 +583,7 @@ is met, in German.
   accessibility conformance statement that names what was not tested (R-UI-27); usability tests of
   the whole app (R-UI-28); the user-guide chapter "Accessibility" (R-DOC-9); the final security
   review of every parser, network service and the sandbox's host interface, with an outside reviewer
-  where one can be found (O-70); legal review if third-party data is offered (O-23); packages of the
+  where one can be found (O-70); no third-party data in any release artefact (O-23); packages of the
   desktop variant per platform (O-25) with installer, portable version, update and clean uninstall
   (R-NF-13 to R-NF-16); every package published as a GitHub release artefact (O-41); minimum
   versions re-checked (O-40); signed artefacts without operating-system code signing, explained in
@@ -593,14 +594,13 @@ is met, in German.
 **Acceptance:** the release checklist in the runbook (written in M0) passes. It holds at least:
 every M requirement checked against its acceptance test; the accessibility review against the
 conformance target, with screen-reader tests on each platform as far as testers are available
-(O-74), and the conformance statement published (R-UI-27); the findings of the usability tests
-filed (R-UI-28); every document kind of the list in 03 §4.14 that belongs to the release present
-and validated (R-IO-12); the format
-register checked against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a
-reproducible build verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the
-emergency-stop budget met on the reference hardware (R-SAFE-11); the legal review done if
-third-party data is offered (O-23); install, update, uninstall and leftover checks passed on every
-platform and architecture.
+(O-74), and the conformance statement published (R-UI-27); the findings of the usability tests filed
+(R-UI-28); every document kind of the list in 03 §4.14 that belongs to the release present and
+validated (R-IO-12); the format register checked against the latest editions (R-IO-14); the minimum
+versions re-checked (O-40); a reproducible build verified and the SBOM and signatures checked
+(R-SEC-6, R-SEC-12); the emergency-stop budget met on the reference hardware (R-SAFE-11); no
+third-party data in any release artefact (O-23); install, update, uninstall and leftover checks
+passed on every platform and architecture.
 
 ## 4. Requirement coverage
 

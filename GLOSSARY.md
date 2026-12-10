@@ -27,6 +27,11 @@ signal systems. Shared by every Project and read-only to a Project; filled by im
 the user's own definitions. Every entry records its origin and licence.
 _Avoid_: library (alone), database, catalogue (alone) for the Fluent catalogues of a language pack
 
+**Third-party entry** [Fremdeintrag]:
+A Catalogue entry of data the project does not own: imported from another tool's installation or a
+download the user starts, or taken from a package of third-party data. A Project only references it.
+_Avoid_: foreign entry, external entry
+
 **Collection** [Bestand]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.

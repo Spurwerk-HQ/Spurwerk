@@ -3,11 +3,11 @@
 > **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest
-freedom to offer the ideas and functions of other model railway tools? This document is the
-analysis behind [ADR-0004](../adr/0004-licence-and-third-party-data.md). It is an engineering
-assessment, **not legal advice**; O-23 records the legal review before the first release that
-ships third-party data. @greluc chose option D, `GPL-3.0-or-later`, on 2026-12-07 (O-4, §6);
-§7 is the register of sources whose code may be taken under that licence.
+freedom to offer the ideas and functions of other model railway tools? This document is the analysis
+behind [ADR-0004](../adr/0004-licence-and-third-party-data.md). It is an engineering assessment,
+**not legal advice**; O-23 records how third-party data is shipped and offered, decided on
+2026-12-10 without a legal review. @greluc chose option D, `GPL-3.0-or-later`, on 2026-12-07 (O-4,
+§6); §7 is the register of sources whose code may be taken under that licence.
 
 ## 1. What a licence controls, and what it does not
 
@@ -27,10 +27,11 @@ what others may do with our work.
 
 **Legal sources, checked on 2026-12-08.** The wording of Art. 1(2) of Directive 2009/24/EC (23 April
 2009) was read in the text as adopted on legislation.gov.uk; EUR-Lex served no content to the
-automated reader, so the current EU text and its in-force status are unverified. C-406/10 is a
-Grand Chamber judgment of 2 May 2012, EU:C:2012:259 (WIPO Lex record); CURIA served no text, so
-the holding rests on that record and on published commentary. The FSF licence list was read in
-its revision of 2026-04-22 (§4). The legal review O-23 reads all three at the source.
+automated reader, so the current EU text and its in-force status are unverified. C-406/10 is a Grand
+Chamber judgment of 2 May 2012, EU:C:2012:259 (WIPO Lex record); CURIA served no text, so the
+holding rests on that record and on published commentary. The FSF licence list was read in its
+revision of 2026-04-22 (§4). The EU text and the judgment's text stay unverified, because O-23 was
+decided on 2026-12-10 without a legal review.
 
 ## 2. Licences in this ecosystem
 
@@ -45,7 +46,7 @@ GPL-3.0-only, from which ADR-0004 rule 1 takes no code either.
 | JMRI decoder definitions (`xml/decoders`) | GPL-2.0 **only** ("version 2" without "or later" in the file headers); the headers refer to `COPYING`, which in `xml/decoders` is JMRI's licence file with the linking exception, and JMRI asks for credit when its decoder content is used or reformatted (checked 2026-12-08, O-23) | The most complete open set of decoder CV models (905 definitions, 38 manufacturer folders): high value |
 | JMRI signal systems | GPL-2.0 (with the code; unverified). Checked 2026-12-08: the sampled file `xml/signals/basic/aspects.xml` has no licence header, only a copyright element naming JMRI, so its licence rests on the project's `LICENSE.txt` (O-23) | Little for German-speaking users: the only German definition is "DB HV 1969", marked "Missing aspect mapping, not finished"; no Ks, Hl, Sh or Zs; nothing for Austria (checked on jmri.org/xml/signals on 2026-12-07) |
 | XTrackCAD | GPL-2.0-or-later: "or (at your option) any later version" in the source headers (for example `app/bin/ctrain.c`), and `GPL-2+` for `Files: *` in `debian/copyright` of 5.3.1GA-1 (checked 2026-12-08); SourceForge says "GPLv2" | Ideas and the documented formats |
-| XTrackCAD parameter files | No licence file in the folder; Debian covers them as GPL-2.0-or-later; an upstream statement per file is unverified. Checked 2026-12-08: of six sampled files in `app/lib/params`, five carry no licence statement and one carries its own GPL-2.0-or-later notice; `app/COPYING` is the plain GPL-2.0 text; Debian ships the files as the separate package `xtrkcad-common`; one sampled file names PECO's website and PDFs as its data source (O-23) | Track libraries: high value |
+| XTrackCAD parameter files | No licence file in the folder; Debian covers them as GPL-2.0-or-later; an upstream statement per file is unverified. Checked 2026-12-08: of six sampled files in `app/lib/params`, five carry no licence statement and one carries its own GPL-2.0-or-later notice; `app/COPYING` is the plain GPL-2.0 text; Debian ships the files as the separate package `xtrkcad-common`; one sampled file names PECO's website and PDFs as its data source (O-23) | Track libraries: high value; never shipped by the project, and only files that state their licence may enter its package index (O-23) |
 | LiveRail (liverail.io) | Proprietary; reverse engineering forbidden by its terms | Ideas only |
 | Templot5 | GPL-3.0, version clause unverified: `README.txt` on the SourceForge files page (2025-01-06) says "released under GNU/GPLv3" without "or later", and the project summary page names no licence; the source headers are only in a download archive and were not read (2026-12-08) | Turnout geometry for hand-built track |
 | DCC-EX (incl. EX-RAIL) | GPL-3.0-or-later: "either version 3 of the License, or (at your option) any later version" in the header of `CommandStation-EX.ino` (`DCC-EX/CommandStation-EX`, branch `master`, checked 2026-12-08) | Protocol knowledge (the protocol itself is free to implement) |
@@ -157,6 +158,12 @@ their licence, @greluc decided on 2026-12-08 (O-60, ADR-0004 rule 4):
 - JMRI's GPL-2.0-only decoder definitions may then be offered only as a separately shipped data
   package (way 3), with an ADR of their own.
 
+Changed 2026-12-10 by @greluc (O-23), without a legal review: the program and the project's releases
+never contain third-party data; the app offers downloads the user starts at the original source,
+JMRI's included; a Project references entries of third-party data and never embeds them (way 2); and
+the project's package index lists a package of third-party data only under ADR-0004 rule 4 (way 3),
+JMRI's unmodified files with an ADR of their own.
+
 The material is reached in these ways:
 
 1. **Separate process over a protocol.** Talking to JMRI over its JSON API, or launching a GPL
@@ -164,29 +171,29 @@ The material is reached in these ways:
    (ADR-0003) reaches every system JMRI supports until its native backend exists. The backend is
    built from JMRI's protocol documentation and from observed messages; JMRI's JSON Schema files
    and source files are never committed and never used to generate code (§3).
-2. **User's own copy at run time.** Importing XTrackCAD parameter files or JMRI decoder
-   definitions from the user's installation, or from a download the user starts at the original
-   source, copies nothing into the product. Every Catalogue entry records its origin and licence.
-   An entry imported from a third-party installation or download carries its licence notice when
-   it is embedded in a Project or exported, and it is left out of the packages the app builds and
-   out of submissions to the open article database (R-LIB-9).
-3. **A separate data package as an aggregate.** GPL data files shipped as separate files next to
-   the program, under their own licence with its text and source (the XML or text files are their
-   own source), are "mere aggregation" in the GPL's terms and do not change the program's licence.
+2. **User's own copy at run time.** Importing XTrackCAD parameter files or JMRI decoder definitions
+   from the user's installation, or from a download the user starts at the original source, copies
+   nothing into the product. Every Catalogue entry records its origin and licence. An entry of
+   third-party data is only referenced by a Project and by every file that carries definitions,
+   never embedded (04 §2, O-23), and it is left out of the packages the app builds and out of
+   submissions to the open article database (R-LIB-9).
+3. **A separate data package as an aggregate.** GPL data files shipped as separate files next to the
+   program, under their own licence with its text and source (the XML or text files are their own
+   source), are "mere aggregation" in the GPL's terms and do not change the program's licence.
    Converted data stays under its licence and stays a separate file; it is never compiled into the
-   binary. This needs the legal review of O-23, an accepted ADR, and strict compliance: JMRI
-   enforced its licence against KAM over copied decoder files (*Jacobsen v. Katzer*, 2008).
-   Corrected 2026-12-08: the files were then under the Artistic Licence, whose conditions the
-   Federal Circuit held enforceable as copyright; the notices the defendants left out were the
-   authors' names, the copyright notices, the reference to the `COPYING` file, the original source
-   and a description of changes (O-23).
+   binary. The project offers such a package only in its package index, under ADR-0004 rule 4
+   (O-23), with strict compliance: JMRI enforced its licence against KAM over copied decoder files
+   (*Jacobsen v. Katzer*, 2008). Corrected 2026-12-08: the files were then under the Artistic
+   Licence, whose conditions the Federal Circuit held enforceable as copyright; the notices the
+   defendants left out were the authors' names, the copyright notices, the reference to the
+   `COPYING` file, the original source and a description of changes (O-23).
 4. **Not in-process plugins.** Loading GPL-2.0-only code as a plugin into our process makes one
    combined work in the FSF's reading; the plugin boundary is a separate process.
 
-Our own Catalogue data under the ODbL (§6 rule 3) meets the same boundary from the other side:
-since the FSF reads the ODbL as incompatible with the GPL (§4), the starter set (R-LIB-2) and the
-releases of the article database are best kept as separate data files next to the program, never
-compiled into the binary; O-23 confirms this.
+Our own Catalogue data under the ODbL (§6 rule 3) meets the same boundary from the other side: since
+the FSF reads the ODbL as incompatible with the GPL (§4), the starter set (R-LIB-2) and the releases
+of the article database are best kept as separate data files next to the program, never compiled
+into the binary, as O-23 confirmed on 2026-12-10.
 
 ## 6. Recommendation and decision
 
@@ -223,15 +230,18 @@ Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 thro
    terms of a specification before using it (§3), and use it only where the terms as read carry it,
    otherwise after 1.0 (O-21); never commit, quote or retell a specification whose terms restrict
    reproduction; never use the LocoNet Personal Edition.
-3. Build our own Catalogue data from primary sources (manufacturer data sheets and measurements),
-   never by extracting another tool's library wholesale (database right); publish it as the open
-   article database under the ODbL (O-22). Whether the CLA must cover contributions under the ODbL
-   is O-56. Rule tables, signal systems and standard values come from standards and regulations only
-   as our own data, each entry naming its source and edition (ADR-0004 rule 13, O-72).
+3. Build our own Catalogue data from our own measurements and individual facts per article, each
+   entry naming its source; never by a systematic transfer of a manufacturer's tables, catalogue or
+   website, never from a source whose terms forbid reuse, and never by extracting another tool's
+   library wholesale (database right, O-23); publish it as the open article database under the ODbL
+   (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables, signal
+   systems and standard values come from standards and regulations only as our own data, each entry
+   naming its source and edition (ADR-0004 rule 13, O-72).
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
-   installation or from a download the user starts at the original source; shipping or offering
-   them only after O-23 and an accepted ADR, JMRI's GPL-2.0-only decoder definitions only as a
-   separately shipped data package with an ADR of their own (§5, O-60).
+   installation or from a download the user starts at the original source; never in the program or a
+   release of the project, only referenced by a Project, and offered only as a package in the
+   project's index under ADR-0004 rule 4, JMRI's GPL-2.0-only files only with an ADR of their own
+   (§5, O-23, O-60).
 5. Product names only to describe compatibility; no logos; "RailCom" and similar marks
    descriptively.
 6. Extensions (ADR-0008) that are conveyed to others carry a licence compatible with

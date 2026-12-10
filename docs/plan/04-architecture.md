@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-09.
+> ADR-0011 are accepted). Last reviewed: 2026-12-10.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -60,15 +60,24 @@ the model and never persisted as a second truth.
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
-The Project embeds a snapshot of every Catalogue entry it uses, so it opens identically on a
-machine without that Catalogue entry and survives Catalogue updates. A Project references
-Collection items by ID; a missing item degrades to a placeholder, never to an error.
+The Project embeds a snapshot of every Catalogue entry it uses, so it opens identically on a machine
+without that Catalogue entry and survives Catalogue updates. Entries of third-party data are the
+exception (O-23, ADR-0004 rule 4): the Project holds only a reference to each, with its origin,
+article and version, and the Catalogue in the data root keeps every version that a Project on this
+machine uses. On a machine without such an entry, each piece that uses it shows as a placeholder at
+its place with its connections, and the app offers to import the entry from the user's installation
+or a download the user starts at the original source. A Project references Collection items by ID; a
+missing item degrades to a placeholder, never to an error.
 
-**Provenance.** Every Catalogue entry records its origin (bundled, own, a package with its ID, or
-a third-party installation such as XTrackCAD or JMRI) and its licence. An entry imported from a
-third-party installation carries its licence notice wherever it goes: in the snapshot embedded in
-a Project and in every export. It is left out of the packages the app builds (07 §4.5) and of
-submissions to the open article database (R-LIB-9, ADR-0004).
+**Provenance.** Every Catalogue entry records its origin (bundled, own, a package with its ID, or a
+third-party installation such as XTrackCAD or JMRI) and its licence. An entry of third-party data,
+imported from another tool's installation or download or taken from a package of third-party data,
+is never embedded: a Project and every file that carries definitions (a Catalogue export, a package,
+another program's layout format) keep only the reference, while documents that show the layout (PDF
+plans, images, parts lists, DXF drawings) show its pieces like any drawing and name the origin of
+their articles. Changed 2026-12-10 by @greluc (O-23): such entries were embedded with their licence
+notice before. It is left out of the packages the app builds (07 §4.5) and of submissions to the
+open article database (R-LIB-9, ADR-0004).
 
 ## 3. Crates (Cargo workspace)
 
@@ -479,11 +488,10 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   one part per facet and the embedded Catalogue snapshot, each as JSON in one Zstandard frame
   (`<part>.json.zst`, written with `libzstd`, O-24), the parts of extensions under
   `ext/<package-id>.json.zst`, and attachments as they are (background images, photos). Embedded
-  Catalogue entries keep their origin and licence, with the licence notice of an entry from a
-  third-party installation (§2). A JSON Schema per part is generated from the code, compared in CI
-  with the schema of the specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
-  Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
-  (O-70).
+  Catalogue entries keep their origin and licence; an entry of third-party data appears only as a
+  reference (§2). A JSON Schema per part is generated from the code, compared in CI with the schema
+  of the specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4). Before 1.0.0 a
+  pre-release opens only Project files whose manifest names its own app version (O-70).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it goes through the file-chooser portal, whose behaviour is verified with O-49.
