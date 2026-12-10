@@ -8,7 +8,7 @@ avatar and the social preview. How they are built and used is set in the design 
 
 Everything in this directory is licensed under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not under the GPL
-([ADR-0004](../docs/adr/0004-licence-and-third-party-data.md) rule 10). Every SVG carries the
+([ADR-0022](../docs/adr/0022-brand-assets-fonts-and-icon-sets.md) rule 1). Every SVG carries the
 SPDX lines `CC-BY-SA-4.0` and "The Spurwerk contributors" in an XML comment; each PNG is an export
 of the SVG of the same name and has the same licence.
 

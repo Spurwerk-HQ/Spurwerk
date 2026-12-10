@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-09.
+> reviewed: 2026-12-10.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -213,7 +213,7 @@ ADR in M8, before the package index is built (O-29).
 | Structures, vehicle types | Catalogue entries with their dimensions (R-LIB-7) | `store-catalogue` (`catalogue`) | M8 |
 | Signal system | Aspects, rules and speed meanings (R-CTL-8) | `store-catalogue` (`catalogue`, `control`) | M8 |
 | Rule table | NEM, NMRA or own rules for the checks (R-CHK-9) | `store-catalogue` (`plan-check`) | M8 |
-| Decoder definitions | Own definitions (R-DEC-1); third-party ones only from the project's index under ADR-0004 rule 4, JMRI's with an ADR of their own (O-23, O-60) | `store-catalogue` (`catalogue`) | M8 |
+| Decoder definitions | Own definitions (R-DEC-1); third-party ones only from the project's index under ADR-0020 rule 2, JMRI's with an ADR of their own (O-23, O-60) | `store-catalogue` (`catalogue`) | M8 |
 | Project template | A Project saved as a template (R-UI-11) | `format-project` (`project`) | M8 |
 | Article database release | A release of the open article database (R-LIB-9) | `store-catalogue` (`catalogue`) | M8 |
 | Operator style | Panel look of an interlocking type and the choice among the operating-rule sets built into `interlocking` (R-CTL-21) | `store-catalogue` (`ui-panel`, `interlocking`) | After 1.0 |
@@ -263,7 +263,7 @@ the Catalogue editor, a Project template, a theme or a language pack. Every Cata
 its origin and licence (04 §2). Entries of third-party data, imported from another tool such as
 XTrackCAD parameter files or JMRI decoder definitions or taken from a package of third-party data,
 are left out of every package the app builds, the Catalogue snapshots of a Project template
-included, and out of submissions to the article database (R-LIB-9, ADR-0004); the app lists what it
+included, and out of submissions to the article database (R-LIB-9, ADR-0020); the app lists what it
 left out. A Project and every file that carries definitions keep only a reference to such an entry
 (04 §2, O-23).
 

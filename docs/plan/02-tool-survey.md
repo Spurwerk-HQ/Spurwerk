@@ -636,9 +636,9 @@ cost, progress, photo diary).
 
 | Data | Licence | Use |
 |---|---|---|
-| JMRI decoder definitions | GPL-2.0-only | Import from the user's installation or a download the user starts; never shipped by the project; a package of the unmodified files only in the project's package index under ADR-0004 rule 4 and an ADR of its own (06 §5, O-23, O-60) |
+| JMRI decoder definitions | GPL-2.0-only | Import from the user's installation or a download the user starts; never shipped by the project; a package of the unmodified files only in the project's package index under ADR-0020 rule 3 and an ADR of its own (06 §5, O-23, O-60) |
 | JMRI roster, operations and timetable files | Formats free to implement | Roster import (R-IO-4), timetables (R-IO-9), roster export and operations files (R-IO-16) |
-| XTrackCAD parameter files | GPL-2.0-or-later (per Debian; upstream per file **unverified**; on 2026-12-08 five of six sampled files carried no licence statement, 06 §2) | Import from the user's installation or a download the user starts (R-IO-1); never shipped by the project; in its package index only files that state their licence, under ADR-0004 rule 4 (O-23) |
+| XTrackCAD parameter files | GPL-2.0-or-later (per Debian; upstream per file **unverified**; on 2026-12-08 five of six sampled files carried no licence statement, 06 §2) | Import from the user's installation or a download the user starts (R-IO-1); never shipped by the project; in its package index only files that state their licence, under ADR-0020 rule 2 (O-23) |
 | Z21 app export, CS2/CS3 locomotive lists | Undocumented | Only after O-21 |
 | ZIMO protocol libraries and ZPP specification | MPL-2.0 (`zcan` MIT) | Usable with notices once the source has a row in 06 §7 (ADR-0004 rule 1) |
 | ESU and PIKO sound projects | Proprietary | Link only, or start the manufacturer's tool |

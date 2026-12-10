@@ -1,16 +1,16 @@
 # Iconography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
 
 The icon set, how icons are sized, coloured and named, the register of meanings, and the railway
-symbols of our own. Sources: R-UI-5, R-UI-14, R-UI-20, ADR-0004 rule 11, ADR-0010, the
+symbols of our own. Sources: R-UI-5, R-UI-14, R-UI-20, ADR-0022 rule 2, ADR-0010, the
 [synthesis](../research/05-synthesis.md) §2.8, part 02 §7 of the research, and the licence row of
 Tabler Icons in [06](../../plan/06-licence-analysis.md) §7.
 
 ## 1. The icon set
 
 - **Tabler Icons** at tag `v3.56.0`, under the MIT licence, cleared in
-  [06](../../plan/06-licence-analysis.md) §7 under rule 11 of ADR-0004 (decided by @greluc on
+  [06](../../plan/06-licence-analysis.md) §7 under rule 2 of ADR-0022 (decided by @greluc on
   2026-12-09 in the review of version 1a).
 - Only the outline style is used; the filled variants are not, so that every icon has the same
   weight.
@@ -102,7 +102,7 @@ the UI; a new meaning gets its row here before it is used.
 - They are drawn on Tabler's grid of 24 units with a stroke of 2 units and round caps and joins,
   so that they sit beside Tabler icons without a seam, and they are outlines like them.
 - They belong to the project under `GPL-3.0-or-later` and carry its SPDX lines in an XML comment
-  (ADR-0004); they are not brand assets, which live in `branding/` (O-77).
+  (ADR-0022 rule 2); they are not brand assets, which live in `branding/` (O-77).
 - The emergency-stop and track-power symbols, and the marks that carry a control-panel state
   ([15](15-control-panel-and-throttle.md) §3 and §4), live in `ui-kit`, not in the icon set, so that
   no icon set replaces them ([02](02-design-tokens.md) §7).

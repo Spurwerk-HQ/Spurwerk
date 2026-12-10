@@ -1,10 +1,10 @@
 # Brand
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-10.
 
 The logo, the app icon and the other brand assets of Spurwerk: what they are, how they are built
 and how they are used. The files are in [`branding/`](../../../branding/README.md) under CC BY-SA
-4.0 (ADR-0004 rule 10). Sources: O-77, ADR-0012 rule 4, the palette of
+4.0 (ADR-0022 rule 1). Sources: O-77, ADR-0012 rule 4, the palette of
 [03](03-colour-and-themes.md) and the typeface of [04](04-typography.md).
 
 ## 1. Decisions
@@ -116,7 +116,7 @@ this element for READMEs ("Quickstart for writing on GitHub", GitHub Docs, check
 ## 10. Files
 
 The files are listed in [`branding/README.md`](../../../branding/README.md). Every SVG carries
-the two SPDX lines of ADR-0004 rule 10 in an XML comment and a `<title>`; a PNG is an export of
+the two SPDX lines of ADR-0022 rule 1 in an XML comment and a `<title>`; a PNG is an export of
 the SVG of the same name.
 
 ## 11. Changing the brand

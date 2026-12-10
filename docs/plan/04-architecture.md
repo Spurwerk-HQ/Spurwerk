@@ -62,7 +62,7 @@ the model and never persisted as a second truth.
 
 The Project embeds a snapshot of every Catalogue entry it uses, so it opens identically on a machine
 without that Catalogue entry and survives Catalogue updates. Entries of third-party data are the
-exception (O-23, ADR-0004 rule 4): the Project holds only a reference to each, with its origin,
+exception (O-23, ADR-0020 rule 1): the Project holds only a reference to each, with its origin,
 article and version, and the Catalogue in the data root keeps every version that a Project on this
 machine uses. On a machine without such an entry, each piece that uses it shows as a placeholder at
 its place with its connections, and the app offers to import the entry from the user's installation
@@ -77,7 +77,7 @@ another program's layout format) keep only the reference, while documents that s
 plans, images, parts lists, DXF drawings) show its pieces like any drawing and name the origin of
 their articles. Changed 2026-12-10 by @greluc (O-23): such entries were embedded with their licence
 notice before. It is left out of the packages the app builds (07 §4.5) and of submissions to the
-open article database (R-LIB-9, ADR-0004).
+open article database (R-LIB-9, ADR-0020).
 
 ## 3. Crates (Cargo workspace)
 

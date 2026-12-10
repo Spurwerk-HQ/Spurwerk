@@ -1,12 +1,13 @@
 # ADR-0003 — Hardware only behind a hardware abstraction, with JMRI as one backend
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-17, O-19, O-21, O-26 · [01](../plan/01-review.md) F8, F9, F17 ·
-  [04](../plan/04-architecture.md) §3.3, §3.5, §5 · R-HW-* · ADR-0004 · ADR-0007 · ADR-0011
+  [04](../plan/04-architecture.md) §3.3, §3.5, §5 · R-HW-* · ADR-0004 · ADR-0007 · ADR-0011 ·
+  ADR-0021
 
 ## Context
 
@@ -30,7 +31,7 @@ backend crate behind these ports:
 2. **JMRI** (JSON over WebSocket), which reaches every system JMRI supports until its native
    backend exists, and stays available afterwards for users who run JMRI;
 3. **direct backends** for every system JMRI supports (R-HW-4 to R-HW-10, R-HW-18), in the order
-   of O-17, each after the terms of its specification are cleared (ADR-0004).
+   of O-17, each after the terms of its specification are cleared (ADR-0021).
 
 Several backends can be active at once (for example a command station and a separate feedback
 bus, or real hardware next to simulated sections). Backends are chosen at run time in the

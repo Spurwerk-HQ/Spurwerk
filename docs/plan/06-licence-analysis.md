@@ -2,12 +2,13 @@
 
 > **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
 
-The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest
-freedom to offer the ideas and functions of other model railway tools? This document is the analysis
-behind [ADR-0004](../adr/0004-licence-and-third-party-data.md). It is an engineering assessment,
-**not legal advice**; O-23 records how third-party data is shipped and offered, decided on
-2026-12-10 without a legal review. @greluc chose option D, `GPL-3.0-or-later`, on 2026-12-07 (O-4,
-§6); §7 is the register of sources whose code may be taken under that licence.
+The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest freedom
+to offer the ideas and functions of other model railway tools? This document is the analysis behind
+[ADR-0004](../adr/0004-licence-and-third-party-data.md) and ADR-0020 to ADR-0022, which took over
+its rules on data, specifications, brand assets and fonts. It is an engineering assessment, **not
+legal advice**; O-23 records how third-party data is shipped and offered, decided on 2026-12-10
+without a legal review. @greluc chose option D, `GPL-3.0-or-later`, on 2026-12-07 (O-4, §6); §7 is
+the register of sources whose code may be taken under that licence.
 
 ## 1. What a licence controls, and what it does not
 
@@ -150,7 +151,7 @@ all permissive reuse (C or D).
 Under GPL-3.0-or-later, code under GPL-3.0 and GPL-2.0-or-later can become part of the product
 after the check of §7. GPL-2.0-only material (JMRI's code, decoder definitions and signal systems)
 cannot: the program and our own data never contain it. For data files of other tools, whatever
-their licence, @greluc decided on 2026-12-08 (O-60, ADR-0004 rule 4):
+their licence, @greluc decided on 2026-12-08 (O-60, ADR-0020 rule 1):
 
 - the app may read them from the user's own installation or from a download the user starts at
   the original source, also before the legal review;
@@ -161,7 +162,7 @@ their licence, @greluc decided on 2026-12-08 (O-60, ADR-0004 rule 4):
 Changed 2026-12-10 by @greluc (O-23), without a legal review: the program and the project's releases
 never contain third-party data; the app offers downloads the user starts at the original source,
 JMRI's included; a Project references entries of third-party data and never embeds them (way 2); and
-the project's package index lists a package of third-party data only under ADR-0004 rule 4 (way 3),
+the project's package index lists a package of third-party data only under ADR-0020 rule 2 (way 3),
 JMRI's unmodified files with an ADR of their own.
 
 The material is reached in these ways:
@@ -181,7 +182,7 @@ The material is reached in these ways:
    program, under their own licence with its text and source (the XML or text files are their own
    source), are "mere aggregation" in the GPL's terms and do not change the program's licence.
    Converted data stays under its licence and stays a separate file; it is never compiled into the
-   binary. The project offers such a package only in its package index, under ADR-0004 rule 4
+   binary. The project offers such a package only in its package index, under ADR-0020 rule 2
    (O-23), with strict compliance: JMRI enforced its licence against KAM over copied decoder files
    (*Jacobsen v. Katzer*, 2008). Corrected 2026-12-08: the files were then under the Artistic
    Licence, whose conditions the Federal Circuit held enforceable as copyright; the notices the
@@ -221,7 +222,8 @@ CLA keeps a later relicensing possible for the code it covers; code adopted from
 2026-12-09 by @greluc: code from GPL-3.0-only sources such as FPLedit is not taken, so the
 product stays distributable under any later GPL version (ADR-0004 rule 1).
 
-Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 through ADR-0008):
+Working rules that follow (binding through `AGENTS.md`, ADR-0004 and ADR-0020 to ADR-0022, rule 6
+through ADR-0008):
 
 1. Code from another project only after its source has a row in §7, never from a GPL-3.0-only
    source; adopted code keeps its authors' copyright notices; no UI text, icons, manuals or
@@ -236,11 +238,11 @@ Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 thro
    library wholesale (database right, O-23); publish it as the open article database under the ODbL
    (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables, signal
    systems and standard values come from standards and regulations only as our own data, each entry
-   naming its source and edition (ADR-0004 rule 13, O-72).
+   naming its source and edition (ADR-0021 rule 2, O-72).
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
    installation or from a download the user starts at the original source; never in the program or a
    release of the project, only referenced by a Project, and offered only as a package in the
-   project's index under ADR-0004 rule 4, JMRI's GPL-2.0-only files only with an ADR of their own
+   project's index under ADR-0020 rule 2, JMRI's GPL-2.0-only files only with an ADR of their own
    (§5, O-23, O-60).
 5. Product names only to describe compatibility; no logos; "RailCom" and similar marks
    descriptively.
@@ -250,7 +252,7 @@ Working rules that follow (binding through `AGENTS.md` and ADR-0004, rule 6 thro
    and the development kit and its bindings are GPL-3.0-or-later (O-31,
    [08](08-extension-system.md) §14). Companion programs (ADR-0009) talk to the app over a
    protocol as separate programs (§5) and choose their own licence.
-7. Our logo, app icon and other brand assets are licensed under CC BY-SA 4.0 (ADR-0004 rule 10,
+7. Our logo, app icon and other brand assets are licensed under CC BY-SA 4.0 (ADR-0022 rule 1,
    O-77), which may be included in GPLv3 adaptations but not the reverse; whether the CLA must
    cover contributions under CC BY-SA 4.0 is O-56.
 8. The specifications and JSON Schemas in `docs/spec/` and the theme template the app exports

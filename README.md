@@ -59,6 +59,6 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [Contributor License Agreement](CL
 
 Licensed under the [GNU General Public License, version 3 or any later version](LICENSE.md)
 (`GPL-3.0-or-later`, ADR-0004). The project's own Catalogue data, published as the open article
-database, will be licensed under the Open Database License (ODbL, ADR-0004 rule 6). Track
+database, will be licensed under the Open Database License (ODbL, ADR-0020 rule 4). Track
 libraries, decoder definitions and other data of third-party tools are not part of this repository
 and keep their own licences.
