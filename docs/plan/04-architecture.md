@@ -53,7 +53,7 @@ the model and never persisted as a second truth.
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
 | **Catalogue** | Track articles, manufacturers, scales and gauges, vehicle types, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
-| **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; format O-9 (SQLite vs. pure-Rust store vs. JSON files) |
+| **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
 | **Secrets** | Pairing tokens of `server` clients and companion programs | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
@@ -188,7 +188,7 @@ types only, no I/O.
 | Crate | Responsibility |
 |---|---|
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
-| `store-collection` | Persistence of the Collection (O-9). |
+| `store-collection` | Persistence of the Collection: the container of JSON parts, the photos beside it and the removal of unreferenced photos (ADR-0023). |
 | `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. How they are protected at rest is designed with the pairing of `server` (M5). |
@@ -500,15 +500,21 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   and atomic writes through the file service; so has the layout of the data root (§8.1). Before
   1.0.0 every pre-release keeps the data root in a folder of its own named by its version and
   migrates nothing from another pre-release (O-70).
+- **Collection** (ADR-0023): one container built like the Project file, with one JSON part per
+  item type in one Zstandard frame each, and the photos as files beside it, named by the SHA-256
+  of their content. The user saves it with a command of its own or with a Project; changes from
+  operation and extensions count as edits. The schema of every part is published like the
+  Project's.
 - **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of every
-  open Project with unsaved changes at the configured interval (10 minutes by default), in the
-  Project format, into the autosave folder of the data root (§8.1, `store-autosave`), never into the
-  user's file; the snapshot is an immutable snapshot of the model thread (§5.1), so it neither
-  blocks the UI nor sees a half-applied command. Each Project has a ring of earlier versions whose
-  size the user sets (5 versions by default, O-43); saving also puts the replaced state into the
-  ring. After a crash the app offers the newest snapshot; any version in the ring opens as a new,
-  unsaved Project. With autosave off nothing is written, and the settings say what that means for a
-  crash.
+  open Project and of the Collection with unsaved changes at the configured interval (10 minutes by
+  default), in the format of what it saves, into the autosave folder of the data root (§8.1,
+  `store-autosave`), never into the user's file or over the saved Collection; the snapshot is an
+  immutable snapshot of the model thread (§5.1), so it neither blocks the UI nor sees a half-applied
+  command. Each Project and the Collection have a ring of earlier versions whose size the user sets
+  (5 versions by default, O-43); saving also puts the replaced state into the ring. After a crash
+  the app offers the newest snapshot; any version in the ring opens as a new, unsaved Project, and a
+  version of the Collection replaces its state as unsaved changes. With autosave off nothing is
+  written, and the settings say what that means for a crash.
 - **Backups** (R-NF-17, R-NF-18): a backup is a ZIP archive with a manifest (schema version, app
   version, contents, a checksum per entry) and the chosen parts of the data root and Projects. It
   is written as a temporary file and renamed. Restoring reads it as untrusted input (§6 limits),
@@ -549,11 +555,11 @@ The SBOM that the release pipeline writes is listed as well.
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), packages, theme and language packs, backups (R-NF-17) |
-| Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages, theme and language packs, backups (R-NF-17) |
+| Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
 | PNG | W3C PNG | Third Edition, Recommendation of 2025-06-24 | – | Plan images (R-IO-5), image sequences (R-SCN-6) |
@@ -827,10 +833,13 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   `SPWK_DATA_ROOT` select another data root, for tests and for users who keep their data elsewhere.
   The option takes precedence over the variable, the variable over the portable marker, and the
   marker over the default (ADR-0015 rule 1).
-- **Layout:** fixed subfolders for settings, secrets, Collection, Catalogue, the package registry,
-  packages (language packs, themes, track libraries, extensions with their data), autosave versions,
-  session recordings, backups, logs and caches; the layout carries a schema version like every
-  persisted format (§6), kept by `data-root`.
+- **Layout:** fixed subfolders for settings, secrets, the Collection with its photos (ADR-0023),
+  Catalogue, the package registry, packages (language packs, themes, track libraries, extensions
+  with their data), autosave versions, session recordings, backups, logs and caches; the layout
+  carries a schema version like every persisted format (§6), kept by `data-root`.
+- **One instance:** a running app holds an operating-system lock on a file in its data root,
+  released when the process ends; a second start with the same data root says that Spurwerk is
+  already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).
 - **Pre-releases:** Before 1.0.0 every pre-release keeps its data in `pre-releases/<version>/` below
   the data root, in the portable data folder and under an override as well; a release from 1.0.0
   uses the data root itself (O-70). At start, a pre-release or release that finds the folders of
@@ -985,7 +994,7 @@ windowing crate `winit`, which `eframe` requires, had no row (checked on crates.
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
-(`aws-lc-rs` or `ring`, C and assembler), `rusqlite` with bundled SQLite (if O-9 chooses it),
+(`aws-lc-rs` or `ring`, C and assembler),
 `serialport` (system libraries on Linux and macOS), audio output for announcements (`cpal`, system
 libraries), game-controller input for throttles (system libraries on Linux, R-CTL-20), input from
 dedicated emergency-stop devices (R-SAFE-10, chosen in M5). Graphics

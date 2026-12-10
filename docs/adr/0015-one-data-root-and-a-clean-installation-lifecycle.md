@@ -1,13 +1,14 @@
 # ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
-  O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 · ADR-0008 ·
-  ADR-0010 · ADR-0014 · ADR-0017 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
+  R-NF-23 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 ·
+  ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 ·
+  [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
 
@@ -182,8 +183,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - Autosave is on by default; the user switches it off and on and sets its interval and how many
      earlier versions it keeps per Project (R-NF-7). It starts with 10 minutes and 5 versions
      (O-43).
-   - It writes snapshots of open Projects with unsaved changes into the data root, never into the
-     user's file. After a crash it offers the newest snapshot.
+   - It writes snapshots of open Projects and of the Collection with unsaved changes into the data
+     root, never into the user's file or over the saved Collection (ADR-0023). After a crash it
+     offers the newest snapshot.
    - Switching it off is allowed and explained: a crash then loses every change since the last
      save.
 9. **Checks.**
@@ -194,6 +196,14 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - A leftover check then lists every file, folder and registry entry outside the data root and
      the installation.
    - The portable version is checked to write nothing outside its folder.
+10. **One running instance per data root** (R-NF-23).
+    - A running app holds a lock of the operating system on a file in its data root. The system
+      releases the lock when the process ends, so a crash leaves no lock behind.
+    - A second start with the same data root tells the user that Spurwerk is already running
+      with it and exits without changing anything. A start with another data root, such as an
+      override or the portable version, runs.
+    - Added 2026-12-10 with @greluc's approval (O-9): without it, two instances that rewrite the
+      same store would lose the changes of one of them.
 
 ## Consequences
 
