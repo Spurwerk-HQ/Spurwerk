@@ -188,8 +188,8 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-BLD-4 | Roadbed shapes, cut-outs and risers as DXF for CNC and laser cutting | S | PP |
 | R-BLD-5 | 1:1 templates on tiled pages (A4 to A1, Letter) with alignment marks, glue overlap, a test ruler, centre lines and the roadbed outline; printer margin calibration | M | XTC, LR |
 | R-BLD-6 | Wiring documentation: wiring, feeder, bus and cable lists with wire gauges and lengths, terminal and connector plans | M | Own |
-| R-BLD-7 | Address plan of locomotive, accessory and feedback addresses with duplicate checks, printable | M | LR, Own |
-| R-BLD-8 | Commissioning assistant: each power district and feedback section is tested in turn against the design, and the results are recorded | S | Own |
+| R-BLD-7 | Address plan of locomotive, accessory and feedback addresses with duplicate checks, printable; a new vehicle is offered the next free address by default, and duplicates are checked before every write. Changed 2026-12-10 (@greluc): the default for vehicle addresses | M | LR, Own |
+| R-BLD-8 | Commissioning assistant: each power district and feedback section is tested in turn against the design, and the results are recorded. Feedback channels are assigned from the wiring plan and stored against the permanent identifier the device reports, not its position on the bus; a slow run of a RailCom vehicle through all sections, started by the user, checks the assignment, and the user assigns what remains by selecting the section. Changed 2026-12-10 (@greluc): assignment and its check | S | Own |
 | R-BLD-9 | Build tracking: tasks per section (benchwork, track, wiring, scenery), progress and notes | C | Own |
 | R-BLD-10 | Consumables estimate: ballast, glue, cork, screws | C | LR |
 | R-BLD-11 | 3D printing exports (STL, 3MF) for structures, portals, bridges and roadbed pieces | C | PP |
@@ -232,13 +232,13 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-DEC-1 | Decoder definitions (CVs, functions, programming panes) from the user's JMRI installation (R-IO-4) and own definitions | M | JMRI |
+| R-DEC-1 | Decoder definitions (CVs, functions, programming panes): an own definition of the standardised CVs of RCN-225 (07.12.2026) comes with the app and is completed by what the decoder reports itself (DCC-A data spaces, the RailCom block) and by manufacturer-specific CVs as individual facts per article with their source or entered by the user (ADR-0020 rule 4); definitions from the user's JMRI installation (R-IO-4) are an addition. Changed 2026-12-10 (@greluc): the own definitions are the base, so that no other program is needed | M | Own, JMRI |
 | R-DEC-2 | Read and write CVs in service mode and by programming on the main, through every backend that offers it | M | JMRI |
 | R-DEC-3 | Symbolic programming panes: speed table, function mapping, lights, sound, momentum, addresses | M | JMRI |
 | R-DEC-4 | CV backups with history and differences; restore to a decoder | M | JMRI, Own |
-| R-DEC-5 | Decoder identification from its manufacturer and version CVs, with the matching definition proposed | S | JMRI |
+| R-DEC-5 | Decoder identification: the DCC-A unique ID where the decoder has DCC-A; otherwise the manufacturer ID (CV 8, CV 107/108) with the serial number of the RailCom block (CV 31 = 0, CV 32 = 255) where the decoder sets one; otherwise an identifier the app assigns and the user confirms once for the vehicle. The matching definition is proposed from manufacturer, product and version. Changed 2026-12-10 (@greluc): identity beyond the manufacturer and version CVs | S | JMRI, Own |
 | R-DEC-6 | Speed profiling with feedback sections (measured speed per speed step, forward and reverse) and speed matching between locomotives | S | JMRI, CP |
-| R-DEC-7 | Automatic locomotive registration (RailComPlus, mfx, DCC-A) where the hardware supports it | S | CP |
+| R-DEC-7 | Automatic locomotive registration (RailComPlus, mfx, DCC-A) where the hardware supports it. With DCC-A the address comes from the address plan (R-BLD-7) and is assigned permanently after a warning, switchable per vehicle to a temporary assignment, as RCN-218 (27.07.2026) §3.6 recommends; the app keeps the address the decoder had before. Changed 2026-12-10 (@greluc): the kind of assignment | S | CP |
 | R-DEC-8 | Decoder firmware and sound updates through manufacturer protocols | C | MP |
 
 ### 4.10 Hardware (R-HW)

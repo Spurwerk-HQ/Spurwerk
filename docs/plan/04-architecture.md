@@ -294,7 +294,8 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   step, because the topological analysis must stay real-time.
 - The same model drives the **Virtual layout** (a vehicle bridging an insulated joint between
   different Polarities trips the booster) and the **commissioning** of the real layout
-  (R-BLD-8: test each power district and feedback section in turn and compare with the design).
+  (R-BLD-8: test each power district and feedback section in turn and compare with the design;
+  assign feedback channels from the wiring plan and check them with a run of a RailCom vehicle).
 
 ### 4.3 Control
 
