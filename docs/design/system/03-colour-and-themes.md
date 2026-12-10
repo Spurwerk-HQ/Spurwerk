@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -310,4 +310,5 @@ meets its minimum.
 - The two polarities have the same lightness, so they look alike in greyscale and wherever their
   hues merge; polarity B is always dashed ([14](14-plan-canvas.md) §5).
 - The simulation of [02](02-design-tokens.md) §5 test 5 runs from M1; simulations do not replace
-  the usability tests with colour-blind people (R-UI-28).
+  tests with colour-blind people, which come with the usability tests after release 1.0 (R-UI-28,
+  O-66).

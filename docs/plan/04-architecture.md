@@ -722,7 +722,8 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   their changes; how, on each platform and without `unsafe` code of our own, is O-83.
 - **Verification:** accessibility-tree tests in CI (§12), screen-reader tests before every
   release once testers with screen readers are available (O-74), a conformance statement per
-  release that names what was not tested (R-UI-27), usability tests before 1.0 (R-UI-28).
+  release that names what was not tested (R-UI-27), usability tests with users after 1.0 (R-UI-28,
+  O-66).
 
 ## 8. Platforms and packaging
 
