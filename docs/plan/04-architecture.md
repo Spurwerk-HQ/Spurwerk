@@ -839,7 +839,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 - **Install:** per user without administrator rights; machine-wide only where the package format
   offers it, and with administrator rights only where the format requires them (the DEB and
   RPM packages). The AppImage needs no installation. The installed files are the program and its
-  read-only resources (bundled language packs, themes, the bundled Catalogue).
+  read-only resources (bundled language packs, themes, the bundled Catalogue, the user guide in
+  every bundled language, ADR-0019).
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
   (forward-only migrations with tests from every released version) after copying the affected
@@ -1042,6 +1043,11 @@ drivers are system libraries reached through wgpu, not bundled code.
   for 3,600 s from the corpus in the Actions cache. A crash input of the daily job is uploaded only
   encrypted to @greluc's OpenPGP key. Memory errors in C code such as `libzstd` go unseen unless
   they crash; zstd is fuzzed upstream in OSS-Fuzz.
+- The user guide (ADR-0019, O-47): mdBook builds `docs/user/` in English and German, the German from
+  its PO file. A change of the guide or its theme is checked with the Nu Html Checker and axe-core
+  in a headless browser, for network requests and for broken links and anchors, and a missing or
+  fuzzy German entry fails the build. Each release publishes the guide under a versioned path on the
+  Pages site.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   @greluc runs them on the reference hardware (O-52) per milestone and before every release, and the
   recorded result goes into the repository; no self-hosted runner serves the public repository

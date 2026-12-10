@@ -32,6 +32,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Accepted | O-56, O-61, O-62, O-63 |
 | [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-25, O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
+| [0019](0019-user-guide-with-mdbook.md) | The user guide is built with mdBook and translated with gettext | Accepted | O-39, O-47 |
 
 Decisions already scheduled for an ADR: Collection storage (O-9, M2), Catalogue storage format
 (O-27, M1) and the open article database (O-27, M2), sandbox technology for scripts and extensions

@@ -91,9 +91,10 @@ either.
   run that @greluc records per milestone and before every release, never on a self-hosted runner
   (O-68): a regression above the tolerance fixed in M0 fails, and R-NF-1 and R-NF-10 are absolute
   gates.
-- The documents the milestone touches are updated in the same commits, a new or moved requirement
-  ID in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the
-  user guide covers the new workflows (R-DOC-1) and follows the accessibility standard (R-DOC-9).
+- The documents the milestone touches are updated in the same commits, a new or moved requirement ID
+  in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the user
+  guide covers the new workflows (R-DOC-1) in English and German (R-L10N-4) and follows the
+  accessibility standard (R-DOC-9, ADR-0019).
 - No real hardware in tests; hardware tests are opt-in and visibly skipped.
 
 ## 3. Milestones
@@ -134,9 +135,10 @@ code.
        to the file (ADR-0015 rule 4).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003 to ADR-0005, ADR-0007 and
      ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
-     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09; the SHA-256
-     checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
-     replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
+     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0019
+     on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not hold up ADR-0016, because a
+     tool that fails them is replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after
+     1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
@@ -149,18 +151,20 @@ code.
   (O-43); the application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the tools for the
   CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the source, with the
   release key, the SBOM edition, the transparency log and the second build decided on 2026-12-09
-  (O-46, O-51); the user guide's format (O-47); the licence of shared packs, decided on 2026-12-09
-  (O-55); the base URI of the published schemas and the licence of specifications and schemas, both
-  decided on 2026-12-09 (O-61, O-62); the names of the data-root override, hardware-test and
-  real-layout variables and of the portable marker, the changelog `xtask` and the workspace lint
-  set, all fixed on 2026-12-09 (04 §8.1, §12; ADR-0015); the CI runners, the place of the second
-  build, the benchmark runs and the DCO and CLA check, decided on 2026-12-09 (O-68, O-71); the
-  version scheme, the tags, the support window and the security reviews, decided on 2026-12-09
-  (O-70); every tool that reads the Git data verified against the repository's SHA-256 object
-  format, the checkout in CI included (O-63).
+  (O-46, O-51); the user guide's tool chain, decided on 2026-12-10, built once with its theme,
+  translation and checks, and a guide page opened at its anchor from the app on every platform, in
+  the Flatpak and in the portable version (O-47, ADR-0019); the licence of shared packs, decided on
+  2026-12-09 (O-55); the base URI of the published schemas and the licence of specifications and
+  schemas, both decided on 2026-12-09 (O-61, O-62); the names of the data-root override,
+  hardware-test and real-layout variables and of the portable marker, the changelog `xtask` and the
+  workspace lint set, all fixed on 2026-12-09 (04 §8.1, §12; ADR-0015); the CI runners, the place of
+  the second build, the benchmark runs and the DCO and CLA check, decided on 2026-12-09 (O-68,
+  O-71); the version scheme, the tags, the support window and the security reviews, decided on
+  2026-12-09 (O-70); every tool that reads the Git data verified against the repository's SHA-256
+  object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
-  checklist (O-70), the hardware-test procedure and the equipment @greluc provides for it; the
-  benchmark tolerance.
+  checklist (O-70), the checklist for the screen-reader pass through the user guide (ADR-0019), the
+  hardware-test procedure and the equipment @greluc provides for it; the benchmark tolerance.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in

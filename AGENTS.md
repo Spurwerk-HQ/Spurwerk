@@ -59,6 +59,8 @@ ADR names is "chosen and verified at source in M0".
   whose meaning changes gets a new ID; a correction that keeps the meaning keeps the ID. Code names
   messages only through the typed IDs, and never builds sentences from fragments: a sentence with
   variables is one Fluent message.
+- The **user guide** is written in English in `docs/user/` and built with mdBook; a new or changed
+  paragraph updates its German entry in the guide's PO file in the same commit (ADR-0019).
 - **Verbatim text is never edited:** `LICENSE.md` (the GPL-3.0 text), `CODE_OF_CONDUCT.md`
   (Contributor Covenant), the DCO text, third-party notices and copyright notices of adopted code,
   and `docs/plan/00-initial-plan.de.md`, the owner's verbatim input and the only German file.
@@ -187,7 +189,8 @@ Candidates and their latest crates.io versions on 2026-12-07 are listed in
 is decided. Stack rules that already bind:
 
 - **Stable** releases only; no alpha, beta, RC or `-dev` versions without a registered exception.
-- Our own code is Rust only. A dependency with native code (C, C++, assembler, a `-sys` crate, a
+- Our own code is Rust only; the user guide's theme (template, CSS, JavaScript) is the one
+  exception (ADR-0019). A dependency with native code (C, C++, assembler, a `-sys` crate, a
   `build.rs` that compiles or downloads) needs a row in the native-code exception register (04
   §11) and @greluc's prior approval.
 - No heavyweight frameworks (no game engine, no ORM, no dependency-injection container, no global
@@ -403,6 +406,8 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
 - a package kind or the package envelope → ADR-0008, 07 §4, the parser's limits and fuzz target,
   the user-guide chapter "Packages and extensions";
 - user-visible behaviour → `README.md`, the user guide once it exists, a `changelog.d/` fragment;
+- the user guide → its German PO entries in the same commit and the guide's checks; its theme →
+  the fix offered to mdBook (ADR-0019);
 - a UI text → `en-GB` with its translator comment and `de-DE` in the same commit, a new message ID
   if the meaning changed; the language-pack format → ADR-0006, 04 §7.6, the translator template
   and the user-guide chapter "Adding a language";
