@@ -93,10 +93,10 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 2. **Nothing elsewhere.**
    - The app writes no registry values, nothing into its installation directory (except the
      portable data folder) and nothing into system folders.
-   - The desktop installer registers only the file type `.spwk`, the launcher entry and the
-     uninstall entry.
+   - The desktop installer registers only the file types `.spwk` and `.spwkpkg` (ADR-0024), the
+     launcher entry and the uninstall entry.
    - The desktop DEB package and the RPM package install the program machine-wide and register
-     the same file type and launcher entry; their uninstall entry is the package manager's.
+     the same file types and launcher entry; their uninstall entry is the package manager's.
    - The server variant's DEB package also installs its systemd unit and an unprivileged system
      user and keeps its data root in `/var/lib/<package>` (ADR-0014 rule 5); a purge removes them.
    - The server variant writes its own logs into its data root. The systemd journal holds only

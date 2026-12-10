@@ -37,14 +37,14 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0021](0021-specifications-and-rule-sources-of-others.md) | Others' formats, protocols and rule sources only as far as their terms carry them without counsel | Accepted | O-17, O-21, O-72 |
 | [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted | O-9, O-24, O-43, O-62 |
+| [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted | O-23, O-29, O-30, O-46 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
-(O-10, before M7), package format and index (O-29, M8), docking crate (O-16, M0), `rustls` crypto
-provider (O-14, M5), web interface technology (O-48, before the web control panel or the server
-variant), PDF library and its validators (O-39, M0), installer and portable formats of the desktop
-variant (O-25, before the first release), protocol drivers as extensions (after 1.0,
-[08](../plan/08-extension-system.md) §9.3).
+(O-10, before M7), docking crate (O-16, M0), `rustls` crypto provider (O-14, M5), web interface
+technology (O-48, before the web control panel or the server variant), PDF library and its
+validators (O-39, M0), installer and portable formats of the desktop variant (O-25, before the first
+release), protocol drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.

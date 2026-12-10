@@ -412,8 +412,8 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   list in 07 §3.1, and the extension interface version once extensions can implement it;
 - the extension interface or the integration API → its version (08 §5.7), the interface
   description, the development kit, the API or protocol reference, and 08;
-- a package kind or the package envelope → ADR-0008, 07 §4, the parser's limits and fuzz target,
-  the user-guide chapter "Packages and extensions";
+- a package kind, the package envelope or the index format → ADR-0008, ADR-0024, 07 §4, the parser's
+  limits and fuzz target, the user-guide chapter "Packages and extensions";
 - user-visible behaviour → `README.md`, the user guide once it exists, a `changelog.d/` fragment;
 - the user guide → its German PO entries in the same commit and the guide's checks; its theme →
   the fix offered to mdBook (ADR-0019);

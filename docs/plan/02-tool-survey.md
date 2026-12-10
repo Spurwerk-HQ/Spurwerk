@@ -754,7 +754,7 @@ in the directory.
 | Tram, metro and bus | ATS, World of Subways | Through data (track libraries, signal systems) | R-LIB-8, R-CTL-9 |
 | Slot-car tracks | WinRail | Not adopted | – |
 | Camera paths and videos in 3D | WinTrack | Later; video through an external encoder, never linked | R-SCN-6 |
-| Community package index | 3D-Modellbahn Studio, WinTrack, EEP | Adopt, signed packages with a licence each | R-LIB-8, R-EXT-5 |
+| Community package index | 3D-Modellbahn Studio, WinTrack, EEP | Adopt, packages with a licence each, pinned by hash in a signed index (ADR-0024) | R-LIB-8, R-EXT-5 |
 | Manufacturer and prototype catalogues | catalogue databases, LOKLISTE | Later, from imports and open data only (O-22) | R-COL-7 |
 | Model railway calculators | Modellbahn-Rechner | Adopt | R-BLD-13 |
 | Photo archive | GS Eisenbahnbilder-Verwaltung | Not adopted | – |

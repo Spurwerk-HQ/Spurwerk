@@ -57,7 +57,7 @@ the model and never persisted as a second truth.
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
 | **Secrets** | Pairing tokens of `server` clients and companion programs | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
-| **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation | Per user and installation | JSON in the data root, through `store-registry` |
+| **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation, and the indexes the user added with their keys and the highest version accepted from each (ADR-0024) | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
 The Project embeds a snapshot of every Catalogue entry it uses, so it opens identically on a machine
@@ -192,7 +192,7 @@ types only, no I/O.
 | `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. How they are protected at rest is designed with the pairing of `server` (M5). |
-| `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state and the hashes checked at activation (07 §4.3, 08 §9.2). |
+| `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
@@ -203,7 +203,7 @@ types only, no I/O.
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime. |
 | `l10n` | UI languages (§7.6, ADR-0006): typed message IDs, the bundled `en-GB` and `de-DE` packs, loading, checking and installing language packs with limits for untrusted input, per-message fallback, formatting conventions, template export. Used by the UI and by the exports that print texts. |
 | `theme` | Themes (§7.7, ADR-0010): typed design-token IDs, the bundled theme packs with the commented default theme, loading, checking and installing theme packs with limits for untrusted input, inheritance along the base chain, contrast checks with the safety-token fallback, template export, token aliases across schema versions. Used by every UI crate. |
-| `packages` | Packages (ADR-0008, 07 §4): manifest and envelope checks with the archive limits of ADR-0005, signature verification, install, update with the previous version kept, removal, the index client over a connection (R-LIB-8). Hands installed content to the readers only through the installed-content port of `ports-storage`, which `app` wires (07 §2.3); packages the app builds leave out Catalogue entries imported from a third-party installation (§2, 07 §4.5). |
+| `packages` | Packages (ADR-0008, ADR-0024, 07 §4): manifest and envelope checks with the archive limits of ADR-0005, verification of the index signature, the index version and the hash of every package, install, update with the previous version kept, removal, the index client over a connection (R-LIB-8). Hands installed content to the readers only through the installed-content port of `ports-storage`, which `app` wires (07 §2.3); packages the app builds leave out Catalogue entries imported from a third-party installation (§2, 07 §4.5). |
 | `extension-host` | Extensions (ADR-0008, [08](08-extension-system.md)): runs them in the sandbox (O-10) with limits, activates them on demand, checks interface version, granted capabilities and everything they return, and adapts each extension to the port it implements (check rule, importer, exporter, assistant, rule condition or action, simulation model, UI contribution), to the facets and object kinds it defines (§4.6) and to the services it offers other extensions. Never on the UI or runtime thread. Split before extension stage 1 (08 §15) into the sandbox with its limits, the capability broker with the services between extensions, and one adapter crate per extension point. |
 | `import-xtrackcad` | XTrackCAD parameter files to Catalogue entries; XTrackCAD layouts to Projects (R-IO-1, R-IO-2). |
 | `import-jmri` | JMRI decoder definitions, roster entries and signal systems from the user's JMRI installation (R-IO-4). |
@@ -505,6 +505,11 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   of their content. The user saves it with a command of its own or with a Project; changes from
   operation and extensions count as edits. The schema of every part is published like the
   Project's.
+- **Package** (ADR-0024): a ZIP file with the extension `.spwkpkg`, its entries stored or compressed
+  with Deflate, holding a `manifest.json` in the I-JSON profile and the content of its kinds, read
+  with the limits of the Project file. An index is one JSON file with a minisign signature beside
+  it; it pins every package by SHA-256 and size and carries a version that only grows. The schemas
+  of both are published like the Project's.
 - **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of every
   open Project and of the Collection with unsaved changes at the configured interval (10 minutes by
   default), in the format of what it saves, into the autosave folder of the data root (§8.1,
@@ -549,16 +554,18 @@ those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
-The SBOM that the release pipeline writes is listed as well.
+The SBOM that the release pipeline writes and the signature that the build of a package index
+writes (ADR-0024) are listed as well.
 
 | Format | Standard or specification | Edition | Validator | Written for |
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages, theme and language packs, backups (R-NF-17) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
+| minisign signature | minisign's signature format, published by its author | Verified when built (M8b) | `minisign-verify` in tests | The signature of a package index, written by the build of the index (ADR-0024) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
@@ -738,17 +745,17 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     also the Linux portable version, with its data folder next to the AppImage file (ADR-0015
     rule 4); otherwise its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). M0 verifies how the app
     finds that folder, the FUSE fallback and the arm64 build (O-25).
-  - **DEB package** in the same binary format and under the same Debian Policy as the server's
-    DEB package (ADR-0014 rule 5), without a service and without a system user. It installs
-    machine-wide with administrator rights, as the format requires, and registers the launcher
-    entry and the `.spwk` file type; its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). Its
-    package name is `spurwerk` (ADR-0017); it supports Debian 13 and Ubuntu 26.04 (03 §4.17,
+  - **DEB package** in the same binary format and under the same Debian Policy as the server's DEB
+    package (ADR-0014 rule 5), without a service and without a system user. It installs machine-wide
+    with administrator rights, as the format requires, and registers the launcher entry and the
+    `.spwk` and `.spwkpkg` file types (ADR-0024); its data root is `$XDG_DATA_HOME/spurwerk` (§8.1).
+    Its package name is `spurwerk` (ADR-0017); it supports Debian 13 and Ubuntu 26.04 (03 §4.17,
     O-40).
   - **RPM package** in the RPM v4 format, which the rpm of Enterprise Linux 10 reads (4.19.1.1 in
     Rocky Linux 10, checked 2026-12-08; the v6 format is a draft), without a service and without a
     system user. It installs machine-wide with administrator rights, as the format requires, and
-    registers the launcher entry and the `.spwk` file type; its data root is
-    `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
+    registers the launcher entry and the `.spwk` and `.spwkpkg` file types (ADR-0024); its data root
+    is `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
     (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017), its build tool and packaging
     guidelines are part of O-25.
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
@@ -846,10 +853,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   other pre-releases names them with their size and offers to delete them, with a backup first and
   no answer preselected; it never deletes them unasked, and the user can turn the question off
   (O-43).
-- **Outside the data root:** Project files and exports, where the user saves them (by default in
-  the user's documents folder); the installer's own entries (file type `.spwk`, launcher entry,
-  uninstall entry), which the uninstaller removes. Nothing else: no registry values of the app,
-  no files in the installation directory (except the portable data folder), no system folders.
+- **Outside the data root:** Project files and exports, where the user saves them (by default in the
+  user's documents folder); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher
+  entry, uninstall entry), which the uninstaller removes. Nothing else: no registry values of the
+  app, no files in the installation directory (except the portable data folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
   recent-files list, window-state files of macOS) is outside the app's control; the app switches
   off what it can, such as window restoration it does not need, and the user guide lists the rest.
@@ -915,7 +922,7 @@ last line.
 | # | Destination | Data | When | Default |
 |---|---|---|---|---|
 | D1 | Hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values | While connected | No connection until configured |
-| D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered and is read only on the user's action) | HTTP request without user data | On the user's action | Off |
+| D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered with its public key and is read only on the user's action; another index is added with its address and public key, ADR-0024) | HTTP request without user data | On the user's action | Off |
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
@@ -963,7 +970,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | HTTP client | Chosen and verified at source in M0 | – | Downloads (D2) and the update check (D3, R-SEC-11); opens no connection beyond the request |
 | HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
 | MQTT client | Chosen and verified at source in M0 | – | The generic backend for self-built nodes (R-HW-16) |
-| Package signatures | Chosen and verified at source in M0 | – | Signature verification in `packages`; scheme O-29 |
+| Package signatures | `minisign-verify` (verifies in `packages`), `minisign` (signs in the build of an index) | 0.3.0 / 0.10.0 | MIT; minisign's format (ADR-0024); versions checked on 2026-12-10 and verified at the source again in M8b; `minisign-verify` has no dependencies |
 | PNG encoding | Chosen and verified at source in M0 | – | `export-image` (R-IO-5, R-SCN-6) |
 | JSON Schema validation | Chosen and verified at source in M0 | – | Tests of every written JSON file (ADR-0013 rule 6) |
 | Game-controller input | Chosen and verified at source in M0 | – | `input-controllers` (R-CTL-20); system libraries (§11) |
@@ -976,7 +983,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | 3D assets | `gltf` | 1.4.1 | |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
-| TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml`, `package.toml` and theme token files |
+| TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); read for native code and limits before use |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.0, 0.8.2 | |
 

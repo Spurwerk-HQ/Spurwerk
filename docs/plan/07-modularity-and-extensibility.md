@@ -187,21 +187,24 @@ version 1 of the extension interface (O-10, before M7).
 
 ### 4.1 The envelope
 
-Everything distributable outside a release is a package: one ZIP file with a manifest
-`package.toml` and its content. The manifest holds:
+Everything distributable outside a release is a package: one ZIP file with the extension `.spwkpkg`,
+holding a manifest `manifest.json` and its content (ADR-0024). The manifest holds:
 
 - a stable package ID and a version (semantic versioning);
 - the kinds of content it contains (§4.2);
 - its licence as an SPDX expression, with the licence text in the package;
 - its authors and a description;
+- for third-party data, the origin, the copyright holders, every change with its date and where the
+  source is offered (ADR-0020 rule 2);
 - its requirements: the app versions, the format and schema versions of its data, and for an
   extension the extension interface versions (08 §5.7);
 - dependencies on other packages, by ID and version range;
 - for an extension, its declared contributions, the capabilities it needs and the languages of
   its texts (08 §5.1, §7).
 
-The exact format, the file extension, the signature scheme and the index format are decided by an
-ADR in M8, before the package index is built (O-29).
+ADR-0024 decides the format, the file extension, the signature scheme and the index format (O-29):
+an index is signed with minisign and pins every package by its SHA-256 and size, and a package
+itself carries no signature.
 
 ### 4.2 Kinds
 
@@ -231,10 +234,13 @@ or change interlocking logic.
 - A package is installed from a file the user chooses or from an index the user added (R-LIB-8,
   04 §9.3 D2), only on the user's action: never automatically, never at start, never from a
   Project file.
-- Before installing, the app checks the manifest, licence, requirements and dependencies and
-  verifies the signature. A package from an index must be signed with that index's key. A package
-  from a file shows its signer, or "unsigned" with a warning; an unsigned extension needs the
-  user's confirmation each time.
+- Before installing, the app checks the manifest, licence, requirements and dependencies, and the
+  package against its index (ADR-0024): a package from an index must match the size and SHA-256 that
+  the index lists for it, and the index must carry a valid signature of its key and a version no
+  lower than the last one accepted. A package from a file counts as verified when it matches an
+  entry of an index the user added, and the app shows that index and the publisher; otherwise it is
+  "unsigned": a data package installs after a warning, an extension only in developer mode or with
+  the user's confirmation each time.
 - Packages live in the data root, one folder per package ID and version. Several versions of
   a package may be installed; one is active.
 - An update happens only on the user's request. One that needs further capabilities or another
@@ -285,8 +291,8 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 - Data packages are untrusted input with limits and fuzz targets, and hold no code.
 - No package opens a network connection; downloads from an index are destination D2 of the
   data-flow inventory (04 §9.3), started by the user.
-- Signatures show who published a package; they do not make its content trustworthy, so the limits
-  apply to signed packages as well.
+- A signed index shows who published a package; it does not make the content trustworthy, so the
+  limits apply to the packages it lists as well.
 
 ## 7. When it comes
 
@@ -296,11 +302,11 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 | M1 | Importers, exporters and check rules registered as components behind their ports |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
-| M8b | Package envelope, signatures and index (O-29, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
+| M8b | Package envelope, signed index and hashes (ADR-0024, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
 | M8c | The sandbox, stage 1 of the extension system and user scripts; extensions in package indexes (08 §15, O-30, O-32) |
 | After 1.0 | The further stages of the extension system (08 §15) |
 
 ## 8. Open points
 
-The open points of this document are O-10, O-29 and O-33 in the
-[register](../open-points.md); O-30, O-31 and O-32 are decided.
+The open points of this document are O-10 and O-33 in the
+[register](../open-points.md); O-29 to O-32 are decided.

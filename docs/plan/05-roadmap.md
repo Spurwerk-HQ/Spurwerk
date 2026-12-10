@@ -136,7 +136,7 @@ code.
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003, ADR-0005, ADR-0007 and
      ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
      and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0004
-     and ADR-0019 to ADR-0023 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
+     and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
      hold up ADR-0016, because a tool that fails them is replaced. ADR-0008 follows before M7
      (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
@@ -528,17 +528,20 @@ packages, and makes a theme in the theme editor.
   and icon sets, themes as packages (R-UI-18 to R-UI-20).
 - Language packs with their own fonts, and right-to-left and complex scripts as far as O-28
   allows (R-L10N-9).
-- Packages (ADR-0008): envelope, signatures and index after the package-format ADR (O-29); the
-  project's package index as a satellite repository with the data packages (ADR-0016 rule 5, O-30),
-  with packages of third-party data only under ADR-0020 rule 2 (O-23); the data package kinds of 07
-  §4.2, track libraries among them; the user-guide chapter "Packages and extensions" (R-EXT-5,
-  R-LIB-8, R-DOC-7).
+- Packages (ADR-0008, ADR-0024): the `.spwkpkg` envelope with its `manifest.json`, the index signed
+  with minisign that pins every package by SHA-256 and size, and their specification in
+  `docs/spec/`; the `.spwkpkg` file type in every installer; the project's package index as a
+  satellite repository with the data packages, its signing key in a protected environment and its
+  address under `spurwerk.org` (ADR-0016 rule 5, O-30), with packages of third-party data only under
+  ADR-0020 rule 2 (O-23); the data package kinds of 07 §4.2, track libraries among them; the
+  user-guide chapter "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
 
 **Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
-queue included, and the BiDiB backend meets the checklist of the BiDiB conditions (06 §3); a package
-with a broken signature or over its size limits is refused, and the package parser's fuzz target
-runs in CI; a theme made in the theme editor passes the theme check and installs as a theme pack; a
-language pack with its own font shows its script.
+queue included, and the BiDiB backend meets the checklist of the BiDiB conditions (06 §3); an index
+with a broken signature or a version lower than the last one accepted, a package whose size or
+SHA-256 differs from its index entry and a package over its size limits are refused, and the package
+parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check and
+installs as a theme pack; a language pack with its own font shows its script.
 
 ### M8c — Extensions and user scripts
 
