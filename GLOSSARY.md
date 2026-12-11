@@ -180,6 +180,15 @@ The part of the app that speaks one protocol to one kind of hardware or to JMRI,
 hardware abstraction.
 _Avoid_: driver (alone), plugin
 
+**Spurwerk Link** [Spurwerk Link]:
+The protocol between Spurwerk and the devices built for it: command stations, boosters,
+detectors, accessory nodes and stop inputs, over USB, the LAN and the node chain behind a command
+station (ADR-0026).
+_Avoid_: bus (the protocol is not a bus), Link (alone) in UI texts
+
+**Node chain** [Knotenkette]:
+The chain of nodes behind a command station that carries Spurwerk Link from node to node.
+
 **Protocol driver** [Protokolltreiber]:
 A hardware backend delivered as an extension; possible only after 1.0 and after an ADR of its own.
 _Avoid_: driver (alone), plugin

@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-10.
+> reviewed: 2026-12-11.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -75,10 +75,11 @@ present and cannot be switched off.
 
 Every crate declares its layer (0 to 4) and its kind in its manifest under
 `[package.metadata.spwk]`. Kinds: `kernel`, `domain`, `port`, `engine`, `adapter`, `ui`, `app`,
-`support`, `extension-host`, and the **implementation kinds**, one per family of extension
-points: `backend` (the virtual layout is one in layer 2), `connection`, `storage`, `platform`,
-`importer`, `exporter`, `assistant` and `client-protocol`. A crate that implements an importer and
-an exporter of one format, such as `interchange-omrif`, declares both. The `xtask` architecture
+`support`, `extension-host`, `protocol` (Spurwerk Link, ADR-0026), and the
+**implementation kinds**, one per family of extension points: `backend` (the virtual layout is
+one in layer 2), `connection`, `storage`, `platform`, `importer`, `exporter`, `assistant` and
+`client-protocol`. A crate that implements an importer and an exporter of one format, such as
+`interchange-omrif`, declares both. The `xtask` architecture
 test reads them from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
 
 | Rule | Checked from |
@@ -87,6 +88,7 @@ test reads them from `cargo metadata`, so a new crate needs its metadata, not a 
 | No crate of an implementation kind depends on another crate of an implementation kind; it receives what it needs through ports, by constructor | kind |
 | Only `app`, and crates of kind `support` in tests (`testkit` with the virtual layout), depend on crates of an implementation kind and on `extension-host`; every other crate depends on ports | kind |
 | Layers 0 to 2 build for `wasm32-unknown-unknown` and use no platform API (04 §3.1) | layer; CI build |
+| A crate of kind `protocol` depends on no other crate of the workspace and builds without `std`; only crates of kind `backend`, `connection` and `support` and the fuzz targets depend on it (04 §3.1) | kind; CI build |
 | A crate without metadata, or with an unknown layer or kind, fails | metadata |
 
 ### 2.3 Composition
@@ -148,15 +150,15 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); BiDiB, self-built nodes (M8); LocoNet, Märklin, ECoS and R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
-| Connection | `ports-connection` (L1) | Serial, TCP, UDP, WebSocket, TLS and MQTT in `transport` (M5); WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Hardware backend | `hal` (L1) | Virtual layout (M4); Spurwerk Link (M5, ADR-0026); JMRI, DCC-EX, Z21, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Connection | `ports-connection` (L1) | `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial, UDP, WebSocket, TLS and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
 | Plan-check rule | `plan-check` (L2) | Radius, grade, unconnected endpoints (M1); clearance and the rest of R-CHK (M2); building checks (R-CHK-14, M8) | Corpus of layouts with known faults: every fault found, no false finding | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
 | Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix, automatic connection, benchwork outline, pier ramps (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
 | Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
 | Simulation model | `vehicle-dynamics` (L2) | Vehicle and decoder models in `vehicle-dynamics`, fault models in `virtual-layout` (M4) | Deterministic over replay for a seed and time step; within the deadline of the virtual layout's step; a missed deadline puts in the fallback model, which stops the train (04 §5.3) | Yes: vehicle, decoder, component and fault models (08 §4) |
-| Client protocol | `server` (L3) | WiThrottle (M5), Z21 app and WLANmaus (M8), web panel after 1.0, the integration API after 1.0 (O-33) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
+| Client protocol | `server` (L3) | WiThrottle, Z21 app and WLANmaus, the web panel and the integration API (O-33), all after 1.0 (ADR-0025) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
 | Storage | `ports-storage` (L1) | Project format (M0), Collection store (M2, ADR-0023); the other stores of 04 §3.5 with the functions they serve | Round trip; migrations from every earlier version | No |
 | Platform service | `ports-platform` (L1) | The file service with atomic save, the data root, workers and timers in `platform-native`, audio output in `audio`; browser versions later (04 §8) | Per target; an interrupted save leaves the previous file intact | No |
 | UI contribution | `ports-component` (L1), rendered by `ui-kit` (L4) | The five workspaces, panels, inspector sections, canvas tools, control panel elements and throttle layouts | UI tests of critical flows; accessibility-tree tests (R-UI-27) | Through declared views and contributions (08 §8) |

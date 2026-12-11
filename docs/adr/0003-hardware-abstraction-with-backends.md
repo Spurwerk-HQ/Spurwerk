@@ -1,11 +1,12 @@
 # ADR-0003 — Hardware only behind a hardware abstraction, with JMRI as one backend
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-11.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-17, O-19, O-21, O-26 · [01](../plan/01-review.md) F8, F9, F17 ·
+  ADR-0025 · ADR-0026 ·
   [04](../plan/04-architecture.md) §3.3, §3.5, §5 · R-HW-* · ADR-0004 · ADR-0007 · ADR-0011 ·
   ADR-0021
 
@@ -28,10 +29,13 @@ transponders), booster state, programming and fast clock. Every connection to ha
 backend crate behind these ports:
 
 1. the **Virtual layout** (simulation) first, because development and tests run against it;
-2. **JMRI** (JSON over WebSocket), which reaches every system JMRI supports until its native
-   backend exists, and stays available afterwards for users who run JMRI;
-3. **direct backends** for every system JMRI supports (R-HW-4 to R-HW-10, R-HW-18), in the order
-   of O-17, each after the terms of its specification are cleared (ADR-0021).
+2. **Spurwerk Link** ([ADR-0026](0026-spurwerk-link-for-our-own-devices.md)), the
+   protocol of the devices built for Spurwerk and, before 1.0, the only way to real hardware
+   ([ADR-0025](0025-no-third-party-programs-or-command-stations-before-1-0.md));
+3. after 1.0, **JMRI** (JSON over WebSocket), which reaches every system JMRI supports until its
+   native backend exists, and stays available afterwards for users who run JMRI;
+4. after 1.0, **direct backends** for every system JMRI supports (R-HW-4 to R-HW-10, R-HW-18), in
+   the order of O-17, each after the terms of its specification are cleared (ADR-0021).
 
 Several backends can be active at once (for example a command station and a separate feedback
 bus, or real hardware next to simulated sections). Backends are chosen at run time in the
@@ -51,8 +55,8 @@ commands until the release (ADR-0011 rule 4).
 - Each direct backend is real work and needs contract tests against recorded traffic or a
   protocol simulator; the ports must stay stable and capability-driven so a backend can say what
   it cannot do.
-- Protocols without authentication need the "trusted LAN segment" precondition
-  ([04](../plan/04-architecture.md) §9.1).
+- Third-party protocols without authentication need the "trusted LAN segment" precondition
+  ([04](../plan/04-architecture.md) §9.1); Spurwerk Link authenticates over IP (ADR-0026).
 
 ## Alternatives considered
 

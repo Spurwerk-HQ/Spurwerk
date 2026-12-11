@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-10.
+> ADR-0011 are accepted). Last reviewed: 2026-12-11.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -98,8 +98,8 @@ flowchart TB
         io["l10n, theme, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         ext["packages, extension-host"]
-        hw["backend-jmri, backend-z21, backend-dccex,<br/>backend-loconet, … , transport"]
-        srv["server, server-withrottle, server-z21,<br/>server-web, server-integration"]
+        hw["backend-link, link-device-sim, transport;<br/>after 1.0: backend-jmri, backend-z21, …"]
+        srv["after 1.0: server, server-withrottle,<br/>server-z21, server-web, server-integration"]
     end
     subgraph L2["2 Engines"]
         eng["runtime, interlocking, emergency-stop,<br/>automation, vehicle-dynamics, virtual-layout,<br/>plan-check, rules, session-log,<br/>document-builder, assistant-*"]
@@ -110,6 +110,7 @@ flowchart TB
     end
     subgraph L0["0 Shared kernel"]
         kernel["shared-kernel: IDs, units, Clock, Outcome, events"]
+        link["link (spwk-link): Spurwerk Link,<br/>kind protocol"]
     end
     L4 --> L3 --> L2 --> L1 --> L0
     L4 --> L2
@@ -128,7 +129,9 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
   browser version with the full feature set possible (O-8, §8).
 - Each crate exports only an `api` module (and `api::model` for types others must name); the rest
   is `pub(crate)`. No technology types (JSON DTOs, SQL rows, wire frames, egui types) cross a crate
-  boundary.
+  boundary. The one exception is a crate of kind `protocol` (07 §2.2): the types of Spurwerk Link
+  reach `backend-link`, `link-device-sim`, `link-conformance` and the fuzz targets, and nothing
+  else ([ADR-0026](../adr/0026-spurwerk-link-for-our-own-devices.md) rule 13).
 - `app` is the only crate that creates threads, async runtimes and pools (§5.4), and the only one
   that depends on implementations of extension points (the implementation kinds of 07 §2.2:
   backends, connections, storage, platform services, importers, exporters, assistants, client
@@ -139,6 +142,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | Crate | Responsibility |
 |---|---|
 | `shared-kernel` | Stable object IDs, unit newtypes (`Length` in mm as `f64`, `Angle`, `Grade`, `Scale`, `Gauge`, `Voltage`, `Current`, `ScaleSpeed`, `DccAddress`, `AccessoryAddress`), the CV number and value types, `Clock`, `Outcome` (new state plus events, or a refusal), the domain event base. Nothing used by fewer than two contexts. |
+| `link` (`spwk-link`) | Spurwerk Link (ADR-0026), kind `protocol`: message types, the CBOR codec and the frame codec with their limits, versions and features, the Noise handshake, and the state machines of the session, the stop lane and the firmware update. `no_std`, no allocator, no I/O and no dependency on another crate of the workspace; built for `wasm32-unknown-unknown` and `thumbv8m.main-none-eabihf` and published on crates.io for device firmware. |
 
 ### 3.3 Layer 1 — domain model and ports
 
@@ -215,11 +219,14 @@ types only, no I/O.
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
-| `transport` | The native connections behind `ports-connection`: serial, TCP, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
-| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
+| `transport` | The native connections behind `ports-connection`: USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
+| `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). The only backend for real hardware before 1.0 (ADR-0025). |
+| `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
+| `link-conformance` | The conformance suite of Spurwerk Link, kind `support`: greeting, versions and features, stop, heartbeat and watchdog, reconnect, firmware update and limits, against `link-device-sim` in CI and against a device through `SPWK_HARDWARE_TEST` (ADR-0026). |
+| `backend-*` | After 1.0 (ADR-0025), one crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
-| `server-withrottle` | A WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
-| `server-z21` | A server for the Z21 app and the WLANmaus (R-CTL-4). |
+| `server-withrottle` | After 1.0 (ADR-0025): a WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
+| `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
 | `server-web` | The web interface of the server variant and the web control panel (R-CTL-13); its technology is O-48. |
 | `server-integration` | The integration API for companion programs (R-EXT-20, ADR-0009, O-33). |
 
@@ -375,10 +382,10 @@ flowchart LR
     MT["model thread"] -- "snapshots" --> RT["runtime<br/>interlocking · automation"]
     UI["UI (egui)"] -- "commands" --> RT
     RT -- "state snapshots" --> UI
-    RT -- "hal commands" --> BE["backends<br/>(JMRI, Z21, …, virtual layout)"]
+    RT -- "hal commands" --> BE["backends<br/>(Spurwerk Link, virtual layout)"]
     BE -- "hal events" --> RT
     BE -- "frames" --> WIRE["connections to<br/>command stations"]
-    SRV["server listeners<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
+    SRV["server listeners, after 1.0<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
     SRV -- "stop messages,<br/>own channels" --> ESTOP["emergency-stop latch<br/>(own thread)"]
     IN["UI control, keyboard,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
     ESTOP -- "one slot per lane" --> LANE["priority lane per backend<br/>(writer of its own)"]
@@ -453,8 +460,9 @@ runs in simulation is exactly what will later run on the layout.
 - Fault injection (a stuck turnout, a lost feedback message, a dirty track section, a decoder that
   ignores a command) is part of the virtual layout, so the safety behaviour of R-SAFE-* is tested
   in simulation before it meets hardware (R-SIM-10).
-- Simulated hardware advertises capabilities like a real backend (for example a simulated Z21 with
-  RailCom), so a configuration can be tried against the hardware the user intends to buy.
+- Simulated hardware advertises capabilities like a real backend (for example a simulated Spurwerk
+  Link command station with RailCom detectors), so a configuration can be tried against the
+  hardware the user intends to build.
 
 ### 5.4 Threads and channels
 
@@ -808,8 +816,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     threads and the async runtime; web workers and the browser event loop), and the clock;
   - the `app` crate is the native composition root; a browser version adds a second composition
     root and the browser implementations of those ports, not a rewrite of the engines or the UI.
-- In a browser, protocols on raw UDP or TCP (Z21, LocoNet over TCP, DCC-EX over TCP, ECoS) cannot
-  be reached directly; they need WebSerial where the device has a serial port, the JMRI backend
+- In a browser, USB devices and protocols on raw UDP or TCP (Spurwerk Link; after 1.0 Z21, LocoNet
+  over TCP, DCC-EX over TCP, ECoS) cannot be reached directly; they need WebSerial where the
+  device has a serial port, the JMRI backend
   over WebSocket, or a small native bridge, decided when the browser version is planned.
 - Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per release (R-SEC-6, O-46):
   every shipped file, the SBOM and `SHA256SUMS` carry a Sigstore bundle of their own, signed with
@@ -905,7 +914,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Source | Risk | Measure |
 |---|---|---|
 | Files from others (parameter files, layouts, OMRIF, decoder definitions, Project files, packages, language packs and theme packs with their fonts and icons) | Crash, memory exhaustion, decompression bombs, path traversal from archives; a pack disguising a safety control or making a safety state unreadable; scripts or external references in SVG icons | Parsers without panics, explicit limits on compressed and decompressed size, fuzz targets, no path from an archive is used as a file path; reserved safety symbols, safety-token contrast fallback (R-UI-16); SVG only in a restricted subset |
-| Hardware, JMRI and MQTT brokers on the LAN | Unauthenticated protocols (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed by anyone on the segment; a discovery answer can name a false device | Connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, O-54) |
+| Hardware on the LAN; after 1.0 JMRI and MQTT brokers | Anyone on the segment driving trains; unauthenticated protocols of third-party systems (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed; a discovery answer can name a false device | Spurwerk Link over IP only in a Noise session with keys paired over USB, and the stop lane and track power only inside it (ADR-0026); connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, O-54) |
 | Clients of our `server` (handheld throttles, companion programs) | Anyone on the LAN driving trains; a local program reading the Collection or driving trains; a flooding client delaying a stop | Off by default, loopback until enabled, pairing token, rate limits (R-SEC-5); stop messages recognised on the listener's own thread and exempt from rate limits (§5.2); capabilities per companion program and the session switch for commands (ADR-0009, R-SEC-10, R-SAFE-7) |
 | User scripts and extensions (R-AUT-9, R-EXT-6) | Escaping the sandbox, reading or leaking data, exhausting memory or time, bypassing the interlocking, delaying an emergency stop, disguising a control | Sandbox without file system, network, processes or wall-clock time; capabilities the user granted; limits per call; edits only as commands, operation only through the runtime's API and the interlocking, outside the runtime thread; UI only through declared views with reserved safety controls and origin marks; validated output; safe mode and quarantine; a Project never contains code (08 §9, §10; R-SEC-7, R-SEC-9, R-SAFE-7) |
 | Supply chain | Malicious or vulnerable dependency | `AGENTS.md` supply-chain rules; O-12 |
@@ -924,14 +933,15 @@ last line.
 
 | # | Destination | Data | When | Default |
 |---|---|---|---|---|
-| D1 | Hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values | While connected | No connection until configured |
+| D1 | A Spurwerk Link device the user confirmed (USB or LAN); after 1.0 a hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values; to Spurwerk Link devices also the computer's public key at pairing, device configuration, the DCC-A table of decoder identities and addresses, and firmware images the user chose (ADR-0026) | While connected | No connection until configured |
 | D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered with its public key and is read only on the user's action; another index is added with its address and public key, ADR-0024) | HTTP request without user data | On the user's action | Off |
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
 | D6 | The link-local mDNS multicast group (R-SEC-5) | Advertisement of a service of `server`: its service type, instance name and port, the computer's host name and address | While that service runs, is reachable on the LAN and its advertisement switch is on | Off |
 
-D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). Whether the operating system's
+D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). The data categories of D1
+for Spurwerk Link devices are part of ADR-0026 and approved with it. Whether the operating system's
 certificate verifier behind `rustls-platform-verifier` opens connections of its own (revocation
 data, intermediate certificates) is verified before M5 (O-54); no row covers it until then.
 
@@ -966,13 +976,16 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.54.1 | Only in adapters and `app` |
-| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend |
+| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend, after 1.0 |
+| USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026); Apache-2.0 OR MIT, pure Rust; opens a device from the Flatpak's USB portal with `Device::from_fd`; its system bindings checked for §11 in M5 |
+| Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator; verified at source in M4 |
+| Noise interoperability | `snow` | 0.10.3 | Development dependency of `spwk-link`'s tests only, as the independent implementation of ADR-0026 rule 9; Apache-2.0 OR MIT |
 | TLS | `rustls`, `rustls-platform-verifier` | 0.23.x stable, 0.7.1 | Crypto provider is a native-code exception (O-14); whether the OS verifier opens connections of its own is O-54 |
 | Serial | `serialport` / `tokio-serial` | 4.10.1 / 5.5.0 | Native parts on some platforms (§11) |
 | Discovery | `mdns-sd` | 0.22.1 | Queries while the connection dialog is open (§9.3 D5) and the advertisement of `server`'s services when switched on (§9.3 D6, O-53) |
 | HTTP client | Chosen and verified at source in M0 | – | Downloads (D2) and the update check (D3, R-SEC-11); opens no connection beyond the request |
 | HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
-| MQTT client | Chosen and verified at source in M0 | – | The generic backend for self-built nodes (R-HW-16) |
+| MQTT client | Chosen and verified at source after 1.0 | – | The generic backend for self-built nodes (R-HW-16, ADR-0025) |
 | Package signatures | `minisign-verify` (verifies in `packages`), `minisign` (signs in the build of an index) | 0.3.0 / 0.10.0 | MIT; minisign's format (ADR-0024); versions checked on 2026-12-10 and verified at the source again in M8b; `minisign-verify` has no dependencies |
 | PNG encoding | Chosen and verified at source in M0 | – | `export-image` (R-IO-5, R-SCN-6) |
 | JSON Schema validation | Chosen and verified at source in M0 | – | Tests of every written JSON file (ADR-0013 rule 6) |
@@ -1005,7 +1018,8 @@ windowing crate `winit`, which `eframe` requires, had no row (checked on crates.
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
 (`aws-lc-rs` or `ring`, C and assembler),
-`serialport` (system libraries on Linux and macOS), audio output for announcements (`cpal`, system
+`nusb` (system bindings for USB on each platform, Spurwerk Link, M5), `serialport` (system
+libraries on Linux and macOS, after 1.0), audio output for announcements (`cpal`, system
 libraries), game-controller input for throttles (system libraries on Linux, R-CTL-20), input from
 dedicated emergency-stop devices (R-SAFE-10, chosen in M5). Graphics
 drivers are system libraries reached through wgpu, not bundled code.

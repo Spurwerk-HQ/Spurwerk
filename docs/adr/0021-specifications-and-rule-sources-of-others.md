@@ -2,7 +2,8 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; its first consequence superseded by ADR-0025
+  on 2026-12-11
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-17, O-21, O-72 · R-HW-4, R-HW-6 to R-HW-9, R-HW-18, R-CTL-4, R-CTL-8, R-IO-8,

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-11.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -25,7 +25,7 @@ flowchart LR
     M5 --> M6["M6<br/>collection,<br/>decoders"]
     M5 ==> M7["M7<br/>automation,<br/>operations"]
     M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
-    M5 --> M8b["M8b<br/>more backends,<br/>packages"]
+    M5 --> M8b["M8b<br/>boosters,<br/>packages"]
     M7 ==> M8c["M8c<br/>extensions,<br/>user scripts"]
     M8b --> M8c
     M8c ==> M9["M9<br/>release 1.0"]
@@ -388,6 +388,10 @@ bridging a gap between districts trips the simulated booster.
   deadline (04 §5.3), and the budget confirmed on the reference hardware (R-SAFE-8 to R-SAFE-11).
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
   and the emergency stop (R-UI-24, R-UI-25); a usability test of driving and stopping (R-UI-28).
+- Spurwerk Link (ADR-0026, R-HW-22): the specification 0.1 in `docs/spec/link/` with its CDDL,
+  examples and test vectors; `spwk-link` with its fuzz targets, built for the device target as
+  well; `link-device-sim` on the virtual layout; `link-conformance` in CI; the first `0.x` release
+  of `spwk-link` on crates.io through a tag @greluc creates.
 
 **Acceptance:** interlocking tests cover every conflict class of 04 §4.3; for each German signal
 system the aspect table matches the interlocking states (R-CTL-8); a scripted train bridging a gap
@@ -397,45 +401,43 @@ command queues and high load, and after it no queued drive command reaches the v
 lost feedback, a stuck turnout and a decoder that ignores a command, the runtime reports a fault
 instead of a confirmed command (R-SAFE-4); the reaction latency with 50 trains meets R-NF-20; the
 announcements of occupancy, signal aspects and the emergency stop pass the accessibility-tree
-tests; the virtual layout runs a scripted session deterministically in fast-forward.
+tests; the virtual layout runs a scripted session deterministically in fast-forward; the Spurwerk
+Link conformance suite passes against `link-device-sim`, the generated CDDL equals the checked-in
+one, every test vector decodes and re-encodes byte for byte, and the Noise handshake interoperates
+with the independent implementation.
 
 ### M5 — Real hardware
 
-**Usable result:** the same control panel and throttles drive a real layout through JMRI, DCC-EX or
-a Z21, several of them at once, with handheld throttles over WiThrottle.
+**Usable result:** the same control panel and throttles drive a real layout through Spurwerk Link
+devices over USB or the LAN, several of them at once (ADR-0025, ADR-0026).
 
-- Before the backends: the `rustls` crypto provider (O-14); the certificate verifier checked (O-54);
-  the native-code rows of 04 §11 for the serial and stop-device crates approved; nothing of the Z21
-  protocol PDF in the repository, neither its text and tables nor a protocol description of our own
-  (O-21, ADR-0021 rule 1); recorded traffic captured on the equipment the runbook names, by @greluc
-  or with his yes per capture.
-- Backends: JMRI JSON, DCC-EX, Z21 LAN without its LocoNet tunnel (O-17, O-21); object-to-backend
-  map; feedback; connections to configured hosts, with mDNS discovery while the connection dialog is
-  open (O-50); TLS where offered; the protocol monitor of each backend (R-HW-20).
-- Safe state on connection loss; WiThrottle server off by default with loopback, pairing and
-  rate limits, and its mDNS advertisement with a switch of its own, off by default (O-53);
-  simulated hardware with the capabilities of a chosen device; mixed real and
-  simulated hardware; commissioning assistant.
+- Before the backend: the native-code rows of 04 §11 for `nusb` and the stop-device crates
+  approved; the USB IDs of O-84 decided before a release ships the udev rule; recorded traffic
+  captured on the equipment the runbook names, by @greluc or with his yes per capture.
+- Backend: `backend-link` over USB and over TCP with a Noise session (R-HW-22); the pairing over
+  USB with the key in `store-secrets`; object-to-backend map; feedback with the RailCom addresses
+  of every detector and the reported state of every accessory; connections to devices the user
+  confirmed, with mDNS discovery while the connection dialog is open (O-50); the protocol monitor
+  (R-HW-20); on Linux the udev rule in the DEB and RPM packages and the USB portal in the Flatpak
+  (R-NF-13).
+- Safe state on connection loss; simulated hardware with the capabilities of a chosen device; mixed
+  real and simulated hardware; commissioning assistant.
 - Hardware compatibility list; the safety statement in the documentation with the limits of the
   emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
-- Emergency stop on real hardware: the priority lane in every backend, proven by its contract
-  suite; the command stations' connection watchdogs where offered; handheld throttles, whose stop
-  is recognised before any queue or rate limit of `server`, and dedicated stop devices as inputs
-  outside the UI thread; a flooding network client added to the fault-injection suite (R-SAFE-8 to
-  R-SAFE-11).
+- Emergency stop on real hardware: the stop lane of Spurwerk Link, proven by the contract suite and
+  the conformance suite; the device's connection watchdog with the heartbeat of O-45; dedicated
+  stop devices as inputs outside the UI thread (R-SAFE-8 to R-SAFE-11).
 - Backends as components with the `hal` contract suite; the component list with switching at run
   time (R-EXT-3, R-EXT-4).
 
-**Acceptance:** each backend passes the shared contract tests against recorded traffic and the
-Virtual layout, the emergency stop ahead of a full queue included; two backends run at once with
-the object-to-backend map (R-HW-12), and real and simulated hardware run mixed against recorded
-traffic (R-SIM-8); the WiThrottle server is off by default and bound to loopback until enabled,
-is advertised over mDNS only while its switch is on and it is reachable on the LAN, refuses a
-client without pairing, and limits a flooding client while that client's stop message
-still reaches the latch; a TLS peer with an untrusted certificate is refused; opt-in hardware tests
-pass on the equipment the runbook names, with @greluc's yes per run; a cut connection leads to the
-safe state in tests; with the UI thread blocked, a handheld throttle and a stop device still stop
-the virtual layout.
+**Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
+recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two
+devices run at once with the object-to-backend map (R-HW-12), and real and simulated hardware run
+mixed against recorded traffic (R-SIM-8); an IP connection without a valid pairing is refused,
+and neither the stop lane nor track power is accepted outside a session; opt-in hardware tests
+and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
+cut connection leads to the safe state in tests, and the device emulator stops after 1 s without
+a heartbeat; with the UI thread blocked, a stop device still stops the virtual layout.
 
 ### M6 — Collection and decoders
 
@@ -455,9 +457,7 @@ brakes like the real model.
   profiling and matching.
 - Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 fixed (O-52).
 - Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the extension
-  interface (08 §5) designed for their decision before M7; the BiDiB conditions written as a
-  checklist in the runbook, and @greluc's notice to the BiDiB working group sent before the
-  backend's implementation starts, with the request for consent to the term "BiDiB" (O-21, 06 §3).
+  interface (08 §5) designed for their decision before M7.
 
 **Acceptance:** importing a JMRI roster and its decoder definitions from a test installation
 (synthetic files under our licence) reproduces every CV; a CV write is never sent to real hardware
@@ -513,14 +513,13 @@ shows its 2D view and alternative text in a viewer without 3D; the DXF files pas
 tests and an independent DXF reader reads the same geometry back; the cut list of a synthetic
 benchwork matches its frames; a dual-gauge test layout is analysed without false findings.
 
-### M8b — More backends, packages and themes
+### M8b — Boosters, packages and themes
 
-**Usable result:** the user connects a BiDiB system directly, installs track-library and theme
+**Usable result:** the user manages boosters per power district, installs track-library and theme
 packages, and makes a theme in the theme editor.
 
-- Backends BiDiB, with the working group's consent to the term (O-21), and the generic backend for
-  self-built nodes; booster management; automatic locomotive registration; Z21-app server with its
-  mDNS advertisement switch (O-53); further signal systems and the signal system editor; import of
+- Booster management (R-HW-13); automatic locomotive registration with DCC-A through Spurwerk
+  Link (R-DEC-7); further signal systems and the signal system editor; import of
   control-program projects and command-station vehicle lists whose format is documented (O-21).
 - Lighting scenes with a day and night cycle; physical control panels; game controllers as
   Throttles; passenger information.
@@ -536,8 +535,9 @@ packages, and makes a theme in the theme editor.
   ADR-0020 rule 2 (O-23); the data package kinds of 07 §4.2, track libraries among them; the
   user-guide chapter "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).
 
-**Acceptance:** every new backend passes the contract tests, the emergency stop ahead of a full
-queue included, and the BiDiB backend meets the checklist of the BiDiB conditions (06 §3); an index
+**Acceptance:** booster management and DCC-A registration pass the contract tests and the
+conformance suite against `link-device-sim`, the emergency stop ahead of a full queue
+included; an index
 with a broken signature or a version lower than the last one accepted, a package whose size or
 SHA-256 differs from its index entry and a package over its size limits are refused, and the package
 parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check and
@@ -625,15 +625,15 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
-| R-HW | | | | | | | 1, 2 | 3–5, 12, 14, 15, 20 | | | | 7, 13, 16 | | | 6, 8–10, 17–19, 21 |
-| R-CTL | | | | | | | 1, 2, 5–8 | 3 | | 11, 12, 22, 23 | | 4, 9, 10, 17, 19, 20 | | | 13–16, 18, 21 |
+| R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator) | 12, 14, 15, 20, 22 (backend) | | | | 13 | | | 3–10, 16–19, 21 |
+| R-CTL | | | | | | | 1, 2, 5–8 | | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
 | R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
-| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4, 5 | | | | | 7, 9, 10 (extensions) | 11 | 8, 10 (companion programs, with R-EXT-20) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4 | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | 7 (extensions) | | 7 (companion programs) |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (integration API) |
 | R-EXT | | 1, 2, 3 (build) | | | | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
@@ -652,3 +652,10 @@ backend until then. R-HW-19 follows by demand.
 Changed 2026-12-10 by @greluc (O-21): LocoNet over TCP, Märklin CS2/CS3 and ECoS, planned for M8b,
 moved after 1.0, because the research does not show that the terms of their specifications allow a
 backend under GPL-3.0-or-later; until then they too are reached through the JMRI backend.
+
+Changed 2026-12-10 by @greluc
+([ADR-0025](../adr/0025-no-third-party-programs-or-command-stations-before-1-0.md)): before
+1.0 real hardware is reached only through Spurwerk Link
+([ADR-0026](../adr/0026-spurwerk-link-for-our-own-devices.md)), in M5. Every third-party
+backend comes after 1.0 and is optional, in the order above: JMRI, DCC-EX, Z21, BiDiB, then LCC
+and the further systems.
