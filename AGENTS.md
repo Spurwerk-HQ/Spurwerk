@@ -157,10 +157,11 @@ exists, code and documents move together in the same commit.
   in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
   ADR-0020 and ADR-0021.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
-  specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): before 1.0 the Z21
-  and BiDiB backends, after it LocoNet, Märklin and ECoS. A specification whose terms restrict
-  reproduction (Z21, BiDiB, ECoS, Märklin) is never committed, quoted or retold in the repository;
-  code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
+  specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): the Z21 and BiDiB
+  backends, and LocoNet, Märklin and ECoS after a further review; all of them after 1.0 and
+  optional, because before it Spurwerk drives only Spurwerk Link devices (ADR-0025, ADR-0026). A
+  specification whose terms restrict reproduction (Z21, BiDiB, ECoS, Märklin) is never committed,
+  quoted or retold in the repository; code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
   rule tables, signal systems and the Catalogue only as values and rules in our own structure,
   wording and drawings, each with its source and edition, never their text, tables or figures
   (ADR-0021 rule 2, O-72).
