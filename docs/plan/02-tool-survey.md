@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-11.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -564,7 +564,7 @@ no counter-example found). No surveyed program links live shop prices.
 | WiThrottle server and Z21 server for handhelds | DCC-EX, Traintastic, JMRI | R-CTL-3, R-CTL-4 |
 | Web UI and web throttle | Traintastic, Rocrail, DCCExpressHub | R-CTL-13 |
 | Roles for several operators | iTrain, TrainController, Traintastic | R-OPS-5, R-SEC-8 |
-| Vehicle identification (RailCom, transponders), wrong-direction detection | Win-Digipet, Traintastic, iTrain | R-HW-14, R-AUT-7 |
+| Vehicle identification (RailCom, transponders), wrong-direction detection | Win-Digipet, Traintastic, iTrain | R-HW-14, R-HW-23, R-AUT-7 |
 | Booster management | Win-Digipet, Traintastic, ECoS | R-HW-13 |
 | Bus monitor, protocol log, replay of sessions | JMRI, LCC and BiDiB tools (replay offered by none, **unverified**) | R-HW-20 (monitor and log), R-SIM-9 (replay) |
 | Spatial sound and announcements | TrainController, Win-Digipet | R-CTL-14 |

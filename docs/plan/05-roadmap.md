@@ -379,6 +379,10 @@ bridging a gap between districts trips the simulated booster.
   from the speed profiles of M2 and the electrical simulation; fault injection on the Virtual
   layout (R-SIM-10); trains on the 2D plan; collision and derailment detection; the test drive in
   the Plan workspace without control configuration (R-SIM-16).
+- Feedback on the virtual layout: every vehicle with a decoder identified per feedback section,
+  wagons included, and current without an address shown as occupied, not identified (R-HW-23);
+  every signal reporting its shown aspect and failed lamps, with a mismatch handled as a fault
+  (R-HW-24).
 - Emergency stop on its own path (ADR-0011): the latch on its own thread with a channel per input;
   a writer of its own for every backend's priority lane and a hand-off that never waits on one
   lane; queued drive and track-power commands dropped until the release; the latch state
@@ -400,7 +404,10 @@ between power districts trips the simulated booster (R-SIM-2); the emergency sto
 Virtual layout within the budget under each of these faults: blocked UI thread, hung runtime, full
 command queues and high load, and after it no queued drive command reaches the virtual layout; with
 lost feedback, a stuck turnout and a decoder that ignores a command, the runtime reports a fault
-instead of a confirmed command (R-SAFE-4); the reaction latency with 50 trains meets R-NF-20; the
+instead of a confirmed command (R-SAFE-4); with a failed signal lamp or a reported aspect that
+differs from the commanded one, the interlocking treats the signal as showing its most restrictive
+aspect (R-HW-24); the identified vehicles of a scripted train, wagons included, match the train in
+every feedback section it passes (R-HW-23); the reaction latency with 50 trains meets R-NF-20; the
 announcements of occupancy, signal aspects and the emergency stop pass the accessibility-tree
 tests; the virtual layout runs a scripted session deterministically in fast-forward; the Spurwerk
 Link conformance suite passes against `link-device-sim`, the generated CDDL and Wireshark
@@ -417,7 +424,8 @@ devices over USB or the LAN, several of them at once (ADR-0025, ADR-0026).
   captured on the equipment the runbook names, by @greluc or with his yes per capture.
 - Backend: `backend-link` over USB and over TCP with a Noise session (R-HW-22); the pairing over
   USB with the key in `store-secrets`; object-to-backend map; feedback with the RailCom addresses
-  of every detector and the reported state of every accessory; connections to devices the user
+  of every detector, locomotives and wagons identified per section (R-HW-23), the reported state
+  of every accessory and the shown aspect and lamp faults of every signal (R-HW-24); connections to devices the user
   confirmed, with mDNS discovery while the connection dialog is open (O-50); the protocol monitor
   (R-HW-20); on Linux the udev rule in the DEB and RPM packages and the USB portal in the Flatpak
   (R-NF-13).
@@ -433,10 +441,11 @@ devices over USB or the LAN, several of them at once (ADR-0025, ADR-0026).
 
 **Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
 recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two
-devices run at once with the object-to-backend map (R-HW-12), and real and simulated hardware run
-mixed against recorded traffic (R-SIM-8); an IP connection without a valid pairing is refused,
-and neither the stop lane nor track power is accepted outside a session; opt-in hardware tests
-and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
+devices run at once with the object-to-backend map (R-HW-12); against recorded traffic a wagon
+with a decoder is identified in its section and a signal's reported aspect and lamp fault reach the
+interlocking (R-HW-23, R-HW-24); real and simulated hardware run mixed against recorded traffic
+(R-SIM-8); an IP connection without a valid pairing is refused, and neither the stop lane nor
+track power is accepted outside a session; opt-in hardware tests and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
 cut connection leads to the safe state in tests, and the device emulator stops after 1 s without
 a heartbeat; with the UI thread blocked, a stop device still stops the virtual layout; the
 Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027).
@@ -627,7 +636,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
-| R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator) | 12, 14, 15, 20, 22 (backend) | | | | 13 | | | 3–10, 16–19, 21 |
+| R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator), 23, 24 (virtual layout) | 12, 14, 15, 20, 22 (backend), 23, 24 (real hardware) | | | | 13 | | | 3–10, 16–19, 21 |
 | R-CTL | | | | | | | 1, 2, 5–8 | | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
