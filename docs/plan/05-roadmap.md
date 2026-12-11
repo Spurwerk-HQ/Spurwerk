@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-11.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-12.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -381,8 +381,9 @@ bridging a gap between districts trips the simulated booster.
   the Plan workspace without control configuration (R-SIM-16).
 - Feedback on the virtual layout: every vehicle with a decoder identified per feedback section,
   wagons included, and current without an address shown as occupied, not identified (R-HW-23);
-  every signal reporting its shown aspect and failed lamps, with a mismatch handled as a fault
-  (R-HW-24).
+  the order of a train's vehicles taken from its composition and checked against the
+  identification (R-HW-25); every signal reporting its shown aspect and failed lamps, with a
+  mismatch handled as a fault (R-HW-24).
 - Emergency stop on its own path (ADR-0011): the latch on its own thread with a channel per input;
   a writer of its own for every backend's priority lane and a hand-off that never waits on one
   lane; queued drive and track-power commands dropped until the release; the latch state
@@ -407,7 +408,9 @@ lost feedback, a stuck turnout and a decoder that ignores a command, the runtime
 instead of a confirmed command (R-SAFE-4); with a failed signal lamp or a reported aspect that
 differs from the commanded one, the interlocking treats the signal as showing its most restrictive
 aspect (R-HW-24); the identified vehicles of a scripted train, wagons included, match the train in
-every feedback section it passes (R-HW-23); the reaction latency with 50 trains meets R-NF-20; the
+every feedback section it passes (R-HW-23), and a wagon placed out of order, a missing wagon and a
+wagon outside the composition each raise the warning without changing the composition (R-HW-25);
+the reaction latency with 50 trains meets R-NF-20; the
 announcements of occupancy, signal aspects and the emergency stop pass the accessibility-tree
 tests; the virtual layout runs a scripted session deterministically in fast-forward; the Spurwerk
 Link conformance suite passes against `link-device-sim`, the generated CDDL and Wireshark
@@ -436,6 +439,8 @@ devices over USB or the LAN, several of them at once (ADR-0025, ADR-0026).
 - Emergency stop on real hardware: the stop lane of Spurwerk Link, proven by the contract suite and
   the conformance suite; the device's connection watchdog with the heartbeat of O-45; dedicated
   stop devices as inputs outside the UI thread (R-SAFE-8 to R-SAFE-11).
+- Handheld throttles of Spurwerk Link behind the device they are plugged into, with their stop key
+  as an emergency-stop input of its own, and the same throttle in `link-device-sim` (R-CTL-24).
 - Backends as components with the `hal` contract suite; the component list with switching at run
   time (R-EXT-3, R-EXT-4).
 
@@ -447,7 +452,9 @@ interlocking (R-HW-23, R-HW-24); real and simulated hardware run mixed against r
 (R-SIM-8); an IP connection without a valid pairing is refused, and neither the stop lane nor
 track power is accepted outside a session; opt-in hardware tests and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
 cut connection leads to the safe state in tests, and the device emulator stops after 1 s without
-a heartbeat; with the UI thread blocked, a stop device still stops the virtual layout; the
+a heartbeat; with the UI thread blocked, a stop device and the stop key of a handheld throttle in
+`link-device-sim` still stop the virtual layout, and a train whose throttle is unplugged brakes to
+a standstill (R-CTL-24); the
 Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027).
 
 ### M6 — Collection and decoders
@@ -636,8 +643,8 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
-| R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator), 23, 24 (virtual layout) | 12, 14, 15, 20, 22 (backend), 23, 24 (real hardware) | | | | 13 | | | 3–10, 16–19, 21 |
-| R-CTL | | | | | | | 1, 2, 5–8 | | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21 |
+| R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20, 22 (backend), 23–25 (real hardware) | | | | 13 | | | 3–10, 16–19, 21 |
+| R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
 | R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |

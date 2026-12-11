@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-11.
+> ADR-0011 are accepted). Last reviewed: 2026-12-12.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -625,7 +625,9 @@ the centre line, terrain mesh, structures, vehicles from glTF. No game engine (A
 ### 7.4 Control panel and throttles
 
 The control panel is a schematic diagram, generated from the track plan or drawn on a grid, and
-usable with mouse, keyboard and touch. Handheld throttles connect through the `server` crate.
+usable with mouse, keyboard and touch. Handheld throttles speak Spurwerk Link and reach the app
+through the device they are plugged into and `backend-link` (R-CTL-24, ADR-0025 rule 5); after 1.0,
+throttle apps also connect through the `server` crate (R-CTL-3).
 
 ### 7.5 Cross-cutting
 
