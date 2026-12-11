@@ -198,10 +198,10 @@ Candidates and their latest crates.io versions on 2026-12-07 are listed in
 is decided. Stack rules that already bind:
 
 - **Stable** releases only; no alpha, beta, RC or `-dev` versions without a registered exception.
-- Our own code is Rust only; the user guide's theme (template, CSS, JavaScript) is the one
-  exception (ADR-0019). A dependency with native code (C, C++, assembler, a `-sys` crate, a
-  `build.rs` that compiles or downloads) needs a row in the native-code exception register (04
-  §11) and @greluc's prior approval.
+- Our own code is Rust only; the exceptions are the user guide's theme (template, CSS, JavaScript,
+  ADR-0019) and the generated Wireshark dissector of Spurwerk Link (ADR-0027). A dependency with
+  native code (C, C++, assembler, a `-sys` crate, a `build.rs` that compiles or downloads) needs a
+  row in the native-code exception register (04 §11) and @greluc's prior approval.
 - No heavyweight frameworks (no game engine, no ORM, no dependency-injection container, no global
   service registry); constructor-style injection.
 

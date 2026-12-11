@@ -2,7 +2,8 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; its statement that the theme is the one
+  exception to "our own code is Rust only" superseded by ADR-0027 on 2026-12-11
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** R-DOC-1 · R-DOC-2 · R-DOC-6 · R-DOC-9 · R-L10N-4 · R-NF-5 · R-UI-14 · O-12 · O-36 ·

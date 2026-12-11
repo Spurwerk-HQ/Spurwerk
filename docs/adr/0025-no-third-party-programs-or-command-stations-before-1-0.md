@@ -19,8 +19,9 @@ project does not write.
 
 On 2026-12-10 @greluc set a new direction: Spurwerk drives real layouts through devices built for
 it, over a protocol of its own and extensible
-([ADR-0026](0026-spurwerk-link-for-our-own-devices.md)), with full DCC and RailCom, and no third-party software or command station before 1.0. He decided
-in the same session what that excludes.
+([ADR-0026](0026-spurwerk-link-for-our-own-devices.md)), with full DCC and RailCom, and no
+third-party software or command station before 1.0. He decided in the same session what that
+excludes.
 
 ## Decision
 

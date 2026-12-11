@@ -7,7 +7,7 @@
 - **Deciders:** @greluc
 - **Related:** R-HW-1, R-HW-2, R-HW-12 to R-HW-15, R-HW-20, R-HW-22, R-DEC-7, R-NF-13, R-SAFE-3,
   R-SAFE-8 to R-SAFE-11, R-SEC-2, R-SEC-4 · A5 · O-45, O-50, O-84, O-85 · ADR-0003, ADR-0004,
-  ADR-0011, ADR-0016, ADR-0018, ADR-0025
+  ADR-0011, ADR-0016, ADR-0018, ADR-0025, ADR-0027
 
 ## Context
 
@@ -78,9 +78,11 @@ We will drive the devices built for Spurwerk through **Spurwerk Link**, a protoc
      Discovery by mDNS with the service type `_spwk-link._tcp`, only while the connection dialog is
      open (D5, O-50).
    - **Node chain:** Ethernet frames without IP under the Local Experimental EtherType 88-B6 of
-     IEEE Std 802 (IANA, "IEEE 802 Numbers", 2024-11-03, checked 2026-12-11), which the
-     administrator of a closed segment maps; the stop lane in the switch's high-priority queue.
-     Whether devices given to others need a registered value is O-85.
+     IEEE Std 802 (IANA, "IEEE 802 Numbers", 2024-11-03, checked 2026-12-11); the stop lane in
+     the switch's high-priority queue. The IETF calls 88-B6 a "playpen" value for development
+     and experimentation (RFC 9542, Appendix B.1, checked 2026-12-11). It serves the closed
+     chains of @greluc's own layouts; a registered identifier is chosen before devices are given
+     to others (O-85, decided by @greluc on 2026-12-11).
 8. **Emergency stop** (ADR-0011). The stop lane carries the stop, its acknowledgement with the state
    of every output, the release and the heartbeat. The latch thread sends the heartbeat every
    200 ms; a device stops after 1 s without one and stays latched (O-45). Spurwerk repeats a stop
@@ -139,7 +141,8 @@ We will drive the devices built for Spurwerk through **Spurwerk Link**, a protoc
       is the counterpart of a device.
 14. **Format guard.** `cargo xtask` generates the CDDL of a version from the message definitions in
     `spwk-link` and compares it with the checked-in CDDL (ADR-0016 rule 3, applied to CBOR); every
-    test vector is decoded and re-encoded byte for byte.
+    test vector is decoded and re-encoded byte for byte. The Wireshark dissector is generated and
+    checked the same way (ADR-0027).
 15. **Publication.** `spwk-link` is published on crates.io under `GPL-3.0-or-later` (ADR-0016
     rule 8), so that device firmware can depend on it; before 1.0 as `0.x`, each version through a
     tag @greluc creates. It depends on no other crate of the workspace and is published alone. The

@@ -389,9 +389,10 @@ bridging a gap between districts trips the simulated booster.
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
   and the emergency stop (R-UI-24, R-UI-25); a usability test of driving and stopping (R-UI-28).
 - Spurwerk Link (ADR-0026, R-HW-22): the specification 0.1 in `docs/spec/link/` with its CDDL,
-  examples and test vectors; `spwk-link` with its fuzz targets, built for the device target as
-  well; `link-device-sim` on the virtual layout; `link-conformance` in CI; the first `0.x` release
-  of `spwk-link` on crates.io through a tag @greluc creates.
+  examples, test vectors and the generated Wireshark dissector (ADR-0027); `spwk-link` with its fuzz
+  targets, built for the device target as well; `link-device-sim` on the virtual layout;
+  `link-conformance` in CI; the first `0.x` release of `spwk-link` on crates.io through a tag
+  @greluc creates.
 
 **Acceptance:** interlocking tests cover every conflict class of 04 §4.3; for each German signal
 system the aspect table matches the interlocking states (R-CTL-8); a scripted train bridging a gap
@@ -402,9 +403,9 @@ lost feedback, a stuck turnout and a decoder that ignores a command, the runtime
 instead of a confirmed command (R-SAFE-4); the reaction latency with 50 trains meets R-NF-20; the
 announcements of occupancy, signal aspects and the emergency stop pass the accessibility-tree
 tests; the virtual layout runs a scripted session deterministically in fast-forward; the Spurwerk
-Link conformance suite passes against `link-device-sim`, the generated CDDL equals the checked-in
-one, every test vector decodes and re-encodes byte for byte, and the Noise handshake interoperates
-with the independent implementation.
+Link conformance suite passes against `link-device-sim`, the generated CDDL and Wireshark
+dissector equal the checked-in ones, every test vector decodes and re-encodes byte for byte, and
+the Noise handshake interoperates with the independent implementation.
 
 ### M5 — Real hardware
 
@@ -437,7 +438,8 @@ mixed against recorded traffic (R-SIM-8); an IP connection without a valid pairi
 and neither the stop lane nor track power is accepted outside a session; opt-in hardware tests
 and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
 cut connection leads to the safe state in tests, and the device emulator stops after 1 s without
-a heartbeat; with the UI thread blocked, a stop device still stops the virtual layout.
+a heartbeat; with the UI thread blocked, a stop device still stops the virtual layout; the
+Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027).
 
 ### M6 — Collection and decoders
 
