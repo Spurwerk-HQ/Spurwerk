@@ -1,8 +1,8 @@
 # ADR-0026 — Spurwerk Link, the protocol of the devices built for Spurwerk
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-11.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-11.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-11 by @greluc
 - **Date:** 2026-12-11
 - **Deciders:** @greluc
 - **Related:** R-HW-1, R-HW-2, R-HW-12 to R-HW-15, R-HW-20, R-HW-22, R-DEC-7, R-NF-13, R-SAFE-3,

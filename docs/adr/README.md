@@ -39,7 +39,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted | O-9, O-24, O-43, O-62 |
 | [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted | O-23, O-29, O-30, O-46 |
 | [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted | O-14, O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
-| [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Proposed | O-45, O-50, O-84, O-85 |
+| [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted | O-45, O-50, O-84, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted | O-12, O-84, O-85 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
