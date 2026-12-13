@@ -353,8 +353,9 @@ wiring, feeder and address lists are printed.
 - Accessory wiring: turnout motors, signals, accessory decoders with address assignment and the
   warning on duplicate addresses (R-ELC-13).
 - The Catalogue of turnout motors, signals and accessory decoders, with those of @greluc's own
-  layouts in the starter set; wiring, address plan and parts lists take their values from it
-  (R-LIB-11). The aspects of each signal article follow with the signal systems in M4.
+  layouts and the most common ones for the track systems of the starter set; wiring, address plan
+  and parts lists take their values from it (R-LIB-11). The aspects of each signal article follow
+  with the signal systems in M4.
 - Wiring documentation and the address plan of accessory and feedback addresses (locomotive
   addresses follow with the Collection in M6); parts lists with feeder wire, connectors and
   accessory decoders (R-BLD-1); calculators; the drill holes of feeders, turnout motors,
