@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-13.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -107,15 +107,15 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-LIB-1 | Catalogue of track articles with manufacturer, article number, geometry, conductors and frog type, clearance data and price; scale-dependent and scale-independent entries; every entry records its origin and licence, and an entry of third-party data (from another tool's installation, a download the user starts or a package of third-party data) is only referenced by a Project or an export, never embedded, and never goes into a package the app builds or into the article database (ADR-0020 rule 1, O-23) | M | XTC, LR |
-| R-LIB-2 | A starter set of own track definitions for the most common track systems, built from our own measurements and individual facts per article, each entry naming its source (ADR-0020 rule 4, O-23) | M | Own |
+| R-LIB-1 | Catalogue of track articles with manufacturer, article number, geometry, conductors and frog type, clearance data and delivery status (announced, available, discontinued, replaced by), without prices (ADR-0028 rule 5); scale-dependent and scale-independent entries; every entry records its origin and licence, and an entry of third-party data (from another tool's installation, a download the user starts or a package of third-party data) is only referenced by a Project or an export, never embedded, and never goes into a package the app builds or into the article database (ADR-0020 rule 1, O-23). Amended 2026-12-13 with @greluc's approval: a delivery status instead of the price (ADR-0028) | M | XTC, LR |
+| R-LIB-2 | A starter set of own track definitions for the most common track systems, every value naming its kind of source, the source and the date checked, from the sources ADR-0028 allows: the product, its packaging and instructions, a manufacturer's product page per article for the articles of @greluc's own layouts, a manufacturer's whole range only with its consent, and our own measurements (O-23). Amended 2026-12-13 with @greluc's approval: the sources per value of ADR-0028, which supersedes ADR-0020 rule 4 | M | Own |
 | R-LIB-3 | Scales and gauges catalogue including narrow gauges, with their standard values (NEM, NMRA) | M | XTC |
 | R-LIB-4 | Catalogue editor for own track articles, structures and vehicle types | S | XTC, LR |
 | R-LIB-5 | Catalogue search with fit filters (exact, compatible) and favourites | S | XTC |
 | R-LIB-6 | A Project embeds the Catalogue entries it uses, except entries of third-party data, which it references while the Catalogue keeps the version it uses (O-23); a Catalogue update reaches placed pieces only on request and shows the differences (04 §2) | M | XTC |
-| R-LIB-7 | Catalogue of structures and vehicle types with their dimensions | S | XTC, LR |
+| R-LIB-7 | Catalogue of structures and vehicle types with their dimensions, and of vehicle articles with manufacturer, article number, vehicle type, length over buffers, mass and decoder interface; the starter set (R-LIB-2) holds the vehicles of @greluc's own layouts and the most common locomotives and wagons of its track systems (ADR-0028 rule 6). Amended 2026-12-13 with @greluc's approval: vehicle articles | S | XTC, LR |
 | R-LIB-8 | Packages (track libraries, structures, signal systems, decoder definitions, language packs) from an index the user chooses, which is signed and pins every package by its hash (ADR-0024), with a licence per package, downloaded only when the user starts it (04 §9.3 D2); the package envelope is R-EXT-5; a package of third-party data enters the project's index only under ADR-0020 rule 2 (O-23) | S | PP, Own |
-| R-LIB-9 | An open, community-maintained article database under the ODbL: our own Catalogue definitions (R-LIB-2) are published as its first release, contributions are reviewed outside the app and follow ADR-0020 rule 4 on sources (O-23), and the app imports its releases as a package (R-LIB-8); set-up O-27; started for 1.0 (O-22) | M | Owner |
+| R-LIB-9 | An open, community-maintained article database under the ODbL: our own Catalogue definitions (R-LIB-2) are published as its first release, contributions are reviewed outside the app and follow ADR-0028 on sources (O-23), and the app imports its releases as a package (R-LIB-8); set-up O-27; started for 1.0 (O-22). Amended 2026-12-13 with @greluc's approval: ADR-0028 replaces ADR-0020 rule 4 | M | Owner |
 | R-LIB-10 | Planning from the user's own stock: a Catalogue filter for the articles the Collection holds, with the number of each still unused in the Project, and the Project templates and sample layouts marked for which the owned articles suffice | S | Owner, PP |
 
 ### 4.3 Plan checks (R-CHK)
@@ -182,7 +182,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-BLD-1 | Parts list per article with quantities, manufacturers and prices, including the parts that connections and wiring imply (rail joiners, insulated joiners, feeder wire and connectors), as CSV, JSON and print | M | XTC, LR, Owner |
+| R-BLD-1 | Parts list per article with quantities, manufacturers and the prices the user keeps or imports (R-BLD-14; the Catalogue holds none, ADR-0028 rule 5), including the parts that connections and wiring imply (rail joiners, insulated joiners, feeder wire and connectors), as CSV, JSON and print. Amended 2026-12-13 with @greluc's approval: prices from the user | M | XTC, LR, Owner |
 | R-BLD-2 | Shopping list: what the Project needs minus what the Collection holds, with totals | M | LR |
 | R-BLD-3 | Benchwork: frames, legs, cross members (open grid, L-girder, flat top), segments and joints, with a cut list in finished lumber and board sizes | S | XTC, LR |
 | R-BLD-4 | Roadbed shapes, cut-outs and risers as DXF for CNC and laser cutting | S | PP |
@@ -223,7 +223,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-COL-4 | Spare articles (track, accessories) owned by the user, used by the shopping list (R-BLD-2) | M | LR |
 | R-COL-5 | Trains as named compositions of vehicles, with their total length and mass checked against the limits of the train (R-AUT-6); needed by the plan checks, the electrical design and the simulation (R-CHK-10, R-ELC-6, R-SIM-3) | M | JMRI, CP |
 | R-COL-6 | Search, filters, groups and reports (value, insurance list) | S | MP |
-| R-COL-7 | Catalogue data for rolling stock from CSV or JSON imports and open community data sets, never from scraped manufacturer catalogues (O-22) | C | MP |
+| R-COL-7 | Catalogue data for rolling stock from CSV or JSON imports and open community data sets, never from scraped manufacturer catalogues (O-22); the vehicle articles of the starter set and the article database follow ADR-0028 (R-LIB-7). Amended 2026-12-13 with @greluc's approval: the vehicle articles the project ships | C | MP |
 | R-COL-8 | Wish list and sales records; literature, software and accessories as item types; spare parts and documents per item; user-defined fields | S | MP |
 | R-COL-9 | Labels and reports with barcodes or QR codes from a designer; queries without a query language | C | MP |
 | R-COL-10 | Vehicles with the data that planning, the electrical design and the simulation need, before the full inventory (R-COL-1): dimensions and clearance envelope, mass, current draw, address and a speed profile entered by hand or taken from the vehicle type where the Catalogue has one (R-LIB-7); stored in the Collection and used by R-CHK-2, R-CHK-8, R-ELC-10, R-SIM-3 and R-AUT-1 | M | Own |
@@ -232,7 +232,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-DEC-1 | Decoder definitions (CVs, functions, programming panes): an own definition of the standardised CVs of RCN-225 (07.12.2026) comes with the app and is completed by what the decoder reports itself (DCC-A data spaces, the RailCom block) and by manufacturer-specific CVs as individual facts per article with their source or entered by the user (ADR-0020 rule 4); definitions from the user's JMRI installation (R-IO-4) are an addition. Changed 2026-12-10 (@greluc): the own definitions are the base, so that no other program is needed | M | Own, JMRI |
+| R-DEC-1 | Decoder definitions (CVs, functions, programming panes): an own definition of the standardised CVs of RCN-225 (07.12.2026) comes with the app and is completed by what the decoder reports itself (DCC-A data spaces, the RailCom block) and by manufacturer-specific CVs as individual facts per article with their source or entered by the user (ADR-0028); definitions from the user's JMRI installation (R-IO-4) are an addition. Changed 2026-12-10 (@greluc): the own definitions are the base, so that no other program is needed | M | Own, JMRI |
 | R-DEC-2 | Read and write CVs in service mode and by programming on the main, through every backend that offers it. On the main, a change of single bits uses the bit-write form of RCN-214 (24.11.2025) §2.2, so that the other bits of the CV stay as they are; before writing, the app keeps the last known value of the CV in the CV backup (R-DEC-4), and afterwards it reads the result back over RailCom (RCN-214 §6.2). Without RailCom the write is shown as unconfirmed. Changed 2026-12-10 (@greluc): writing on the main | M | JMRI, Own |
 | R-DEC-3 | Symbolic programming panes: speed table, function mapping, lights, sound, momentum, addresses | M | JMRI |
 | R-DEC-4 | CV backups with history and differences; restore to a decoder | M | JMRI, Own |
@@ -240,6 +240,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-DEC-6 | Speed profiling with feedback sections (measured speed per speed step, forward and reverse) and speed matching between locomotives | S | JMRI, CP |
 | R-DEC-7 | Automatic locomotive registration (RailComPlus, mfx, DCC-A) where the hardware supports it. With DCC-A the address comes from the address plan (R-BLD-7) and is assigned permanently after a warning, switchable per vehicle to a temporary assignment, as RCN-218 (27.07.2026) §3.6 recommends; the app keeps the address the decoder had before. Changed 2026-12-10 (@greluc): the kind of assignment. Before 1.0 only DCC-A, through Spurwerk Link (ADR-0025, ADR-0026) | S | CP |
 | R-DEC-8 | Decoder firmware and sound updates through manufacturer protocols | C | MP |
+| R-DEC-9 | Vehicle article from DCC-A: where a decoder fills data space 7 (manufacturer name and product number, RCN-218 (27.07.2026) §5.9), the app looks the article up in the Catalogue and offers its values for the vehicle's record (R-COL-10); without a match it creates an own entry from what the decoder reports for the user to complete and offers to submit it to the article database (R-LIB-9) (ADR-0028 rule 6). Added 2026-12-13 with @greluc's approval | S | Owner |
 
 ### 4.10 Hardware (R-HW)
 

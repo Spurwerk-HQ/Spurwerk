@@ -1,6 +1,6 @@
 # Licence analysis: freedom to offer what other tools offer
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest freedom
 to offer the ideas and functions of other model railway tools? This document is the analysis behind
@@ -222,8 +222,8 @@ CLA keeps a later relicensing possible for the code it covers; code adopted from
 2026-12-09 by @greluc: code from GPL-3.0-only sources such as FPLedit is not taken, so the
 product stays distributable under any later GPL version (ADR-0004 rule 1).
 
-Working rules that follow (binding through `AGENTS.md`, ADR-0004 and ADR-0020 to ADR-0022, rule 6
-through ADR-0008):
+Working rules that follow (binding through `AGENTS.md`, ADR-0004, ADR-0020 to ADR-0022 and
+ADR-0028, rule 6 through ADR-0008):
 
 1. Code from another project only after its source has a row in §7, never from a GPL-3.0-only
    source; adopted code keeps its authors' copyright notices; no UI text, icons, manuals or
@@ -232,13 +232,16 @@ through ADR-0008):
    terms of a specification before using it (§3), and use it only where the terms as read carry it,
    otherwise after 1.0 (O-21); never commit, quote or retell a specification whose terms restrict
    reproduction; never use the LocoNet Personal Edition.
-3. Build our own Catalogue data from our own measurements and individual facts per article, each
-   entry naming its source; never by a systematic transfer of a manufacturer's tables, catalogue or
-   website, never from a source whose terms forbid reuse, and never by extracting another tool's
-   library wholesale (database right, O-23); publish it as the open article database under the ODbL
-   (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables, signal
-   systems and standard values come from standards and regulations only as our own data, each entry
-   naming its source and edition (ADR-0021 rule 2, O-72).
+3. Build our own Catalogue data per value, each naming its kind of source, the source and the date
+   checked: from the product, its packaging and instructions, a manufacturer's product page per
+   article only for the articles of @greluc's own layouts, our own measurements, and a
+   manufacturer's whole range only with its consent; never by automated extraction, never from a
+   source whose terms forbid reuse, never by extracting another tool's library wholesale, and
+   without prices (database right, O-23, ADR-0028); publish it as the open article database under
+   the ODbL (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables,
+   signal systems and standard values come from standards and regulations only as our own data,
+   each entry naming its source and edition (ADR-0021 rule 2, O-72). Updated 2026-12-13: ADR-0028
+   superseded ADR-0020 rule 4.
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
    installation or from a download the user starts at the original source; never in the program or a
    release of the project, only referenced by a Project, and offered only as a package in the

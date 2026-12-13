@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-12.
+> ADR-0011 are accepted). Last reviewed: 2026-12-13.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -42,17 +42,17 @@ automated and timetabled before a single piece of track is bought, and the same 
 configuration then drives the real layout unchanged (§5.3).
 
 **One layout model, many facets.** A turnout is one object with one stable ID. Its geometry
-(track plan), its conductors and frog switching (electrical design), its article and price
-(parts list), its accessory address and motor (control configuration), its body (3D) and its
-industry spur (operations) are facets that reference that ID. No crate keeps a private copy of
-another crate's data; derived data (topology, electrical analysis, findings) is recomputed from
-the model and never persisted as a second truth.
+(track plan), its conductors and frog switching (electrical design), its article (parts list),
+its accessory address and motor (control configuration), its body (3D) and its industry spur
+(operations) are facets that reference that ID. No crate keeps a private copy of another crate's
+data; derived data (topology, electrical analysis, findings) is recomputed from the model and
+never persisted as a second truth.
 
 ## 2. Data scopes
 
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
-| **Catalogue** | Track articles, manufacturers, scales and gauges, vehicle types, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Catalogue** | Track articles, manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
@@ -77,7 +77,10 @@ another program's layout format) keep only the reference, while documents that s
 plans, images, parts lists, DXF drawings) show its pieces like any drawing and name the origin of
 their articles. Changed 2026-12-10 by @greluc (O-23): such entries were embedded with their licence
 notice before. It is left out of the packages the app builds (07 §4.5) and of submissions to the
-open article database (R-LIB-9, ADR-0020).
+open article database (R-LIB-9, ADR-0020). Our own entries also record, per value, the kind of
+source (a manufacturer with consent, the product, its packaging, its instructions, a product page,
+a measurement, derived), the source, the date checked and whether the value is still
+`provisional` (ADR-0028 rule 1).
 
 ## 3. Crates (Cargo workspace)
 
@@ -149,7 +152,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | Crate | Responsibility | Depends on |
 |---|---|---|
 | `geometry` | Curves in the plane: line, arc, clothoid, cubic Bézier; arc-length parametrisation, offset curves (rails, sleepers and roadbed edges are offsets of the centre line), transforms, bounding boxes, intersections. `f64` throughout. | kernel |
-| `catalogue` | Model of Catalogue entries: track articles (geometry template, endpoints, conductors and their switching per turnout position, clearance data), vehicle types (length, bogie centres, overhangs, current draw), decoder definitions (CVs, functions), signal systems, rule tables, operator styles; each entry with its origin and licence (§2). The Catalogue aggregate: additions and edits (imports, the Catalogue editor, the turnout designer, `catalogue.add` of 08 §7) as commands with undo and redo. Pure model; importers and the reader of the Catalogue format live in layer 3. | geometry, kernel |
+| `catalogue` | Model of Catalogue entries: track articles (geometry template, endpoints, conductors and their switching per turnout position, clearance data), vehicle types (length, bogie centres, overhangs, current draw), vehicle articles (manufacturer, article number, vehicle type), decoder definitions (CVs, functions), signal systems, rule tables, operator styles; each entry with its origin and licence (§2). The Catalogue aggregate: additions and edits (imports, the Catalogue editor, the turnout designer, `catalogue.add` of 08 §7) as commands with undo and redo. Pure model; importers and the reader of the Catalogue format live in layer 3. | geometry, kernel |
 | `track` | The track plan: placed track pieces, endpoints and connections, layers, heights and grade profiles, helices; the **topology graph** (paths through pieces, per turnout position) used for routing, block derivation and reversing detection. Editing operations as commands. | geometry, catalogue |
 | `electrical` | The electrical design and its analysis: conductor network derived from the track plan, insulated joints, feeders and wires, power sources (command station outputs, boosters, DC throttles, auto-reversers, frog polarisers, circuit breakers), feedback sections, power districts; analyses in §4.2. | track, catalogue |
 | `benchwork` | Frames, legs, cross members and roadbed derived from the track plan; cut lists and sheet nesting input. | track, geometry |

@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-11.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -568,7 +568,7 @@ no counter-example found). No surveyed program links live shop prices.
 | Booster management | Win-Digipet, Traintastic, ECoS | R-HW-13 |
 | Bus monitor, protocol log, replay of sessions | JMRI, LCC and BiDiB tools (replay offered by none, **unverified**) | R-HW-20 (monitor and log), R-SIM-9 (replay) |
 | Spatial sound and announcements | TrainController, Win-Digipet | R-CTL-14 |
-| Locomotive import from the command station or by article number | iTrain, Z21 app | R-DEC-7, R-IO-11; by article number R-COL-7 |
+| Locomotive import from the command station or by article number | iTrain, Z21 app | R-DEC-7, R-IO-11; by article number R-COL-7, R-DEC-9 |
 | Turntables and transfer tables | TrainController, iTrain, Win-Digipet | R-CTL-11 |
 | Shuttle trains and simple sequences | ECoS, EX-RAIL | R-AUT-12 |
 | Import of projects from discontinued and other control programs | gap after TrainController's end; LocoLink | R-IO-11, R-DOC-5 |

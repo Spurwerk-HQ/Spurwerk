@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-12.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-13.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -320,8 +320,8 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   track, graded thresholds with severities and ignored findings, vertical alignment, and the
   operational design notes (R-CHK-11 to R-CHK-13, R-CHK-15); the standard trains of each scale
   for the checks until the user has entered vehicles (R-SIM-16).
-- Catalogue search with fit filters and favourites (R-LIB-5); structures and vehicle types in the
-  Catalogue (R-LIB-7).
+- Catalogue search with fit filters and favourites (R-LIB-5); structures, vehicle types and the
+  vehicle articles of the starter set in the Catalogue (R-LIB-7).
 - 1:1 templates on tiled pages; the Collection store (ADR-0023) for vehicles, trains and spare
   articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
@@ -537,8 +537,9 @@ benchwork matches its frames; a dual-gauge test layout is analysed without false
 packages, and makes a theme in the theme editor.
 
 - Booster management (R-HW-13); automatic locomotive registration with DCC-A through Spurwerk
-  Link (R-DEC-7); further signal systems and the signal system editor; import of
-  control-program projects and command-station vehicle lists whose format is documented (O-21).
+  Link (R-DEC-7), with the vehicle article from data space 7 (R-DEC-9); further signal systems and
+  the signal system editor; import of control-program projects and command-station vehicle lists
+  whose format is documented (O-21).
 - Lighting scenes with a day and night cycle; physical control panels; game controllers as
   Throttles; passenger information.
 - Theme editor, separate themes for the plan canvas and the control panel, theme packs with fonts
@@ -642,7 +643,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
-| R-DEC | | | | | | | | | 1–6 | | | 7 | | | 8 |
+| R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
 | R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20, 22 (backend), 23–25 (real hardware) | | | | 13 | | | 3–10, 16–19, 21 |
 | R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
