@@ -287,6 +287,20 @@ The planned departures and arrivals of trains in fast clock time.
 **Waybill** [Frachtbrief]:
 The instruction that moves one car from one industry to another in car forwarding.
 
+**Operating position** [Fahrstand]:
+A paired page of the server variant's web interface from which one person takes part in an
+operating session, with the control panel of its operator area and its throttles; several
+positions share one operation runtime without conflicts (R-CTL-25).
+_Avoid_: cab (that is a throttle in cab control), station, client (in UI texts)
+
+**Operator area** [Bedienbereich]:
+The part of the layout whose turnouts, signals and routes one operating position operates; the
+dispatcher assigns it.
+
+**Dispatcher** [Fahrdienstleiter]:
+The role of the operating position that assigns trains and operator areas to the other positions
+and holds every area without a position (R-CTL-26).
+
 ### Application
 
 **Workbench** [Arbeitsoberfläche]:

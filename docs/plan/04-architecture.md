@@ -230,7 +230,7 @@ types only, no I/O.
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
 | `server-withrottle` | After 1.0 (ADR-0025): a WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
 | `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
-| `server-web` | The web interface of the server variant and the web control panel (R-CTL-13); its technology is O-48. |
+| `server-web` | The web interface of the server variant and the web control panel (R-CTL-13), serving several operating positions at once (R-CTL-25); its technology is O-48. |
 | `server-integration` | The integration API for companion programs (R-EXT-20, ADR-0009, O-33). |
 
 ### 3.6 Layer 4 — application
@@ -443,6 +443,14 @@ flowchart LR
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
   the interface (R-NF-9, R-NF-12, §8, later milestone).
+- **Several operating positions** (R-CTL-25 to R-CTL-27, R-SAFE-12): in the server variant every
+  paired page of the web interface is an operating position. The runtime is the one authority
+  between them: it takes the commands of every position, handheld throttle and the automation one
+  after another, keeps who holds the dispatcher role, each operator area, train and route as part
+  of its state, refuses a command that breaks a hold with its reason, and publishes the holds in
+  its state snapshots, so every position shows the same. The latch records which input triggered a
+  stop and accepts a release only from that position, or from any position after a confirmation
+  where R-SAFE-12 allows it; this narrows the release and never touches a trigger.
 
 ### 5.3 Simulation
 
