@@ -187,6 +187,7 @@ Export as PNG, panel SVG, track files and the 1:1 print. No API, protocol or plu
 | Room and baseboard | R-TRK-13, R-BLD-3, R-CHK-6 |
 | Track planner, modules, helix, checks | R-TRK-1 to R-TRK-11, R-CHK-1 to R-CHK-7 |
 | Wiring and its live check | R-ELC-1 to R-ELC-9, R-ELC-11 to R-ELC-13 |
+| Signals, signal controllers and accessory products of several manufacturers | R-LIB-11 |
 | Wiring views by kind, from above or below | R-ELC-14 |
 | Check that transformer and controller plugs reach the sockets | Not adopted for 1.0; reconsidered on demand |
 | Simulation modes, simulator, traction test, shunting | R-SIM-2, R-SIM-3, R-SIM-5, R-SIM-11 |
@@ -422,7 +423,7 @@ and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import
 | Turntables; a helix with its grade and clearance | Offered | R-TRK-1, R-CTL-11, R-TRK-8 |
 | Flex track by control points, exact straights, arcs and easements, parallel flex | Offered | R-TRK-2 to R-TRK-5 |
 | Flex too long or too tight, marked live | Offered | R-CHK-11 |
-| Libraries for 287 systems, signals, hand-laid track, module standards, control-panel symbols | Offered through own definitions, the open article database and packages; AnyRail's libraries are proprietary and not used | R-LIB-2, R-LIB-8, R-LIB-9, R-TRK-11, R-CTL-1 |
+| Libraries for 287 systems, signals, hand-laid track, module standards, control-panel symbols | Offered through own definitions, the open article database and packages; AnyRail's libraries are proprietary and not used | R-LIB-2, R-LIB-8, R-LIB-9, R-LIB-11, R-TRK-11, R-CTL-1 |
 | "Open used libraries" | Offered: a Project embeds the entries it uses | R-LIB-6 |
 | Predefined objects (scenery, signals, trees, structures) | Offered | R-SCN-3, R-LIB-7 |
 | User objects shared through the vendor's server | Not offered as a service (no account or cloud, R-SEC-1); reusable groups and packages from an index the user chooses instead | R-TRK-19, R-LIB-8 |

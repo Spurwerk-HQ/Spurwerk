@@ -22,9 +22,9 @@ synonym.
 ### Data scopes
 
 **Catalogue** [Katalog, Bibliothek]:
-The reference data the app knows: track articles, manufacturers, scales, decoder definitions,
-signal systems. Shared by every Project and read-only to a Project; filled by imports, packages and
-the user's own definitions. Every entry records its origin and licence.
+The reference data the app knows: track, vehicle and accessory articles, manufacturers, scales,
+decoder definitions, signal systems. Shared by every Project and read-only to a Project; filled by
+imports, packages and the user's own definitions. Every entry records its origin and licence.
 _Avoid_: library (alone), database, catalogue (alone) for the Fluent catalogues of a language pack
 
 **Third-party entry** [Fremdeintrag]:

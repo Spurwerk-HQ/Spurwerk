@@ -352,6 +352,9 @@ wiring, feeder and address lists are printed.
   (R-ELC-14); wire-gauge recommendation.
 - Accessory wiring: turnout motors, signals, accessory decoders with address assignment and the
   warning on duplicate addresses (R-ELC-13).
+- The Catalogue of turnout motors, signals and accessory decoders, with those of @greluc's own
+  layouts in the starter set; wiring, address plan and parts lists take their values from it
+  (R-LIB-11). The aspects of each signal article follow with the signal systems in M4.
 - Wiring documentation and the address plan of accessory and feedback addresses (locomotive
   addresses follow with the Collection in M6); parts lists with feeder wire, connectors and
   accessory decoders (R-BLD-1); calculators; the drill holes of feeders, turnout motors,
@@ -361,8 +364,10 @@ wiring, feeder and address lists are printed.
 boundaries, reversing loops without a reversing section, dead sidings) is reported completely
 with the causing turnout positions; the voltage drops and booster loads of a reference network
 match a hand calculation within 1 %; a DC layout with two throttles shows the feeding throttle of
-every section for each switch state; an edit on a large layout updates the analysis within the
-R-NF-10 target.
+every section for each switch state; the wiring of a turnout motor, a light signal and an
+accessory decoder of the starter set takes their currents and addresses from the Catalogue, and an
+accessory decoder that occupies several addresses holds each of them in the address plan; an edit
+on a large layout updates the analysis within the R-NF-10 target.
 
 ### M4 — Control configuration and the Virtual layout
 
@@ -370,9 +375,10 @@ R-NF-10 target.
 routes on a generated control panel and watches German signals show the right aspects; a train
 bridging a gap between districts trips the simulated booster.
 
-- Blocks, routes, interlocking, signal systems as data (German Hp/Vr, Ks, Hl, Sh, Zs), Control
-  panel, throttles, touch operation of both (R-UI-6); panel fronts for building as SVG and PDF
-  (DXF follows with the DXF writer in M8a).
+- Blocks, routes, interlocking, signal systems as data (German Hp/Vr, Ks, Hl, Sh, Zs) with the
+  aspects each signal article of the Catalogue can show (R-LIB-11), Control panel, throttles,
+  touch operation of both (R-UI-6); panel fronts for building as SVG and PDF (DXF follows with the
+  DXF writer in M8a).
 - Before the path is built: the value of R-NF-20 fixed (O-52). The effect of the emergency stop
   (O-38), its latency budget and its watchdog limits (O-45) were set by @greluc on 2026-12-10.
 - Operation runtime; `hal` with capability descriptors; the virtual layout with vehicle dynamics
@@ -636,7 +642,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 9, 11, 16, 18 | | | | 17 |
-| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | | | | | | 4 | 8, 9 (import as package) | | | |
+| R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
 | R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–13, 15 | | | | | | 14 | | | | |
 | R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
 | R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |

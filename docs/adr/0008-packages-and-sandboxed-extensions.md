@@ -1,6 +1,6 @@
 # ADR-0008 — Packages for data, sandboxed extensions for code
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-13.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -38,12 +38,13 @@ tier that serves a need first, and distribute data and code as **packages**:
    package by its hash. Packages are installed, updated (with the previous version kept) and removed
    only on the user's action, from a file or an index the user added (R-LIB-8).
 2. **Data packages** hold no code: language packs, theme packs (ADR-0010), track libraries,
-   structures, vehicle types, signal systems, rule tables, own decoder definitions, Project
-   templates, article database releases, and later operator styles, sound profiles and asset
-   packs. An operator style only selects among the operating-rule sets built into `interlocking`
-   and adds none. Each kind has a parser with limits and a fuzz target. Packages the app builds,
-   Project templates and submissions to the article database leave out Catalogue entries imported
-   from a third-party installation, and the app lists what it left out (ADR-0020, O-60).
+   accessory libraries (R-LIB-11), structures, vehicle types, signal systems, rule tables, own
+   decoder definitions, Project templates, article database releases, and later operator styles,
+   sound profiles and asset packs. An operator style only selects among the operating-rule sets
+   built into `interlocking` and adds none. Each kind has a parser with limits and a fuzz target.
+   Packages the app builds, Project templates and submissions to the article database leave out
+   Catalogue entries imported from a third-party installation, and the app lists what it left out
+   (ADR-0020, O-60).
 3. **Extensions** are code that can extend every activity (08 §3): they implement the extension
    points of ADR-0007 that are open to them, attach facets to any object and define new object
    kinds (08 §4), offer versioned services to other extensions (08 §5.4), and include script
