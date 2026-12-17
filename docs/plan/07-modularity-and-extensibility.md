@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-10.
+> reviewed: 2026-12-17.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -22,9 +22,14 @@ are R-EXT-* in [03](03-requirements.md), the decisions are
 | Way | Who | What | Runs as | From |
 |---|---|---|---|---|
 | **Built-in component** | Project contributors | A Hardware backend, importer, exporter, check rule, assistant, simulation model, workspace or other UI contribution | A Rust crate compiled into the app, behind an extension point (§3) | M0 |
-| **Package** of data | Users and the community, without programming | Track libraries, structures, vehicle types, signal systems, rule tables, decoder definitions, templates, language packs, themes (§4) | Data read by parsers with limits; never code | Language packs M0, all kinds M8 |
+| **Package** of data | Users and the community, without programming | Track libraries, accessory libraries, structures, vehicle types, signal systems, rule tables, decoder definitions, templates, language packs, themes (§4) | Data read by parsers with limits; never code | Language packs M0, all kinds M8 |
 | **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | Stage 1 and user scripts in M8c, further kinds after 1.0 (O-32) |
 | **Companion program** | Developers | Anything a sandbox cannot do, as a separate program in any language (08 §12) | Its own process, connected through the integration API | After 1.0 (O-33) |
+
+Spurwerk Depot requires a first-party adapter on desktop and headless before 1.0 (O-86,
+R-COL-11 to R-COL-13). [ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md)
+proposes an internal port closed to extensions. The separate Depot service receives no
+extension capabilities or access to the integration API for companion programs (O-33).
 
 The terms are in [`GLOSSARY.md`](../../GLOSSARY.md): **Component**, **Extension point**, **Package**,
 **Extension**, **Capability**. "Module" means a layout module (R-TRK-11); parts of the software are
@@ -75,11 +80,13 @@ present and cannot be switched off.
 
 Every crate declares its layer (0 to 4) and its kind in its manifest under
 `[package.metadata.spwk]`. Kinds: `kernel`, `domain`, `port`, `engine`, `adapter`, `ui`, `app`,
-`support`, `extension-host`, and the **implementation kinds**, one per family of extension
-points: `backend` (the virtual layout is one in layer 2), `connection`, `storage`, `platform`,
-`importer`, `exporter`, `assistant` and `client-protocol`. A crate that implements an importer and
-an exporter of one format, such as `interchange-omrif`, declares both. The `xtask` architecture
-test reads them from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
+`support`, `extension-host`, `protocol` (Spurwerk Link, ADR-0026), and the
+**implementation kinds**, one per family of extension points: `backend` (the virtual layout is
+one in layer 2), `connection`, `storage`, `platform`, `importer`, `exporter`, `assistant` and
+`client-protocol`. The proposed Depot adapter has its own implementation kind under the
+same dependency rules. A crate that implements an importer and an exporter of one format,
+such as `interchange-omrif`, declares both. The `xtask` architecture test reads the metadata
+from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
 
 | Rule | Checked from |
 |---|---|
@@ -87,6 +94,7 @@ test reads them from `cargo metadata`, so a new crate needs its metadata, not a 
 | No crate of an implementation kind depends on another crate of an implementation kind; it receives what it needs through ports, by constructor | kind |
 | Only `app`, and crates of kind `support` in tests (`testkit` with the virtual layout), depend on crates of an implementation kind and on `extension-host`; every other crate depends on ports | kind |
 | Layers 0 to 2 build for `wasm32-unknown-unknown` and use no platform API (04 §3.1) | layer; CI build |
+| A crate of kind `protocol` depends on no other crate of the workspace and builds without `std`; only crates of kind `backend`, `connection` and `support` and the fuzz targets depend on it (04 §3.1) | kind; CI build |
 | A crate without metadata, or with an unknown layer or kind, fails | metadata |
 
 ### 2.3 Composition
@@ -104,6 +112,7 @@ ports. The arrows below show what is passed; none is a dependency between the cr
 flowchart LR
     APP["app<br/>(composition root)"] -- "backends" --> RT["runtime"]
     APP -- "importers, exporters,<br/>assistants" --> UI["ui"]
+    APP -- "Depot port" --> DEPOT["Desktop or headless<br/>inventory workflow"]
     APP -- "check rules" --> PC["plan-check"]
     APP -- "conditions, actions" --> RU["rules"]
     APP -- "simulation models" --> VL["virtual-layout"]
@@ -136,6 +145,11 @@ flowchart LR
   The domain model and the safety core (§2.1) are in every set. The `minimal` build proves that
   every other component is optional. A browser build (R-NF-11) later selects the components that
   have browser implementations of their ports.
+- **Spurwerk Depot:** `full` and `headless` include the same adapter from M2. `minimal` omits it.
+  The user enables it explicitly in the settings before pairing. Switching it off cancels
+  requests and preserves approved pending edits for review. Both workflows apply the same
+  permission checks and model commands (04 §§4.5, 5.1). The headless workflow needs no `ui` crate
+  or client protocol of `server`.
 - **At run time:** the component list in the settings switches every optional component on or off.
   A component that is off starts no thread, opens no connection and shows no UI. Hiding workspaces
   is the base of the beginner profile (R-UI-13).
@@ -148,15 +162,16 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Virtual layout (M4); JMRI, DCC-EX, Z21 (M5); BiDiB, self-built nodes (M8); LocoNet, Märklin, ECoS and R-HW-18 after 1.0 | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
-| Connection | `ports-connection` (L1) | Serial, TCP, UDP, WebSocket, TLS and MQTT in `transport` (M5); WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Hardware backend | `hal` (L1) | Virtual layout (M4); Spurwerk Link (M5, ADR-0026); JMRI, DCC-EX, Z21, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Connection | `ports-connection` (L1) | `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial, UDP, WebSocket, TLS and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Depot inventory exchange (proposed) | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
 | Plan-check rule | `plan-check` (L2) | Radius, grade, unconnected endpoints (M1); clearance and the rest of R-CHK (M2); building checks (R-CHK-14, M8) | Corpus of layouts with known faults: every fault found, no false finding | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
 | Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix, automatic connection, benchwork outline, pier ramps (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
 | Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
 | Simulation model | `vehicle-dynamics` (L2) | Vehicle and decoder models in `vehicle-dynamics`, fault models in `virtual-layout` (M4) | Deterministic over replay for a seed and time step; within the deadline of the virtual layout's step; a missed deadline puts in the fallback model, which stops the train (04 §5.3) | Yes: vehicle, decoder, component and fault models (08 §4) |
-| Client protocol | `server` (L3) | WiThrottle (M5), Z21 app and WLANmaus (M8), web panel after 1.0, the integration API after 1.0 (O-33) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
+| Client protocol | `server` (L3) | WiThrottle, Z21 app and WLANmaus, the web panel and the integration API (O-33), all after 1.0 (ADR-0025) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
 | Storage | `ports-storage` (L1) | Project format (M0), Collection store (M2, ADR-0023); the other stores of 04 §3.5 with the functions they serve | Round trip; migrations from every earlier version | No |
 | Platform service | `ports-platform` (L1) | The file service with atomic save, the data root, workers and timers in `platform-native`, audio output in `audio`; browser versions later (04 §8) | Per target; an interrupted save leaves the previous file intact | No |
 | UI contribution | `ports-component` (L1), rendered by `ui-kit` (L4) | The five workspaces, panels, inspector sections, canvas tools, control panel elements and throttle layouts | UI tests of critical flows; accessibility-tree tests (R-UI-27) | Through declared views and contributions (08 §8) |
@@ -214,6 +229,7 @@ itself carries no signature.
 | Theme | A theme pack with optional fonts and icon set (ADR-0010) | `theme` | M1 as a folder; M8 as a package |
 | Track library | Track articles (R-LIB-1) | `store-catalogue` (`catalogue`) | M8 |
 | Structures, vehicle types | Catalogue entries with their dimensions (R-LIB-7) | `store-catalogue` (`catalogue`) | M8 |
+| Accessory library | Turnout motors, signals and accessory decoders (R-LIB-11) | `store-catalogue` (`catalogue`) | M8 |
 | Signal system | Aspects, rules and speed meanings (R-CTL-8) | `store-catalogue` (`catalogue`, `control`) | M8 |
 | Rule table | NEM, NMRA or own rules for the checks (R-CHK-9) | `store-catalogue` (`plan-check`) | M8 |
 | Decoder definitions | Own definitions (R-DEC-1); third-party ones only from the project's index under ADR-0020 rule 2, JMRI's with an ADR of their own (O-23, O-60) | `store-catalogue` (`catalogue`) | M8 |
@@ -264,14 +280,14 @@ extension from a source they choose.
 
 ### 4.5 Packages the app builds
 
-The app builds packages from the user's own work: a track library, Structures or vehicle types from
-the Catalogue editor, a Project template, a theme or a language pack. Every Catalogue entry records
-its origin and licence (04 §2). Entries of third-party data, imported from another tool such as
-XTrackCAD parameter files or JMRI decoder definitions or taken from a package of third-party data,
-are left out of every package the app builds, the Catalogue snapshots of a Project template
-included, and out of submissions to the article database (R-LIB-9, ADR-0020); the app lists what it
-left out. A Project and every file that carries definitions keep only a reference to such an entry
-(04 §2, O-23).
+The app builds packages from the user's own work: a track library, an accessory library, Structures
+or vehicle types from the Catalogue editor, a Project template, a theme or a language pack. Every
+Catalogue entry records its origin and licence (04 §2). Entries of third-party data, imported from
+another tool such as XTrackCAD parameter files or JMRI decoder definitions or taken from a package
+of third-party data, are left out of every package the app builds, the Catalogue snapshots of a
+Project template included, and out of submissions to the article database (R-LIB-9, ADR-0020); the
+app lists what it left out. A Project and every file that carries definitions keep only a
+reference to such an entry (04 §2, O-23).
 
 ## 5. Extensions
 
@@ -300,13 +316,17 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 |---|---|
 | M0 | ADR-0007 accepted or replaced; crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
 | M1 | Importers, exporters and check rules registered as components behind their ports |
+| M2 | Depot search, read and link with an explicit switch on desktop and headless, subject to O-87 (R-COL-11) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
+| M6 | Accept creation, editing and recovery in both directions with Depot on the desktop and an installable headless build (R-COL-12, R-COL-13) |
 | Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
 | M8b | Package envelope, signed index and hashes (ADR-0024, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
 | M8c | The sandbox, stage 1 of the extension system and user scripts; extensions in package indexes (08 §15, O-30, O-32) |
+| M9 | Repeat the Depot acceptance tests on both builds. A failure blocks 1.0 (R-COL-13). |
 | After 1.0 | The further stages of the extension system (08 §15) |
 
 ## 8. Open points
 
-The open points of this document are O-10 and O-33 in the
-[register](../open-points.md); O-29 to O-32 are decided.
+See the [register](../open-points.md) for O-10 and O-87. O-29 to O-32 and O-86 are decided.
+Corrected 2026-12-17: O-33 fixes delivery after 1.0. The detailed design of the companion API
+still needs review.

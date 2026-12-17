@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -187,6 +187,7 @@ Export as PNG, panel SVG, track files and the 1:1 print. No API, protocol or plu
 | Room and baseboard | R-TRK-13, R-BLD-3, R-CHK-6 |
 | Track planner, modules, helix, checks | R-TRK-1 to R-TRK-11, R-CHK-1 to R-CHK-7 |
 | Wiring and its live check | R-ELC-1 to R-ELC-9, R-ELC-11 to R-ELC-13 |
+| Signals, signal controllers and accessory products of several manufacturers | R-LIB-11 |
 | Wiring views by kind, from above or below | R-ELC-14 |
 | Check that transformer and controller plugs reach the sockets | Not adopted for 1.0; reconsidered on demand |
 | Simulation modes, simulator, traction test, shunting | R-SIM-2, R-SIM-3, R-SIM-5, R-SIM-11 |
@@ -422,7 +423,7 @@ and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import
 | Turntables; a helix with its grade and clearance | Offered | R-TRK-1, R-CTL-11, R-TRK-8 |
 | Flex track by control points, exact straights, arcs and easements, parallel flex | Offered | R-TRK-2 to R-TRK-5 |
 | Flex too long or too tight, marked live | Offered | R-CHK-11 |
-| Libraries for 287 systems, signals, hand-laid track, module standards, control-panel symbols | Offered through own definitions, the open article database and packages; AnyRail's libraries are proprietary and not used | R-LIB-2, R-LIB-8, R-LIB-9, R-TRK-11, R-CTL-1 |
+| Libraries for 287 systems, signals, hand-laid track, module standards, control-panel symbols | Offered through own definitions, the open article database and packages; AnyRail's libraries are proprietary and not used | R-LIB-2, R-LIB-8, R-LIB-9, R-LIB-11, R-TRK-11, R-CTL-1 |
 | "Open used libraries" | Offered: a Project embeds the entries it uses | R-LIB-6 |
 | Predefined objects (scenery, signals, trees, structures) | Offered | R-SCN-3, R-LIB-7 |
 | User objects shared through the vendor's server | Not offered as a service (no account or cloud, R-SEC-1); reusable groups and packages from an index the user chooses instead | R-TRK-19, R-LIB-8 |
@@ -564,11 +565,11 @@ no counter-example found). No surveyed program links live shop prices.
 | WiThrottle server and Z21 server for handhelds | DCC-EX, Traintastic, JMRI | R-CTL-3, R-CTL-4 |
 | Web UI and web throttle | Traintastic, Rocrail, DCCExpressHub | R-CTL-13 |
 | Roles for several operators | iTrain, TrainController, Traintastic | R-OPS-5, R-SEC-8 |
-| Vehicle identification (RailCom, transponders), wrong-direction detection | Win-Digipet, Traintastic, iTrain | R-HW-14, R-AUT-7 |
+| Vehicle identification (RailCom, transponders), wrong-direction detection | Win-Digipet, Traintastic, iTrain | R-HW-14, R-HW-23, R-AUT-7 |
 | Booster management | Win-Digipet, Traintastic, ECoS | R-HW-13 |
 | Bus monitor, protocol log, replay of sessions | JMRI, LCC and BiDiB tools (replay offered by none, **unverified**) | R-HW-20 (monitor and log), R-SIM-9 (replay) |
 | Spatial sound and announcements | TrainController, Win-Digipet | R-CTL-14 |
-| Locomotive import from the command station or by article number | iTrain, Z21 app | R-DEC-7, R-IO-11; by article number R-COL-7 |
+| Locomotive import from the command station or by article number | iTrain, Z21 app | R-DEC-7, R-IO-11; by article number R-COL-7, R-DEC-9 |
 | Turntables and transfer tables | TrainController, iTrain, Win-Digipet | R-CTL-11 |
 | Shuttle trains and simple sequences | ECoS, EX-RAIL | R-AUT-12 |
 | Import of projects from discontinued and other control programs | gap after TrainController's end; LocoLink | R-IO-11, R-DOC-5 |

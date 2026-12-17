@@ -157,10 +157,11 @@ exists, code and documents move together in the same commit.
   in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
   ADR-0020 and ADR-0021.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
-  specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): before 1.0 the Z21
-  and BiDiB backends, after it LocoNet, Märklin and ECoS. A specification whose terms restrict
-  reproduction (Z21, BiDiB, ECoS, Märklin) is never committed, quoted or retold in the repository;
-  code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
+  specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): the Z21 and BiDiB
+  backends, and LocoNet, Märklin and ECoS after a further review; all of them after 1.0 and
+  optional, because before it Spurwerk drives only Spurwerk Link devices (ADR-0025, ADR-0026). A
+  specification whose terms restrict reproduction (Z21, BiDiB, ECoS, Märklin) is never committed,
+  quoted or retold in the repository; code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
   rule tables, signal systems and the Catalogue only as values and rules in our own structure,
   wording and drawings, each with its source and edition, never their text, tables or figures
   (ADR-0021 rule 2, O-72).
@@ -198,10 +199,10 @@ Candidates and their latest crates.io versions on 2026-12-07 are listed in
 is decided. Stack rules that already bind:
 
 - **Stable** releases only; no alpha, beta, RC or `-dev` versions without a registered exception.
-- Our own code is Rust only; the user guide's theme (template, CSS, JavaScript) is the one
-  exception (ADR-0019). A dependency with native code (C, C++, assembler, a `-sys` crate, a
-  `build.rs` that compiles or downloads) needs a row in the native-code exception register (04
-  §11) and @greluc's prior approval.
+- Our own code is Rust only; the exceptions are the user guide's theme (template, CSS, JavaScript,
+  ADR-0019) and the generated Wireshark dissector of Spurwerk Link (ADR-0027). A dependency with
+  native code (C, C++, assembler, a `-sys` crate, a `build.rs` that compiles or downloads) needs a
+  row in the native-code exception register (04 §11) and @greluc's prior approval.
 - No heavyweight frameworks (no game engine, no ORM, no dependency-injection container, no global
   service registry); constructor-style injection.
 
@@ -230,10 +231,14 @@ The app talks only to the destinations in the data-flow inventory (04 §9.3): ha
 hosts the user configures, MQTT brokers the user enters, mDNS discovery queries on the local
 network while the connection dialog is open, the mDNS advertisement of a server only when the user
 switches it on (O-53), downloads the user starts, the opt-in update check and the clients of
-`server`. A new destination, a new data category sent
-to an existing one, or a dependency that opens connections of its own needs @greluc's prior
-approval and updates the inventory in the same PR. Exported files carry no user names, host names
-or absolute local paths.
+`server`. The Depot inventory interface is mandatory before 1.0 in both desktop and headless
+builds (R-COL-11 to R-COL-13, O-86). It stays off by default. D7 reserves the proposed
+destination and data categories for review. Obtain @greluc's approval under O-87 before
+implementing that connection. Depot has no hardware or operation access.
+
+A new destination, a new data category sent to an existing one, or a dependency that opens
+connections of its own needs @greluc's prior approval and updates the inventory in the same PR.
+Exported files carry no user names, host names or absolute local paths.
 
 ## Rust conventions (edition 2024, stable features only)
 
@@ -410,6 +415,9 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   virtual layout if the interface changed;
 - an extension point (port) → every implementation and its contract suite in the same commit, the
   list in 07 §3.1, and the extension interface version once extensions can implement it;
+- the Depot inventory interface → O-86, O-87, ADR-0029, 04 §9.3 D7, the versioned specification
+  in this repository, compatible published schemas and validators, and the M2, M6 and M9 checks
+  with Spurwerk Depot. The general integration API keeps its own schedule (O-33).
 - the extension interface or the integration API → its version (08 §5.7), the interface
   description, the development kit, the API or protocol reference, and 08;
 - a package kind, the package envelope or the index format → ADR-0008, ADR-0024, 07 §4, the parser's

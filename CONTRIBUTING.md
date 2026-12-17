@@ -62,9 +62,10 @@ privately and what it covers.
 - Do not commit data files of other tools (track parameter files, decoder definitions, signal
   systems). The app imports such data from the user's own installation or from a download the user
   starts at the original source. The project never ships such data, and a package of it enters the
-  project's package index only under ADR-0020 rule 2 (O-23, O-60). Catalogue contributions come from
-  your own measurements and individual facts per article, each with its source, never from a
-  manufacturer's tables, catalogue or website copied as a whole (ADR-0020 rule 4).
+  project's package index only under ADR-0020 rule 2 (O-23, O-60). Catalogue contributions name the
+  source and the date checked for every value: the product, its packaging or its instructions, or
+  your own measurement; never a manufacturer's tables, catalogue or website copied as a whole, never
+  pictures, drawings or texts, and no prices (ADR-0028).
 - Describe the behaviour of commercial tools only from their public documentation. Do not decompile
   them; an undocumented file format is reverse-engineered only after the legal review (O-21) and an
   accepted ADR, and not before 1.0. Do not commit, quote or retell a protocol specification whose

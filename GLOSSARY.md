@@ -22,9 +22,9 @@ synonym.
 ### Data scopes
 
 **Catalogue** [Katalog, Bibliothek]:
-The reference data the app knows: track articles, manufacturers, scales, decoder definitions,
-signal systems. Shared by every Project and read-only to a Project; filled by imports, packages and
-the user's own definitions. Every entry records its origin and licence.
+The reference data the app knows: track, vehicle and accessory articles, manufacturers, scales,
+decoder definitions, signal systems. Shared by every Project and read-only to a Project; filled by
+imports, packages and the user's own definitions. Every entry records its origin and licence.
 _Avoid_: library (alone), database, catalogue (alone) for the Fluent catalogues of a language pack
 
 **Third-party entry** [Fremdeintrag]:
@@ -36,6 +36,15 @@ _Avoid_: foreign entry, external entry
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
 _Avoid_: inventory (alone), roster
+
+**Spurwerk Depot** [Spurwerk Depot]:
+The separately released, self-hosted application for keeping a model railway inventory. It can
+link individual objects and quantities of stock to entries in Spurwerk's local Collection.
+
+**Depot inventory interface** [Inventarschnittstelle zu Spurwerk Depot]:
+The dedicated interface through which desktop and headless Spurwerk read, link, create and
+update records in Spurwerk Depot and receive changes to linked records (R-COL-11 to R-COL-13).
+_Avoid_: integration API (reserved for companion programs), Spurwerk Link (the hardware protocol)
 
 **Settings** [Einstellungen]:
 The user's preferences and configured hardware connections, kept in the data root.
@@ -180,6 +189,15 @@ The part of the app that speaks one protocol to one kind of hardware or to JMRI,
 hardware abstraction.
 _Avoid_: driver (alone), plugin
 
+**Spurwerk Link** [Spurwerk Link]:
+The protocol between Spurwerk and the devices built for it: command stations, boosters,
+detectors, accessory nodes and stop inputs, over USB, the LAN and the node chain behind a command
+station (ADR-0026).
+_Avoid_: bus (the protocol is not a bus), Link (alone) in UI texts
+
+**Node chain** [Knotenkette]:
+The chain of nodes behind a command station that carries Spurwerk Link from node to node.
+
 **Protocol driver** [Protokolltreiber]:
 A hardware backend delivered as an extension; possible only after 1.0 and after an ADR of its own.
 _Avoid_: driver (alone), plugin
@@ -277,6 +295,20 @@ The planned departures and arrivals of trains in fast clock time.
 
 **Waybill** [Frachtbrief]:
 The instruction that moves one car from one industry to another in car forwarding.
+
+**Operating position** [Fahrstand]:
+A paired page of the server variant's web interface from which one person takes part in an
+operating session, with the control panel of its operator area and its throttles; several
+positions share one operation runtime without conflicts (R-CTL-25).
+_Avoid_: cab (that is a throttle in cab control), station, client (in UI texts)
+
+**Operator area** [Bedienbereich]:
+The part of the layout whose turnouts, signals and routes one operating position operates; the
+dispatcher assigns it.
+
+**Dispatcher** [Fahrdienstleiter]:
+The role of the operating position that assigns trains and operator areas to the other positions
+and holds every area without a position (R-CTL-26).
 
 ### Application
 
@@ -409,8 +441,9 @@ _Avoid_: hook, plugin interface
 
 **Implementation kind** [Implementierungsart]:
 A crate kind that implements one family of extension points: `backend`, `connection`, `storage`,
-`platform`, `importer`, `exporter`, `assistant` or `client-protocol`. No crate of an
-implementation kind depends on another; only `app` depends on them, and `support` crates in tests.
+`platform`, `importer`, `exporter`, `assistant` or `client-protocol`. The Depot adapter has a
+proposed implementation kind of its own (07 §2.2). No crate of an implementation kind depends
+on another. Only `app` depends on them, and `support` crates in tests.
 
 **Installed-content port** [Port für installierte Inhalte]:
 The port in `ports-storage` through which `packages` hands the content of one package kind to its

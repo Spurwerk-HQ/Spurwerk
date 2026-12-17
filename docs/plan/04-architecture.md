@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-10.
+> ADR-0011 are accepted). Last reviewed: 2026-12-17.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -42,21 +42,21 @@ automated and timetabled before a single piece of track is bought, and the same 
 configuration then drives the real layout unchanged (§5.3).
 
 **One layout model, many facets.** A turnout is one object with one stable ID. Its geometry
-(track plan), its conductors and frog switching (electrical design), its article and price
-(parts list), its accessory address and motor (control configuration), its body (3D) and its
-industry spur (operations) are facets that reference that ID. No crate keeps a private copy of
-another crate's data; derived data (topology, electrical analysis, findings) is recomputed from
-the model and never persisted as a second truth.
+(track plan), its conductors and frog switching (electrical design), its article (parts list),
+its accessory address and motor (control configuration), its body (3D) and its industry spur
+(operations) are facets that reference that ID. No crate keeps a private copy of another crate's
+data; derived data (topology, electrical analysis, findings) is recomputed from the model and
+never persisted as a second truth.
 
 ## 2. Data scopes
 
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
-| **Catalogue** | Track articles, manufacturers, scales and gauges, vehicle types, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Catalogue** | Track articles, turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
-| **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
-| **Secrets** | Pairing tokens of `server` clients and companion programs | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
+| **Settings** | Preferences, hardware connections, proposed Depot connection settings (O-87), window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
+| **Secrets** | Spurwerk Link private key (ADR-0026), pairing tokens of `server` clients and companion programs, proposed Depot credentials (O-87) | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation, and the indexes the user added with their keys and the highest version accepted from each (ADR-0024) | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
@@ -69,6 +69,15 @@ its place with its connections, and the app offers to import the entry from the 
 or a download the user starts at the original source. A Project references Collection items by ID; a
 missing item degrades to a placeholder, never to an error.
 
+**Spurwerk Depot.** Both the desktop and headless builds must support two-way exchange with
+Spurwerk Depot before 1.0 (O-86, R-COL-11 to R-COL-13). The proposed design
+([ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md)) keeps the Collection usable
+offline. Depot owns shared stock quantities and movements. The Collection links local items to
+records by Depot instance, inventory, record kind and stable ID. A Catalogue article describes
+a product. Planning with it neither creates an owned item nor moves stock. A Project opens
+without Depot and contains no Depot connection details. O-87 remains open for the data flow
+and storage (§9.3).
+
 **Provenance.** Every Catalogue entry records its origin (bundled, own, a package with its ID, or a
 third-party installation such as XTrackCAD or JMRI) and its licence. An entry of third-party data,
 imported from another tool's installation or download or taken from a package of third-party data,
@@ -77,7 +86,10 @@ another program's layout format) keep only the reference, while documents that s
 plans, images, parts lists, DXF drawings) show its pieces like any drawing and name the origin of
 their articles. Changed 2026-12-10 by @greluc (O-23): such entries were embedded with their licence
 notice before. It is left out of the packages the app builds (07 §4.5) and of submissions to the
-open article database (R-LIB-9, ADR-0020).
+open article database (R-LIB-9, ADR-0020). Our own entries also record, per value, the kind of
+source (a manufacturer with consent, the product, its packaging, its instructions, a product page,
+a measurement, derived), the source, the date checked and whether the value is still
+`provisional` (ADR-0028 rule 1).
 
 ## 3. Crates (Cargo workspace)
 
@@ -97,9 +109,10 @@ flowchart TB
         store["format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        depot["Spurwerk Depot adapter (proposed)"]
         ext["packages, extension-host"]
-        hw["backend-jmri, backend-z21, backend-dccex,<br/>backend-loconet, … , transport"]
-        srv["server, server-withrottle, server-z21,<br/>server-web, server-integration"]
+        hw["backend-link, link-device-sim, transport;<br/>after 1.0: backend-jmri, backend-z21, …"]
+        srv["after 1.0: server, server-withrottle,<br/>server-z21, server-web, server-integration"]
     end
     subgraph L2["2 Engines"]
         eng["runtime, interlocking, emergency-stop,<br/>automation, vehicle-dynamics, virtual-layout,<br/>plan-check, rules, session-log,<br/>document-builder, assistant-*"]
@@ -110,6 +123,7 @@ flowchart TB
     end
     subgraph L0["0 Shared kernel"]
         kernel["shared-kernel: IDs, units, Clock, Outcome, events"]
+        link["link (spwk-link): Spurwerk Link,<br/>kind protocol"]
     end
     L4 --> L3 --> L2 --> L1 --> L0
     L4 --> L2
@@ -128,24 +142,28 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
   browser version with the full feature set possible (O-8, §8).
 - Each crate exports only an `api` module (and `api::model` for types others must name); the rest
   is `pub(crate)`. No technology types (JSON DTOs, SQL rows, wire frames, egui types) cross a crate
-  boundary.
+  boundary. The one exception is a crate of kind `protocol` (07 §2.2): the types of Spurwerk Link
+  reach `backend-link`, `link-device-sim`, `link-conformance` and the fuzz targets, and nothing
+  else ([ADR-0026](../adr/0026-spurwerk-link-for-our-own-devices.md) rule 13).
 - `app` is the only crate that creates threads, async runtimes and pools (§5.4), and the only one
   that depends on implementations of extension points (the implementation kinds of 07 §2.2:
-  backends, connections, storage, platform services, importers, exporters, assistants, client
-  protocols) and on `extension-host`; it composes them explicitly at start (ADR-0007, 07 §2.3).
+  backends, connections, storage, platform services, importers, exporters, the Depot adapter,
+  assistants, client protocols) and on `extension-host`. It composes them explicitly at start
+  (ADR-0007, 07 §2.3).
 
 ### 3.2 Layer 0 — shared kernel
 
 | Crate | Responsibility |
 |---|---|
 | `shared-kernel` | Stable object IDs, unit newtypes (`Length` in mm as `f64`, `Angle`, `Grade`, `Scale`, `Gauge`, `Voltage`, `Current`, `ScaleSpeed`, `DccAddress`, `AccessoryAddress`), the CV number and value types, `Clock`, `Outcome` (new state plus events, or a refusal), the domain event base. Nothing used by fewer than two contexts. |
+| `link` (`spwk-link`) | Spurwerk Link (ADR-0026), kind `protocol`: message types, the CBOR codec and the frame codec with their limits, versions and features, the Noise handshake, and the state machines of the session, the stop lane and the firmware update. `no_std`, no allocator, no I/O and no dependency on another crate of the workspace; built for `wasm32-unknown-unknown` and `thumbv8m.main-none-eabihf` and published on crates.io for device firmware. |
 
 ### 3.3 Layer 1 — domain model and ports
 
 | Crate | Responsibility | Depends on |
 |---|---|---|
 | `geometry` | Curves in the plane: line, arc, clothoid, cubic Bézier; arc-length parametrisation, offset curves (rails, sleepers and roadbed edges are offsets of the centre line), transforms, bounding boxes, intersections. `f64` throughout. | kernel |
-| `catalogue` | Model of Catalogue entries: track articles (geometry template, endpoints, conductors and their switching per turnout position, clearance data), vehicle types (length, bogie centres, overhangs, current draw), decoder definitions (CVs, functions), signal systems, rule tables, operator styles; each entry with its origin and licence (§2). The Catalogue aggregate: additions and edits (imports, the Catalogue editor, the turnout designer, `catalogue.add` of 08 §7) as commands with undo and redo. Pure model; importers and the reader of the Catalogue format live in layer 3. | geometry, kernel |
+| `catalogue` | Model of Catalogue entries: track articles (geometry template, endpoints, conductors and their switching per turnout position, clearance data), vehicle types (length, bogie centres, overhangs, current draw), vehicle articles (manufacturer, article number, vehicle type), accessory articles (turnout motors, signals, accessory decoders with their outputs, addresses and what they report), decoder definitions (CVs, functions), signal systems, rule tables, operator styles; each entry with its origin and licence (§2). The Catalogue aggregate: additions and edits (imports, the Catalogue editor, the turnout designer, `catalogue.add` of 08 §7) as commands with undo and redo. Pure model; importers and the reader of the Catalogue format live in layer 3. | geometry, kernel |
 | `track` | The track plan: placed track pieces, endpoints and connections, layers, heights and grade profiles, helices; the **topology graph** (paths through pieces, per turnout position) used for routing, block derivation and reversing detection. Editing operations as commands. | geometry, catalogue |
 | `electrical` | The electrical design and its analysis: conductor network derived from the track plan, insulated joints, feeders and wires, power sources (command station outputs, boosters, DC throttles, auto-reversers, frog polarisers, circuit breakers), feedback sections, power districts; analyses in §4.2. | track, catalogue |
 | `benchwork` | Frames, legs, cross members and roadbed derived from the track plan; cut lists and sheet nesting input. | track, geometry |
@@ -156,12 +174,12 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `document` | The typed document model (ADR-0013 rule 5): sections, headings, paragraphs, lists, tables, figures with vector drawings and alternative texts as message IDs, page templates, scale. Knows nothing of PDF, SVG or egui. | geometry, kernel |
 | `operations` | Fast clock, timetables, stations and tracks for operations, industries, waybills and car orders, train make-up rules; lighting scenes that follow the fast clock (R-CTL-17) and the passenger information derived from timetables (R-OPS-8). | track, control, rolling-stock |
 | `project` | The Project aggregate: composes the facets above and the facets and objects of extensions (§4.6), holds the command history (undo and redo), runs validation and emits change events for incremental recomputation. | the domain crates above except `collection` and `document` |
-| `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011), locomotive control, accessories, feedback (occupancy, RailCom, transponders), booster state, programming (service mode, programming on the main), fast clock and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
+| `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011), locomotive control, accessories, feedback (occupancy, RailCom, transponders, vehicles identified per section, shown signal aspects and lamp faults), booster state, programming (service mode, programming on the main), fast clock and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
 | `ports-component` | The component descriptor, the declarative form model and the declared-view and contribution model shared by every extension point: views (forms, tables, trees, charts, text, images, overlays in layout coordinates), canvas-tool interaction primitives, commands with menu places, panels, inspector sections, control panel elements and throttle layouts ([07](07-modularity-and-extensibility.md) §2.1, [08](08-extension-system.md) §8). `ui-kit` renders it; `extension-host` adapts extensions to it. | kernel |
 | `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), workers, timers and audio output. | kernel |
 | `ports-connection` | The connection port: byte streams to a configured peer, reconnect and timeout events, and a priority write path that bypasses the connection's queue for the emergency stop (§5.2). | kernel |
 | `ports-storage` | The storage port: persistence of one scope of §2 as byte streams through the file service, with schema version and migrations; and the installed-content port through which `packages` hands the content of one package kind to its reader (07 §2.3). | project, collection, catalogue, kernel |
-| `ports-interchange` | The importer, exporter and assistant ports with their descriptors (file types, parameter forms). | project, collection, catalogue, document, ports-component |
+| `ports-interchange` | Importer, exporter and assistant ports with their descriptors (file types, parameter forms). The proposed Depot port exchanges typed queries, records, revisions and outcomes (07 §3.1). | project, collection, catalogue, document, ports-component |
 
 The `ports-*` crates are the other **extension points** (ADR-0007, [07](07-modularity-and-extensibility.md) §3),
 cut by extension point so that an implementation depends only on what its port names: traits and
@@ -191,7 +209,7 @@ types only, no I/O.
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos beside it and the removal of unreferenced photos (ADR-0023). |
 | `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
-| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. How they are protected at rest is designed with the pairing of `server` (M5). |
+| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Protection at rest for Depot must be agreed before pairing in M2 (O-87). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
@@ -215,13 +233,26 @@ types only, no I/O.
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
-| `transport` | The native connections behind `ports-connection`: serial, TCP, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
-| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
+| `transport` | The native connections behind `ports-connection`: USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial, UDP, WebSocket, TLS and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
+| `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). The only backend for real hardware before 1.0 (ADR-0025). |
+| `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
+| `link-conformance` | The conformance suite of Spurwerk Link, kind `support`: greeting, versions and features, stop, heartbeat and watchdog, reconnect, firmware update and limits, against `link-device-sim` in CI and against a device through `SPWK_HARDWARE_TEST` (ADR-0026). |
+| `backend-*` | After 1.0 (ADR-0025), one crate per protocol family behind `hal` (ADR-0003): JMRI JSON first, then direct backends for every system JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
-| `server-withrottle` | A WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
-| `server-z21` | A server for the Z21 app and the WLANmaus (R-CTL-4). |
-| `server-web` | The web interface of the server variant and the web control panel (R-CTL-13); its technology is O-48. |
+| `server-withrottle` | After 1.0 (ADR-0025): a WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
+| `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
+| `server-web` | The web interface of the server variant and the web control panel (R-CTL-13), serving several operating positions at once (R-CTL-25); its technology is O-48. |
 | `server-integration` | The integration API for companion programs (R-EXT-20, ADR-0009, O-33). |
+
+The proposed **Depot adapter** implements the dedicated port in `ports-interchange`. It initiates
+authenticated HTTPS requests to the configured Depot service, including requests for changes
+made there. It opens no listener. Both builds use the same implementation. Only this adapter
+handles the Depot wire format. It has no access to the operation runtime, `hal` or the
+emergency-stop path. The general integration API for companion programs remains after 1.0
+(O-33). The restriction on third-party programs and command stations in ADR-0025 stands.
+
+Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link private key
+(ADR-0026 rule 9). Pairing for clients of `server` comes after 1.0 (ADR-0025).
 
 ### 3.6 Layer 4 — application
 
@@ -294,7 +325,8 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   step, because the topological analysis must stay real-time.
 - The same model drives the **Virtual layout** (a vehicle bridging an insulated joint between
   different Polarities trips the booster) and the **commissioning** of the real layout
-  (R-BLD-8: test each power district and feedback section in turn and compare with the design).
+  (R-BLD-8: test each power district and feedback section in turn and compare with the design;
+  assign feedback channels from the wiring plan and check them with a run of a RailCom vehicle).
 
 ### 4.3 Control
 
@@ -305,6 +337,11 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   section by section behind the train.
 - **Signal systems** are Catalogue data (aspects, rules, speed meanings), so German Hp/Vr, Ks,
   Hl, Sh and Zs signals as well as other countries' systems are definitions, not code.
+- **Reported state.** A feedback section reports the vehicles identified in it, wagons included,
+  or that it is occupied, not identified (R-HW-23); the runtime groups identified vehicles into
+  the train that holds the Block. A signal reports its shown aspect and failed lamps (R-HW-24);
+  the interlocking compares that report with the commanded aspect and treats a mismatch, a missing
+  report or a failed lamp as a fault, with the signal at its most restrictive aspect.
 - **Mixed operation.** Every train has a control mode that can change while it runs:
   **manual** (a throttle drives it, the runtime only tracks it), **manual with protection** (a
   Throttle drives it, the runtime stops it before a signal at danger or an occupied block),
@@ -316,8 +353,16 @@ capabilities and protection against failure and data corruption: [08](08-extensi
 
 ### 4.4 Rolling stock and operations
 
-- A Vehicle has a type (length over buffers, bogie centres, overhangs, current draw), at most one
+- A Vehicle has a type (dimensions, bogie centres, overhangs, current draw), at most one
   mobile decoder (definition, address, CV values with their history) and a speed profile.
+  Store model dimensions in millimetres with source, measuring points and configuration
+  (R-COL-10). A Vehicle can override its type without changing another Vehicle. Keep the
+  fitted couplings, pantograph positions and working contact wire height with the measurements.
+- The required clearance envelope records left and right offsets by height relative to the
+  track centre line and rail head, with a stated direction. Keep straight and curved profiles
+  distinct. For each radius and curve direction, account for inward body throw, outward end
+  swing and margins once. Compare the selected envelope with the actual opening in the Project.
+  Missing data cannot establish a fit.
   Vehicle dimensions feed the clearance check (§3.4 `plan-check`) and train lengths feed the
   reversing-section and Block-length checks.
 - Operations data (fast clock, timetables, industries, waybills) references track locations and
@@ -335,6 +380,13 @@ The Collection and the Catalogue are aggregates of their own with the same comma
 Turnout designer and extensions with `collection.edit` or `catalogue.add` (08 §7) are commands
 with undo and redo, and the run hours that `session-log` derives arrive as commands too. All three
 aggregates are owned by the model thread (§5.1); no other thread changes them.
+
+The user confirms each Depot match and any partial mapping after reviewing omitted fields.
+For example, a Vehicle can take at most one mobile decoder (§4.4). Further modules remain
+in Depot. Exchange only authorised fields that both sides understand. Preserve other values
+and the provenance rules of §2. Keep operational addresses, CV snapshots and speed profiles
+under Spurwerk's control. Incoming edits are validated, undoable commands that leave the
+Collection unsaved. Unlinking stops exchange for that link and leaves both records intact.
 
 ### 4.6 Model extension
 
@@ -359,9 +411,10 @@ Project format and the aggregate need no rework when they come:
 ### 5.1 Planning
 
 The Project, Collection and Catalogue aggregates are owned by the **model thread**. Every edit,
-from the UI, an assistant, an extension, the integration API or `session-log`, arrives as a
-command on its channel; after each applied command it publishes an immutable snapshot that the UI,
-the workers, autosave, the runtime and `server` read. The UI thread owns only the view state.
+from the UI, an assistant, an extension, the Depot workflow, the integration API or
+`session-log`, arrives as a command on its channel. After each applied command the model
+thread publishes an immutable snapshot for the UI, the workers, autosave, the runtime and
+`server`. The UI thread owns only the view state.
 Derived data (topology, electrical analysis, findings, tessellation) is recomputed from snapshots
 on a bounded worker pool and returned by channel, followed by a repaint request. A recomputation
 that is overtaken by a newer edit is cancelled. In the server variant the same model thread runs
@@ -374,10 +427,10 @@ flowchart LR
     MT["model thread"] -- "snapshots" --> RT["runtime<br/>interlocking · automation"]
     UI["UI (egui)"] -- "commands" --> RT
     RT -- "state snapshots" --> UI
-    RT -- "hal commands" --> BE["backends<br/>(JMRI, Z21, …, virtual layout)"]
+    RT -- "hal commands" --> BE["backends<br/>(Spurwerk Link, virtual layout)"]
     BE -- "hal events" --> RT
     BE -- "frames" --> WIRE["connections to<br/>command stations"]
-    SRV["server listeners<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
+    SRV["server listeners, after 1.0<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
     SRV -- "stop messages,<br/>own channels" --> ESTOP["emergency-stop latch<br/>(own thread)"]
     IN["UI control, keyboard,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
     ESTOP -- "one slot per lane" --> LANE["priority lane per backend<br/>(writer of its own)"]
@@ -410,10 +463,12 @@ flowchart LR
   runtime, `server`, the extension host and the UI; automation and extensions in operation stop on
   it.
 - **Reachability:** the handheld throttles, stop devices and watchdogs keep the stop reachable when
-  the UI thread hangs; a missed UI or runtime heartbeat triggers it (R-SAFE-8 to R-SAFE-11, O-38,
-  O-45). On the desktop, while track power is on and no stop input outside the UI thread (a
-  handheld throttle or a stop device) is enabled, the UI shows a persistent notice; the UI watchdog
-  still stops the layout if the UI thread hangs.
+  the UI thread hangs; a UI heartbeat missed for 3 s or a runtime heartbeat missed for 1 s
+  triggers it, and where Spurwerk sets a command station's connection watchdog, the latch thread
+  drives its heartbeat, so the command station stops the layout when the latch thread hangs
+  (R-SAFE-8 to R-SAFE-11, O-38, O-45). On the desktop, while track power is on and no stop input
+  outside the UI thread (a handheld throttle or a stop device) is enabled, the UI shows a
+  persistent notice; the UI watchdog still stops the layout if the UI thread hangs.
 - **Configuration during a session:** the runtime takes the control configuration from a model
   snapshot when an operating session starts. An edit during a session reaches it as a new snapshot,
   which it adopts only where no route is locked and no train is affected; the rest waits and is
@@ -425,6 +480,14 @@ flowchart LR
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
   the interface (R-NF-9, R-NF-12, §8, later milestone).
+- **Several operating positions** (R-CTL-25 to R-CTL-27, R-SAFE-12): in the server variant every
+  paired page of the web interface is an operating position. The runtime is the one authority
+  between them: it takes the commands of every position, handheld throttle and the automation one
+  after another, keeps who holds the dispatcher role, each operator area, train and route as part
+  of its state, refuses a command that breaks a hold with its reason, and publishes the holds in
+  its state snapshots, so every position shows the same. The latch records which input triggered a
+  stop and accepts a release only from that position, or from any position after a confirmation
+  where R-SAFE-12 allows it; this narrows the release and never touches a trigger.
 
 ### 5.3 Simulation
 
@@ -450,8 +513,9 @@ runs in simulation is exactly what will later run on the layout.
 - Fault injection (a stuck turnout, a lost feedback message, a dirty track section, a decoder that
   ignores a command) is part of the virtual layout, so the safety behaviour of R-SAFE-* is tested
   in simulation before it meets hardware (R-SIM-10).
-- Simulated hardware advertises capabilities like a real backend (for example a simulated Z21 with
-  RailCom), so a configuration can be tried against the hardware the user intends to buy.
+- Simulated hardware advertises capabilities like a real backend (for example a simulated Spurwerk
+  Link command station with RailCom detectors), so a configuration can be tried against the
+  hardware the user intends to build.
 
 ### 5.4 Threads and channels
 
@@ -461,12 +525,13 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 | Thread or pool | Runs | Receives | Sends |
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers on its own channel; heartbeat |
-| Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
+| Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
+| Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
 | Priority lane writer, one per backend | The stop write on the connection's priority write path | Its stop slot from the latch | The stop frame; the outcome to the latch |
-| Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value) |
+| Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
@@ -505,6 +570,15 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   of their content. The user saves it with a command of its own or with a Project; changes from
   operation and extensions count as edits. The schema of every part is published like the
   Project's.
+- **Depot synchronisation** (proposed, O-87): save links, base revisions and approved pending
+  changes with the Collection. A successful explicit save makes an approved change eligible
+  to send. Autosave never does. Recheck permissions before sending. Retry with the
+  same operation ID and base revision so that a lost reply cannot duplicate an item or movement.
+  Show pending, committed and conflicting changes separately. Resolve competing edits against
+  the saved base with the user. Advance the change cursor only after saving the corresponding
+  changes or recording an unresolved conflict durably. After a restore, require fresh pairing
+  and reconcile the saved state with Depot before sending again. Keep credentials in
+  `store-secrets`, outside the Collection, exports and backups.
 - **Package** (ADR-0024): a ZIP file with the extension `.spwkpkg`, its entries stored or compressed
   with Deflate, holding a `manifest.json` in the I-JSON profile and the content of its kinds, read
   with the limits of the Project file. An index is one JSON file with a minisign signature beside
@@ -554,6 +628,9 @@ those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
+For the proposed Depot interface the main project publishes the versioned specification,
+schemas, examples and validators. Depot consumes the released contract independently, including
+for pre-releases (ADR-0016 rules 2 to 5).
 The SBOM that the release pipeline writes and the signature that the build of a package index
 writes (ADR-0024) are listed as well.
 
@@ -561,7 +638,7 @@ writes (ADR-0024) are listed as well.
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
@@ -609,7 +686,9 @@ the centre line, terrain mesh, structures, vehicles from glTF. No game engine (A
 ### 7.4 Control panel and throttles
 
 The control panel is a schematic diagram, generated from the track plan or drawn on a grid, and
-usable with mouse, keyboard and touch. Handheld throttles connect through the `server` crate.
+usable with mouse, keyboard and touch. Handheld throttles speak Spurwerk Link and reach the app
+through the device they are plugged into and `backend-link` (R-CTL-24, ADR-0025 rule 5); after 1.0,
+throttle apps also connect through the `server` crate (R-CTL-3).
 
 ### 7.5 Cross-cutting
 
@@ -768,6 +847,11 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   ID and the AppStream ID of every Linux package. The desktop DEB and RPM packages are named
   `spurwerk`, the AppImage `Spurwerk-<version>-<arch>.AppImage`, and the server's DEB package
   and OCI image `spurwerk-server`.
+- **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
+  at M2. At M6 an operator must be able to install the headless build and use it to create,
+  edit, save and reconcile records. A protected local console in the running process is proposed,
+  respecting the single instance per data root (§8.1) and each user's permissions. This work
+  leaves the full operating server and its web interface on their later schedule.
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
@@ -806,8 +890,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     threads and the async runtime; web workers and the browser event loop), and the clock;
   - the `app` crate is the native composition root; a browser version adds a second composition
     root and the browser implementations of those ports, not a rewrite of the engines or the UI.
-- In a browser, protocols on raw UDP or TCP (Z21, LocoNet over TCP, DCC-EX over TCP, ECoS) cannot
-  be reached directly; they need WebSerial where the device has a serial port, the JMRI backend
+- In a browser, USB devices and protocols on raw UDP or TCP (Spurwerk Link; after 1.0 Z21, LocoNet
+  over TCP, DCC-EX over TCP, ECoS) cannot be reached directly; they need WebSerial where the
+  device has a serial port, the JMRI backend
   over WebSocket, or a small native bridge, decided when the browser version is planned.
 - Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per release (R-SEC-6, O-46):
   every shipped file, the SBOM and `SHA256SUMS` carry a Sigstore bundle of their own, signed with
@@ -903,8 +988,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Source | Risk | Measure |
 |---|---|---|
 | Files from others (parameter files, layouts, OMRIF, decoder definitions, Project files, packages, language packs and theme packs with their fonts and icons) | Crash, memory exhaustion, decompression bombs, path traversal from archives; a pack disguising a safety control or making a safety state unreadable; scripts or external references in SVG icons | Parsers without panics, explicit limits on compressed and decompressed size, fuzz targets, no path from an archive is used as a file path; reserved safety symbols, safety-token contrast fallback (R-UI-16); SVG only in a restricted subset |
-| Hardware, JMRI and MQTT brokers on the LAN | Unauthenticated protocols (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed by anyone on the segment; a discovery answer can name a false device | Connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, O-54) |
+| Hardware on the LAN; after 1.0 JMRI and MQTT brokers | Anyone on the segment driving trains; unauthenticated protocols of third-party systems (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed; a discovery answer can name a false device | Spurwerk Link over IP only in a Noise session with keys paired over USB, and the stop lane and track power only inside it (ADR-0026); connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, O-54) |
 | Clients of our `server` (handheld throttles, companion programs) | Anyone on the LAN driving trains; a local program reading the Collection or driving trains; a flooding client delaying a stop | Off by default, loopback until enabled, pairing token, rate limits (R-SEC-5); stop messages recognised on the listener's own thread and exempt from rate limits (§5.2); capabilities per companion program and the session switch for commands (ADR-0009, R-SEC-10, R-SAFE-7) |
+| Spurwerk Depot (proposed D7) | Disclosure across inventories, invalid records, conflicting or repeated updates | Verify the service identity. Bind revocable grants to the installation, user and inventory. Start read-only. Check each operation and field, bound and fuzz the parser (R-SEC-2) and reconcile retries (§6). |
 | User scripts and extensions (R-AUT-9, R-EXT-6) | Escaping the sandbox, reading or leaking data, exhausting memory or time, bypassing the interlocking, delaying an emergency stop, disguising a control | Sandbox without file system, network, processes or wall-clock time; capabilities the user granted; limits per call; edits only as commands, operation only through the runtime's API and the interlocking, outside the runtime thread; UI only through declared views with reserved safety controls and origin marks; validated output; safe mode and quarantine; a Project never contains code (08 §9, §10; R-SEC-7, R-SEC-9, R-SAFE-7) |
 | Supply chain | Malicious or vulnerable dependency | `AGENTS.md` supply-chain rules; O-12 |
 
@@ -922,16 +1008,27 @@ last line.
 
 | # | Destination | Data | When | Default |
 |---|---|---|---|---|
-| D1 | Hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values | While connected | No connection until configured |
+| D1 | A Spurwerk Link device the user confirmed (USB or LAN); after 1.0 a hardware or JMRI host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values; to Spurwerk Link devices also the computer's public key at pairing, device configuration, the DCC-A table of decoder identities and addresses, and firmware images the user chose (ADR-0026) | While connected | No connection until configured |
 | D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered with its public key and is read only on the user's action; another index is added with its address and public key, ADR-0024) | HTTP request without user data | On the user's action | Off |
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
 | D6 | The link-local mDNS multicast group (R-SEC-5) | Advertisement of a service of `server`: its service type, instance name and port, the computer's host name and address | While that service runs, is reachable on the LAN and its advertisement switch is on | Off |
+| D7 | **Reserved, pending O-87.** The Spurwerk Depot service selected by the user | Proposed pairing and authorisation data, searches, article and item references, approved descriptive fields, quantities, movements, revisions and operation IDs | Only after approval, on explicit pairing and subsequent authorised reads and synchronisation | Off |
 
-D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). Whether the operating system's
-certificate verifier behind `rustls-platform-verifier` opens connections of its own (revocation
-data, intermediate certificates) is verified before M5 (O-54); no row covers it until then.
+D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). The data categories of D1
+for Spurwerk Link devices are part of ADR-0026 and approved with it.
+
+D7 reserves a proposed first-party flow. Before implementation, @greluc must approve the
+destination, exact fields in each direction, triggers, local storage, credential protection
+and trust model under O-87. Financial data, photos and documents are excluded by default.
+No third-party Catalogue definitions, Project files or live operating data travel over D7.
+The user must separately enable the adapter and approve any write access.
+
+Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
+behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
+before the first TLS connection, at the latest before Depot access in M2. Any such fetch needs
+its own approved row or must be disabled. M5 uses Noise for Spurwerk Link over IP (ADR-0026).
 
 Local storage: Project files, exports and backups where the user saves them; settings, secrets,
 Collection, Catalogue, the package registry, user language packs and themes, installed packages
@@ -964,13 +1061,16 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.54.1 | Only in adapters and `app` |
-| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend |
+| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend, after 1.0 |
+| USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026); Apache-2.0 OR MIT, pure Rust; opens a device from the Flatpak's USB portal with `Device::from_fd`; its system bindings checked for §11 in M5 |
+| Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator; verified at source in M4 |
+| Noise interoperability | `snow` | 0.10.3 | Development dependency of `spwk-link`'s tests only, as the independent implementation of ADR-0026 rule 9; Apache-2.0 OR MIT |
 | TLS | `rustls`, `rustls-platform-verifier` | 0.23.x stable, 0.7.1 | Crypto provider is a native-code exception (O-14); whether the OS verifier opens connections of its own is O-54 |
 | Serial | `serialport` / `tokio-serial` | 4.10.1 / 5.5.0 | Native parts on some platforms (§11) |
 | Discovery | `mdns-sd` | 0.22.1 | Queries while the connection dialog is open (§9.3 D5) and the advertisement of `server`'s services when switched on (§9.3 D6, O-53) |
-| HTTP client | Chosen and verified at source in M0 | – | Downloads (D2) and the update check (D3, R-SEC-11); opens no connection beyond the request |
+| HTTP client | Chosen and verified at source in M0 | – | Downloads (D2), the update check (D3, R-SEC-11) and proposed Depot requests (D7, subject to O-87). Opens no connection beyond the request. |
 | HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
-| MQTT client | Chosen and verified at source in M0 | – | The generic backend for self-built nodes (R-HW-16) |
+| MQTT client | Chosen and verified at source after 1.0 | – | The generic backend for self-built nodes (R-HW-16, ADR-0025) |
 | Package signatures | `minisign-verify` (verifies in `packages`), `minisign` (signs in the build of an index) | 0.3.0 / 0.10.0 | MIT; minisign's format (ADR-0024); versions checked on 2026-12-10 and verified at the source again in M8b; `minisign-verify` has no dependencies |
 | PNG encoding | Chosen and verified at source in M0 | – | `export-image` (R-IO-5, R-SCN-6) |
 | JSON Schema validation | Chosen and verified at source in M0 | – | Tests of every written JSON file (ADR-0013 rule 6) |
@@ -1003,7 +1103,8 @@ windowing crate `winit`, which `eframe` requires, had no row (checked on crates.
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
 (`aws-lc-rs` or `ring`, C and assembler),
-`serialport` (system libraries on Linux and macOS), audio output for announcements (`cpal`, system
+`nusb` (system bindings for USB on each platform, Spurwerk Link, M5), `serialport` (system
+libraries on Linux and macOS, after 1.0), audio output for announcements (`cpal`, system
 libraries), game-controller input for throttles (system libraries on Linux, R-CTL-20), input from
 dedicated emergency-stop devices (R-SAFE-10, chosen in M5). Graphics
 drivers are system libraries reached through wgpu, not bundled code.
@@ -1042,10 +1143,15 @@ drivers are system libraries reached through wgpu, not bundled code.
 - CI builds the feature sets `full`, `headless` and `minimal` (ADR-0007), so an optional component
   that another part depends on fails the build, and builds layers 0–2 for
   `wasm32-unknown-unknown` (§3.1, 07 §2.2).
+- At M6, test both directions against a compatible Depot service with fresh synthetic data in
+  the desktop and installable headless builds. Cover concurrent edits, revocation, loss of a
+  reply, restart and restore. With Depot slow or unavailable, verify that local work and the
+  Virtual layout remain usable and the emergency-stop suite still passes. Repeat the M2 and M6
+  checks at M9. Missing or failed results block 1.0 (R-COL-12, R-COL-13).
 - From M4, the emergency-stop fault-injection suite runs on every change against the Virtual
   layout (R-SAFE-11, ADR-0011), including a simulation model that misses its deadline (§5.3).
   On hosted runners it checks a CI-specific bound with repeated runs and a percentile, both
-  fixed in M4. The latency budget itself, an upper bound @greluc sets before M4 (O-45), is
+  fixed in M4. The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is
   checked on the reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order
   (R-UI-27, ADR-0012).
