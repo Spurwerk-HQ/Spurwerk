@@ -1,6 +1,6 @@
 # Documentation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-11.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-17.
 
 `docs/` is the project's single source of truth ([`AGENTS.md`](../AGENTS.md), "The documentation
 is the project"). This file says what belongs where. A new directory or top-level file under
@@ -10,6 +10,7 @@ is the project"). This file says what belongs where. A new directory or top-leve
 |---|---|
 | [`plan/`](plan/) | The plan, numbered: the owner's initial plan, verbatim and in German (00), its review (01), the survey of reference and other tools (02), requirements (03), architecture (04), roadmap (05), licence analysis (06), modularity and extensibility (07), the extension system (08) |
 | [`adr/`](adr/README.md) | Architecture decision records `NNNN-kebab-title.md`, their index and the template `0000-template.md` |
+| [`development.md`](development.md) | Maintainability, approval of best practices, development environments, CI, commits and pull request updates |
 | [`open-points.md`](open-points.md) | The single register of open owner decisions and open verifications (`O-…`) |
 | [`cla-signatures.md`](cla-signatures.md) | The public roster of contributors who signed the [CLA](../CLA.md) |
 | [`agents/`](agents/) | Per-repository configuration for agents and the engineering skills: issue tracker, triage labels, domain docs |

@@ -57,6 +57,9 @@ of release. The general integration API (O-33) and distribution of the full oper
 
 ## 2. Definition of done (every milestone)
 
+- [Development and review](../development.md) checks pass. Each change preserves module
+  boundaries, introduces no technical debt and has the applicable tests and documentation
+  in the same commit. The PR description reflects the latest diff and verification results.
 - `cargo xtask check` passes natively on Windows and Linux on x86-64 and arm64 and on macOS on
   Apple Silicon, for the feature sets `full`, `headless` and `minimal`: format, Clippy with the
   workspace lints, rustdoc, tests, the architecture test, `cargo-deny`, licence headers.

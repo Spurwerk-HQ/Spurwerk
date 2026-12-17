@@ -37,6 +37,7 @@ behaviour to [lucas.greuloch@gmail.com](mailto:lucas.greuloch@gmail.com).
 | [`docs/open-points.md`](docs/open-points.md) | Open owner decisions and verifications |
 | [`GLOSSARY.md`](GLOSSARY.md) | The glossary |
 | [`AGENTS.md`](AGENTS.md) | The binding working rules, for coding agents and humans alike |
+| [Development and review](docs/development.md) | Maintainability, approval of best practices, editors, CI, tests and PR updates |
 
 ## Reporting bugs, asking questions and suggesting features
 
@@ -196,8 +197,13 @@ describes the plan.
   Everything in `docs/spec/` is licensed `MIT OR Apache-2.0` (ADR-0004 rule 12).
 - Keep a pull request small and about one thing. A change to a requirement or an accepted ADR needs
   the maintainer's approval before it is merged.
-- Fill in the pull request template: what changed and why, the issue it resolves, the requirement
-  IDs (`R-…`) it touches, the checks you ran, and its checklist.
+- Follow [Development and review](docs/development.md). Keep modules focused and independently
+  testable. Introduce no technical debt. Agree new practices with the maintainer before adoption.
+- Commit regularly in small, self-contained steps. Include tests and documentation with the
+  feature or fix. Keep each commit buildable, reviewable and independently reversible.
+- Fill in the PR template. Keep the description and checklist aligned with the actual diff
+  throughout review, including after each push. Update the scope, reason, issue, requirement
+  and decision IDs, risks, remaining work and check results. Identify checks still pending.
 - A user-visible change adds a fragment under [`changelog.d/`](changelog.d/README.md).
 - Pull requests are merged with a merge commit or a rebase, never squashed.
 

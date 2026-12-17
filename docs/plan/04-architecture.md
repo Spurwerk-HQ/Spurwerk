@@ -1111,6 +1111,11 @@ drivers are system libraries reached through wgpu, not bundled code.
 
 ## 12. Build and CI (from M0)
 
+Apply the [approved development and CI checks](../development.md#development-environments-and-ci)
+from M0. Include the conditional minimum Rust build, checkout and privilege controls, native
+exit-code handling, documentation links and anchors, issue forms and localisation. Add visual
+regression tests alongside the accessibility checks if egui and wgpu are chosen.
+
 - `cargo xtask check`: format, Clippy with the workspace lints, rustdoc with warnings denied,
   tests, the architecture test, `cargo-deny`, licence headers, the language-catalogue checks
   (ADR-0006) and the theme checks: token IDs, no literals outside `theme`, completeness and
@@ -1140,9 +1145,9 @@ drivers are system libraries reached through wgpu, not bundled code.
     `allow-indexing-slicing-in-tests` to `true`.
   - A new pinned toolchain (O-76) is checked against this set; a renamed or removed lint is replaced
     in the same change.
-- CI builds the feature sets `full`, `headless` and `minimal` (ADR-0007), so an optional component
-  that another part depends on fails the build, and builds layers 0–2 for
-  `wasm32-unknown-unknown` (§3.1, 07 §2.2).
+- CI builds and tests `full`, `headless` and `minimal` in separate Cargo invocations
+  (ADR-0007) to expose unintended dependencies on optional components. It also builds
+  layers 0–2 for `wasm32-unknown-unknown` (§3.1, 07 §2.2).
 - At M6, test both directions against a compatible Depot service with fresh synthetic data in
   the desktop and installable headless builds. Cover concurrent edits, revocation, loss of a
   reply, restart and restore. With Depot slow or unavailable, verify that local work and the
@@ -1177,8 +1182,8 @@ drivers are system libraries reached through wgpu, not bundled code.
 - The user guide (ADR-0019, O-47): mdBook builds `docs/user/` in English and German, the German from
   its PO file. A change of the guide or its theme is checked with the Nu Html Checker and axe-core
   in a headless browser, for network requests and for broken links and anchors, and a missing or
-  fuzzy German entry fails the build. Each release publishes the guide under a versioned path on the
-  Pages site.
+  fuzzy German entry fails the build. Check keyboard navigation with forced colours enabled.
+  Each release publishes the guide under a versioned path on the Pages site.
 - Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
   @greluc runs them on the reference hardware (O-52) per milestone and before every release, and the
   recorded result goes into the repository; no self-hosted runner serves the public repository

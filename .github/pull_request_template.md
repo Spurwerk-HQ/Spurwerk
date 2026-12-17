@@ -1,5 +1,6 @@
 <!--
 Fill in every section, and delete the checklist lines that do not apply.
+Refresh the description and checklist after material changes, after each push and when checks finish.
 The rules behind the checklist: https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md
 -->
 
@@ -15,6 +16,10 @@ The rules behind the checklist: https://github.com/Spurwerk-HQ/Spurwerk/blob/mai
 
 <!-- The requirement (R-…), ADR and open-point (O-…) IDs it touches, or "none". -->
 
+## Risks and remaining work
+
+<!-- Describe outstanding risks and decisions, or state that there are none. -->
+
 ## Checks run
 
 <!-- What you ran locally and with which result, and what you did not run. -->
@@ -23,7 +28,8 @@ The rules behind the checklist: https://github.com/Spurwerk-HQ/Spurwerk/blob/mai
 
 Every pull request:
 
-- [ ] It is about one thing.
+- [ ] The PR covers one topic in small, self-contained commits with their tests and documentation.
+- [ ] The description and check results match the current diff.
 - [ ] Its commits follow Conventional Commits and are signed off with `git commit -s` (DCO).
 - [ ] My row is in `docs/cla-signatures.md` (CLA).
 - [ ] Every document the change affects is updated in the same commit.
@@ -31,6 +37,8 @@ Every pull request:
 
 If it applies:
 
+- [ ] The code stays modular and maintainable and introduces no technical debt.
+- [ ] The maintainer approved any new development practices before adoption.
 - [ ] A change to a requirement or an accepted ADR has the maintainer's approval.
 - [ ] A new or moved requirement ID is in the coverage table of `docs/plan/05-roadmap.md`.
 - [ ] A user-visible change has a fragment in `changelog.d/`.
