@@ -1,6 +1,6 @@
 # Heuristics and research
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-10.
 
 Part 03 of the research of R-UI-22 (ADR-0012 rule 2): usability heuristics, practice for drawing
 and CAD applications, operator interfaces of control systems, colour vision, legibility and type,
@@ -235,7 +235,8 @@ reached (DNS failure, twice). Machado, Oliveira and Fernandes model normal visio
 trichromacy by severity and dichromacy in one model, and publish matrices for protan, deutan and
 tritan deficiency in steps of 0.1 (S36). Color Oracle 1.3 (2018) is a free full-screen filter for
 Windows, macOS and Linux, its algorithm not named (S37). Simulations are not true colour-blind
-vision and need checking with colour-blind people (S35), as in the usability tests (R-UI-28).
+vision and need checking with colour-blind people (S35), as in the usability tests with users,
+which come after release 1.0 (R-UI-28, O-66).
 
 ### 5.3 Never colour alone
 

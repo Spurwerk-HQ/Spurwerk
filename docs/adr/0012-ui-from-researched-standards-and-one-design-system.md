@@ -1,12 +1,12 @@
 # ADR-0012 — UI built on researched standards and one design system
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-UI-3 to R-UI-5, R-UI-10, R-UI-14, R-UI-17, R-UI-21 to R-UI-28 · R-DOC-9 · O-34 ·
-  O-36 · O-37 · O-73 · O-74 · O-77 · ADR-0001 · ADR-0006 · ADR-0010 ·
+  O-36 · O-37 · O-66 · O-73 · O-74 · O-77 · ADR-0001 · ADR-0006 · ADR-0010 ·
   [04](../plan/04-architecture.md) §7.8
 
 ## Context
@@ -78,7 +78,9 @@ We will build the UI on researched standards and on one design system, in this o
 6. **Verification.** Automated checks of the accessibility tree in the UI tests, screen-reader
    tests of the critical workflows before every release once testers with screen readers are
    available (O-74), an accessibility conformance statement per release that names what was not
-   tested (R-UI-27), and usability tests before 1.0 (R-UI-28).
+   tested (R-UI-27), and usability tests with users after 1.0 (R-UI-28). Amended 2026-12-10 with
+   @greluc's approval: the usability tests were planned before 1.0; @greluc is the only tester, so
+   they move after it, and nothing replaces them before it (O-66).
 7. **Stack.** If O-37 shows that egui with AccessKit cannot meet the conformance target, ADR-0001
    is reconsidered before it is accepted.
 
