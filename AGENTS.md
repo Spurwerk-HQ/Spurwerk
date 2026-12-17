@@ -71,6 +71,7 @@ ADR names is "chosen and verified at source in M0".
 | File | Contents |
 |---|---|
 | [`docs/README.md`](docs/README.md) | What belongs where under `docs/` |
+| [`docs/development.md`](docs/development.md) | Maintainability, approval of best practices, development environments, checks, commits and PR updates |
 | [`docs/plan/01-review.md`](docs/plan/01-review.md) | Review of the initial plan: errors, gaps, what changed, what is open |
 | [`docs/plan/02-tool-survey.md`](docs/plan/02-tool-survey.md) | Feature inventory of XTrackCAD, LiveRail, JMRI and other tools, with sources |
 | [`docs/plan/03-requirements.md`](docs/plan/03-requirements.md) | Requirements with IDs (`R-…`), priorities and assumptions (`A…`) |
@@ -368,12 +369,14 @@ comments; both short and precise, describing only the current state.
 
 ## Shared agent workflow
 
-- **Code quality:** no duplication, dead code, god functions or files, magic numbers, leaky
-  abstractions, needless clones, casts or allocations, stringly-typed data, swallowed errors or
-  temporary workarounds. A clean fix out of scope becomes a follow-up issue, never a `TODO`.
-- **Small and modular:** small crates and components with one responsibility, behind narrow
-  interfaces, so a single part can be replaced without touching the rest; small, focused changes
-  and PRs.
+- Keep code maintainable and modular. Give each component one responsibility behind a narrow
+  interface. Introduce no technical debt. Reject duplication, dead code, oversized functions
+  or files, magic numbers, leaky abstractions, needless clones, casts or allocations, stringly
+  typed data, swallowed errors and workarounds. Propose unrelated fixes to @greluc separately.
+- Before first use and on relevant changes to languages, development environments or tools,
+  [research current best practices](docs/development.md#reviewing-best-practices). Present new
+  recommendations to @greluc and adopt only those explicitly approved for this repository.
+  Apply the [approved editor, build, CI and test rules](docs/development.md#development-environments-and-ci).
 - **Shell:** PowerShell 7 (`pwsh`) on the owner's machine; Git Bash only where a tool has no
   PowerShell route. Multi-line text for a command goes through a file.
 - **Worktrees and temporary files** only under `D:\Coding\Agents`, in each agent's own folder:
@@ -451,7 +454,11 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
 
 ## Git and pull requests
 
-- Small, focused commits. Push only when @greluc asks.
+- Make small, regular commits. Each completes one feature or coherent change with its tests
+  and documentation. Push only when @greluc asks.
+- [Keep the PR description current](docs/development.md#commits-and-pull-requests) throughout
+  review. Recheck it against the diff after material changes, after each push and when checks
+  finish.
 - The repository `Spurwerk-HQ/Spurwerk` uses the SHA-256 object format (ADR-0016 rule 9): object
   IDs have 64 hexadecimal characters, a tool must support SHA-256 before it touches the Git data
   (O-63), and a SHA-1 repository cannot push to it.
@@ -459,7 +466,7 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   `test`, `perf`, `build`, `ci`, `style`, `chore`; the scope is a crate, a document area (`plan`,
   `adr`) or `deps`; imperative summary, lower-case start, no full stop; `!` for breaking changes.
   The body carries the reasoning and the requirement IDs.
-- **Every commit message goes through a file:** `git commit -s -F <file>`; PR and issue bodies
+- **Every commit message goes through a file:** `git commit -S -s -F <file>`; PR and issue bodies
   through `--body-file <file>`.
 - **Sign-off:** `git commit -s`, never a hand-written `Signed-off-by:` trailer. The identity is
   `Lucas Greuloch (greluc) <lucas.greuloch@gmail.com>`; check `git config user.name` and
