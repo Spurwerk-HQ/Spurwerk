@@ -26,8 +26,10 @@ may use this draft to connect. The deadline in O-86 still applies to both builds
    A proxy must enforce the same strict policy on both legs with a separate strict
    endpoint. A browser's compatibility mode cannot authorise an adapter fallback.
 3. Propose a native desktop authorisation code flow in the system browser with PKCE S256
-   and an explicitly registered private-use return URI. Verify exact state, issuer,
-   redirect and transaction before accepting a code. The running headless process offers
+   and a verified application link where supported. Verify state, issuer, redirect and
+   transaction before accepting a code. Use device authorisation without registration
+   on portable installations and desktops without a verified link. Never open a local
+   listener. The running headless process offers
    a protected, local, per-user console. Show a short-lived device code and verification
    address. Confirm the matching installation and inventory in Depot. Honour polling
    limits, cancellation and expiry. Never expose a web administration port.
@@ -37,9 +39,13 @@ may use this draft to connect. The deadline in O-86 still applies to both builds
    Grant creation, modification and stock actions independently. Confirm any expansion.
 5. Present a short-lived access credential only in the authorisation header. Rotate
    renewal credentials on every use. Revoke the grant on reuse. Store credentials in a
-   per-user protected secret store outside the data root, logs, backups and exports.
+   per-user protected `store-secrets` area inside the data root, apart from settings,
+   the Collection, logs, backups and exports.
    Without secure storage refuse persistent pairing. Final registration, endpoints,
    sender binding and expiry policy remain review items before any implementation.
+
+Corrected 2026-12-17 following review against ADR-0015 and R-NF-13 to R-NF-17.
+Keep credentials under the data root and preserve registration-free portable operation.
 
 Both builds offer search, preview, confirm link, create, edit, manual save, inspect pending
 changes, resolve a conflict and disconnect. The console shows the same fields, source,
@@ -82,14 +88,16 @@ Report errors as `application/problem+json`. Map `urn:spurwerk:depot:` suffixes 
 `invalid` (400), `authentication` (401), `denied` (403), `unavailable` (404, including
 concealed records), `conflict` or `key-reuse` (409), `expired` (410 for cursors), `stale`
 (412), `limit` (413), `precondition` (428), `throttled` (429) and `busy` (503). Keep
-details free of field values and hidden identities. On 412 retrieve the current permitted
-record. Only retry temporary faults within the safe window and respect `Retry-After`.
+details free of field values and hidden identities. Only return 412 with the authorised current `ETag` after rechecking read access.
+Otherwise conceal the record. Retrieve the current permitted fields before merging. Only retry temporary faults within the safe window and respect `Retry-After`.
 Bound retries to three, then require review. Never continue on revoked rights.
 
 ## Saving, delivery and recovery
 
 - Confirm matches. Store only a local mapping from the Collection entry to the selected
-  instance, inventory, kind and record ID. A link sends no Collection ID and owns or
+  instance, inventory, kind and record ID. Scope each saved link, cursor, base and pending
+  operation to the local user, installation and grant. Never transfer pending work between
+  grants. A link sends neither the local installation ID nor a Collection ID and owns or
   moves nothing. An article on a track plan gives no evidence of available stock.
 - Show exactly what will leave the computer. Editing a marked value cancels its approval.
   Persist the approved changes, base revision, operation ID and destination with the
@@ -101,8 +109,9 @@ Bound retries to three, then require review. Never continue on revoked rights.
   and body. A matching replay returns the original authorised receipt before checking
   the changed base. Refuse changed requests. Commit outcome, record change, audit and
   feed entry together. Propose 24 hours for automatic replay and retain durable operation
-  identity thereafter. After the window, query the outcome and reconcile before any
-  further write. Never generate a fresh key just because an acknowledgement was lost.
+  identity thereafter. Query the outcome with the original `generation` under current
+  authority. On generation change never replay an old operation. Compare the receipt
+  with the fresh snapshot and require a new explicit decision even if the outcome is lost. Never generate a fresh key just because an acknowledgement was lost.
 - Bind snapshot and change cursors to the same authority, filter, generation and snapshot.
   Finish all snapshot pages before reading from the fixed `changesAfter` watermark.
   Follow `next` while present. After the final change page save its `changesAfter`
@@ -111,13 +120,15 @@ Bound retries to three, then require review. Never continue on revoked rights.
   Acknowledge one's own committed operation without echoing it. Undoing a sent change
   needs a new reviewed operation.
 - Merge independent fields only if all constraints still hold. Show base, local and remote
-  values for competing changes, moves, links, financial changes and archive versus edit.
+  values for competing changes, moves, links, financial changes, warranty dates or terms
+  and archive versus edit.
   Preserve the last confirmed state while offline. Never replay a movement against
   changed stock. Financial review can change the local import only.
 - On logout, unlink, disconnection or detected revocation stop affected sends and clear
   temporary previews. Unlink preserves both records. Remove grant credentials at logout,
   disconnection or revocation. Keep imported sensitive values only after deliberate
-  adoption and explicit save. Offer local removal on disconnect. An offline copy or
+  adoption and explicit save. Warn before import and disconnection. Offer local removal
+  on disconnect. An offline copy or
   existing backup cannot be recalled. After restore change generation, pair again and
   reconcile a fresh snapshot before reconsidering any pending operation.
 

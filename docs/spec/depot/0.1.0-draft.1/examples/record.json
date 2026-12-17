@@ -87,7 +87,8 @@
                 "rightMm": "20",
                 "widthMm": "40"
               }
-            ]
+            ],
+            "origin": "article"
           },
           {
             "configuration": "standard",
@@ -106,7 +107,8 @@
                 "rightMm": "20",
                 "widthMm": "40"
               }
-            ]
+            ],
+            "origin": "article"
           },
           {
             "configuration": "standard",
@@ -125,7 +127,8 @@
                 "rightMm": "20",
                 "widthMm": "40"
               }
-            ]
+            ],
+            "origin": "article"
           },
           {
             "configuration": "standard",
@@ -150,7 +153,8 @@
                 "rightMm": "22",
                 "widthMm": "46"
               }
-            ]
+            ],
+            "origin": "article"
           }
         ]
       },

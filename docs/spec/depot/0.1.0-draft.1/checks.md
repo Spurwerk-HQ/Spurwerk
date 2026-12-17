@@ -18,7 +18,7 @@ First check the JSON syntax of every fixture so broken JSON cannot pass a negati
 $base = 'docs/spec/depot/0.1.0-draft.1'
 $schema=Get-Content -Raw -LiteralPath (Join-Path $base 'exchange.json')
 $cases=Get-ChildItem (Join-Path $base 'examples') -Filter '*.json'
-if ($cases.Count -ne 20){throw 'Expected 20 cases.'}
+if ($cases.Count -ne 32){throw 'Expected 32 cases.'}
 foreach ($case in $cases) {
   $json=Get-Content -LiteralPath $case.FullName -Raw
   if (!(Test-Json -Json $json)){throw $case.Name}
@@ -28,10 +28,12 @@ foreach ($case in $cases) {
 "Checked $($cases.Count) exchange documents."
 ```
 
-On 17 December 2026 eight positive examples passed and all twelve `deny-` fixtures were
+On 17 December 2026 eleven positive examples passed and all twenty-one `deny-` fixtures were
 rejected. They cover forbidden financial and warranty writes, receipts, CVs, assigning
 a balance, unsafe quantity representation, leaking a local ID, incompatible version,
-unknown writes, missing revision, missing initial quantity and an empty edit.
+unknown writes, missing revisions or initial quantities, empty edits, attempts to edit
+locations or definitions, lot equipment, fractional pieces, zero stock operations,
+zero radius, exposed archive fields and mismatched problem status.
 Treat all fixture identities as synthetic, each in a fresh test inventory.
 
 For the independent OpenAPI check place the [2026-11-12 schema](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
@@ -64,6 +66,11 @@ desktop and the protected local console. Reset the fixture between independent c
 | [Edit](examples/edit.json) and [movement](examples/stock.json) | Save an unmarked edit, autosave a marked one, fail a save, save a Project without the Collection, then save an approved Collection revision. | Only the last revision can send. If the source box has changed, compare all three states before a new operation. |
 | [Stale revision](examples/problem.json) | Submit two different edits against the same revision. | The second response is 412. Read current authorised fields. Merge independent changes only. A conflicting value requires confirmation. |
 | [Page](examples/page.json) or [receipt](examples/receipt.json) | Crash before saving progress, expire a cursor, revoke a grant or restore a backup. | Resume only from durable progress. No echo or duplicate mutation. Restore needs a new generation, fresh pairing and reconciliation. |
+| [Wagon](examples/wagon.json) and [distributed lot](examples/placements.json) | Read with and without exact location grants. | Preserve no pantograph and unknown height. With full rights see four pieces in a box and eight on a shelf. Withhold restricted placements. |
+| [Explicit clear](examples/cleared.json) | Compare a clear with an omitted field after cursor expiry. | Only an authorised clear proposes removal. An absent field or lost grant never erases a local copy. |
+| Two grants and two identical vehicles | Confirm one read-only link, then mark different changes on separate grants. Save directly and via Project. Revoke one before delivery. | Only the authorised user can deliver. The other queue stops. Neither grant inherits the other's work even if operation IDs coincide. |
+| Restore after a lost reply | Present a previous generation to the outcome query. Change a warranty date. | Reconcile under current rights, never resend across generations and review the changed date locally. |
+| Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
 
 ## Compatibility and migration
 

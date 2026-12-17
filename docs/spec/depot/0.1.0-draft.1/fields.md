@@ -22,7 +22,7 @@ rules. Withhold inaccessible data even when a sibling field is visible.
 | `name`, `manufacturer`, `number`, `variant`, `source`, `category`, `articleId`, `notes` | Basic descriptive read | Separate create or edit grant. Keep supplier definitions and protected data out of notes and sources. |
 | `dimensions` and `technical` | Equipment read | Equipment create or edit on articles and individual objects. Require all child fields to be authorised for any replacement. |
 | `initial`, `quantity`, `balance`, `available` | Depot supplies balance and availability | Only initial lot quantity or an explicit quantity in a stock action. Never assign a balance. |
-| `locationId`, `parentId`, `movements` with `from`, `to`, `operation`, `quantity` | Separate exact location and history rights | Request `moveTo` with `from`, `allocateTo`, `split` or `archive` under its own grant. Check all affected records. |
+| `locationId`, `parentId`, lot `placements` with `locationId` and `quantity`, `movements` with `from`, `to`, `operation`, `quantity` | Separate exact location and history rights | Request `moveTo` with `from`, `allocateTo`, `split` or `archive` under its own grant. Check all affected records. |
 | `maintenance` with `entryId`, `day`, `work`, `due` | Maintenance read | Manual entries only under maintenance write. No automatic counters. |
 | `custom` with `definition`, `version`, `value` | Definition and field read | Edit known versions only. Resolve `definitionVersion` and `valueType` in read-only definition records. Inherit any stricter category restrictions. |
 | `photos`, `documents` with `fileId`, `caption` | Separate photo and document grants | Separate category write rights for a reference already authorised in this inventory. Confirm ownership and classification server-side. |
@@ -45,14 +45,19 @@ permitted optional value. Reject an empty patch, unknown write, unsupported unit
 incomplete replacement of a partly visible group or unsupported definition version.
 Never erase an unknown field on the server. On a newer incompatible representation,
 report the upgrade and keep the original local state. Withheld data never implies a
-deletion. An archive tombstone contains only authorised metadata.
+deletion. On authorised reads including fresh snapshots, a cleared optional field is
+explicitly `null`. An omitted field carries no instruction to clear a local value.
+Apply changes through undoable local commands and wait for an explicit save. An archive
+tombstone contains only authorised metadata. Filter placements by location grant and
+never infer a full balance from a partial list.
 
 A decimal is a non-negative string, at most nine integral and three fractional digits,
 with a full stop, no sign or exponent. Compare as scaled integers. Reject precision
 loss. A piece count must be integral and a movement strictly positive. Prices and costs
 carry `amount` and an uppercase three-letter `currency`. Preserve the currency's actual
 precision. An unknown precision blocks import. Calendar dates are valid Gregorian
-`YYYY-MM-DD` dates at day precision, with end no earlier than start. Use exact strings
+`YYYY-MM-DD` dates at day precision, with end no earlier than start. Omit unknown
+purchase or warranty dates rather than inventing a day. Use exact strings
 for text fields. Do not infer identity or permission from spelling.
 
 ## Equipment
@@ -73,7 +78,8 @@ coupling. `endA` and `endB` identify fitting and measuring point. Keep `overBuff
 with `wire`, `working` and `extended`. Measure heights above the rail head.
 
 In `openings`, `direction` fixes left and right when looking from one end to the other.
-Each `position` and configuration has its own `heightMm`, upper and lateral margins and
+Each `position` and configuration has its own `origin`, `heightMm` (positive, unknown or inapplicable),
+upper and lateral margins and
 `sections`. At each `aboveRailMm`, require `leftMm` plus `rightMm` to equal `widthMm`.
 Require increasing section heights within the opening. Margins are already included.
 Keep straight track separate from each curve with positive radius and stated direction.
