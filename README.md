@@ -10,9 +10,10 @@
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
 whole life in one tool:
 
-- **Plan:** track plans from manufacturer libraries, flex track and easements, heights, grades and
-  helices, a 3D view, and an electrical design that is checked live for short circuits, wrong
-  polarity, dead sections and reversing sections.
+- **Plan:** lay track from manufacturer libraries, shape flex track and add easements and helices.
+  Set heights or grades on the plan or in 3D, see the resulting percentages and get a warning
+  wherever a grade exceeds the limit for the Project or track gauge. Check the electrical design
+  live for short circuits, wrong polarity, dead sections and reversing sections.
 - **Simulate:** run the planned layout before building it: trains that brake like the real models,
   the wiring under load, signals, automation and timetables in fast-forward, and a mix of real and
   simulated hardware while the layout is being built.

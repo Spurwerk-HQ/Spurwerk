@@ -1,12 +1,13 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-17.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
-and screen-reader users, and what the 3D view may show. The control panel shares the navigation
-and the accessible alternative ([15](15-control-panel-and-throttle.md)). Sources: R-TRK-10,
-R-UI-5, R-UI-25, R-UI-29, ADR-0012, the [synthesis](../research/05-synthesis.md) §2.3 and §2.7, and
-parts 02 §6.2, §7 and §8, 03 §3.1 and §3.2 and 04 §2.6 and §6 of the research.
+and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
+and the accessible alternative ([15](15-control-panel-and-throttle.md)). Sources: R-TRK-7,
+R-TRK-7a, R-TRK-10, R-CHK-1, R-CHK-1a, R-UI-5, R-UI-25, R-UI-29, ADR-0012, the
+[synthesis](../research/05-synthesis.md) §2.3, §2.7 and §2.9, and parts 02 §6.2, §7 and §8,
+03 §3.1 and §3.2 and 04 §2.6 and §6 of the research.
 
 ## 1. Decisions
 
@@ -79,14 +80,16 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Isolating gap | A short bar across the rail in `text.primary` | Its shape |
 | Polarity conflict | The finding marker at the point where A meets B | Error symbol and text |
 | Feeder | A filled dot on the rail with a short lead | Its shape and its name |
-| Heights and grades | Heights at endpoints, grades along the track, in `type.number-caption` | The figures themselves |
+| Heights and grades | Endpoint heights and signed grades in per cent along the track in `type.number-caption` | An arrow shows the direction in which the grade is read |
 | Blocks and feedback sections | A bracket along the track with the block name | The name |
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
 
 - At a zoom where the two rails of a track lie less than 3 dip apart, a track draws as one line and
   the polarity overlay shows a split line along it.
-- A grade above the Project's limit is a warning finding, not a colour of the track.
+- Mark an excessive grade with the warning symbol at the affected track. The finding names the
+  gauge, actual grade, exceeded limit and its source. Show enough precision to distinguish the
+  two percentages. The warning leaves the track colour unchanged and allows the edit.
 - Orange and turquoise have the same lightness, so polarity B always carries its dash
   ([03](03-colour-and-themes.md) §12).
 
@@ -134,6 +137,11 @@ name. Neither set carries the selected state on Windows, so there the descriptio
 
 - The 3D view shows nothing that is not also available elsewhere (R-UI-25, ADR-0012); it is never
   the only way to a value or an action.
+- In the Plan workspace, select a path in 3D and set an endpoint height or target grade in the
+  inspector's [number field](11-components-input.md#2-number-field). Show the resulting grade
+  and direction on the selected track in 3D and any warning as in §5. The object list and
+  inspector offer the same edit and results by keyboard and screen reader, including the
+  direction in words.
 - Its tokens are `scene.background`, `scene.ground` and `scene.grid`; the selected object takes
   `selection.indicator` as its outline. Materials of models are article or Project data, not
   tokens.

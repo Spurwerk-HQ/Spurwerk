@@ -101,7 +101,8 @@ The part of a turnout or crossing where rails cross; insulated, or powered and s
 turnout position.
 
 **Grade** [Steigung]:
-The rise of track per length, in per cent.
+The change in height per horizontal distance along the track centre line, in per cent.
+A rise in the stated direction is positive and a fall is negative.
 
 **Clearance** [Lichtraum]:
 The space a vehicle needs along the track, including overhang in curves; checked against

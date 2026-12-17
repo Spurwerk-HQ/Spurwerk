@@ -83,7 +83,8 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-TRK-4 | Choose the easement per connection (none, sharp, normal, broad, clothoid) and see the resulting offset; the presets take their values per scale from the Project's rule table (R-CHK-9) or, without one, from the defaults of the scale (R-LIB-3) | M | XTC |
 | R-TRK-5 | Flex track snaps to the nearest open endpoint and keeps the Project's minimum radius (R-CHK-1) | M | XTC, LR |
 | R-TRK-6 | Join, connect, split and cut track; close small gaps; place insulated joints in one or both rails | M | XTC |
-| R-TRK-7 | Heights per endpoint (defined, computed from neighbours, from a grade), grade along a path, and a printable height and grade profile along any route | M | XTC, LR |
+| R-TRK-7 | Set endpoint heights directly, derive them from neighbouring endpoints or enter a target grade in per cent along a path. After each height or geometry edit, calculate and show the signed grade of each affected stretch in per cent on the plan. Provide a printable height and grade profile along any route. | M | XTC, LR, AR, Owner |
+| R-TRK-7a | Edit endpoint heights and grades in the 3D view. Show the resulting percentages and warnings on the affected track in 3D and keep the plan and profile in step (R-TRK-7, R-CHK-1a, R-UI-25). | M | Owner |
 | R-TRK-8 | Helix assistant: from radius, turns and required clearance it derives grade and height and places the helix | S | XTC, LR, AR |
 | R-TRK-9 | Turnout designer for regular, curved, wye, three-way, crossing, single and double slip and crossover turnouts from length, offset and angle or frog number; the result becomes a Catalogue entry | S | XTC, PP |
 | R-TRK-10 | Layers with visibility, lock, colour and module flag; multi-level layouts with each level on its own layers | M | XTC, LR |
@@ -124,6 +125,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | ID | Requirement | P | Source |
 |---|---|---|---|
 | R-CHK-1 | Minimum radius and maximum grade per Project, checked live; a violation is marked where it occurs | M | XTC, LR |
+| R-CHK-1a | Set maximum grades per scale and gauge in the Project. Check each stretch live against the Project maximum (R-CHK-1) and all applicable gauge limits, including those from any selected rule table (R-CHK-9). Where the absolute grade exceeds a limit, show a warning at the track with the gauge, calculated grade, exceeded limit and its source. Once dual-gauge track is available (R-TRK-16), check each gauge separately. | M | Owner |
 | R-CHK-2 | Clearance with real vehicle envelopes (overhang on curves, longest vehicle) and with standard clearance profiles (NEM, NMRA) | M | Own, PP |
 | R-CHK-3 | Track-centre distance on straight and curved track | M | PP |
 | R-CHK-4 | Height clearance above lower track (bridges, tunnels, helix) | M | XTC, LR |
