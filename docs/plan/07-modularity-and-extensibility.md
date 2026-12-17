@@ -167,7 +167,7 @@ flowchart LR
 | Depot inventory exchange (proposed) | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
-| Plan-check rule | `plan-check` (L2) | Radius, grade, unconnected endpoints (M1); clearance and the rest of R-CHK (M2); building checks (R-CHK-14, M8) | Corpus of layouts with known faults: every fault found, no false finding | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
+| Plan-check rule | `plan-check` (L2) | Radius and unconnected endpoints (M1a), grades per gauge, clearance and other plan checks (M2), dual-gauge grades and building checks (R-CHK-1a, R-CHK-14, M8a) | Synthetic layouts with known faults and boundary values for each gauge. Find every fault and no false positives. | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
 | Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix, automatic connection, benchwork outline, pier ramps (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
 | Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
 | Simulation model | `vehicle-dynamics` (L2) | Vehicle and decoder models in `vehicle-dynamics`, fault models in `virtual-layout` (M4) | Deterministic over replay for a seed and time step; within the deadline of the virtual layout's step; a missed deadline puts in the fallback model, which stops the train (04 §5.3) | Yes: vehicle, decoder, component and fault models (08 §4) |
@@ -176,6 +176,9 @@ flowchart LR
 | Platform service | `ports-platform` (L1) | The file service with atomic save, the data root, workers and timers in `platform-native`, audio output in `audio`; browser versions later (04 §8) | Per target; an interrupted save leaves the previous file intact | No |
 | UI contribution | `ports-component` (L1), rendered by `ui-kit` (L4) | The five workspaces, panels, inspector sections, canvas tools, control panel elements and throttle layouts | UI tests of critical flows; accessibility-tree tests (R-UI-27) | Through declared views and contributions (08 §8) |
 | Data kind | The installed-content port in `ports-storage` (L1); the reader of each kind (L3) | The package kinds of §4.2 | Parser limits, fuzz target, schema version | As packages (§4) |
+
+Corrected 2026-12-17: the grade check starts with track heights in M2, as scheduled in the
+[roadmap](05-roadmap.md).
 
 Every extension kind of 08 §3 names its extension point there. Object kinds and facets extend the
 model (04 §4.6), services between extensions and script languages are mechanisms of the extension

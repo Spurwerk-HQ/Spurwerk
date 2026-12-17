@@ -300,6 +300,20 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   a turnout's paths carry the position that enables them. Routing, block derivation, height
   profiles along a route and the reversing detection (§4.2) all run on this graph, never on the
   drawing.
+- `track` derives the signed grade from the height profile (R-TRK-7). For a constant grade,
+  use `100 × change in height / horizontal distance` in the same units. Measure distance along
+  the centre line in plan, following every curve and turn of a helix. Where grade varies, use
+  the local slope so a short steep stretch remains visible even between ends at the same height.
+  With missing heights or zero horizontal distance, report the grade as unavailable.
+- `plan-check` compares the magnitude of the unrounded grade with each applicable maximum
+  (R-CHK-1, R-CHK-1a). If no gauge limit applies, report that gap and still check the Project
+  maximum. Keep the curve allowance of R-CHK-13 separate from the geometric grade.
+
+The definition of grade follows [FRA report DOT/FRA/ORD-23/21](https://railroads.dot.gov/sites/fra.dot.gov/files/2023-08/Track%20Geometry%20Report%20Lit%20Survey.pdf#page=18),
+p. 8 (August 2023). The [MOROP standard NEM 101](https://www.morop.org/images/NEM_register/NEM_E/nem101_en_2025.pdf),
+2025 edition, §2, gives recommendations by standard or narrow gauge and by track use (main line,
+branch line or station). Apply a recommendation only where both match and label it as a
+recommendation (ADR-0021 rule 2). Both sources checked on 2026-12-17.
 
 ### 4.2 Electrical design and analysis
 
@@ -674,7 +688,8 @@ share the control panel and throttles; only the active backend differs.
 - **Level of detail:** centre lines when zoomed out, rails and sleepers when zoomed in; sleepers as
   instanced geometry.
 - A spatial index (R*-tree) serves hit-testing and snapping.
-- **Overlays** show polarity, power districts, feedback sections, findings and live occupancy.
+- **Overlays** show heights and grades, polarity, power districts, feedback sections, findings
+  and live occupancy.
   Overlays never rely on colour alone: patterns and labels make them readable for colour-blind
   users (R-UI-5).
 
@@ -682,6 +697,9 @@ share the control panel and throttles; only the active backend differs.
 
 An own wgpu pipeline on the same device, fed by the same model: Track and roadbed extruded along
 the centre line, terrain mesh, structures, vehicles from glTF. No game engine (ADR-0001).
+
+Grade edits in 3D use the same undoable commands as the plan (§4.5, R-TRK-7a). Both views and
+the profile read the grades and findings derived from the same model snapshot (§4.1, §5.1).
 
 ### 7.4 Control panel and throttles
 

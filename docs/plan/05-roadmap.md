@@ -316,13 +316,15 @@ damaged backup changes nothing, and a restore is undone from the safety copy tak
 **Usable result:** a multi-level layout with grades and a helix is checked for clearance with the
 user's real vehicles, and its 1:1 templates and shopping list are printed.
 
-- Heights, grades, profiles, helix assistant; room, benchwork outline, background image;
-  tunnels, bridges and roadbed; reusable track groups; display modes and the height slice
+- Set heights or a target grade, show the resulting percentages on the plan and print the
+  profile (R-TRK-7). Check grades live against the Project and gauge limits (R-CHK-1, R-CHK-1a).
+- Helix assistant, room, benchwork outline, background image, tunnels, bridges and roadbed,
+  reusable track groups, display modes and the height slice
   (R-TRK-21); the automatic connection (R-TRK-23); the benchwork outline assistant (R-TRK-24);
   manufacturer pier systems and helix kits (R-TRK-25).
 - Vehicles with dimensions, mass, current draw, address and a speed profile entered by hand or
   taken from their vehicle type, and trains as compositions of them (R-COL-10, R-COL-5).
-- Plan checks with the maximum grade, vehicle envelopes, track centres, height clearance, aisle
+- Plan checks with vehicle envelopes, track centres, height clearance, aisle
   width, reverse curves, usable track lengths, rule tables; findings with fixes; joints and flex
   track, graded thresholds with severities and ignored findings, vertical alignment, and the
   operational design notes (R-CHK-11 to R-CHK-13, R-CHK-15); the standard trains of each scale
@@ -352,6 +354,18 @@ a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shoppin
 parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
 reported (R-CHK-10); a Collection of the size of A3 loads and saves on the reference hardware within
 the limits fixed in M2 (ADR-0023).
+
+For R-TRK-7 and R-CHK-1a, a rise of 25 mm over 1,000 mm along the centre line in plan gives
++2.5 % on a straight, a curve and a full turn of a helix. Reversing the path gives −2.5 % and
+the same findings. Entering +2.5 % reproduces the rise. A path that climbs and returns to its
+starting height must still flag a short stretch over the limit. A missing height or zero
+horizontal distance gives no percentage.
+
+Test a stricter Project limit and a stricter gauge limit. In each case, check grades just
+below, at and just above the lower limit. Only the last triggers a warning, even if the plan
+rounds it to the limit. A rule for a different gauge or track use must have no effect. If no
+gauge limit applies, show that the gauge check is unavailable and still test the Project limit.
+Changing a height, length, gauge or limit must update or clear the warning.
 
 For R-COL-10 and R-CHK-2, save and reopen a synthetic Vehicle with different lengths over
 buffers and couplings. Verify that a tunnel clears its lowered pantograph but obstructs the
@@ -570,6 +584,8 @@ timetable; a recorded session replays to the same result.
 **Usable result:** the user walks through the layout in 3D with terrain and structures and builds
 the benchwork from cut lists and DXF files.
 
+- Edit track heights and grades in 3D with the percentages and warnings from M2. Check both
+  gauges on shared track (R-TRK-7a, R-CHK-1a, R-TRK-16).
 - 3D view, terrain with its contour lines in the 2D plan (R-SCN-9), structures; trains in 3D with
   cab view; the 3D view mirroring live operation; the value of R-NF-21 fixed before (O-52).
 - "Real 3D in PDF" as an export option: the model of the 3D view as an interactive 3D annotation
@@ -584,6 +600,12 @@ hardware; a 3D PDF of a test layout passes the validators for PDF/A-4e, PDF/UA-2
 shows its 2D view and alternative text in a viewer without 3D; the DXF files pass their conformance
 tests and an independent DXF reader reads the same geometry back; the cut list of a synthetic
 benchwork matches its frames; a dual-gauge test layout is analysed without false findings.
+
+Raise a shared endpoint in 3D and verify the grades on both sides in the plan, profile and
+3D view. Set different limits for the two gauges on shared track and verify that the warning
+identifies only the gauge whose limit is exceeded. Undo and redo must restore the corresponding
+values and findings. Repeat the edit by keyboard through the object list and inspector and
+verify the direction, percentages and warning in the accessibility tree (R-UI-25).
 
 ### M8b — Boosters, packages and themes
 
@@ -688,11 +710,14 @@ Every requirement of 03 and its milestone. "After 1.0" holds the **C** requireme
 conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anything moved out of
 1.0. An ID listed twice is delivered in parts; withdrawn IDs are not listed.
 
+Corrected 2026-12-17: unconnected endpoints in M1a belong to R-CHK-5 alone. The table also
+includes the accessible alternative for the 3D view in M8a (R-UI-25).
+
 | Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 9, 11, 16, 18 | | | | 17 |
+| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
 | R-LIB | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
-| R-CHK | | | 1 (radius, endpoints), 5 | | 1 (grade), 2–4, 6–13, 15 | | | | | | 14 | | | | |
+| R-CHK | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
 | R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
 | R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
 | R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
@@ -704,7 +729,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
 | R-IO | | 14 (Project file) | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8–10, 11 (undocumented formats), 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
