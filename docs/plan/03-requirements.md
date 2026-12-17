@@ -368,7 +368,8 @@ implementation (04 §9.3, R-SEC-1, R-SEC-4).
 | R-IO-5 | Export plans as PDF (R-IO-12, R-IO-13), SVG and PNG | M | XTC, LR |
 | R-IO-6 | DXF export of plan, roadbed and benchwork; DXF import of a room outline and of manufacturer turnout templates | S | XTC, PP |
 | R-IO-7 | CSV import and export for lists (parts, wiring, address and route lists); the Collection's CSV is R-COL-2 | M | XTC, JMRI |
-| R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, WinTrack, 3rd PlanIt, RailModeller) only where the format is documented, or after O-21 | C | LR, CP |
+| R-IO-8 | Import of other planning programs' layouts (AnyRail, SCARM, 3rd PlanIt, RailModeller; WinTrack is R-IO-8a) only where the format is documented, or after O-21 | C | LR, CP |
+| R-IO-8a | Import track plans of WinTrack 9.0 and later (`.tra`) into Projects, so that plan collections published in that format, such as manufacturers' layout suggestions, open as editable Projects. WinTrack documents no plan format (wintrack.de, checked 2026-12-17), so the format is analysed only after O-21's review covers it and an accepted ADR, and the import comes after 1.0 (O-21); pieces are matched per R-IO-17. The plan files are never committed; tests use synthetic files and, opt-in, the user's own plans. Until then a picture of such a plan serves as a scaled background (R-TRK-13) | S | Owner |
 | R-IO-9 | Timetable import and export (FPLedit, XPLN, CSV, JMRI) | C | JMRI, CP |
 | R-IO-10 | Export of the control configuration as a JMRI or Rocrail panel file | C | AR, PP |
 | R-IO-11 | Import of control-program projects (Rocrail, iTrain, TrainController, Win-Digipet) and of command-station vehicle lists (Z21 app, CS2/CS3) for users who switch, where the format is documented or after O-21; before 1.0 only documented formats, the undocumented ones after it (decided 2026-12-10, O-21) | S | CP, Owner |

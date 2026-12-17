@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-17.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -472,7 +472,7 @@ sources (03 §2, O-65).
 |---|---|---|---|---|
 | SCARM | Freemium, licence for unlimited objects | Windows | 2.1.0 (2026-11-12) | Easements in a few clicks; terrain generated from track heights; over 255 libraries ("accuracy not guaranteed" per vendor); a train simulator add-on for 2D and 3D test runs |
 | AnyRail | Free to 50 track elements, then a one-time licence | Windows | 7.24 (2026-12) | Inspiration tool: inventory and decisions in §1.4 |
-| WinTrack | €109.50 | Windows | V17.0 (2024-09-13) | **Formers (Spantenbau)** computed from track heights, printed 1:1 and as DXF; complex grades over multi-track sections with turnouts; helix; **plan conversion to another track system**; wiring planning with an electrical check; parts list with costs and stock; catenary libraries; cab and car rides, drone camera |
+| WinTrack | €109.50 | Windows | V17.0 (2024-09-13), Service Pack 17.0.5 (2026-12-09) | **Formers (Spantenbau)** computed from track heights, printed 1:1 and as DXF; complex grades over multi-track sections with turnouts; helix; **plan conversion to another track system**; wiring planning with an electrical check; parts list with costs and stock; catenary libraries; cab and car rides, drone camera. Plans are `.tra` files (plus `.trs` up to V6.1) in a format the vendor does not publish; plans export only as DXF, JPG, BMP or WMF, and the trial version neither prints nor saves (checked 2026-12-17; import: R-IO-8a) |
 | RailModeller Pro | Commercial (Express free) | macOS (+ iOS companion) | 6.7 (2026-07-02) | **Benchwork assistant** with templates of benchwork systems; helix assistant; 2.5D view (plan with height profile below); **1:1 PDF for the copy shop in one click**; JMRI export; price database, stock with CSV, shopping list for missing parts only |
 | 3rd PlanIt | $124.95 | Windows | V11 | Point-to-point track with automatic curves and easements; track and roadbed splines for building; manufacturer DXF turnouts |
 | Templot5 | GPL-3.0 per its `README.txt`, version clause **unverified** (06 §2) | Windows | updated 2025-07-29 | Prototype-accurate templates for hand-built turnouts and crossings, also curved, at 1:1; DXF for laser cutting; 3D-printed chairs (experimental) |
