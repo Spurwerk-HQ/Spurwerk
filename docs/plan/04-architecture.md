@@ -353,8 +353,16 @@ capabilities and protection against failure and data corruption: [08](08-extensi
 
 ### 4.4 Rolling stock and operations
 
-- A Vehicle has a type (length over buffers, bogie centres, overhangs, current draw), at most one
+- A Vehicle has a type (dimensions, bogie centres, overhangs, current draw), at most one
   mobile decoder (definition, address, CV values with their history) and a speed profile.
+  Store model dimensions in millimetres with source, measuring points and configuration
+  (R-COL-10). A Vehicle can override its type without changing another Vehicle. Keep the
+  fitted couplings, pantograph positions and working contact wire height with the measurements.
+- The required clearance envelope records left and right offsets by height relative to the
+  track centre line and rail head, with a stated direction. Keep straight and curved profiles
+  distinct. For each radius and curve direction, account for inward body throw, outward end
+  swing and margins once. Compare the selected envelope with the actual opening in the Project.
+  Missing data cannot establish a fit.
   Vehicle dimensions feed the clearance check (§3.4 `plan-check`) and train lengths feed the
   reversing-section and Block-length checks.
 - Operations data (fast clock, timetables, industries, waybills) references track locations and

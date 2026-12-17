@@ -349,8 +349,15 @@ Track piece connected, and an opt-in test does the same with the samples of an i
 a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shopping list equals the
 parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
 reported (R-CHK-10); a Collection of the size of A3 loads and saves on the reference hardware within
-the limits fixed in M2 (ADR-0023). With Depot off by default, the component starts no
-thread, opens no connection and shows no UI.
+the limits fixed in M2 (ADR-0023).
+
+For R-COL-10 and R-CHK-2, save and reopen a synthetic Vehicle with different lengths over
+buffers and couplings. Verify that a tunnel clears its lowered pantograph but obstructs the
+raised one. Test an opening that is wide enough on straight track but too narrow on a curve.
+An unknown height gives no assurance of clearance. A change of coupling affects only that
+Vehicle.
+
+With Depot off by default, the component starts no thread, opens no connection and shows no UI.
 With read access to a test inventory, the user distinguishes two vehicles of the same article,
 links one and reopens the saved Collection with only that vehicle linked. A restricted purchase
 record never appears in search results or previews. Linking spare track leaves the stock count
@@ -520,8 +527,10 @@ Collection with photos restores from a backup.
 with separate data roots and grants against a running Depot service with synthetic stock. Use
 the production adapter. Complete each step through the desktop controls and again through
 the headless controls without the desktop. Create an owned item in Spurwerk, edit it in Depot
-and verify the saved result in Spurwerk. Repeat with the roles reversed. Verify that an
-autosave sends nothing and a lost reply followed by a restart and retry creates no duplicate.
+and verify the saved result in Spurwerk. Repeat with the roles reversed. Round-trip the
+permitted R-COL-10 dimensions and clearance profiles with their units, configuration and
+source. A field outside the grant stays private and unchanged. Verify that an autosave sends
+nothing and a lost reply followed by a restart and retry creates no duplicate.
 Resolve competing moves of one wagon with a single confirmed location. Revoke one grant
 while an edit is pending. Verify that the edit stays unsent and the other grant still works.
 Unlink without losing either record. With Depot slow or unreachable, verify local editing,
