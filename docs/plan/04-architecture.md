@@ -628,7 +628,8 @@ those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
-For the proposed Depot interface the main project publishes the versioned specification,
+For the [proposed Depot interface](../spec/depot/0.1.0-draft.1/README.md) the main project
+publishes the versioned specification,
 schemas, examples and validators. Depot consumes the released contract independently, including
 for pre-releases (ADR-0016 rules 2 to 5).
 The SBOM that the release pipeline writes and the signature that the build of a package index
@@ -639,6 +640,7 @@ writes (ADR-0024) are listed as well.
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
 | JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.1/checks.md) | Proposed [Depot contract](../spec/depot/0.1.0-draft.1/openapi.json), pending O-87 |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
@@ -1019,7 +1021,8 @@ last line.
 D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). The data categories of D1
 for Spurwerk Link devices are part of ADR-0026 and approved with it.
 
-D7 reserves a proposed first-party flow. Before implementation, @greluc must approve the
+D7 reserves a proposed first-party flow. The [field matrix](../spec/depot/0.1.0-draft.1/fields.md)
+and [trust and recovery proposal](../spec/depot/0.1.0-draft.1/README.md) are for review only. Before implementation, @greluc must approve the
 destination, exact fields in each direction, triggers, local storage, credential protection
 and trust model under O-87. Financial data, photos and documents are excluded by default.
 No third-party Catalogue definitions, Project files or live operating data travel over D7.

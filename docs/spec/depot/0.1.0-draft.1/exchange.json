@@ -1,0 +1,852 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spurwerk.org/schemas/depot/0.1.0-draft.1/exchange.json",
+  "title": "Spurwerk Depot exchange · owner review",
+  "oneOf": [
+    { "$ref": "#/$defs/create" },
+    { "$ref": "#/$defs/edit" },
+    { "$ref": "#/$defs/stock" },
+    { "$ref": "#/$defs/receipt" },
+    { "$ref": "#/$defs/record" },
+    { "$ref": "#/$defs/page" },
+    { "$ref": "#/$defs/problem" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_-]+(?![\\s\\S])"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "decimal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 13,
+      "pattern": "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?(?![\\s\\S])"
+    },
+    "date": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(?![\\s\\S])",
+      "format": "date"
+    },
+    "kind": {
+      "enum": ["article", "object", "lot", "location", "definition"]
+    },
+    "source": {
+      "enum": ["measured", "manufacturer", "estimate"]
+    },
+    "measurement": {
+      "oneOf": [
+        {
+          "enum": ["unknown", "inapplicable"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mm": { "$ref": "#/$defs/decimal" },
+            "source": { "$ref": "#/$defs/source" },
+            "configuration": { "$ref": "#/$defs/name" },
+            "origin": {
+              "enum": ["article", "individual"]
+            }
+          },
+          "required": ["mm", "source", "configuration", "origin"]
+        }
+      ]
+    },
+    "end": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coupling": { "$ref": "#/$defs/name" },
+        "point": { "$ref": "#/$defs/name" }
+      },
+      "required": ["coupling", "point"]
+    },
+    "position": {
+      "enum": ["lowered", "working", "extended", "none"]
+    },
+    "curve": {
+      "oneOf": [
+        { "const": "straight" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "direction": {
+              "enum": ["left", "right"]
+            },
+            "radiusMm": { "$ref": "#/$defs/decimal" },
+            "inwardMm": { "$ref": "#/$defs/decimal" },
+            "outwardMm": { "$ref": "#/$defs/decimal" },
+            "included": {
+              "type": "boolean"
+            }
+          },
+          "required": ["direction", "radiusMm", "inwardMm", "outwardMm", "included"]
+        }
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "configuration": { "$ref": "#/$defs/name" },
+        "position": { "$ref": "#/$defs/position" },
+        "source": { "$ref": "#/$defs/source" },
+        "direction": {
+          "enum": ["A-B", "B-A"]
+        },
+        "track": { "$ref": "#/$defs/curve" },
+        "heightMm": { "$ref": "#/$defs/decimal" },
+        "marginAboveMm": { "$ref": "#/$defs/decimal" },
+        "marginLeftMm": { "$ref": "#/$defs/decimal" },
+        "marginRightMm": { "$ref": "#/$defs/decimal" },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "aboveRailMm": { "$ref": "#/$defs/decimal" },
+              "leftMm": { "$ref": "#/$defs/decimal" },
+              "rightMm": { "$ref": "#/$defs/decimal" },
+              "widthMm": { "$ref": "#/$defs/decimal" }
+            },
+            "required": ["aboveRailMm", "leftMm", "rightMm", "widthMm"]
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "configuration",
+        "position",
+        "source",
+        "direction",
+        "track",
+        "heightMm",
+        "marginAboveMm",
+        "marginLeftMm",
+        "marginRightMm",
+        "sections"
+      ]
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endA": { "$ref": "#/$defs/end" },
+        "endB": { "$ref": "#/$defs/end" },
+        "overBuffers": { "$ref": "#/$defs/measurement" },
+        "overCouplings": { "$ref": "#/$defs/measurement" },
+        "maximumWidth": { "$ref": "#/$defs/measurement" },
+        "lowered": { "$ref": "#/$defs/measurement" },
+        "raised": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "wire": { "$ref": "#/$defs/measurement" },
+              "working": { "$ref": "#/$defs/measurement" },
+              "extended": { "$ref": "#/$defs/measurement" },
+              "configuration": { "$ref": "#/$defs/name" }
+            },
+            "required": ["wire", "working", "extended", "configuration"]
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "openings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/profile" },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "endA",
+        "endB",
+        "overBuffers",
+        "overCouplings",
+        "maximumWidth",
+        "lowered",
+        "raised",
+        "openings"
+      ]
+    },
+    "tech": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scale": { "$ref": "#/$defs/name" },
+        "gaugeMm": { "$ref": "#/$defs/decimal" },
+        "system": { "$ref": "#/$defs/name" },
+        "minimumRadiusMm": { "$ref": "#/$defs/decimal" },
+        "massG": { "$ref": "#/$defs/decimal" },
+        "currentMa": { "$ref": "#/$defs/decimal" },
+        "wheelsets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/name" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "standards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/name" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "drive": {
+          "enum": ["fitted", "prepared", "absent", "unknown"]
+        },
+        "functions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/name" },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "protocols": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/name" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "decoder": { "$ref": "#/$defs/name" },
+        "prototype": { "$ref": "#/$defs/name" },
+        "railway": { "$ref": "#/$defs/name" },
+        "era": { "$ref": "#/$defs/name" },
+        "class": { "$ref": "#/$defs/name" },
+        "runningNumber": { "$ref": "#/$defs/name" },
+        "nominalSize": { "$ref": "#/$defs/name" },
+        "axles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "bogies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "tractionTyres": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "traction": { "$ref": "#/$defs/name" }
+      },
+      "minProperties": 1
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fileId": { "$ref": "#/$defs/id" },
+        "caption": { "$ref": "#/$defs/name" }
+      },
+      "required": ["fileId", "caption"]
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entryId": { "$ref": "#/$defs/id" },
+        "day": { "$ref": "#/$defs/date" },
+        "work": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "due": { "$ref": "#/$defs/date" }
+      },
+      "required": ["entryId", "day", "work"]
+    },
+    "custom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "definition": { "$ref": "#/$defs/id" },
+        "version": { "$ref": "#/$defs/id" },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": ["definition", "version", "value"]
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "$ref": "#/$defs/decimal" },
+        "unit": {
+          "enum": ["piece", "mm", "m"]
+        }
+      },
+      "required": ["amount", "unit"]
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "$ref": "#/$defs/decimal" },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": ["amount", "currency"]
+    },
+    "purchase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "price": { "$ref": "#/$defs/money" },
+        "dealer": { "$ref": "#/$defs/name" },
+        "purchased": { "$ref": "#/$defs/date" },
+        "reference": { "$ref": "#/$defs/name" },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "discount": { "$ref": "#/$defs/money" },
+        "shipping": { "$ref": "#/$defs/money" },
+        "serviceCosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entryId": { "$ref": "#/$defs/id" },
+              "cost": { "$ref": "#/$defs/money" }
+            },
+            "required": ["entryId", "cost"]
+          },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "minProperties": 1
+    },
+    "warranty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "$ref": "#/$defs/name" },
+        "start": { "$ref": "#/$defs/date" },
+        "end": { "$ref": "#/$defs/date" },
+        "terms": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "until": { "$ref": "#/$defs/date" },
+              "terms": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            },
+            "required": ["until", "terms"]
+          },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "required": ["provider", "start", "end"]
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "manufacturer": { "$ref": "#/$defs/name" },
+        "number": { "$ref": "#/$defs/name" },
+        "variant": { "$ref": "#/$defs/name" },
+        "source": { "$ref": "#/$defs/name" },
+        "category": {
+          "enum": [
+            "locomotive",
+            "coach",
+            "wagon",
+            "track",
+            "turnout",
+            "signal",
+            "scenery",
+            "other"
+          ]
+        },
+        "articleId": { "$ref": "#/$defs/id" },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "dimensions": { "$ref": "#/$defs/dimensions" },
+        "technical": { "$ref": "#/$defs/tech" },
+        "maintenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/service" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "custom": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/custom" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "photos": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/media" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "documents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/media" },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "minProperties": 1
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "manufacturer": {
+          "anyOf": [
+            { "$ref": "#/$defs/name" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "number": {
+          "anyOf": [
+            { "$ref": "#/$defs/name" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "variant": {
+          "anyOf": [
+            { "$ref": "#/$defs/name" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "anyOf": [
+            { "$ref": "#/$defs/name" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "locomotive",
+                "coach",
+                "wagon",
+                "track",
+                "turnout",
+                "signal",
+                "scenery",
+                "other"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "articleId": {
+          "anyOf": [
+            { "$ref": "#/$defs/id" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dimensions": {
+          "anyOf": [
+            { "$ref": "#/$defs/dimensions" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "technical": {
+          "anyOf": [
+            { "$ref": "#/$defs/tech" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maintenance": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/service" },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "custom": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/custom" },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "photos": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/media" },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "documents": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/media" },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "minProperties": 1
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "manufacturer": { "$ref": "#/$defs/name" },
+        "number": { "$ref": "#/$defs/name" },
+        "variant": { "$ref": "#/$defs/name" },
+        "source": { "$ref": "#/$defs/name" },
+        "category": {
+          "enum": [
+            "locomotive",
+            "coach",
+            "wagon",
+            "track",
+            "turnout",
+            "signal",
+            "scenery",
+            "other"
+          ]
+        },
+        "articleId": { "$ref": "#/$defs/id" },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "dimensions": { "$ref": "#/$defs/dimensions" },
+        "technical": { "$ref": "#/$defs/tech" },
+        "maintenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/service" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "custom": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/custom" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "photos": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/media" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "documents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/media" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "available": { "$ref": "#/$defs/quantity" },
+        "balance": { "$ref": "#/$defs/quantity" },
+        "locationId": { "$ref": "#/$defs/id" },
+        "parentId": { "$ref": "#/$defs/id" },
+        "definitionVersion": { "$ref": "#/$defs/id" },
+        "valueType": {
+          "enum": ["text", "decimal", "date"]
+        },
+        "movements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": { "$ref": "#/$defs/id" },
+              "to": { "$ref": "#/$defs/id" },
+              "operation": { "$ref": "#/$defs/id" },
+              "quantity": { "$ref": "#/$defs/quantity" }
+            },
+            "required": ["from", "to", "operation", "quantity"]
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "purchase": { "$ref": "#/$defs/purchase" },
+        "warranty": { "$ref": "#/$defs/warranty" },
+        "receipts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "warrantyFiles": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      },
+      "minProperties": 1
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "const": "0.1.0-draft.1" },
+        "instance": { "$ref": "#/$defs/id" },
+        "inventory": { "$ref": "#/$defs/id" },
+        "generation": { "$ref": "#/$defs/id" }
+      },
+      "required": ["version", "instance", "inventory", "generation"]
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "$ref": "#/$defs/kind" },
+        "record": { "$ref": "#/$defs/id" },
+        "revision": { "$ref": "#/$defs/id" },
+        "archived": {
+          "type": "boolean"
+        },
+        "fields": { "$ref": "#/$defs/view" },
+        "operation": { "$ref": "#/$defs/id" }
+      },
+      "required": ["kind", "record", "revision", "archived"]
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "item": { "$ref": "#/$defs/item" }
+      },
+      "required": ["context", "item"]
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/item" },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next": {
+          "anyOf": [
+            { "$ref": "#/$defs/id" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changesAfter": { "$ref": "#/$defs/id" }
+      },
+      "required": ["context", "items", "next", "changesAfter"]
+    },
+    "create": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "operation": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": ["article", "object", "lot"]
+        },
+        "fields": {
+          "allOf": [
+            { "$ref": "#/$defs/fields" },
+            {
+              "required": ["name"]
+            }
+          ]
+        },
+        "initial": { "$ref": "#/$defs/quantity" }
+      },
+      "required": ["context", "operation", "kind", "fields"],
+      "if": {
+        "properties": {
+          "kind": { "const": "lot" }
+        }
+      },
+      "then": {
+        "required": ["initial"]
+      },
+      "else": {
+        "not": {
+          "required": ["initial"]
+        }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "operation": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "record": { "$ref": "#/$defs/id" },
+        "revision": { "$ref": "#/$defs/id" },
+        "patch": { "$ref": "#/$defs/patch" }
+      },
+      "required": ["context", "operation", "kind", "record", "revision", "patch"]
+    },
+    "stock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "operation": { "$ref": "#/$defs/id" },
+        "record": { "$ref": "#/$defs/id" },
+        "revision": { "$ref": "#/$defs/id" },
+        "action": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "moveTo": { "$ref": "#/$defs/id" },
+                "from": { "$ref": "#/$defs/id" },
+                "quantity": { "$ref": "#/$defs/quantity" }
+              },
+              "required": ["moveTo", "from", "quantity"]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allocateTo": { "$ref": "#/$defs/id" },
+                "quantity": { "$ref": "#/$defs/quantity" }
+              },
+              "required": ["allocateTo", "quantity"]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "split": { "$ref": "#/$defs/quantity" }
+              },
+              "required": ["split"]
+            },
+            { "const": "archive" }
+          ]
+        }
+      },
+      "required": ["context", "operation", "record", "revision", "action"]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": { "$ref": "#/$defs/context" },
+        "operation": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "record": { "$ref": "#/$defs/id" },
+        "revision": { "$ref": "#/$defs/id" },
+        "created": { "$ref": "#/$defs/id" }
+      },
+      "required": ["context", "operation", "kind", "record", "revision"]
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^urn:spurwerk:depot:[a-z-]+$"
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "title": { "$ref": "#/$defs/name" }
+      },
+      "required": ["type", "status", "title"]
+    }
+  }
+}

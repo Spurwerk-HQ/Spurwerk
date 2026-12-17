@@ -1,0 +1,19 @@
+{
+  "context": {
+    "version": "0.1.0-draft.1",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op17",
+  "record": "lot17",
+  "revision": "r4",
+  "action": {
+    "moveTo": "workshop",
+    "from": "box17",
+    "quantity": {
+      "amount": "1",
+      "unit": "piece"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "context": {
+    "version": "0.1.0-draft.1",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "item": {
+    "kind": "object",
+    "record": "vehicle-17",
+    "revision": "r3",
+    "archived": false,
+    "fields": {
+      "purchase": {
+        "price": {
+          "amount": "125.50",
+          "currency": "EUR"
+        }
+      },
+      "warranty": {
+        "provider": "Sample",
+        "start": "2026-01-01",
+        "end": "2028-01-01"
+      },
+      "receipts": ["invoice17"]
+    }
+  }
+}
