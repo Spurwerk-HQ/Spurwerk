@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-13.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-17.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -18,11 +18,11 @@ flowchart LR
     M0a["M0a<br/>decisions, spikes,<br/>design system"] ==> M0b["M0b<br/>walking skeleton"]
     M0b ==> M1a["M1a<br/>plan a layout"]
     M1a --> M1b["M1b<br/>themes, translations,<br/>backups"]
-    M1a ==> M2["M2<br/>heights, checks,<br/>build documents"]
+    M1a ==> M2["M2<br/>heights, checks, build<br/>documents, Depot links"]
     M2 ==> M3["M3<br/>electrical design"]
     M3 ==> M4["M4<br/>control and<br/>Virtual layout"]
     M4 ==> M5["M5<br/>real hardware"]
-    M5 --> M6["M6<br/>collection,<br/>decoders"]
+    M5 --> M6["M6<br/>Collection, decoders,<br/>two-way Depot exchange"]
     M5 ==> M7["M7<br/>automation,<br/>operations"]
     M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
     M5 --> M8b["M8b<br/>boosters,<br/>packages"]
@@ -49,6 +49,11 @@ release 1.0. A pre-release is named `1.0.0-alpha.N`; once every milestone before
 data root in a folder of its own and opens no file that another pre-release wrote, and a format
 version is frozen only from 1.0.0 (ADR-0016 rule 3). Release 1.0.0 opens no data of a pre-release
 either.
+
+**Spurwerk Depot.** Added 2026-12-17 (O-86). M2 delivers search and linking. M6 requires
+two-way exchange on the desktop and in the headless build. M9 repeats the tests as a condition
+of release. The general integration API (O-33) and distribution of the full operating server
+(R-NF-9, R-NF-12) stay after 1.0. Each pre-release uses a separate Depot inventory (O-70).
 
 ## 2. Definition of done (every milestone)
 
@@ -326,6 +331,14 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
+- Before implementing the Depot connection, resolve O-87 with @greluc and decide ADR-0029.
+  Record the destination, permitted data, triggers and storage in 04 §9.3. Resolve O-14 and
+  O-54 before the first TLS connection (R-SEC-4). Publish the versioned interface, schemas,
+  examples and validators from the main repository under ADR-0016 for use by both products.
+- Optional Depot access (R-COL-11) with separate read permission, search, preview and local
+  links. The internal Depot port passes its contract suite (R-EXT-1, R-EXT-2). Its own setting
+  switches the component on or off from M2, before the general component list in M5 (R-EXT-3).
+  Planning a Track piece never counts as installing it.
 - XTrackCAD layout import; Project templates.
 - Set-up of the open article database (O-27); its first release under the ODbL from the starter
   set (R-LIB-9).
@@ -336,7 +349,12 @@ Track piece connected, and an opt-in test does the same with the samples of an i
 a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shopping list equals the
 parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
 reported (R-CHK-10); a Collection of the size of A3 loads and saves on the reference hardware within
-the limits fixed in M2 (ADR-0023).
+the limits fixed in M2 (ADR-0023). With Depot off by default, the component starts no
+thread, opens no connection and shows no UI.
+With read access to a test inventory, the user distinguishes two vehicles of the same article,
+links one and reopens the saved Collection with only that vehicle linked. A restricted purchase
+record never appears in search results or previews. Linking spare track leaves the stock count
+unchanged. A user with read access alone cannot write to Depot.
 
 ### M3 — Electrical design
 
@@ -474,6 +492,12 @@ brakes like the real model.
   maintenance; the decision whether a photo import removes metadata such as the place the photo
   was taken; wish list, sales, further item types and user-defined fields; locomotive addresses in
   the address plan and decoders in the parts lists.
+- Two-way exchange with Depot (R-COL-12, R-COL-13) on the desktop and in an installable
+  headless build. Both let the user authorise access, link and unlink records, create and edit
+  items, save, review conflicts and revoke access. The guide covers both workflows.
+- Keep approved changes with the saved Collection and distinguish a local save from acceptance
+  by Depot. Recheck permissions before sending. Reconcile pending work after a crash or restore
+  before retrying. Keep credentials out of backups and logs (R-NF-17, R-NF-22).
 - Backups take in the Collection's photos; automatic backups that the user switches on and
   off and configures (schedule or on closing, target folder, contents, how many are kept), with
   every failure reported (R-NF-17, R-NF-18, ADR-0015 rule 7).
@@ -491,6 +515,18 @@ Virtual layout within the R-NF-19 tolerance of the point computed from its CVs (
 profiling on the virtual layout reproduces a synthetic profile (R-DEC-6); a CV backup restores to a
 Decoder unchanged (R-DEC-4); a failed automatic backup to a missing folder is reported (R-NF-18); a
 Collection with photos restores from a backup.
+
+**Depot acceptance (R-COL-11 to R-COL-13).** Run the desktop and headless builds concurrently
+with separate data roots and grants against a running Depot service with synthetic stock. Use
+the production adapter. Complete each step through the desktop controls and again through
+the headless controls without the desktop. Create an owned item in Spurwerk, edit it in Depot
+and verify the saved result in Spurwerk. Repeat with the roles reversed. Verify that an
+autosave sends nothing and a lost reply followed by a restart and retry creates no duplicate.
+Resolve competing moves of one wagon with a single confirmed location. Revoke one grant
+while an edit is pending. Verify that the edit stays unsent and the other grant still works.
+Unlink without losing either record. With Depot slow or unreachable, verify local editing,
+availability marked as stale and uninterrupted operation on the Virtual layout. Run the
+emergency-stop fault-injection suite within the R-SAFE-11 budget.
 
 ### M7 — Automation and operations
 
@@ -620,6 +656,9 @@ is met, in German.
   (R-NF-13 to R-NF-16); every package published as a GitHub release artefact (O-41); minimum
   versions re-checked (O-40); signed artefacts without operating-system code signing, explained in
   the user guide (O-11).
+- Repeat the M2 and M6 Depot acceptance tests with the release candidates and fresh, isolated
+  data. Record the versions of Spurwerk, Depot and their contract. A missing or failed result on
+  either build blocks 1.0 (R-COL-13).
 - Every **M** requirement met, every conditional **M** requirement whose condition holds in 1.0
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
 
@@ -649,7 +688,7 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
 | R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
-| R-COL | | | | | 4, 5, 10 | | | | 1–3, 6, 8 | | | | | | 7, 9 |
+| R-COL | | | | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
 | R-HW | | | | | | | 1, 2, 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20, 22 (backend), 23–25 (real hardware) | | | | 13 | | | 3–10, 16–19, 21 |
 | R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
@@ -659,10 +698,10 @@ conditional **M** requirements whose trigger comes after 1.0 (03 §2), and anyth
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | 7, 8, 25 (plan canvas), 28 (planning) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel), 28 (driving) | | | | | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement), 28 (whole app) | 12, 13, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
-| R-SEC | | 1, 2, 6, 12 | 3 | | | | | 4 | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | | | | | 2, 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (real hardware) | | 4 (automation) | | | 7 (extensions) | | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (integration API) |
-| R-EXT | | 1, 2, 3 (build) | | | | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
+| R-EXT | | 1, 2, 3 (build) | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 
 Requirements met from their milestone onwards stay binding for every later one (for example
 R-UI-3, R-UI-5, R-UI-21 to R-UI-24, R-L10N-1, R-SEC-2, R-EXT-1, R-EXT-2 and R-SAFE-*). The hard

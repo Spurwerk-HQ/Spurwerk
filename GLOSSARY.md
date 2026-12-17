@@ -37,6 +37,15 @@ What the user owns, with wish list and sales records: vehicles, decoders, spare 
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
 _Avoid_: inventory (alone), roster
 
+**Spurwerk Depot** [Spurwerk Depot]:
+The separately released, self-hosted application for keeping a model railway inventory. It can
+link individual objects and quantities of stock to entries in Spurwerk's local Collection.
+
+**Depot inventory interface** [Inventarschnittstelle zu Spurwerk Depot]:
+The dedicated interface through which desktop and headless Spurwerk read, link, create and
+update records in Spurwerk Depot and receive changes to linked records (R-COL-11 to R-COL-13).
+_Avoid_: integration API (reserved for companion programs), Spurwerk Link (the hardware protocol)
+
 **Settings** [Einstellungen]:
 The user's preferences and configured hardware connections, kept in the data root.
 _Avoid_: config (alone), preferences file
@@ -432,8 +441,9 @@ _Avoid_: hook, plugin interface
 
 **Implementation kind** [Implementierungsart]:
 A crate kind that implements one family of extension points: `backend`, `connection`, `storage`,
-`platform`, `importer`, `exporter`, `assistant` or `client-protocol`. No crate of an
-implementation kind depends on another; only `app` depends on them, and `support` crates in tests.
+`platform`, `importer`, `exporter`, `assistant` or `client-protocol`. The Depot adapter has a
+proposed implementation kind of its own (07 §2.2). No crate of an implementation kind depends
+on another. Only `app` depends on them, and `support` crates in tests.
 
 **Installed-content port** [Port für installierte Inhalte]:
 The port in `ports-storage` through which `packages` hands the content of one package kind to its

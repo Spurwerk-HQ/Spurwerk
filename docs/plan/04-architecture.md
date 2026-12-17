@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-13.
+> ADR-0011 are accepted). Last reviewed: 2026-12-17.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -55,8 +55,8 @@ never persisted as a second truth.
 | **Catalogue** | Track articles, turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
-| **Settings** | Preferences, hardware connections, window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
-| **Secrets** | Pairing tokens of `server` clients and companion programs | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
+| **Settings** | Preferences, hardware connections, proposed Depot connection settings (O-87), window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
+| **Secrets** | Spurwerk Link private key (ADR-0026), pairing tokens of `server` clients and companion programs, proposed Depot credentials (O-87) | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation, and the indexes the user added with their keys and the highest version accepted from each (ADR-0024) | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
@@ -68,6 +68,15 @@ machine uses. On a machine without such an entry, each piece that uses it shows 
 its place with its connections, and the app offers to import the entry from the user's installation
 or a download the user starts at the original source. A Project references Collection items by ID; a
 missing item degrades to a placeholder, never to an error.
+
+**Spurwerk Depot.** Both the desktop and headless builds must support two-way exchange with
+Spurwerk Depot before 1.0 (O-86, R-COL-11 to R-COL-13). The proposed design
+([ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md)) keeps the Collection usable
+offline. Depot owns shared stock quantities and movements. The Collection links local items to
+records by Depot instance, inventory, record kind and stable ID. A Catalogue article describes
+a product. Planning with it neither creates an owned item nor moves stock. A Project opens
+without Depot and contains no Depot connection details. O-87 remains open for the data flow
+and storage (§9.3).
 
 **Provenance.** Every Catalogue entry records its origin (bundled, own, a package with its ID, or a
 third-party installation such as XTrackCAD or JMRI) and its licence. An entry of third-party data,
@@ -100,6 +109,7 @@ flowchart TB
         store["format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        depot["Spurwerk Depot adapter (proposed)"]
         ext["packages, extension-host"]
         hw["backend-link, link-device-sim, transport;<br/>after 1.0: backend-jmri, backend-z21, …"]
         srv["after 1.0: server, server-withrottle,<br/>server-z21, server-web, server-integration"]
@@ -137,8 +147,9 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
   else ([ADR-0026](../adr/0026-spurwerk-link-for-our-own-devices.md) rule 13).
 - `app` is the only crate that creates threads, async runtimes and pools (§5.4), and the only one
   that depends on implementations of extension points (the implementation kinds of 07 §2.2:
-  backends, connections, storage, platform services, importers, exporters, assistants, client
-  protocols) and on `extension-host`; it composes them explicitly at start (ADR-0007, 07 §2.3).
+  backends, connections, storage, platform services, importers, exporters, the Depot adapter,
+  assistants, client protocols) and on `extension-host`. It composes them explicitly at start
+  (ADR-0007, 07 §2.3).
 
 ### 3.2 Layer 0 — shared kernel
 
@@ -168,7 +179,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), workers, timers and audio output. | kernel |
 | `ports-connection` | The connection port: byte streams to a configured peer, reconnect and timeout events, and a priority write path that bypasses the connection's queue for the emergency stop (§5.2). | kernel |
 | `ports-storage` | The storage port: persistence of one scope of §2 as byte streams through the file service, with schema version and migrations; and the installed-content port through which `packages` hands the content of one package kind to its reader (07 §2.3). | project, collection, catalogue, kernel |
-| `ports-interchange` | The importer, exporter and assistant ports with their descriptors (file types, parameter forms). | project, collection, catalogue, document, ports-component |
+| `ports-interchange` | Importer, exporter and assistant ports with their descriptors (file types, parameter forms). The proposed Depot port exchanges typed queries, records, revisions and outcomes (07 §3.1). | project, collection, catalogue, document, ports-component |
 
 The `ports-*` crates are the other **extension points** (ADR-0007, [07](07-modularity-and-extensibility.md) §3),
 cut by extension point so that an implementation depends only on what its port names: traits and
@@ -198,7 +209,7 @@ types only, no I/O.
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos beside it and the removal of unreferenced photos (ADR-0023). |
 | `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
-| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. How they are protected at rest is designed with the pairing of `server` (M5). |
+| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Protection at rest for Depot must be agreed before pairing in M2 (O-87). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
@@ -232,6 +243,16 @@ types only, no I/O.
 | `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
 | `server-web` | The web interface of the server variant and the web control panel (R-CTL-13), serving several operating positions at once (R-CTL-25); its technology is O-48. |
 | `server-integration` | The integration API for companion programs (R-EXT-20, ADR-0009, O-33). |
+
+The proposed **Depot adapter** implements the dedicated port in `ports-interchange`. It initiates
+authenticated HTTPS requests to the configured Depot service, including requests for changes
+made there. It opens no listener. Both builds use the same implementation. Only this adapter
+handles the Depot wire format. It has no access to the operation runtime, `hal` or the
+emergency-stop path. The general integration API for companion programs remains after 1.0
+(O-33). The restriction on third-party programs and command stations in ADR-0025 stands.
+
+Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link private key
+(ADR-0026 rule 9). Pairing for clients of `server` comes after 1.0 (ADR-0025).
 
 ### 3.6 Layer 4 — application
 
@@ -352,6 +373,13 @@ Turnout designer and extensions with `collection.edit` or `catalogue.add` (08 §
 with undo and redo, and the run hours that `session-log` derives arrive as commands too. All three
 aggregates are owned by the model thread (§5.1); no other thread changes them.
 
+The user confirms each Depot match and any partial mapping after reviewing omitted fields.
+For example, a Vehicle can take at most one mobile decoder (§4.4). Further modules remain
+in Depot. Exchange only authorised fields that both sides understand. Preserve other values
+and the provenance rules of §2. Keep operational addresses, CV snapshots and speed profiles
+under Spurwerk's control. Incoming edits are validated, undoable commands that leave the
+Collection unsaved. Unlinking stops exchange for that link and leaves both records intact.
+
 ### 4.6 Model extension
 
 The domain leaves room for the facets and object kinds of extensions (R-EXT-14, 08 §4), so the
@@ -375,9 +403,10 @@ Project format and the aggregate need no rework when they come:
 ### 5.1 Planning
 
 The Project, Collection and Catalogue aggregates are owned by the **model thread**. Every edit,
-from the UI, an assistant, an extension, the integration API or `session-log`, arrives as a
-command on its channel; after each applied command it publishes an immutable snapshot that the UI,
-the workers, autosave, the runtime and `server` read. The UI thread owns only the view state.
+from the UI, an assistant, an extension, the Depot workflow, the integration API or
+`session-log`, arrives as a command on its channel. After each applied command the model
+thread publishes an immutable snapshot for the UI, the workers, autosave, the runtime and
+`server`. The UI thread owns only the view state.
 Derived data (topology, electrical analysis, findings, tessellation) is recomputed from snapshots
 on a bounded worker pool and returned by channel, followed by a repaint request. A recomputation
 that is overtaken by a newer edit is cancelled. In the server variant the same model thread runs
@@ -488,10 +517,11 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 | Thread or pool | Runs | Receives | Sends |
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers on its own channel; heartbeat |
-| Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
+| Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
+| Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
 | Priority lane writer, one per backend | The stop write on the connection's priority write path | Its stop slot from the latch | The stop frame; the outcome to the latch |
 | Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
@@ -532,6 +562,15 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   of their content. The user saves it with a command of its own or with a Project; changes from
   operation and extensions count as edits. The schema of every part is published like the
   Project's.
+- **Depot synchronisation** (proposed, O-87): save links, base revisions and approved pending
+  changes with the Collection. A successful explicit save makes an approved change eligible
+  to send. Autosave never does. Recheck permissions before sending. Retry with the
+  same operation ID and base revision so that a lost reply cannot duplicate an item or movement.
+  Show pending, committed and conflicting changes separately. Resolve competing edits against
+  the saved base with the user. Advance the change cursor only after saving the corresponding
+  changes or recording an unresolved conflict durably. After a restore, require fresh pairing
+  and reconcile the saved state with Depot before sending again. Keep credentials in
+  `store-secrets`, outside the Collection, exports and backups.
 - **Package** (ADR-0024): a ZIP file with the extension `.spwkpkg`, its entries stored or compressed
   with Deflate, holding a `manifest.json` in the I-JSON profile and the content of its kinds, read
   with the limits of the Project file. An index is one JSON file with a minisign signature beside
@@ -581,6 +620,9 @@ those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
+For the proposed Depot interface the main project publishes the versioned specification,
+schemas, examples and validators. Depot consumes the released contract independently, including
+for pre-releases (ADR-0016 rules 2 to 5).
 The SBOM that the release pipeline writes and the signature that the build of a package index
 writes (ADR-0024) are listed as well.
 
@@ -588,7 +630,7 @@ writes (ADR-0024) are listed as well.
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
@@ -796,6 +838,11 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   ID and the AppStream ID of every Linux package. The desktop DEB and RPM packages are named
   `spurwerk`, the AppImage `Spurwerk-<version>-<arch>.AppImage`, and the server's DEB package
   and OCI image `spurwerk-server`.
+- **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
+  at M2. At M6 an operator must be able to install the headless build and use it to create,
+  edit, save and reconcile records. A protected local console in the running process is proposed,
+  respecting the single instance per data root (§8.1) and each user's permissions. This work
+  leaves the full operating server and its web interface on their later schedule.
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
   the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
   operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
@@ -934,6 +981,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Files from others (parameter files, layouts, OMRIF, decoder definitions, Project files, packages, language packs and theme packs with their fonts and icons) | Crash, memory exhaustion, decompression bombs, path traversal from archives; a pack disguising a safety control or making a safety state unreadable; scripts or external references in SVG icons | Parsers without panics, explicit limits on compressed and decompressed size, fuzz targets, no path from an archive is used as a file path; reserved safety symbols, safety-token contrast fallback (R-UI-16); SVG only in a restricted subset |
 | Hardware on the LAN; after 1.0 JMRI and MQTT brokers | Anyone on the segment driving trains; unauthenticated protocols of third-party systems (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed; a discovery answer can name a false device | Spurwerk Link over IP only in a Noise session with keys paired over USB, and the stop lane and track power only inside it (ADR-0026); connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, O-54) |
 | Clients of our `server` (handheld throttles, companion programs) | Anyone on the LAN driving trains; a local program reading the Collection or driving trains; a flooding client delaying a stop | Off by default, loopback until enabled, pairing token, rate limits (R-SEC-5); stop messages recognised on the listener's own thread and exempt from rate limits (§5.2); capabilities per companion program and the session switch for commands (ADR-0009, R-SEC-10, R-SAFE-7) |
+| Spurwerk Depot (proposed D7) | Disclosure across inventories, invalid records, conflicting or repeated updates | Verify the service identity. Bind revocable grants to the installation, user and inventory. Start read-only. Check each operation and field, bound and fuzz the parser (R-SEC-2) and reconcile retries (§6). |
 | User scripts and extensions (R-AUT-9, R-EXT-6) | Escaping the sandbox, reading or leaking data, exhausting memory or time, bypassing the interlocking, delaying an emergency stop, disguising a control | Sandbox without file system, network, processes or wall-clock time; capabilities the user granted; limits per call; edits only as commands, operation only through the runtime's API and the interlocking, outside the runtime thread; UI only through declared views with reserved safety controls and origin marks; validated output; safe mode and quarantine; a Project never contains code (08 §9, §10; R-SEC-7, R-SEC-9, R-SAFE-7) |
 | Supply chain | Malicious or vulnerable dependency | `AGENTS.md` supply-chain rules; O-12 |
 
@@ -957,11 +1005,21 @@ last line.
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only; found devices are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
 | D6 | The link-local mDNS multicast group (R-SEC-5) | Advertisement of a service of `server`: its service type, instance name and port, the computer's host name and address | While that service runs, is reachable on the LAN and its advertisement switch is on | Off |
+| D7 | **Reserved, pending O-87.** The Spurwerk Depot service selected by the user | Proposed pairing and authorisation data, searches, article and item references, approved descriptive fields, quantities, movements, revisions and operation IDs | Only after approval, on explicit pairing and subsequent authorised reads and synchronisation | Off |
 
 D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). The data categories of D1
-for Spurwerk Link devices are part of ADR-0026 and approved with it. Whether the operating system's
-certificate verifier behind `rustls-platform-verifier` opens connections of its own (revocation
-data, intermediate certificates) is verified before M5 (O-54); no row covers it until then.
+for Spurwerk Link devices are part of ADR-0026 and approved with it.
+
+D7 reserves a proposed first-party flow. Before implementation, @greluc must approve the
+destination, exact fields in each direction, triggers, local storage, credential protection
+and trust model under O-87. Financial data, photos and documents are excluded by default.
+No third-party Catalogue definitions, Project files or live operating data travel over D7.
+The user must separately enable the adapter and approve any write access.
+
+Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
+behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
+before the first TLS connection, at the latest before Depot access in M2. Any such fetch needs
+its own approved row or must be disabled. M5 uses Noise for Spurwerk Link over IP (ADR-0026).
 
 Local storage: Project files, exports and backups where the user saves them; settings, secrets,
 Collection, Catalogue, the package registry, user language packs and themes, installed packages
@@ -1001,7 +1059,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | TLS | `rustls`, `rustls-platform-verifier` | 0.23.x stable, 0.7.1 | Crypto provider is a native-code exception (O-14); whether the OS verifier opens connections of its own is O-54 |
 | Serial | `serialport` / `tokio-serial` | 4.10.1 / 5.5.0 | Native parts on some platforms (§11) |
 | Discovery | `mdns-sd` | 0.22.1 | Queries while the connection dialog is open (§9.3 D5) and the advertisement of `server`'s services when switched on (§9.3 D6, O-53) |
-| HTTP client | Chosen and verified at source in M0 | – | Downloads (D2) and the update check (D3, R-SEC-11); opens no connection beyond the request |
+| HTTP client | Chosen and verified at source in M0 | – | Downloads (D2), the update check (D3, R-SEC-11) and proposed Depot requests (D7, subject to O-87). Opens no connection beyond the request. |
 | HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
 | MQTT client | Chosen and verified at source after 1.0 | – | The generic backend for self-built nodes (R-HW-16, ADR-0025) |
 | Package signatures | `minisign-verify` (verifies in `packages`), `minisign` (signs in the build of an index) | 0.3.0 / 0.10.0 | MIT; minisign's format (ADR-0024); versions checked on 2026-12-10 and verified at the source again in M8b; `minisign-verify` has no dependencies |
@@ -1076,6 +1134,11 @@ drivers are system libraries reached through wgpu, not bundled code.
 - CI builds the feature sets `full`, `headless` and `minimal` (ADR-0007), so an optional component
   that another part depends on fails the build, and builds layers 0–2 for
   `wasm32-unknown-unknown` (§3.1, 07 §2.2).
+- At M6, test both directions against a compatible Depot service with fresh synthetic data in
+  the desktop and installable headless builds. Cover concurrent edits, revocation, loss of a
+  reply, restart and restore. With Depot slow or unavailable, verify that local work and the
+  Virtual layout remain usable and the emergency-stop suite still passes. Repeat the M2 and M6
+  checks at M9. Missing or failed results block 1.0 (R-COL-12, R-COL-13).
 - From M4, the emergency-stop fault-injection suite runs on every change against the Virtual
   layout (R-SAFE-11, ADR-0011), including a simulation model that misses its deadline (§5.3).
   On hosted runners it checks a CI-specific bound with repeated runs and a percentile, both

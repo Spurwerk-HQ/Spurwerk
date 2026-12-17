@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-13.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-17.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -228,6 +228,16 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | R-COL-8 | Wish list and sales records; literature, software and accessories as item types; spare parts and documents per item; user-defined fields | S | MP |
 | R-COL-9 | Labels and reports with barcodes or QR codes from a designer; queries without a query language | C | MP |
 | R-COL-10 | Vehicles with the data that planning, the electrical design and the simulation need, before the full inventory (R-COL-1): dimensions and clearance envelope, mass, current draw, address and a speed profile entered by hand or taken from the vehicle type where the Catalogue has one (R-LIB-7); stored in the Collection and used by R-CHK-2, R-CHK-8, R-ELC-10, R-SIM-3 and R-AUT-1 | M | Own |
+| R-COL-11 | Spurwerk Depot is a separate, optional inventory service. Its dedicated interface is off by default. After enabling it and authorising read access, a user can search Depot, preview permitted fields and availability, and link an article, vehicle or stock lot by stable ID. A match needs confirmation. Linking never moves stock or counts the same item twice. The local Collection works without Depot or an account (R-SEC-1, R-EXT-3). | M | Owner |
+| R-COL-12 | Authorised users can create and edit articles and owned items from either side, including vehicles, track, turnouts, signals and scenery. Read access alone never authorises a write. Spurwerk shows what it will share and sends only explicitly saved, approved changes. Incoming edits are checked, undoable commands and remain unsaved until the user saves (ADR-0023). Show pending changes, conflicts and the last confirmed availability when offline. A retry applies a change at most once. Conflicting edits or stock movements require review. Unlinking preserves both records and stops further exchange for that link. | M | Owner |
+| R-COL-13 | Before 1.0, users of both the desktop and an installable headless build must be able to complete R-COL-11 and R-COL-12 against a running Spurwerk Depot, with independently revocable permissions per user, installation and inventory. The headless workflow includes authorisation, explicit save and conflict resolution without a desktop. Depot has no hardware access or control over operation. Its failure never blocks local editing, the operation runtime or the emergency stop (R-SAFE-8 to R-SAFE-11). | M | Owner |
+
+Added 2026-12-17 (O-86). The dedicated Spurwerk Depot interface is required before 1.0.
+The general integration API for companion programs (R-EXT-20, O-33) and the full operating
+server (R-NF-9, R-NF-12) remain after 1.0.
+[ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md) proposes how the interface works.
+O-87 requires @greluc's approval of the data flow, storage, credentials and trust model before
+implementation (04 §9.3, R-SEC-1, R-SEC-4).
 
 ### 4.9 Decoders (R-DEC)
 
@@ -594,7 +604,7 @@ with O-52 before the milestone that builds the function.
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-EXT-1 | Every kind of pluggable function has one extension point, listed with its port and contract suite in 07 §3.1 (hardware backends, connections, importers, exporters, plan-check rules, assistants, event-rule conditions and actions, simulation models, client protocols, storage, platform services, UI contributions and data kinds); implementations are composed explicitly in the binary, and adding or removing one touches no other implementation (ADR-0007, 07 §3) | M | Owner |
+| R-EXT-1 | Every kind of pluggable function has one extension point, listed with its port and contract suite in 07 §3.1 (hardware backends, connections, importers, exporters, plan-check rules, assistants, event-rule conditions and actions, simulation models, client protocols, Depot inventory exchange, storage, platform services, UI contributions and data kinds). The binary composes implementations explicitly so that adding or removing one touches no other implementation (ADR-0007, 07 §3). Added 2026-12-17 (O-86). The Depot port is internal and closed to extensions (R-COL-11 to R-COL-13). | M | Owner |
 | R-EXT-2 | Every extension point has a contract test suite that every implementation, built in or extension, passes | M | Own |
 | R-EXT-3 | Optional components can be left out of a build (feature sets `full`, `headless`, `minimal`) and switched off in the settings; a component that is off starts no thread, opens no connection and shows no UI; the safety core is never optional (07 §2.4); part of 1.0 (O-32) | M | Owner |
 | R-EXT-4 | A component list shows every built-in component, package and extension with version, licence, origin, capabilities and state; part of 1.0 (O-32) | M | Own |

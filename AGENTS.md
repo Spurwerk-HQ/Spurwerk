@@ -231,10 +231,14 @@ The app talks only to the destinations in the data-flow inventory (04 §9.3): ha
 hosts the user configures, MQTT brokers the user enters, mDNS discovery queries on the local
 network while the connection dialog is open, the mDNS advertisement of a server only when the user
 switches it on (O-53), downloads the user starts, the opt-in update check and the clients of
-`server`. A new destination, a new data category sent
-to an existing one, or a dependency that opens connections of its own needs @greluc's prior
-approval and updates the inventory in the same PR. Exported files carry no user names, host names
-or absolute local paths.
+`server`. The Depot inventory interface is mandatory before 1.0 in both desktop and headless
+builds (R-COL-11 to R-COL-13, O-86). It stays off by default. D7 reserves the proposed
+destination and data categories for review. Obtain @greluc's approval under O-87 before
+implementing that connection. Depot has no hardware or operation access.
+
+A new destination, a new data category sent to an existing one, or a dependency that opens
+connections of its own needs @greluc's prior approval and updates the inventory in the same PR.
+Exported files carry no user names, host names or absolute local paths.
 
 ## Rust conventions (edition 2024, stable features only)
 
@@ -411,6 +415,9 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   virtual layout if the interface changed;
 - an extension point (port) → every implementation and its contract suite in the same commit, the
   list in 07 §3.1, and the extension interface version once extensions can implement it;
+- the Depot inventory interface → O-86, O-87, ADR-0029, 04 §9.3 D7, the versioned specification
+  in this repository, compatible published schemas and validators, and the M2, M6 and M9 checks
+  with Spurwerk Depot. The general integration API keeps its own schedule (O-33).
 - the extension interface or the integration API → its version (08 §5.7), the interface
   description, the development kit, the API or protocol reference, and 08;
 - a package kind, the package envelope or the index format → ADR-0008, ADR-0024, 07 §4, the parser's

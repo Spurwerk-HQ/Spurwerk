@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-17.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -42,11 +42,12 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted | O-45, O-50, O-84, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted | O-12, O-84, O-85 |
 | [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted | O-27 |
+| [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Proposed | O-14, O-54, O-87 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
-(O-10, before M7), docking crate (O-16, M0), `rustls` crypto provider (O-14, M5), web interface
-technology (O-48, before the web control panel or the server variant), PDF library and its
+(O-10, before M7), docking crate (O-16, M0), `rustls` crypto provider (O-14, before the first TLS connection, by M2),
+web interface technology (O-48, before the web control panel or the server variant), PDF library and its
 validators (O-39, M0), installer and portable formats of the desktop variant (O-25, before the first
 release), protocol drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 

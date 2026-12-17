@@ -25,7 +25,14 @@ whole life in one tool:
 It aims at the combined feature set of [XTrackCAD](https://xtrackcad.org/), LiveRail and
 [JMRI](https://www.jmri.org/), offers the functions of the track planner AnyRail where
 they fit its principles, and adds selected features of other tools. It is
-local-first: no account, no cloud and no telemetry.
+local-first. Spurwerk requires no account or cloud service and sends no telemetry.
+
+[Spurwerk Depot](https://github.com/Spurwerk-HQ/Spurwerk-Depot) is a separate, self-hosted
+inventory application. Before 1.0, both desktop and headless Spurwerk must let users find and
+link existing stock, create records and edit them from either application. The connection is
+off by default. The local Collection works independently of Depot. See the
+[requirements](docs/plan/03-requirements.md#48-collection-and-management-r-col) and
+[roadmap](docs/plan/05-roadmap.md).
 
 **Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
 arm64) and on macOS on Apple Silicon, installed or as a portable version; on Linux as a Flatpak,
