@@ -1,0 +1,167 @@
+{
+  "context": {
+    "version": "0.1.0-draft.1",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "item": {
+    "kind": "object",
+    "record": "vehicle-17",
+    "revision": "r3",
+    "archived": false,
+    "fields": {
+      "name": "Unit 17",
+      "category": "locomotive",
+      "dimensions": {
+        "endA": {
+          "coupling": "short",
+          "point": "outer face A"
+        },
+        "endB": {
+          "coupling": "short",
+          "point": "outer face B"
+        },
+        "overBuffers": {
+          "mm": "200",
+          "source": "measured",
+          "configuration": "standard",
+          "origin": "article"
+        },
+        "overCouplings": {
+          "mm": "208",
+          "source": "measured",
+          "configuration": "standard",
+          "origin": "article"
+        },
+        "maximumWidth": {
+          "mm": "36",
+          "source": "measured",
+          "configuration": "standard",
+          "origin": "article"
+        },
+        "lowered": {
+          "mm": "48",
+          "source": "measured",
+          "configuration": "standard",
+          "origin": "article"
+        },
+        "raised": [
+          {
+            "wire": {
+              "mm": "62",
+              "source": "measured",
+              "configuration": "standard",
+              "origin": "article"
+            },
+            "working": {
+              "mm": "63",
+              "source": "measured",
+              "configuration": "standard",
+              "origin": "article"
+            },
+            "extended": {
+              "mm": "70",
+              "source": "measured",
+              "configuration": "standard",
+              "origin": "article"
+            },
+            "configuration": "standard"
+          }
+        ],
+        "openings": [
+          {
+            "configuration": "standard",
+            "position": "lowered",
+            "source": "measured",
+            "direction": "A-B",
+            "track": "straight",
+            "heightMm": "50",
+            "marginAboveMm": "2",
+            "marginLeftMm": "2",
+            "marginRightMm": "2",
+            "sections": [
+              {
+                "aboveRailMm": "30",
+                "leftMm": "20",
+                "rightMm": "20",
+                "widthMm": "40"
+              }
+            ],
+            "origin": "article"
+          },
+          {
+            "configuration": "standard",
+            "position": "working",
+            "source": "measured",
+            "direction": "A-B",
+            "track": "straight",
+            "heightMm": "65",
+            "marginAboveMm": "2",
+            "marginLeftMm": "2",
+            "marginRightMm": "2",
+            "sections": [
+              {
+                "aboveRailMm": "30",
+                "leftMm": "20",
+                "rightMm": "20",
+                "widthMm": "40"
+              }
+            ],
+            "origin": "article"
+          },
+          {
+            "configuration": "standard",
+            "position": "extended",
+            "source": "measured",
+            "direction": "A-B",
+            "track": "straight",
+            "heightMm": "72",
+            "marginAboveMm": "2",
+            "marginLeftMm": "2",
+            "marginRightMm": "2",
+            "sections": [
+              {
+                "aboveRailMm": "30",
+                "leftMm": "20",
+                "rightMm": "20",
+                "widthMm": "40"
+              }
+            ],
+            "origin": "article"
+          },
+          {
+            "configuration": "standard",
+            "position": "working",
+            "source": "measured",
+            "direction": "A-B",
+            "track": {
+              "direction": "left",
+              "radiusMm": "500",
+              "inwardMm": "4",
+              "outwardMm": "2",
+              "included": true
+            },
+            "heightMm": "65",
+            "marginAboveMm": "2",
+            "marginLeftMm": "2",
+            "marginRightMm": "2",
+            "sections": [
+              {
+                "aboveRailMm": "30",
+                "leftMm": "24",
+                "rightMm": "22",
+                "widthMm": "46"
+              }
+            ],
+            "origin": "article"
+          }
+        ]
+      },
+      "technical": {
+        "gaugeMm": "16.5",
+        "drive": "fitted"
+      }
+    }
+  }
+}

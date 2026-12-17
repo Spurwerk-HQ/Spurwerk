@@ -1,0 +1,395 @@
+{
+  "openapi": "3.2.1",
+  "info": {
+    "title": "Spurwerk Depot inventory exchange",
+    "version": "0.1.0-draft.1",
+    "description": "Owner review only. No live endpoint is enabled.",
+    "license": {
+      "name": "MIT or Apache 2.0",
+      "identifier": "MIT OR Apache-2.0"
+    }
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "https://depot.invalid"
+    }
+  ],
+  "security": [
+    {
+      "installation": []
+    }
+  ],
+  "paths": {
+    "/v0/inventories/{inventory}/records": {
+      "get": {
+        "operationId": "snapshot",
+        "summary": "Search or continue a stable inventory snapshot",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised page",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/page" }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/problem" }
+        }
+      },
+      "post": {
+        "operationId": "create",
+        "summary": "Create a new article, object or stock lot",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/receipt" }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+                }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/problem" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "./exchange.json#/$defs/create" }
+            }
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/records/{record}": {
+      "get": {
+        "operationId": "preview",
+        "summary": "Read an authorised record",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/record" }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+                }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/problem" }
+        }
+      },
+      "patch": {
+        "operationId": "edit",
+        "summary": "Apply only authorised fields of a saved change",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/receipt" }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+                }
+              }
+            }
+          },
+          "412": { "$ref": "#/components/responses/stale" },
+          "default": { "$ref": "#/components/responses/problem" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "./exchange.json#/$defs/edit" }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "applyStock",
+        "summary": "Move, allocate, split or archive against the selected record",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/receipt" }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+                }
+              }
+            }
+          },
+          "412": { "$ref": "#/components/responses/stale" },
+          "default": { "$ref": "#/components/responses/problem" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "./exchange.json#/$defs/stock" }
+            }
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/changes": {
+      "get": {
+        "operationId": "changes",
+        "summary": "Fetch ordered authorised changes",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised page",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/page" }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/problem" }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/operations/{operation}": {
+      "get": {
+        "operationId": "outcome",
+        "summary": "Reconcile an operation after an uncertain response",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "operation",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "./exchange.json#/$defs/id" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./exchange.json#/$defs/receipt" }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+                }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "installation": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Short-lived grant to one user, installation, instance and inventory."
+      }
+    },
+    "responses": {
+      "problem": {
+        "description": "Request refused. Check status and the stable problem type.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "./exchange.json#/$defs/problem" }
+          }
+        }
+      },
+      "stale": {
+        "description": "Stale base. Include the current authorised revision only after checking read rights.",
+        "headers": {
+          "ETag": {
+            "required": true,
+            "description": "Current authorised record revision",
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"$"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "./exchange.json#/$defs/problem" }
+          }
+        }
+      }
+    }
+  }
+}

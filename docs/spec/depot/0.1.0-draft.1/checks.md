@@ -1,0 +1,100 @@
+# Conformance and compatibility
+
+> **Doc type:** Living spec — proposed for O-87. Last reviewed: 2026-12-17.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+[Contract](README.md) · [Field matrix](fields.md) · [Example directory](examples/)
+
+## Offline validator
+
+Use PowerShell 7.6.9 from the Spurwerk root. No running service or signing key is needed.
+First check the JSON syntax of every fixture so broken JSON cannot pass a negative test.
+
+```powershell
+$base = 'docs/spec/depot/0.1.0-draft.1'
+$schema=Get-Content -Raw -LiteralPath (Join-Path $base 'exchange.json')
+$cases=Get-ChildItem (Join-Path $base 'examples') -Filter '*.json'
+if ($cases.Count -ne 32){throw 'Expected 32 cases.'}
+foreach ($case in $cases) {
+  $json=Get-Content -LiteralPath $case.FullName -Raw
+  if (!(Test-Json -Json $json)){throw $case.Name}
+  $valid=Test-Json -Json $json -Schema $schema -ErrorAction SilentlyContinue
+  if ($valid -eq $case.Name.StartsWith('deny-')) {throw $case.Name}
+}
+"Checked $($cases.Count) exchange documents."
+```
+
+On 17 December 2026 eleven positive examples passed and all twenty-one `deny-` fixtures were
+rejected. They cover forbidden financial and warranty writes, receipts, CVs, assigning
+a balance, unsafe quantity representation, leaking a local ID, incompatible version,
+unknown writes, missing revisions or initial quantities, empty edits, attempts to edit
+locations or definitions, lot equipment, fractional pieces, zero stock operations,
+zero radius, exposed archive fields and mismatched problem status.
+Treat all fixture identities as synthetic, each in a fresh test inventory.
+
+For the independent OpenAPI check place the [2026-11-12 schema](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
+in a local file named `oas.json` in the scratch directory pointed to by `$work`.
+The check below passed on the same date. The OpenAPI schema checks the description.
+The example check above separately checks the payload schema.
+
+```powershell
+$check=Join-Path $work 'oas.json'
+if((Get-FileHash $check).Hash -cne 'F1F7EE38D431A7BB1082E4DF2288DBE1D4D3F49081B497AF249C07B77737FB43'){throw 'unexpected OpenAPI schema'}
+$spec=Get-Content -Raw (Join-Path $base 'openapi.json')
+if(!(Test-Json -Json $spec -SchemaFile $check)){throw 'Invalid OpenAPI document.'}
+$document=Get-Content -Raw (Join-Path $base 'exchange.json')|ConvertFrom-Json -AsHashtable
+foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
+ if(!$document['$defs'].ContainsKey($ref.Groups[1].Value)){throw $ref.Value}
+}
+'OpenAPI 3.2.1 and external references passed.'
+```
+
+## Behavioural cases for both implementations
+
+Schema validation cannot prove authorisation or transaction behaviour. Apply each case to
+desktop and the protected local console. Reset the fixture between independent cases.
+
+| Starting point | Action | Required outcome |
+|---|---|---|
+| [Vehicle](examples/record.json) and a second example sharing its article | Change only the first coupling measurement to 212 mm and set individual origin. Save, fetch and reopen. | The sibling retains 208 mm. Both keep 200 mm over buffers, width 36 mm and heights 48, 63 and 70 mm. A 2 mm upper margin gives 50, 65 and 72 mm. The 500 mm left curve retains 24 + 22 mm. Straight track retains 20 + 20 mm. |
+| [Private response](examples/read-private.json) | Try a basic grant, finance alone, warranty alone, then receipt alone. Attempt each edit with general write rights. | Show only the matching fields. No receipt appears through a financial or general file grant. All such writes fail. A changed price needs deliberate local import. |
+| [Lot creation](examples/create.json) | Lose the acknowledgement. Replay identical bytes under the same key. Then try a different quantity with that key. | One lot of twelve, one audit and one event. The replay returns the same committed ID. The changed request fails. |
+| [Edit](examples/edit.json) and [movement](examples/stock.json) | Save an unmarked edit, autosave a marked one, fail a save, save a Project without the Collection, then save an approved Collection revision. | Only the last revision can send. If the source box has changed, compare all three states before a new operation. |
+| [Stale revision](examples/problem.json) | Submit two different edits against the same revision. | The second response is 412. Read current authorised fields. Merge independent changes only. A conflicting value requires confirmation. |
+| [Page](examples/page.json) or [receipt](examples/receipt.json) | Crash before saving progress, expire a cursor, revoke a grant or restore a backup. | Resume only from durable progress. No echo or duplicate mutation. Restore needs a new generation, fresh pairing and reconciliation. |
+| [Wagon](examples/wagon.json) and [distributed lot](examples/placements.json) | Read with and without exact location grants. | Preserve no pantograph and unknown height. With full rights see four pieces in a box and eight on a shelf. Withhold restricted placements. |
+| [Explicit clear](examples/cleared.json) | Compare a clear with an omitted field after cursor expiry. | Only an authorised clear proposes removal. An absent field or lost grant never erases a local copy. |
+| Two grants and two identical vehicles | Confirm one read-only link, then mark different changes on separate grants. Save directly and via Project. Revoke one before delivery. | Only the authorised user can deliver. The other queue stops. Neither grant inherits the other's work even if operation IDs coincide. |
+| Restore after a lost reply | Present a previous generation to the outcome query. Change a warranty date. | Reconcile under current rights, never resend across generations and review the changed date locally. |
+| Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
+
+## Compatibility and migration
+
+This first draft has no predecessor, migration or compatible released product pair. No
+persisted Collection format is introduced. Require exact version agreement for these
+fixtures. Each pre-release uses isolated synthetic roots and distinct grants. Reject a
+different version before processing data. Recreate draft fixtures on an incompatible
+change. Never silently reinterpret saved records. Before introducing persistent state,
+add a versioned Collection part with forward migration, restore and interrupted-write
+tests from every supported predecessor. A published stable schema is immutable.
+
+Record Spurwerk version and commit, Depot version and commit, contract version and
+digest, platform, build, synthetic fixture revision and result per case. Publish
+compatible schemas and independent validators in Spurwerk before Depot consumes them.
+No Rust source is shared. The local PowerShell examples here are review checks only.
+
+- M2 requires off-by-default, pairing, search, preview, confirmed read-only link,
+  restart, separate accounts and rejection of unauthorised writes.
+- M6 requires both builds with the actual Depot service and virtual layout. Exercise both
+  directions, every grant and refusal, cursor expiry, lost replies, recovery, offline
+  edits, access loss, performance under load and emergency-stop independence.
+- Complete M6 before M9. Repeat on release candidates at M9. A missing result or
+  failure in either build blocks 1.0.
+
+Outstanding before contract publication are the owner decisions, scoped authorisation
+and binary transfer operations, executable cross-product state tests, independent
+validators and the release-pair publication process. No live test has run.

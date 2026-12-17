@@ -336,6 +336,7 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
 - Before implementing the Depot connection, resolve O-87 with @greluc and decide ADR-0029.
+  Review the [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.1/checks.md).
   Record the destination, permitted data, triggers and storage in 04 §9.3. Resolve O-14 and
   O-54 before the first TLS connection (R-SEC-4). Publish the versioned interface, schemas,
   examples and validators from the main repository under ADR-0016 for use by both products.
