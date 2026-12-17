@@ -1,7 +1,7 @@
 # Extension system
 
 > **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
-> reviewed: 2026-12-10.
+> reviewed: 2026-12-17.
 
 The extension system lets authors and developers outside the project add functions to Spurwerk:
 what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
@@ -363,8 +363,9 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 
 ## 11. Privacy
 
-- An extension has no network, so it cannot send data anywhere. Data leaves only through files the
-  user exports in the app's own dialog.
+- An extension has no network access. It can supply file content for an export the user chooses
+  in the app's own dialog. An extension cannot authorise an upload to Depot. Only the built-in
+  adapter can send changes that the user approved for exchange and explicitly saved.
 - It sees only the data its capabilities grant; the Collection, which holds personal data, needs
   `collection.read` (R-SEC-10). It gets no user names, host names, paths or environment, so it
   cannot put them into an export (R-SEC-3).
@@ -373,6 +374,11 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
   only what their capabilities grant through the integration API (§12).
 
 ## 12. Companion programs and the integration API
+
+The [Depot inventory interface](../adr/0029-spurwerk-depot-inventory-interface.md) is a
+built-in connection to Spurwerk Depot required before 1.0 (R-COL-11 to R-COL-13, O-86).
+It grants no extension or companion program access to Depot, its credentials or the network.
+The schedule below applies to the general integration API.
 
 Some needs cannot be met in a sandbox: a club's online service, a native hardware SDK, a large
 computation, an existing tool in another environment. For them Spurwerk offers an **integration
@@ -451,5 +457,6 @@ Stage 1 and user scripts are part of release 1.0, decided by @greluc on 2026-12-
 
 ## 16. Open points
 
-The open points of this document are O-10 and O-33 in the
-[register](../open-points.md); O-29 to O-32 are decided.
+See the [register](../open-points.md) for O-10. O-29 to O-32 are decided.
+Corrected 2026-12-17: O-33 fixes the general integration API after 1.0. Its design remains
+subject to review. O-86 fixes the earlier deadline for the separate Depot inventory interface.
