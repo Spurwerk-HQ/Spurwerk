@@ -1,6 +1,6 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -8,8 +8,8 @@
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
   R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-68 ·
   O-75 ·
-  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · [03](../plan/03-requirements.md) §4.17 ·
-  [04](../plan/04-architecture.md) §5.2, §8, §12
+  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 ·
+  [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
 
@@ -191,11 +191,13 @@ Checked at the sources on 2026-12-08 (O-40, with the
      address only.
    - No track power at start (R-SAFE-2).
    - The emergency-stop path of ADR-0011 is unchanged. Without a window its inputs are the stop
-     control on every page of the web interface, the handheld throttles and the stop devices, plus
-     the runtime watchdog and the command station's connection watchdog.
+     control on every page of the web interface, the handheld throttles, the stop devices and the
+     stops the hardware reports (ADR-0032), plus the runtime watchdog and the command station's
+     connection watchdog.
    - The server variant switches track power on only while at least one stop input that a person
      operates is enabled: a connected web page with the stop control, a connected handheld
-     throttle or a stop device. The watchdogs do not count, because nobody operates them.
+     throttle, a stop device, or a device or command station that counts under ADR-0032 rule 6.
+     The watchdogs do not count, because nobody operates them.
    - An ordered shutdown by systemd or the container runtime sends the emergency stop before the
      runtime ends.
 8. **Release and CI.**

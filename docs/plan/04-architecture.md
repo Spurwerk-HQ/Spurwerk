@@ -218,8 +218,8 @@ types only, no I/O.
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak through the file-chooser portal, O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
-| `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10): `app` runs it on a thread of its own, and it puts every trigger on its own channel to the latch, never through the runtime or the UI (ADR-0011). |
-| `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime. |
+| `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
+| `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
 | `l10n` | UI languages (§7.6, ADR-0006): typed message IDs, the bundled `en-GB` and `de-DE` packs, loading, checking and installing language packs with limits for untrusted input, per-message fallback, formatting conventions, template export. Used by the UI and by the exports that print texts. |
 | `theme` | Themes (§7.7, ADR-0010): typed design-token IDs, the bundled theme packs with the commented default theme, loading, checking and installing theme packs with limits for untrusted input, inheritance along the base chain, contrast checks with the safety-token fallback, template export, token aliases across schema versions. Used by every UI crate. |
 | `packages` | Packages (ADR-0008, ADR-0024, 07 §4): manifest and envelope checks with the archive limits of ADR-0005, verification of the index signature, the index version and the hash of every package, install, update with the previous version kept, removal, the index client over a connection (R-LIB-8). Hands installed content to the readers only through the installed-content port of `ports-storage`, which `app` wires (07 §2.3); packages the app builds leave out Catalogue entries imported from a third-party installation (§2, 07 §4.5). |
@@ -443,9 +443,10 @@ flowchart LR
     MT["model thread"] -- "snapshots" --> RT["runtime<br/>interlocking · automation"]
     UI["UI (egui)"] -- "commands" --> RT
     RT -- "state snapshots" --> UI
-    RT -- "hal commands" --> BE["backends<br/>(Spurwerk Link, virtual layout)"]
+    RT -- "hal commands" --> BE["backends<br/>(Z21, JMRI, Spurwerk Link, virtual layout)"]
     BE -- "hal events" --> RT
     BE -- "frames" --> WIRE["connections to<br/>command stations"]
+    BE -- "reported stops,<br/>own channels" --> ESTOP
     SRV["server listeners, after 1.0<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
     SRV -- "stop messages,<br/>own channels" --> ESTOP["emergency-stop latch<br/>(own thread)"]
     IN["UI control, keyboard,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
@@ -462,12 +463,16 @@ flowchart LR
 - **Emergency stop** (hard requirement, ADR-0011): every input has its own channel into the
   emergency-stop latch, which runs on a thread of its own, past the UI, the runtime, the
   automation, the extension host and `server`. The inputs are the on-screen control and the
-  keyboard shortcut on the UI thread, the stop devices (`input-stop-devices`), the watchdogs, the
-  stop messages of `server`'s clients, and the stop requests of extensions and companion programs.
-  Each `server` listener recognises a stop message on its own thread before any parsing queue or
-  rate limit and puts it on its own channel to the latch; stop messages are exempt from rate
-  limits. A stop request of an extension or a companion program has a channel of its own and can
-  only trigger, never release.
+  keyboard shortcut on the UI thread, the stop devices (`input-stop-devices`), the stops the
+  hardware holds and reports, the watchdogs, the stop messages of `server`'s clients, and the stop
+  requests of extensions and companion programs. Each `server` listener recognises a stop message
+  on its own thread before any parsing queue or rate limit and puts it on its own channel to the
+  latch; stop messages are exempt from rate limits. Each backend's stop-report reader recognises a
+  stop that its hardware holds and Spurwerk did not send before any queue of the shared I/O
+  runtime and puts it on its own channel to the latch; a short circuit the hardware clears by its
+  own retries is only reported (ADR-0032). Losing an enabled stop device triggers the stop (O-69).
+  A stop request of an extension or a companion program has a channel of its own and can only
+  trigger, never release.
 - **Priority lanes:** the latch hands the stop to every backend's priority lane through a slot of
   its own per lane, without blocking, and never waits on one lane before the next. Each lane is a
   writer of its own (its own thread or a blocking writer, not a task on the shared I/O runtime)
@@ -478,13 +483,14 @@ flowchart LR
   ones until the latch is released. The latch publishes its state on a latest-value channel to the
   runtime, `server`, the extension host and the UI; automation and extensions in operation stop on
   it.
-- **Reachability:** the handheld throttles, stop devices and watchdogs keep the stop reachable when
-  the UI thread hangs; a UI heartbeat missed for 3 s or a runtime heartbeat missed for 1 s
-  triggers it, and where Spurwerk sets a command station's connection watchdog, the latch thread
-  drives its heartbeat, so the command station stops the layout when the latch thread hangs
-  (R-SAFE-8 to R-SAFE-11, O-38, O-45). On the desktop, while track power is on and no stop input
-  outside the UI thread (a handheld throttle or a stop device) is enabled, the UI shows a
-  persistent notice; the UI watchdog still stops the layout if the UI thread hangs.
+- **Reachability:** the handheld throttles, stop devices, stops the hardware reports and watchdogs
+  keep the stop reachable when the UI thread hangs; a UI heartbeat missed for 3 s or a runtime
+  heartbeat missed for 1 s triggers it, and where Spurwerk sets a command station's connection
+  watchdog, the latch thread drives its heartbeat, so the command station stops the layout when the
+  latch thread hangs (R-SAFE-8 to R-SAFE-11, O-38, O-45). On the desktop, while track power is on
+  and no stop input outside the UI thread (a handheld throttle, a stop device, or a device or
+  command station that counts under ADR-0032 rule 6) is enabled, the UI shows a persistent notice;
+  the UI watchdog still stops the layout if the UI thread hangs.
 - **Configuration during a session:** the runtime takes the control configuration from a model
   snapshot when an operating session starts. An edit during a session reaches it as a new snapshot,
   which it adopts only where no route is locked and no train is affected; the rest waits and is
@@ -547,6 +553,7 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
 | Priority lane writer, one per backend | The stop write on the connection's priority write path | Its stop slot from the latch | The stop frame; the outcome to the latch |
+| Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
 | Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
@@ -907,10 +914,11 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   their ports on the host's loopback address only (`docker run -p` without an address publishes on
   all interfaces). No track power at start (R-SAFE-2). The emergency-stop path is the same as on
   the desktop (§5.2, ADR-0011); without a window its inputs are the stop control on every page of
-  the web interface, the handheld throttles and the stop devices, plus the runtime watchdog and
-  the command station's connection watchdog. The server variant switches track power on only
-  while at least one stop input a person can operate is enabled: a connected web page with the
-  stop control, a connected handheld throttle or a stop device; the watchdogs do not count. An
+  the web interface, the handheld throttles, the stop devices and the stops the hardware reports,
+  plus the runtime watchdog and the command station's connection watchdog. The server variant
+  switches track power on only while at least one stop input a person can operate is enabled: a
+  connected web page with the stop control, a connected handheld throttle, a stop device, or a
+  device or command station that counts under ADR-0032 rule 6; the watchdogs do not count. An
   ordered shutdown by systemd or the container runtime sends the emergency stop before the
   runtime ends.
 - A browser version is not a 1.0 goal, but one with the **full feature set**, not only a viewer,
@@ -1109,7 +1117,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | PNG encoding | Chosen and verified at source in M0 | – | `export-image` (R-IO-5, R-SCN-6) |
 | JSON Schema validation | Chosen and verified at source in M0 | – | Tests of every written JSON file (ADR-0013 rule 6) |
 | Game-controller input | Chosen and verified at source in M0 | – | `input-controllers` (R-CTL-20); system libraries (§11) |
-| Stop-device input | Chosen and verified at source in M5 (ADR-0011) | – | `input-stop-devices` (R-SAFE-10); system libraries (§11) |
+| Stop-device input | Chosen and verified at source in M5 for USB push buttons and foot switches (ADR-0011); game controllers through the game-controller crate from M8b (O-69) | – | `input-stop-devices` (R-SAFE-10); system libraries (§11) |
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
 | Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures), diffoscope (explains a mismatch of the two builds) | 0.5.10 / 3.1.6 / 341 | Versions checked on 2026-12-08, those of `cargo-cyclonedx` and Cosign again on 2026-12-09, Cosign's at its GitHub releases; fixed at the source in M0 (R-SEC-6, O-46, O-51). Decided on 2026-12-09: CycloneDX 1.7 in JSON through `--spec-version 1.7`, because the tool writes 1.3 without it, completed by `cargo xtask sbom`; Cosign signs with a key and logs into Rekor v2; diffoscope (GPL-3.0-or-later) runs only in CI |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |

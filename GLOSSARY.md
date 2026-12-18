@@ -258,6 +258,21 @@ The command that stops everything on every connected command station and booster
 path of its own that nothing in the app can impede; released only by the user.
 _Avoid_: stop (alone), panic button, e-stop (in UI texts)
 
+**Stop input** [Nothalteingang]:
+Anything that triggers the emergency stop: the on-screen control, the shortcut, a stop device, the
+stop key of a handheld throttle, a stop that a device or command station holds and reports, a
+watchdog. It can trigger the emergency stop but never release it.
+
+**Stop device** [Nothaltgerät]:
+A device at the computer whose only task in Spurwerk is to trigger the emergency stop: a USB push
+button, a foot switch, or a game-controller button assigned as a stop. Losing one while it is
+enabled triggers the emergency stop.
+_Avoid_: panic button, kill switch
+
+**Stop loop** [Nothaltschleife]:
+The wired loop of a device built for Spurwerk that switches track power off without software when
+it is opened, by a button in it or a broken wire.
+
 **Operation runtime** [Betriebslaufzeit]:
 The part of the app that runs operation: automation, the interlocking and hardware input and
 output. It does not depend on the UI, keeps running while the UI is busy, and runs without a

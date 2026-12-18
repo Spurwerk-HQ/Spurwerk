@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -89,7 +89,11 @@ its database is not public, so no symbol number is claimed.
 
 While track power is on and no stop input outside the UI thread is enabled, the status bar shows a
 lasting warning, "No emergency-stop input outside the app is enabled", with a link to the setting
-(R-SAFE-10). It cannot be dismissed while the condition holds.
+(R-SAFE-10). It cannot be dismissed while the condition holds. A stop device, a handheld throttle,
+a Spurwerk Link device that states a stop input a person operates, and a Z21 or a command station
+behind JMRI once the user confirms in its connection settings that its stop key is within reach
+count as such inputs
+([ADR-0032](../../adr/0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) rule 6).
 
 ## 5. Shortcut
 
