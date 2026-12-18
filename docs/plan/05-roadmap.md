@@ -126,7 +126,8 @@ code.
      of the profile is applied (the plan canvas spike, 2026-12-18):
      - plan canvas: a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; met
        on 2026-12-18 (O-7, 04 §7.2);
-     - 3D view: the same layout extruded, its frame rate recorded for R-NF-21 (O-52);
+     - 3D view: the same layout extruded, its frame rate recorded for R-NF-21 (O-52); met on
+       2026-12-18 (O-7, 04 §7.3);
      - docking (O-16): a panel undocked to a second monitor and the layout restored (R-UI-2) on
        Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
        show on two monitors is recorded as not verified; the macOS part waits for a Mac (O-74);
