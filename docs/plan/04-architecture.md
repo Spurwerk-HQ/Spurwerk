@@ -687,10 +687,20 @@ share the control panel and throttles; only the active backend differs.
 ### 7.2 2D canvas
 
 - A custom wgpu paint callback inside egui draws the plan from **retained GPU buffers** per tile;
-  a track piece is tessellated (lyon) only when it changes.
-- **Level of detail:** centre lines when zoomed out, rails and sleepers when zoomed in; sleepers as
-  instanced geometry.
-- A spatial index (R*-tree) serves hit-testing and snapping.
+  a track piece is tessellated (lyon) only when it changes. A vertex holds its point on the line
+  and lyon's stroke normal, and the vertex shader sets the width for the current zoom with a
+  minimum width in pixels, so one buffer serves every zoom. Tiles outside the view are skipped.
+- **Level of detail:** centre lines while the two rails would lie less than 3 dip apart (design
+  system [14](../design/system/14-plan-canvas.md) §5), rails from there, and sleepers further in;
+  sleepers as instanced geometry.
+- A spatial index (R*-tree) serves hit-testing and snapping, and picks the labels in view; labels,
+  highlights and handles are egui shapes, which egui tessellates every frame.
+- Measured in the [plan canvas spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/33) on
+  2026-12-18 in the reference profile (03 §4.17): a synthetic A3 layout of 5,000 track pieces
+  pans and zooms with 95 % of the frames within 2.44 ms, four times that layout within 4.41 ms,
+  against 16.7 ms for R-NF-1. Drawing the track as egui shapes instead raises eframe's CPU time
+  per frame at A3 from 0.58 to 3.22 ms at the 95th percentile and leaves 90 to 92 % of the frames
+  within 16.7 ms in the zoom phases of four times A3, so the track mesh stays in retained buffers.
 - **Overlays** show heights and grades, polarity, power districts, feedback sections, findings
   and live occupancy.
   Overlays never rely on colour alone: patterns and labels make them readable for colour-blind
@@ -1113,6 +1123,10 @@ read for native code and for connections of its own (privacy gate) before it is 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
 `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0, whose newest release is 30.0.2; the
 windowing crate `winit`, which `eframe` requires, had no row (checked on crates.io, O-40).
+
+Checked 2026-12-18 on crates.io: `eframe`, `egui` and `egui-wgpu` 0.38.1, released on 2026-12-15,
+keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built with them, `wgpu`
+30.0.2, `lyon` 1.0.19 and `rstar` 0.14.0 on Rust 1.100.1.
 
 ## 11. Native-code exception register
 

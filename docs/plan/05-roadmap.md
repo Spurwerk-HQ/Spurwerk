@@ -120,8 +120,9 @@ code.
      on 2026-12-08 (O-36).
   2. Spikes, each against its exit criterion; a spike that measures does so on the reference
      hardware in the reference profile, and the first one writes into the runbook how each setting
-     of the profile is applied:
-     - plan canvas: a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target;
+     of the profile is applied (the plan canvas spike, 2026-12-18):
+     - plan canvas: a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; met
+       on 2026-12-18 (O-7, 04 §7.2);
      - 3D view: the same layout extruded, its frame rate recorded for R-NF-21 (O-52);
      - docking (O-16): a panel undocked to a second monitor and the layout restored (R-UI-2) on
        Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
