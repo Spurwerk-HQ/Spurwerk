@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -54,7 +54,7 @@ All input components share these rules:
 | Platform profile | Decimal separator from the language pack, never from the operating system alone |
 | Text | The unit symbol from the language pack; the value aligns at the end of the field |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, built on egui's text edit; egui 0.38.0's `DragValue` drops its unit from the value while it is edited, so NVDA reads the bare number (O-37) |
+| egui | A widget of our own in `ui-kit`, built on egui's text edit; egui 0.38.0's `DragValue` drops its unit from the value while it is edited, so NVDA reads the bare number. On Linux, accesskit_unix 0.24.2 passes no value text to AT-SPI, so Orca reads the bare number until an AccessKit release carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)) (O-37) |
 | Tests | Standard, plus parsing tests for every unit format of R-UI-8 |
 | Sources | R-UI-8; part 03 §3.4 (forgiving formats); [04](04-typography.md) §4 |
 
@@ -117,7 +117,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options from Fluent or from data |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A styled egui combo box |
+| egui | A styled egui combo box; on Linux, accesskit_unix 0.24.2 passes its value to no AT-SPI interface, so Orca reads its name without the choice ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)); how `ui-kit` gives Orca the choice is decided in [Drop-down list's choice for Orca (O-37)](https://github.com/Spurwerk-HQ/Spurwerk/issues/131) |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -138,7 +138,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Value text with its unit |
 | Motion | None |
-| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field (O-37) |
+| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
 | Tests | Standard |
 | Sources | Part 03 §3.1 |
 

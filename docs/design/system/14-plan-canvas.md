@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-17.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -115,8 +115,12 @@ choice are the graphics roles of AccessKit 0.25.2, and where an adapter drops a 
 is used. On Windows the M0 spike found both sets usable (O-37): UI Automation receives
 `GraphicsDocument` as a document, `GraphicsObject` as a pane, `GraphicsSymbol` as an image and the
 fallback as group and button, and NVDA and Narrator read every node of the graphics roles by its
-name. Neither set carries the selected state on Windows, so there the description says it
-([08](08-component-format.md) §2). Orca and VoiceOver are checked later (O-37, O-74).
+name. On Linux, AT-SPI receives `GraphicsDocument` as a document frame, `GraphicsObject` as a
+panel, `GraphicsSymbol` as an image and the fallback as panel and push button, and Orca reads every
+node of the graphics roles by its name; with the fallback, Orca speaks only the canvas's name when
+the focus enters the canvas, so the graphics roles stay the first choice. Neither set carries the
+selected state to UI Automation, and Orca does not speak it from AT-SPI, so on Windows and Linux
+the description says it ([08](08-component-format.md) §2). VoiceOver is checked later (O-74).
 
 | Canvas element | Role, first choice | Fallback | Name, for example | States and actions |
 |---|---|---|---|---|
