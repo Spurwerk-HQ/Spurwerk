@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-17.
+> reviewed: 2026-12-18.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -162,8 +162,8 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Virtual layout (M4); Spurwerk Link (M5, ADR-0026); JMRI, DCC-EX, Z21, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
-| Connection | `ports-connection` (L1) | `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial, UDP, WebSocket, TLS and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Hardware backend | `hal` (L1) | Z21, then JMRI (M0c, ADR-0031); Virtual layout (M4); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Connection | `ports-connection` (L1) | UDP and WebSocket in `transport` (M0c), TLS for WebSocket once O-14 is decided; `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Depot inventory exchange (proposed) | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |

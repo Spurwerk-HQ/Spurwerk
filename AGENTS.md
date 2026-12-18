@@ -159,8 +159,9 @@ exists, code and documents move together in the same commit.
   ADR-0020 and ADR-0021.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
   specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): the Z21 and BiDiB
-  backends, and LocoNet, Märklin and ECoS after a further review; all of them after 1.0 and
-  optional, because before it Spurwerk drives only Spurwerk Link devices (ADR-0025, ADR-0026). A
+  backends, and LocoNet, Märklin and ECoS after a further review. Before 1.0 Spurwerk drives
+  Spurwerk Link devices, a Z21 and, through JMRI, what JMRI supports; the other backends come after
+  1.0 and are optional (ADR-0025, ADR-0026, ADR-0031). A
   specification whose terms restrict reproduction (Z21, BiDiB, ECoS, Märklin) is never committed,
   quoted or retold in the repository; code cites it by section. Standards and regulations (NEM, NMRA, ESO, DB InfraGO's Ril 301) enter
   rule tables, signal systems and the Catalogue only as values and rules in our own structure,
@@ -179,10 +180,11 @@ people near the layout.
   switching, CV programming or firmware update, without @greluc's explicit yes in this chat for
   that action. Ask with the exact command, its target and how to stop it. Approval is per action
   and never carries over.
-- Development, tests and demos run against the virtual layout (the simulated command station).
-  Hardware tests are opt-in through the environment variable `SPWK_HARDWARE_TEST`, whose value is
-  the path to a hardware-test file outside the repository that names the connection and the
-  addresses the tests may use. They never run in CI and are skipped visibly when it is unset. An
+- Development, tests and demos run against the virtual layout (the simulated command station),
+  and before M4 builds it against the emulated peers in `testkit` (ADR-0031). Hardware tests are
+  opt-in through the environment variable `SPWK_HARDWARE_TEST`, whose value is the path to a
+  hardware-test file outside the repository that names the connection and the addresses the tests
+  may use. They never run in CI and are skipped visibly when it is unset. An
   agent sets it only with @greluc's yes for that run, as above.
 - Firmware updates of hardware are out of scope for agents altogether.
 
