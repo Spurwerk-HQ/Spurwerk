@@ -1,0 +1,25 @@
+[package]
+name = "spwk-spike-plan-canvas"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for R-NF-1: pan and zoom of a synthetic A3 layout in egui with retained wgpu buffers. Never merged."
+
+[dependencies]
+bytemuck = { version = "=1.25.2", features = ["derive"] }
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "default_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+lyon = "=1.0.19"
+rstar = "=0.14.0"
+
+[profile.release]
+debug = "line-tables-only"

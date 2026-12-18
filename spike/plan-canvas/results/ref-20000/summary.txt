@@ -1,0 +1,27 @@
+Spurwerk plan canvas spike, run Some("ref-20000")
+args: --run ref-20000 --out D:\Coding\Agents\Temp\claude\plan-canvas-spike\results --pieces 20000
+layout: 20000 pieces (1190 turnouts), 950 objects, 10 levels, extent 13310 x 7970 mm, 423 tiles
+startup: generate 2.3 ms, tessellate 80.6 ms, index 21.0 ms
+upload: 62.4 ms, vertices 29.9 MiB, indices 8.5 MiB, sleepers 13.6 MiB
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm, msaa 4, present AutoNoVsync
+available: NVIDIA GeForce RTX 5090 (Dx12, DiscreteGpu)
+available: AMD Radeon(TM) Graphics (Dx12, IntegratedGpu)
+available: Microsoft Basic Render Driver (Dx12, Cpu)
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+canvas: 1920 x 1060 px, script 3240 frames after 120 warm-up frames
+
+Frame interval in ms; budget 16.67 ms (R-NF-1: 95 % within)
+
+all            frames  3241  p50   2.97  p95   4.41  p99   4.87  max    9.78  within 100.00 %  ui p95   0.09
+fit-pan        frames   241  p50   4.17  p95   4.42  p99   4.73  max    8.61  within 100.00 %  ui p95   0.07
+zoom-in-close  frames   360  p50   3.25  p95   4.48  p99   4.86  max    8.73  within 100.00 %  ui p95   0.08
+pan-close      frames   480  p50   2.25  p95   2.50  p99   2.78  max    7.78  within 100.00 %  ui p95   0.07
+zoom-out-mid   frames   300  p50   2.85  p95   4.14  p99   4.53  max    4.60  within 100.00 %  ui p95   0.10
+pan-mid        frames   600  p50   2.80  p95   3.09  p99   3.33  max    7.71  within 100.00 %  ui p95   0.06
+zoom-detail    frames   240  p50   3.00  p95   4.50  p99   4.70  max    6.69  within 100.00 %  ui p95   0.10
+pan-detail     frames   360  p50   3.15  p95   3.65  p99   3.80  max    7.87  within 100.00 %  ui p95   0.07
+zoom-out-fit   frames   300  p50   3.77  p95   4.80  p99   5.05  max    7.31  within 100.00 %  ui p95   0.09
+zoom-burst     frames   360  p50   3.82  p95   4.80  p99   5.05  max    9.78  within 100.00 %  ui p95   0.12
+
+Peak per frame: tiles 423, line indices 1656660, sleepers 85461, labels 246, egui track shapes 0

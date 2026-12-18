@@ -1,0 +1,11 @@
+run: ref-5000-c, exit code 0
+power scheme: Spurwerk-Referenzprofil (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored
+affinity requested 0x00FF0000, applied 0x00FF0000
+logical processors in the mask: mean busy 11,4 %; others: mean busy 9,3 %
+in the mask while busy over 20 %: processor performance max 99 %, frequency max 4300 MHz
+GPU engine of the spike: luid 0x00000000_0x0001847F, 3D: mean 6,6 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, 3D: mean 79,6 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, Copy: mean 14,4 %
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 15 MiB, shared 22 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 6.769 MiB, shared 202 MiB
