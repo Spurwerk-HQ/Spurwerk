@@ -516,7 +516,11 @@ cores, 32 threads), 96 GB of RAM, the processor's integrated AMD Radeon graphics
 GeForce RTX 5090. It measures in the **reference profile**, which approximates a mid-range laptop:
 rendering on the integrated GPU, the process limited to four cores with eight threads, processor
 boost off, and a 1920 × 1080 window at 100 % scale. The first spike that measures verifies how each
-setting is applied and writes it into the runbook.
+setting is applied and writes it into the runbook: the plan canvas spike did so on 2026-12-18, in
+[the reference profile procedure](../runbook/reference-profile.md). There, as @greluc chose on
+2026-12-18, the four cores lie on the die without 3D V-Cache, a power scheme of its own switches
+the boost off for the run, and the frames reach the monitors on the RTX 5090 through a copy
+across the two adapters.
 
 | Desktop target | Reference hardware | Test machine | Manual screen-reader check |
 |---|---|---|---|
