@@ -27,13 +27,18 @@ Name of the power scheme made by new-reference-scheme.ps1.
 
 .PARAMETER Out
 Directory that receives one folder per run.
+
+.PARAMETER Interactive
+Starts the spike without its script: the window stays open for panning and zooming by hand until
+it is closed, and only profile.txt and the counters are written.
 #>
 param(
     [Parameter(Mandatory)] [string] $Name,
     [string[]] $SpikeArgs = @(),
     [UInt64] $Affinity = 0x00FF0000,
-    [string] $Scheme = 'Spurwerk-Referenzprofil',
-    [string] $Out = (Join-Path $PSScriptRoot '..\results')
+    [string] $Scheme = 'Spurwerk reference profile',
+    [string] $Out = (Join-Path $PSScriptRoot '..\results'),
+    [switch] $Interactive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,7 +64,7 @@ $watched = @(0..31 | ForEach-Object { "0,$_" }) + '_Total'
 try {
     powercfg /setactive $schemeGuid
     Start-Sleep -Seconds 2
-    $arguments = @('--run', $Name, '--out', $Out) + $SpikeArgs
+    $arguments = if ($Interactive) { $SpikeArgs } else { @('--run', $Name, '--out', $Out) + $SpikeArgs }
     $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru `
         -RedirectStandardOutput (Join-Path $dir 'stdout.txt') -RedirectStandardError (Join-Path $dir 'stderr.txt')
     $p.ProcessorAffinity = [IntPtr][Int64]$Affinity

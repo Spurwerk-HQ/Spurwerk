@@ -49,11 +49,12 @@ cargo build --locked --release
 ```
 
 - `windows/cpu-topology.ps1` lists the cores and L3 caches with their logical-processor masks.
-- `windows/new-reference-scheme.ps1` creates the power scheme `Spurwerk-Referenzprofil`, a copy of
-  High performance with processor boost off.
+- `windows/new-reference-scheme.ps1` creates the power scheme `Spurwerk reference profile`, a copy
+  of High performance with processor boost off.
 - `windows/run-reference.ps1` activates that scheme, starts the spike, limits it to cores 8 to 11
   (`0x00FF0000`, the CCD without 3D V-Cache), samples the processor and GPU-engine counters, and
-  switches back to the previous scheme.
+  switches back to the previous scheme. With `-Interactive` it starts the spike without its script,
+  for panning and zooming by hand in the reference profile.
 - The spike itself renders on the adapter whose name contains `Radeon` (`--adapter`), on DX12
   (`--backend`), with 4× MSAA (`--msaa`) and without vsync, and sets its window to 1920 × 1080
   physical pixels at 100 % scale (`--native-window` leaves it).

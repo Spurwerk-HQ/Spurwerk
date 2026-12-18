@@ -15,7 +15,7 @@ scheme of that name exists.
 Name of the new power scheme.
 #>
 param(
-    [string] $Name = 'Spurwerk-Referenzprofil'
+    [string] $Name = 'Spurwerk reference profile'
 )
 
 $ErrorActionPreference = 'Stop'
