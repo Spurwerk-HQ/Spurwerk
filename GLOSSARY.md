@@ -68,6 +68,18 @@ The reduction ratio of a model, e.g. 1:87 for H0.
 The distance between the running rails, together with the scale naming a standard (H0, N, TT, Z,
 G, 0, 1, H0m, …).
 
+**Track system** [Gleissystem]:
+A manufacturer's line of track articles of one gauge, or of one pair of gauges for dual-gauge
+track, that join each other with one rail profile, one geometry and one arrangement of conductors
+(two-rail, or three-rail with centre studs), e.g. ROCO LINE without bedding. A variant with
+bedding, or with the other arrangement of conductors, is a track system of its own.
+_Avoid_: track line, product line (alone)
+
+**Starter set** [Startbestand]:
+The Catalogue data of our own that the app ships: the track systems, vehicle articles and
+accessories chosen for it, every value with its source.
+_Avoid_: default library, bundled catalogue
+
 **Track plan** [Gleisplan]:
 The set of track pieces of a layout and how they connect.
 

@@ -223,8 +223,8 @@ CLA keeps a later relicensing possible for the code it covers; code adopted from
 2026-12-09 by @greluc: code from GPL-3.0-only sources such as FPLedit is not taken, so the
 product stays distributable under any later GPL version (ADR-0004 rule 1).
 
-Working rules that follow (binding through `AGENTS.md`, ADR-0004, ADR-0020 to ADR-0022 and
-ADR-0028, rule 6 through ADR-0008):
+Working rules that follow (binding through `AGENTS.md`, ADR-0004, ADR-0020 to ADR-0022, ADR-0028
+and ADR-0030, rule 6 through ADR-0008):
 
 1. Code from another project only after its source has a row in §7, never from a GPL-3.0-only
    source; adopted code keeps its authors' copyright notices; no UI text, icons, manuals or
@@ -242,7 +242,10 @@ ADR-0028, rule 6 through ADR-0008):
    the ODbL (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables,
    signal systems and standard values come from standards and regulations only as our own data,
    each entry naming its source and edition (ADR-0021 rule 2, O-72). Updated 2026-12-13: ADR-0028
-   superseded ADR-0020 rule 4.
+   superseded ADR-0020 rule 4. Updated 2026-12-18: under ADR-0030 rule 5 a manufacturer's
+   instructions count also as a file from its website, and its range overviews serve for the
+   articles of @greluc's own layouts and, once the manufacturer has answered neither the request
+   nor the follow-up, for its whole range, never against a refusal.
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
    installation or from a download the user starts at the original source; never in the program or a
    release of the project, only referenced by a Project, and offered only as a package in the
