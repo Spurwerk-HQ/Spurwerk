@@ -10,7 +10,7 @@ use std::time::Duration;
 use eframe::egui::{self, Id};
 
 use crate::Args;
-use crate::canvas::{Canvas, CanvasEvent, Roles};
+use crate::canvas::{Canvas, CanvasEvent, Roles, SelectionCue};
 use crate::log::Log;
 use crate::model::{PlanObject, sample_plan};
 use crate::probe::Probe;
@@ -85,7 +85,8 @@ impl SpikeApp {
     pub fn new(_cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         let mut log = Log::new(&args.log);
         log.line(format!(
-            "start: roles {}, stable live ids {}, named window {}, tour {}, probe {}, pace {} ms",
+            "start: roles {}, stable live ids {}, named window {}, selection cue {}, tour {}, probe \
+             {}, pace {} ms",
             if args.fallback_roles {
                 "fallback"
             } else {
@@ -93,6 +94,10 @@ impl SpikeApp {
             },
             args.stable_live_ids,
             args.name_window,
+            match args.selection_cue {
+                SelectionCue::State => "state",
+                SelectionCue::StateAndDescription => "state and description",
+            },
             args.tour,
             args.probe,
             args.step.as_millis()
@@ -100,7 +105,7 @@ impl SpikeApp {
         Self {
             log,
             objects: sample_plan(),
-            canvas: Canvas::new(),
+            canvas: Canvas::new(args.selection_cue),
             fallback_roles: args.fallback_roles,
             stable_live_ids: args.stable_live_ids,
             name_window: args.name_window,

@@ -5,7 +5,7 @@
 //!
 //! Never merged. Usage:
 //! `spwk-spike-accesskit [--tour] [--probe] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
-//! [--stable-live-ids] [--name-window] [--log <file>]`.
+//! [--stable-live-ids] [--name-window] [--describe-selected] [--log <file>]`.
 
 mod app;
 mod canvas;
@@ -36,6 +36,8 @@ pub struct Args {
     pub stable_live_ids: bool,
     /// Whether the window's root node gets the window title as its name.
     pub name_window: bool,
+    /// How a selected canvas object tells assistive technology that it is selected.
+    pub selection_cue: canvas::SelectionCue,
     /// File that receives every logged event.
     pub log: PathBuf,
 }
@@ -48,6 +50,7 @@ fn parse_args() -> Args {
         fallback_roles: false,
         stable_live_ids: false,
         name_window: false,
+        selection_cue: canvas::SelectionCue::State,
         tour_from: 1,
         log: PathBuf::from("spike-log.txt"),
     };
@@ -59,6 +62,9 @@ fn parse_args() -> Args {
             "--fallback-roles" => args.fallback_roles = true,
             "--stable-live-ids" => args.stable_live_ids = true,
             "--name-window" => args.name_window = true,
+            "--describe-selected" => {
+                args.selection_cue = canvas::SelectionCue::StateAndDescription;
+            }
             "--tour-from" => {
                 if let Some(n) = it.next().and_then(|v| v.parse().ok()) {
                     args.tour_from = n;

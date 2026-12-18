@@ -42,6 +42,15 @@ impl Roles {
     }
 }
 
+/// How a selected object tells assistive technology that it is selected.
+#[derive(Clone, Copy)]
+pub enum SelectionCue {
+    /// The selected state alone.
+    State,
+    /// The selected state and the description "Selected" (design system 08 §2).
+    StateAndDescription,
+}
+
 /// What happened on the canvas in this frame, by object index.
 pub enum CanvasEvent {
     Focused(usize),
@@ -55,13 +64,15 @@ pub enum CanvasEvent {
 pub struct Canvas {
     pub current: usize,
     focus_request: Option<usize>,
+    cue: SelectionCue,
 }
 
 impl Canvas {
-    pub fn new() -> Self {
+    pub fn new(cue: SelectionCue) -> Self {
         Self {
             current: 0,
             focus_request: None,
+            cue,
         }
     }
 
@@ -118,10 +129,14 @@ impl Canvas {
                 Kind::Track | Kind::Turnout => roles.object,
                 Kind::FreeEnd | Kind::Finding => roles.symbol,
             };
+            let cue = self.cue;
             ui.ctx().accesskit_node_builder(id, |n| {
                 n.set_role(role);
                 n.set_label(obj.name.clone());
                 n.set_selected(obj.selected);
+                if obj.selected && matches!(cue, SelectionCue::StateAndDescription) {
+                    n.set_description("Selected");
+                }
                 n.set_bounds(accesskit::Rect {
                     x0: r.min.x.into(),
                     y0: r.min.y.into(),
