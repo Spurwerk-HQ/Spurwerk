@@ -1,12 +1,12 @@
 # ADR-0001 — Rust with egui/eframe and wgpu, no game engine
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-7, O-8, O-16, O-28, O-34, O-37, O-76 · [01](../plan/01-review.md) F12, F16, F21 ·
-  R-NF-1, R-NF-4 · ADR-0012 · ADR-0014
+  R-NF-1, R-NF-4 · ADR-0009 · ADR-0012 · ADR-0014 · ADR-0015
 
 ## Context
 
@@ -51,6 +51,39 @@ We will build a native desktop application in Rust (edition 2024, stable toolcha
 
 - **Bevy** — a full engine gives scenery and 3D for free, but brings a large, fast-moving
   dependency tree and an ECS architecture that does not fit a document-centred CAD tool.
+- **Godot** (checked at the source on 2026-12-18: Godot 4.8-stable of 2026-12-10 under MIT, its
+  Rust binding `godot` 0.5.6 under MPL-2.0) — a mature 3D renderer and scene editor would save
+  work on scenery (R-SCN-2 to R-SCN-6, R-SCN-10), but it fits this application badly:
+  - It adds nothing to the 2D canvas, whose geometry, snapping and level of detail are our own
+    ([04](../plan/04-architecture.md) §7.2), and the domain work of the 3D view stays ours with
+    any renderer: track extruded along the centre line, terrain from track heights, grade edits
+    as commands, live trains.
+  - Embedding needs LibGodot. Its core, Godot as a library in a host program, is in Godot 4.6
+    and later ([godotengine/godot#110863](https://github.com/godotengine/godot/pull/110863)),
+    but rendering into a surface the host provides exists only for Apple platforms, in a pull
+    request open since 2024-04
+    ([godotengine/godot#90510](https://github.com/godotengine/godot/pull/90510)). On Windows and
+    Linux the 3D view would need a window of its own or a copy of every frame through main
+    memory, and the app two GPU devices, two renderers and two shader languages.
+  - With Godot as the host program instead, our code becomes a library that Godot loads
+    (GDExtension, `cdylib`), and the UI, the design system and the checks of O-34 and O-37,
+    the emergency-stop key included, are redone in Godot, whose screen-reader support arrived
+    in 4.5 as experimental.
+  - The binding needs `unsafe impl ExtensionLibrary` in our own crate, against
+    `unsafe_code = forbid`.
+  - The engine is C++ with 68 third-party folders in its `COPYRIGHT.txt`, built outside
+    crates.io, `Cargo.lock`, `cargo-deny` and the SBOM: one large entry in the native-code
+    register ([04](../plan/04-architecture.md) §11).
+  - Its user data and logs go to `user://`, by default `Godot/app_userdata/<project>` in the
+    platform's data folder; whether everything it writes can be kept under the data root of
+    ADR-0015 is not verified.
+  - It adds a second upgrade cycle next to egui and wgpu: feature releases four to seven months
+    apart, and a binding at 0.x that expects occasional breaking changes.
+
+  The 3D view spike met its target without an engine (O-7). Godot stays usable outside the app,
+  on the glTF export (R-SCN-8) or as a companion program (ADR-0009). It is reconsidered if the
+  3D view has to reach presentation quality, or once LibGodot renders into a host surface on
+  Windows and Linux.
 - **Slint, Iced or a web front end (Tauri)** — retained-mode toolkits suit forms better than a
   canvas-heavy tool; Tauri adds a second language and a web runtime.
 - **Qt (C++ or bindings)** — mature CAD widgets, but a second language and native code as the
