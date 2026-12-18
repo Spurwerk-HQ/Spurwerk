@@ -600,7 +600,10 @@ import and export, measured runs); ZIMO sound tools; **ZIMO KLAUS** (GPL-3.0, cr
 sound and update loader) and ZIMO's **open protocol libraries** for DCC, Z21, MDU, DECUP and
 ZCAN (MPL-2.0, `zcan` MIT) and the ZPP file specification; PIKO SmartProgrammer (CV export as
 CSV); Doehler & Haass programmer; TrainProgrammer (shared configurations). Standards: NMRA
-S-9.2.2 (CVs), RCN-217 (RailCom), RCN-218 (DCC-A).
+S-9.2.2 (CVs), RCN-217 (RailCom), RCN-218 (DCC-A). Checked 2026-12-18: D&H keeps the USB interface
+documentation of its programmer for vendors of commercial software and private users, so Spurwerk
+does not support the programmer (06 §3); its FCC command station also programs decoders
+(R-HW-19).
 
 **Operations tools:** JMRI OperationsPro and Timetable; SwitchList and SwitchWithIt (switch
 lists); TrainPlayer advanced operations; Railmops (traffic generation, maintenance and fuel
@@ -685,6 +688,7 @@ in 06 §3.
 | MQTT | Publish-subscribe for DIY nodes | No model railway standard; JMRI conventions | TCP 1883 | DIY | medium |
 | P50 / P50X | Intellibox serial protocol | Community documentation. Checked 2026-12-18: the author of OpenDCC allowed implementing the command set of the OpenDCC command station, whose command reference covers P50X and XpressNet, and asked that the reference not be replicated (06 §3) | serial, USB | Intellibox, Tams, OpenDCC; JMRI speaks it to the TAMS Master Control | low |
 | ZCAN | ZIMO CAN protocol | Documented, libraries MIT and MPL-2.0 | CAN, Ethernet, serial | ZIMO | low to medium |
+| D&H FCC | USB interface of the Doehler & Haass command station (Selectrix 1 and 2, DCC, MM) | USB interface documentation of 2011-08-20 a free download, newer editions on request only; D&H allows implementing the protocol (06 §3) | USB with a USB-to-serial converter, 230,400 bit/s | D&H FCC, no longer available | not rated (added 2026-12-18) |
 | JMRI JSON | JMRI remote API | Protocol of a GPL project; free to implement | WebSocket, REST, socket | everything JMRI supports | **high** (as one backend) |
 
 **Consequence for the architecture** (ADR-0003): a narrow hardware abstraction by capability
@@ -790,9 +794,12 @@ in the directory.
 
 **Protocols named in the directory:** XpressNet, SRCP, NCE and P50X (which JMRI speaks to the
 TAMS Master Control), all supported by JMRI, are in R-HW-18; Selectrix, ZCAN and S88 through the
-HSI-88 interface, which JMRI does not list, are in R-HW-19 (by demand); D&H FCC, a PC generating
-the track signal itself, and the MpC parallel-port hardware are not adopted. Corrected 2026-12-08:
-P50/P50X was counted among the protocols JMRI does not list, and the HSI-88 was not mapped.
+HSI-88 interface, which JMRI does not list, are in R-HW-19 (by demand), and so is the D&H FCC; a
+PC generating the track signal itself and the MpC parallel-port hardware are not adopted.
+Corrected 2026-12-08: P50/P50X was counted among the protocols JMRI does not list, and the HSI-88
+was not mapped. Changed 2026-12-18 (@greluc): the D&H FCC was not adopted; it moved to R-HW-19
+after D&H allowed implementing its protocol (06 §3). JMRI's hardware list names neither D&H nor
+the FCC (checked 2026-12-18).
 
 ## 8. Sources
 
@@ -846,4 +853,6 @@ Directory: <https://www.modellbahnsoftware.de/> (sitemap, category pages and all
 
 Specifications: <https://www.nmra.org/>, LocoNet Personal Edition PDF (Digitrax), XpressNet
 documentation (OpenDCC, Lenz), NEM 680/681, Z21 LAN protocol PDF, BiDiB protocol pages,
-<https://srcpd.sourceforge.net/srcp/>, ECoS PC interface description (ESU)
+<https://srcpd.sourceforge.net/srcp/>, ECoS PC interface description (ESU); Doehler & Haass
+FCC product page and digital-system downloads with their archive, on <https://doehler-haass.de/>
+(checked 2026-12-18, no PDF opened)
