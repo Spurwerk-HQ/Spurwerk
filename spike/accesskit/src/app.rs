@@ -58,6 +58,8 @@ pub struct SpikeApp {
     pub(crate) fallback_roles: bool,
     /// Whether the live regions sit under an id of their own, so that panels above cannot shift it.
     pub(crate) stable_live_ids: bool,
+    /// Whether the root node gets the window title as its name, which egui 0.38.0 leaves unset.
+    name_window: bool,
     pub(crate) tool: Tool,
     pub(crate) layers: [bool; 2],
     pub(crate) inspector: Inspector,
@@ -83,13 +85,14 @@ impl SpikeApp {
     pub fn new(_cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         let mut log = Log::new(&args.log);
         log.line(format!(
-            "start: canvas roles {}, stable live ids {}, tour {}, probe {}, pace {} ms",
+            "start: roles {}, stable live ids {}, named window {}, tour {}, probe {}, pace {} ms",
             if args.fallback_roles {
                 "fallback"
             } else {
                 "graphics"
             },
             args.stable_live_ids,
+            args.name_window,
             args.tour,
             args.probe,
             args.step.as_millis()
@@ -100,6 +103,7 @@ impl SpikeApp {
             canvas: Canvas::new(),
             fallback_roles: args.fallback_roles,
             stable_live_ids: args.stable_live_ids,
+            name_window: args.name_window,
             tool: Tool::Select,
             layers: [true, false],
             inspector: Inspector {
@@ -275,6 +279,9 @@ impl SpikeApp {
 impl eframe::App for SpikeApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if self.name_window {
+            ctx.accesskit_node_builder(egui::accesskit_root_id(), |n| n.set_label(TITLE));
+        }
         self.stop_shortcut(&ctx);
         self.drive_probe(&ctx);
         self.drive_tour(&ctx);

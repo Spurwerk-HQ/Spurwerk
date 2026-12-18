@@ -5,7 +5,7 @@
 //!
 //! Never merged. Usage:
 //! `spwk-spike-accesskit [--tour] [--probe] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
-//! [--stable-live-ids] [--log <file>]`.
+//! [--stable-live-ids] [--name-window] [--log <file>]`.
 
 mod app;
 mod canvas;
@@ -34,6 +34,8 @@ pub struct Args {
     pub tour_from: usize,
     /// Whether the status bar's live region gets an id of its own.
     pub stable_live_ids: bool,
+    /// Whether the window's root node gets the window title as its name.
+    pub name_window: bool,
     /// File that receives every logged event.
     pub log: PathBuf,
 }
@@ -45,6 +47,7 @@ fn parse_args() -> Args {
         step: Duration::from_millis(4000),
         fallback_roles: false,
         stable_live_ids: false,
+        name_window: false,
         tour_from: 1,
         log: PathBuf::from("spike-log.txt"),
     };
@@ -55,6 +58,7 @@ fn parse_args() -> Args {
             "--probe" => args.probe = true,
             "--fallback-roles" => args.fallback_roles = true,
             "--stable-live-ids" => args.stable_live_ids = true,
+            "--name-window" => args.name_window = true,
             "--tour-from" => {
                 if let Some(n) = it.next().and_then(|v| v.parse().ok()) {
                     args.tour_from = n;

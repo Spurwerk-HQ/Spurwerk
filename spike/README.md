@@ -24,8 +24,9 @@ cargo run --locked --release -- --tour --step-ms 4000 --stable-live-ids
 ```
 
 `--stable-live-ids` gives the status bar's live region an explicit id; without it the id changes
-when the notice band appears. `--tour-from <n>` starts the tour at step n. F12 saves a screenshot
-to `live-shots/`.
+when the notice band appears. `--name-window` gives the window's root node the window title as
+its name, which egui leaves empty. `--tour-from <n>` starts the tour at step n. F12 saves a
+screenshot to `live-shots/`.
 
 `--probe` runs the Shift+Escape probe of design system 16 §5 instead: each scenario puts the
 focus into a text field, onto a canvas object, into an open menu or a modal dialog, logs a ready
@@ -53,10 +54,11 @@ PACE=5000 linux/a11y-test.sh wayland --stable-live-ids
 ```
 
 [`linux/results/`](accesskit/linux/results/) holds one run each in GNOME on Wayland and GNOME on
-Xorg (the third X11 run; the first two ran before the watcher found the spike's window), and one
-on Wayland with `--fallback-roles`, after the VM moved to kernel 6.12.122:
+Xorg (the third X11 run; the first two ran before the watcher found the spike's window), and two
+more on Wayland after the VM moved to kernel 6.12.122, one with `--fallback-roles` and one with
+`--name-window`:
 `orca-speech.txt` is Orca's speech, the `SPEECH OUTPUT` lines of its debug log;
 `atspi-events.txt` and `atspi-tree-<n>.txt` are the watcher's events and tree dumps (at the start,
 after the emergency stop, with the dialog open); `spike-log.txt` is the spike's own log and
 `session.txt` the session, versions and screen-reader status. The VM ran Debian 13 with GNOME
-48.7, Orca 48.1, AT-SPI2 2.56.2 and kernel 6.12.117 on 1 vCPU under VirtualBox 7.2.24.
+48.7, Orca 48.1 and AT-SPI2 2.56.2 on 1 vCPU under VirtualBox 7.2.24.
