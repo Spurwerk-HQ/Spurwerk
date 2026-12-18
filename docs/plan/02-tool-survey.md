@@ -203,8 +203,8 @@ Export as PNG, panel SVG, track files and the 1:1 print. No API, protocol or plu
 | | |
 |---|---|
 | What | Open-source Java suite for model railway control: decoder programming, panels, automation, operations, network servers |
-| Version | Production 5.16 (2026-07-16); 5.18 planned for December 2026, not released on 2026-12-08 (release notes still a draft); test releases 5.17.7 and 5.19.1; very active |
-| Licence | `LICENSE.txt`: GPL version 2 only, with a linking exception worded like the GNU Classpath exception; the 5.18 draft release notes say JMRI is now available only under the GPL, with an effect that is **unverified** (re-checked on 2026-12-08: `LICENSE.txt` still carries the exception; corrected 2026-12-08: the same sentence stands in the notes since JMRI 2.0 of 2007, O-23); documentation and website under CC BY-SA 4.0; JMRI and DecoderPro are registered marks |
+| Version | Production 5.16 (2026-07-16); 5.18 planned for December 2026, not released on 2026-12-08 (release notes still a draft); test releases 5.17.7 and 5.19.1; very active. Re-checked 2026-12-18 on JMRI's GitHub releases: production 5.18 (2026-12-09), latest test release 5.19.2 (2026-12-12) |
+| Licence | `LICENSE.txt`: GPL version 2 only, with a linking exception worded like the GNU Classpath exception; the 5.18 draft release notes say JMRI is now available only under the GPL, with an effect that is **unverified** (re-checked on 2026-12-08: `LICENSE.txt` still carries the exception; corrected 2026-12-08: the same sentence stands in the notes since JMRI 2.0 of 2007, O-23); documentation and website under CC BY-SA 4.0; JMRI and DecoderPro are registered marks. Re-checked 2026-12-18: 5.18 is out as a production release (2026-12-09) with the same sentence, and `LICENSE.txt` is unchanged (06 §2); jmri.org's copyright page also names PanelPro, DispatcherPro, OperationsPro, SignalPro, SoundPro, TrainPro, Logix and LogixNG as marks whose registration is in progress |
 | Platforms | Windows, macOS, Linux, Raspberry Pi OS; Java 11 or later (21 recommended) |
 
 **Applications:** **DecoderPro** (symbolic programmer, service mode and programming on the
@@ -285,7 +285,10 @@ upgrade, backup, event table, traffic monitor; work in progress).
 operations (six files), timetable, programmer definitions and permissions as XML. **Decoder
 definitions:** 905 definition files and about 1,245 include files in 38 manufacturer folders
 (own count via the GitHub API on 2026-12-07), file headers "version 2 of the GNU General Public
-License" (GPL-2.0-only).
+License" (GPL-2.0-only). Corrected 2026-12-18: not all 38 folders are manufacturers'
+(`nmra`, `parts`, `public_domain` and `rail_community` are not); `master` still holds 905
+definition files, release 5.18 holds 890 in 36 folders, and the files in `public_domain` carry
+the same GPL notice (06 §2).
 
 **Network interfaces:**
 
