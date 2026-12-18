@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-Runs the plan canvas spike in the reference profile of 03 §4.17 and records how each setting was applied.
+Runs a spike in the reference profile of 03 §4.17 and records how each setting was applied.
 
 .DESCRIPTION
 Activates the power scheme of the reference profile (processor boost off), starts the spike, limits
@@ -29,8 +29,12 @@ Name of the power scheme made by new-reference-scheme.ps1.
 Directory that receives one folder per run.
 
 .PARAMETER Interactive
-Starts the spike without its script: the window stays open for panning and zooming by hand until
-it is closed, and only profile.txt and the counters are written.
+Starts the spike without its script: the window stays open for use by hand until it is closed,
+and only profile.txt and the counters are written.
+
+.PARAMETER Exe
+The spike program to run; the default is the plan canvas spike. Any spike that takes --run and
+--out works.
 #>
 param(
     [Parameter(Mandatory)] [string] $Name,
@@ -38,12 +42,12 @@ param(
     [UInt64] $Affinity = 0x00FF0000,
     [string] $Scheme = 'Spurwerk reference profile',
     [string] $Out = (Join-Path $PSScriptRoot '..\results'),
-    [switch] $Interactive
+    [switch] $Interactive,
+    [string] $Exe = (Join-Path $PSScriptRoot '..\target\release\spwk-spike-plan-canvas.exe')
 )
 
 $ErrorActionPreference = 'Stop'
 $guidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-$exe = Join-Path $PSScriptRoot '..\target\release\spwk-spike-plan-canvas.exe'
 $dir = Join-Path $Out $Name
 New-Item -ItemType Directory -Force $dir | Out-Null
 

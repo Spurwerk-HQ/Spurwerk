@@ -9,6 +9,7 @@
 //! [--msaa <n>] [--adapter <name part>|any] [--backend dx12|vulkan] [--egui-tracks]
 //! [--no-polarity] [--vsync] [--native-window]`.
 
+mod adapter;
 mod app;
 mod geom;
 mod gpu;
@@ -17,11 +18,10 @@ mod record;
 mod script;
 mod tess;
 mod view;
+mod window;
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
-use eframe::egui_wgpu::{self, WgpuSetup, WgpuSetupCreateNew};
 use eframe::wgpu;
 
 /// Command-line options of the spike.
@@ -84,34 +84,6 @@ fn parse_args() -> Args {
     args
 }
 
-fn wgpu_options(args: &Args) -> egui_wgpu::WgpuConfiguration {
-    let mut setup = WgpuSetupCreateNew::without_display_handle();
-    setup.instance_descriptor.backends = args.backends;
-    if args.adapter != "any" {
-        let wanted = args.adapter.clone();
-        setup.native_adapter_selector = Some(Arc::new(move |adapters, surface| {
-            adapters
-                .iter()
-                .find(|a| {
-                    a.get_info().name.contains(&wanted)
-                        && surface.is_none_or(|s| a.is_surface_supported(s))
-                })
-                .cloned()
-                .ok_or_else(|| {
-                    let names: Vec<String> = adapters.iter().map(|a| a.get_info().name).collect();
-                    format!("no adapter named like {wanted:?} among {names:?}")
-                })
-        }));
-    }
-    let mut options = egui_wgpu::WgpuConfiguration {
-        wgpu_setup: WgpuSetup::CreateNew(setup),
-        ..Default::default()
-    };
-    options.surface.present_mode = args.present_mode;
-    options.surface.desired_maximum_frame_latency = Some(2);
-    options
-}
-
 fn main() -> eframe::Result {
     let args = parse_args();
     let options = eframe::NativeOptions {
@@ -120,7 +92,7 @@ fn main() -> eframe::Result {
             .with_position([40.0, 40.0])
             .with_title("Spurwerk spike: plan canvas"),
         multisampling: args.msaa as u16,
-        wgpu_options: wgpu_options(&args),
+        wgpu_options: adapter::wgpu_options(&args.adapter, args.backends, args.present_mode),
         ..Default::default()
     };
     eframe::run_native(

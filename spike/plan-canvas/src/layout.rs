@@ -14,7 +14,8 @@ const CELL_W: f64 = 2400.0;
 const CELL_H: f64 = 1200.0;
 const COLS: usize = 5;
 const ROWS: usize = 6;
-const CELLS_PER_LEVEL: usize = COLS * ROWS;
+/// Cells of one level; cell `i` lies on level `i / CELLS_PER_LEVEL`.
+pub const CELLS_PER_LEVEL: usize = COLS * ROWS;
 /// Offset of each further level, so that stacked levels do not coincide.
 const LEVEL_SHIFT: [f64; 2] = [150.0, 90.0];
 const STRAIGHT: f64 = 220.0;

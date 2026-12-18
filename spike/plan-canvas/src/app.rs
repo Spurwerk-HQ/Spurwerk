@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 use std::time::Instant;
 
-use eframe::egui::{self, Vec2};
+use eframe::egui;
 
 use crate::Args;
 use crate::gpu::{CanvasGpu, Lod};
@@ -16,9 +16,8 @@ use crate::record::{self, FrameRecord};
 use crate::script::{self, Phase};
 use crate::tess;
 use crate::view::{Camera, FrameStats, PlanView};
+use crate::window::{apply_reference_window, shot, window_line};
 
-/// The window of the reference profile, in physical pixels at 100 % scale (03 §4.17).
-const REFERENCE_WINDOW: Vec2 = Vec2::new(1920.0, 1080.0);
 /// Frames for the window size to settle after the profile is applied.
 const SETTLE_FRAMES: u32 = 30;
 /// Frames drawn before measuring, at the fit view.
@@ -33,28 +32,6 @@ enum State {
     Running(u32),
     Interactive,
     Done(u32),
-}
-
-/// Saves the next painted frame as a PNG file.
-fn shot(ctx: &egui::Context, path: std::path::PathBuf) {
-    ctx.request_screenshot(move |image| {
-        let [w, h] = image.resolution();
-        let saved = std::fs::create_dir_all(path.parent().unwrap_or(&path))
-            .map_err(|e| e.to_string())
-            .and_then(|()| {
-                image::save_buffer(
-                    &path,
-                    image.as_raw(),
-                    w as u32,
-                    h as u32,
-                    image::ExtendedColorType::Rgba8,
-                )
-                .map_err(|e| e.to_string())
-            });
-        if let Err(e) = saved {
-            eprintln!("could not save {}: {e}", path.display());
-        }
-    });
 }
 
 pub struct SpikeApp {
@@ -159,43 +136,12 @@ impl SpikeApp {
         }
     }
 
-    /// Sets the zoom factor to 100 % scale in frame 1 and, once egui uses it, the window to
-    /// 1920 × 1080 physical pixels in frame 5.
-    fn apply_profile(&self, ctx: &egui::Context, frame: u32) {
-        if !self.args.reference_window {
-            return;
-        }
-        match frame {
-            1 => {
-                let native = ctx.native_pixels_per_point().unwrap_or(1.0);
-                ctx.set_zoom_factor(1.0 / native);
-            }
-            5 => {
-                let size = REFERENCE_WINDOW / ctx.pixels_per_point();
-                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
-            }
-            _ => {}
-        }
-    }
-
-    fn window_line(ctx: &egui::Context) -> String {
-        let ppp = ctx.pixels_per_point();
-        let native = ctx.native_pixels_per_point().unwrap_or(f32::NAN);
-        let inner = ctx.input(|i| i.viewport().inner_rect);
-        match inner {
-            Some(r) => format!(
-                "window: inner {:.0} x {:.0} px, pixels per point {ppp}, native {native}",
-                r.width() * ppp,
-                r.height() * ppp
-            ),
-            None => format!("window: inner size unknown, pixels per point {ppp}, native {native}"),
-        }
-    }
-
     fn advance(&mut self, ctx: &egui::Context, canvas: egui::Rect) {
         match self.state {
             State::Settling(n) => {
-                self.apply_profile(ctx, n);
+                if self.args.reference_window {
+                    apply_reference_window(ctx, n);
+                }
                 self.state = if n >= SETTLE_FRAMES {
                     let size = [canvas.width() as f64, canvas.height() as f64];
                     let fit = script::fit(&self.layout.extent, size);
@@ -203,7 +149,7 @@ impl SpikeApp {
                     self.start = Some(fit);
                     self.camera = Some(fit);
                     let ppp = ctx.pixels_per_point();
-                    let _ = writeln!(self.header, "{}", Self::window_line(ctx));
+                    let _ = writeln!(self.header, "{}", window_line(ctx));
                     let _ = writeln!(
                         self.header,
                         "canvas: {:.0} x {:.0} px, script {} frames after {WARMUP_FRAMES} warm-up frames",
