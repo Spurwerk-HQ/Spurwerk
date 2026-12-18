@@ -263,7 +263,14 @@ upgrade, backup, event table, traffic monitor; work in progress).
     (over P50X), TCS CS-105 (over LCC), Uhlenbrock Intellibox (LocoNet, serial, USB), Viessmann
     Commander, Wangrow System One, ZIMO MX-1, ZTC Controls. Corrected 2026-12-08: the CS3 was
     marked **unverified**; JMRI's Märklin page lists the "Central Station 3 (60226)" over TCP or
-    UDP;
+    UDP. Checked 2026-12-18: JMRI's XpressNet page lists the Viessmann Commander as untested,
+    reached through its Low Speed Bus port, which the page says speaks XpressNet, and an external
+    XpressNet interface; it adds that the Commander's USB port serves firmware updates and data
+    transfer only. Asked by @greluc, Viessmann Modelltechnik answered by e-mail on 2026-12-18,
+    which @greluc keeps, that the Commander offers no interface through which external control
+    software can operate it, neither USB nor any other way, so no interface description exists.
+    The two statements disagree; whether the XpressNet backend of R-HW-18 reaches a Commander stays
+    **unverified** until it is tried on one;
   - *networks and protocols:* BiDiB, MERG CBUS, C/MRI, Digi XBee, IPOCS, LocoNet (PR3, PR4,
     LocoBuffer, Bluetooth LocoBridge, LbServer over TCP), Modbus, MQTT, NAC Services RPS, OpenDCC
     (through JMRI's XpressNet pages), OpenLCB/LCC, SRCP, power-line (X10, Insteon), XpressNet
