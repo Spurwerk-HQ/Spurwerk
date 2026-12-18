@@ -176,7 +176,8 @@ code.
   object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
   checklist (O-70), the checklist for the screen-reader pass through the user guide (ADR-0019), the
-  hardware-test procedure and the equipment @greluc provides for it; the benchmark tolerance.
+  hardware-test procedure and the equipment @greluc provides for it, named in O-69; the benchmark
+  tolerance.
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in
@@ -274,6 +275,12 @@ emergency stop; then does the same through JMRI and the command station JMRI is 
   input outside the UI thread is enabled; the UI and runtime watchdogs; the command station's own
   connection watchdog where the Z21 or JMRI offers one; the fault-injection suite in CI against its
   CI bound and the budget confirmed on the reference hardware (R-SAFE-8 to R-SAFE-11, O-45).
+- Stops the hardware reports (ADR-0032): each backend's stop-report reader recognises a stop that
+  the Z21 or the command station behind JMRI holds and Spurwerk did not send (its stop key, the
+  stop of a handheld throttle plugged into it, a short circuit it holds, a track-power-off by
+  another JMRI client) and triggers the emergency stop on a channel of its own; in the connection
+  settings the user confirms that a stop key of the command station is within reach, and only then
+  does it count as a stop input outside the UI thread (R-SAFE-10).
 - `transport` with UDP and WebSocket, each with its priority write path; `backend-z21` (R-HW-4),
   then `backend-jmri` (R-HW-3) with power, throttles, turnouts and sensors; each with limits and a
   fuzz target for every message it parses (R-SEC-2), its protocol monitor (R-HW-20) and a component
@@ -295,8 +302,11 @@ budget under each of these faults: blocked UI thread, hung runtime, full command
 load, the stop to the locomotives goes out before track power off, and after it no queued drive or
 track-power command reaches the wire until the release; the budget is met on the reference hardware
 (O-45, O-52); with the UI thread blocked for 3 s or the runtime for 1 s, the watchdog triggers the
-stop; the app starts without track power, and a cut connection leads to the safe state, with a
-global stop when the link returns and no train resuming on its own; every parser refuses input
+stop; with the UI thread blocked and a full command queue, a stop that the emulated Z21 or JMRI
+reports reaches the latch within the budget, while the stop Spurwerk sent and the peer confirms
+triggers nothing new (ADR-0032); the app starts without track power, and a cut connection leads to
+the safe state, with a global stop when the link returns and no train resuming on its own; every
+parser refuses input
 beyond its limits; the architecture test fails on a crate outside a backend that names a Z21 or
 JMRI message; the throttles, the connection dialog and the stop control pass the accessibility-tree
 tests; opt-in hardware tests pass on the Z21 START newGen and through JMRI connected to a Z21, with
@@ -506,8 +516,10 @@ bridging a gap between districts trips the simulated booster.
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
   and the emergency stop (R-UI-24, R-UI-25).
 - Spurwerk Link (ADR-0026, R-HW-22): the specification 0.1 in `docs/spec/link/` with its CDDL,
-  examples, test vectors and the generated Wireshark dissector (ADR-0027); `spwk-link` with its fuzz
-  targets, built for the device target as well; `link-device-sim` on the virtual layout;
+  examples, test vectors and the generated Wireshark dissector (ADR-0027), the feature for a stop
+  input a person operates and a cause for every stop a device reports among them (ADR-0032);
+  `spwk-link` with its fuzz targets, built for the device target as well; `link-device-sim` on the
+  virtual layout;
   `link-conformance` in CI; the first `0.x` release of `spwk-link` on crates.io through a tag
   @greluc creates.
 
@@ -537,7 +549,10 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
 
 - Before the backend: the native-code rows of 04 §11 for `nusb` and the stop-device crates
   approved; the USB IDs of O-84 decided before a release ships the udev rule; recorded traffic
-  captured on the equipment the runbook names, by @greluc or with his yes per capture.
+  captured, by @greluc or with his yes per capture, on the Spurwerk Link equipment of O-69 named
+  in the runbook: a test bench with a command station and one section node with a RailCom
+  detector on an H0 two-rail track, its stop loop with buttons, a locomotive decoder and a wagon
+  decoder, and an accessory node with a light signal that reports its aspect and lamp faults.
 - Backend: `backend-link` over USB and over TCP with a Noise session (R-HW-22); the pairing over
   USB with the key in `store-secrets`; object-to-backend map; feedback with the RailCom addresses
   of every detector, locomotives and wagons identified per section (R-HW-23), the reported state
@@ -550,8 +565,10 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
 - Hardware compatibility list; the safety statement in the documentation with the limits of the
   emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
 - Emergency stop on real hardware: the stop lane of Spurwerk Link, proven by the contract suite and
-  the conformance suite; the device's connection watchdog with the heartbeat of O-45; dedicated
-  stop devices as inputs outside the UI thread (R-SAFE-8 to R-SAFE-11).
+  the conformance suite; the device's connection watchdog with the heartbeat of O-45; the stops a
+  device holds and reports, read by the stop-report reader of `backend-link`, and the stop inputs
+  a device states (ADR-0032); USB push buttons and foot switches as stop devices outside the UI
+  thread, a lost one triggering the stop (R-SAFE-8 to R-SAFE-11, O-69).
 - Handheld throttles of Spurwerk Link behind the device they are plugged into, with their stop key
   as an emergency-stop input of its own, and the same throttle in `link-device-sim` (R-CTL-24).
 - Backends as components with the `hal` contract suite; the component list with switching at run
@@ -563,11 +580,14 @@ devices run at once with the object-to-backend map (R-HW-12); against recorded t
 with a decoder is identified in its section and a signal's reported aspect and lamp fault reach the
 interlocking (R-HW-23, R-HW-24); real and simulated hardware run mixed against recorded traffic
 (R-SIM-8); an IP connection without a valid pairing is refused, and neither the stop lane nor
-track power is accepted outside a session; opt-in hardware tests and the conformance suite pass on the equipment the runbook names, with @greluc's yes per run; a
-cut connection leads to the safe state in tests, and the device emulator stops after 1 s without
-a heartbeat; with the UI thread blocked, a stop device and the stop key of a handheld throttle in
-`link-device-sim` still stop the virtual layout, and a train whose throttle is unplugged brakes to
-a standstill (R-CTL-24); the
+track power is accepted outside a session; opt-in hardware tests and the conformance suite pass
+on the equipment of O-69 that the runbook names, with @greluc's yes per run; a cut connection
+leads to the safe state in tests, and the device emulator stops after 1 s without
+a heartbeat; with the UI thread blocked, a simulated USB stop device and the stop key of a
+handheld throttle in `link-device-sim` still stop the virtual layout, unplugging an enabled stop
+device stops it too, and a train whose throttle is unplugged brakes to a standstill (R-CTL-24); a
+stop that one device holds and reports stops the other device, while a short circuit it clears by
+its own retries stops nothing else (ADR-0032); the
 Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027).
 
 ### M6 — Collection and decoders
@@ -682,7 +702,8 @@ packages, and makes a theme in the theme editor.
   the signal system editor; import of control-program projects and command-station vehicle lists
   whose format is documented (O-21).
 - Lighting scenes with a day and night cycle; physical control panels; game controllers as
-  Throttles; passenger information.
+  Throttles, with a button of each assignable as a stop device outside the UI thread (R-CTL-20,
+  R-SAFE-10, O-69); passenger information.
 - Theme editor, separate themes for the plan canvas and the control panel, theme packs with fonts
   and icon sets, themes as packages (R-UI-18 to R-UI-20).
 - Language packs with their own fonts, and right-to-left and complex scripts as far as O-28
@@ -697,7 +718,8 @@ packages, and makes a theme in the theme editor.
 
 **Acceptance:** booster management and DCC-A registration pass the contract tests and the
 conformance suite against `link-device-sim`, the emergency stop ahead of a full queue
-included; an index
+included; with the UI thread blocked, the stop button of a simulated game controller triggers the
+emergency stop, and losing that controller does too (O-69); an index
 with a broken signature or a version lower than the last one accepted, a package whose size or
 SHA-256 differs from its index entry and a package over its size limits are refused, and the package
 parser's fuzz target runs in CI; a theme made in the theme editor passes the theme check and
@@ -753,6 +775,9 @@ is met, in German.
   (O-25) with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); every
   package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
+- Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or
+  foot switch and a game controller each pass one opt-in run on real equipment @greluc provides,
+  with his yes per run, and the hardware compatibility list names the models (R-DOC-4).
 - Repeat the M2 and M6 Depot acceptance tests with the release candidates and fresh, isolated
   data. Record the versions of Spurwerk, Depot and their contract. A missing or failed result on
   either build blocks 1.0 (R-COL-13).
@@ -766,7 +791,9 @@ conformance target, with screen-reader tests on each platform as far as testers 
 03 §4.14 that belongs to the release present and validated (R-IO-12); the format register checked
 against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a reproducible build
 verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the emergency-stop budget met on
-the reference hardware (R-SAFE-11); no third-party data in any release artefact (O-23); install,
+the reference hardware (R-SAFE-11); every class of stop input that 1.0 supports passed an opt-in
+run on real equipment and its model is in the hardware compatibility list (O-69); no third-party
+data in any release artefact (O-23); install,
 update, uninstall and leftover checks passed on every platform and architecture.
 
 ## 4. Requirement coverage
@@ -781,6 +808,10 @@ includes the accessible alternative for the 3D view in M8a (R-UI-25).
 Changed 2026-12-18 (@greluc, ADR-0031): the column M0c added; R-HW-3 and R-HW-4 moved from "After
 1.0" into 1.0, and the first `hal` ports, the operation runtime core and the emergency-stop path
 moved from M4 to M0c.
+
+Changed 2026-12-18 (@greluc, O-69): R-SAFE-10 is delivered in parts in M5 (USB stop devices), M8b
+(game-controller stop buttons) and M9 (a real run of each class of stop input), and R-DOC-4 in M9
+with the models of the stop inputs.
 
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -802,8 +833,8 @@ moved from M4 to M0c.
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
-| R-SAFE | | | 2, 3, 6, 8–11 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (Spurwerk Link) | | 4 (automation) | | | 7 (extensions) | | 7 (companion programs), 12 |
-| R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 5, 9 (chapter "Accessibility") | 7 (integration API) |
+| R-SAFE | | | 2, 3, 6, 8–11 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
+| R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
 | R-EXT | | 1, 2, 3 (build) | | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 
 Requirements met from their milestone onwards stay binding for every later one (for example

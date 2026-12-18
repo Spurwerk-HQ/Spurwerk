@@ -1,12 +1,13 @@
 # ADR-0011 — Emergency stop on an independent path that nothing can impede
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-SAFE-2 to R-SAFE-11 · R-NF-2 · R-EXT-3 · R-UI-16 · O-38 · O-45 · O-52 · ADR-0003 ·
-  ADR-0007 · ADR-0008 · ADR-0009 · ADR-0010 · ADR-0014 · [04](../plan/04-architecture.md) §3.4, §5.2, §9.2 ·
+- **Related:** R-SAFE-2 to R-SAFE-11 · R-NF-2 · R-EXT-3 · R-UI-16 · R-CTL-20 · R-CTL-24 · O-38 ·
+  O-45 · O-52 · O-69 · ADR-0003 · ADR-0007 · ADR-0008 · ADR-0009 · ADR-0010 · ADR-0014 · ADR-0031 ·
+  ADR-0032 · [04](../plan/04-architecture.md) §3.4, §5.2, §9.2 ·
   [08](../plan/08-extension-system.md) §9.3
 
 ## Context
@@ -71,16 +72,23 @@ of its own:
      and view, with a symbol no theme replaces (ADR-0010).
    - A keyboard shortcut read at the start of every frame before any widget, which can be changed
      but never unassigned.
-   - Handheld throttles and the stop control on every page of the web interface, through `server`
-     (R-CTL-3, R-CTL-4, R-CTL-13).
-   - Dedicated stop devices read on a thread of their own (the crate is chosen and verified at
-     source in M5).
+   - The stop key of a Spurwerk Link handheld throttle, through the device it is plugged into
+     (R-CTL-24); the stop control on every page of the web interface through `server` (R-CTL-13),
+     and after 1.0 throttle apps (R-CTL-3, R-CTL-4).
+   - Dedicated stop devices read on a thread of their own (O-69): USB push buttons and foot
+     switches at the computer from M5, whose crate is chosen and verified at source in M5, and
+     buttons of game controllers assigned as a stop from M8b, with R-CTL-20. A device that types a
+     key counts as a stop device only where Spurwerk reads it on that thread; elsewhere it only
+     works as the keyboard shortcut. Losing an enabled stop device triggers the emergency stop.
+   - The stops that a Spurwerk Link device, a Z21 or JMRI holds and reports, its stop loop among
+     them, each recognised by its backend and put on a channel of its own (ADR-0032).
    - Stop requests of extensions and companion programs, which trigger the stop but never release
      it (ADR-0008, ADR-0009).
    - Every input except the on-screen control and the shortcut keeps working when the UI thread
      hangs. While track power is on and no such input is enabled, the desktop shows a lasting
-     notice. The server variant switches track power on only while a stop input that a person
-     operates is enabled (ADR-0014 rule 7).
+     notice; ADR-0032 rule 6 says when a device or a command station counts. The server variant
+     switches track power on only while a stop input that a person operates is enabled (ADR-0014
+     rule 7).
 7. **Watchdogs.** During operation the UI thread and the runtime send heartbeats to the latch
    thread; a heartbeat missed for longer than its limit, 1 s for the runtime and 3 s for the UI
    thread (O-45), triggers the emergency stop and is reported. Where a command station offers a
@@ -98,9 +106,9 @@ of its own:
      suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
      client and, once they exist, extension, high load. It measures the time from input to the
      wire.
-   - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), that M4 confirms on
-     the reference hardware (O-52). CI checks every change against a CI-specific bound with
-     repeated runs; the reference hardware checks the budget before every release.
+   - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), that M0c confirms on
+     the reference hardware (O-52, ADR-0031). CI checks every change against a CI-specific bound
+     with repeated runs; the reference hardware checks the budget before every release.
    - Every change to the path, its crates or a backend's priority lane passes this suite and is
      reviewed by @greluc.
 10. **Limits stated.** The user guide states what no software can do and that a physical stop on
@@ -113,8 +121,11 @@ of its own:
   overtaken.
 - Every backend needs a priority lane and passes a larger contract suite; every new backend
   costs more.
-- Until M5 brings handheld throttles and stop devices, the desktop has no input outside the UI
-  thread and shows its notice while track power is on; M5 needs a crate for stop devices.
+- From M0c a Z21 or JMRI counts as a stop input outside the UI thread once the user confirms its
+  stop key (ADR-0032); without that, the desktop shows its notice while track power is on until
+  M5 brings Spurwerk Link stop inputs and USB stop devices. M5 needs a crate for stop devices.
+- A stop device that is unplugged or loses its battery stops the layout, which is the safe
+  failure.
 - Every backend writes from two places on one connection, so its lane and its queue writer must
   hand over at frame boundaries, which the contract suite checks.
 - A watchdog limit that is too tight stops a layout on a slow machine; it is measured, not

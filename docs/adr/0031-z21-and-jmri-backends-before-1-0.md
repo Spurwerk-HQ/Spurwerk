@@ -3,7 +3,9 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-18.
 
 - **Status:** Accepted on 2026-12-18 by @greluc; supersedes ADR-0025 rules 1 and 4 for the Z21
-  and JMRI backends, and the last sentence of ADR-0026 rule 1
+  and JMRI backends, and the last sentence of ADR-0026 rule 1; the last sentence of its rule 6
+  superseded in part by [ADR-0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md),
+  which replaces ADR-0025 rule 5 for the stops that a Z21 or JMRI reports
 - **Date:** 2026-12-18
 - **Deciders:** @greluc
 - **Related:** R-HW-1, R-HW-3, R-HW-4, R-HW-14, R-HW-15, R-HW-20, R-CTL-2, R-SAFE-2, R-SAFE-3,
