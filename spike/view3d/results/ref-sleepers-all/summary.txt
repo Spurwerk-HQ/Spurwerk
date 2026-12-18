@@ -1,0 +1,19 @@
+Spurwerk 3D view spike, run Some("ref-sleepers-all")
+args: --run ref-sleepers-all --out D:\Coding\Agents\Worktrees\claude\SPWK\spike-view3d\spike\view3d\results --sleeper-range all
+layout: 5000 pieces (296 turnouts), 3 levels, extent 12260 x 7250 mm, 75 chunks
+scene: 1418046 mesh triangles (terrain grid 20 mm), sleepers 155280, houses 900, trees 11250, signals 200; built in 109 ms
+upload: 28.2 ms, vertices 19.4 MiB, indices 16.2 MiB, instances 5.1 MiB; unit triangles [10, 16, 40, 22]
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm, msaa 4, present AutoNoVsync, shadows Off at 4096 px, sleeper range None mm
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+view: 1920 x 1060 px, script 2700 frames after 120 warm-up frames
+
+Frame interval in ms; budgets 16.67 ms (60 fps) and 33.33 ms (30 fps)
+
+all      frames  2700  p50   6.85  p95   9.76 (102.5 fps)  p99  10.24  max   11.16  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.78
+orbit    frames   900  p50   9.24  p95   9.72 (102.9 fps)  p99   9.99  max   10.34  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.78
+         peak per frame: chunks 75, draws 376, triangles 3439648, sleepers 155280, shadow triangles 0
+fly      frames   900  p50   6.70  p95  10.06 ( 99.4 fps)  p99  10.47  max   11.16  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.87
+         peak per frame: chunks 72, draws 361, triangles 3293010, sleepers 148656, shadow triangles 0
+walk     frames   900  p50   4.95  p95   6.79 (147.4 fps)  p99   7.03  max    7.97  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.58
+         peak per frame: chunks 42, draws 211, triangles 1921858, sleepers 86574, shadow triangles 0

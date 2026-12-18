@@ -1,0 +1,19 @@
+Spurwerk 3D view spike, run Some("ref-c")
+args: --run ref-c --out D:\Coding\Agents\Worktrees\claude\SPWK\spike-view3d\spike\view3d\results
+layout: 5000 pieces (296 turnouts), 3 levels, extent 12260 x 7250 mm, 75 chunks
+scene: 1418046 mesh triangles (terrain grid 20 mm), sleepers 155280, houses 900, trees 11250, signals 200; built in 109 ms
+upload: 27.4 ms, vertices 19.4 MiB, indices 16.2 MiB, instances 5.1 MiB; unit triangles [10, 16, 40, 22]
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm, msaa 4, present AutoNoVsync, shadows Off at 4096 px, sleeper range Some(3000.0) mm
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+view: 1920 x 1060 px, script 2700 frames after 120 warm-up frames
+
+Frame interval in ms; budgets 16.67 ms (60 fps) and 33.33 ms (30 fps)
+
+all      frames  2700  p50   6.40  p95   8.49 (117.8 fps)  p99   8.96  max    9.71  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.60
+orbit    frames   900  p50   7.33  p95   7.78 (128.5 fps)  p99   8.02  max    8.58  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.67
+         peak per frame: chunks 75, draws 302, triangles 1908928, sleepers 2208, shadow triangles 0
+fly      frames   900  p50   6.32  p95   8.82 (113.4 fps)  p99   9.32  max    9.71  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.57
+         peak per frame: chunks 72, draws 314, triangles 2328210, sleepers 52176, shadow triangles 0
+walk     frames   900  p50   4.68  p95   6.29 (158.9 fps)  p99   6.57  max    7.12  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.54
+         peak per frame: chunks 42, draws 191, triangles 1515418, sleepers 45930, shadow triangles 0

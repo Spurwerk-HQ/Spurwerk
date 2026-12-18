@@ -1,0 +1,19 @@
+Spurwerk 3D view spike, run Some("ref-shadows-once")
+args: --run ref-shadows-once --out D:\Coding\Agents\Worktrees\claude\SPWK\spike-view3d\spike\view3d\results --shadows once
+layout: 5000 pieces (296 turnouts), 3 levels, extent 12260 x 7250 mm, 75 chunks
+scene: 1418046 mesh triangles (terrain grid 20 mm), sleepers 155280, houses 900, trees 11250, signals 200; built in 124 ms
+upload: 31.9 ms, vertices 19.4 MiB, indices 16.2 MiB, instances 5.1 MiB; unit triangles [10, 16, 40, 22]
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm, msaa 4, present AutoNoVsync, shadows Once at 4096 px, sleeper range Some(3000.0) mm
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+view: 1920 x 1060 px, script 2700 frames after 120 warm-up frames
+
+Frame interval in ms; budgets 16.67 ms (60 fps) and 33.33 ms (30 fps)
+
+all      frames  2700  p50   7.06  p95   9.10 (109.9 fps)  p99   9.87  max   14.54  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  1.05
+orbit    frames   900  p50   8.13  p95   8.85 (113.0 fps)  p99   9.46  max   14.54  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  1.16
+         peak per frame: chunks 75, draws 302, triangles 1908928, sleepers 2208, shadow triangles 0
+fly      frames   900  p50   6.79  p95   9.56 (104.6 fps)  p99  10.00  max   10.84  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.99
+         peak per frame: chunks 72, draws 314, triangles 2328210, sleepers 52176, shadow triangles 0
+walk     frames   900  p50   4.98  p95   7.06 (141.6 fps)  p99   7.37  max    8.15  within 60 fps 100.00 %  within 30 fps 100.00 %  eframe cpu p95  0.94
+         peak per frame: chunks 42, draws 191, triangles 1515418, sleepers 45930, shadow triangles 0

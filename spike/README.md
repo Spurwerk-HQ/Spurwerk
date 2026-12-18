@@ -6,6 +6,7 @@ into the register row or ADR it answers.
 | Spike | Ticket | Answers |
 |---|---|---|
 | [`plan-canvas/`](plan-canvas/) | Plan canvas spike (R-NF-1) | R-NF-1, O-7 (part), the reference profile of 03 §4.17 |
+| [`view3d/`](view3d/) | 3D view spike (R-NF-21) | The frame rate behind R-NF-21 (O-52), O-7 (part) |
 
 ## plan-canvas
 
@@ -54,7 +55,7 @@ cargo build --locked --release
 - `windows/run-reference.ps1` activates that scheme, starts the spike, limits it to cores 8 to 11
   (`0x00FF0000`, the CCD without 3D V-Cache), samples the processor and GPU-engine counters, and
   switches back to the previous scheme. With `-Interactive` it starts the spike without its script,
-  for panning and zooming by hand in the reference profile.
+  for use by hand in the reference profile; `-Exe` runs another spike, such as `view3d`.
 - The spike itself renders on the adapter whose name contains `Radeon` (`--adapter`), on DX12
   (`--backend`), with 4× MSAA (`--msaa`) and without vsync, and sets its window to 1920 × 1080
   physical pixels at 100 % scale (`--native-window` leaves it).
@@ -63,3 +64,45 @@ cargo build --locked --release
 
 [`results/`](plan-canvas/results/) holds `summary.txt` and `profile.txt` of every run of
 2026-12-18 and three screenshots.
+
+## view3d
+
+An eframe 0.38.1 window that draws the plan canvas spike's layout, extruded, with a wgpu 30
+pipeline of its own: an egui paint callback renders the scene offscreen in `prepare` and blits it
+into egui's pass in `paint`. Layout, geometry, adapter choice and window setup are the plan canvas
+spike's modules, included by path.
+
+- **Scene:** one chunk per cell of 2.4 × 1.2 m (75 at 5,000 pieces), each with its board at 900,
+  1,300 or 1,700 mm, fascias, legs under level 0, a terrain height field on a 20 mm grid (flat
+  within 45 mm of track, hills up to 140 mm), and ballast and rails extruded along the centre
+  lines; 12 stand-in houses and 150 trees per cell, sleepers every 7.5 mm and the 200 signals as
+  instanced unit meshes. In all 1.42 million mesh triangles and 155,280 sleepers.
+- **Rendering:** 4× MSAA into an sRGB target, reverse-Z depth with an infinite far plane,
+  hemisphere and sun light with fog; frustum culling per chunk, sleepers only within 3 m of the
+  eye. Optionally a 4096 × 4096 shadow map of the sun with filtered comparison, rendered in every
+  frame or once.
+- **Script:** `--run <name>` plays 120 warm-up frames, then three phases of 900 frames: orbit
+  round the whole layout from 3.6 m above the floor, fly 250 mm over level 1 across the layout,
+  and walk at the eye height of an H0 figure (19.5 mm) beside a yard track, looking about. The
+  outputs are those of the plan canvas spike, with the peak chunks, draws and triangles per phase.
+  Without `--run` the window is interactive: drag turns, the wheel zooms, W A S D Q E move.
+
+```powershell
+cargo build --locked --release
+```
+
+```powershell
+..\plan-canvas\windows\run-reference.ps1 -Exe .\target\release\spwk-spike-view3d.exe -Out .\results -Name ref-a
+```
+
+```powershell
+..\plan-canvas\windows\run-reference.ps1 -Exe .\target\release\spwk-spike-view3d.exe -Out .\results -Name ref-shadows-a -SpikeArgs '--shadows','frame'
+```
+
+- `--shadows off|frame|once` and `--shadow-size <px>` set the shadow map; `--msaa`,
+  `--sleeper-range <mm>|all`, `--terrain-grid <mm>`, `--houses`, `--trees` and `--pieces` vary the
+  load. `--adapter`, `--backend`, `--vsync`, `--native-window` and `--shots <dir>` work as in the
+  plan canvas spike; the shots are taken in the middle of each phase.
+
+[`results/`](view3d/results/) holds `summary.txt` and `profile.txt` of every run of 2026-12-18,
+and screenshots of the three phases without and with shadows.
