@@ -1,6 +1,6 @@
 # Licence analysis: freedom to offer what other tools offer
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-18.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest freedom
 to offer the ideas and functions of other model railway tools? This document is the analysis behind
@@ -87,6 +87,7 @@ GPL-3.0-only, from which ADR-0004 rule 1 takes no code either.
 | MQTT | Open standard; the model-railway topics are JMRI's conventions, documented under CC BY-SA 4.0 | Free to implement; quoting JMRI's text brings CC BY-SA duties |
 | XpressNet | Documentation freely available, no formal licence (02 §5); the notice of the current document unverified | Read the terms before implementing (R-HW-18) |
 | P50 / P50X | Community and manufacturer documentation; terms unverified | Read the terms before implementing (R-HW-18, through TAMS Master Control) |
+| OpenDCC command station (P50X and XpressNet) | Command reference on opendcc.de, one page for the Intellibox mode (P50X) and one for XpressNet. The site's copyright notice allows copying its content only with the author's express consent, above all for commercial use, and forbids licensing, selling or otherwise marketing content or software without the author's written permission (read on 2026-12-18). Asked by @greluc on 2026-12-17, the author answered by e-mail on 2026-12-18, which @greluc keeps: the command set may be implemented; the command reference is not to be replicated, so that it stays the single source; changes are not announced. The answer named no further condition (O-21) | Free to implement after 1.0 (R-HW-18). The command reference is never committed, shipped, quoted or retold, and the repository holds no protocol description of its own; code cites it by section, and the user guide links to it. As changes are not announced, the reference is read again at its source before the backend is built or changed |
 | SRCP | Open specification (0.8.4); terms unverified | Read the terms before implementing (R-HW-18) |
 | Selectrix SX1 (NEM 680, 681) | MOROP standards; terms of the documents unverified. Checked 2026-12-08: MOROP offers the NEM as a free download and asks that a publication name them as MOROP standards; its website notice reserves public or commercial reproduction of site content to its written consent, under Swiss law; NEM 680 and 681 have the status D (documentation), not N (binding standard); the notice inside the documents is unverified (O-72). Checked 2026-12-08: NEM 680 (edition 2006) and NEM 681 (edition 2007) carry MOROP's notice that reprinting, also in part, is allowed, with a specimen copy to the MOROP president (O-72) | Read the terms before implementing (R-HW-19). Checked 2026-12-08: read; the documents restrict nothing but reprinting, which they allow |
 | ZIMO ZCAN | Documented by ZIMO; reference libraries MPL-2.0 and MIT (§2); terms of the document unverified | Read the terms before implementing (R-HW-19) |

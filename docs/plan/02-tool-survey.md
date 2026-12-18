@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-18.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -676,7 +676,7 @@ in 06 §3.
 | WiThrottle | Handheld protocol | Documented by JMRI | TCP, mDNS | JMRI, DCC-EX and many apps | **high** (as a server) |
 | SRCP | Generic text protocol | Open (0.8.4) | TCP 4303 | declining | low |
 | MQTT | Publish-subscribe for DIY nodes | No model railway standard; JMRI conventions | TCP 1883 | DIY | medium |
-| P50 / P50X | Intellibox serial protocol | Community documentation | serial, USB | Intellibox, Tams, OpenDCC; JMRI speaks it to the TAMS Master Control | low |
+| P50 / P50X | Intellibox serial protocol | Community documentation. Checked 2026-12-18: the author of OpenDCC allowed implementing the command set of the OpenDCC command station, whose command reference covers P50X and XpressNet, and asked that the reference not be replicated (06 §3) | serial, USB | Intellibox, Tams, OpenDCC; JMRI speaks it to the TAMS Master Control | low |
 | ZCAN | ZIMO CAN protocol | Documented, libraries MIT and MPL-2.0 | CAN, Ethernet, serial | ZIMO | low to medium |
 | JMRI JSON | JMRI remote API | Protocol of a GPL project; free to implement | WebSocket, REST, socket | everything JMRI supports | **high** (as one backend) |
 
