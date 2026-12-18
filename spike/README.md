@@ -53,7 +53,8 @@ PACE=5000 linux/a11y-test.sh wayland --stable-live-ids
 ```
 
 [`linux/results/`](accesskit/linux/results/) holds one run each in GNOME on Wayland and GNOME on
-Xorg (the third X11 run; the first two ran before the watcher found the spike's window):
+Xorg (the third X11 run; the first two ran before the watcher found the spike's window), and one
+on Wayland with `--fallback-roles`, after the VM moved to kernel 6.12.122:
 `orca-speech.txt` is Orca's speech, the `SPEECH OUTPUT` lines of its debug log;
 `atspi-events.txt` and `atspi-tree-<n>.txt` are the watcher's events and tree dumps (at the start,
 after the emergency stop, with the dialog open); `spike-log.txt` is the spike's own log and

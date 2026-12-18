@@ -1,0 +1,28 @@
+12:29:23.951842  Screen reader on.
+12:29:25.103063  spwk@spwk-test: ~/orca-check frame
+12:29:27.187259  page tab
+12:29:27.208000  blank
+12:29:34.185914  frame
+12:29:37.163184  Select toggle button pressed.
+12:29:37.179337  Select and move objects.
+12:29:42.144339  Emergency stop button.
+12:29:42.155063  Stops every train at once.
+12:29:52.211932  Station tick box ticked.
+12:29:57.468478  Name entry Straight G1, 24188.
+12:30:02.371997  Radius spin button 360.
+12:30:07.309382  Locked tick box not ticked.
+12:30:12.204790  Article combo box Article.
+12:30:17.224785  Speed limit slider 40 33 percent.
+12:30:22.300995  Plan, layer Station
+12:30:27.213383  Turnout W3, 24611 left
+12:30:32.230054  Free end of W3, 15° button.
+12:30:37.227242  Error: polarity conflict at W3 button.
+12:30:42.219055  Turnout W3, 24611 left
+12:30:47.193157  Turnout W3, 24611 left selected. 1 object selected.
+12:30:52.899973  Emergency stop: all trains stopped.
+12:30:57.878392  Emergency stop released.
+12:31:02.569826  dialogue Turnout W3, 24611 left will be removed from the plan.
+12:31:02.580434  Cancel button.
+12:31:07.476663  Plan, layer Station
+12:31:23.308447  Screen reader off.
+12:31:24.804812  spwk@spwk-test: ~/orca-check frame

@@ -1,0 +1,43 @@
+    0.000s  start: canvas roles fallback, stable live ids true, tour true, probe false, pace 5000 ms
+    0.223s  status live region id id_1B81
+    5.002s  tour 1/19: Focus("tool.select"); expect: Toolbar button "Select", selected
+    5.002s  focus: tool.select
+   10.005s  tour 2/19: Focus("tool.estop"); expect: Button "Emergency stop"
+   10.005s  focus: tool.estop
+   15.006s  tour 3/19: Focus("table.row1"); expect: Table row "Turnout W3, 24611 left"
+   15.007s  focus: table.row1
+   20.009s  tour 4/19: Focus("layers.station"); expect: Check box "Station", checked
+   20.010s  focus: layers.station
+   25.011s  tour 5/19: Focus("insp.name"); expect: Text field "Name", value "Turnout W3, 24611 left"
+   25.012s  focus: insp.name
+   30.045s  tour 6/19: Focus("insp.radius"); expect: Number field "Radius", value 360 mm
+   30.051s  focus: insp.radius
+   35.051s  tour 7/19: Focus("insp.locked"); expect: Check box "Locked", not checked
+   35.055s  focus: insp.locked
+   40.053s  tour 8/19: Focus("insp.article"); expect: Combo box "Article", value "24611 left"
+   40.053s  focus: insp.article
+   45.056s  tour 9/19: Focus("insp.speed"); expect: Slider "Speed limit", value 40 km/h
+   45.057s  focus: insp.speed
+   50.057s  tour 10/19: FocusObject(0); expect: Canvas object "Straight G1, 24188"
+   50.058s  focus: object Straight G1, 24188
+   55.059s  tour 11/19: FocusObject(1); expect: Canvas object "Turnout W3, 24611 left"
+   55.059s  focus: object Turnout W3, 24611 left
+   60.062s  tour 12/19: FocusObject(3); expect: Canvas symbol "Free end of W3, 15°"
+   60.063s  focus: object Free end of W3, 15°
+   65.064s  tour 13/19: FocusObject(4); expect: Canvas symbol "Error: polarity conflict at W3"
+   65.065s  focus: object Error: polarity conflict at W3
+   70.065s  tour 14/19: FocusObject(1); expect: Canvas object "Turnout W3, 24611 left"
+   70.066s  focus: object Turnout W3, 24611 left
+   75.068s  tour 15/19: ToggleSelection; expect: Selected state on W3; polite: "Turnout W3, 24611 left selected. 1 object selected."
+   75.068s  status (polite): Turnout W3, 24611 left selected. 1 object selected.
+   80.068s  tour 16/19: EmergencyStop; expect: Assertive: "Emergency stop: all trains stopped."
+   80.072s  notice (assertive): Emergency stop: all trains stopped.
+   85.071s  tour 17/19: ReleaseStop; expect: Polite: "Emergency stop released."
+   85.072s  status (polite): Emergency stop released.
+   90.075s  tour 18/19: OpenDialog; expect: Dialog "Delete object?", focus on button "Cancel"
+   90.076s  dialog opened
+   90.076s  focus: dialog.cancel
+   95.077s  tour 19/19: CloseDialog; expect: Dialog closed, focus back on the canvas
+   95.077s  dialog closed
+   95.077s  tour finished
+   95.078s  focus: object Turnout W3, 24611 left

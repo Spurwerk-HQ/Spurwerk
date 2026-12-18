@@ -1,0 +1,67 @@
+    2.380s  watching frame "" focusable focused
+    5.028s  tree dump 1 written
+    6.403s  object:text-changed:insert data='Tour step 1/19: Toolbar button "Select", selected': label "" text="Tour step 1/19: Toolbar button "Select", selected"
+    6.411s  object:property-change:accessible-name data='Tour step 1/19: Toolbar button "Select", selected': label "Tour step 1/19: Toolbar button "Select", selected" text="Tour step 1/19: Toolbar button "Select", selected"
+    6.423s  object:state-changed:focused: toggle button "Select" focusable focused pressed description="Select and move objects"
+   11.393s  object:text-changed:insert data='2/19: Button "Emergency stop"': label "Tour step 1/19: Toolbar button "Select", selected" text="Tour step 2/19: Button "Emergency stop""
+   11.401s  object:property-change:accessible-name data='Tour step 2/19: Button "Emergency stop"': label "Tour step 2/19: Button "Emergency stop"" text="Tour step 2/19: Button "Emergency stop""
+   11.406s  object:state-changed:focused: button "Emergency stop" focusable focused description="Stops every train at once"
+   16.406s  object:text-changed:insert data='3/19: Table row "Turnout W3, 24611 left': label "Tour step 2/19: Button "Emergency stop"" text="Tour step 3/19: Table row "Turnout W3, 24611 left""
+   16.418s  object:property-change:accessible-name data='Tour step 3/19: Table row "Turnout W3, 24611 left"': label "Tour step 3/19: Table row "Turnout W3, 24611 left"" text="Tour step 3/19: Table row "Turnout W3, 24611 left""
+   16.422s  object:state-changed:focused: section "" focusable focused
+   21.418s  object:text-changed:insert data='4/19: Check box "Station", checked': label "Tour step 3/19: Table row "Turnout W3, 24611 left"" text="Tour step 4/19: Check box "Station", checked"
+   21.426s  object:property-change:accessible-name data='Tour step 4/19: Check box "Station", checked': label "Tour step 4/19: Check box "Station", checked" text="Tour step 4/19: Check box "Station", checked"
+   21.433s  object:state-changed:focused: check box "Station" focusable focused checkable checked
+   26.392s  object:text-changed:insert data='5/19: Text field "Name", value "Turnout W3, 24611 left"': label "Tour step 4/19: Check box "Station", checked" text="Tour step 5/19: Text field "Name", value "Turnout W3, 24611 left""
+   26.402s  object:property-change:accessible-name data='Tour step 5/19: Text field "Name", value "Turnout W3, 24611 left"': label "Tour step 5/19: Text field "Name", value "Turnout W3, 24611 left"" text="Tour step 5/19: Text field "Name", value "Turnout W3, 24611 left""
+   26.418s  object:state-changed:focused: entry "Name" focusable focused editable text="Straight G1, 24188"
+   31.451s  object:text-changed:insert data='6/19: Number field "Radius", value 360 mm': label "Tour step 5/19: Text field "Name", value "Turnout W3, 24611 left"" text="Tour step 6/19: Number field "Radius", value 360 mm"
+   31.461s  object:property-change:accessible-name data='Tour step 6/19: Number field "Radius", value 360 mm': label "Tour step 6/19: Number field "Radius", value 360 mm" text="Tour step 6/19: Number field "Radius", value 360 mm"
+   31.480s  object:state-changed:focused: spin button "Radius" focusable focused editable value=360
+   36.447s  object:text-changed:insert data='7/19: Check box "Locked", not checked': label "Tour step 6/19: Number field "Radius", value 360 mm" text="Tour step 7/19: Check box "Locked", not checked"
+   36.457s  object:property-change:accessible-name data='Tour step 7/19: Check box "Locked", not checked': label "Tour step 7/19: Check box "Locked", not checked" text="Tour step 7/19: Check box "Locked", not checked"
+   36.467s  object:state-changed:focused: check box "Locked" focusable focused checkable
+   41.439s  object:text-changed:insert data='8/19: Combo box "Article", value "24611 left"': label "Tour step 7/19: Check box "Locked", not checked" text="Tour step 8/19: Combo box "Article", value "24611 left""
+   41.453s  object:property-change:accessible-name data='Tour step 8/19: Combo box "Article", value "24611 left"': label "Tour step 8/19: Combo box "Article", value "24611 left"" text="Tour step 8/19: Combo box "Article", value "24611 left""
+   41.460s  object:state-changed:focused: combo box "Article" focusable focused
+   46.470s  object:text-changed:insert data='9/19: Slider "Speed limit", value 40 km/h': label "Tour step 8/19: Combo box "Article", value "24611 left"" text="Tour step 9/19: Slider "Speed limit", value 40 km/h"
+   46.485s  object:property-change:accessible-name data='Tour step 9/19: Slider "Speed limit", value 40 km/h': label "Tour step 9/19: Slider "Speed limit", value 40 km/h" text="Tour step 9/19: Slider "Speed limit", value 40 km/h"
+   46.496s  object:state-changed:focused: slider "Speed limit" focusable focused value=40
+   51.437s  object:text-changed:insert data='10/19: Canvas object "Straight G1, 24188"': label "Tour step 9/19: Slider "Speed limit", value 40 km/h" text="Tour step 10/19: Canvas object "Straight G1, 24188""
+   51.451s  object:property-change:accessible-name data='Tour step 10/19: Canvas object "Straight G1, 24188"': label "Tour step 10/19: Canvas object "Straight G1, 24188"" text="Tour step 10/19: Canvas object "Straight G1, 24188""
+   51.466s  object:state-changed:focused: panel "Straight G1, 24188" focusable focused selectable
+   56.460s  object:text-changed:insert data='1/19: Canvas object "Turnout W3, 24611 left': label "Tour step 10/19: Canvas object "Straight G1, 24188"" text="Tour step 11/19: Canvas object "Turnout W3, 24611 left""
+   56.474s  object:property-change:accessible-name data='Tour step 11/19: Canvas object "Turnout W3, 24611 left"': label "Tour step 11/19: Canvas object "Turnout W3, 24611 left"" text="Tour step 11/19: Canvas object "Turnout W3, 24611 left""
+   56.486s  object:text-changed:insert data='Turnout W3, 24611 left': entry "Name" focusable editable text="Turnout W3, 24611 left"
+   56.490s  object:state-changed:focused: panel "Turnout W3, 24611 left" focusable focused selectable
+   61.462s  object:text-changed:insert data='Free end of W3, 15°': entry "Name" focusable editable text="Free end of W3, 15°"
+   61.469s  object:text-changed:insert data='2/19: Canvas symbol "Free end of W3, 15°': label "Tour step 11/19: Canvas object "Turnout W3, 24611 left"" text="Tour step 12/19: Canvas symbol "Free end of W3, 15°""
+   61.483s  object:property-change:accessible-name data='Tour step 12/19: Canvas symbol "Free end of W3, 15°"': label "Tour step 12/19: Canvas symbol "Free end of W3, 15°"" text="Tour step 12/19: Canvas symbol "Free end of W3, 15°""
+   61.494s  object:state-changed:focused: button "Free end of W3, 15°" focusable focused selectable
+   66.466s  object:text-changed:insert data='3/19: Canvas symbol "Error: polarity conflict at W3': label "Tour step 12/19: Canvas symbol "Free end of W3, 15°"" text="Tour step 13/19: Canvas symbol "Error: polarity conflict at W3""
+   66.474s  object:text-changed:insert data='Error: polarity conflict at W3': entry "Name" focusable editable text="Error: polarity conflict at W3"
+   66.485s  object:property-change:accessible-name data='Tour step 13/19: Canvas symbol "Error: polarity conflict at W3"': label "Tour step 13/19: Canvas symbol "Error: polarity conflict at W3"" text="Tour step 13/19: Canvas symbol "Error: polarity conflict at W3""
+   66.498s  object:state-changed:focused: button "Error: polarity conflict at W3" focusable focused selectable
+   71.483s  object:text-changed:insert data='Turnout W3, 24611 left': entry "Name" focusable editable text="Turnout W3, 24611 left"
+   71.490s  object:text-changed:insert data='4/19: Canvas object "Turnout W3, 24611 left': label "Tour step 13/19: Canvas symbol "Error: polarity conflict at W3"" text="Tour step 14/19: Canvas object "Turnout W3, 24611 left""
+   71.496s  object:property-change:accessible-name data='Tour step 14/19: Canvas object "Turnout W3, 24611 left"': label "Tour step 14/19: Canvas object "Turnout W3, 24611 left"" text="Tour step 14/19: Canvas object "Turnout W3, 24611 left""
+   71.498s  object:state-changed:focused: panel "Turnout W3, 24611 left" focusable focused selectable
+   76.502s  object:text-changed:insert data='Turnout W3, 24611 left selected. 1 object selected': label "Ready." text="Turnout W3, 24611 left selected. 1 object selected."
+   76.511s  object:property-change:accessible-name data='Turnout W3, 24611 left selected. 1 object selected.': label "Turnout W3, 24611 left selected. 1 object selected."
+   76.512s  object:announcement data='Turnout W3, 24611 left selected. 1 object selected.': label "Turnout W3, 24611 left selected. 1 object selected."
+   76.521s  object:text-changed:insert data='5/19: Selected state on W3; polite: "Turnout W3, 24611 left selected. 1 object selected.': label "Tour step 14/19: Canvas object "Turnout W3, 24611 left"" text="Tour step 15/19: Selected state on W3; polite: "Turnout W3, 24611 left selected."
+   76.525s  object:property-change:accessible-name data='Tour step 15/19: Selected state on W3; polite: "Turnout W3, 24611 left selected. 1 object selected."': label "Tour step 15/19: Selected state on W3; polite: "Turnout W3, 24611 left selected. 1 object selected."" text="Tour step 15/19: Selected state on W3; polite: "Turnout W3, 24611 left selected."
+   76.527s  object:state-changed:selected: panel "Turnout W3, 24611 left" focusable focused selectable selected
+   76.532s  object:property-change:accessible-name data='Turnout W3, 24611 left selected. 1 object selected.': label "Turnout W3, 24611 left selected. 1 object selected." text="Turnout W3, 24611 left selected. 1 object selected."
+   82.241s  object:announcement data='Emergency stop: all trains stopped.': label "Emergency stop: all trains stopped." text="Emergency stop: all trains stopped."
+   84.774s  tree dump 2 written
+   87.210s  object:property-change:accessible-name data='Emergency stop released.': label "Emergency stop released."
+   87.213s  object:announcement data='Emergency stop released.': label "Emergency stop released."
+   91.478s  object:text-changed:insert data='8/19: Dialog "Delete object?", focus on button "Cancel': label "Tour step 17/19: Polite: "Emergency stop released."" text="Tour step 18/19: Dialog "Delete object?", focus on button "Cancel""
+   91.494s  object:property-change:accessible-name data='Tour step 18/19: Dialog "Delete object?", focus on button "Cancel"': label "Tour step 18/19: Dialog "Delete object?", focus on button "Cancel"" text="Tour step 18/19: Dialog "Delete object?", focus on button "Cancel""
+   91.497s  object:state-changed:focused: frame "" focusable focused
+   91.686s  object:state-changed:focused: button "Cancel" focusable focused
+   94.780s  tree dump 3 written
+   96.674s  object:text-changed:insert data='finished.': label "Tour step 18/19: Dialog "Delete object?", focus on button "Cancel"" text="Tour finished."
+   96.684s  object:property-change:accessible-name data='Tour finished.': label "Tour finished." text="Tour finished."
+   96.686s  object:state-changed:focused: panel "Turnout W3, 24611 left" focusable focused selectable selected
