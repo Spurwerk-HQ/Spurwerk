@@ -8,7 +8,10 @@ procedure applies each setting of the profile on that machine and checks, for ev
 was in effect. It was verified in the
 [plan canvas spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/33) on 2026-12-18, whose
 scripts in [`spike/plan-canvas/windows/`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/plan-canvas/spike/plan-canvas/windows)
-do the same steps.
+do the same steps. The [3D view spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/34) ran them
+for its own program on 2026-12-18, from the branch
+[`spike/view3d`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/view3d/spike), where
+`run-reference.ps1 -Exe` names the program under test.
 
 ## 1. The machine
 
@@ -80,3 +83,12 @@ dedicated memory.
   2.44 ms.
 - Every run had frame intervals of 7 to 10 ms about once a second; their source, possibly the
   counter sampling, was not isolated.
+
+## 6. What the 3D view spike saw
+
+- Every setting was in effect in each of its nine runs: the affinity was applied as requested, and
+  the frequency under load stayed at 4,300 MHz with a processor performance of at most 100 %.
+- The 3D engine of the integrated GPU was 86 to 100 % busy over a run, and its copy engine 2 to
+  8 %: in the 3D view the integrated GPU, not the processor, sets the frame rate.
+- Three runs of the same script gave a 95th percentile of the frame interval between 8.49 and
+  8.65 ms, three with a shadow map rendered in every frame between 15.72 and 15.75 ms.

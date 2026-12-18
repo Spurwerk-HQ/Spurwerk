@@ -719,6 +719,23 @@ share the control panel and throttles; only the active backend differs.
 An own wgpu pipeline on the same device, fed by the same model: Track and roadbed extruded along
 the centre line, terrain mesh, structures, vehicles from glTF. No game engine (ADR-0001).
 
+- **Chunks:** the static scene is split into chunks of about one benchwork board, each culled
+  against the view frustum as a whole. Sleepers, structures, trees and signals are instanced unit
+  meshes; sleepers are drawn only near the eye.
+- **Frame:** an egui paint callback renders the view offscreen with multisampling and reverse-Z
+  depth and copies it into egui's pass.
+- **Shadows:** the sun's shadow map of the static scene is rendered again only when the scene or
+  the light changes; moving vehicles are shadowed separately.
+- Measured in the [3D view spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/34) on
+  2026-12-18 in the reference profile (03 §4.17): the A3 layout of the plan canvas spike, extruded
+  on three levels with benchwork, terrain on a 20 mm grid, 900 stand-in houses, 11,250 trees and
+  155,280 sleepers, is orbited, flown over and walked through at an H0 figure's eye height with
+  95 % of the frames within 8.65 ms at 4× multisampling. A 4096 × 4096 shadow map rendered in
+  every frame raises this to 15.75 ms, one rendered once to 9.10 ms; multisampling costs about
+  3 ms per frame, sleepers beyond 3 m about 1 ms. The integrated GPU sets the frame rate: eframe's
+  CPU time per frame stays below 1.2 ms at the 95th percentile. The value of R-NF-21 is fixed
+  before M8 (O-52).
+
 Grade edits in 3D use the same undoable commands as the plan (§4.5, R-TRK-7a). Both views and
 the profile read the grades and findings derived from the same model snapshot (§4.1, §5.1).
 
