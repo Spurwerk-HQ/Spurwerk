@@ -44,5 +44,18 @@ from NVDA's log at level "input/output" and from listening to Narrator.
 
 [`linux/a11y-test.sh`](accesskit/linux/a11y-test.sh) runs the tour in the logged-in GNOME session
 of the Debian 13 test VM with Orca writing its debug log, and
-[`linux/atspi-watch.py`](accesskit/linux/atspi-watch.py) logs the AT-SPI tree and events beside it
-(needs `python3-pyatspi`).
+[`linux/atspi-watch.py`](accesskit/linux/atspi-watch.py) logs the AT-SPI tree and events of the
+spike's window beside it, found by the spike's process id, through `gi.repository.Atspi`, which
+Orca already needs. `PACE` sets the step time in ms:
+
+```sh
+PACE=5000 linux/a11y-test.sh wayland --stable-live-ids
+```
+
+[`linux/results/`](accesskit/linux/results/) holds one run each in GNOME on Wayland and GNOME on
+Xorg (the third X11 run; the first two ran before the watcher found the spike's window):
+`orca-speech.txt` is Orca's speech, the `SPEECH OUTPUT` lines of its debug log;
+`atspi-events.txt` and `atspi-tree-<n>.txt` are the watcher's events and tree dumps (at the start,
+after the emergency stop, with the dialog open); `spike-log.txt` is the spike's own log and
+`session.txt` the session, versions and screen-reader status. The VM ran Debian 13 with GNOME
+48.7, Orca 48.1, AT-SPI2 2.56.2 and kernel 6.12.117 on 1 vCPU under VirtualBox 7.2.24.
