@@ -1,6 +1,6 @@
 # Component format and egui deviations
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
 
 The table that specifies every component of the design system, and the register of the places
 where egui forces the UI to deviate from it. The components of version 1b use this table in
@@ -42,8 +42,8 @@ of a state.
 | Component | Rule of the design system | What egui forces | How the UI handles it | Until | Approved |
 |---|---|---|---|---|---|
 | Every component that shows text | Text starts at the leading edge and runs in its script's direction ([04](04-typography.md) §7); languages in right-to-left scripts ([03](../../plan/03-requirements.md) R-L10N-9) | egui 0.38.0 has no bidirectional algorithm and no paragraph direction: a line that mixes right-to-left text with digits or Latin is laid out in logical order from the left, and a run that one font covers is shaped in one direction, which mirrors Latin words and numbers inside right-to-left text | No language pack in a right-to-left script is offered, and a user pack with right-to-left text installs with a warning; complex scripts that run left to right are supported (O-28) | egui supports bidirectional text ([emilk/egui#1016](https://github.com/emilk/egui/issues/1016)) | @greluc, 2026-12-09 |
-| Objects on the plan canvas and the control panel ([14](14-plan-canvas.md) §6) | A selected object exposes the selected state to assistive technology (R-UI-25) | accesskit_windows 0.35.3, with egui 0.38.0, passes the selected state to UI Automation only for radio buttons, list and menu-list options, list items, tabs, tree items and grid cells, so the graphics roles of the canvas and their fallback lose it on Windows (O-37) | On Windows the object's description, which UI Automation reports as its full description, says that it is selected; the polite announcement of a selection change stays. Whether NVDA and Narrator read that description is checked when `ui-kit` builds the canvas | AccessKit passes the selected state for these roles on Windows | @greluc, 2026-12-09 |
+| Objects on the plan canvas and the control panel ([14](14-plan-canvas.md) §6) | A selected object exposes the selected state to assistive technology (R-UI-25) | accesskit_windows 0.35.3, with egui 0.38.0, passes the selected state to UI Automation only for radio buttons, list and menu-list options, list items, tabs, tree items and grid cells, so the graphics roles of the canvas and their fallback lose it on Windows. On Linux, accesskit_unix 0.24.2 passes it to AT-SPI, but Orca 48.1 does not speak it for these roles (O-37) | On Windows and Linux the object's description says that it is selected; UI Automation reports it as the full description. The polite announcement of a selection change stays. Orca 48.1 reads the description once when it changes on the focused object, and twice when a selected object takes the focus, because it reads a panel's description also as its text. Whether NVDA and Narrator read it is checked when `ui-kit` builds the canvas | AccessKit passes the selected state for these roles on Windows, and Orca speaks it on Linux | @greluc, 2026-12-09; for Linux 2026-12-18 |
 
 The M0 spikes recorded the first row from what they found about egui's text layout (O-28) and
-the second from AccessKit on Windows (O-37). Each row needs @greluc's approval and names the egui
-release it was found in, so that it is checked again when egui is updated.
+the second from AccessKit on Windows and Orca on Linux (O-37). Each row needs @greluc's approval
+and names the egui release it was found in, so that it is checked again when egui is updated.

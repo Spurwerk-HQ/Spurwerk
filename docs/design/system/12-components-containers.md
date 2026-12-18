@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -20,12 +20,12 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Component tokens | `component.panel.fill` → `surface.panel`; `component.panel.header-fill` → `surface.window`; `component.panel.separator` → `border.hairline` |
 | Keyboard | F6 and Shift+F6 cycle the panels; a panel's menu offers "Move to…" and "Float", the keyboard way to docking |
 | Pointer and touch | Drag a header to dock or float; drag a separator to resize |
-| Accessibility | The window is `Window`; each panel a `Group` named by its title |
+| Accessibility | The window is `Window` and each panel a `Group`, each named by its title |
 | Announcements | None |
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows; the docking crate is chosen in M0 (O-16); egui 0.38.0 exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives every panel the role and name above (O-37) |
+| egui | eframe windows; the docking crate is chosen in M0 (O-16); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37) |
 | Tests | Standard, plus the docking check of O-16 |
 | Sources | R-UI-1, R-UI-2; part 02 §7 and §8 item 4 |
 
