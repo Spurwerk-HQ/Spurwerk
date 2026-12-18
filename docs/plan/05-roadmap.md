@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-18.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -250,8 +250,10 @@ keyboard alone, and its accessibility-tree tests pass (manual screen-reader chec
 installation, prints it and gets a parts list.
 
 - Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its storage format with ADR
-  (O-27), every entry with its origin and licence (R-LIB-1); the starter set (R-LIB-2); XTrackCAD
-  parameter-file import.
+  (O-27), every entry with its origin and licence (R-LIB-1); the starter set with the 19 track
+  systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
+  answered or left its follow-up unanswered (ADR-0030 rule 8, R-LIB-2); XTrackCAD parameter-file
+  import.
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
   snapping and exact input in metric and imperial units (R-UI-8); selection and measuring tools,
@@ -275,9 +277,11 @@ installation, prints it and gets a parts list.
 **Acceptance:** a synthetic layout of the size of A3 pans and zooms at the R-NF-1 target; a layout
 planned with imported XTrackCAD parameter files holds only references to their entries, reopens
 identically on the same machine after those files change, and on a machine without them shows each
-such piece as a placeholder with the offer to import (O-23); the format has a published JSON Schema;
-a saved Project holds no user name, host name or absolute path (R-SEC-3); a small layout is planned
-with the keyboard alone, and the accessibility-tree tests of its views pass; the exported track plan
+such piece as a placeholder with the offer to import (O-23); every track system of the starter set
+is complete under ADR-0030 rule 4, every value names its source, and provisional values show as
+such; the format has a published JSON Schema; a saved Project holds no user name, host name or
+absolute path (R-SEC-3); a small layout is planned with the keyboard alone, and the
+accessibility-tree tests of its views pass; the exported track plan
 and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the human checklist of reading
 order, headings, table headers and alternative texts with a screen reader, ADR-0013 rule 7: O-74);
 the exported SVG, PNG and CSV pass their conformance tests; after a forced crash the autosave

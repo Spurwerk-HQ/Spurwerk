@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-17.
+> ADR-0011 are accepted). Last reviewed: 2026-12-18.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -52,7 +52,7 @@ never persisted as a second truth.
 
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
-| **Catalogue** | Track articles, turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, proposed Depot connection settings (O-87), window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
@@ -88,8 +88,9 @@ their articles. Changed 2026-12-10 by @greluc (O-23): such entries were embedded
 notice before. It is left out of the packages the app builds (07 §4.5) and of submissions to the
 open article database (R-LIB-9, ADR-0020). Our own entries also record, per value, the kind of
 source (a manufacturer with consent, the product, its packaging, its instructions, a product page,
-a measurement, derived), the source, the date checked and whether the value is still
-`provisional` (ADR-0028 rule 1).
+a range overview, a measurement, derived), the source, the date checked and whether the value is
+still `provisional` (ADR-0028 rule 1, ADR-0030 rule 5); the app shows a provisional value as such
+(ADR-0030 rule 7).
 
 ## 3. Crates (Cargo workspace)
 
