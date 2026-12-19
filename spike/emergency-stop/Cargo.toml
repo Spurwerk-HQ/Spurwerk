@@ -1,0 +1,14 @@
+[package]
+name = "spwk-spike-emergency-stop"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for ADR-0011 and O-45: an emergency-stop latch thread and priority lanes to fake UDP, TCP and serial peers. Never merged."
+
+[dependencies]
+thread-priority = "=3.1.1"
+
+[profile.release]
+debug = "line-tables-only"

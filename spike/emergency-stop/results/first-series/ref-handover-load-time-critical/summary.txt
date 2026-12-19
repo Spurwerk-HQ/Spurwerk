@@ -1,0 +1,62 @@
+run: ref-handover-load-time-critical
+design Handover; window 2 frames; peers fast; hogs 16; latch and lane priority TimeCritical; UI Blocked
+trials 200 by a stop input, 5 per watchdog; serial 115200 baud; stop repeated every 100 ms; queues of 64 frames
+frames: udp 20 B every 1 ms (slow peer 2 ms), tcp 90 B every 1 ms (slow peer 5 ms), serial 12 B at line rate
+
+input trials: 200
+  latched after input (ms)        p50    0.009  p95    0.015  p99    0.031  max    0.068
+  udp
+    stop written to the OS (ms)   p50    0.053  p95    0.113  p99    0.177  max    0.293
+    locomotive stop at peer (ms)  p50    0.048  p95    0.113  p99    0.169  max    0.289
+    power off at peer (ms)        p50    0.057  p95    0.120  p99    0.181  max    0.294
+    within 50 ms 200/200; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 1 max 1
+  tcp
+    stop written to the OS (ms)   p50    0.065  p95    0.131  p99    0.144  max    0.175
+    locomotive stop at peer (ms)  p50    0.057  p95    0.111  p99    0.131  max    0.188
+    power off at peer (ms)        p50    0.070  p95    0.134  p99    0.152  max    0.190
+    within 50 ms 200/200; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 1 max 1
+  serial
+    stop written to the OS (ms)   p50    0.029  p95    0.051  p99    0.079  max    0.130
+    locomotive stop at peer (ms)  p50    3.487  p95    5.695  p99    6.255  max    6.982
+    power off at peer (ms)        p50    3.977  p95    5.997  p99    6.697  max    6.982
+    within 50 ms 200/200; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 3 p95 5 max 6
+ui-watchdog trials: 5
+  latched after input (ms)        p50   10.826  p95   15.832  p99   15.832  max   15.832
+  udp
+    stop written to the OS (ms)   p50   10.906  p95   15.879  p99   15.879  max   15.879
+    locomotive stop at peer (ms)  p50   10.903  p95   15.946  p99   15.946  max   15.946
+    power off at peer (ms)        p50   10.909  p95   15.950  p99   15.950  max   15.950
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+  tcp
+    stop written to the OS (ms)   p50   10.925  p95   15.892  p99   15.892  max   15.892
+    locomotive stop at peer (ms)  p50   10.907  p95   15.879  p99   15.879  max   15.879
+    power off at peer (ms)        p50   10.929  p95   15.892  p99   15.892  max   15.892
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+  serial
+    stop written to the OS (ms)   p50   10.861  p95   15.857  p99   15.857  max   15.857
+    locomotive stop at peer (ms)  p50   12.308  p95   18.722  p99   18.722  max   18.722
+    power off at peer (ms)        p50   13.305  p95   19.212  p99   19.212  max   19.212
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+runtime-watchdog trials: 5
+  latched after input (ms)        p50    6.081  p95   12.475  p99   12.475  max   12.475
+  udp
+    stop written to the OS (ms)   p50    6.166  p95   12.538  p99   12.538  max   12.538
+    locomotive stop at peer (ms)  p50    6.161  p95   12.538  p99   12.538  max   12.538
+    power off at peer (ms)        p50    6.172  p95   12.543  p99   12.543  max   12.543
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+  tcp
+    stop written to the OS (ms)   p50    6.182  p95   12.565  p99   12.565  max   12.565
+    locomotive stop at peer (ms)  p50    6.166  p95   12.546  p99   12.546  max   12.546
+    power off at peer (ms)        p50    6.185  p95   12.564  p99   12.564  max   12.564
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+  serial
+    stop written to the OS (ms)   p50    6.128  p95   12.509  p99   12.509  max   12.509
+    locomotive stop at peer (ms)  p50    7.527  p95   14.069  p99   14.069  max   14.069
+    power off at peer (ms)        p50    8.525  p95   15.068  p99   15.068  max   15.068
+    within 50 ms 5/5; not arrived 0; lost 0; repeats 0; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 0 p95 0 max 0
+
+latch heartbeats issued 701: late after due mean 8.162 ms, max 16.408 ms
+heartbeat at peer udp: 686 received, delay after due p50 8.563 ms, p95 15.224 ms, max 113.555 ms
+heartbeat at peer tcp: 686 received, delay after due p50 8.447 ms, p95 15.162 ms, max 113.557 ms
+heartbeat at peer serial: 686 received, delay after due p50 10.283 ms, p95 17.171 ms, max 105.050 ms
+longest heartbeat gap during the input trials: ui 2166.0 ms, runtime 183.7 ms; triggers ignored while latched 0

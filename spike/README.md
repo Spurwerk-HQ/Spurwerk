@@ -7,6 +7,7 @@ into the register row or ADR it answers.
 |---|---|---|
 | [`plan-canvas/`](plan-canvas/) | Plan canvas spike (R-NF-1) | R-NF-1, O-7 (part), the reference profile of 03 §4.17 |
 | [`view3d/`](view3d/) | 3D view spike (R-NF-21) | The frame rate behind R-NF-21 (O-52), O-7 (part) |
+| [`emergency-stop/`](emergency-stop/) | Emergency-stop path spike (O-45) | The time from a stop input to the wire against the budget of O-45, the design of ADR-0011 |
 
 ## plan-canvas
 
@@ -106,3 +107,75 @@ cargo build --locked --release
 
 [`results/`](view3d/results/) holds `summary.txt` and `profile.txt` of every run of 2026-12-18,
 and screenshots of the three phases without and with shadows.
+
+## emergency-stop
+
+A console program with the threads of the app around the stop path of ADR-0011, against three
+fake peers in the same process. Nothing in it talks to real hardware.
+
+- **Peers:** a UDP peer that takes 20-byte frames like a Z21, a TCP peer on one stream with
+  `TCP_NODELAY` (`--tcp-nodelay off` clears it on the app's side) that takes 90-byte frames like
+  JMRI's WebSocket, and a serial peer on an anonymous pipe that reads in 16-byte chunks and lets
+  the bytes through at the line rate of 115,200 baud 8N1, standing in for the serial backends
+  after 1.0. The UDP and TCP peers answer every drive
+  frame with the bytes processed; every peer confirms a power-off frame. With `--peers slow` the
+  UDP peer takes 2 ms and the TCP peer 5 ms per drive frame while the app sends one every
+  millisecond.
+- **Faults:** the runtime thread keeps every command queue full (64 frames); the UI thread blocks
+  for 2 s at a time (`--ui blocked`); `--hogs <n>` starts busy threads that share the eight
+  logical processors the process may use; the watchdog trials stop the UI or runtime heartbeat
+  until its limit of O-45 (3 s, 1 s) runs out.
+- **Latch:** one thread that sees the input slot, the watchdog deadlines and the connection
+  heartbeat every 200 ms. A stop sets the latch once, fills each lane's slot and wakes it; the
+  lane writes a locomotive stop and then a power-off frame, repeats both every 100 ms until the
+  peer confirms, and drops every queued drive frame until the release. With `--latch-timer tick`
+  the latch waits for its deadlines in a timed park; with `hires` a timer thread parks until
+  shortly before the next deadline, sleeps the rest on a high-resolution timer and wakes it.
+- **Designs** (`--design`): `single`, one writer thread per connection that checks the stop slot
+  before every frame it takes from the queue; `handover`, a queue writer and a lane thread that
+  takes the connection at the next frame boundary, as ADR-0011 is written; `mutex`, both threads
+  writing through a shared `Mutex` around the socket.
+- **Bytes below the app** (`--window`): each queue writer keeps at most this many drive frames
+  sent but not processed by the peer, from its answers or, on serial, from the line rate;
+  `--window none` leaves it to the OS buffers.
+- `--priority normal|highest|time-critical` sets the priority of the latch and lane threads; the
+  peers run at time-critical, since they stand in for other machines.
+
+Each run takes `--trials` stops by input and `--watchdog-trials` stops by each watchdog, with
+300 to 500 ms between them. It writes every trial to `trials.csv` (times in µs after the input:
+latched, handed to the lane, picked up, given to the OS, locomotive stop and power off at the
+peer, confirmed), every heartbeat's delay to `heartbeats.csv`, and the percentiles per source and
+connection to `summary.txt`. The branch keeps `summary.txt` and `profile.txt` of every run in
+`results/`, and those of the first series, which ran before a lost wake-up of the heartbeat in the
+`handover` and `mutex` lanes was fixed, in `results/first-series/`.
+
+```powershell
+cargo build --locked --release
+```
+
+```powershell
+.\windows\run-all.ps1
+```
+
+```powershell
+.\windows\run-all.ps1 -Only ref-single,ref-mutex-slow
+```
+
+`windows/run-all.ps1` runs the configurations of 2026-12-19 through the plan canvas spike's
+`run-reference.ps1`, in the reference power scheme on cores 8 to 11.
+
+The `ref-chosen` runs measure the design that went into ADR-0011: `handover`, a window of two
+frames, `highest` and `hires`. With the UI thread blocked and every queue full, the stop's
+power-off reached the peers at most this long after the input:
+
+| Run | UDP | TCP | Serial | Watchdog latched after its deadline |
+|---|---|---|---|---|
+| `ref-chosen` | 0.63 ms | 0.79 ms | 7.46 ms | 0.73 ms |
+| `ref-chosen-slow` | 5.47 ms | 10.98 ms | 9.43 ms | — |
+| `ref-chosen-load` | 1.01 ms | 1.89 ms | 4.83 ms | 0.64 ms |
+
+No drive frame followed a stop, and no power-off came before its locomotive stop. A watchdog's
+power-off reached the serial peer up to 15.67 ms after the deadline. What the other runs showed,
+and why the other designs were not chosen, is in ADR-0011; the conditions are in the
+[reference profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/runbook/reference-profile.md)
+§7.

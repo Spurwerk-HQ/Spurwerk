@@ -1,0 +1,28 @@
+run: ref-single-slow-unbounded
+design Single; window none (OS buffers); peers slow; hogs 0; latch and lane priority Normal; UI Blocked
+trials 50 by a stop input, 0 per watchdog; serial 115200 baud; stop repeated every 100 ms; queues of 64 frames
+frames: udp 20 B every 1 ms (slow peer 2 ms), tcp 90 B every 1 ms (slow peer 5 ms), serial 12 B at line rate
+
+input trials: 50
+  latched after input (ms)        p50    0.013  p95    0.023  p99    0.107  max    0.107
+  udp
+    stop written to the OS (ms)   p50    0.535  p95    1.535  p99    1.808  max    1.808
+    locomotive stop at peer (ms)  p50  268.164  p95  314.374  p99 1896.408  max 1896.408
+    power off at peer (ms)        p50  268.167  p95  314.375  p99 1896.409  max 1896.409
+    within 50 ms 0/50; not arrived 0; lost 0; repeats 118; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 110 p95 128 max 768
+  tcp
+    stop written to the OS (ms)   p50    0.545  p95    1.707  p99    2.111  max    2.111
+    locomotive stop at peer (ms)  p50 1108.082  p95 1282.177  p99 3968.435  max 3968.435
+    power off at peer (ms)        p50 1108.085  p95 1282.179  p99 3968.438  max 3968.438
+    within 50 ms 0/50; not arrived 1; lost 1; repeats 567; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 205 p95 240 max 926
+  serial
+    stop written to the OS (ms)   p50    2.554  p95    4.036  p99    4.453  max    4.453
+    locomotive stop at peer (ms)  p50  358.622  p95  360.006  p99  360.293  max  360.293
+    power off at peer (ms)        p50  359.547  p95  361.052  p99  361.491  max  361.491
+    within 50 ms 0/50; not arrived 0; lost 0; repeats 150; drive frames after the stop 0; power off before locomotive stop 0; frames ahead p50 342 p95 343 max 343
+
+latch heartbeats issued 434: late after due mean 8.886 ms, max 16.701 ms
+heartbeat at peer udp: 402 received, delay after due p50 13.680 ms, p95 259.637 ms, max 1827.822 ms
+heartbeat at peer tcp: 178 received, delay after due p50 262.043 ms, p95 3740.545 ms, max 7871.337 ms
+heartbeat at peer serial: 383 received, delay after due p50 15.721 ms, p95 370.806 ms, max 375.371 ms
+longest heartbeat gap during the input trials: ui 2001.4 ms, runtime 18.3 ms; triggers ignored while latched 0

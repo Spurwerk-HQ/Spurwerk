@@ -1,0 +1,8 @@
+run: ref-chosen, exit code 0
+power scheme: Spurwerk reference profile (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored
+affinity requested 0x00FF0000, applied 0x00FF0000
+logical processors in the mask: mean busy 61,0 %; others: mean busy 65,6 %
+in the mask while busy over 20 %: processor performance max 100 %, frequency max 4300 MHz
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 22 MiB, shared 41 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 25.219 MiB, shared 1.367 MiB
