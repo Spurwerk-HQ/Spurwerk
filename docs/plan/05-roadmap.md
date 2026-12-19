@@ -152,7 +152,11 @@ code.
        embedded CSV and as PDF/A-4e; veraPDF has the profile `4e`; `krilla` 0.8.2 passed PDF/A-4
        only (ADR-0034);
      - Flatpak (O-49): the permissions of ADR-0014 rule 3 tried with the file-chooser portal, the
-       accessibility bus and the settings portal;
+       accessibility bus and the settings portal; met on 2026-12-19 on Debian 13 with GNOME 48.7:
+       the portal's grants for Projects, a backup folder and import folders last across restarts
+       and reboots, atomic save and backup rotation work in them, and the settings portal needs no
+       permission; screen readers need `--talk-name=org.a11y.Bus`, which ADR-0014 rule 3 now
+       names; a Project the file manager hands over loses its access at a reboot (O-90);
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
