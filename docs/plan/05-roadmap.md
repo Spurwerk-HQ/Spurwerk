@@ -146,7 +146,11 @@ code.
        reached its peer within 11 ms of the input and every watchdog's stop within 15.7 ms of its
        deadline, and the budget counts to the stop's arrival (O-45);
      - PDF (O-39): one tagged PDF 2.0 file that the chosen validator accepts with the PDF/A-4,
-       PDF/UA-2 and WTPDF profiles, and whether that validator has PDF/A-4e profiles (O-42);
+       PDF/UA-2 and WTPDF profiles, and whether that validator has PDF/A-4e profiles (O-42); met
+       on 2026-12-19: a writer of our own on `pdf-writer` 0.16.0 wrote one test page that veraPDF
+       1.30.4 accepted with PDF/A-4, PDF/UA-2 and WTPDF at both levels, and as PDF/A-4f with
+       embedded CSV and as PDF/A-4e; veraPDF has the profile `4e`; `krilla` 0.8.2 passed PDF/A-4
+       only (ADR-0034);
      - Flatpak (O-49): the permissions of ADR-0014 rule 3 tried with the file-chooser portal, the
        accessibility bus and the settings portal;
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
@@ -345,8 +349,9 @@ installation, prints it and gets a parts list.
 - First checks (minimum radius, unconnected endpoints; the maximum grade follows with heights in
   M2); the parts list with the rail joiners and insulated joiners the connections imply (R-BLD-1);
   PDF, SVG and PNG export with print preview; CSV export of lists (R-IO-7).
-- PDF export (ADR-0013): the document model; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF on the path
-  the M0a spike proved (O-39), validated in CI; the plan view, the track plan to scale and the
+- PDF export (ADR-0013): the document model; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF from the
+  writer of our own on `pdf-writer` that the M0a spike proved, with font subsets, validated by
+  veraPDF in CI (ADR-0034, O-39); the plan view, the track plan to scale and the
   parts lists of track and turnouts as the first documents (R-IO-12, R-IO-13).
 - Importers, exporters and check rules as components behind their extension points, each with its
   contract suite (07 §3); every import with its preview of recognised, placed and unmatched

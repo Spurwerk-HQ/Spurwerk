@@ -222,7 +222,8 @@ is decided. Stack rules that already bind:
   and GitHub's secret scanning), workflow linting (actionlint, zizmor) and the DCO and CLA check run
   on every PR (04 §12).
 - The tool set is minimal (O-12): `cargo-deny` and SHA-pinned Actions, plus signed release
-  artefacts and an SBOM per release (R-SEC-6); no `cargo-vet`, no vendoring, no attestations, no
+  artefacts and an SBOM per release (R-SEC-6), and veraPDF's container image, pinned by digest,
+  for the PDF conformance check only (ADR-0034); no `cargo-vet`, no vendoring, no attestations, no
   operating-system code signing (O-11).
 - No automatic download of code, no auto-update, no telemetry. Extensions install only on the
   user's action, from a file the user chose or an index the user added (O-30).

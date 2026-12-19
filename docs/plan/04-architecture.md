@@ -229,7 +229,7 @@ types only, no I/O.
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
 | `interchange-omrif` | OMRIF import and export (R-IO-3). |
-| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF and to SVG; on request a 3D annotation with the model of the 3D view under PDF/A-4e (R-IO-15); plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
+| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF, with a writer of its own on `pdf-writer` (ADR-0034), and to SVG; on request a 3D annotation with the model of the 3D view under PDF/A-4e (R-IO-15); plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
@@ -1163,7 +1163,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Audio output | `cpal` or another, chosen and verified at source in M0 | – | `audio` (R-CTL-14, R-SIM-14); system libraries (§11) |
 | Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures), diffoscope (explains a mismatch of the two builds) | 0.5.10 / 3.1.6 / 341 | Versions checked on 2026-12-08, those of `cargo-cyclonedx` and Cosign again on 2026-12-09, Cosign's at its GitHub releases; fixed at the source in M0 (R-SEC-6, O-46, O-51). Decided on 2026-12-09: CycloneDX 1.7 in JSON through `--spec-version 1.7`, because the tool writes 1.3 without it, completed by `cargo xtask sbom`; Cosign signs with a key and logs into Rekor v2; diffoscope (GPL-3.0-or-later) runs only in CI |
 | Scripting and extensions | `wasmi` or another WebAssembly runtime; `rhai` only as a script-language extension (08 §5.5) | 2.0.5 / 1.27.0 | O-10; the sandbox for user scripts and extensions must meet 08 §6, including language neutrality |
-| PDF | `krilla` or `printpdf` | 0.8.2 / 0.13.1 | Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39). Corrected 2026-12-08: `krilla` also validates PDF/A-4f and PDF/A-4e (without 3D), and its PDF/UA-1 mode is limited to PDF 1.7; `printpdf` writes no tagged structure and offers only PDF/A-1b, PDF/A-2b and PDF/X-1a, so it meets ADR-0013 only with a tagging and PDF/A-4 layer of our own |
+| PDF | `pdf-writer` | 0.16.0 | Chosen in the PDF spike (ADR-0034, O-39), under a writer of our own in `export-print`: on 2026-12-19 its test page passed PDF/A-4, -4f and -4e, PDF/UA-2 and WTPDF with veraPDF 1.30.4, while `krilla` 0.8.2, still its latest release, passed PDF/A-4 only; MIT OR Apache-2.0, no native code; the crates that read and subset fonts, compress streams and decode raster images are chosen with the dependency set of M0 and M1. Earlier candidates: `krilla` or `printpdf` (0.8.2 / 0.13.1). Must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF (ADR-0013); on 2026-12-07 `krilla` documented PDF 2.0, PDF/A-4 and PDF/UA-1 but not PDF/UA-2 (O-39). Corrected 2026-12-08: `krilla` also validates PDF/A-4f and PDF/A-4e (without 3D), and its PDF/UA-1 mode is limited to PDF 1.7; `printpdf` writes no tagged structure and offers only PDF/A-1b, PDF/A-2b and PDF/X-1a, so it meets ADR-0013 only with a tagging and PDF/A-4 layer of our own |
 | DXF | `dxf` | 0.6.2 | |
 | 3D assets | `gltf` | 1.4.1 | |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis |
@@ -1207,7 +1207,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - `cargo xtask check`: format, Clippy with the workspace lints, rustdoc with warnings denied,
   tests, the architecture test, `cargo-deny`, licence headers, the language-catalogue checks
   (ADR-0006) and the theme checks: token IDs, no literals outside `theme`, completeness and
-  contrast of the bundled themes (ADR-0010), and the `changelog.d/` fragments.
+  contrast of the bundled themes (ADR-0010), the `changelog.d/` fragments, and the PDF
+  conformance check with veraPDF when Docker is available, reported as skipped otherwise
+  (ADR-0034).
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against
@@ -1249,9 +1251,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order
   (R-UI-27, ADR-0012).
-- Conformance tests of every writer against its edition in the format register (§6.1), with the
-  independent validators of O-39: PDF/A-4, PDF/UA-2 and WTPDF for every PDF document kind, JSON
-  Schema validation for every JSON file (R-IO-13, R-IO-14, ADR-0013).
+- Conformance tests of every writer against its edition in the format register (§6.1), with an
+  independent validator: veraPDF's CLI image `verapdf/cli`, pinned by digest on the Linux runner,
+  checks every bundled PDF document kind against the PDF/A-4 profile it claims and PDF/UA-2 and
+  WTPDF at both levels on every pull request that changes `export-print` or a document kind
+  (ADR-0034, O-39); JSON Schema validation for every JSON file (R-IO-13, R-IO-14, ADR-0013).
 - The format guard of ADR-0016 rule 3, from the first persisted format in M0b: a version in a
   release tag is frozen, and the schema generated from the code must equal the schema in
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub

@@ -47,13 +47,14 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-14, O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7, O-89 |
+| [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Proposed; accepted together with ADR-0013 | O-12, O-39, O-42 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
 (O-10, before M7), `rustls` crypto provider (O-14, before the first TLS connection, by M2),
-web interface technology (O-48, before the web control panel or the server variant), PDF library and its
-validators (O-39, M0), installer and portable formats of the desktop variant (O-25, before the first
-release), protocol drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
+web interface technology (O-48, before the web control panel or the server variant), installer and
+portable formats of the desktop variant (O-25, before the first release), protocol drivers as
+extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.
