@@ -324,6 +324,12 @@ The planned departures and arrivals of trains in fast clock time.
 **Waybill** [Frachtbrief]:
 The instruction that moves one car from one industry to another in car forwarding.
 
+**Stop point** [Halteposition]:
+The place where automation brings the front of a train's leading vehicle, in its direction of
+travel, to a standstill, computed from the speed profile and feedback (R-AUT-1, R-NF-19).
+_Avoid_: Haltepunkt (in German railway use a station without turnouts); stop point for the
+stopping place of a road vehicle (R-CTL-18)
+
 **Operating position** [Fahrstand]:
 A paired page of the server variant's web interface from which one person takes part in an
 operating session, with the control panel of its operator area and its throttles; several

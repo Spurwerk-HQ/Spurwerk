@@ -99,10 +99,12 @@ of release. The general integration API (O-33) and distribution of the full oper
 - Every new or changed format or interface that others read or write has its specification and
   schema in `docs/spec/`; a released version is never changed, and the format guard passes
   (ADR-0016).
-- Benchmarks of the canvas and the electrical analysis run on the reference hardware (A2, O-52) as a
-  run that @greluc records per milestone and before every release, never on a self-hosted runner
-  (O-68): a regression above the tolerance fixed in M0 fails, and R-NF-1 and R-NF-10 are absolute
-  gates.
+- Benchmarks of every performance target built so far (R-NF-3 from M0b, R-NF-1 from M1a, R-NF-10
+  from M3, R-NF-20 from M4, R-NF-21 from M8a) run on the reference hardware (A2, O-52) as three runs
+  each that @greluc records per milestone and before every release, never on a self-hosted runner
+  (O-68): every run meets its target, and a median more than 10 % worse than the last recorded
+  result fails unless @greluc accepts it with the result (04 §12). R-NF-19 is a deterministic test
+  in CI.
 - The documents the milestone touches are updated in the same commits, a new or moved requirement ID
   in the coverage table of §4 included; user-visible changes have `changelog.d/` fragments; the user
   guide covers the new workflows (R-DOC-1) in English and German (R-L10N-4) and follows the
@@ -198,7 +200,8 @@ code.
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
   checklist (O-70), the checklist for the screen-reader pass through the user guide (ADR-0019), the
   hardware-test procedure and the equipment @greluc provides for it, named in O-69; the benchmark
-  tolerance.
+  tolerance, with the values and measurement of every performance target, decided on 2026-12-19
+  (O-52, 04 §12).
 
 **Acceptance:** every decision above is recorded in its ADR or in the register; every spike has a
 written result against its exit criterion; the research and version 1 of the design system are in
@@ -276,7 +279,8 @@ writer that no longer matches its schema; a synthetic test pack placed in the da
 the language selector with its completeness, and its missing messages show in `en-GB`; a synthetic
 theme that sets one token changes the look without a restart, and the `xtask` check fails on a
 colour literal in view code; the logs hold no user name or path; the workbench is operated with the
-keyboard alone, and its accessibility-tree tests pass (manual screen-reader checks: O-74).
+keyboard alone, and its accessibility-tree tests pass (manual screen-reader checks: O-74); the cold
+and the warm start meet R-NF-3 on the reference hardware, recorded as the first benchmark run.
 
 ### M0c — Drive through a Z21 and JMRI
 
@@ -530,7 +534,7 @@ bridging a gap between districts trips the simulated booster.
   aspects each signal article of the Catalogue can show (R-LIB-11), Control panel, throttles,
   touch operation of both (R-UI-6); panel fronts for building as SVG and PDF (DXF follows with the
   DXF writer in M8a).
-- Before the runtime is extended: the value of R-NF-20 fixed (O-52). The effect of the emergency
+- The value of R-NF-20 was decided by @greluc on 2026-12-19 (O-52). The effect of the emergency
   stop (O-38), its latency budget and its watchdog limits (O-45) were set by @greluc on 2026-12-10.
 - The operation runtime and `hal` of M0c extended by the ports of the control configuration; the
   virtual layout with vehicle dynamics
@@ -646,7 +650,8 @@ brakes like the real model.
 - Decoder definitions from the user's JMRI installation or a download the user starts (O-60); CV
   programming in service mode and on the main; CV backups with history; identification; speed
   profiling and matching.
-- Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 fixed (O-52).
+- Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 was decided on 2026-12-19
+  (O-52).
 - Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the extension
   interface (08 §5) designed for their decision before M7.
 
@@ -706,7 +711,8 @@ the benchwork from cut lists and DXF files.
 - Edit track heights and grades in 3D with the percentages and warnings from M2. Check both
   gauges on shared track (R-TRK-7a, R-CHK-1a, R-TRK-16).
 - 3D view, terrain with its contour lines in the 2D plan (R-SCN-9), structures; trains in 3D with
-  cab view; the 3D view mirroring live operation; the value of R-NF-21 fixed before (O-52).
+  cab view; the 3D view mirroring live operation; the value of R-NF-21 was decided on 2026-12-19
+  (O-52).
 - Benchwork designer, roadbed DXF, DXF export and import, control panel fronts as DXF (R-BLD-12);
   the building checks against the benchwork (R-CHK-14); OMRIF import and export.
 - Turnout designer, modules, dual-gauge and three-rail track, catenary, with their conductors in
@@ -847,6 +853,9 @@ with the models of the stop inputs.
 
 Changed 2026-12-19 (@greluc, O-42): R-IO-15, real 3D in PDF, withdrawn and removed from M8a.
 
+Changed 2026-12-19 (@greluc, O-52): R-NF-3 is first measured in M0b, where the benchmark run
+starts, and met by the whole app in M9.
+
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
@@ -865,7 +874,7 @@ Changed 2026-12-19 (@greluc, O-42): R-IO-15, real 3D in PDF, withdrawn and remov
 | R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | 2, 3, 6, 8–11 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |

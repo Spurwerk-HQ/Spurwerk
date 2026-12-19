@@ -506,6 +506,9 @@ flowchart LR
   send a global stop when the link returns, never resume driving on its own; R-SAFE-3).
 - **Confirmation by feedback:** automation treats a command as done only when feedback confirms
   it, or after a timeout as a fault (R-SAFE-4).
+- **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend
+  received it, and automation times brake and stop commands from that time, not from the moment
+  the runtime handles the event, so a reaction within R-NF-20 still stops within R-NF-19 (O-52).
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
   the interface (R-NF-9, R-NF-12, §8, later milestone).
@@ -758,8 +761,9 @@ the centre line, terrain mesh, structures, vehicles from glTF. No game engine (A
   95 % of the frames within 8.65 ms at 4× multisampling. A 4096 × 4096 shadow map rendered in
   every frame raises this to 15.75 ms, one rendered once to 9.10 ms; multisampling costs about
   3 ms per frame, sleepers beyond 3 m about 1 ms. The integrated GPU sets the frame rate: eframe's
-  CPU time per frame stays below 1.2 ms at the 95th percentile. The value of R-NF-21 is fixed
-  before M8 (O-52).
+  CPU time per frame stays below 1.2 ms at the 95th percentile. R-NF-21 asks for 95 % of the
+  frames within 16.7 ms with 50 trains of 10 textured vehicles added, each casting its shadow, and
+  a cab ride (decided 2026-12-19, O-52).
 
 Grade edits in 3D use the same undoable commands as the plan (§4.5, R-TRK-7a). Both views and
 the profile read the grades and findings derived from the same model snapshot (§4.1, §5.1).
@@ -1313,11 +1317,18 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   in a headless browser, for network requests and for broken links and anchors, and a missing or
   fuzzy German entry fails the build. Check keyboard navigation with forced colours enabled.
   Each release publishes the guide under a versioned path on the Pages site.
-- Benchmarks for the canvas data path and the electrical analysis on large synthetic layouts.
-  @greluc runs them on the reference hardware (O-52) per milestone and before every release, and the
-  recorded result goes into the repository; no self-hosted runner serves the public repository
-  (O-68). A regression above a tolerance fixed in M0 fails; the targets of R-NF-1 and R-NF-10 are
-  absolute gates.
+- Benchmarks for every performance target measured on the reference hardware, each from the
+  milestone that builds its function: cold and warm start (R-NF-3) from M0b, the plan canvas
+  (R-NF-1) from M1a, the electrical analysis (R-NF-10) from M3, the runtime reaction (R-NF-20) from
+  M4 and the 3D view (R-NF-21) from M8a, on large synthetic layouts (A3). @greluc runs them on the
+  reference hardware (O-52) per milestone and before every release, three runs of each in the
+  reference profile, and the recorded result goes into the repository; no self-hosted runner
+  serves the public repository (O-68). Every run meets its target, which is an absolute gate. A
+  median of the three runs more than 10 % worse than the last recorded result is a regression and
+  fails; an intended slowdown passes only with @greluc's yes, recorded with the result, which then
+  becomes the baseline (decided 2026-12-19, O-52). The stopping accuracy of R-NF-19 is a
+  deterministic test in CI on the virtual layout, with every reaction of the runtime delayed by the
+  maximum of R-NF-20.
 - CI builds and tests natively on each platform and architecture of the desktop variant (Windows and
   Linux on x86-64 and arm64, macOS on Apple Silicon), every package format included (on Linux the
   Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
