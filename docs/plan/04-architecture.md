@@ -899,9 +899,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   - **Windows:** a per-user MSI for x64 and arm64, built with WiX Toolset 7, which installs into
     `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It writes one value under
     `HKCU\Software\Spurwerk` as its components' key path and adds its folder to the user's `PATH`
-    through a shared helper from its own organisation, which it embeds; the MSI waits for that
-    helper's first release. Its uninstall runs the app's removal command (§8.1). The portable
-    version is a ZIP archive.
+    through a shared helper from @greluc's account `greluc` (ADR-0036), which it embeds; the MSI
+    waits for that helper's first release. Its uninstall runs the app's removal command (§8.1).
+    The portable version is a ZIP archive.
   - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
     version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
@@ -936,8 +936,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     system user. It installs machine-wide with administrator rights, as the format requires, and
     registers the launcher entry and the `.spwk` and `.spwkpkg` file types (ADR-0024); its data root
     is `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
-    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` and
-    follows Fedora's Packaging Guidelines (ADR-0035 rule 4).
+    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` from
+    the shared program below and follows Fedora's Packaging Guidelines, except that the program is
+    not compiled with their Rust flags and no debuginfo package is built (ADR-0037).
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
@@ -1219,7 +1220,7 @@ keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built w
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
-| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2), a pinned release from crates.io; name and version recorded at its first release | Bindings to Windows system libraries and one `unsafe` call that broadcasts `WM_SETTINGCHANGE`; embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`, read in its files at its first release | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | Pending: @greluc approves it with its first release, before an MSI embeds it | With every release of the helper that a build takes in |
+| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036), a pinned release from crates.io; name and version recorded at its first release | Bindings to Windows system libraries and one `unsafe` call that broadcasts `WM_SETTINGCHANGE`; embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`, read in its files at its first release | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | Pending: @greluc approves it with its first release, before an MSI embeds it | With every release of the helper that a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
@@ -1328,7 +1329,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
   tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
   `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
-  container; `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  container, with `desktop-file-validate`, `appstream-util` and `rpmlint` from its own repositories
+  (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
   every MSI with `wix msi validate`.

@@ -216,9 +216,9 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   a CycloneDX SBOM per package, Cosign signatures, attestations, `SHA256SUMS.txt` and
   `SHA3-512SUMS.txt`, the VirusTotal scan and jobs with least privilege (R-SEC-6, O-46, ADR-0035
   rule 6), reproducible release builds checked in CI by a second build (R-SEC-12, O-51); @greluc
-  creates the release key, the `release` environment and its secrets, the VirusTotal account and
-  key, and publishes the public key in `release-keys/`, `SECURITY.md` and on spurwerk.org and the
-  minimal supply-chain tool set (O-12).
+  creates the release key and the `release` environment with its secrets, among them the API key
+  of the VirusTotal account he uses for p4kx (ADR-0036), and publishes the public key in
+  `release-keys/`, `SECURITY.md` and on spurwerk.org and the minimal supply-chain tool set (O-12).
 - Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
   through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
   ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
@@ -242,13 +242,15 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   ADR-0015 rule 10); the installers and portable builds of ADR-0035 per platform and
   architecture: on Windows the portable ZIP, and the per-user MSI once the shared `PATH` helper
   has its first release; on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
-  package and the RPM package (ADR-0014 rule 3), with Fedora's Packaging Guidelines read by
-  @greluc; update over the previous build; uninstall with the question about the data root, and
-  the in-app command that removes all Spurwerk data where there is no uninstaller of ours (macOS,
-  the Linux packages, the portable builds; ADR-0015 rule 6); the leftover checks in CI (R-NF-13 to
-  R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the Flatpak bundle and the AppImage
-  are bit-identical between two builds (O-51), and the mapping of pre-release versions onto the
-  MSI's `ProductVersion`.
+  package and the RPM package (ADR-0014 rule 3), the RPM's spec file after ADR-0037 with Fedora's
+  and EPEL's guidelines read again at the source, and the checks that the RPM's program is
+  byte-identical to the DEB package's and that Rocky Linux 10 offers `desktop-file-utils`,
+  `libappstream-glib` and `rpmlint`; update over the previous build; uninstall with the question
+  about the data root, and the in-app command that removes all Spurwerk data where there is no
+  uninstaller of ours (macOS, the Linux packages, the portable builds; ADR-0015 rule 6); the
+  leftover checks in CI (R-NF-13 to R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the
+  Flatpak bundle and the AppImage are bit-identical between two builds (O-51), and the mapping of
+  pre-release versions onto the MSI's `ProductVersion`.
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the
