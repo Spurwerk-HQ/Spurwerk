@@ -1,6 +1,6 @@
 # ADR-0011 — Emergency stop on an independent path that nothing can impede
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -48,13 +48,27 @@ of its own:
      straight into its channel.
    - The path shares no thread, lock, queue or rate limit with other work, waits for nothing but
      the write of the stop itself, and logs and updates the UI without waiting for either.
+   - The latch thread and every lane thread run above normal priority, as far as the platform
+     allows it without privileges (on Windows `THREAD_PRIORITY_HIGHEST`). The crate that sets it is
+     chosen and verified at source in M0c, which also checks the way on Linux and macOS.
+   - The latch waits for its deadlines (the watchdogs and the connection-watchdog heartbeat) on a
+     high-resolution timer, so a watchdog's stop starts within about a millisecond of its deadline,
+     not at the next tick of the system timer (15.6 ms on Windows).
 4. **Priority lane in every backend.**
    - `hal` gives every backend an emergency-stop entry apart from its command queue.
    - The latch hands the stop to every backend without waiting on any one of them, so a slow or
      hung backend delays no other.
-   - Each backend writes the stop through a writer of its own, which takes the connection at the
-     next frame boundary ahead of every queued frame. It repeats the stop until feedback confirms
-     it or the connection counts as lost, and reports the outcome to the latch.
+   - Each backend writes the stop through a lane thread of its own. The backend's queue writer
+     marks every frame while it writes it and never waits while it holds the mark; the lane thread
+     takes the connection from it at the next frame boundary, ahead of every queued frame, and
+     keeps it from the stop until the release. The two hand over through atomic flags and share
+     no lock. The lane repeats the stop until feedback confirms it or the connection counts as
+     lost, and reports the outcome to the latch.
+   - Every backend keeps at most as many frames below the app (handed to the operating system and
+     not yet processed by the peer) as its peer processes in 20 ms: a window from the peer's
+     acknowledgements, or on a serial line the time the line takes to send them. A stop cannot
+     overtake frames that are already below the app, so this bound keeps it within the budget of
+     rule 9.
    - Until the release every backend drops its queued drive and track-power commands and refuses
      new ones.
    - The latch publishes its state; the UI shows for each backend whether the stop is confirmed.
@@ -100,15 +114,26 @@ of its own:
    setting has an API or capability that releases, delays or suppresses an emergency stop or
    hides its control (ADR-0008, ADR-0009). Settings can only make it stricter (R-SAFE-5).
 9. **Proof.**
-   - A spike in M0a builds the latch thread and two lanes and records the first time from input
-     to the wire.
+   - The M0a spike ([Emergency-stop path spike (O-45)](https://github.com/Spurwerk-HQ/Spurwerk/issues/37),
+     throwaway code on the branch
+     [`spike/emergency-stop`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/emergency-stop/spike))
+     built the latch thread and lanes to fake UDP, TCP and serial peers and measured on the
+     reference hardware on 2026-12-19, with the UI thread blocked and every command queue full. In
+     the design of rules 3 and 4 a stop by input reached the UDP and TCP peers within 0.8 ms,
+     within 1.9 ms with 16 busy threads on the same processors and within 11 ms behind a peer
+     slower than the commands sent to it, and a peer at 115,200 baud within 9.5 ms. A watchdog's
+     stop started within 0.8 ms of its deadline and reached every peer within 15.7 ms. No drive
+     frame followed a stop, and every locomotive stop came before its track-power-off. The
+     [reference profile](../runbook/reference-profile.md) §7 states the conditions.
    - A fault-injection suite runs in CI against the virtual layout and in every backend's contract
      suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
      client and, once they exist, extension, high load. It measures the time from input to the
      wire.
-   - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), that M0c confirms on
-     the reference hardware (O-52, ADR-0031). CI checks every change against a CI-specific bound
-     with repeated runs; the reference hardware checks the budget before every release.
+   - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), from a stop input to the
+     stop's arrival at the command station, or at JMRI for the JMRI backend; for a watchdog it
+     counts from the moment the heartbeat is overdue. M0c confirms it on the reference hardware
+     (O-52, ADR-0031). CI checks every change against a CI-specific bound with repeated runs; the
+     reference hardware checks the budget before every release.
    - Every change to the path, its crates or a backend's priority lane passes this suite and is
      reviewed by @greluc.
 10. **Limits stated.** The user guide states what no software can do and that a physical stop on
@@ -128,6 +153,13 @@ of its own:
   failure.
 - Every backend writes from two places on one connection, so its lane and its queue writer must
   hand over at frame boundaries, which the contract suite checks.
+- A backend sends to a slow peer no faster than the peer processes, with at most 20 ms of frames
+  ahead; the contract suite checks the bound with a slow emulated peer.
+- The way to raise a thread's priority without privileges differs per platform, and where the
+  system timer waits in ticks the latch needs a timer of its own; both are part of the path and its
+  review.
+- A program in a higher priority class can still delay the latch and lane threads: in the M0a
+  spike the latch was late once by 43 ms next to a program in Windows' High priority class.
 - A watchdog limit that is too tight stops a layout on a slow machine; it is measured, not
   guessed, and a false stop is the safe failure.
 - A hung latch thread stops the layout through the command station's connection watchdog even
@@ -144,3 +176,18 @@ of its own:
   connection logic; reconsidered if the fault-injection results ask for it.
 - **Relying on the hardware's own stop buttons** — they stay the last line, but they do not stop
   what the app's automation does, and not every user keeps them within reach.
+- **One writer thread per connection that checks the stop before every frame** — the simplest
+  lane and within the budget in the M0a spike, but the stop shares its thread with the drive
+  frames, against rule 3, and waits out the writer's pacing pause.
+- **Lane and queue writer sharing the connection behind a lock** — as fast in the spike, but in
+  three of its runs a drive frame followed the stop, and the lock is shared with other work,
+  against rule 3.
+- **Normal thread priority** — under load in the spike the latch thread waited up to 49 ms, and
+  one stop arrived after 52.7 ms.
+- **`THREAD_PRIORITY_TIME_CRITICAL` on Windows** — above the normal threads of programs in the
+  High priority class too, but no better than `THREAD_PRIORITY_HIGHEST` under load in the spike.
+- **Waiting for deadlines in ticks of the system timer** — a watchdog's stop started up to 20.6 ms
+  after its deadline in the spike.
+- **Leaving the frames below the app to the operating system's buffers** — in the spike a stop
+  behind a slow peer's buffered frames arrived after a median of 0.22 to 1.1 s and at worst 5 s,
+  and on TCP one stop in 50 was not confirmed within 5 s.
