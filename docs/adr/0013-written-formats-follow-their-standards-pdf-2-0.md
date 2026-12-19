@@ -5,7 +5,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-IO-5, R-IO-12 to R-IO-15 · R-UI-7 · R-UI-24 · R-DOC-3 · R-SEC-3 · R-BLD-1 ·
+- **Related:** R-IO-5, R-IO-12 to R-IO-14 · R-UI-7 · R-UI-24 · R-DOC-3 · R-SEC-3 · R-BLD-1 ·
   R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · O-57 · O-73 · O-74 · ADR-0005 · ADR-0006 · ADR-0010 ·
   ADR-0012 · ADR-0034 · [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
 
@@ -45,24 +45,9 @@ Checked at the sources on 2026-12-07:
   while ECMA-404 §9 and section 7 of the RFC allow it.
 - JSON Schema: json-schema.org names 2020-12 as the current version; a stable release is planned.
 
-@greluc asked on the same day for "real 3D in PDF" as an export option the user chooses. Checked at
-the sources on 2026-12-07:
-
-- PDF 1.7 introduced 3D with U3D; PDF 2.0 added PRC, and ISO extensions add STEP AP242
-  (ISO/TS 24064) and glTF 2.0 in RichMedia annotations (ISO/TS 32007) (PDF Association, "PDF 3D
-  Formats"). U3D is ECMA-363, 4th edition of June 2007, free from Ecma. PRC is ISO 14739-1:2014,
-  sold by ISO, with a dated revision in preparation.
-- PDF/A-4e allows a 3D stream only with the subtype U3D or PRC (veraPDF rule 6.1.6.1-3, citing
-  ISO 19005-4:2020 Annex B). veraPDF's validation profiles contain the PDF/A-4e rules; its
-  documentation lists PDF/A-4 without naming 4e. Corrected 2026-12-08: only its page on validation
-  rules does so; its command-line documentation names the flavours `4e` and `4f`, and veraPDF
-  1.30.4 ships the profiles `PDFA-4E.xml` and `PDFA-4F.xml` (O-42). Whether one file can conform
-  to PDF/A-4e, PDF/UA-2 and WTPDF at once could not be confirmed at a source (pdfa.org and iso.org
-  refused automated reading of the relevant pages).
-- Adobe Acrobat and Acrobat Reader turn the autoplay of 3D content off by default "due to security
-  vulnerabilities"; the reader trusts the document once or always, or enables it in the
-  preferences. Mozilla's pdf.js closed 3D support as unlikely to be implemented. Support in other
-  viewers was not verified.
+@greluc asked on the same day for "real 3D in PDF", the model of the 3D view as an interactive 3D
+annotation, as an export option the user chooses. He dropped it on 2026-12-19 (O-42, R-IO-15
+withdrawn); the facts it rested on are under "Alternatives considered".
 
 ## Decision
 
@@ -77,8 +62,7 @@ accessible:
    is not written without an ADR of its own.
 3. **PDF profile.** Every PDF is PDF 2.0 and conforms at once to PDF/A-4, to PDF/UA-2 and to WTPDF
    at its accessibility and reuse levels. On request a PDF is PDF/A-4f and embeds the document's
-   data as CSV or JSON. The 3D view is exported as an image unless the user chooses the 3D option
-   of rule 9.
+   data as CSV or JSON. The 3D view is exported as an image.
 4. **PDF content.** Fonts are embedded, under licences that allow it; text stays text and drawings
    stay vectors; the tag structure, reading order, headings, tables, lists and the document
    language come from the document model; every figure has an alternative text generated from
@@ -106,14 +90,6 @@ accessible:
    a tagging layer of our own), is verified in the PDF spike of M0a and decided with an ADR before
    the first PDF export (O-39): ADR-0034 takes a writer of our own on `pdf-writer`. No PDF is
    released that misses the profile of rule 3.
-9. **Real 3D in PDF.** On request a PDF that shows the 3D view embeds the model as an interactive
-   3D annotation in U3D or PRC (O-42), with the camera views the user chose. Such a file conforms to
-   PDF/A-4e instead of PDF/A-4, and still to PDF/UA-2 and WTPDF. The annotation's appearance is a
-   2D view of the model, and it carries an alternative text from the document model, so a viewer
-   without 3D shows the picture and a screen reader reads the description. The file contains no
-   JavaScript. No 3D PDF is released before O-42 confirms that the three profiles combine and the
-   validators check them. The user guide names the viewers that show 3D and that some ask the
-   reader to allow it.
 
 ## Consequences
 
@@ -125,9 +101,7 @@ accessible:
   document kind; a document cannot be added as a quick drawing.
 - PDF/UA-2 may need work in the PDF library first, and validators may add a Java tool to CI.
 - The register must be kept current, and a new edition of a standard means work on the writer.
-- The 3D option needs a U3D or PRC writer (whether a library offers one is part of O-42), and it
-  reaches fewer readers: Acrobat plays 3D only after the reader allows it, and pdf.js not at all.
-  The 2D appearance keeps such a PDF useful everywhere.
+- A PDF shows the 3D view only as a picture; a reader cannot rotate the model.
 
 ## Alternatives considered
 
@@ -139,7 +113,19 @@ accessible:
   integers and other encodings break other readers.
 - **Following only de facto behaviour of popular readers** — quick, but files would fail
   validation and archives.
-- **glTF in PDF (ISO/TS 32007) for the 3D option** — a modern format the app already writes, but
-  PDF/A-4e names only U3D and PRC, so the file would no longer be archivable.
-- **No 3D in PDF** — simpler, and the image of the 3D view stays; rejected because @greluc asked
-  for the option.
+- **Real 3D in PDF** — on request, the model of the 3D view as an interactive 3D annotation with
+  the camera views the user chose, under PDF/A-4e instead of PDF/A-4 and still PDF/UA-2 and WTPDF
+  (R-IO-15). @greluc asked for it on 2026-12-07 and dropped it on 2026-12-19 (O-42). Checked at
+  the sources:
+  - PDF/A-4e allows a 3D stream only with the subtype U3D or PRC (ISO 19005-4:2020 Annex B, veraPDF
+    rule 6.1.6.1-3), so glTF in PDF (ISO/TS 32007) would not be archivable. U3D is ECMA-363, whose
+    4th edition of June 2007 is still the current one (checked 2026-12-19); PRC is
+    ISO 14739-1:2014, sold by ISO, with a revision in preparation.
+  - No crate on crates.io writes U3D: the only U3D crate, `u3d` 0.1.0, reads it. `pdfcer-3d`
+    0.193.0 writes PRC, and `pdf-writer` 0.16.0 has no type for a 3D annotation (checked
+    2026-12-19).
+  - veraPDF 1.30.4 has the profile `4e`, but its one rule for the 3D stream tests the subtype, not
+    the U3D or PRC content; `ua2` and `wt1a` ask a 3D annotation for a `Contents` entry (rules at
+    tag v1.30.4, checked 2026-12-19). A file with a 3D annotation was never validated.
+  - Acrobat and Acrobat Reader turn the autoplay of 3D content off by default; Mozilla's pdf.js
+    closed 3D support as unlikely to be implemented.

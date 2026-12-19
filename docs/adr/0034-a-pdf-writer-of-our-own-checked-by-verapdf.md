@@ -6,13 +6,13 @@
   accepted together with ADR-0013
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
-- **Related:** R-IO-12, R-IO-13, R-IO-15 · O-12, O-39, O-42, O-68, O-74 · ADR-0013, ADR-0016 ·
+- **Related:** R-IO-12, R-IO-13 · O-12, O-39, O-68, O-74 · ADR-0013, ADR-0016 ·
   [04](../plan/04-architecture.md) §3.5, §6.1, §10, §11, §12 · [05](../plan/05-roadmap.md) M0a, M1
 
 ## Context
 
 ADR-0013 makes every PDF a PDF 2.0 file that conforms at once to PDF/A-4 (PDF/A-4f with embedded
-data, PDF/A-4e with a 3D model), to PDF/UA-2 and to WTPDF at its accessibility and reuse levels.
+data), to PDF/UA-2 and to WTPDF at its accessibility and reuse levels.
 It leaves the library and the validators to a spike of M0a and an ADR (rules 7 and 8, O-39). The
 research of 2026-12-08 found no released Rust crate that writes PDF/UA-2 or WTPDF, and veraPDF as
 the only validator of all four that runs in headless Linux CI without a commercial licence
@@ -66,7 +66,7 @@ and with about 630 lines of our own on `pdf-writer` 0.16.0, and checked each fil
 4. **What is checked.** The conformance tests write every bundled document kind from a synthetic
    test Project. On every pull request that changes `export-print` or a document kind (in
    `document` or `document-builder`), veraPDF checks each of these files against the PDF/A-4
-   profile the file claims (`4`, `4f` or `4e`) and against `ua2`, `wt1a` and `wt1r`. A failed rule
+   profile the file claims (`4` or `4f`) and against `ua2`, `wt1a` and `wt1r`. A failed rule
    fails the check.
 5. **On a developer's machine.** `cargo xtask check` runs the same check when Docker is available
    and otherwise reports visibly that it skipped it. CI always runs it.
@@ -88,9 +88,6 @@ The checks that need a person stay as ADR-0013 rule 7 says.
   would have done, and their crates enlarge the dependency set.
 - CI runs a Java application in a container. A developer without Docker relies on CI for PDF
   conformance.
-- veraPDF has a PDF/A-4e profile. Whether a file with a U3D annotation passes `4e`, `ua2`, `wt1a`
-  and `wt1r` together stays open in O-42, and `pdf-writer` has no type for that annotation, so the
-  writer writes it as plain dictionaries.
 
 ## Alternatives considered
 
