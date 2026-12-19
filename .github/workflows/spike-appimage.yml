@@ -1,0 +1,118 @@
+name: spike-appimage
+
+on:
+  push:
+    branches:
+      - spike/appimage
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-appimage
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  appimage:
+    name: AppImage spike (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            dated: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+            continuous: 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            dated: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
+            continuous: 9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ARCH: ${{ matrix.arch }}
+      DATED_SHA256: ${{ matrix.dated }}
+      CONTINUOUS_SHA256: ${{ matrix.continuous }}
+      RUNTIME_COMMIT: fedfad51acc2860b2916a1eef32ba4a500ff31ef
+      CI_DIR: spike/appimage/ci
+      PROGRAM: spike/appimage/target/release/spwk-spike-appimage
+      RESULTS: results/${{ matrix.arch }}
+      RUNTIMES: work/runtimes
+      APPIMAGES: work/appimages
+    steps:
+      - name: Check out the spike
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record the runner before setup
+        run: |
+          mkdir -p "$RESULTS"
+          sh "$CI_DIR/record-host.sh" > "$RESULTS/00-host-before-setup.txt" 2>&1
+
+      - name: Install squashfs-tools and fuse3
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools fuse3 2>&1 | tee "$RESULTS/00-host-apt.txt"
+          sh "$CI_DIR/record-host.sh" 2>&1 | tee "$RESULTS/00-host.txt"
+
+      - name: Fetch the released runtimes
+        run: |
+          sh "$CI_DIR/fetch-runtime.sh" 20251108 "$ARCH" "$DATED_SHA256" "$RUNTIMES/dated" 2>&1 |
+            tee "$RESULTS/runtime-dated.txt"
+          sh "$CI_DIR/fetch-runtime.sh" continuous "$ARCH" "$CONTINUOUS_SHA256" \
+            "$RUNTIMES/continuous" 2>&1 | tee "$RESULTS/runtime-continuous.txt"
+
+      - name: Build the runtime from source
+        continue-on-error: true
+        run: |
+          sh "$CI_DIR/build-runtime-from-source.sh" "$ARCH" "$RUNTIME_COMMIT" \
+            "$RUNTIMES/continuous/runtime-$ARCH" "$RUNTIMES/source" 2>&1 |
+            tee "$RESULTS/runtime-source.txt"
+
+      - name: Build the spike program
+        run: |
+          cargo build --release --locked --manifest-path spike/appimage/Cargo.toml 2>&1 |
+            tee "$RESULTS/cargo-build.txt"
+
+      - name: Pack the AppImages
+        run: |
+          for variant in dated continuous source; do
+            runtime="$RUNTIMES/$variant/runtime-$ARCH"
+            if [ ! -f "$runtime" ]; then
+              echo "no $variant runtime"
+              continue
+            fi
+            sh "$CI_DIR/build-appimage.sh" "$PROGRAM" "$runtime" \
+              "$APPIMAGES/$variant/Spurwerk-0.0.1-spike-$ARCH.AppImage"
+          done 2>&1 | tee "$RESULTS/pack.txt"
+
+      - name: Host checks
+        run: |
+          for variant in dated continuous source; do
+            appimage="$APPIMAGES/$variant/Spurwerk-0.0.1-spike-$ARCH.AppImage"
+            if [ -f "$appimage" ]; then
+              sh "$CI_DIR/host-checks.sh" "$appimage" "$PROGRAM" "$RESULTS/host/$variant"
+            fi
+          done
+
+      - name: Container checks
+        run: sh "$CI_DIR/container-checks.sh" "$APPIMAGES" "$RESULTS/container"
+
+      - name: Summary
+        if: always()
+        run: sh "$CI_DIR/summarise.sh" "$RESULTS" | tee "$RESULTS/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results and AppImages
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appimage-spike-${{ matrix.arch }}
+          path: |
+            results/
+            work/appimages/
+          if-no-files-found: error
