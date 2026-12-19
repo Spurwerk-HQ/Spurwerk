@@ -36,7 +36,7 @@ Docker build. Nothing in it talks to railway hardware.
   x86-64 AppImages from the run and stores the results; `agent.sh` in the VM's terminal runs each
   numbered job in `jobs/` and sends its output back. Job 2 runs `host-checks.sh` on the desktop
   with all three AppImages; jobs 3, 4, 5 and 7 start the AppImage from Files and record what
-  happened; job 6 puts it on removable drives.
+  happened; job 6 puts it on removable drives; jobs 8 and 9 time the removal of the mount point.
 
 The desktop was the Debian 13 VM `spwk-test-debian13`: kernel 6.12.122, glibc 2.41, GNOME on
 Wayland with Nautilus 48.3, fuse3 3.17.2 (setuid `fusermount3` and the `fusermount` link, no
@@ -56,12 +56,13 @@ the architecture's name. The desktop ran the x86-64 AppImages of that run.
 |---|---|---|
 | Released runtimes | Pass. Both digests match the pins, and both signatures are good, made by the key `570C 77AC EA40 C0F1 B758 902C BF96 CCA5 6490 F695` ("AppImage type 2 runtime"), which no key we hold certifies. 20251108 embeds commit `dd6cebe`, `continuous` `fedfad5`; both are static-pie executables | `runtime-dated.txt`, `runtime-continuous.txt` |
 | Runtime built from source | **Not identical.** The build at `fedfad5` succeeds on both architectures and embeds `fedfad5`, but differs from the `continuous` release: on x86-64 870,904 bytes against 944,632, of which 794,972 differ; on arm64 870,920 bytes against 936,456, of which 747,352 differ. Our build image was Alpine 3.21.10 with clang 19.1.4, musl 1.2.5-r12, mimalloc 2.1.7, zstd 1.6.0 and zlib 1.4 static libraries; the release does not record the packages it was built with. In every case it behaves as the release does | `runtime-source.txt` |
-| Start with FUSE | Pass, every runtime, both architectures, on the runners, in all three containers with FUSE and on the desktop. `APPDIR` is `/tmp/.mount_<…>` on `fuse.<file name>`, mode 0755, owned by root, read-only | 01 |
+| Start with FUSE | Pass, every runtime, both architectures, on the runners, in all three containers with FUSE and on the desktop. `APPDIR` is `$TMPDIR/.mount_<…>`, `/tmp` when `TMPDIR` is unset, on `fuse.<file name>`, mode 0755, owned by root, read-only | 01 |
 | Portable version: data folder next to the file | Pass. With `spurwerk.portable` next to the AppImage the program finds the folder through `APPIMAGE` and uses `spurwerk-data` beside it. Started through a symbolic link elsewhere, `APPIMAGE` names the real file and `ARGV0` the link, so the data folder is the one next to the real file. A renamed newer file in the same folder finds the same data (starts 1, 2, 3) | 02, 03, 04 |
 | Order of ADR-0015 rule 1 | Pass. `--data-root` and `SPWK_DATA_ROOT` win over the marker | 05, 06 |
 | Without FUSE: `--appimage-extract-and-run`, `APPIMAGE_EXTRACT_AND_RUN=1` | Pass, also without any `fusermount`. The program finds the marker through `APPIMAGE`; `APPDIR` is `$TMPDIR/appimage_extracted_<md5>`, `/tmp` when `TMPDIR` is unset, owned by the user and writable, mode **0755 with 20251108 and 0700 with `continuous`** and the build from source; `OWD` is not set | 07, 08, 10, containers without FUSE |
 | Without `fusermount`, ordinary start | **Fail, no fallback.** Exit 127 with `Error: No suitable fusermount binary found on the $PATH` and the advice to try `--appimage-extract`; the runtime does not extract by itself. The same in every container without FUSE | 09, containers without FUSE |
 | Removing the extracted files | **Fail, every runtime.** The extracted folder stays in `$TMPDIR` after the program exits. The runtime removes it with `nftw` and a descriptor limit of 0, and musl's `nftw`, linked in statically, returns at once without walking when the limit is not positive; reported upstream as AppImage/type2-runtime#166. The folder's name comes from the file's content: two copies on different drives got the same name | 07, 08, job 6, job 7 |
+| Removing the mount point | Pass. The runtime's FUSE process removes `$TMPDIR/.mount_<…>` shortly after the program exits: it was still listed at once in 53 of 60 starts and in none 1 s later, which is why most mounted cases still list it | jobs 8, 9 |
 | `<file>.home` and `<file>.config` | A folder `<file>.home` next to the AppImage becomes `HOME`, which moves the default data root into it; the marker wins over it. `<file>.config` becomes `XDG_CONFIG_HOME` and leaves the data root alone | 11, 12, 13 |
 | Variables inherited from an AppImage | Pass. A plain program started with another AppImage's `APPIMAGE` and `APPDIR` in its environment sees that its executable is not inside `APPDIR`, stays plain and ignores the marker next to that AppImage | 14 |
 | Marker in a read-only folder | The program stops with exit 3: creating `spurwerk-data` is refused | 15 |

@@ -1,0 +1,4 @@
+dated: mount point present at once 18 of 20, after 1 s 0 of 20
+continuous: mount point present at once 16 of 20, after 1 s 0 of 20
+source: mount point present at once 19 of 20, after 1 s 0 of 20
+exit 0

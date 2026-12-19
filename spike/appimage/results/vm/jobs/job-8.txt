@@ -1,0 +1,27 @@
+== dated
+exit=0
+-- 16:18:34.102
+mounts: 0
+-- 16:18:35.118
+mounts: 0
+-- 16:18:40.130
+mounts: 0
+== continuous
+exit=0
+-- 16:18:40.189
+mounts: 0
+-- 16:18:41.210
+mounts: 0
+-- 16:18:46.222
+mounts: 0
+== source
+exit=0
+-- 16:18:46.287
+mounts: 0
+-- 16:18:47.299
+mounts: 0
+-- 16:18:52.311
+mounts: 0
+== processes
+2794 nautilus --new-window --select /home/spwk/spike-files/exec/Spurwerk-0.0.1-spike-x86_64.AppImage
+exit 0
