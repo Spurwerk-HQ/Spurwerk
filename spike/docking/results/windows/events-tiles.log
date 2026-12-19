@@ -1,0 +1,27 @@
+[   0.000 s] start: egui_tiles 0.19.0
+[   8.386 s] Inspector floats in window 1, asked at Some([301.3 301.3])
+[  36.898 s] emergency stop from window 1 by Shift+Escape
+[  40.400 s] emergency stop released in window 1
+[  50.888 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  50.888 s] window 1 (Inspector — Docking spike): outer (3284, 303) 435 x 357 inner (3291, 333) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  50.889 s] layout saved to results\windows\layout-tiles.json
+[  54.757 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  54.757 s] window 1 (Inspector — Docking spike): outer (3284, 303) 435 x 357 inner (3291, 333) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  54.757 s] layout saved to results\windows\layout-tiles.json
+[  54.757 s] exit
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] restored egui_tiles 0.19.0 from results\windows\layout-tiles.json: 1 floating windows
+[  14.201 s] restore check window 0: saved outer Some([253.33333, 253.33333]), now Some([253.3 253.3])
+[  14.201 s] restore check window 1: saved outer Some([3284.0, 303.33334]), now Some([3284.0 303.3])
+[  37.937 s] Inspector moved to window 0 by menu
+[  37.937 s] windows [1] closed, they held no panel
+[  47.716 s] Layers floats in window 2, asked at Some([301.3 301.3])
+[  68.121 s] Throttle dropped from window 0 at [1480.0 208.7] (desktop Some([1740.7 492.0])) into window 2
+[  77.606 s] Throttle dropped from window 2 at [-682.7 266.7] (desktop Some([879.3 598.0])) into window 0
+[  79.021 s] window 2 closed; ["Layers"] docked back into the main window
+[ 120.182 s] Layers dropped from window 0 at [1673.3 244.0] (desktop Some([1934.0 527.3]))
+[ 120.182 s] Layers floats in window 3, asked at Some([1934.0 527.3])
+[ 265.576 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 265.576 s] window 3 (Layers — Docking spike): outer (1863, 527) 435 x 357 inner (1871, 557) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 265.576 s] layout saved to results\windows\layout-tiles.json
+[ 265.576 s] exit

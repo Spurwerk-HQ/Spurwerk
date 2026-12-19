@@ -1,0 +1,169 @@
+{
+  "crate_name": "egui_dock 0.23.0",
+  "main": {
+    "key": 0,
+    "outer_pos": [
+      0.0,
+      32.0
+    ],
+    "inner_size": [
+      1278.0,
+      729.0
+    ],
+    "pixels_per_point": 1.0,
+    "dock": {
+      "focused_surface": null,
+      "surfaces": [
+        {
+          "Main": {
+            "collapsed": false,
+            "collapsed_leaf_count": 0,
+            "focused_node": 2,
+            "nodes": [
+              {
+                "Vertical": {
+                  "collapsed_leaf_count": 0,
+                  "fraction": 0.699999988079071,
+                  "fully_collapsed": false,
+                  "rect": {
+                    "max": {
+                      "x": 1270.0,
+                      "y": 701.0
+                    },
+                    "min": {
+                      "x": 8.0,
+                      "y": 45.0
+                    }
+                  }
+                }
+              },
+              {
+                "Leaf": {
+                  "active": 0,
+                  "collapsed": false,
+                  "rect": {
+                    "max": {
+                      "x": 1270.0,
+                      "y": 504.0
+                    },
+                    "min": {
+                      "x": 8.0,
+                      "y": 45.0
+                    }
+                  },
+                  "scroll": 0.0,
+                  "tab_bar_hidden": false,
+                  "tabs": [
+                    "Plan"
+                  ],
+                  "viewport": {
+                    "max": {
+                      "x": 1270.0,
+                      "y": 504.0
+                    },
+                    "min": {
+                      "x": 8.0,
+                      "y": 69.0
+                    }
+                  }
+                }
+              },
+              {
+                "Leaf": {
+                  "active": 0,
+                  "collapsed": false,
+                  "rect": {
+                    "max": {
+                      "x": 1270.0,
+                      "y": 701.0
+                    },
+                    "min": {
+                      "x": 8.0,
+                      "y": 505.0
+                    }
+                  },
+                  "scroll": 0.0,
+                  "tab_bar_hidden": false,
+                  "tabs": [
+                    "Throttle",
+                    "Messages"
+                  ],
+                  "viewport": {
+                    "max": {
+                      "x": 1270.0,
+                      "y": 701.0
+                    },
+                    "min": {
+                      "x": 8.0,
+                      "y": 529.0
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "floats": [
+    {
+      "key": 1,
+      "outer_pos": [
+        1799.0,
+        399.0
+      ],
+      "inner_size": [
+        420.0,
+        320.0
+      ],
+      "pixels_per_point": 1.0,
+      "dock": {
+        "focused_surface": null,
+        "surfaces": [
+          {
+            "Main": {
+              "collapsed": false,
+              "collapsed_leaf_count": 0,
+              "focused_node": 0,
+              "nodes": [
+                {
+                  "Leaf": {
+                    "active": 1,
+                    "collapsed": false,
+                    "rect": {
+                      "max": {
+                        "x": 412.0,
+                        "y": 287.0
+                      },
+                      "min": {
+                        "x": 8.0,
+                        "y": 45.0
+                      }
+                    },
+                    "scroll": 0.0,
+                    "tab_bar_hidden": false,
+                    "tabs": [
+                      "Inspector",
+                      "Layers"
+                    ],
+                    "viewport": {
+                      "max": {
+                        "x": 412.0,
+                        "y": 287.0
+                      },
+                      "min": {
+                        "x": 8.0,
+                        "y": 69.0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

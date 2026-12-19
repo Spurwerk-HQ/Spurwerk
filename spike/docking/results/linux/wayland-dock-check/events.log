@@ -1,0 +1,7 @@
+[   0.000 s] start: egui_dock 0.23.0
+[  19.228 s] Inspector dropped from window 0 at [1795.2 339.2] (desktop None)
+[  19.228 s] Inspector floats in window 1, asked at None
+[  38.099 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  38.099 s] window 1 (Inspector — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  38.099 s] layout saved to ~/results-docking/wayland-dock-check/layout.json
+[  38.099 s] exit

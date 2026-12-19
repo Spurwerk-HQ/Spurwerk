@@ -1,0 +1,24 @@
+[   0.000 s] start: egui_tiles 0.19.0
+[  12.192 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  22.164 s] Layers dropped from window 0 at [1799.2 330.2] (desktop Some([1799.2 399.2]))
+[  22.164 s] Layers floats in window 1, asked at Some([1799.2 399.2])
+[  25.048 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  25.048 s] window 1 (Layers — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  35.774 s] Inspector dropped from window 0 at [2009.2 540.2] (desktop Some([2009.2 609.2])) into window 1
+[  39.451 s] emergency stop from window 1 by Shift+Escape
+[  42.156 s] emergency stop released in window 1
+[  43.423 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  43.423 s] window 1 (Layers, Inspector — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  43.423 s] layout saved to ~/results-docking/x11-tiles/layout.json
+[  48.709 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  48.710 s] window 1 (Layers, Inspector — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  48.710 s] layout saved to ~/results-docking/x11-tiles/layout.json
+[  48.710 s] exit
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] restored egui_tiles 0.19.0 from ~/results-docking/x11-tiles/layout.json: 1 floating windows
+[  48.338 s] restore check window 0: saved outer Some([0.0, 32.0]), now Some([0.0 32.0])
+[  48.338 s] restore check window 1: saved outer Some([1799.0, 399.0]), now Some([1799.0 399.0])
+[  67.343 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  67.344 s] window 1 (Inspector, Layers — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  67.344 s] layout saved to ~/results-docking/x11-tiles/layout.json
+[  67.344 s] exit

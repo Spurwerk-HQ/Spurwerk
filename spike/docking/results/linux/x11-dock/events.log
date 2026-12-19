@@ -1,0 +1,35 @@
+[   0.000 s] start: egui_dock 0.23.0
+[  27.913 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  28.836 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 182.087 s] Inspector dropped from window 0 at [639.0 364.5] (desktop Some([639.0 433.5]))
+[ 182.087 s] Inspector floats in window 1, asked at Some([639.0 433.5])
+[ 212.627 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 212.627 s] window 1 (Inspector — Docking spike): outer (639, 434) 420 x 357 inner (639, 471) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 328.714 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 328.714 s] window 1 (Inspector — Docking spike): outer (639, 434) 420 x 357 inner (639, 471) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 328.714 s] layout saved to ~/results-docking/x11-dock/layout.json
+[ 328.714 s] exit
+[   0.000 s] start: egui_dock 0.23.0
+[  12.233 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  16.515 s] Inspector dropped from window 0 at [1799.2 330.2] (desktop Some([1799.2 399.2]))
+[  16.515 s] Inspector floats in window 1, asked at Some([1799.2 399.2])
+[  32.860 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  32.860 s] window 1 (Inspector — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  43.887 s] Layers dropped from window 0 at [2009.2 540.2] (desktop Some([2009.2 609.2])) into window 1
+[  53.338 s] emergency stop from window 1 by Shift+Escape
+[  63.331 s] emergency stop released in window 1
+[  64.732 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  64.732 s] window 1 (Inspector, Layers — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  64.733 s] layout saved to ~/results-docking/x11-dock/layout.json
+[  66.467 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  66.467 s] window 1 (Inspector, Layers — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  66.467 s] layout saved to ~/results-docking/x11-dock/layout.json
+[  66.467 s] exit
+[   0.000 s] start: egui_dock 0.23.0
+[   0.000 s] restored egui_dock 0.23.0 from ~/results-docking/x11-dock/layout.json: 1 floating windows
+[  32.816 s] restore check window 0: saved outer Some([0.0, 32.0]), now Some([0.0 32.0])
+[  32.816 s] restore check window 1: saved outer Some([1799.0, 399.0]), now Some([1799.0 399.0])
+[  46.675 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  46.676 s] window 1 (Inspector, Layers — Docking spike): outer (1799, 399) 420 x 357 inner (1799, 436) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  46.676 s] layout saved to ~/results-docking/x11-dock/layout.json
+[  46.676 s] exit

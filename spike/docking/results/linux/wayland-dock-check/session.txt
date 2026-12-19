@@ -1,0 +1,5 @@
+label wayland-dock-check
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+options: --crate dock --fresh

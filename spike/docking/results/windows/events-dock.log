@@ -1,0 +1,33 @@
+[   0.000 s] start: egui_dock 0.23.0
+[ 103.653 s] Inspector dropped from window 0 at [1146.0 174.0] (desktop Some([1406.7 457.3]))
+[ 103.653 s] Inspector floats in window 1, asked at Some([1406.7 457.3])
+[ 173.219 s] emergency stop from window 1 by Shift+Escape
+[ 187.287 s] emergency stop released in window 1
+[ 205.491 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 205.491 s] window 1 (Inspector — Docking spike): outer (3185, 497) 435 x 357 inner (3192, 527) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 205.492 s] layout saved to results\windows\layout-dock.json
+[ 213.388 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 213.388 s] window 1 (Inspector — Docking spike): outer (3185, 497) 435 x 357 inner (3192, 527) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 213.388 s] layout saved to results\windows\layout-dock.json
+[ 213.388 s] exit
+[   0.000 s] start: egui_dock 0.23.0
+[   0.000 s] restored egui_dock 0.23.0 from results\windows\layout-dock.json: 1 floating windows
+[   9.937 s] restore check window 0: saved outer Some([253.33333, 253.33333]), now Some([253.3 253.3])
+[   9.937 s] restore check window 1: saved outer Some([3184.6667, 496.66666]), now Some([3184.7 496.7])
+[  29.655 s] Inspector moved to window 0 by menu
+[  29.655 s] windows [1] closed, they held no panel
+[  41.869 s] Messages floats in window 2, asked at Some([301.3 301.3])
+[ 173.540 s] window 2 closed; ["Messages"] docked back into the main window
+[ 186.311 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[ 186.312 s] layout saved to results\windows\layout-dock.json
+[ 186.312 s] exit
+[   0.000 s] start: egui_dock 0.23.0
+[   0.000 s] restored egui_dock 0.23.0 from results\windows\layout-dock.json: 0 floating windows
+[   4.142 s] restore check window 0: saved outer Some([253.33333, 253.33333]), now Some([253.3 253.3])
+[   6.639 s] Messages floats in window 1, asked at Some([301.3 301.3])
+[  26.769 s] Throttle dropped from window 0 at [1480.0 208.7] (desktop Some([1740.7 492.0])) into window 1
+[  36.849 s] Throttle dropped from window 1 at [-682.7 266.7] (desktop Some([879.3 598.0])) into window 0
+[  45.244 s] window 0 (main): outer (253, 253) 1295 x 837 inner (261, 283) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  45.244 s] window 1 (Messages — Docking spike): outer (1555, 301) 435 x 357 inner (1562, 331) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt
+[  45.244 s] layout saved to results\windows\layout-dock.json
+[  45.244 s] exit

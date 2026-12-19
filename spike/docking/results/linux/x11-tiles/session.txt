@@ -1,0 +1,10 @@
+label x11-tiles
+session x11 wayland none display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+options: --crate tiles --fresh
+label x11-tiles
+session x11 wayland none display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+options: --crate tiles 

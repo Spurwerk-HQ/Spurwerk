@@ -1,0 +1,25 @@
+[package]
+name = "spwk-spike-docking"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for O-16: egui_dock and egui_tiles undocking a panel to a second monitor and restoring the layout (R-UI-2). Never merged."
+
+[dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "default_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+egui_dock = { version = "=0.23.0", features = ["serde"] }
+egui_tiles = { version = "=0.19.0", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+debug = "line-tables-only"

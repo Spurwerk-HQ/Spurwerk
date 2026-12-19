@@ -1,0 +1,22 @@
+[   0.000 s] start: egui_dock 0.23.0
+[  23.147 s] Inspector floats in window 1, asked at None
+[  46.667 s] emergency stop from window 1 by Shift+Escape
+[  60.742 s] emergency stop released in window 1
+[  67.419 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  67.419 s] window 1 (Inspector — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 3840 x 2044 pt
+[  67.419 s] layout saved to ~/results-docking/wayland-dock/layout.json
+[  68.515 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  68.516 s] window 1 (Inspector — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 3840 x 2044 pt
+[  68.516 s] layout saved to ~/results-docking/wayland-dock/layout.json
+[  68.516 s] exit
+[   0.000 s] start: egui_dock 0.23.0
+[   0.000 s] restored egui_dock 0.23.0 from ~/results-docking/wayland-dock/layout.json: 1 floating windows
+[  36.521 s] restore check window 0: saved outer None, now None
+[  36.521 s] restore check window 1: saved outer None, now None
+[  68.893 s] Layers dropped from window 0 at [635.0 367.0] (desktop None)
+[  68.893 s] Layers floats in window 2, asked at None
+[  93.178 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  93.179 s] window 1 (Inspector — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 3840 x 2044 pt
+[  93.179 s] window 2 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 3840 x 2044 pt
+[  93.179 s] layout saved to ~/results-docking/wayland-dock/layout.json
+[  93.179 s] exit

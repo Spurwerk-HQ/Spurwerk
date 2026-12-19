@@ -1,0 +1,24 @@
+[   0.000 s] start: egui_tiles 0.19.0
+[ 102.002 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 102.002 s] layout saved to ~/results-docking/wayland-tiles/layout.json
+[ 102.002 s] exit
+[   0.000 s] start: egui_tiles 0.19.0
+[ 165.992 s] Layers dropped from window 0 at [635.0 367.0] (desktop None)
+[ 165.992 s] Layers floats in window 1, asked at None
+[ 191.700 s] emergency stop from window 1 by Shift+Escape
+[ 197.992 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 197.993 s] window 1 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 2484 x 1371 pt
+[ 197.993 s] layout saved to ~/results-docking/wayland-tiles/layout.json
+[ 198.982 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 198.983 s] window 1 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 2484 x 1371 pt
+[ 198.983 s] layout saved to ~/results-docking/wayland-tiles/layout.json
+[ 205.200 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[ 205.201 s] window 1 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 2484 x 1371 pt
+[ 205.201 s] layout saved to ~/results-docking/wayland-tiles/layout.json
+[ 205.201 s] exit
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.001 s] restored egui_tiles 0.19.0 from ~/results-docking/wayland-tiles/layout.json: 1 floating windows
+[  22.833 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  22.833 s] window 1 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  22.833 s] layout saved to ~/results-docking/wayland-tiles/layout.json
+[  22.833 s] exit

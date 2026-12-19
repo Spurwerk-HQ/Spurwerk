@@ -1,0 +1,114 @@
+{
+  "crate_name": "egui_tiles 0.19.0",
+  "main": {
+    "key": 0,
+    "outer_pos": [
+      253.33333,
+      253.33333
+    ],
+    "inner_size": [
+      1280.0,
+      800.0
+    ],
+    "pixels_per_point": 1.5,
+    "dock": {
+      "height": null,
+      "id": 14811747015143055943,
+      "root": 8,
+      "tiles": {
+        "invisible": [],
+        "next_tile_id": 14,
+        "tiles": {
+          "1": {
+            "Pane": "Plan"
+          },
+          "11": {
+            "Pane": "Inspector"
+          },
+          "12": {
+            "Pane": "Throttle"
+          },
+          "5": {
+            "Pane": "Messages"
+          },
+          "6": {
+            "Container": {
+              "Tabs": {
+                "active": 1,
+                "children": [
+                  1,
+                  11,
+                  12
+                ]
+              }
+            }
+          },
+          "7": {
+            "Container": {
+              "Tabs": {
+                "active": 5,
+                "children": [
+                  5
+                ]
+              }
+            }
+          },
+          "8": {
+            "Container": {
+              "Linear": {
+                "children": [
+                  6,
+                  7
+                ],
+                "dir": "Vertical",
+                "shares": {
+                  "shares": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "width": null
+    }
+  },
+  "floats": [
+    {
+      "key": 3,
+      "outer_pos": [
+        1863.3334,
+        527.3333
+      ],
+      "inner_size": [
+        420.00012,
+        320.0
+      ],
+      "pixels_per_point": 1.5,
+      "dock": {
+        "height": null,
+        "id": 2290472047894718972,
+        "root": 2,
+        "tiles": {
+          "invisible": [],
+          "next_tile_id": 3,
+          "tiles": {
+            "1": {
+              "Pane": "Layers"
+            },
+            "2": {
+              "Container": {
+                "Tabs": {
+                  "active": 1,
+                  "children": [
+                    1
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "width": null
+      }
+    }
+  ]
+}

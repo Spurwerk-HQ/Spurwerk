@@ -1,0 +1,7 @@
+[   0.000 s] start: egui_tiles 0.19.0
+[  15.393 s] Layers dropped from window 0 at [1795.2 339.2] (desktop None)
+[  15.393 s] Layers floats in window 1, asked at None
+[  24.730 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  24.730 s] window 1 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt
+[  24.730 s] layout saved to ~/results-docking/wayland-tiles-check/layout.json
+[  24.730 s] exit
