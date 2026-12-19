@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-18.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-19.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -753,7 +753,7 @@ in the directory.
 |---|---|---|---|
 | Ambient sound and announcements | MobaSound, MBControl | Later; only free samples, no railway operators' recordings | R-CTL-14 |
 | Lighting scenes and a day and night cycle on the fast clock | lighting computers, simulations | Adopt | R-CTL-17 |
-| Road traffic and animated level crossings | TrainController, EEP, 3D-Modellbahn Studio | Later, through open stop-point decoders | R-CTL-18 |
+| Road traffic and animated level crossings | TrainController, EEP, 3D-Modellbahn Studio | Later, through open decoders for stopping places | R-CTL-18 |
 | Analogue block control without decoders | MpC Classic, Visual Train, CoNtrol | Later | R-HW-17 |
 | Self-built I/O (Arduino, relays, servos) | CoNtrol, Modellbahn-eSTW plug-ins | Adopt | R-HW-16 |
 | Physical control panels | SRC60, STP, Modellbahn-eSTW | Adopt | R-CTL-19, R-BLD-12 |

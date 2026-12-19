@@ -313,7 +313,7 @@ implementation (04 §9.3, R-SEC-1, R-SEC-4).
 | R-CTL-15 | CTC-style dispatcher panel (code buttons, traffic locking) | C | JMRI |
 | R-CTL-16 | Cab-signalling display in the cab view | C | JMRI |
 | R-CTL-17 | Lighting scenes and a day and night cycle following the fast clock, through accessory decoders, decoder functions and self-built outputs (R-HW-16) | S | CP |
-| R-CTL-18 | Road vehicles with stop points as accessories, and animated level crossings in simulation | C | CP, PP |
+| R-CTL-18 | Road vehicles with stopping places as accessories, and animated level crossings in simulation. Reworded 2026-12-19 (@greluc, O-52): "stopping places", as a stop point is the computed stop of a train (GLOSSARY) | C | CP, PP |
 | R-CTL-19 | Physical control panels: buttons, switches and indicators of a built panel mapped to control panel elements through self-built nodes, BiDiB, or LCC once R-HW-10 exists | S | CP |
 | R-CTL-20 | Game controllers and USB joysticks as throttles, with configurable axes, buttons and response curves | S | CP |
 | R-CTL-21 | Interlocking operator styles as data packages (panel look and operating rules), German relay and electronic interlockings first, with counted auxiliary operations (substitute signal, written order) and line block | C | CP |
@@ -456,18 +456,26 @@ implementation (04 §9.3, R-SEC-1, R-SEC-4).
 
 ### 4.17 Non-functional (R-NF)
 
+**Measuring the performance targets (O-52).** Decided by @greluc on 2026-12-19. R-NF-1, R-NF-3,
+R-NF-10, R-NF-20 and R-NF-21 are measured on the reference hardware (A2) in the reference profile,
+in three runs, and each run meets its target. A frame rate counts the intervals between presented
+frames with vertical sync off, at the 95th percentile, as the spikes of M0a did. Each target joins
+the benchmark run that @greluc records per milestone and before every release from the milestone
+that builds its function, where the median of the three runs is compared with the last recorded
+result (04 §12). R-NF-19 is checked deterministically in CI on the virtual layout.
+
 | ID | Requirement | P | Source |
 |---|---|---|---|
 | R-NF-1 | The plan canvas pans and zooms at 60 frames per second on a large layout (A3) on the reference hardware (A2): over a scripted pan and zoom, 95 % of the frames take at most 16.7 ms (O-52) | M | Owner |
 | R-NF-2 | The UI never blocks on I/O or long computations; derived data is recomputed in the background, and a slow frame never delays a stop command (04 §5) | M | Own |
-| R-NF-3 | The window is usable within 3 seconds of a cold start without a Project on the reference hardware (A2): the workbench is drawn and accepts input (O-52) | S | Own |
+| R-NF-3 | The window is usable within 3 seconds of a cold start and within 1 second of a warm start, without a Project, on the reference hardware (A2): measured from the creation of the process to the first presented frame of the workbench in which a scripted input has been handled. A cold start is a start after a restart of the machine, other than the first start after installation; a warm start follows right after the program of a cold start has exited (O-52). Changed 2026-12-19 (@greluc, O-52): the warm start and the measurement | S | Own |
 | R-NF-4 | The desktop variant runs on Windows and Linux (Wayland and X11), each on x86-64 (AMD64) and arm64, and on macOS on Apple Silicon from the first release, on each as a native program built for that CPU architecture, without an emulation or compatibility layer (such as Rosetta 2, Windows' x64 emulation on Arm or WSL) and without a browser shell; each operating system has a minimum version in the platform table below (O-40, ADR-0014) | M | Owner |
 | R-NF-5 | Every function works offline | M | Owner |
 | R-NF-6 | Every Project written by a released version opens in every later version (forward-only migrations, ADR-0005); an older version opens a Project of a newer schema read-only, with a message that says so | M | Own |
 | R-NF-7 | Atomic save and recovery after a crash, with an autosave that the user switches on and off and configures: the interval and how many earlier versions its ring keeps per Project; on by default, with an interval of 10 minutes and 5 earlier versions per Project (decided 2026-12-09, O-43). Autosave writes snapshots of every open Project and of the Collection with unsaved changes into the data root (R-NF-14), never into the user's Project file or over the saved Collection (ADR-0023); after a crash the app offers the newest snapshot, and the user can open any earlier version in the ring. Switching autosave off says that a crash then loses every change since the last save (04 §6) | M | XTC, LR, Owner |
 | R-NF-8 | Undo and redo across all facets of a Project (04 §4.5) | M | XTC |
 | R-NF-9 | The operation runtime runs headless as the server variant (for example on a single-board computer at the layout) with the `server` as its interface; platforms and packages: R-NF-12 | C | Own |
-| R-NF-10 | The live electrical analysis shows the result of an edit within 100 ms on a large layout (A3) on the reference hardware (A2), measured from the edit command to the updated result (O-52) | M | Own |
+| R-NF-10 | The live electrical analysis shows the result of an edit within 100 ms on a large layout (A3) on the reference hardware (A2), measured from the edit command to the updated result at the 95th percentile of a fixed scripted series of mixed edits (insulated joints, feeders, turnout positions) (O-52). Changed 2026-12-19 (@greluc, O-52): the percentile and the series of edits | M | Own |
 | R-NF-11 | A browser version with the full feature set, after 1.0; until then the architecture keeps it possible (platform services behind ports, 04 §8, O-8) | C | Owner |
 | R-NF-12 | Once the server variant exists (R-NF-9), it runs on Linux as a native program for each CPU architecture of the platform table, is used through the network services of `server` (for example the web control panel, R-CTL-13), and is packaged as a DEB package and an OCI container image that runs in Docker and Podman (no Flatpak; Flatpak is for the Linux desktop app, R-NF-13). Every package keeps R-SEC-5 (the documented container start publishes ports on the host's loopback address only), R-SAFE-2 and the hard requirements R-SAFE-8 to R-SAFE-11 with the inputs it has, and is a release artefact under R-SEC-6 (04 §8, ADR-0014) | M | Owner |
 
@@ -555,14 +563,14 @@ package: 04 §6, §8.1 and ADR-0015.
 | R-NF-17 | Backup and restore of all data and settings: the user saves the whole data root or chosen parts of it (settings, Collection, Catalogue, packages and extensions with their data) and, if they choose, Project files (the recent Projects or chosen folders) as one backup archive, and restores all of it or chosen parts on the same or another computer, between the installed and the portable version and across platforms. Before a restore the app shows what the backup holds, checks its integrity and saves the current state, so a restore can be undone; a damaged backup changes nothing; restored Projects go to a folder the user chooses and never overwrite a file without asking. The archive has a schema version and is migrated like the data root; secrets such as pairing tokens are left out | M | Owner |
 | R-NF-18 | Automatic backups (R-NF-17) that the user switches on and off and configures: when they run (on a schedule or when the app closes), the target folder (for example an external drive), what they include and how many are kept. They stay off until the user chooses a target folder, and a missed or failed backup is reported, never silent | S | Owner |
 
-**Performance targets and logs (R-NF-19 to R-NF-22).** The values that are still open are fixed
-with O-52 before the milestone that builds the function.
+**Performance targets and logs (R-NF-19 to R-NF-22).** The targets are measured as stated at the
+start of this section (O-52).
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
-| R-NF-19 | Automatic stopping accuracy: on the virtual layout, a train under automation (R-AUT-1) stops within a tolerance of its computed stop point, given in scale millimetres per scale (O-52) | M | Own, CP |
-| R-NF-20 | Runtime reaction: with 50 trains running on a large layout (A3) on the virtual layout, a feedback event leads to the command it causes within a latency measured on the reference hardware (A2, O-52) | M | Own |
-| R-NF-21 | The 3D view (R-SCN-1) keeps a frame rate on a large layout (A3) with terrain on the reference hardware (A2, O-52) | S | Own |
+| R-NF-19 | Automatic stopping accuracy: on the virtual layout, a train under automation (R-AUT-1) brings the front of its leading vehicle, in its direction of travel, to a standstill within 1 m in the prototype of its computed stop point, converted with the scale: 11.5 mm in H0, 6.25 mm in N, 4.5 mm in Z, 44.4 mm in G at 1:22.5. Every stop of a fixed set of scenarios (decoders, approach speeds, momentum, hauled and propelled trains) meets it, checked deterministically in CI on the virtual layout in fast-forward with every reaction of the runtime delayed by the maximum of R-NF-20 (O-52). Changed 2026-12-19 (@greluc, O-52): the value and its measurement | M | Own, CP |
+| R-NF-20 | Runtime reaction: with 50 trains running on a large layout (A3) on the virtual layout, 99 % of the feedback events lead to the command they cause within 10 ms and none takes longer than 50 ms, on the reference hardware (A2) over a scripted session of 10 minutes, measured from the virtual layout's feedback event to the arrival there of the command it causes: the commands of the interlocking and, once it exists, of the automation (O-52). Changed 2026-12-19 (@greluc, O-52): the value and its measurement | M | Own |
+| R-NF-21 | The 3D view (R-SCN-1) keeps 60 frames per second on a large layout (A3) with terrain on the reference hardware (A2): with the terrain, 900 structures and 11,250 trees of the 3D view spike (04 §7.3) and 50 running trains of 10 textured vehicles each, every vehicle casting its shadow, 95 % of the frames take at most 16.7 ms over a scripted orbit, fly-over, walk-through and cab ride at 4× multisampling (O-52). Changed 2026-12-19 (@greluc, O-52): the value and its measurement, fixed now instead of before M8 | S | Own |
 | R-NF-22 | Local logs: the app logs into its data root (R-NF-14), rotated and limited in size, free of personal data and secrets, and never sends them anywhere; the user can open and delete them and passes them on only by choice | M | Own |
 | R-NF-23 | One running instance per data root: a second start with the same data root tells the user that the app is already running with it and exits without changing anything, and a crash leaves no lock behind (ADR-0015 rule 10, O-9) | M | Own |
 
