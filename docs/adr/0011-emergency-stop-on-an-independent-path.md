@@ -128,7 +128,7 @@ of its own:
    - A fault-injection suite runs in CI against the virtual layout and in every backend's contract
      suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
      client and, once they exist, extension, high load. It measures the time from input to the
-     wire.
+     stop's arrival at the virtual layout or the emulated peer.
    - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), from a stop input to the
      stop's arrival at the command station, or at JMRI for the JMRI backend; for a watchdog it
      counts from the moment the heartbeat is overdue. M0c confirms it on the reference hardware
