@@ -5,9 +5,9 @@
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
-  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-68 ·
-  O-75 ·
+- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-CTL-13 · R-SEC-5 · R-SEC-6 ·
+  R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-UI-24 · R-UI-26 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 ·
+  O-48 · O-49 · O-58 · O-68 · O-75 · O-90 ·
   ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 ·
   [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
@@ -30,8 +30,11 @@
   - Later that day, deciding O-40: the minimum versions are Windows 11, macOS 26, Debian 13 and
     Ubuntu 26.04, and Red Hat Enterprise Linux 10 and Rocky Linux 10. The last two install
     software as RPM packages, so the Linux desktop app also ships as an RPM package.
-- **2026-12-19:** after the AppImage spike (O-25), the AppImage takes the `continuous` release of
-  the type 2 runtime, pinned by its digest, instead of a dated release.
+- **2026-12-19:**
+  - After the Flatpak permissions spike (O-49), the Flatpak also gets `--talk-name=org.a11y.Bus`,
+    so that screen readers reach the app.
+  - After the AppImage spike (O-25), the AppImage takes the `continuous` release of the type 2
+    runtime, pinned by its digest, instead of a dated release.
 
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
@@ -137,6 +140,31 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Flatpak:** the Freedesktop SDK runtimes 25.08 (glibc 2.42) and 26.08 (glibc 2.44) are current;
   24.08 reached its end of life on 2026-10-03.
 
+Checked on 2026-12-19 in the [Flatpak permissions spike (O-49)](https://github.com/Spurwerk-HQ/Spurwerk/issues/39)
+(branch `spike/flatpak`, never merged): a Flatpak with the permissions of rule 3 as they stood then
+(display, GPU, network, serial devices), on the Freedesktop runtime 26.08, with eframe 0.38.1 and
+ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-desktop-portal
+1.20.3:
+
+- **File-chooser portal:** a Project, a "save as" file, a backup folder and the stand-ins of an
+  XTrackCAD and a JMRI installation, chosen once in the portal's dialog, stay readable and writable
+  across app restarts and reboots. Atomic save works next to the file; backups are written and the
+  oldest deleted inside the chosen folder. Every grant is read-write: the portal has no read-only
+  choice.
+- **Opened from the file manager:** a file handed over through `flatpak run --file-forwarding`
+  is readable in that session, but its grant is gone after a reboot (O-90).
+- **Settings portal:** light or dark, contrast and GNOME's text scaling, animation and
+  high-contrast settings are readable, and their changes arrive, without a further permission.
+- **Accessibility bus:** AccessKit (`accesskit_unix` 0.24.2) registers with AT-SPI only once
+  `org.a11y.Status` on the session bus reports it enabled, and the sandbox hides that service.
+  Orca therefore heard nothing of the window until the app also had `--talk-name=org.a11y.Bus`;
+  with it, Orca read every control, as outside the sandbox. AccessKit's maintainers recommend this
+  permission over connecting at once in a sandbox
+  ([AccessKit/accesskit#817](https://github.com/AccessKit/accesskit/pull/817), closed unmerged).
+- **On the host:** the portal's dialog adds every chosen file and folder to the host's
+  recently-used list, and the document portal's entries with their host paths stay after
+  `flatpak uninstall --delete-data`.
+
 ## Decision
 
 1. **Desktop variant.**
@@ -164,10 +192,13 @@ Checked at the sources on 2026-12-08 (O-40, with the
      - It runs on the Freedesktop runtime 26.08 and moves to a newer stable runtime before that one
        reaches its end of life (O-40).
      - Its permissions are only the display (Wayland, X11 as fallback), the GPU (`--device=dri`),
-       the network for LAN hardware and JMRI (`--share=network`) and serial devices
-       (`--device=all`).
-     - Projects are opened and saved through the file-chooser portal, without broad file system
-       access.
+       the network for LAN hardware and JMRI (`--share=network`), serial devices
+       (`--device=all`) and the accessibility bus for screen readers
+       (`--talk-name=org.a11y.Bus`, R-UI-24).
+     - Projects, the backup folder and the folders of an import are chosen through the
+       file-chooser portal, without broad file system access; its grants last, so recent Projects
+       and automatic backups need no dialog again (O-49). A Project the file manager hands over
+       keeps its access only until the next reboot (O-90).
      - The data root lies in `~/.var/app/org.spurwerk.spurwerk` (ADR-0015, ADR-0017).
    - **AppImage:**
      - One file that runs without installation, named `Spurwerk-<version>-<arch>.AppImage`
@@ -265,8 +296,10 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Four Linux desktop formats serve different users.**
   - The Flatpak fits the desktop app: Flathub accepts graphical apps, and Flatpak keeps the data
     root in one folder that `--delete-data` removes. Serial devices need the broad `--device=all`
-    permission, and file access through the portal must work for every place the user keeps
-    Projects.
+    permission, and screen readers `--talk-name=org.a11y.Bus`, which a Flathub review would have
+    to accept. The portal's grants are read-write, also for an XTrackCAD or JMRI installation the
+    app only reads. Outside the data root the portals leave entries the app does not write itself
+    (the recently-used list, the document store), which the user guide lists (R-NF-14).
   - The AppImage runs without installation and without administrator rights. It needs FUSE or the
     slower extract-and-run fallback, and it carries third-party C code in its runtime.
   - The fallback must be asked for and leaves files behind, a downloaded AppImage must first be
@@ -306,6 +339,10 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Older minimum versions, such as Windows 10, Debian 12 or Ubuntu 24.04** — not chosen by
   @greluc (O-40). Windows 10 gets only paid Extended Security Updates, and no hosted runner offers
   it.
+- **A Flatpak without the accessibility-bus permission** — rejected by @greluc on 2026-12-19:
+  AccessKit does not register there, so screen readers hear nothing of the app (R-UI-24), and
+  AccessKit's maintainers declined to connect at once inside a sandbox, because every sandboxed
+  app would then expose its tree, at a cost in performance, with no screen reader running (O-49).
 - **The server variant as a Flatpak** — dropped by @greluc on 2026-12-08. Flatpak targets desktop
   apps, exports no systemd service, needs `--device=all` for serial ports, and Flathub does not
   accept console software.

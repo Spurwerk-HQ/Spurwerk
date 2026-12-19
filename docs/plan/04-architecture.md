@@ -216,7 +216,7 @@ types only, no I/O.
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
-| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak through the file-chooser portal, O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
+| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
@@ -590,7 +590,8 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   pre-release opens only Project files whose manifest names its own app version (O-70).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
-  the Flatpak it goes through the file-chooser portal, whose behaviour is verified with O-49.
+  the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
+  M0a spike verified (O-49).
 - **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a schema
   version, forward-only migrations with tests from every released version, limits when it is read,
   and atomic writes through the file service; so has the layout of the data root (§8.1). Before
@@ -898,10 +899,15 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
     the display (Wayland, X11 as fallback), the GPU (`--device=dri`), the network for LAN hardware
-    and JMRI (`--share=network`) and serial devices (`--device=all`, which Flatpak documents as the
-    route to them for want of a narrower one, checked 2026-12-07); Projects are opened and saved
-    through the file-chooser portal, without broad file system access (O-49). Flatpak keeps the
-    data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
+    and JMRI (`--share=network`), serial devices (`--device=all`, which Flatpak documents as the
+    route to them for want of a narrower one, checked 2026-12-07) and the accessibility bus
+    (`--talk-name=org.a11y.Bus`, without which AccessKit does not register and screen readers hear
+    nothing, approved by @greluc on 2026-12-19, O-49). Projects, the backup folder and the folders
+    of an import are chosen through the file-chooser portal, without broad file system access; the
+    M0a spike verified that its grants last across restarts and reboots, that they are read-write,
+    and that the settings portal needs no permission (O-49). A Project the file manager hands over
+    keeps its access only until the next reboot; the recent-Projects list then opens the portal in
+    its folder (O-90). Flatpak keeps the data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
     `--appimage-extract-and-run` when the user asks for it, which leaves the extracted files in the
     temporary folder until its runtime is fixed (ADR-0015 rule 9). Its type 2 runtime, the signed
@@ -1029,8 +1035,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   entry, uninstall entry), which the uninstaller removes. Nothing else: no registry values of the
   app, no files in the installation directory (except the portable data folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
-  recent-files list, window-state files of macOS) is outside the app's control; the app switches
-  off what it can, such as window restoration it does not need, and the user guide lists the rest.
+  recent-files list, window-state files of macOS, and for the Flatpak the document portal's entries
+  with the host paths the user chose, which stay after `flatpak uninstall --delete-data`, O-49) is
+  outside the app's control; the app switches off what it can, such as window restoration it does
+  not need, and the user guide lists the rest.
 - **Install:** per user without administrator rights; machine-wide only where the package format
   offers it, and with administrator rights only where the format requires them (the DEB and
   RPM packages). The AppImage needs no installation. The installed files are the program and its
