@@ -7,7 +7,7 @@
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
   R-NF-23 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 ·
-  ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 ·
+  ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 · ADR-0035 ·
   [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
@@ -29,7 +29,9 @@ and a DEB package (ADR-0014 rule 3, O-58). With the minimum versions he added an
 Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40). On 2026-12-19, after the AppImage spike, he
 limited the Linux portable version to drives whose file system keeps the execute permission, and
 decided that the folder the AppImage's extract-and-run fallback leaves behind is documented until
-its runtime is fixed (O-25).
+its runtime is fixed (O-25). Later that day, deciding O-25 (ADR-0035), he chose a per-user MSI with
+a registry value as its key path and an entry in the user's `PATH`, and a portable ZIP, for
+Windows, and a DMG for macOS, and dropped the macOS portable version.
 
 Checked at the sources on 2026-12-07:
 
@@ -99,7 +101,10 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - The app writes no registry values, nothing into its installation directory (except the
      portable data folder) and nothing into system folders.
    - The desktop installer registers only the file types `.spwk` and `.spwkpkg` (ADR-0024), the
-     launcher entry and the uninstall entry.
+     launcher entry and the uninstall entry. The Windows MSI also writes one value under
+     `HKCU\Software\Spurwerk`, which Windows Installer needs as the key path of per-user
+     components, and adds its folder to the user's `PATH`; its uninstall removes both
+     (ADR-0035 rule 2).
    - The desktop DEB package and the RPM package install the program machine-wide and register
      the same file types and launcher entry; their uninstall entry is the package manager's.
    - The server variant's DEB package also installs its systemd unit and an unprivileged system
@@ -112,23 +117,24 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      can, such as unused window restoration on macOS, and is listed in the user guide.
 3. **Installers.**
    - Each desktop platform gets an installer: on Linux the Flatpak, the desktop DEB package and
-     the RPM package (O-58), on Windows and macOS a format and tool decided in O-25.
+     the RPM package (O-58), on Windows an MSI built with WiX Toolset 7, on macOS a DMG
+     (ADR-0035).
    - An installer installs per user without administrator rights, and machine-wide only where the
-     format offers it. The DEB and RPM packages are the exception: their formats install
-     machine-wide with administrator rights.
+     format offers it; the Windows MSI installs per user only. The DEB and RPM packages are the
+     exception: their formats install machine-wide with administrator rights.
    - MSIX is out while O-11 rules out code signing, because Windows installs only signed MSIX
      packages.
-   - An installer tool is chosen with its licence checked; a tool outside the minimal tool set of
-     O-12 needs @greluc's approval (O-25).
+   - The installer tools and their licences are in ADR-0035; another tool needs @greluc's
+     approval (O-12).
 4. **Portable version.**
-   - Each desktop platform gets a portable version: a folder on Windows; on Linux the AppImage with
-     a data folder next to it (O-58); on macOS a folder with the app and its data folder.
+   - Windows and Linux get a portable version: on Windows a folder unpacked from a ZIP archive; on
+     Linux the AppImage with a data folder next to it (O-58). macOS gets none (ADR-0035 rule 3).
    - An empty marker file `spurwerk.portable` in the program folder makes the app use the folder
      `spurwerk-data` beside it as its data root. The app ignores the marker's content and creates
-     the data folder at its first start; the portable archive contains the marker. On macOS both lie
-     next to the app. For the AppImage, whose program folder is read-only, the marker and the data
-     folder lie next to the AppImage file. Their names carry no version, so a newer AppImage placed
-     beside them finds the same data (ADR-0017).
+     the data folder at its first start; the portable archive contains the marker. For the
+     AppImage, whose program folder is read-only, the marker and the data folder lie next to the
+     AppImage file. Their names carry no version, so a newer AppImage placed beside them finds the
+     same data (ADR-0017).
    - The app inside the AppImage finds that folder through `APPIMAGE`, which the runtime sets to
      the real path of the AppImage file. It trusts the variable only when its own executable lies
      inside `APPDIR`, so a program that merely inherits both keeps its own program folder.
@@ -136,9 +142,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - On Linux the portable version runs from a drive whose file system keeps the execute
      permission, such as exFAT, NTFS or ext4, not from FAT32 (R-NF-13, O-25).
    - The portable version registers nothing.
-   - On macOS, M0 checks whether Gatekeeper's randomised read-only locations hide the data folder
-     next to the app. If they do, O-25 decides how the macOS portable version works or whether
-     macOS gets only the installer.
+   - macOS has no portable version: Gatekeeper may start the app from a randomised read-only
+     location, where the folder next to it is not found, and the app cannot detect that (decided by
+     @greluc on 2026-12-19, O-25).
 5. **Update over an existing installation.**
    - The installer installs over the old version in the same scope and never touches the data root.
    - On its first start the new version first copies the affected parts into a safety copy in the
@@ -157,7 +163,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      deletes them unasked (O-43).
 6. **Uninstall without leftovers.**
    - The uninstaller removes the program and its entries. It then asks whether to delete the
-     data root, with "delete" preselected, and offers a backup first (O-43).
+     data root, with "delete" preselected, and offers a backup first (O-43). On Windows the MSI
+     runs the installed program's removal command for this, before it removes the program files
+     (ADR-0035 rule 2).
    - An unattended uninstall deletes the data root as well, unless a documented option keeps
      it, so an administrator's script can keep a user's Collection.
    - An uninstall that is part of an update, such as the removal of the old version during an
@@ -232,8 +240,9 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 - **Some traces remain outside the app's control.** The user guide names what the system and
   graphics drivers write on their own, such as shader caches and recent-file lists, and the
   folder that the AppImage's extract-and-run fallback leaves behind.
-- **MSIX is out while O-11 stands,** and the installer tool needs a licence check.
-- **The macOS portable version is uncertain until M0.**
+- **MSIX is out while O-11 stands,** and WiX Toolset 7 binds the project to the OSMF EULA, which
+  @greluc accepted (ADR-0035).
+- **macOS has no portable version.** A user moves data between computers with backup and restore.
 - **The lifecycle checks add CI work** on every platform and package format.
 - **Every persisted part of the data root needs migrations and tests** from every released version.
 
@@ -249,4 +258,6 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
   data, and deleting it cannot be undone.
 - **Always keep the data root on uninstall** — rejected: it leaves remains, against @greluc's goal.
 - **MSIX for its automatic clean-up** — rejected while O-11 rules out code signing.
+- **A macOS portable version with its data folder next to the app** — dropped by @greluc on
+  2026-12-19: Gatekeeper's translocation hides the folder, and the app cannot tell (ADR-0035).
 - **Automatic updates** — ruled out by `AGENTS.md` (no automatic download of code).

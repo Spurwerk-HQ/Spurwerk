@@ -8,7 +8,7 @@
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-CTL-13 · R-SEC-5 · R-SEC-6 ·
   R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-UI-24 · R-UI-26 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 ·
   O-48 · O-49 · O-58 · O-68 · O-75 · O-90 ·
-  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 ·
+  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 · ADR-0035 ·
   [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
@@ -35,6 +35,10 @@
     so that screen readers reach the app.
   - After the AppImage spike (O-25), the AppImage takes the `continuous` release of the type 2
     runtime, pinned by its digest, instead of a dated release.
+  - Deciding O-25 (ADR-0035): macOS gets no portable version; no further Linux format for 1.0; the
+    AppImage is built with `appimagetool`, the desktop DEB package with `dpkg-deb`, the RPM package
+    with `rpmbuild` under Fedora's Packaging Guidelines and the Flatpak with `org.flatpak.Builder`;
+    every package gets an SBOM of its own.
 
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
@@ -173,7 +177,8 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
    - Each is built from the same source for a Tier 1 Rust target of its platform and architecture.
    - No emulation or compatibility layer (such as Rosetta 2, Windows' x64 emulation on Arm or WSL)
      and no browser shell. Intel Macs are not a target.
-   - Each platform gets an installer and a portable version (R-NF-13, ADR-0015).
+   - Each platform gets an installer; Windows and Linux also get a portable version, macOS does not
+     (R-NF-13, ADR-0015, ADR-0035).
 2. **Minimum versions.**
    - Every operating system of either variant has a minimum version in the platform table of
      03 §4.17.
@@ -203,10 +208,10 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
    - **AppImage:**
      - One file that runs without installation, named `Spurwerk-<version>-<arch>.AppImage`
        (ADR-0017).
-     - It is built with the signed `continuous` release of the type 2 runtime, pinned by its
-       SHA-256 for each architecture. The build checks the digest and the signature and records
-       the runtime's commit in the SBOM (rule 8); a newer runtime comes in only by moving the pin
-       (O-25).
+     - It is built by `appimagetool` (ADR-0035 rule 4) with the signed `continuous` release of the
+       type 2 runtime, pinned by its SHA-256 for each architecture. The build checks the digest and
+       the signature and records the runtime's commit in the SBOM (rule 8); a newer runtime comes
+       in only by moving the pin (O-25).
      - The data root is `$XDG_DATA_HOME/spurwerk`, or the data folder next to the AppImage when it
        is used as the portable version (ADR-0015 rule 4).
      - Without FUSE it runs only when started with `--appimage-extract-and-run`, and its runtime
@@ -224,16 +229,16 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - Its package name is `spurwerk` (ADR-0017). It supports Debian 13 and Ubuntu 26.04 (O-40).
    - **RPM package:**
-     - It uses the RPM v4 package format, which the rpm of Enterprise Linux 10 reads, and follows
-       the packaging guidelines read at the source when it is first built (O-25). It has no service
-       and no system user.
+     - It uses the RPM v4 package format, which the rpm of Enterprise Linux 10 reads, is built with
+       `rpmbuild` and follows Fedora's Packaging Guidelines, which @greluc reads at the source when
+       it is first built (ADR-0035 rule 4). It has no service and no system user.
      - It installs machine-wide with administrator rights, as the format requires, and registers
        the launcher entry and the file types `.spwk` and `.spwkpkg` (ADR-0024).
      - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is
        `spurwerk` (ADR-0017).
    - The distribution channels are O-41, decided on 2026-12-08: for now every package is an
-     artefact of a GitHub release. Further Linux formats are O-25.
+     artefact of a GitHub release. No further Linux format is planned for 1.0 (ADR-0035).
 4. **Server variant.** The server variant is the `headless` build of `app`: a native Linux program
    for x86-64 and arm64, used through the network services of `server`, the web control panel
    (R-CTL-13) among them. How it is set up without a window is designed with R-NF-9. It is packaged
@@ -266,11 +271,11 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
    - An ordered shutdown by systemd or the container runtime sends the emergency stop before the
      runtime ends.
 8. **Release and CI.**
-   - Every package of either variant is a signed release artefact listed in the SBOM (R-SEC-6),
-     with the components that Cargo does not know, which `cargo xtask sbom` adds from a list in
-     the repository: the AppImage and Flatpak runtimes, the container base image by digest, and
-     the bundled fonts and icon sets (O-46). A packaging tool outside the minimal tool set of
-     O-12 needs @greluc's approval (O-25).
+   - Every package of either variant is a signed release artefact with an SBOM of its own
+     (R-SEC-6, ADR-0035 rule 6), with the components that Cargo does not know, which
+     `cargo xtask sbom` adds from a list in the repository: the AppImage and Flatpak runtimes, the
+     container base image by digest, and the bundled fonts and icon sets (O-46). The packaging
+     tools are those of ADR-0035, part of the tool set of O-12; another needs @greluc's approval.
    - CI builds and tests natively on each desktop platform and architecture, including the
      Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
      update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
@@ -280,7 +285,8 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      programs are built in a Rocky Linux 10 container with glibc 2.39 (rule 3, O-68).
    - Once the server variant exists, CI also builds both server packages for x86-64 and arm64 and
      smoke-tests each against the virtual layout: install, start, a request on loopback, stop.
-   - The installer formats for Windows and macOS stay O-25.
+   - The installer and portable formats for Windows and macOS, the build tools of every desktop
+     package and the release pipeline's checks are ADR-0035.
 
 ## Consequences
 

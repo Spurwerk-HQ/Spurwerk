@@ -892,8 +892,18 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
 - **Desktop variant** (R-NF-4, ADR-0014): Windows and Linux (Wayland and X11), each on x86-64 and
   arm64, and macOS on Apple Silicon from the first release, each as a native program built for a
   Tier 1 Rust target of its platform and architecture; no emulation or compatibility layer and no
-  browser shell. Each platform gets an installer and a portable version (R-NF-13, §8.1). The
-  minimum version of each operating system: the platform table in 03 §4.17 (O-40).
+  browser shell. Each platform gets an installer, and Windows and Linux also a portable version
+  (R-NF-13, §8.1, ADR-0035). The minimum version of each operating system: the platform table in
+  03 §4.17 (O-40).
+- **Windows and macOS** (ADR-0035, decided by @greluc on 2026-12-19, O-25):
+  - **Windows:** a per-user MSI for x64 and arm64, built with WiX Toolset 7, which installs into
+    `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It writes one value under
+    `HKCU\Software\Spurwerk` as its components' key path and adds its folder to the user's `PATH`
+    through a shared helper from its own organisation, which it embeds; the MSI waits for that
+    helper's first release. Its uninstall runs the app's removal command (§8.1). The portable
+    version is a ZIP archive.
+  - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
+    version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
   in four formats, each for x86-64 and arm64.
@@ -926,17 +936,23 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     system user. It installs machine-wide with administrator rights, as the format requires, and
     registers the launcher entry and the `.spwk` and `.spwkpkg` file types (ADR-0024); its data root
     is `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
-    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017), its build tool and packaging
-    guidelines are part of O-25.
+    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` and
+    follows Fedora's Packaging Guidelines (ADR-0035 rule 4).
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
+  Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
+  `dpkg-deb` and `rpmbuild` (ADR-0035 rule 4). No further Linux format is planned for 1.0.
 - **Identifiers** (ADR-0017, O-44, decided by @greluc on 2026-12-09): under the project's own
   domain `spurwerk.org`, `org.spurwerk.spurwerk` is the macOS bundle identifier, the Flatpak app
   ID and the AppStream ID of every Linux package. The desktop DEB and RPM packages are named
   `spurwerk`, the AppImage `Spurwerk-<version>-<arch>.AppImage`, and the server's DEB package
-  and OCI image `spurwerk-server`.
+  and OCI image `spurwerk-server`. The Windows MSI's package identifier is `org.spurwerk.spurwerk`
+  for both architectures, from which WiX derives its UpgradeCode, and
+  `org.spurwerk.spurwerk.prerelease` for pre-releases; the Windows and macOS artefacts are
+  `Spurwerk-<version>-<arch>.msi`, `Spurwerk-<version>-<arch>-portable.zip` and
+  `Spurwerk-<version>-aarch64.dmg` (ADR-0035 rules 1 and 2).
 - **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
   at M2. At M6 an operator must be able to install the headless build and use it to create,
   edit, save and reconcile records. A protected local console in the running process is proposed,
@@ -985,17 +1001,18 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   over TCP, DCC-EX over TCP, ECoS) cannot be reached directly; they need WebSerial where the
   device has a serial port, the JMRI backend
   over WebSocket, or a small native bridge, decided when the browser version is planned.
-- Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per release (R-SEC-6, O-46):
-  every shipped file, the SBOM and `SHA256SUMS` carry a Sigstore bundle of their own, signed with
-  the release key, whose public key lies in `release-keys/`. Release builds are reproducible, which
+- Release artefacts signed with Sigstore Cosign and a CycloneDX SBOM per package (R-SEC-6, O-46,
+  ADR-0035 rule 6): every shipped file, every SBOM, `SHA256SUMS.txt` and `SHA3-512SUMS.txt` carry
+  a Sigstore bundle of their own, signed with the release key, whose public key lies in
+  `release-keys/`; GitHub artifact attestations add provenance and the signed SBOMs. Release
+  builds are reproducible, which
   CI checks with a second build (R-SEC-12, O-51); the tool versions are verified at the source in
   M0. No operating-system code signing (O-11), so Windows SmartScreen and macOS Gatekeeper warn on
   first start and the user guide says how to proceed; on Apple Silicon the linker still adds an ad
   hoc signature to every binary, which is no Developer ID signature, and whether it is deterministic
-  is checked in M0b. Package formats of the desktop variant on Windows and macOS, and the checks of
-  the AppImage as the Linux portable version: O-25. Every package of either variant is a signed
-  release artefact listed in the SBOM (R-SEC-6), with the components that Cargo does not know
-  (ADR-0014 rule 8).
+  is checked in M0b. Package formats and build tools of the desktop variant: ADR-0035. Every
+  package of either variant is a signed release artefact with an SBOM of its own (R-SEC-6), with
+  the components that Cargo does not know (ADR-0014 rule 8).
 
 ### 8.1 Data root and the installation lifecycle
 
@@ -1009,7 +1026,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
 | Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file, found through `APPIMAGE` (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
-| Portable version, every platform | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the portable folder; on macOS both lie next to the app (ADR-0015 rule 4) |
+| Portable version, Windows | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the folder unpacked from the portable ZIP (ADR-0015 rule 4); macOS has no portable version (ADR-0035) |
 | Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
 | Server variant, OCI image | One volume mounted at a documented path; the container writes nowhere else |
 
@@ -1032,18 +1049,20 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   (O-43).
 - **Outside the data root:** Project files and exports, where the user saves them (by default in the
   user's documents folder); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher
-  entry, uninstall entry), which the uninstaller removes. Nothing else: no registry values of the
-  app, no files in the installation directory (except the portable data folder), no system folders.
+  entry, uninstall entry, and for the Windows MSI one value under `HKCU\Software\Spurwerk` and its
+  folder in the user's `PATH`, ADR-0035 rule 2), which the uninstaller removes. Nothing else: no
+  registry values of the app, no files in the installation directory (except the portable data
+  folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
   recent-files list, window-state files of macOS, and for the Flatpak the document portal's entries
   with the host paths the user chose, which stay after `flatpak uninstall --delete-data`, O-49) is
   outside the app's control; the app switches off what it can, such as window restoration it does
   not need, and the user guide lists the rest.
 - **Install:** per user without administrator rights; machine-wide only where the package format
-  offers it, and with administrator rights only where the format requires them (the DEB and
-  RPM packages). The AppImage needs no installation. The installed files are the program and its
-  read-only resources (bundled language packs, themes, the bundled Catalogue, the user guide in
-  every bundled language, ADR-0019).
+  offers it, never for the Windows MSI, and with administrator rights only where the format
+  requires them (the DEB and RPM packages). The AppImage needs no installation. The installed
+  files are the program and its read-only resources (bundled language packs, themes, the bundled
+  Catalogue, the user guide in every bundled language, ADR-0019).
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
   (forward-only migrations with tests from every released version) after copying the affected
@@ -1054,7 +1073,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 - **Uninstall:** removes the program and the installer's entries, then asks whether to delete the
   data root, with "delete" preselected, offers a backup first (R-NF-17) and, with a yes, deletes it;
   an unattended uninstall deletes it as well unless a documented option keeps it, and an uninstall
-  that is part of an update never touches it (O-43). On macOS, for the Flatpak, the AppImage, the
+  that is part of an update never touches it (O-43). The Windows MSI asks through the installed
+  app's removal command, which it runs before removing the program files (ADR-0035 rule 2). On
+  macOS, for the Flatpak, the AppImage, the
   desktop DEB and RPM packages and the portable version, which have no uninstaller of ours, the app
   offers the same removal as a command (R-NF-15, ADR-0015 rule 6), and `flatpak uninstall
   --delete-data` removes the Flatpak's folder. Removing the desktop DEB or RPM package with the
@@ -1070,6 +1091,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   uninstall on each platform and package format (on Linux the Flatpak, the AppImage, the desktop
   DEB package and the RPM package, each on x86-64 and arm64), each followed by a leftover check
   that lists every file, folder and registry entry outside the data root and the installation;
+  the Windows MSI also runs the `PATH` cases of its helper on x64 and arm64 (ADR-0035 rule 2);
   the portable version is checked to write nothing outside its folder. A filled data root with
   Projects is backed up and restored on every platform, including backups from every released
   version and a damaged backup that must change nothing (ADR-0015 rule 9).
@@ -1197,6 +1219,7 @@ keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built w
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
+| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2), a pinned release from crates.io; name and version recorded at its first release | Bindings to Windows system libraries and one `unsafe` call that broadcasts `WM_SETTINGCHANGE`; embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`, read in its files at its first release | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | Pending: @greluc approves it with its first release, before an MSI embeds it | With every release of the helper that a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
@@ -1302,19 +1325,42 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   never a `-latest` label: `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and
   `macos-26` (O-68). The Ubuntu 26.04 runners have glibc 2.43, so the Linux programs are built in a
   Rocky Linux 10 container with glibc 2.39 (ADR-0014 rule 3, O-40); the tests also run on the hosts.
+- The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
+  tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
+  `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
+  container; `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
+  bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
+  every MSI with `wix msi validate`.
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
-  which only @greluc creates (O-70). Every release carries a CycloneDX 1.7 SBOM in JSON, made with
-  `cargo-cyclonedx` and completed by `cargo xtask sbom`, and a Sigstore bundle for every shipped
-  file, the SBOM and `SHA256SUMS` (R-SEC-6, O-46). Cosign signs with the release key, which only the
-  signing job of the protected `release` environment sees, and logs into Rekor v2 through the
-  signing configuration from Sigstore's TUF repository; the tool versions are verified at the source
-  in M0. CI checks that release builds are reproducible with a second build on another hosted image
-  of the same architecture; Windows arm64 has one image, where a second job builds (R-SEC-12, O-51,
-  O-68). The second build shares no cache or artefact with the first and varies build path, user,
-  locale, time zone and umask; every shipped file must match bit for bit on every platform, a
-  mismatch stops the release, and diffoscope explains it. Docker Buildx's default provenance
-  attestations are turned off. The supply-chain tool set is minimal (O-12): `cargo-deny`, no
-  `cargo-vet`, no vendoring, no attestations.
+  which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
+  made with `cargo-cyclonedx` for its program and completed by `cargo xtask sbom` with the parts of
+  the package that Cargo does not know, and a Sigstore bundle for every shipped file, every SBOM,
+  `SHA256SUMS.txt` and `SHA3-512SUMS.txt` (R-SEC-6, O-46, ADR-0035 rule 6). Cosign signs with the
+  release key, which only the signing job of the protected `release` environment sees, and logs
+  into Rekor v2 through the signing configuration from Sigstore's TUF repository; the tool versions
+  are verified at the source in M0. CI checks that release builds are reproducible with a second
+  build on another hosted image of the same architecture; Windows arm64 has one image, where a
+  second job builds (R-SEC-12, O-51, O-68). The second build shares no cache or artefact with the
+  first and varies build path, user, locale, time zone and umask; every shipped file must match
+  bit for bit on every platform, a mismatch stops the release, and diffoscope explains it. Docker
+  Buildx's default provenance attestations are turned off. The supply-chain tool set is minimal
+  (O-12): `cargo-deny`, no `cargo-vet`, no vendoring; attestations only through `actions/attest`,
+  as below.
+- The release workflow follows p4kx's (ADR-0035 rule 6). Its jobs have least privilege: only the
+  publishing job writes to the repository, and only the attestation job has `id-token: write` and
+  `attestations: write`. Checkouts keep no credentials, a run first checks the tag against
+  `v<version>`, and release builds use no cache. On release tags only:
+  - `actions/attest` makes a provenance attestation for every package and attests each package's
+    SBOM as a signed predicate, logged in Sigstore's public Rekor log with the workflow's identity;
+  - every native package is uploaded to VirusTotal through its public API, with the key a secret
+    of the `release` environment; no result, missing result or failed upload stops the release;
+  - the release notes carry the changelog section, the legal notice, the scan table, how to open
+    the app without operating-system code signing (O-11) and the commands that verify the Cosign
+    bundles, the checksum files and the attestations; the full notes are kept as an artefact.
+
+  GitHub's attestation service, Sigstore and VirusTotal are destinations of CI, not of the app
+  (§9.3).
 - Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
   (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning

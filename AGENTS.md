@@ -29,11 +29,12 @@ selected features of other tools
 ([`docs/plan/02-tool-survey.md`](docs/plan/02-tool-survey.md)).
 
 The **desktop variant** runs natively on Windows and Linux (x86-64 and arm64) and on macOS on
-Apple Silicon, with an installer and a portable version (R-NF-4, R-NF-13); on Linux it ships as a
-Flatpak, an AppImage, a DEB package and an RPM package (O-58). A later **server variant** runs the
-operation runtime without a window as a native Linux program, packaged as a DEB package and an OCI
-container image (R-NF-12, ADR-0014). Minimum versions: the platform table in 03 §4.17 (O-40).
-Everything the app writes for a user lives in one data root (R-NF-14, ADR-0015).
+Apple Silicon, with an installer, and on Windows and Linux a portable version (R-NF-4, R-NF-13,
+ADR-0035); on Linux it ships as a Flatpak, an AppImage, a DEB package and an RPM package (O-58). A
+later **server variant** runs the operation runtime without a window as a native Linux program,
+packaged as a DEB package and an OCI container image (R-NF-12, ADR-0014). Minimum versions: the
+platform table in 03 §4.17 (O-40). Everything the app writes for a user lives in one data root
+(R-NF-14, ADR-0015).
 
 **Status: planning phase, no code yet.** The owner's initial plan (German, verbatim) is
 [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md); its review is
@@ -222,9 +223,10 @@ is decided. Stack rules that already bind:
   and GitHub's secret scanning), workflow linting (actionlint, zizmor) and the DCO and CLA check run
   on every PR (04 §12).
 - The tool set is minimal (O-12): `cargo-deny` and SHA-pinned Actions, plus signed release
-  artefacts and an SBOM per release (R-SEC-6), and veraPDF's container image, pinned by digest,
-  for the PDF conformance check only (ADR-0034); no `cargo-vet`, no vendoring, no attestations, no
-  operating-system code signing (O-11).
+  artefacts with an SBOM per package and GitHub artifact attestations (R-SEC-6, ADR-0035), the
+  pinned packaging tools of ADR-0035, and veraPDF's container image, pinned by digest, for the PDF
+  conformance check only (ADR-0034); no `cargo-vet`, no vendoring, no operating-system code
+  signing (O-11).
 - No automatic download of code, no auto-update, no telemetry. Extensions install only on the
   user's action, from a file the user chose or an index the user added (O-30).
 
@@ -451,9 +453,9 @@ a release, `cargo xtask changelog <version>`. Check the tree before relying on a
   suite and the latency budget, the `hal` contract suite, the user guide's statement of limits,
   and @greluc's review;
 - a supported platform, CPU architecture, minimum version or package format → the platform table
-  in 03 §4.17 with the sources and the date checked, O-25, O-40, O-41 or O-75, ADR-0014, ADR-0015,
-  04 §8, the CI matrix, the install, update, uninstall and leftover checks and the package smoke
-  tests.
+  in 03 §4.17 with the sources and the date checked, O-40, O-41 or O-75, ADR-0014, ADR-0015,
+  ADR-0035, 04 §8, the CI matrix, the install, update, uninstall and leftover checks and the
+  package smoke tests.
 
 ## Git and pull requests
 
