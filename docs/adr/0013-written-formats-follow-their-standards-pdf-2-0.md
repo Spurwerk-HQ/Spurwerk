@@ -1,13 +1,13 @@
 # ADR-0013 — Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-08.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-IO-5, R-IO-12 to R-IO-15 · R-UI-7 · R-UI-24 · R-DOC-3 · R-SEC-3 · R-BLD-1 ·
   R-BLD-5 · R-SCN-1 · O-12 · O-39 · O-42 · O-57 · O-73 · O-74 · ADR-0005 · ADR-0006 · ADR-0010 ·
-  ADR-0012 · [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
+  ADR-0012 · ADR-0034 · [04](../plan/04-architecture.md) §3.5, §6.1, §10, §12
 
 ## Context
 
@@ -33,6 +33,10 @@ Checked at the sources on 2026-12-07:
   validated export also covers PDF/A-4f and PDF/A-4e, the latter without any 3D feature, and its
   PDF/UA-1 mode is limited to PDF 1.4 to 1.7, so it cannot be combined with PDF 2.0 or PDF/A-4
   (O-39).
+- Checked in the PDF spike on 2026-12-19 (O-39, ADR-0034): with veraPDF 1.30.4 a writer of our
+  own on `pdf-writer` 0.16.0 wrote one tagged PDF 2.0 file that passed PDF/A-4, PDF/UA-2 and WTPDF
+  at both levels, and variants claiming PDF/A-4f and PDF/A-4e passed too; `krilla` 0.8.2 passed
+  PDF/A-4 only.
 - JSON is RFC 8259 (STD 90, December 2017), which references ECMA-404 normatively; I-JSON
   (RFC 7493, Standards Track, March 2015) is a stricter profile: UTF-8, no surrogate or
   noncharacter code points, no duplicate member names, numbers within IEEE 754 binary64.
@@ -93,14 +97,15 @@ accessible:
    and every written file validates against its schema in the tests.
 7. **Validation.** Every writer has conformance tests with an independent validator where one
    exists: veraPDF for PDF/A-4, PDF/UA-2 and WTPDF, a JSON Schema validator for JSON, others as the
-   register names. Which validators run in CI is part of O-39 and the tool set of O-12. The
+   register names. veraPDF runs in CI in its pinned container image (ADR-0034, O-39, O-12). The
    criteria of PDF/UA-2 that need a human are checked per release with a screen reader on each
    bundled document kind once a tester with a screen reader is available (O-74); until then the
    release's conformance statement names the document kinds not checked by a human.
 8. **Library.** The PDF library must write PDF 2.0, PDF/A-4, PDF/UA-2 and WTPDF. Whether a crate
    does, and how a gap is closed (an upstream contribution where licence and maintainers allow, or
    a tagging layer of our own), is verified in the PDF spike of M0a and decided with an ADR before
-   the first PDF export (O-39). No PDF is released that misses the profile of rule 3.
+   the first PDF export (O-39): ADR-0034 takes a writer of our own on `pdf-writer`. No PDF is
+   released that misses the profile of rule 3.
 9. **Real 3D in PDF.** On request a PDF that shows the 3D view embeds the model as an interactive
    3D annotation in U3D or PRC (O-42), with the camera views the user chose. Such a file conforms to
    PDF/A-4e instead of PDF/A-4, and still to PDF/UA-2 and WTPDF. The annotation's appearance is a
