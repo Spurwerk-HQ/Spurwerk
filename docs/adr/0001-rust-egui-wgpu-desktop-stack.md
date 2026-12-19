@@ -1,12 +1,12 @@
 # ADR-0001 — Rust with egui/eframe and wgpu, no game engine
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-7, O-8, O-16, O-28, O-34, O-37, O-76 · [01](../plan/01-review.md) F12, F16, F21 ·
-  R-NF-1, R-NF-4 · ADR-0009 · ADR-0012 · ADR-0014 · ADR-0015
+  R-NF-1, R-NF-4 · ADR-0009 · ADR-0012 · ADR-0014 · ADR-0015 · ADR-0033
 
 ## Context
 
@@ -25,7 +25,8 @@ We will build a native desktop application in Rust (edition 2024, stable toolcha
 
 - `eframe`/`egui` on the wgpu backend for the UI, with native Wayland and X11, AccessKit and the
   clipboard enabled (default features, or an explicit list that keeps them);
-- a docking crate chosen in an M0 spike (`egui_dock` or `egui_tiles`, O-16);
+- `egui_tiles` for the docking layout, with floating panel windows of our own, chosen in the M0
+  docking spike (ADR-0033, O-16);
 - our own wgpu pipelines inside egui paint callbacks for the 2D canvas (retained buffers, `lyon`
   tessellation) and the 3D view; no game engine;
 - "our own code is Rust only": native code in a dependency (`libzstd` for the Project file, TLS

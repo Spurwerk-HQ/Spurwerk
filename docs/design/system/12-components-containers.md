@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-19.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -19,14 +19,14 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | States | Panel focused (its header title in `type.body-strong`), unfocused, collapsed |
 | Component tokens | `component.panel.fill` → `surface.panel`; `component.panel.header-fill` → `surface.window`; `component.panel.separator` → `border.hairline` |
 | Keyboard | F6 and Shift+F6 cycle the panels; a panel's menu offers "Move to…" and "Float", the keyboard way to docking |
-| Pointer and touch | Drag a header to dock or float; drag a separator to resize |
+| Pointer and touch | Drag a header to dock it within its window; release it outside the window to float it there, or over another of the app's windows to dock it into that window's first group (no preview across windows); drag a separator to resize |
 | Accessibility | The window is `Window` and each panel a `Group`, each named by its title |
 | Announcements | None |
-| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7) |
+| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows and a header cannot be dropped onto another window; "Move to…" does that there (ADR-0033, O-88) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows; the docking crate is chosen in M0 (O-16); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37) |
-| Tests | Standard, plus the docking check of O-16 |
+| egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37) |
+| Tests | Standard, plus the docking check of ADR-0033 on Windows, X11 and Wayland, and on macOS once a Mac is available (O-74) |
 | Sources | R-UI-1, R-UI-2; part 02 §7 and §8 item 4 |
 
 Floating panel windows and throttle windows that show operation carry the safety controls

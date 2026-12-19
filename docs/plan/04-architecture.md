@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-18.
+> ADR-0011 are accepted). Last reviewed: 2026-12-19.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -55,7 +55,7 @@ never persisted as a second truth.
 | **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types and vehicle articles, decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, purchase data, maintenance records, speed profiles | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos beside it, saved explicitly (ADR-0023) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
-| **Settings** | Preferences, hardware connections, proposed Depot connection settings (O-87), window layout | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
+| **Settings** | Preferences, hardware connections, proposed Depot connection settings (O-87), window layout (the layout model of ADR-0033) | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
 | **Secrets** | Spurwerk Link private key (ADR-0026), pairing tokens of `server` clients and companion programs, proposed Depot credentials (O-87) | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation, and the indexes the user added with their keys and the highest version accepted from each (ADR-0024) | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
@@ -266,7 +266,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 | `ui-canvas` | The 2D plan viewport (§7.2): wgpu paint callback, retained tessellation, level of detail, spatial index, tools and overlays. |
 | `ui-view3d` | The 3D view (§7.3). |
 | `ui-panel` | Control panel and throttles; usable with touch. |
-| `ui` | The workbench: docking layout, the five activity workspaces (Plan, Simulate, Build, Manage, Operate), inspectors, dialogs, workflows, the print preview of a `document` (ADR-0013 rule 5), and the notice of §5.2 while no stop input outside the UI thread is enabled. Views are functions of an owned state value; commands go through channels. |
+| `ui` | The workbench: docking layout with its floating panel windows and layout model (ADR-0033), the five activity workspaces (Plan, Simulate, Build, Manage, Operate), inspectors, dialogs, workflows, the print preview of a `document` (ADR-0013 rule 5), and the notice of §5.2 while no stop input outside the UI thread is enabled. Views are functions of an owned state value; commands go through channels. |
 | `app` | The binary: composition root with one Cargo feature per optional component (feature sets `full`, `headless`, `minimal`; 07 §2.4), the threads and runtimes of §5.4, backend selection, startup self-test, logging into the data root, rotated, size-limited and free of personal data and secrets (R-NF-22). |
 
 Support crates: `testkit` (fakes of every port, the contract suite of every extension point,
@@ -692,6 +692,21 @@ One window with a docking layout and five workspaces: **Plan**, **Simulate**, **
 the plan shows its article, wiring, address and state wherever they appear. Simulate and Operate
 share the control panel and throttles; only the active backend differs.
 
+- **Docking** (ADR-0033): `egui_tiles` lays out the panels of every window. A floating panel
+  window is the app's own, a native eframe viewport with its own tree and the safety controls; a
+  panel floats through "Float" or where its header is released outside its window, and docks back
+  through "Move to…", by a release over another window (into that window's first group) or when
+  its window is closed.
+- **Layout model:** panels by stable ID, groups, splits and per window its position where the
+  platform reports it, size and scale, kept with the settings (§2) and migrated with them; `ui`
+  builds the trees from it, and the crate's serialised form is never stored.
+- Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
+  2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
+  on a second monitor and returns there after a restart; Wayland reports no window positions, so
+  the compositor places floating windows and no panel is dropped onto another window there (O-88);
+  macOS is not verified (O-74). X11 and Wayland deliver a release outside the window together with
+  the pointer's leave, so the drop point is read from `interact_pos`.
+
 ### 7.2 2D canvas
 
 - A custom wgpu paint callback inside egui draws the plan from **retained GPU buffers** per tile;
@@ -1105,8 +1120,8 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
 | Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95 |
-| UI | `eframe` / `egui` (wgpu backend) | 0.38.0 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts` |
-| Docking | `egui_dock` or `egui_tiles` | 0.23.0 / 0.19.0 | Must match the egui version |
+| UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts`. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
+| Docking | `egui_tiles` | 0.19.0 | Chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |

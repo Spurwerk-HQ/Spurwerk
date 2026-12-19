@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-18.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-19.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -131,6 +131,8 @@ code.
      - docking (O-16): a panel undocked to a second monitor and the layout restored (R-UI-2) on
        Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
        show on two monitors is recorded as not verified; the macOS part waits for a Mac (O-74);
+       met on 2026-12-19 on Windows and X11, under Wayland with the compositor's placement and
+       without restore to a monitor (O-88), and `egui_tiles` chosen (ADR-0033, 04 §7.1);
      - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
        (O-34): both questions answered;
      - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA on Windows,
@@ -146,12 +148,12 @@ code.
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4).
-  3. ADR-0001 and ADR-0002 accepted or replaced (O-7); then ADR-0003, ADR-0005, ADR-0007 and
-     ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006, ADR-0010, ADR-0016, ADR-0017
-     and ADR-0018, whose rules hold with any UI toolkit, were accepted on 2026-12-09, and ADR-0004
-     and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256 checks of the tools in M0a (O-63) do not
-     hold up ADR-0016, because a tool that fails them is replaced. ADR-0008 follows before M7
-     (O-10), ADR-0009 with O-33 after 1.0.
+  3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; then ADR-0003,
+     ADR-0005, ADR-0007 and ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006,
+     ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
+     accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
+     checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
+     replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
