@@ -55,8 +55,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
 (O-10, before M7), `rustls` crypto provider (O-14, before the first TLS connection, by M2),
-web interface technology (O-48, before the web control panel or the server variant), protocol
-drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
+web interface technology (O-48, after 1.0, before the web control panel or the server variant),
+protocol drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.

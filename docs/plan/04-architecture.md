@@ -997,6 +997,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     threads and the async runtime; web workers and the browser event loop), and the clock;
   - the `app` crate is the native composition root; a browser version adds a second composition
     root and the browser implementations of those ports, not a rewrite of the engines or the UI.
+  - egui 0.38.0 on WebAssembly reaches no screen reader, as AccessKit 0.25.2 has no web adapter
+    (read on 2026-12-08, O-48), so how the browser version meets R-UI-24 is decided after 1.0
+    together with the technology of the web interface (O-48).
 - In a browser, USB devices and protocols on raw UDP or TCP (Spurwerk Link, Z21; after 1.0 LocoNet
   over TCP, DCC-EX over TCP, ECoS) cannot be reached directly; they need WebSerial where the
   device has a serial port, the JMRI backend
@@ -1185,7 +1188,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Serial | `serialport` / `tokio-serial` | 4.10.1 / 5.5.0 | Native parts on some platforms (§11) |
 | Discovery | `mdns-sd` | 0.22.1 | Queries while the connection dialog is open (§9.3 D5) and the advertisement of `server`'s services when switched on (§9.3 D6, O-53) |
 | HTTP client | Chosen and verified at source in M0 | – | Downloads (D2), the update check (D3, R-SEC-11) and proposed Depot requests (D7, subject to O-87). Opens no connection beyond the request. |
-| HTTP and WebSocket server | Chosen and verified at source in M0 | – | `server-web` (O-48) and `server-integration` (O-33) |
+| HTTP and WebSocket server | Chosen and verified at source after 1.0 | – | `server-web` (O-48) and `server-integration` (O-33), both after 1.0. Corrected 2026-12-19: the row planned the choice for M0 |
 | MQTT client | Chosen and verified at source after 1.0 | – | The generic backend for self-built nodes (R-HW-16, ADR-0025) |
 | Package signatures | `minisign-verify` (verifies in `packages`), `minisign` (signs in the build of an index) | 0.3.0 / 0.10.0 | MIT; minisign's format (ADR-0024); versions checked on 2026-12-10 and verified at the source again in M8b; `minisign-verify` has no dependencies |
 | PNG encoding | Chosen and verified at source in M0 | – | `export-image` (R-IO-5, R-SCN-6) |
