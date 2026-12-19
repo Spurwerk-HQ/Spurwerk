@@ -216,7 +216,7 @@ types only, no I/O.
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
-| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak through the file-chooser portal, O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
+| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
@@ -590,7 +590,8 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   pre-release opens only Project files whose manifest names its own app version (O-70).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
-  the Flatpak it goes through the file-chooser portal, whose behaviour is verified with O-49.
+  the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
+  M0a spike verified (O-49).
 - **Other persisted parts:** every scope of §2 in the data root has its store crate (§3.5), a schema
   version, forward-only migrations with tests from every released version, limits when it is read,
   and atomic writes through the file service; so has the layout of the data root (§8.1). Before
@@ -898,15 +899,22 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
     the display (Wayland, X11 as fallback), the GPU (`--device=dri`), the network for LAN hardware
-    and JMRI (`--share=network`) and serial devices (`--device=all`, which Flatpak documents as the
-    route to them for want of a narrower one, checked 2026-12-07); Projects are opened and saved
-    through the file-chooser portal, without broad file system access (O-49). Flatpak keeps the
-    data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
+    and JMRI (`--share=network`), serial devices (`--device=all`, which Flatpak documents as the
+    route to them for want of a narrower one, checked 2026-12-07) and the accessibility bus
+    (`--talk-name=org.a11y.Bus`, without which AccessKit does not register and screen readers hear
+    nothing, approved by @greluc on 2026-12-19, O-49). Projects, the backup folder and the folders
+    of an import are chosen through the file-chooser portal, without broad file system access; the
+    M0a spike verified that its grants last across restarts and reboots, that they are read-write,
+    and that the settings portal needs no permission (O-49). A Project the file manager hands over
+    keeps its access only until the next reboot; the recent-Projects list then opens the portal in
+    its folder (O-90). Flatpak keeps the data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
-    `--appimage-extract-and-run`; its type 2 runtime is third-party native code (§11). It is
-    also the Linux portable version, with its data folder next to the AppImage file (ADR-0015
-    rule 4); otherwise its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). M0 verifies how the app
-    finds that folder, the FUSE fallback and the arm64 build (O-25).
+    `--appimage-extract-and-run` when the user asks for it, which leaves the extracted files in the
+    temporary folder until its runtime is fixed (ADR-0015 rule 9). Its type 2 runtime, the signed
+    `continuous` release pinned by digest, is third-party native code (§11). It is also the Linux
+    portable version, with its data folder next to the AppImage file, which the app finds through
+    `APPIMAGE` (ADR-0015 rule 4); otherwise its data root is `$XDG_DATA_HOME/spurwerk` (§8.1).
+    Verified in M0 on 2026-12-19 on x86-64 and arm64 (O-25).
   - **DEB package** in the same binary format and under the same Debian Policy as the server's DEB
     package (ADR-0014 rule 5), without a service and without a system user. It installs machine-wide
     with administrator rights, as the format requires, and registers the launcher entry and the
@@ -999,7 +1007,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
 | macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included; the cache folder is excluded from backups through Foundation's `isExcludedFromBackup` (macOS 10.10 and later, checked 2026-12-09) |
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
-| Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file (ADR-0015 rule 4, O-25) |
+| Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file, found through `APPIMAGE` (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
 | Portable version, every platform | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the portable folder; on macOS both lie next to the app (ADR-0015 rule 4) |
 | Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
@@ -1027,8 +1035,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   entry, uninstall entry), which the uninstaller removes. Nothing else: no registry values of the
   app, no files in the installation directory (except the portable data folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
-  recent-files list, window-state files of macOS) is outside the app's control; the app switches
-  off what it can, such as window restoration it does not need, and the user guide lists the rest.
+  recent-files list, window-state files of macOS, and for the Flatpak the document portal's entries
+  with the host paths the user chose, which stay after `flatpak uninstall --delete-data`, O-49) is
+  outside the app's control; the app switches off what it can, such as window restoration it does
+  not need, and the user guide lists the rest.
 - **Install:** per user without administrator rights; machine-wide only where the package format
   offers it, and with administrator rights only where the format requires them (the DEB and
   RPM packages). The AppImage needs no installation. The installed files are the program and its
@@ -1186,7 +1196,7 @@ keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built w
 |---|---|---|---|---|---|
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
-| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the dated release 20251108 or the continuous build, both with x86-64 and arm64 runtimes (checked 2026-12-08) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | To be verified in M0 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
+| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider

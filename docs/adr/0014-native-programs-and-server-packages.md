@@ -1,13 +1,13 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-18.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-CTL-13 · R-SEC-5 · R-SEC-6 · R-SAFE-2 ·
-  R-SAFE-8 to R-SAFE-11 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-68 ·
-  O-75 ·
+- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-CTL-13 · R-SEC-5 · R-SEC-6 ·
+  R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-UI-24 · R-UI-26 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 ·
+  O-48 · O-49 · O-58 · O-68 · O-75 · O-90 ·
   ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 ·
   [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
@@ -30,6 +30,11 @@
   - Later that day, deciding O-40: the minimum versions are Windows 11, macOS 26, Debian 13 and
     Ubuntu 26.04, and Red Hat Enterprise Linux 10 and Rocky Linux 10. The last two install
     software as RPM packages, so the Linux desktop app also ships as an RPM package.
+- **2026-12-19:**
+  - After the Flatpak permissions spike (O-49), the Flatpak also gets `--talk-name=org.a11y.Bus`,
+    so that screen readers reach the app.
+  - After the AppImage spike (O-25), the AppImage takes the `continuous` release of the type 2
+    runtime, pinned by its digest, instead of a dated release.
 
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
@@ -67,9 +72,33 @@ Checked at the sources on 2026-12-07:
     release; the project supports only the continuous build, and dated releases get no updates
     (O-25).
   - Without working FUSE, `--appimage-extract-and-run` extracts the AppImage, runs it and removes
-    the extracted files afterwards.
+    the extracted files afterwards. Corrected 2026-12-19: the runtime does not fall back to it by
+    itself, and no runtime removes the extracted files (the AppImage spike below).
   - Portable mode: a folder next to the AppImage named after it plus `.home` or `.config` becomes
     the app's `$HOME` or `$XDG_CONFIG_HOME`.
+  - Checked on 2026-12-19 in the [AppImage spike (O-25)](https://github.com/Spurwerk-HQ/Spurwerk/issues/40)
+    (branch `spike/appimage`, never merged), with a console program packed into AppImages for
+    x86-64 and arm64, on the hosted runners `ubuntu-24.04` and `ubuntu-24.04-arm`, in containers
+    of Debian 13, Ubuntu 26.04 and Rocky Linux 10 with and without FUSE, and on Debian 13 with
+    GNOME 48 on Wayland:
+    - Both released runtimes match their pinned digests and carry good signatures of the
+      runtime's own key; 20251108 embeds commit `dd6cebe`, `continuous` commit `fedfad5`. GitHub
+      lists `continuous` as the latest release, not as a pre-release; the runtime's CI uploads
+      each new build to that tag, replacing the files there. A build of `fedfad5` with the
+      runtime's own Docker script behaves the same but is not identical to the release of that
+      commit.
+    - With FUSE 3 (`fusermount3`) the AppImage starts mounted with every runtime. Without
+      `fusermount` it stops with exit code 127 and runs only when the user asks for
+      `--appimage-extract-and-run`, which needs no FUSE. Every runtime then leaves the extracted
+      folder `$TMPDIR/appimage_extracted_<md5>` behind: it calls musl's `nftw` with a descriptor
+      limit of 0, and musl then walks nothing
+      ([AppImage/type2-runtime#166](https://github.com/AppImage/type2-runtime/issues/166)). The
+      folder has mode 0755 with 20251108 and 0700 with `continuous`.
+    - The runtime sets `APPIMAGE` to the real path of the file, also when it is started through a
+      symbolic link, and the program finds the folder next to it through that variable.
+    - GNOME Files starts an executable AppImage, but does nothing with one that lacks the execute
+      permission, as a browser saves a download. A FAT32 drive that udisks mounts gives no file
+      the execute permission, so the AppImage cannot start there; on exFAT and NTFS it starts.
 - **OCI:**
   - The latest releases are the Image Format Specification v1.1.1, the Runtime Specification v1.3.0
     and the Distribution Specification v1.1.1.
@@ -111,6 +140,31 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Flatpak:** the Freedesktop SDK runtimes 25.08 (glibc 2.42) and 26.08 (glibc 2.44) are current;
   24.08 reached its end of life on 2026-10-03.
 
+Checked on 2026-12-19 in the [Flatpak permissions spike (O-49)](https://github.com/Spurwerk-HQ/Spurwerk/issues/39)
+(branch `spike/flatpak`, never merged): a Flatpak with the permissions of rule 3 as they stood then
+(display, GPU, network, serial devices), on the Freedesktop runtime 26.08, with eframe 0.38.1 and
+ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-desktop-portal
+1.20.3:
+
+- **File-chooser portal:** a Project, a "save as" file, a backup folder and the stand-ins of an
+  XTrackCAD and a JMRI installation, chosen once in the portal's dialog, stay readable and writable
+  across app restarts and reboots. Atomic save works next to the file; backups are written and the
+  oldest deleted inside the chosen folder. Every grant is read-write: the portal has no read-only
+  choice.
+- **Opened from the file manager:** a file handed over through `flatpak run --file-forwarding`
+  is readable in that session, but its grant is gone after a reboot (O-90).
+- **Settings portal:** light or dark, contrast and GNOME's text scaling, animation and
+  high-contrast settings are readable, and their changes arrive, without a further permission.
+- **Accessibility bus:** AccessKit (`accesskit_unix` 0.24.2) registers with AT-SPI only once
+  `org.a11y.Status` on the session bus reports it enabled, and the sandbox hides that service.
+  Orca therefore heard nothing of the window until the app also had `--talk-name=org.a11y.Bus`;
+  with it, Orca read every control, as outside the sandbox. AccessKit's maintainers recommend this
+  permission over connecting at once in a sandbox
+  ([AccessKit/accesskit#817](https://github.com/AccessKit/accesskit/pull/817), closed unmerged).
+- **On the host:** the portal's dialog adds every chosen file and folder to the host's
+  recently-used list, and the document portal's entries with their host paths stay after
+  `flatpak uninstall --delete-data`.
+
 ## Decision
 
 1. **Desktop variant.**
@@ -138,18 +192,29 @@ Checked at the sources on 2026-12-08 (O-40, with the
      - It runs on the Freedesktop runtime 26.08 and moves to a newer stable runtime before that one
        reaches its end of life (O-40).
      - Its permissions are only the display (Wayland, X11 as fallback), the GPU (`--device=dri`),
-       the network for LAN hardware and JMRI (`--share=network`) and serial devices
-       (`--device=all`).
-     - Projects are opened and saved through the file-chooser portal, without broad file system
-       access.
+       the network for LAN hardware and JMRI (`--share=network`), serial devices
+       (`--device=all`) and the accessibility bus for screen readers
+       (`--talk-name=org.a11y.Bus`, R-UI-24).
+     - Projects, the backup folder and the folders of an import are chosen through the
+       file-chooser portal, without broad file system access; its grants last, so recent Projects
+       and automatic backups need no dialog again (O-49). A Project the file manager hands over
+       keeps its access only until the next reboot (O-90).
      - The data root lies in `~/.var/app/org.spurwerk.spurwerk` (ADR-0015, ADR-0017).
    - **AppImage:**
-     - One file that runs without installation, built with a stable dated release of the type 2
-       runtime and named `Spurwerk-<version>-<arch>.AppImage` (ADR-0017).
+     - One file that runs without installation, named `Spurwerk-<version>-<arch>.AppImage`
+       (ADR-0017).
+     - It is built with the signed `continuous` release of the type 2 runtime, pinned by its
+       SHA-256 for each architecture. The build checks the digest and the signature and records
+       the runtime's commit in the SBOM (rule 8); a newer runtime comes in only by moving the pin
+       (O-25).
      - The data root is `$XDG_DATA_HOME/spurwerk`, or the data folder next to the AppImage when it
        is used as the portable version (ADR-0015 rule 4).
-     - M0 verifies the arm64 build, the FUSE fallback and how the app finds the folder next to the
-       AppImage file (O-25).
+     - Without FUSE it runs only when started with `--appimage-extract-and-run`, and its runtime
+       then leaves the extracted files in the temporary folder until a runtime with the fix is
+       pinned (ADR-0015 rule 9). The user guide names the FUSE package of each supported
+       distribution, this fallback and that folder; the user guide and the release notes say how
+       to make the downloaded file executable. Verified in M0 on 2026-12-19 on x86-64 and arm64
+       (O-25).
      - The runtime is third-party C code inside the artefact. It gets a row in the native-code
        register ([04](../plan/04-architecture.md) §11) and @greluc's approval before M0b builds it.
    - **DEB package:**
@@ -231,10 +296,17 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Four Linux desktop formats serve different users.**
   - The Flatpak fits the desktop app: Flathub accepts graphical apps, and Flatpak keeps the data
     root in one folder that `--delete-data` removes. Serial devices need the broad `--device=all`
-    permission, and file access through the portal must work for every place the user keeps
-    Projects.
+    permission, and screen readers `--talk-name=org.a11y.Bus`, which a Flathub review would have
+    to accept. The portal's grants are read-write, also for an XTrackCAD or JMRI installation the
+    app only reads. Outside the data root the portals leave entries the app does not write itself
+    (the recently-used list, the document store), which the user guide lists (R-NF-14).
   - The AppImage runs without installation and without administrator rights. It needs FUSE or the
     slower extract-and-run fallback, and it carries third-party C code in its runtime.
+  - The fallback must be asked for and leaves files behind, a downloaded AppImage must first be
+    made executable, and on Linux the portable version does not run from a FAT32 drive
+    (R-NF-13). The `continuous` runtime is replaced under the same name with every upstream build,
+    so its download fails the digest check until the pin is moved; the runtime of an AppImage
+    already released stays the head of that file.
   - The DEB package needs administrator rights and fits Debian-based systems. It has no sandbox,
     so file and serial access follow the user's own rights. Removing it leaves each user's data
     root, which the app's removal command deletes (ADR-0015 rule 6).
@@ -267,6 +339,10 @@ Checked at the sources on 2026-12-08 (O-40, with the
 - **Older minimum versions, such as Windows 10, Debian 12 or Ubuntu 24.04** — not chosen by
   @greluc (O-40). Windows 10 gets only paid Extended Security Updates, and no hosted runner offers
   it.
+- **A Flatpak without the accessibility-bus permission** — rejected by @greluc on 2026-12-19:
+  AccessKit does not register there, so screen readers hear nothing of the app (R-UI-24), and
+  AccessKit's maintainers declined to connect at once inside a sandbox, because every sandboxed
+  app would then expose its tree, at a cost in performance, with no screen reader running (O-49).
 - **The server variant as a Flatpak** — dropped by @greluc on 2026-12-08. Flatpak targets desktop
   apps, exports no systemd service, needs `--device=all` for serial ports, and Flathub does not
   accept console software.
@@ -276,3 +352,9 @@ Checked at the sources on 2026-12-08 (O-40, with the
   ([04](../plan/04-architecture.md) §8), so this needs a new decision, not a rewrite.
 - **Further package formats for the server (RPM, Snap, AppImage)** — not asked for; each needs a
   new decision.
+- **The dated runtime release 20251108 for the AppImage** — rejected by @greluc on 2026-12-19
+  after the AppImage spike: it gets no updates, so it would never get the fix for the extracted
+  files it leaves behind, and it extracts them readable for other accounts (mode 0755) (O-25).
+- **A runtime built from a pinned commit** — rejected by @greluc on 2026-12-19: the spike's build
+  of `fedfad5` was not identical to the signed release of that commit, so it would add a
+  native-code build of our own without making the result checkable against that signature (O-25).
