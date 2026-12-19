@@ -702,10 +702,12 @@ share the control panel and throttles; only the active backend differs.
   builds the trees from it, and the crate's serialised form is never stored.
 - Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
   2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
-  on a second monitor and returns there after a restart; Wayland reports no window positions, so
-  the compositor places floating windows and no panel is dropped onto another window there (O-88);
-  macOS is not verified (O-74). X11 and Wayland deliver a release outside the window together with
-  the pointer's leave, so the drop point is read from `interact_pos`.
+  on a second monitor and returns there after a restart; Wayland reports no window positions, and
+  the winit release eframe 0.38.1 uses has neither drag-and-drop nor session management there, so
+  the compositor places floating windows and no panel is dropped onto another window (O-88; what
+  R-UI-2 promises there is O-89); macOS is not verified (O-74). X11 and Wayland deliver a
+  release outside the window together with the pointer's leave, so the drop point is read from
+  `interact_pos`.
 
 ### 7.2 2D canvas
 

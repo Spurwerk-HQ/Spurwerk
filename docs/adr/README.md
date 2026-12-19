@@ -46,7 +46,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted | O-23, O-27 |
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-14, O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
-| [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7 |
+| [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7, O-89 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

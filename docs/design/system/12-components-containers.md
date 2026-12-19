@@ -12,7 +12,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 
 | Field | Content |
 |---|---|
-| Purpose | The main window holds the workbench of five workspaces (R-UI-1); docked panels hold its views and tools and can float or move to another screen (R-UI-2) |
+| Purpose | The main window holds the workbench of five workspaces (R-UI-1); docked panels hold its views and tools and can float or move to another screen (R-UI-2); under Wayland the desktop, not the app, moves a window to another screen (O-88) |
 | Anatomy | Native window frame; menu bar; toolbar; workspace switcher; docking area of panels, each with a header (title, actions) and content; status bar |
 | Variants | Main window; floating panel window; throttle window |
 | Sizes | Main window at least 800 × 600 dip ([05](05-layout-and-density.md) §7); panel headers `size.control` |
@@ -22,7 +22,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Pointer and touch | Drag a header to dock it within its window; release it outside the window to float it there, or over another of the app's windows to dock it into that window's first group (no preview across windows); drag a separator to resize |
 | Accessibility | The window is `Window` and each panel a `Group`, each named by its title |
 | Announcements | None |
-| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows and a header cannot be dropped onto another window; "Move to…" does that there (ADR-0033, O-88) |
+| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows and a header cannot be dropped onto another window; "Move to…" does that there (ADR-0033, O-89) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
 | egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37) |

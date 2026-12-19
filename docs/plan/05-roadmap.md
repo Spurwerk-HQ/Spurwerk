@@ -132,7 +132,8 @@ code.
        Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
        show on two monitors is recorded as not verified; the macOS part waits for a Mac (O-74);
        met on 2026-12-19 on Windows and X11, under Wayland with the compositor's placement and
-       without restore to a monitor (O-88), and `egui_tiles` chosen (ADR-0033, 04 §7.1);
+       without restore to a monitor, which the M0 stack cannot do there (O-88, O-89), and
+       `egui_tiles` chosen (ADR-0033, 04 §7.1);
      - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
        (O-34): both questions answered;
      - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA on Windows,

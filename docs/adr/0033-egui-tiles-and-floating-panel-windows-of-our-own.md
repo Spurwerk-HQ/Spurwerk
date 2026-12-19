@@ -6,8 +6,8 @@
   accepted together with ADR-0001 (O-7)
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
-- **Related:** R-UI-1, R-UI-2, R-UI-3, R-NF-16 · O-7, O-16, O-74, O-88 · ADR-0001 · ADR-0012 ·
-  ADR-0015 · [04](../plan/04-architecture.md) §2, §7.1, §10 · design system
+- **Related:** R-UI-1, R-UI-2, R-UI-3, R-NF-16 · O-7, O-16, O-74, O-88, O-89 · ADR-0001 ·
+  ADR-0012 · ADR-0015 · [04](../plan/04-architecture.md) §2, §7.1, §10 · design system
   [12](../design/system/12-components-containers.md) §1,
   [16](../design/system/16-safety-controls.md) §2 · [05](../plan/05-roadmap.md) M0a
 
@@ -80,11 +80,13 @@ We will:
    tab, splits with their shares, and per window its outer position where the platform reports
    it, its inner size and its scale. It is stored with the settings
    ([04](../plan/04-architecture.md) §2) under their schema version and migrated with them
-   (R-NF-16, ADR-0015 rule 5); `ui` builds the `egui_tiles` trees from it and reads them back. The crate's own serialised form is never
-   stored.
+   (R-NF-16, ADR-0015 rule 5); `ui` builds the `egui_tiles` trees from it and reads them back.
+   The crate's own serialised form is never stored.
 7. **Under Wayland, let the compositor place floating windows** and restore the panels of each
-   window without its position, until O-88 is answered; "Move to…" is the way to move a panel
-   between windows there, and the user guide names the limit.
+   window without its position; "Move to…" is the way to move a panel between windows there, and
+   the user guide names the limit. No stable or staging Wayland protocol places a window, and the
+   winit release eframe 0.38.1 uses has neither drag-and-drop nor session management there
+   (O-88); what R-UI-2 promises under Wayland beyond this rule is O-89.
 
 ## Consequences
 
@@ -95,10 +97,14 @@ We will:
   in the M0 crate check (05 M0a), and its version follows egui.
 - A panel dropped on another window lands in its first group; placing it elsewhere there takes a
   second drag inside that window.
-- On Wayland there is no drop onto another window and no restore to a monitor before O-88 is
-  answered; the research ticket
+- On Wayland there is no drop onto another window and no restore to a monitor with eframe
+  0.38.1. The research ticket
   [Wayland window placement and session restore for floating panels (O-16)](https://github.com/Spurwerk-HQ/Spurwerk/issues/135)
-  checks the protocols and what winit and eframe offer.
+  found that a drop needs drag-and-drop, which winit brings with 0.31, and a restore needs
+  `xdg-session-management-v1`, which Mutter 51 and KWin 6.7 offer and winit does not support yet
+  (O-88). The ticket
+  [What R-UI-2 promises for floating panels under Wayland (O-89)](https://github.com/Spurwerk-HQ/Spurwerk/issues/137)
+  decides what 1.0 promises there.
 - The spike read each window's position from its last frame. Whether a window the system moved
   without a repaint reports an old position was not tested, so `ui` repaints every window before
   it saves the layout.
@@ -117,5 +123,7 @@ We will:
   rejected by @greluc on 2026-12-19.
 - **A drop preview across windows** — neither crate offers one, and it would be much more code of
   our own; the first group is the drop target instead (@greluc, 2026-12-19).
-- **Running as an X11 client under XWayland** to learn positions on Wayland — not chosen before
-  the research of O-88; it costs sharp fractional scaling and needs X11 access in the Flatpak.
+- **Running as an X11 client under XWayland** to learn positions on Wayland — brings positions
+  back, but GNOME then scales XWayland windows itself unless an experimental Mutter feature is
+  on, and a Flatpak built as Flatpak recommends gets no X11 access in a Wayland session (O-88);
+  whether it becomes a setting the user opts into is O-89.
