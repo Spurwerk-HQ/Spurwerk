@@ -48,7 +48,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Proposed; accepted together with ADR-0013 | O-12, O-39, O-42 |
-| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted | O-51 |
+| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036 | O-51 |
+| [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

@@ -216,9 +216,9 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   a CycloneDX SBOM per package, Cosign signatures, attestations, `SHA256SUMS.txt` and
   `SHA3-512SUMS.txt`, the VirusTotal scan and jobs with least privilege (R-SEC-6, O-46, ADR-0035
   rule 6), reproducible release builds checked in CI by a second build (R-SEC-12, O-51); @greluc
-  creates the release key, the `release` environment and its secrets, the VirusTotal account and
-  key, and publishes the public key in `release-keys/`, `SECURITY.md` and on spurwerk.org and the
-  minimal supply-chain tool set (O-12).
+  creates the release key and the `release` environment with its secrets, among them the API key
+  of the VirusTotal account he uses for p4kx (ADR-0036), and publishes the public key in
+  `release-keys/`, `SECURITY.md` and on spurwerk.org and the minimal supply-chain tool set (O-12).
 - Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
   through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
   ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
