@@ -8,6 +8,7 @@ into the register row or ADR it answers.
 | [`plan-canvas/`](plan-canvas/) | Plan canvas spike (R-NF-1) | R-NF-1, O-7 (part), the reference profile of 03 §4.17 |
 | [`view3d/`](view3d/) | 3D view spike (R-NF-21) | The frame rate behind R-NF-21 (O-52), O-7 (part) |
 | [`emergency-stop/`](emergency-stop/) | Emergency-stop path spike (O-45) | The time from a stop input to the wire against the budget of O-45, the design of ADR-0011 |
+| [`pdf/`](pdf/) | PDF spike and the PDF library and validators (O-39) | Whether a crate writes one PDF 2.0 file that passes PDF/A-4, PDF/UA-2 and WTPDF, veraPDF's PDF/A-4e profile (O-42), the library and validators of O-39 |
 
 ## plan-canvas
 
@@ -179,3 +180,58 @@ power-off reached the serial peer up to 15.67 ms after the deadline. What the ot
 and why the other designs were not chosen, is in ADR-0011; the conditions are in the
 [reference profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/runbook/reference-profile.md)
 §7.
+
+## pdf
+
+A console program that writes one A4 test page twice: with `krilla` 0.8.2, and with a writer of
+our own on `pdf-writer` 0.16.0. `validate.ps1` checks every file with veraPDF 1.30.4 in its
+container image. Nothing in it talks to railway hardware.
+
+- **Test page:** a level-1 heading, a paragraph, a level-2 heading, an ordered list of three items
+  with labels, a table with a header row and two data rows, a vector drawing of a turnout with an
+  alternative text, a rule under the table header as a layout artifact and the footer as a
+  pagination artifact; the Ubuntu Light font of `epaint_default_fonts` 0.38.1 (Ubuntu Font
+  Licence), document language `en-GB`.
+- **krilla path** (`src/krilla_path.rs`): PDF 2.0 with krilla's `A4` validator, tagging on, the
+  same content as tag groups, title, language and date in the metadata. krilla 0.8.2 has no
+  PDF/UA-2 validator, writes no custom XMP and no `DisplayDocTitle`, so nothing more can be set.
+- **Own path** (`src/own/`, about 630 lines): every object written by hand on `pdf-writer`:
+  - the font whole as a Type 0 font with a `CIDFontType2` descendant, `Identity-H`, a `W` array
+    of the used glyphs from `hmtx` and a `ToUnicode` map (`ttf-parser` 0.25.1); no subsetting, no
+    shaping, no compression;
+  - XMP with `pdfaid` part 4 rev 2020 (conformance `F` or `E` for the variants), `pdfuaid` part 2
+    rev 2024 and the PDF Declarations of WTPDF 1.0 accessibility and reuse;
+  - an sRGB v4 output intent (Compact-ICC-Profiles, CC0, as krilla ships it), `Lang`,
+    `MarkInfo`, `DisplayDocTitle`, a fixed file ID and dates;
+  - the structure tree in the PDF 2.0 namespace (`Document`, `H1`, `H2`, `P`, `L` with
+    `ListNumbering Ordered`, `LI`, `Lbl`, `LBody`, `Table`, `TR`, `TH` with `Scope Column`, `TD`,
+    `Figure` with `Alt` and a layout `BBox`), MCIDs per text run and a parent tree;
+  - for PDF/A-4f the table's data as `quantities.csv` (`text/csv`), an associated file with
+    `AFRelationship Data` in the catalog's `AF` array and `EmbeddedFiles`.
+
+```powershell
+cargo run --locked
+```
+
+```powershell
+.\validate.ps1
+```
+
+`validate.ps1` takes the PDF/A flavour from the file name (`-a4f`, `-a4e`, else `4`) and adds
+`ua2`, `wt1a` and `wt1r`; it keeps veraPDF's XML reports in `results/<file>/` and writes
+`results/summary.txt`. Results of 2026-12-19 (veraPDF image `verapdf/cli:v1.30.4`, digest
+`sha256:13572fba3d48…`):
+
+| File | PDF/A | PDF/UA-2 | WTPDF accessibility | WTPDF reuse |
+|---|---|---|---|---|
+| `krilla-a4.pdf` | 4: pass | fail, 4 rules | fail, 4 rules | fail, 3 rules |
+| `own-a4.pdf` | 4: pass | pass | pass | pass |
+| `own-a4f.pdf` | 4f: pass | pass | pass | pass |
+| `own-a4e.pdf` | 4e: pass | pass | pass | pass |
+
+krilla's file fails ISO 14289-2 clause 5 (no PDF/UA identification), 8.2.5.2 (the root
+`Document` is not in the PDF 2.0 namespace), 8.2.4 (28 structure elements in no namespace) and
+8.11.2 (no `DisplayDocTitle`), and WTPDF 6.1.2 and 6.1.3 (no declarations). veraPDF checks only
+the machine-verifiable rules; the human checks of PDF/UA-2 were not made. `own-a4e.pdf` only
+claims PDF/A-4e: it holds no 3D annotation. `results/own-a4f-chromium.jpg` shows the page in
+Chromium's PDF viewer.

@@ -1,0 +1,14 @@
+[package]
+name = "spwk-spike-pdf"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for O-39: one tagged PDF 2.0 document written with krilla and with a writer of our own on pdf-writer, checked by veraPDF. Never merged."
+
+[dependencies]
+epaint_default_fonts = "=0.38.1"
+krilla = "=0.8.2"
+pdf-writer = "=0.16.0"
+ttf-parser = "=0.25.1"

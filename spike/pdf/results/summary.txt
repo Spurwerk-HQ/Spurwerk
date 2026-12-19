@@ -1,0 +1,36 @@
+veraPDF image: verapdf/cli:v1.30.4
+
+krilla-a4.pdf (20828 bytes)
+  4: PASS (PDF/A-4 validation profile; rules passed 109, failed 0; checks passed 1073, failed 0)
+  ua2: FAIL (PDF/UA-2 + Tagged PDF validation profile; rules passed 1724, failed 4; checks passed 1485, failed 31)
+    ISO 14289-2:2024 5-1 (1x): The PDF/UA version of a file shall be specified in the value of the Metadata entry in the document catalog using the PDF/UA identification schema
+    ISO 14289-2:2024 8.2.5.2-2 (1x): The structure tree root shall contain a single Document structure element as its only child. The namespace for that element shall be specified as the PDF 2.0 namespace
+    ISO 14289-2:2024 8.2.4-1 (28x): All structure elements shall belong to, or be role mapped to, at least one of the following namespaces specified in ISO 32000-2:2020, 14.8.6: — the PDF 1.7 namespace; — the PDF 2.0 namespace; — the MathML namespace
+    ISO 14289-2:2024 8.11.2-1 (1x): The ViewerPreferences dictionary of the document catalog dictionary shall be present and shall contain at least the DisplayDocTitle key with a value of true, as described in ISO 32000-2:2020, Table 147
+  wt1a: FAIL (WTPDF 1.0 Accessibility validation profile; rules passed 1720, failed 4; checks passed 1485, failed 31)
+    WTPDF1.0 8.2.4-1 (28x): All structure elements shall belong to, or be role mapped to, at least one of the following namespaces specified in ISO 32000-2:2020, 14.8.6: — the PDF 1.7 namespace; — the PDF 2.0 namespace; — the MathML namespace
+    WTPDF1.0 8.2.5.2-2 (1x): The structure tree root shall contain a single Document structure element as its only child. The namespace for that element shall be specified as the PDF 2.0 namespace
+    WTPDF1.0 6.1.3-1 (1x): File conforming to the WTPDF 1.0 conformance level for accessibility shall include a PDF Declaration with the URI identifier "http://pdfa.org/declarations/wtpdf#accessibility1.0" as its pdfd:conformsTo entry
+    WTPDF1.0 8.11.2-1 (1x): The ViewerPreferences dictionary of the document catalog dictionary shall be present and shall contain at least the DisplayDocTitle key with a value of true, as described in ISO 32000-2:2020, Table 147
+  wt1r: FAIL (WTPDF 1.0 Reuse validation profile; rules passed 1708, failed 3; checks passed 1279, failed 30)
+    WTPDF1.0 8.2.4-1 (28x): All structure elements shall belong to, or be role mapped to, at least one of the following namespaces specified in ISO 32000-2:2020, 14.8.6: — the PDF 1.7 namespace; — the PDF 2.0 namespace; — the MathML namespace
+    WTPDF1.0 8.2.5.2-2 (1x): The structure tree root shall contain a single Document structure element as its only child. The namespace for that element shall be specified as the PDF 2.0 namespace
+    WTPDF1.0 6.1.2-1 (1x): File conforming to the WTPDF 1.0 conformance level for reuse shall include a PDF Declaration with the URI identifier "http://pdfa.org/declarations/wtpdf#reuse1.0" as its pdfd:conformsTo entry
+
+own-a4.pdf (375584 bytes)
+  4: PASS (PDF/A-4 validation profile; rules passed 109, failed 0; checks passed 1034, failed 0)
+  ua2: PASS (PDF/UA-2 + Tagged PDF validation profile; rules passed 1728, failed 0; checks passed 2607, failed 0)
+  wt1a: PASS (WTPDF 1.0 Accessibility validation profile; rules passed 1724, failed 0; checks passed 2603, failed 0)
+  wt1r: PASS (WTPDF 1.0 Reuse validation profile; rules passed 1711, failed 0; checks passed 2395, failed 0)
+
+own-a4e.pdf (375626 bytes)
+  4e: PASS (PDF/A-4e validation profile; rules passed 109, failed 0; checks passed 1034, failed 0)
+  ua2: PASS (PDF/UA-2 + Tagged PDF validation profile; rules passed 1728, failed 0; checks passed 2607, failed 0)
+  wt1a: PASS (WTPDF 1.0 Accessibility validation profile; rules passed 1724, failed 0; checks passed 2603, failed 0)
+  wt1r: PASS (WTPDF 1.0 Reuse validation profile; rules passed 1711, failed 0; checks passed 2395, failed 0)
+
+own-a4f.pdf (376223 bytes)
+  4f: PASS (PDF/A-4f validation profile; rules passed 109, failed 0; checks passed 1060, failed 0)
+  ua2: PASS (PDF/UA-2 + Tagged PDF validation profile; rules passed 1728, failed 0; checks passed 2609, failed 0)
+  wt1a: PASS (WTPDF 1.0 Accessibility validation profile; rules passed 1724, failed 0; checks passed 2605, failed 0)
+  wt1r: PASS (WTPDF 1.0 Reuse validation profile; rules passed 1711, failed 0; checks passed 2397, failed 0)

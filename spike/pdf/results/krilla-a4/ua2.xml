@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report>
+  <buildInformation>
+    <releaseDetails id="core" version="1.30.4" buildDate="2026-11-09T13:08:00Z"></releaseDetails>
+    <releaseDetails id="validation-model" version="1.30.4" buildDate="2026-11-09T13:11:00Z"></releaseDetails>
+    <releaseDetails id="apps" version="1.30.4" buildDate="2026-11-09T13:40:00Z"></releaseDetails>
+  </buildInformation>
+  <jobs>
+    <job>
+      <item size="20828">
+        <name>/data/krilla-a4.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/UA-2 + Tagged PDF validation profile" statement="PDF file is not compliant with Validation Profile requirements." isCompliant="false">
+        <details passedRules="1724" failedRules="4" passedChecks="1485" failedChecks="31">
+          <rule specification="ISO 14289-2:2024" clause="5" testNumber="1" status="failed" failedChecks="1" tags="metadata">
+            <description>The PDF/UA version of a file shall be specified in the value of the Metadata entry in the document catalog using the PDF/UA identification schema</description>
+            <object>MainXMPPackage</object>
+            <test>containsPDFUAIdentification == true</test>
+            <check status="failed">
+              <context>root/document[0]/metadata[0](49 0 obj PDMetadata)/XMPPackage[0]</context>
+              <errorMessage>The document metadata stream doesn't contain PDF/UA Identification Schema</errorMessage>
+            </check>
+          </rule>
+          <rule specification="ISO 14289-2:2024" clause="8.2.5.2" testNumber="2" status="failed" failedChecks="1" tags="structure">
+            <description>The structure tree root shall contain a single Document structure element as its only child. The namespace for that element shall be specified as the PDF 2.0 namespace</description>
+            <object>PDStructTreeRoot</object>
+            <test>kidsStandardTypes != 'Document' || firstChildStandardTypeNamespaceURL == 'http://iso.org/pdf2/ssn'</test>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)</context>
+              <errorMessage>The structure tree root contains a single Document structure element, but this element is not within the PDF 2.0 namespace (namespace URI = http://iso.org/pdf/ssn)</errorMessage>
+            </check>
+          </rule>
+          <rule specification="ISO 14289-2:2024" clause="8.2.4" testNumber="1" status="failed" failedChecks="28" tags="structure">
+            <description>All structure elements shall belong to, or be role mapped to, at least one of the following namespaces specified in ISO 32000-2:2020, 14.8.6: — the PDF 1.7 namespace; — the PDF 2.0 namespace; — the MathML namespace</description>
+            <object>SENonStandard</object>
+            <test>isNotMappedToStandardType == false</test>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[0](8 0 obj SENonStandard H1)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/H1 is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[1](9 0 obj SENonStandard P)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/P is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[2](10 0 obj SENonStandard H2)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/H2 is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/L is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[0](13 0 obj SENonStandard LI)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LI is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[0](13 0 obj SENonStandard LI)/K[0](11 0 obj SENonStandard Lbl)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/Lbl is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[0](13 0 obj SENonStandard LI)/K[1](12 0 obj SENonStandard LBody)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LBody is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[1](16 0 obj SENonStandard LI)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LI is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[1](16 0 obj SENonStandard LI)/K[0](14 0 obj SENonStandard Lbl)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/Lbl is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[1](16 0 obj SENonStandard LI)/K[1](15 0 obj SENonStandard LBody)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LBody is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[2](19 0 obj SENonStandard LI)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LI is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[2](19 0 obj SENonStandard LI)/K[0](17 0 obj SENonStandard Lbl)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/Lbl is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[3](20 0 obj SENonStandard L)/K[2](19 0 obj SENonStandard LI)/K[1](18 0 obj SENonStandard LBody)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/LBody is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[4](21 0 obj SENonStandard H2)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/H2 is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/Table is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[0](25 0 obj SENonStandard TR)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TR is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[0](25 0 obj SENonStandard TR)/K[0](22 0 obj SENonStandard TH)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TH is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[0](25 0 obj SENonStandard TR)/K[1](23 0 obj SENonStandard TH)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TH is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[0](25 0 obj SENonStandard TR)/K[2](24 0 obj SENonStandard TH)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TH is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[1](29 0 obj SENonStandard TR)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TR is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[1](29 0 obj SENonStandard TR)/K[0](26 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[1](29 0 obj SENonStandard TR)/K[1](27 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[1](29 0 obj SENonStandard TR)/K[2](28 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[2](33 0 obj SENonStandard TR)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TR is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[2](33 0 obj SENonStandard TR)/K[0](30 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[2](33 0 obj SENonStandard TR)/K[1](31 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[5](34 0 obj SENonStandard Table)/K[2](33 0 obj SENonStandard TR)/K[2](32 0 obj SENonStandard TD)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/TD is not mapped to a standard type</errorMessage>
+            </check>
+            <check status="failed">
+              <context>root/document[0]/StructTreeRoot[0](4 0 obj PDStructTreeRoot)/K[0](36 0 obj SEDocument Document)/K[6](35 0 obj SENonStandard Figure)</context>
+              <errorMessage>Non-standard structure type https://www.iso.org/pdf2/ssn:/Figure is not mapped to a standard type</errorMessage>
+            </check>
+          </rule>
+          <rule specification="ISO 14289-2:2024" clause="8.11.2" testNumber="1" status="failed" failedChecks="1" tags="syntax">
+            <description>The ViewerPreferences dictionary of the document catalog dictionary shall be present and shall contain at least the DisplayDocTitle key with a value of true, as described in ISO 32000-2:2020, Table 147</description>
+            <object>CosDocument</object>
+            <test>DisplayDocTitle == true</test>
+            <check status="failed">
+              <context>root</context>
+              <errorMessage>ViewerPreferences dictionary is not present in the document Catalog, or DisplayDocTitle key is set to false or is not present in the ViewerPreferences dictionary (ViewerPreferences = null, DisplayDocTitle = null)</errorMessage>
+            </check>
+          </rule>
+        </details>
+      </validationReport>
+      <duration start="1797676223810" finish="1797676224319">00:00:00.509</duration>
+    </job>
+  </jobs>
+  <batchSummary totalJobs="1" failedToParse="0" encrypted="0" outOfMemory="0" veraExceptions="0">
+    <validationReports compliant="0" nonCompliant="1" failedJobs="0">1</validationReports>
+    <featureReports failedJobs="0">0</featureReports>
+    <repairReports failedJobs="0">0</repairReports>
+    <duration start="1797676223769" finish="1797676224354">00:00:00.585</duration>
+  </batchSummary>
+</report>
