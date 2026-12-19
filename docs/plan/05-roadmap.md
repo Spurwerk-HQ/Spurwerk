@@ -45,13 +45,14 @@ depend on it only where the arrows show: their work may start once those milesto
 are accepted, and their acceptance keeps the order of §3.
 
 **Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
-SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional installer and data
-formats (O-25). R-NF-6, R-NF-16 and the accessibility conformance statement of R-UI-27 apply from
-release 1.0. A pre-release is named `1.0.0-alpha.N`; once every milestone before M9 is accepted,
-`1.0.0-beta.N`; and at the end of M9 `1.0.0-rc.N` (O-70). Pre-releases share no data: each keeps its
-data root in a folder of its own and opens no file that another pre-release wrote, and a format
-version is frozen only from 1.0.0 (ADR-0016 rule 3). Release 1.0.0 opens no data of a pre-release
-either.
+SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional data formats; its
+packages are those of ADR-0035, and on Windows its installer is a product of its own
+(`org.spurwerk.spurwerk.prerelease`). R-NF-6, R-NF-16 and the accessibility conformance statement
+of R-UI-27 apply from release 1.0. A pre-release is named `1.0.0-alpha.N`; once every milestone
+before M9 is accepted, `1.0.0-beta.N`; and at the end of M9 `1.0.0-rc.N` (O-70). Pre-releases share
+no data: each keeps its data root in a folder of its own and opens no file that another
+pre-release wrote, and a format version is frozen only from 1.0.0 (ADR-0016 rule 3). Release 1.0.0
+opens no data of a pre-release either.
 
 **Spurwerk Depot.** Added 2026-12-17 (O-86). M2 delivers search and linking. M6 requires
 two-way exchange on the desktop and in the headless build. M9 repeats the tests as a condition
@@ -212,10 +213,12 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 - Cargo workspace with the layer-0 to layer-4 skeleton crates (`spwk-` prefix), workspace lints,
   `clippy.toml`, `rust-toolchain.toml`, `deny.toml`; `xtask` with the architecture test and the
   licence-header check; CI with Actions pinned by full commit SHA; the signed release pipeline with
-  a CycloneDX SBOM and Cosign signatures (R-SEC-6, O-46), reproducible release builds checked in CI
-  by a second build (R-SEC-12, O-51); @greluc creates the release key, the `release` environment and
-  its secrets, and publishes the public key in `release-keys/`, `SECURITY.md` and on spurwerk.org
-  and the minimal supply-chain tool set (O-12).
+  a CycloneDX SBOM per package, Cosign signatures, attestations, `SHA256SUMS.txt` and
+  `SHA3-512SUMS.txt`, the VirusTotal scan and jobs with least privilege (R-SEC-6, O-46, ADR-0035
+  rule 6), reproducible release builds checked in CI by a second build (R-SEC-12, O-51); @greluc
+  creates the release key, the `release` environment and its secrets, the VirusTotal account and
+  key, and publishes the public key in `release-keys/`, `SECURITY.md` and on spurwerk.org and the
+  minimal supply-chain tool set (O-12).
 - Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
   through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
   ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
@@ -236,12 +239,16 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
   folder layout; settings in the data root with their schema version and migration; local logs in
   the data root (R-NF-22); the lock against a second instance on the same data root (R-NF-23,
-  ADR-0015 rule 10); an installer and a portable build per platform and architecture in
-  provisional formats (O-25), on Linux the Flatpak, the AppImage, the desktop DEB package and the
-  RPM package (ADR-0014 rule 3); update over the previous build; uninstall with the question about
-  the data root, and the in-app command that removes all Spurwerk data where there is no
-  uninstaller of ours (macOS, the Linux packages, the portable build; ADR-0015 rule 6); the
-  leftover checks in CI (R-NF-13 to R-NF-16).
+  ADR-0015 rule 10); the installers and portable builds of ADR-0035 per platform and
+  architecture: on Windows the portable ZIP, and the per-user MSI once the shared `PATH` helper
+  has its first release; on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
+  package and the RPM package (ADR-0014 rule 3), with Fedora's Packaging Guidelines read by
+  @greluc; update over the previous build; uninstall with the question about the data root, and
+  the in-app command that removes all Spurwerk data where there is no uninstaller of ours (macOS,
+  the Linux packages, the portable builds; ADR-0015 rule 6); the leftover checks in CI (R-NF-13 to
+  R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the Flatpak bundle and the AppImage
+  are bit-identical between two builds (O-51), and the mapping of pre-release versions onto the
+  MSI's `ProductVersion`.
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the
@@ -797,7 +804,8 @@ is met, in German.
   chapter "Accessibility" (R-DOC-9); the final security review of every parser, network service and
   the sandbox's host interface, with an outside reviewer where one can be found (O-70); no
   third-party data in any release artefact (O-23); packages of the desktop variant per platform
-  (O-25) with installer, portable version, update and clean uninstall (R-NF-13 to R-NF-16); every
+  (ADR-0035) with installer, portable version on Windows and Linux, update and clean uninstall
+  (R-NF-13 to R-NF-16); every
   package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
 - Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or
@@ -856,7 +864,7 @@ with the models of the stop inputs.
 | R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 4, 5, 13 (provisional formats), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (formats of O-25), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-NF | | 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | 2, 3, 6, 8–11 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |

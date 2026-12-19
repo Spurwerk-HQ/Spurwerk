@@ -362,7 +362,7 @@ _Avoid_: safety module
 
 **Desktop variant** [Desktop-Variante]:
 The app with its window, a native program on Windows and Linux (x86-64 and arm64) and on macOS on
-Apple Silicon, installed or as the portable version.
+Apple Silicon, installed or, on Windows and Linux, as the portable version.
 _Avoid_: client (alone), GUI version
 
 **Portable version** [portable Version]:

@@ -27,10 +27,10 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Proposed | O-38, O-45, O-52, O-69 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Proposed | O-34, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Proposed | O-39, O-42 |
-| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-25, O-41, O-44, O-75 |
-| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-25, O-43, O-44 |
+| [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Proposed | O-41, O-44, O-75 |
+| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Proposed | O-43, O-44 |
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Accepted | O-56, O-61, O-62, O-63 |
-| [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-25, O-41, O-44, O-61 |
+| [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
 | [0019](0019-user-guide-with-mdbook.md) | The user guide is built with mdBook and translated with gettext | Accepted; its one exception to "our own code is Rust only" superseded by ADR-0027 | O-39, O-47 |
 | [0020](0020-third-party-data-and-our-own-catalogue-data.md) | Third-party data only from the user's side; our own Catalogue data from measurements and individual facts | Accepted; its rule 4 superseded by ADR-0028 | O-22, O-23, O-29, O-60 |
@@ -48,13 +48,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Proposed; accepted together with ADR-0013 | O-12, O-39, O-42 |
+| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted | O-51 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
 (O-10, before M7), `rustls` crypto provider (O-14, before the first TLS connection, by M2),
-web interface technology (O-48, before the web control panel or the server variant), installer and
-portable formats of the desktop variant (O-25, before the first release), protocol drivers as
-extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
+web interface technology (O-48, before the web control panel or the server variant), protocol
+drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.
