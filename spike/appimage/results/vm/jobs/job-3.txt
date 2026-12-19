@@ -1,0 +1,11 @@
+/home/spwk/spike-files/download:
+total 1096
+-rw-r--r-- 1 spwk spwk 1120760 Dec 19 16:10 Spurwerk-0.0.1-spike-x86_64.AppImage
+-rw-rw-r-- 1 spwk spwk       0 Dec 19 16:10 spurwerk.portable
+
+/home/spwk/spike-files/exec:
+total 1096
+-rwxr-xr-x 1 spwk spwk 1120760 Dec 19 16:10 Spurwerk-0.0.1-spike-x86_64.AppImage
+-rw-rw-r-- 1 spwk spwk       0 Dec 19 16:10 spurwerk.portable
+files opened
+exit 0

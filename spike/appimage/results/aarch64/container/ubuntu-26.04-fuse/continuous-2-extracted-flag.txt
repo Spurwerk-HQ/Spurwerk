@@ -1,0 +1,38 @@
+$ /work/cases/continuous/app/Spurwerk-0.0.1-spike-aarch64.AppImage --appimage-extract-and-run
+os=Ubuntu 26.04.1 LTS
+kernel=7.0.0-1020-azure
+arch=aarch64
+uid=1001
+cwd=/
+env.HOME=/work/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/work/cases/continuous/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.APPDIR=/work/cases/continuous/tmp/appimage_extracted_4161d7a73351fa8f61349a93987bc450
+env.ARGV0=/work/cases/continuous/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.OWD=unset
+env.TMPDIR=/work/cases/continuous/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-extracted
+exe=/work/cases/continuous/tmp/appimage_extracted_4161d7a73351fa8f61349a93987bc450/AppRun
+program_folder=/work/cases/continuous/app
+appimage_variable_ignored=false
+appdir_filesystem=ext4
+appdir_mode=0700
+appdir_owner_uid=1001
+appdir_write=written
+data_root_source=marker
+data_root=/work/cases/continuous/app/spurwerk-data
+starts=2
+exit=0
+--- files after exit
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-aarch64.AppImage
+drwxr-xr-x ./app/spurwerk-data
+-rw-r--r-- ./app/spurwerk-data/report.txt
+-rw-r--r-- ./app/spurwerk-data/starts.txt
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./tmp
+drwx------ ./tmp/appimage_extracted_4161d7a73351fa8f61349a93987bc450
+-rwxr-xr-x ./tmp/appimage_extracted_4161d7a73351fa8f61349a93987bc450/AppRun

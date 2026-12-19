@@ -1,0 +1,10 @@
+Unable to find image 'ubuntu:26.04' locally
+26.04: Pulling from library/ubuntu
+d9711e48cf8a: Already exists
+cb456b7bdd30: Already exists
+Digest: sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+Status: Downloaded newer image for ubuntu:26.04
+os=Ubuntu 26.04.1 LTS
+ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43
+fusermount: not found
+fusermount3: not found

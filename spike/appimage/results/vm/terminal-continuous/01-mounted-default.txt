@@ -1,0 +1,39 @@
+$ /tmp/tmp.sigdcxrJwf/default/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+os=Debian GNU/Linux 13 (trixie)
+kernel=6.12.122+deb13-amd64
+arch=x86_64
+uid=1000
+cwd=/tmp/tmp.sigdcxrJwf/default/elsewhere
+env.HOME=/tmp/tmp.sigdcxrJwf/default/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.sigdcxrJwf/default/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/tmp/tmp.sigdcxrJwf/default/tmp/.mount_SpurweLDpJmM
+env.ARGV0=/tmp/tmp.sigdcxrJwf/default/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.OWD=/tmp/tmp.sigdcxrJwf/default/elsewhere
+env.TMPDIR=/tmp/tmp.sigdcxrJwf/default/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-mounted
+exe=/tmp/tmp.sigdcxrJwf/default/tmp/.mount_SpurweLDpJmM/AppRun
+program_folder=/tmp/tmp.sigdcxrJwf/default/app
+appimage_variable_ignored=false
+appdir_filesystem=fuse.Spurwerk-0.0.1-spike-x86_64.AppImage
+appdir_mode=0755
+appdir_owner_uid=0
+appdir_write=refused (Read-only file system (os error 30))
+data_root_source=default
+data_root=/tmp/tmp.sigdcxrJwf/default/home/.local/share/spurwerk
+starts=1
+exit=0
+--- files after exit
+drwxrwxr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+drwxrwxr-x ./elsewhere
+drwxrwxr-x ./home
+drwxrwxr-x ./home/.local
+drwxrwxr-x ./home/.local/share
+drwxrwxr-x ./home/.local/share/spurwerk
+-rw-rw-r-- ./home/.local/share/spurwerk/report.txt
+-rw-rw-r-- ./home/.local/share/spurwerk/starts.txt
+drwxrwxr-x ./tmp

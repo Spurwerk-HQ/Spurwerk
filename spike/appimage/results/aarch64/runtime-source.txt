@@ -1,0 +1,876 @@
+== commit
+fedfad51acc2860b2916a1eef32ba4a500ff31ef 2026-10-19T22:35:22+02:00 Make dependency builds independent of the temporary directory path
+== version file
+https://github.com/AppImage/type2-runtime/commit/fedfad5
+== build
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 546B done
+#1 DONE 0.0s
+
+#2 [auth] library/alpine:pull token for registry-1.docker.io
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.21
+#3 DONE 0.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 4.72kB done
+#5 DONE 0.0s
+
+#6 [1/6] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+#6 resolve docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab done
+#6 extracting sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a
+#6 sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab 9.23kB / 9.23kB done
+#6 sha256:e77b401c86e6d0651b12ca45dea812bdf6ffca3b6e16662b7c116180e56ec9f7 1.03kB / 1.03kB done
+#6 sha256:ed2dcc5679354d1c17b64f71343e311652c575a6551bbce979eab00644a14eee 628B / 628B done
+#6 sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a 3.97MB / 3.97MB 0.1s done
+#6 extracting sha256:26089ff12bb135aa8812e1bf486b799444fdf6cac9f60bf694ac523fbb8ad19a 0.1s done
+#6 DONE 0.1s
+
+#7 [2/6] RUN apk add --no-cache     bash alpine-sdk util-linux strace file autoconf automake libtool xz     eudev-dev gettext-dev linux-headers meson     zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc-dev
+#7 0.110 fetch https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/APKINDEX.tar.gz
+#7 0.262 fetch https://dl-cdn.alpinelinux.org/alpine/v3.21/community/aarch64/APKINDEX.tar.gz
+#7 0.613 (1/136) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#7 0.617 (2/136) Installing libcap2 (2.78-r0)
+#7 0.621 (3/136) Installing libcap-getcap (2.78-r0)
+#7 0.624 (4/136) Installing fakeroot (1.37.1.1-r0)
+#7 0.629 (5/136) Installing libgcc (14.2.0-r4)
+#7 0.634 (6/136) Installing libstdc++ (14.2.0-r4)
+#7 0.646 (7/136) Installing lzip (1.24.1-r1)
+#7 0.651 (8/136) Installing openssl (3.3.7-r2)
+#7 0.658 (9/136) Installing patch (2.7.6-r10)
+#7 0.662 (10/136) Installing pkgconf (2.3.0-r0)
+#7 0.666 (11/136) Installing acl-libs (2.3.2-r1)
+#7 0.669 (12/136) Installing tar (1.35-r2)
+#7 0.675 (13/136) Installing abuild (3.14.1-r4)
+#7 0.678 Executing abuild-3.14.1-r4.pre-install
+#7 0.684 (14/136) Installing abuild-sudo (3.14.1-r4)
+#7 0.687 (15/136) Installing jansson (2.14-r4)
+#7 0.690 (16/136) Installing zstd-libs (1.6.0-r1)
+#7 0.698 (17/136) Installing binutils (2.43.1-r3)
+#7 0.757 (18/136) Installing libmagic (5.46-r2)
+#7 0.774 (19/136) Installing file (5.46-r2)
+#7 0.777 (20/136) Installing libgomp (14.2.0-r4)
+#7 0.782 (21/136) Installing libatomic (14.2.0-r4)
+#7 0.786 (22/136) Installing gmp (6.3.0-r2)
+#7 0.792 (23/136) Installing isl26 (0.26-r1)
+#7 0.805 (24/136) Installing mpfr4 (4.2.1-r0)
+#7 0.811 (25/136) Installing mpc1 (1.3.1-r1)
+#7 0.815 (26/136) Installing gcc (14.2.0-r4)
+#7 1.320 (27/136) Installing libstdc++-dev (14.2.0-r4)
+#7 1.409 (28/136) Installing musl-dev (1.2.5-r12)
+#7 1.451 (29/136) Installing g++ (14.2.0-r4)
+#7 1.594 (30/136) Installing make (4.4.1-r2)
+#7 1.599 (31/136) Installing fortify-headers (1.1-r5)
+#7 1.603 (32/136) Installing build-base (0.5-r3)
+#7 1.603 (33/136) Installing brotli-libs (1.1.1-r0)
+#7 1.612 (34/136) Installing c-ares (1.34.9-r0)
+#7 1.616 (35/136) Installing libunistring (1.2-r0)
+#7 1.625 (36/136) Installing libidn2 (2.3.7-r0)
+#7 1.629 (37/136) Installing nghttp2-libs (1.69.0-r0)
+#7 1.632 (38/136) Installing libpsl (0.21.5-r3)
+#7 1.635 (39/136) Installing libcurl (8.14.1-r3)
+#7 1.643 (40/136) Installing libexpat (2.11.0-r0)
+#7 1.647 (41/136) Installing pcre2 (10.43-r1)
+#7 1.653 (42/136) Installing git (2.47.3-r0)
+#7 1.698 (43/136) Installing git-init-template (2.47.3-r0)
+#7 1.702 (44/136) Installing alpine-sdk (1.1-r0)
+#7 1.702 (45/136) Installing m4 (1.4.19-r3)
+#7 1.707 (46/136) Installing libbz2 (1.0.8-r6)
+#7 1.710 (47/136) Installing perl (5.40.4-r0)
+#7 1.889 (48/136) Installing perl-error (0.17029-r2)
+#7 1.893 (49/136) Installing perl-git (2.47.3-r0)
+#7 1.897 (50/136) Installing git-perl (2.47.3-r0)
+#7 1.900 (51/136) Installing autoconf (2.72-r0)
+#7 1.912 (52/136) Installing automake (1.17-r0)
+#7 1.925 (53/136) Installing ncurses-terminfo-base (6.5_p20241006-r3)
+#7 1.930 (54/136) Installing libncursesw (6.5_p20241006-r3)
+#7 1.934 (55/136) Installing readline (8.2.13-r0)
+#7 1.939 (56/136) Installing bash (5.2.37-r0)
+#7 1.954 Executing bash-5.2.37-r0.post-install
+#7 1.957 (57/136) Installing clang19-headers (19.1.4-r0)
+#7 1.992 (58/136) Installing libffi (3.8.2-r0)
+#7 1.995 (59/136) Installing xz-libs (5.8.5-r0)
+#7 2.000 (60/136) Installing libxml2 (2.13.9-r2)
+#7 2.009 (61/136) Installing llvm19-libs (19.1.4-r1)
+#7 2.533 (62/136) Installing clang19-libs (19.1.4-r0)
+#7 2.859 (63/136) Installing llvm19-linker-tools (19.1.4-r1)
+#7 2.864 (64/136) Installing clang19 (19.1.4-r0)
+#7 2.876 (65/136) Installing eudev-libs (3.2.14-r5)
+#7 2.879 (66/136) Installing eudev-dev (3.2.14-r5)
+#7 2.888 (67/136) Installing xz (5.8.5-r0)
+#7 2.894 (68/136) Installing gettext-asprintf (0.22.5-r0)
+#7 2.898 (69/136) Installing libintl (0.22.5-r0)
+#7 2.902 (70/136) Installing gettext-libs (0.22.5-r0)
+#7 2.911 (71/136) Installing gettext-envsubst (0.22.5-r0)
+#7 2.914 (72/136) Installing gettext (0.22.5-r0)
+#7 2.945 (73/136) Installing gettext-dev (0.22.5-r0)
+#7 2.957 (74/136) Installing libltdl (2.4.7-r3)
+#7 2.961 (75/136) Installing libtool (2.4.7-r3)
+#7 2.973 (76/136) Installing linux-headers (6.6-r1)
+#7 3.035 (77/136) Installing samurai (1.2-r6)
+#7 3.039 (78/136) Installing gdbm (1.24-r0)
+#7 3.043 (79/136) Installing mpdecimal (4.0.0-r0)
+#7 3.048 (80/136) Installing libpanelw (6.5_p20241006-r3)
+#7 3.051 (81/136) Installing sqlite-libs (3.48.0-r4)
+#7 3.061 (82/136) Installing python3 (3.12.16-r0)
+#7 3.178 (83/136) Installing python3-pycache-pyc0 (3.12.16-r0)
+#7 3.247 (84/136) Installing pyc (3.12.16-r0)
+#7 3.247 (85/136) Installing meson-pyc (1.6.1-r0)
+#7 3.280 (86/136) Installing python3-pyc (3.12.16-r0)
+#7 3.280 (87/136) Installing meson (1.6.1-r0)
+#7 3.304 (88/136) Installing abuild-meson (1.6.1-r0)
+#7 3.308 (89/136) Installing mimalloc2-debug (2.1.7-r0)
+#7 3.410 (90/136) Installing mimalloc2-insecure (2.1.7-r0)
+#7 3.509 (91/136) Installing mimalloc2 (2.1.7-r0)
+#7 3.514 (92/136) Installing mimalloc2-dev (2.1.7-r0)
+#7 3.524 (93/136) Installing libelf (0.191-r0)
+#7 3.527 (94/136) Installing musl-fts (1.2.7-r6)
+#7 3.531 (95/136) Installing libdw (0.191-r0)
+#7 3.537 (96/136) Installing strace (6.12-r0)
+#7 3.548 (97/136) Installing util-linux (2.40.4-r1)
+#7 3.551 (98/136) Installing dmesg (2.40.4-r1)
+#7 3.555 (99/136) Installing setarch (2.40.4-r1)
+#7 3.558 (100/136) Installing libeconf (0.6.3-r0)
+#7 3.563 (101/136) Installing libblkid (2.40.4-r1)
+#7 3.567 (102/136) Installing libuuid (2.40.4-r1)
+#7 3.570 (103/136) Installing libfdisk (2.40.4-r1)
+#7 3.578 (104/136) Installing liblastlog2 (2.40.4-r1)
+#7 3.581 (105/136) Installing libmount (2.40.4-r1)
+#7 3.587 (106/136) Installing libsmartcols (2.40.4-r1)
+#7 3.591 (107/136) Installing skalibs-libs (2.14.3.0-r0)
+#7 3.596 (108/136) Installing utmps-libs (0.1.2.3-r2)
+#7 3.600 (109/136) Installing util-linux-misc (2.40.4-r1)
+#7 3.626 (110/136) Installing linux-pam (1.6.1-r1)
+#7 3.641 (111/136) Installing runuser (2.40.4-r1)
+#7 3.645 (112/136) Installing mount (2.40.4-r1)
+#7 3.649 (113/136) Installing losetup (2.40.4-r1)
+#7 3.652 (114/136) Installing hexdump (2.40.4-r1)
+#7 3.656 (115/136) Installing uuidgen (2.40.4-r1)
+#7 3.661 (116/136) Installing blkid (2.40.4-r1)
+#7 3.664 (117/136) Installing sfdisk (2.40.4-r1)
+#7 3.670 (118/136) Installing mcookie (2.40.4-r1)
+#7 3.674 (119/136) Installing agetty (2.40.4-r1)
+#7 3.677 (120/136) Installing wipefs (2.40.4-r1)
+#7 3.681 (121/136) Installing cfdisk (2.40.4-r1)
+#7 3.684 (122/136) Installing umount (2.40.4-r1)
+#7 3.688 (123/136) Installing flock (2.40.4-r1)
+#7 3.691 (124/136) Installing lsblk (2.40.4-r1)
+#7 3.695 (125/136) Installing libcap-ng (0.8.5-r0)
+#7 3.800 (126/136) Installing setpriv (2.40.4-r1)
+#7 3.804 (127/136) Installing lscpu (2.40.4-r1)
+#7 3.809 (128/136) Installing logger (2.40.4-r1)
+#7 3.812 (129/136) Installing partx (2.40.4-r1)
+#7 3.817 (130/136) Installing fstrim (2.40.4-r1)
+#7 3.821 (131/136) Installing findmnt (2.40.4-r1)
+#7 3.825 (132/136) Installing zlib-dev (1.4-r0)
+#7 3.829 (133/136) Installing zlib-static (1.4-r0)
+#7 3.833 (134/136) Installing zstd (1.6.0-r1)
+#7 3.839 (135/136) Installing zstd-dev (1.6.0-r1)
+#7 3.842 (136/136) Installing zstd-static (1.6.0-r1)
+#7 3.867 Executing busybox-1.37.0-r14.trigger
+#7 3.873 OK: 603 MiB in 150 packages
+#7 DONE 8.5s
+
+#8 [3/6] COPY scripts/common/install-dependencies.sh /tmp/scripts/common/install-dependencies.sh
+#8 DONE 0.0s
+
+#9 [4/6] COPY patches/ /tmp/patches/
+#9 DONE 0.0s
+
+#10 [5/6] WORKDIR /tmp
+#10 DONE 0.0s
+
+#11 [6/6] RUN bash scripts/common/install-dependencies.sh
+#11 0.093 Connecting to github.com (140.82.114.3:443)
+#11 0.266 Connecting to release-assets.githubusercontent.com (185.199.111.133:443)
+#11 0.285 saving to 'fuse-3.15.0.tar.xz'
+#11 0.327 fuse-3.15.0.tar.xz   100% |********************************| 4481k  0:00:00 ETA
+#11 0.328 'fuse-3.15.0.tar.xz' saved
+#11 0.346 fuse-3.15.0.tar.xz: OK
+#11 0.662 /tmp/tmp.nHKpNG/fuse-3.15.0 /tmp/tmp.nHKpNG
+#11 0.663 patching file lib/mount.c
+#11 1.954 The Meson build system
+#11 1.954 Version: 1.6.1
+#11 1.954 Source dir: /tmp/tmp.nHKpNG/fuse-3.15.0
+#11 1.954 Build dir: /tmp/tmp.nHKpNG/fuse-3.15.0/build
+#11 1.954 Build type: native build
+#11 1.954 Project name: libfuse3
+#11 1.954 Project version: 3.15.0
+#11 1.954 C compiler for the host machine: cc (gcc 14.2.0 "cc (Alpine 14.2.0) 14.2.0")
+#11 1.954 C linker for the host machine: cc ld.bfd 2.43.1
+#11 1.954 Host machine cpu family: aarch64
+#11 1.954 Host machine cpu: aarch64
+#11 1.954 Checking for function "fork" : YES 
+#11 1.954 Checking for function "fstatat" : YES 
+#11 1.954 Checking for function "openat" : YES 
+#11 1.954 Checking for function "readlinkat" : YES 
+#11 1.954 Checking for function "pipe2" : YES 
+#11 1.954 Checking for function "splice" : YES 
+#11 1.954 Checking for function "vmsplice" : YES 
+#11 1.954 Checking for function "posix_fallocate" : YES 
+#11 1.954 Checking for function "fdatasync" : YES 
+#11 1.954 Checking for function "utimensat" : YES 
+#11 1.954 Checking for function "copy_file_range" : YES 
+#11 1.954 Checking for function "fallocate" : YES 
+#11 1.954 Checking for function "setxattr" : YES 
+#11 1.954 Checking for function "iconv" : YES 
+#11 1.954 Checking whether type "struct stat" has member "st_atim" : YES 
+#11 1.954 Checking whether type "struct stat" has member "st_atimespec" : NO 
+#11 1.954 Message: Compiler warns about unused result even when casting to void
+#11 1.954 Message: Enabling versioned libc symbols
+#11 1.954 Message: Compiler supports symver attribute
+#11 1.954 Configuring fuse_config.h using configuration
+#11 1.954 Configuring libfuse_config.h using configuration
+#11 1.954 Run-time dependency threads found: YES
+#11 1.954 Library iconv found: NO
+#11 1.954 Library dl found: YES
+#11 1.954 Library rt found: YES
+#11 1.954 Found pkg-config: YES (/usr/bin/pkg-config) 2.3.0
+#11 1.954 Run-time dependency udev found: YES 251
+#11 1.954 C++ compiler for the host machine: c++ (gcc 14.2.0 "c++ (Alpine 14.2.0) 14.2.0")
+#11 1.954 C++ linker for the host machine: c++ ld.bfd 2.43.1
+#11 1.954 Build targets in project: 29
+#11 1.954 
+#11 1.954 libfuse3 3.15.0
+#11 1.954 
+#11 1.954   User defined options
+#11 1.954     prefix: /usr
+#11 1.954 
+#11 1.954 Found ninja-1.9 at /usr/bin/ninja
+#11 2.238 [1/1] /usr/bin/meson --internal regenerate /tmp/tmp.nHKpNG/fuse-3.15.0 .
+#11 2.711 The Meson build system
+#11 2.711 Version: 1.6.1
+#11 2.711 Source dir: /tmp/tmp.nHKpNG/fuse-3.15.0
+#11 2.711 Build dir: /tmp/tmp.nHKpNG/fuse-3.15.0/build
+#11 2.711 Build type: native build
+#11 2.711 Project name: libfuse3
+#11 2.711 Project version: 3.15.0
+#11 2.711 C compiler for the host machine: cc (gcc 14.2.0 "cc (Alpine 14.2.0) 14.2.0")
+#11 2.711 C linker for the host machine: cc ld.bfd 2.43.1
+#11 2.711 Host machine cpu family: aarch64
+#11 2.711 Host machine cpu: aarch64
+#11 2.711 Checking for function "fork" : YES (cached)
+#11 2.711 Checking for function "fstatat" : YES (cached)
+#11 2.711 Checking for function "openat" : YES (cached)
+#11 2.711 Checking for function "readlinkat" : YES (cached)
+#11 2.711 Checking for function "pipe2" : YES (cached)
+#11 2.711 Checking for function "splice" : YES (cached)
+#11 2.711 Checking for function "vmsplice" : YES (cached)
+#11 2.711 Checking for function "posix_fallocate" : YES (cached)
+#11 2.711 Checking for function "fdatasync" : YES (cached)
+#11 2.711 Checking for function "utimensat" : YES (cached)
+#11 2.711 Checking for function "copy_file_range" : YES (cached)
+#11 2.711 Checking for function "fallocate" : YES (cached)
+#11 2.711 Checking for function "setxattr" : YES (cached)
+#11 2.711 Checking for function "iconv" : YES (cached)
+#11 2.711 Checking whether type "struct stat" has member "st_atim" : YES (cached)
+#11 2.711 Checking whether type "struct stat" has member "st_atimespec" : NO (cached)
+#11 2.711 Message: Compiler warns about unused result even when casting to void
+#11 2.711 Message: Enabling versioned libc symbols
+#11 2.711 Message: Compiler supports symver attribute
+#11 2.711 Configuring fuse_config.h using configuration
+#11 2.711 Configuring libfuse_config.h using configuration
+#11 2.711 Dependency threads found: YES unknown (cached)
+#11 2.711 Library iconv found: NO
+#11 2.711 Library dl found: YES
+#11 2.711 Library rt found: YES
+#11 2.711 Found pkg-config: YES (/usr/bin/pkg-config) 2.3.0
+#11 2.711 Dependency udev found: YES 251 (cached)
+#11 2.711 C++ compiler for the host machine: c++ (gcc 14.2.0 "c++ (Alpine 14.2.0) 14.2.0")
+#11 2.711 C++ linker for the host machine: c++ ld.bfd 2.43.1
+#11 2.711 Build targets in project: 29
+#11 2.711 
+#11 2.711 libfuse3 3.15.0
+#11 2.711 
+#11 2.711   User defined options
+#11 2.711     default_library: static
+#11 2.711     prefix         : /usr
+#11 2.711 
+#11 2.711 Found ninja-1.9 at /usr/bin/ninja
+#11 2.749 [1/73] /bin/cp -fPp ../test/conftest.py ../test/pytest.ini ../test/test_examples.py ../test/util.py ../test/test_ctests.py ../test/test_custom_io.py /tmp/tmp.nHKpNG/fuse-3.15.0/build/test
+#11 2.749 [2/73] cc -Itest/release_unlink_race.p -Itest -I../test -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ test/release_unlink_race.p/release_unlink_race.c.o -MF test/release_unlink_race.p/release_unlink_race.c.o.d -o test/release_unlink_race.p/release_unlink_race.c.o -c ../test/release_unlink_race.c
+#11 2.749 [3/73] cc -Itest/readdir_inode.p -Itest -I../test -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -MD -MQ test/readdir_inode.p/readdir_inode.c.o -MF test/readdir_inode.p/readdir_inode.c.o.d -o test/readdir_inode.p/readdir_inode.c.o -c ../test/readdir_inode.c
+#11 2.750 [4/73] cc -Itest/test_syscalls.p -Itest -I../test -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -MD -MQ test/test_syscalls.p/test_syscalls.c.o -MF test/test_syscalls.p/test_syscalls.c.o.d -o test/test_syscalls.p/test_syscalls.c.o -c ../test/test_syscalls.c
+#11 2.750 [5/73] cc -Itest/test_setattr.p -Itest -I../test -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ test/test_setattr.p/test_setattr.c.o -MF test/test_setattr.p/test_setattr.c.o.d -o test/test_setattr.p/test_setattr.c.o -c ../test/test_setattr.c
+#11 2.753 [6/73] cc -Itest/test_write_cache.p -Itest -I../test -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ test/test_write_cache.p/test_write_cache.c.o -MF test/test_write_cache.p/test_write_cache.c.o.d -o test/test_write_cache.p/test_write_cache.c.o -c ../test/test_write_cache.c
+#11 2.754 [7/73] c++ -Iexample/passthrough_hp.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -D_GLIBCXX_ASSERTIONS=1 -Wall -Winvalid-pch -Wextra -std=c++11 -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -Wno-sign-compare -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -pthread -MD -MQ example/passthrough_hp.p/passthrough_hp.cc.o -MF example/passthrough_hp.p/passthrough_hp.cc.o.d -o example/passthrough_hp.p/passthrough_hp.cc.o -c ../example/passthrough_hp.cc
+#11 2.810 [8/73] cc -Iexample/poll.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/poll.p/poll.c.o -MF example/poll.p/poll.c.o.d -o example/poll.p/poll.c.o -c ../example/poll.c
+#11 2.838 [9/73] cc  -o test/readdir_inode test/readdir_inode.p/readdir_inode.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=.
+#11 2.856 [10/73] cc -Iexample/notify_inval_entry.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/notify_inval_entry.p/notify_inval_entry.c.o -MF example/notify_inval_entry.p/notify_inval_entry.c.o.d -o example/notify_inval_entry.p/notify_inval_entry.c.o -c ../example/notify_inval_entry.c
+#11 2.858 [11/73] cc -Iexample/notify_store_retrieve.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/notify_store_retrieve.p/notify_store_retrieve.c.o -MF example/notify_store_retrieve.p/notify_store_retrieve.c.o.d -o example/notify_store_retrieve.p/notify_store_retrieve.c.o -c ../example/notify_store_retrieve.c
+#11 2.935 [12/73] cc -Iexample/invalidate_path.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/invalidate_path.p/invalidate_path.c.o -MF example/invalidate_path.p/invalidate_path.c.o.d -o example/invalidate_path.p/invalidate_path.c.o -c ../example/invalidate_path.c
+#11 2.963 [13/73] cc -Iexample/notify_inval_inode.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/notify_inval_inode.p/notify_inval_inode.c.o -MF example/notify_inval_inode.p/notify_inval_inode.c.o.d -o example/notify_inval_inode.p/notify_inval_inode.c.o -c ../example/notify_inval_inode.c
+#11 3.004 [14/73] cc -Iexample/null.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/null.p/null.c.o -MF example/null.p/null.c.o.d -o example/null.p/null.c.o -c ../example/null.c
+#11 3.087 [15/73] cc -Iexample/passthrough_ll.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/passthrough_ll.p/passthrough_ll.c.o -MF example/passthrough_ll.p/passthrough_ll.c.o.d -o example/passthrough_ll.p/passthrough_ll.c.o -c ../example/passthrough_ll.c
+#11 3.139 [16/73] cc -Iexample/cuse_client.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/cuse_client.p/cuse_client.c.o -MF example/cuse_client.p/cuse_client.c.o.d -o example/cuse_client.p/cuse_client.c.o -c ../example/cuse_client.c
+#11 3.146 [17/73] cc -Iexample/cuse.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/cuse.p/cuse.c.o -MF example/cuse.p/cuse.c.o.d -o example/cuse.p/cuse.c.o -c ../example/cuse.c
+#11 3.152 [18/73] cc -Iexample/ioctl.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/ioctl.p/ioctl.c.o -MF example/ioctl.p/ioctl.c.o.d -o example/ioctl.p/ioctl.c.o -c ../example/ioctl.c
+#11 3.262 [19/73] cc -Iexample/poll_client.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/poll_client.p/poll_client.c.o -MF example/poll_client.p/poll_client.c.o.d -o example/poll_client.p/poll_client.c.o -c ../example/poll_client.c
+#11 3.274 [20/73] cc -Iexample/ioctl_client.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/ioctl_client.p/ioctl_client.c.o -MF example/ioctl_client.p/ioctl_client.c.o.d -o example/ioctl_client.p/ioctl_client.c.o -c ../example/ioctl_client.c
+#11 3.319 [21/73] cc -Iexample/printcap.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/printcap.p/printcap.c.o -MF example/printcap.p/printcap.c.o.d -o example/printcap.p/printcap.c.o -c ../example/printcap.c
+#11 3.380 [22/73] cc -Iexample/hello_ll_uds.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/hello_ll_uds.p/hello_ll_uds.c.o -MF example/hello_ll_uds.p/hello_ll_uds.c.o.d -o example/hello_ll_uds.p/hello_ll_uds.c.o -c ../example/hello_ll_uds.c
+#11 3.381 [23/73] cc -Iexample/hello_ll.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/hello_ll.p/hello_ll.c.o -MF example/hello_ll.p/hello_ll.c.o.d -o example/hello_ll.p/hello_ll.c.o -c ../example/hello_ll.c
+#11 3.427 [24/73] cc -Iexample/hello.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/hello.p/hello.c.o -MF example/hello.p/hello.c.o.d -o example/hello.p/hello.c.o -c ../example/hello.c
+#11 3.507 [25/73] cc -Iexample/passthrough_fh.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/passthrough_fh.p/passthrough_fh.c.o -MF example/passthrough_fh.p/passthrough_fh.c.o.d -o example/passthrough_fh.p/passthrough_fh.c.o -c ../example/passthrough_fh.c
+#11 3.620 [26/73] cc -Iexample/passthrough.p -Iexample -I../example -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -pthread -MD -MQ example/passthrough.p/passthrough.c.o -MF example/passthrough.p/passthrough.c.o.d -o example/passthrough.p/passthrough.c.o -c ../example/passthrough.c
+#11 3.684 [27/73] cc -Iutil/mount.fuse3.p -Iutil -I../util -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -DFUSE_USE_VERSION=312 -MD -MQ util/mount.fuse3.p/mount.fuse.c.o -MF util/mount.fuse3.p/mount.fuse.c.o.d -o util/mount.fuse3.p/mount.fuse.c.o -c ../util/mount.fuse.c
+#11 3.722 [28/73] cc -Iutil/fusermount3.p -Iutil -I../util -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. '-DFUSE_CONF="/etc/fuse.conf"' -MD -MQ util/fusermount3.p/.._lib_mount_util.c.o -MF util/fusermount3.p/.._lib_mount_util.c.o.d -o util/fusermount3.p/.._lib_mount_util.c.o -c ../lib/mount_util.c
+#11 3.779 [29/73] cc -Iutil/fusermount3.p -Iutil -I../util -Iinclude -I../include -Ilib -I../lib -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. '-DFUSE_CONF="/etc/fuse.conf"' -MD -MQ util/fusermount3.p/fusermount.c.o -MF util/fusermount3.p/fusermount.c.o.d -o util/fusermount3.p/fusermount.c.o -c ../util/fusermount.c
+#11 3.925 [30/73] cc  -o test/test_syscalls test/test_syscalls.p/test_syscalls.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=.
+#11 3.945 [31/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/modules_iconv.c.o -MF lib/libfuse3.a.p/modules_iconv.c.o.d -o lib/libfuse3.a.p/modules_iconv.c.o -c ../lib/modules/iconv.c
+#11 3.949 [32/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/mount.c.o -MF lib/libfuse3.a.p/mount.c.o.d -o lib/libfuse3.a.p/mount.c.o -c ../lib/mount.c
+#11 3.994 [33/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/compat.c.o -MF lib/libfuse3.a.p/compat.c.o.d -o lib/libfuse3.a.p/compat.c.o -c ../lib/compat.c
+#11 4.026 [34/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_log.c.o -MF lib/libfuse3.a.p/fuse_log.c.o.d -o lib/libfuse3.a.p/fuse_log.c.o -c ../lib/fuse_log.c
+#11 4.057 [35/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/mount_util.c.o -MF lib/libfuse3.a.p/mount_util.c.o.d -o lib/libfuse3.a.p/mount_util.c.o -c ../lib/mount_util.c
+#11 4.073 [36/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/modules_subdir.c.o -MF lib/libfuse3.a.p/modules_subdir.c.o.d -o lib/libfuse3.a.p/modules_subdir.c.o -c ../lib/modules/subdir.c
+#11 4.366 [37/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/helper.c.o -MF lib/libfuse3.a.p/helper.c.o.d -o lib/libfuse3.a.p/helper.c.o -c ../lib/helper.c
+#11 4.373 [38/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/cuse_lowlevel.c.o -MF lib/libfuse3.a.p/cuse_lowlevel.c.o.d -o lib/libfuse3.a.p/cuse_lowlevel.c.o -c ../lib/cuse_lowlevel.c
+#11 4.379 [39/73] cc  -o util/fusermount3 util/fusermount3.p/fusermount.c.o util/fusermount3.p/.._lib_mount_util.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=.
+#11 4.390 [40/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/buffer.c.o -MF lib/libfuse3.a.p/buffer.c.o.d -o lib/libfuse3.a.p/buffer.c.o -c ../lib/buffer.c
+#11 4.400 [41/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_signals.c.o -MF lib/libfuse3.a.p/fuse_signals.c.o.d -o lib/libfuse3.a.p/fuse_signals.c.o -c ../lib/fuse_signals.c
+#11 4.454 [42/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_opt.c.o -MF lib/libfuse3.a.p/fuse_opt.c.o.d -o lib/libfuse3.a.p/fuse_opt.c.o -c ../lib/fuse_opt.c
+#11 4.524 [43/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_lowlevel.c.o -MF lib/libfuse3.a.p/fuse_lowlevel.c.o.d -o lib/libfuse3.a.p/fuse_lowlevel.c.o -c ../lib/fuse_lowlevel.c
+#11 4.581 [44/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_loop_mt.c.o -MF lib/libfuse3.a.p/fuse_loop_mt.c.o.d -o lib/libfuse3.a.p/fuse_loop_mt.c.o -c ../lib/fuse_loop_mt.c
+#11 4.667 [45/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse_loop.c.o -MF lib/libfuse3.a.p/fuse_loop.c.o.d -o lib/libfuse3.a.p/fuse_loop.c.o -c ../lib/fuse_loop.c
+#11 4.680 [46/73] cc -Ilib/libfuse3.a.p -Ilib -I../lib -Iinclude -I../include -I. -I.. -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -fPIC -pthread -DFUSE_USE_VERSION=312 '-DFUSERMOUNT_DIR="/usr/bin"' -MD -MQ lib/libfuse3.a.p/fuse.c.o -MF lib/libfuse3.a.p/fuse.c.o.d -o lib/libfuse3.a.p/fuse.c.o -c ../lib/fuse.c
+#11 4.739 [47/73] cc -Itest/wrong_command.p -Itest -I../test -fdiagnostics-color=always -Wall -Winvalid-pch -Wextra -O2 -g -D_REENTRANT -DHAVE_LIBFUSE_PRIVATE_CONFIG_H -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -Wstrict-prototypes -Wmissing-declarations -Wwrite-strings -fno-strict-aliasing -Wno-unused-result -DHAVE_SYMVER_ATTRIBUTE -ffile-prefix-map=/tmp/tmp.nHKpNG=. -MD -MQ test/wrong_command.p/wrong_command.c.o -MF test/wrong_command.p/wrong_command.c.o.d -o test/wrong_command.p/wrong_command.c.o -c ../test/wrong_command.c
+#11 4.769 [48/73] cc  -o test/wrong_command test/wrong_command.p/wrong_command.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=.
+#11 6.690 [49/73] rm -f lib/libfuse3.a && gcc-ar csrD lib/libfuse3.a lib/libfuse3.a.p/fuse.c.o lib/libfuse3.a.p/fuse_loop.c.o lib/libfuse3.a.p/fuse_loop_mt.c.o lib/libfuse3.a.p/fuse_lowlevel.c.o lib/libfuse3.a.p/fuse_opt.c.o lib/libfuse3.a.p/fuse_signals.c.o lib/libfuse3.a.p/buffer.c.o lib/libfuse3.a.p/cuse_lowlevel.c.o lib/libfuse3.a.p/helper.c.o lib/libfuse3.a.p/modules_subdir.c.o lib/libfuse3.a.p/mount_util.c.o lib/libfuse3.a.p/fuse_log.c.o lib/libfuse3.a.p/compat.c.o lib/libfuse3.a.p/mount.c.o lib/libfuse3.a.p/modules_iconv.c.o
+#11 6.697 [50/73] cc  -o test/release_unlink_race test/release_unlink_race.p/release_unlink_race.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.697 [51/73] cc  -o test/test_setattr test/test_setattr.p/test_setattr.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.697 [52/73] cc  -o test/test_write_cache test/test_write_cache.p/test_write_cache.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.698 [53/73] cc  -o example/poll example/poll.p/poll.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.701 [54/73] cc  -o example/notify_inval_entry example/notify_inval_entry.p/notify_inval_entry.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.716 [55/73] cc  -o example/notify_store_retrieve example/notify_store_retrieve.p/notify_store_retrieve.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.733 [56/73] cc  -o example/invalidate_path example/invalidate_path.p/invalidate_path.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.737 [57/73] cc  -o example/notify_inval_inode example/notify_inval_inode.p/notify_inval_inode.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.737 [58/73] cc  -o example/null example/null.p/null.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.739 [59/73] cc  -o example/passthrough_ll example/passthrough_ll.p/passthrough_ll.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.739 [60/73] cc  -o example/cuse_client example/cuse_client.p/cuse_client.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.759 [61/73] cc  -o example/cuse example/cuse.p/cuse.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.759 [62/73] cc  -o example/ioctl example/ioctl.p/ioctl.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.765 [63/73] cc  -o example/poll_client example/poll_client.p/poll_client.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.768 [64/73] cc  -o example/ioctl_client example/ioctl_client.p/ioctl_client.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.771 [65/73] cc  -o example/printcap example/printcap.p/printcap.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.776 [66/73] cc  -o example/hello_ll_uds example/hello_ll_uds.p/hello_ll_uds.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.783 [67/73] cc  -o example/hello_ll example/hello_ll.p/hello_ll.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.790 [68/73] cc  -o example/hello example/hello.p/hello.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.796 [69/73] cc  -o example/passthrough_fh example/passthrough_fh.p/passthrough_fh.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.800 [70/73] cc  -o example/passthrough example/passthrough.p/passthrough.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 6.804 [71/73] cc  -o util/mount.fuse3 util/mount.fuse3.p/mount.fuse.c.o -Wl,--as-needed -Wl,--no-undefined -ffile-prefix-map=/tmp/tmp.nHKpNG=. -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 15.38 [72/73] c++  -o example/passthrough_hp example/passthrough_hp.p/passthrough_hp.cc.o -Wl,--as-needed -Wl,--no-undefined -Wl,--start-group lib/libfuse3.a -pthread -ldl -lrt -Wl,--end-group
+#11 15.46 [73/73] /usr/bin/meson install --no-rebuild
+#11 15.66 == FURTHER ACTION REQUIRED ==
+#11 15.66 Make sure that your init system will start the /etc/init.d//init.d/fuse3 init script
+#11 15.66 Installing lib/libfuse3.a to /usr/lib
+#11 15.66 Installing util/fusermount3 to /usr/bin
+#11 15.66 Installing util/mount.fuse3 to /usr/sbin
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/fuse.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/fuse_common.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/fuse_lowlevel.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/fuse_opt.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/cuse_lowlevel.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/include/fuse_log.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/doc/fusermount3.1 to /usr/share/man/man1
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/doc/mount.fuse3.8 to /usr/share/man/man8
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/build/libfuse_config.h to /usr/include/fuse3
+#11 15.66 Installing /tmp/tmp.nHKpNG/fuse-3.15.0/build/meson-private/fuse3.pc to /usr/lib/pkgconfig
+#11 15.66 Running custom install script '/tmp/tmp.nHKpNG/fuse-3.15.0/util/install_helper.sh /etc /usr/bin /usr/lib/udev/rules.d true /etc/init.d/'
+#11 15.69 /tmp/tmp.nHKpNG
+#11 15.70 Connecting to github.com (140.82.114.3:443)
+#11 15.90 Connecting to codeload.github.com (140.82.113.9:443)
+#11 16.02 saving to '0.5.2.tar.gz'
+#11 16.06 0.5.2.tar.gz         100% |********************************| 75404  0:00:00 ETA
+#11 16.06 '0.5.2.tar.gz' saved
+#11 16.06 0.5.2.tar.gz: OK
+#11 16.07 /tmp/tmp.nHKpNG/squashfuse-0.5.2 /tmp/tmp.nHKpNG
+#11 18.16 aclocal: installing 'm4/libtool.m4' from '/usr/share/aclocal/libtool.m4'
+#11 18.16 aclocal: installing 'm4/ltoptions.m4' from '/usr/share/aclocal/ltoptions.m4'
+#11 18.17 aclocal: installing 'm4/ltsugar.m4' from '/usr/share/aclocal/ltsugar.m4'
+#11 18.17 aclocal: installing 'm4/ltversion.m4' from '/usr/share/aclocal/ltversion.m4'
+#11 18.17 aclocal: installing 'm4/lt~obsolete.m4' from '/usr/share/aclocal/lt~obsolete.m4'
+#11 18.17 aclocal: installing 'm4/pkg.m4' from '/usr/share/aclocal/pkg.m4'
+#11 19.33 libtoolize: putting auxiliary files in AC_CONFIG_AUX_DIR, 'build-aux'.
+#11 19.33 libtoolize: copying file 'build-aux/ltmain.sh'
+#11 21.10 configure.ac:15: installing 'build-aux/ar-lib'
+#11 21.10 configure.ac:13: installing 'build-aux/compile'
+#11 21.10 configure.ac:10: installing 'build-aux/config.guess'
+#11 21.10 configure.ac:10: installing 'build-aux/config.sub'
+#11 21.10 configure.ac:12: installing 'build-aux/install-sh'
+#11 21.10 configure.ac:12: installing 'build-aux/missing'
+#11 21.13 Makefile.am: installing 'build-aux/depcomp'
+#11 21.17 parallel-tests: installing 'build-aux/test-driver'
+#11 21.25 checking build system type... aarch64-unknown-linux-musl
+#11 21.29 checking host system type... aarch64-unknown-linux-musl
+#11 21.29 checking target system type... aarch64-unknown-linux-musl
+#11 21.29 checking for a BSD-compatible install... /usr/bin/install -c
+#11 21.42 checking whether sleep supports fractional seconds... yes
+#11 21.42 checking filesystem timestamp resolution... 2
+#11 21.65 checking whether build environment is sane... yes
+#11 21.66 checking for a race-free mkdir -p... /bin/mkdir -p
+#11 21.66 checking for gawk... no
+#11 21.66 checking for mawk... no
+#11 21.66 checking for nawk... no
+#11 21.66 checking for awk... awk
+#11 21.66 checking whether make sets $(MAKE)... yes
+#11 21.67 checking whether make supports nested variables... yes
+#11 21.67 checking xargs -n works... yes
+#11 21.68 checking whether make supports the include directive... yes (GNU style)
+#11 21.68 checking for gcc... gcc
+#11 21.70 checking whether the C compiler works... yes
+#11 21.73 checking for C compiler default output file name... a.out
+#11 21.73 checking for suffix of executables... 
+#11 21.76 checking whether we are cross compiling... no
+#11 21.80 checking for suffix of object files... o
+#11 21.82 checking whether the compiler supports GNU C... yes
+#11 21.84 checking whether gcc accepts -g... yes
+#11 21.86 checking for gcc option to enable C11 features... none needed
+#11 21.92 checking whether gcc understands -c and -o together... yes
+#11 21.96 checking dependency style of gcc... gcc3
+#11 21.99 checking for stdio.h... yes
+#11 22.01 checking for stdlib.h... yes
+#11 22.03 checking for string.h... yes
+#11 22.05 checking for inttypes.h... yes
+#11 22.07 checking for stdint.h... yes
+#11 22.10 checking for strings.h... yes
+#11 22.12 checking for sys/stat.h... yes
+#11 22.14 checking for sys/types.h... yes
+#11 22.17 checking for unistd.h... yes
+#11 22.19 checking for wchar.h... yes
+#11 22.22 checking for minix/config.h... no
+#11 22.25 checking whether it is safe to define __EXTENSIONS__... yes
+#11 22.28 checking whether _XOPEN_SOURCE should be defined... no
+#11 22.31 checking for ar... ar
+#11 22.31 checking the archiver (ar) interface... ar
+#11 22.34 checking how to print strings... printf
+#11 22.34 checking for a sed that does not truncate output... /bin/sed
+#11 22.35 checking for grep that handles long lines and -e... /bin/grep
+#11 22.39 checking for egrep... /bin/grep -E
+#11 22.39 checking for fgrep... /bin/grep -F
+#11 22.39 checking for ld used by gcc... /usr/aarch64-alpine-linux-musl/bin/ld
+#11 22.40 checking if the linker (/usr/aarch64-alpine-linux-musl/bin/ld) is GNU ld... yes
+#11 22.41 checking for BSD- or MS-compatible name lister (nm)... /usr/bin/nm -B
+#11 22.41 checking the name lister (/usr/bin/nm -B) interface... BSD nm
+#11 22.44 checking whether ln -s works... yes
+#11 22.44 checking the maximum length of command line arguments... 98304
+#11 22.45 checking how to convert aarch64-unknown-linux-musl file names to aarch64-unknown-linux-musl format... func_convert_file_noop
+#11 22.45 checking how to convert aarch64-unknown-linux-musl file names to toolchain format... func_convert_file_noop
+#11 22.45 checking for /usr/aarch64-alpine-linux-musl/bin/ld option to reload object files... -r
+#11 22.45 checking for file... file
+#11 22.45 checking for objdump... objdump
+#11 22.45 checking how to recognize dependent libraries... pass_all
+#11 22.45 checking for dlltool... no
+#11 22.45 checking how to associate runtime and link libraries... printf %s\n
+#11 22.45 checking for archiver @FILE support... @
+#11 22.49 checking for strip... strip
+#11 22.49 checking for ranlib... ranlib
+#11 22.49 checking command to parse /usr/bin/nm -B output from gcc object... ok
+#11 22.57 checking for sysroot... no
+#11 22.57 checking for a working dd... /bin/dd
+#11 22.57 checking how to truncate binary pipes... /bin/dd bs=4096 count=1
+#11 22.57 checking for mt... no
+#11 22.58 checking if : is a manifest tool... no
+#11 22.58 checking for dlfcn.h... yes
+#11 22.60 checking for objdir... .libs
+#11 22.65 checking if gcc supports -fno-rtti -fno-exceptions... no
+#11 22.67 checking for gcc option to produce PIC... -fPIC -DPIC
+#11 22.67 checking if gcc PIC flag -fPIC -DPIC works... yes
+#11 22.69 checking if gcc static flag -static works... yes
+#11 22.72 checking if gcc supports -c -o file.o... yes
+#11 22.74 checking if gcc supports -c -o file.o... (cached) yes
+#11 22.74 checking whether the gcc linker (/usr/aarch64-alpine-linux-musl/bin/ld) supports shared libraries... yes
+#11 22.75 checking whether -lc should be explicitly linked in... no
+#11 22.78 checking dynamic linker characteristics... GNU/Linux ld.so
+#11 22.82 checking how to hardcode library paths into programs... immediate
+#11 22.82 checking whether stripping libraries is possible... yes
+#11 22.82 checking if libtool supports shared libraries... yes
+#11 22.82 checking whether to build shared libraries... yes
+#11 22.82 checking whether to build static libraries... yes
+#11 22.82 checking for pkg-config... /usr/bin/pkg-config
+#11 22.82 checking pkg-config is at least version 0.9.0... yes
+#11 22.82 checking for gawk... (cached) awk
+#11 22.82 checking for a sed that does not truncate output... (cached) /bin/sed
+#11 22.82 checking how to run the C preprocessor... gcc -E
+#11 22.87 checking for gcc option to enable large file support... none needed
+#11 22.92 checking how to enable all compiler warnings... -Wall
+#11 22.94 checking for QNX makedev... no
+#11 22.96 checking for sys/mkdev.h... no
+#11 22.98 checking for sys/sysmacros.h... yes
+#11 23.00 configure: checking for definition needed by makedev
+#11 23.00 checking if makedev works without changes... yes
+#11 23.03 configure: checking for definition needed by pread
+#11 23.03 checking if pread works without changes... yes
+#11 23.06 configure: checking for definition needed by S_IFSOCK
+#11 23.06 checking if S_IFSOCK works without changes... yes
+#11 23.09 checking for attr/xattr.h... no
+#11 23.11 configure: checking for definition needed by ENOATTR
+#11 23.11 checking if ENOATTR works without changes... no
+#11 23.13 checking if ENOATTR requires changing _DARWIN_C_SOURCE... no
+#11 23.14 checking if ENOATTR requires changing _NETBSD_SOURCE... no
+#11 23.16 checking if ENOATTR requires changing _XOPEN_SOURCE... no
+#11 23.18 checking if ENOATTR requires changing _BSD_SOURCE... no
+#11 23.20 checking if ENOATTR requires changing _GNU_SOURCE... no
+#11 23.21 checking if ENOATTR requires changing _POSIX_C_SOURCE... no
+#11 23.23 configure: checking for definition needed by symlink
+#11 23.23 checking if symlink works without changes... yes
+#11 23.26 checking for library containing uncompress... -lz
+#11 23.33 checking for zlib.h... yes
+#11 23.36 checking for liblzma... no
+#11 23.37 checking for library containing lzma_stream_buffer_decode... no
+#11 23.44 checking for library containing lzo1x_decompress_safe... no
+#11 23.50 checking for library containing LZ4_decompress_safe... no
+#11 23.57 checking for library containing ZSTD_decompress... -lzstd
+#11 26.13 checking for zstd.h... yes
+#11 26.17 checking for fuse3 >= 3.2... yes
+#11 26.17 checking for FUSE library... already present
+#11 26.25 checking for FUSE header... yes
+#11 26.28 checking for gcc options needed to detect all undeclared functions... none needed
+#11 26.32 checking whether fuse_session_loop is declared... yes
+#11 26.35 checking for fuse_session_loop... yes
+#11 26.43 checking whether fuse_add_direntry is declared... yes
+#11 26.46 checking whether fuse_add_dirent is declared... no
+#11 26.48 checking whether fuse_daemonize is declared... yes
+#11 26.51 checking whether fuse_session_remove_chan is declared... no
+#11 26.53 checking for two-argument fuse_unmount... no
+#11 26.56 checking for 64_t third argument to fuse ll forget op... yes
+#11 26.60 checking whether fuse_cmdline_help is declared... yes
+#11 26.63 checking for position argument to FUSE xattr operations... no
+#11 26.65 checking if make supports export... yes
+#11 26.65 checking for __le16... yes
+#11 26.69 checking for asm/byteorder.h... yes
+#11 26.73 checking for endian.h... yes
+#11 26.75 checking for inline... inline
+#11 26.77 checking for fusermount3... fusermount3
+#11 26.77 checking for mksquashfs... no
+#11 26.77 checking for md5sum... md5sum
+#11 26.77 checking for pthread_mutex_lock in -lpthread... yes
+#11 26.82 checking that generated files are newer than configure... done
+#11 26.82 configure: creating ./config.status
+#11 27.07 config.status: creating tests/ll-smoke.sh
+#11 27.08 config.status: creating tests/ll-smoke-singlethreaded.sh
+#11 27.09 config.status: creating tests/umount-test.sh
+#11 27.10 config.status: creating Makefile
+#11 27.12 config.status: creating squashfuse.pc
+#11 27.13 config.status: creating squashfuse_ll.pc
+#11 27.14 config.status: creating tests/lib.sh
+#11 27.15 config.status: creating ci/features
+#11 27.16 config.status: creating config.h
+#11 27.17 config.status: executing depfiles commands
+#11 27.22 config.status: executing libtool commands
+#11 27.24 
+#11 27.24 Compression support ....... : ZLIB ZSTD
+#11 27.24 High-level FUSE driver .... : yes
+#11 27.24 Low-level FUSE driver ..... : yes
+#11 27.24 Demo program .............. : yes
+#11 27.24 Tests ..................... : none
+#11 27.24 
+#11 27.26 make  all-am
+#11 27.26 make[1]: Entering directory '/tmp/tmp.nHKpNG/squashfuse-0.5.2'
+#11 27.26 SED="/bin/sed" ./gen_swap.sh ./squashfs_fs.h
+#11 27.26   CC       squashfuse-hl.o
+#11 27.27   CC       libfuseprivate_la-fuseprivate.lo
+#11 27.27   CC       libfuseprivate_la-nonstd-makedev.lo
+#11 27.27   CC       libfuseprivate_la-nonstd-enoattr.lo
+#11 27.34   CC       libfuseprivate_la-stat.lo
+#11 27.35   CC       squashfuse_ll-ll_main.o
+#11 27.40   CC       libsquashfuse_ll_convenience_la-ll.lo
+#11 27.41   CC       libsquashfuse_ll_convenience_la-ll_inode.lo
+#11 27.46   CC       libsquashfuse_ll_convenience_la-nonstd-daemon.lo
+#11 27.47   CC       ls.o
+#11 27.51   CC       squashfuse_extract-extract.o
+#11 27.54   CC       squashfuse_extract-stat.o
+#11 27.57   CC       squashfuse_extract-nonstd-makedev.o
+#11 27.58   CC       squashfuse_extract-nonstd-symlink.o
+#11 27.60   CC       libsquashfuse_convenience_la-swap.lo
+#11 27.60   CC       libsquashfuse_convenience_la-cache.lo
+#11 27.61   CC       libsquashfuse_convenience_la-table.lo
+#11 27.65   CC       libsquashfuse_convenience_la-dir.lo
+#11 27.72   CC       libsquashfuse_convenience_la-file.lo
+#11 27.73   CC       libsquashfuse_convenience_la-fs.lo
+#11 27.77   CC       libsquashfuse_convenience_la-decompress.lo
+#11 27.89   CC       libsquashfuse_convenience_la-xattr.lo
+#11 27.91   CC       libsquashfuse_convenience_la-hash.lo
+#11 27.96   CC       libsquashfuse_convenience_la-stack.lo
+#11 28.08   CC       libsquashfuse_convenience_la-traverse.lo
+#11 28.10   CC       libsquashfuse_convenience_la-util.lo
+#11 28.11   CC       libsquashfuse_convenience_la-nonstd-pread.lo
+#11 28.13   CC       libsquashfuse_convenience_la-nonstd-stat.lo
+#11 28.18   CC       libsquashfuse_convenience_la-cache_mt.lo
+#11 28.21   CCLD     libfuseprivate.la
+#11 28.34   CCLD     libsquashfuse_convenience.la
+#11 28.47   CCLD     libsquashfuse_ll_convenience.la
+#11 28.47   CCLD     squashfuse
+#11 28.47   CCLD     libsquashfuse.la
+#11 28.61   CCLD     squashfuse_ls
+#11 28.61   CCLD     squashfuse_extract
+#11 28.65   CCLD     squashfuse_ll
+#11 28.65   CCLD     libsquashfuse_ll.la
+#11 28.80 make[1]: Leaving directory '/tmp/tmp.nHKpNG/squashfuse-0.5.2'
+#11 28.81 make[1]: Entering directory '/tmp/tmp.nHKpNG/squashfuse-0.5.2'
+#11 28.82  /bin/mkdir -p '/usr/local/lib'
+#11 28.82  /bin/sh ./libtool   --mode=install /usr/bin/install -c   libsquashfuse.la libsquashfuse_ll.la '/usr/local/lib'
+#11 28.83 libtool: install: /usr/bin/install -c .libs/libsquashfuse.lai /usr/local/lib/libsquashfuse.la
+#11 28.84 libtool: install: /usr/bin/install -c .libs/libsquashfuse_ll.lai /usr/local/lib/libsquashfuse_ll.la
+#11 28.84 libtool: install: /usr/bin/install -c .libs/libsquashfuse.a /usr/local/lib/libsquashfuse.a
+#11 28.84 libtool: install: chmod 644 /usr/local/lib/libsquashfuse.a
+#11 28.84 libtool: install: ranlib /usr/local/lib/libsquashfuse.a
+#11 28.87 libtool: install: /usr/bin/install -c .libs/libsquashfuse_ll.a /usr/local/lib/libsquashfuse_ll.a
+#11 28.87 libtool: install: chmod 644 /usr/local/lib/libsquashfuse_ll.a
+#11 28.87 libtool: install: ranlib /usr/local/lib/libsquashfuse_ll.a
+#11 28.91 libtool: finish: PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/sbin" ldconfig -n /usr/local/lib
+#11 28.91 ----------------------------------------------------------------------
+#11 28.91 Libraries have been installed in:
+#11 28.91    /usr/local/lib
+#11 28.91 
+#11 28.91 If you ever happen to want to link against installed libraries
+#11 28.91 in a given directory, LIBDIR, you must either use libtool, and
+#11 28.91 specify the full pathname of the library, or use the '-LLIBDIR'
+#11 28.91 flag during linking and do at least one of the following:
+#11 28.91    - add LIBDIR to the 'LD_LIBRARY_PATH' environment variable
+#11 28.91      during execution
+#11 28.91    - add LIBDIR to the 'LD_RUN_PATH' environment variable
+#11 28.91      during linking
+#11 28.91    - use the '-Wl,-rpath -Wl,LIBDIR' linker flag
+#11 28.91 
+#11 28.91 See any operating system documentation about shared libraries for
+#11 28.91 more information, such as the ld(1) and ld.so(8) manual pages.
+#11 28.91 ----------------------------------------------------------------------
+#11 28.91  /bin/mkdir -p '/usr/local/bin'
+#11 28.91   /bin/sh ./libtool   --mode=install /usr/bin/install -c squashfuse squashfuse_ll '/usr/local/bin'
+#11 28.93 libtool: install: /usr/bin/install -c squashfuse /usr/local/bin/squashfuse
+#11 28.94 libtool: install: /usr/bin/install -c squashfuse_ll /usr/local/bin/squashfuse_ll
+#11 28.94  /bin/mkdir -p '/usr/local/share/man/man1'
+#11 28.94  /usr/bin/install -c -m 644 squashfuse.1 squashfuse_ll.1 '/usr/local/share/man/man1'
+#11 28.95  /bin/mkdir -p '/usr/local/lib/pkgconfig'
+#11 28.95  /usr/bin/install -c -m 644 squashfuse.pc squashfuse_ll.pc '/usr/local/lib/pkgconfig'
+#11 28.95  /bin/mkdir -p '/usr/local/include/squashfuse'
+#11 28.95  /usr/bin/install -c -m 644 squashfuse.h squashfs_fs.h cache.h common.h config.h decompress.h dir.h file.h fs.h stack.h table.h traverse.h util.h xattr.h ll.h '/usr/local/include/squashfuse'
+#11 28.95 make[1]: Leaving directory '/tmp/tmp.nHKpNG/squashfuse-0.5.2'
+#11 28.95 /tmp/tmp.nHKpNG
+#11 28.95 Cleaning up /tmp/tmp.nHKpNG
+#11 DONE 29.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.7s done
+#12 writing image sha256:8fe84373787fe7f78c757bbc4da0dd6f06d1694588fff86b42263365e66a8089 done
+#12 naming to docker.io/library/type2-runtime-build done
+#12 DONE 1.7s
++ set -euo pipefail
++++ pwd
+++ readlink -f /ws
++ out_dir=/ws/out
++ mkdir -p /ws/out
+++ mktemp -d -t type2-runtime-build-XXXXXX
++ build_dir=/tmp/type2-runtime-build-JBIkmC
++ cp -R src /tmp/type2-runtime-build-JBIkmC/
++ pushd /tmp/type2-runtime-build-JBIkmC/tmp/type2-runtime-build-JBIkmC /ws
+/tmp/type2-runtime-build-JBIkmC/src/runtime /tmp/type2-runtime-build-JBIkmC /ws
+
++ pushd src/runtime/
+++ nproc
++ make -j4 runtime
+clang -I/usr/local/include/squashfuse -I/usr/include/fuse3 -std=gnu99 -Os -D_FILE_OFFSET_BITS=64 -DGIT_COMMIT=\"https://github.com/AppImage/type2-runtime/commit/fedfad5\" -T data_sections.ld -ffunction-sections -fdata-sections -Wl,--gc-sections -static -Wall -Werror -static-pie runtime.c -lsquashfuse -lsquashfuse_ll -lzstd -lz -lfuse3 -lmimalloc -o runtime
++ file runtime
+runtime: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, BuildID[sha1]=4dbb5a43b77db0a7c033f17a441af72625dd8909, with debug_info, not stripped
++ objcopy --only-keep-debug runtime runtime.debug
+objcopy: runtime.debug: section `.note.gnu.build-id' can't be allocated in segment 0
+LOAD: .appimage .static .note.gnu.build-id .gnu.hash .dynsym .dynstr .rela.dyn .init .text .fini .rodata .eh_frame_hdr .eh_frame
++ strip --strip-debug --strip-unneeded runtime
++ ls -lh runtime runtime.debug
+-rwxr-xr-x    1 1001     1001      850.4K Dec 19 15:07 runtime
+-rwxr-xr-x    1 1001     1001        1.3M Dec 19 15:07 runtime.debug
+++ file -L /bin/bash
++ runtime='/bin/bash: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-musl-aarch64.so.1, BuildID[sha1]=ab69421af288153e84b94ef1d60a58e30cc94a14, stripped'
++ [[ /bin/bash: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-musl-aarch64.so.1, BuildID[sha1]=ab69421af288153e84b94ef1d60a58e30cc94a14, stripped =~ 80386 ]]
++ [[ /bin/bash: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-musl-aarch64.so.1, BuildID[sha1]=ab69421af288153e84b94ef1d60a58e30cc94a14, stripped =~ i386 ]]
++ [[ /bin/bash: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-musl-aarch64.so.1, BuildID[sha1]=ab69421af288153e84b94ef1d60a58e30cc94a14, stripped =~ aarch64 ]]
++ architecture=aarch64
++ mv runtime runtime-aarch64
++ mv runtime.debug runtime-aarch64.debug
++ objcopy --add-gnu-debuglink runtime-aarch64.debug runtime-aarch64
++ echo -ne 'AI\x02'
++ dd of=runtime-aarch64 bs=1 count=3 seek=8 conv=notrunc
+3+0 records in
+3+0 records out
+3 bytes (3B) copied, 0.000045 seconds, 65.1KB/s
++ cp runtime-aarch64 /ws/out/
++ cp runtime-aarch64.debug /ws/out/
++ ls -al /ws/out
+total 2236
+drwxr-xr-x    2 1001     1001          4096 Dec 19 15:07 .
+drwx------    8 1001     1001          4096 Dec 19 15:06 ..
+-rwxr-xr-x    1 1001     1001        870920 Dec 19 15:07 runtime-aarch64
+-rwxr-xr-x    1 1001     1001       1408864 Dec 19 15:07 runtime-aarch64.debug
+== build image
+sha256:8fe84373787fe7f78c757bbc4da0dd6f06d1694588fff86b42263365e66a8089 2026-12-19T15:07:02.539329452Z
+
+Error response from daemon: No such image: alpine:3.21
+3.21.10
+abuild-3.14.1-r4
+abuild-meson-1.6.1-r0
+abuild-sudo-3.14.1-r4
+acl-libs-2.3.2-r1
+agetty-2.40.4-r1
+alpine-baselayout-3.6.8-r1
+alpine-baselayout-data-3.6.8-r1
+alpine-keys-2.5-r0
+alpine-release-3.21.10-r0
+alpine-sdk-1.1-r0
+apk-tools-2.14.13-r0
+autoconf-2.72-r0
+automake-1.17-r0
+bash-5.2.37-r0
+binutils-2.43.1-r3
+blkid-2.40.4-r1
+brotli-libs-1.1.1-r0
+build-base-0.5-r3
+busybox-1.37.0-r14
+busybox-binsh-1.37.0-r14
+c-ares-1.34.9-r0
+ca-certificates-bundle-20261020-r0
+cfdisk-2.40.4-r1
+clang19-19.1.4-r0
+clang19-headers-19.1.4-r0
+clang19-libs-19.1.4-r0
+dmesg-2.40.4-r1
+eudev-dev-3.2.14-r5
+eudev-libs-3.2.14-r5
+fakeroot-1.37.1.1-r0
+file-5.46-r2
+findmnt-2.40.4-r1
+flock-2.40.4-r1
+fortify-headers-1.1-r5
+fstrim-2.40.4-r1
+g++-14.2.0-r4
+gcc-14.2.0-r4
+gdbm-1.24-r0
+gettext-0.22.5-r0
+gettext-asprintf-0.22.5-r0
+gettext-dev-0.22.5-r0
+gettext-envsubst-0.22.5-r0
+gettext-libs-0.22.5-r0
+git-2.47.3-r0
+git-init-template-2.47.3-r0
+git-perl-2.47.3-r0
+gmp-6.3.0-r2
+hexdump-2.40.4-r1
+isl26-0.26-r1
+jansson-2.14-r4
+libatomic-14.2.0-r4
+libblkid-2.40.4-r1
+libbz2-1.0.8-r6
+libcap-getcap-2.78-r0
+libcap-ng-0.8.5-r0
+libcap2-2.78-r0
+libcrypto3-3.3.7-r2
+libcurl-8.14.1-r3
+libdw-0.191-r0
+libeconf-0.6.3-r0
+libelf-0.191-r0
+libexpat-2.11.0-r0
+libfdisk-2.40.4-r1
+libffi-3.8.2-r0
+libgcc-14.2.0-r4
+libgomp-14.2.0-r4
+libidn2-2.3.7-r0
+libintl-0.22.5-r0
+liblastlog2-2.40.4-r1
+libltdl-2.4.7-r3
+libmagic-5.46-r2
+libmount-2.40.4-r1
+libncursesw-6.5_p20241006-r3
+libpanelw-6.5_p20241006-r3
+libpsl-0.21.5-r3
+libsmartcols-2.40.4-r1
+libssl3-3.3.7-r2
+libstdc++-14.2.0-r4
+libstdc++-dev-14.2.0-r4
+libtool-2.4.7-r3
+libunistring-1.2-r0
+libuuid-2.40.4-r1
+libxml2-2.13.9-r2
+linux-headers-6.6-r1
+linux-pam-1.6.1-r1
+llvm19-libs-19.1.4-r1
+llvm19-linker-tools-19.1.4-r1
+logger-2.40.4-r1
+losetup-2.40.4-r1
+lsblk-2.40.4-r1
+lscpu-2.40.4-r1
+lzip-1.24.1-r1
+m4-1.4.19-r3
+make-4.4.1-r2
+mcookie-2.40.4-r1
+meson-1.6.1-r0
+meson-pyc-1.6.1-r0
+mimalloc2-2.1.7-r0
+mimalloc2-debug-2.1.7-r0
+mimalloc2-dev-2.1.7-r0
+mimalloc2-insecure-2.1.7-r0
+mount-2.40.4-r1
+mpc1-1.3.1-r1
+mpdecimal-4.0.0-r0
+mpfr4-4.2.1-r0
+musl-1.2.5-r12
+musl-dev-1.2.5-r12
+musl-fts-1.2.7-r6
+musl-utils-1.2.5-r12
+ncurses-terminfo-base-6.5_p20241006-r3
+nghttp2-libs-1.69.0-r0
+openssl-3.3.7-r2
+partx-2.40.4-r1
+patch-2.7.6-r10
+pcre2-10.43-r1
+perl-5.40.4-r0
+perl-error-0.17029-r2
+perl-git-2.47.3-r0
+pkgconf-2.3.0-r0
+pyc-3.12.16-r0
+python3-3.12.16-r0
+python3-pyc-3.12.16-r0
+python3-pycache-pyc0-3.12.16-r0
+readline-8.2.13-r0
+runuser-2.40.4-r1
+samurai-1.2-r6
+scanelf-1.3.8-r1
+setarch-2.40.4-r1
+setpriv-2.40.4-r1
+sfdisk-2.40.4-r1
+skalibs-libs-2.14.3.0-r0
+sqlite-libs-3.48.0-r4
+ssl_client-1.37.0-r14
+strace-6.12-r0
+tar-1.35-r2
+umount-2.40.4-r1
+util-linux-2.40.4-r1
+util-linux-misc-2.40.4-r1
+utmps-libs-0.1.2.3-r2
+uuidgen-2.40.4-r1
+wipefs-2.40.4-r1
+xz-5.8.5-r0
+xz-libs-5.8.5-r0
+zlib-1.4-r0
+zlib-dev-1.4-r0
+zlib-static-1.4-r0
+zstd-1.6.0-r1
+zstd-dev-1.6.0-r1
+zstd-libs-1.6.0-r1
+zstd-static-1.6.0-r1
+== sha256
+4d2792fd802176804998cb54ad789ab96e3a367713bb292577b3fee976d64c48  runtime-aarch64
+897409202149cecc976cedad67874f017f8bd02567a7e3609b4f9aef1075373e  runtime-aarch64.debug
+9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900  /home/runner/work/Spurwerk/Spurwerk/work/runtimes/continuous/runtime-aarch64
+== comparison with the released runtime
+different: 747352 bytes differ
+-rw-r--r-- 1 runner runner 936456 Dec 19 15:06 /home/runner/work/Spurwerk/Spurwerk/work/runtimes/continuous/runtime-aarch64
+-rwxr-xr-x 1 runner runner 870920 Dec 19 15:07 work/runtimes/source/runtime-aarch64
+== embedded commit
+https://github.com/AppImage/type2-runtime/commit/fedfad5

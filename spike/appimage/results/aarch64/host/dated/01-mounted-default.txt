@@ -1,0 +1,41 @@
+$ /tmp/tmp.a6t1mrrNEW/default/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+os=Ubuntu 24.04.5 LTS
+kernel=7.0.0-1020-azure
+arch=aarch64
+uid=1001
+cwd=/tmp/tmp.a6t1mrrNEW/default/elsewhere
+env.HOME=/tmp/tmp.a6t1mrrNEW/default/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.a6t1mrrNEW/default/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.APPDIR=/tmp/tmp.a6t1mrrNEW/default/tmp/.mount_SpurweKCKonf
+env.ARGV0=/tmp/tmp.a6t1mrrNEW/default/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.OWD=/tmp/tmp.a6t1mrrNEW/default/elsewhere
+env.TMPDIR=/tmp/tmp.a6t1mrrNEW/default/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-mounted
+exe=/tmp/tmp.a6t1mrrNEW/default/tmp/.mount_SpurweKCKonf/AppRun
+program_folder=/tmp/tmp.a6t1mrrNEW/default/app
+appimage_variable_ignored=false
+appdir_filesystem=fuse.Spurwerk-0.0.1-spike-aarch64.AppImage
+appdir_mode=0755
+appdir_owner_uid=0
+appdir_write=refused (Read-only file system (os error 30))
+data_root_source=default
+data_root=/tmp/tmp.a6t1mrrNEW/default/home/.local/share/spurwerk
+starts=1
+exit=0
+--- files after exit
+find: ‘./tmp/.mount_SpurweKCKonf’: Transport endpoint is not connected
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-aarch64.AppImage
+drwxr-xr-x ./elsewhere
+drwxr-xr-x ./home
+drwxr-xr-x ./home/.local
+drwxr-xr-x ./home/.local/share
+drwxr-xr-x ./home/.local/share/spurwerk
+-rw-r--r-- ./home/.local/share/spurwerk/report.txt
+-rw-r--r-- ./home/.local/share/spurwerk/starts.txt
+drwxr-xr-x ./tmp
+drwxr-xr-x ./tmp/.mount_SpurweKCKonf

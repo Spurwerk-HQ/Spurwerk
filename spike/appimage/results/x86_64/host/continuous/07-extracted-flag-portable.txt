@@ -1,0 +1,49 @@
+$ /tmp/tmp.AjZ1PXAE41/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage --appimage-extract-and-run
+os=Ubuntu 24.04.5 LTS
+kernel=7.0.0-1018-aws
+arch=x86_64
+uid=1001
+cwd=/tmp/tmp.AjZ1PXAE41/portable/elsewhere
+env.HOME=/tmp/tmp.AjZ1PXAE41/portable/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.AjZ1PXAE41/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/tmp/tmp.AjZ1PXAE41/portable/tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+env.ARGV0=/tmp/tmp.AjZ1PXAE41/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.OWD=unset
+env.TMPDIR=/tmp/tmp.AjZ1PXAE41/portable/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-extracted
+exe=/tmp/tmp.AjZ1PXAE41/portable/tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595/AppRun
+program_folder=/tmp/tmp.AjZ1PXAE41/portable/app
+appimage_variable_ignored=false
+appdir_filesystem=ext4
+appdir_mode=0700
+appdir_owner_uid=1001
+appdir_write=written
+data_root_source=marker
+data_root=/tmp/tmp.AjZ1PXAE41/portable/app/spurwerk-data
+starts=4
+exit=0
+--- files after exit
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+-rwxr-xr-x ./app/Spurwerk-0.0.2-spike-x86_64.AppImage
+drwxr-xr-x ./app/spurwerk-data
+-rw-r--r-- ./app/spurwerk-data/report.txt
+-rw-r--r-- ./app/spurwerk-data/starts.txt
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./bin
+lrwxrwxrwx ./bin/spurwerk
+drwxr-xr-x ./elsewhere
+drwxr-xr-x ./home
+drwxr-xr-x ./option-root
+-rw-r--r-- ./option-root/report.txt
+-rw-r--r-- ./option-root/starts.txt
+drwxr-xr-x ./tmp
+drwx------ ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+-rwxr-xr-x ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595/AppRun
+drwxr-xr-x ./variable-root
+-rw-r--r-- ./variable-root/report.txt
+-rw-r--r-- ./variable-root/starts.txt

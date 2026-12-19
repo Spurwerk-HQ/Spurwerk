@@ -1,0 +1,10 @@
+os=Rocky Linux 10.3 (Red Quartz)
+ldd (GNU libc) 2.39
+
+Installed:
+  fuse-common-3.16.2-5.el10.x86_64          fuse3-3.16.2-5.el10.x86_64         
+  fuse3-libs-3.16.2-5.el10.x86_64          
+
+fuse3-3.16.2-5.el10.x86_64
+fusermount: not found
+-rwsr-xr-x 1 root root 40776 Jun 24  2024 /usr/bin/fusermount3

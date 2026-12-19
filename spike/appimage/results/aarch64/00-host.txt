@@ -1,0 +1,44 @@
+== os-release
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+== uname
+Linux runnervm0bzw9 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+== glibc
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39
+== cpu
+4
+Architecture:                            aarch64
+Vendor ID:                               ARM
+Model name:                              Neoverse-N2
+== rust
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+== tools
+mksquashfs version 4.6.1 (2023/03/25)
+docker 28.0.4 arm64
+gpg (GnuPG) 2.4.4
+== fuse
+crw-rw-rw- 1 root root 10, 229 Dec 19 14:46 /dev/fuse
+lrwxrwxrwx 1 root root 11 Apr  8  2024 /usr/bin/fusermount -> fusermount3
+-rwsr-xr-x 1 root root 67744 Apr  8  2024 /usr/bin/fusermount3
+dpkg-query: no packages found matching libfuse2t64
+fuse  unknown ok not-installed
+fuse3 3.14.0-5build1 install ok installed
+libfuse3-3 3.14.0-5build1 install ok installed
+squashfs-tools 1:4.6.1-1build1 install ok installed
+== sysctl
+kernel.apparmor_restrict_unprivileged_userns = 1
+kernel.unprivileged_userns_clone = 1
+== user
+uid=1001(runner) gid=1001(runner) groups=1001(runner),4(adm),100(users),117(docker),999(systemd-journal)

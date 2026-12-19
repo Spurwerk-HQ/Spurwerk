@@ -1,0 +1,24 @@
+os=Ubuntu 26.04.1 LTS
+ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43
+Selecting previously unselected package adduser.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7785 files and directories currently installed.)
+Preparing to unpack .../adduser_3.153ubuntu1_all.deb ...
+Unpacking adduser (3.153ubuntu1) ...
+Setting up adduser (3.153ubuntu1) ...
+Selecting previously unselected package libfuse3-4:arm64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7869 files and directories currently installed.)
+Preparing to unpack .../libfuse3-4_3.18.2-1_arm64.deb ...
+Unpacking libfuse3-4:arm64 (3.18.2-1) ...
+Selecting previously unselected package fuse3.
+Preparing to unpack .../fuse3_3.18.2-1_arm64.deb ...
+Adding 'diversion of /bin/fusermount to /bin/fusermount.usr-is-merged by fuse3'
+Adding 'diversion of /sbin/mount.fuse to /sbin/mount.fuse.usr-is-merged by fuse3'
+Unpacking fuse3 (3.18.2-1) ...
+Setting up libfuse3-4:arm64 (3.18.2-1) ...
+Setting up fuse3 (3.18.2-1) ...
+Removing 'diversion of /bin/fusermount to /bin/fusermount.usr-is-merged by fuse3'
+Removing 'diversion of /sbin/mount.fuse to /sbin/mount.fuse.usr-is-merged by fuse3'
+Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+fuse3 3.18.2-1
+lrwxrwxrwx 1 root root 11 Mar 21  2026 /usr/bin/fusermount -> fusermount3
+-rwsr-xr-x 1 root root 68024 Mar 21  2026 /usr/bin/fusermount3

@@ -1,0 +1,38 @@
+$ APPIMAGE=/tmp/tmp.sWqV408U8c/inherited-variable/app/Spurwerk-0.0.1-spike-aarch64.AppImage APPDIR=/tmp/tmp.sWqV408U8c/inherited-variable/tmp /tmp/tmp.sWqV408U8c/inherited-variable/plain/spwk-spike-appimage
+os=Ubuntu 24.04.5 LTS
+kernel=7.0.0-1020-azure
+arch=aarch64
+uid=1001
+cwd=/tmp/tmp.sWqV408U8c/inherited-variable/elsewhere
+env.HOME=/tmp/tmp.sWqV408U8c/inherited-variable/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.sWqV408U8c/inherited-variable/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.APPDIR=/tmp/tmp.sWqV408U8c/inherited-variable/tmp
+env.ARGV0=unset
+env.OWD=unset
+env.TMPDIR=/tmp/tmp.sWqV408U8c/inherited-variable/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=plain
+exe=/tmp/tmp.sWqV408U8c/inherited-variable/plain/spwk-spike-appimage
+program_folder=/tmp/tmp.sWqV408U8c/inherited-variable/plain
+appimage_variable_ignored=true
+data_root_source=default
+data_root=/tmp/tmp.sWqV408U8c/inherited-variable/home/.local/share/spurwerk
+starts=1
+exit=0
+--- files after exit
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./elsewhere
+drwxr-xr-x ./home
+drwxr-xr-x ./home/.local
+drwxr-xr-x ./home/.local/share
+drwxr-xr-x ./home/.local/share/spurwerk
+-rw-r--r-- ./home/.local/share/spurwerk/report.txt
+-rw-r--r-- ./home/.local/share/spurwerk/starts.txt
+drwxr-xr-x ./plain
+-rwxr-xr-x ./plain/spwk-spike-appimage
+drwxr-xr-x ./tmp

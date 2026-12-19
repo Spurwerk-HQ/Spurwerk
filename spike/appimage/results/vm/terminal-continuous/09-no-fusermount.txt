@@ -1,0 +1,32 @@
+$ PATH=/tmp/tmp.sigdcxrJwf/empty-path /tmp/tmp.sigdcxrJwf/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+Error: No suitable fusermount binary found on the $PATH
+Error: $FUSERMOUNT_PROG not set
+
+Cannot mount AppImage, please check your FUSE setup.
+You might still be able to extract the contents of this AppImage 
+if you run it with the --appimage-extract option. 
+See https://github.com/AppImage/AppImageKit/wiki/FUSE 
+for more information
+open dir error: No such file or directory
+exit=127
+--- files after exit
+drwxrwxr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+-rwxr-xr-x ./app/Spurwerk-0.0.2-spike-x86_64.AppImage
+drwxrwxr-x ./app/spurwerk-data
+-rw-rw-r-- ./app/spurwerk-data/report.txt
+-rw-rw-r-- ./app/spurwerk-data/starts.txt
+-rw-rw-r-- ./app/spurwerk.portable
+drwxrwxr-x ./bin
+lrwxrwxrwx ./bin/spurwerk
+drwxrwxr-x ./elsewhere
+drwxrwxr-x ./home
+drwxrwxr-x ./option-root
+-rw-rw-r-- ./option-root/report.txt
+-rw-rw-r-- ./option-root/starts.txt
+drwxrwxr-x ./tmp
+drwx------ ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+-rwxr-xr-x ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595/AppRun
+drwxrwxr-x ./variable-root
+-rw-rw-r-- ./variable-root/report.txt
+-rw-rw-r-- ./variable-root/starts.txt

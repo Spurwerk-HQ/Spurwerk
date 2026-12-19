@@ -1,0 +1,99 @@
+Parallel mksquashfs: Using 4 processors
+Creating 4.0 filesystem on /tmp/tmp.ip8xDu7cQQ/payload.squashfs, block size 131072.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 158.80 Kbytes (0.16 Mbytes)
+	40.81% of uncompressed filesystem size (389.08 Kbytes)
+Inode table size 62 bytes (0.06 Kbytes)
+	75.61% of uncompressed inode table size (82 bytes)
+Directory table size 28 bytes (0.03 Kbytes)
+	100.00% of uncompressed directory table size (28 bytes)
+Number of duplicate files found 0
+Number of inodes 2
+Number of files 1
+Number of fragments 0
+Number of symbolic links 0
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 1
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+== work/appimages/dated/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- 1 runner runner  163840 Dec 19 15:07 /tmp/tmp.ip8xDu7cQQ/payload.squashfs
+-rwxr-xr-x 1 runner runner 1100296 Dec 19 15:07 work/appimages/dated/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- 1 runner runner  936456 Dec 19 15:06 work/runtimes/dated/runtime-aarch64
+f76d93a43115d3b3646565b39b95fb6f61b4d2d5d91c2891a508d5c74598a06b  work/appimages/dated/Spurwerk-0.0.1-spike-aarch64.AppImage
+Parallel mksquashfs: Using 4 processors
+Creating 4.0 filesystem on /tmp/tmp.Kj2CVhow9f/payload.squashfs, block size 131072.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 158.80 Kbytes (0.16 Mbytes)
+	40.81% of uncompressed filesystem size (389.08 Kbytes)
+Inode table size 62 bytes (0.06 Kbytes)
+	75.61% of uncompressed inode table size (82 bytes)
+Directory table size 28 bytes (0.03 Kbytes)
+	100.00% of uncompressed directory table size (28 bytes)
+Number of duplicate files found 0
+Number of inodes 2
+Number of files 1
+Number of fragments 0
+Number of symbolic links 0
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 1
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+== work/appimages/continuous/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- 1 runner runner  163840 Dec 19 15:07 /tmp/tmp.Kj2CVhow9f/payload.squashfs
+-rwxr-xr-x 1 runner runner 1100296 Dec 19 15:07 work/appimages/continuous/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- 1 runner runner  936456 Dec 19 15:06 work/runtimes/continuous/runtime-aarch64
+0292697b5757e8e1bab0935de9344760a7032473d00f8ff3087586f351dd25bb  work/appimages/continuous/Spurwerk-0.0.1-spike-aarch64.AppImage
+Parallel mksquashfs: Using 4 processors
+Creating 4.0 filesystem on /tmp/tmp.1VSi1XmcrK/payload.squashfs, block size 131072.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 158.80 Kbytes (0.16 Mbytes)
+	40.81% of uncompressed filesystem size (389.08 Kbytes)
+Inode table size 62 bytes (0.06 Kbytes)
+	75.61% of uncompressed inode table size (82 bytes)
+Directory table size 28 bytes (0.03 Kbytes)
+	100.00% of uncompressed directory table size (28 bytes)
+Number of duplicate files found 0
+Number of inodes 2
+Number of files 1
+Number of fragments 0
+Number of symbolic links 0
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 1
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+== work/appimages/source/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- 1 runner runner  163840 Dec 19 15:07 /tmp/tmp.1VSi1XmcrK/payload.squashfs
+-rwxr-xr-x 1 runner runner 1034760 Dec 19 15:07 work/appimages/source/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rwxr-xr-x 1 runner runner  870920 Dec 19 15:07 work/runtimes/source/runtime-aarch64
+aab5959983c239d5af325f04fc34ea0a7bdb19e2137c13b639d70ad46e86101d  work/appimages/source/Spurwerk-0.0.1-spike-aarch64.AppImage

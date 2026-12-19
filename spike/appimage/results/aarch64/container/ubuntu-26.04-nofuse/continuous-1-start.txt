@@ -1,0 +1,16 @@
+$ /work/cases/continuous/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+Error: No suitable fusermount binary found on the $PATH
+fuse: device not found, try 'modprobe fuse' first
+
+Cannot mount AppImage, please check your FUSE setup.
+You might still be able to extract the contents of this AppImage 
+if you run it with the --appimage-extract option. 
+See https://github.com/AppImage/AppImageKit/wiki/FUSE 
+for more information
+open dir error: No such file or directory
+exit=127
+--- files after exit
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./tmp

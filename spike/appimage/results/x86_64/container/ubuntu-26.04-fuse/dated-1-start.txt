@@ -1,0 +1,37 @@
+$ /work/cases/dated/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+os=Ubuntu 26.04.1 LTS
+kernel=7.0.0-1018-aws
+arch=x86_64
+uid=1001
+cwd=/
+env.HOME=/work/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/work/cases/dated/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/work/cases/dated/tmp/.mount_SpurweoLiAKO
+env.ARGV0=/work/cases/dated/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.OWD=/
+env.TMPDIR=/work/cases/dated/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-mounted
+exe=/work/cases/dated/tmp/.mount_SpurweoLiAKO/AppRun
+program_folder=/work/cases/dated/app
+appimage_variable_ignored=false
+appdir_filesystem=fuse.Spurwerk-0.0.1-spike-x86_64.AppImage
+appdir_mode=0755
+appdir_owner_uid=0
+appdir_write=refused (Read-only file system (os error 30))
+data_root_source=marker
+data_root=/work/cases/dated/app/spurwerk-data
+starts=1
+exit=0
+--- files after exit
+drwxr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+drwxr-xr-x ./app/spurwerk-data
+-rw-r--r-- ./app/spurwerk-data/report.txt
+-rw-r--r-- ./app/spurwerk-data/starts.txt
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./tmp
+drwx------ ./tmp/.mount_SpurweoLiAKO

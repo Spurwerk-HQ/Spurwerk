@@ -1,0 +1,49 @@
+$ APPIMAGE_EXTRACT_AND_RUN=1 /tmp/tmp.sigdcxrJwf/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+os=Debian GNU/Linux 13 (trixie)
+kernel=6.12.122+deb13-amd64
+arch=x86_64
+uid=1000
+cwd=/tmp/tmp.sigdcxrJwf/portable/elsewhere
+env.HOME=/tmp/tmp.sigdcxrJwf/portable/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.sigdcxrJwf/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/tmp/tmp.sigdcxrJwf/portable/tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+env.ARGV0=/tmp/tmp.sigdcxrJwf/portable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.OWD=unset
+env.TMPDIR=/tmp/tmp.sigdcxrJwf/portable/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-extracted
+exe=/tmp/tmp.sigdcxrJwf/portable/tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595/AppRun
+program_folder=/tmp/tmp.sigdcxrJwf/portable/app
+appimage_variable_ignored=false
+appdir_filesystem=tmpfs
+appdir_mode=0700
+appdir_owner_uid=1000
+appdir_write=written
+data_root_source=marker
+data_root=/tmp/tmp.sigdcxrJwf/portable/app/spurwerk-data
+starts=5
+exit=0
+--- files after exit
+drwxrwxr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+-rwxr-xr-x ./app/Spurwerk-0.0.2-spike-x86_64.AppImage
+drwxrwxr-x ./app/spurwerk-data
+-rw-rw-r-- ./app/spurwerk-data/report.txt
+-rw-rw-r-- ./app/spurwerk-data/starts.txt
+-rw-rw-r-- ./app/spurwerk.portable
+drwxrwxr-x ./bin
+lrwxrwxrwx ./bin/spurwerk
+drwxrwxr-x ./elsewhere
+drwxrwxr-x ./home
+drwxrwxr-x ./option-root
+-rw-rw-r-- ./option-root/report.txt
+-rw-rw-r-- ./option-root/starts.txt
+drwxrwxr-x ./tmp
+drwx------ ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+-rwxr-xr-x ./tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595/AppRun
+drwxrwxr-x ./variable-root
+-rw-rw-r-- ./variable-root/report.txt
+-rw-rw-r-- ./variable-root/starts.txt

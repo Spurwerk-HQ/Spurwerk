@@ -1,0 +1,2 @@
+   Compiling spwk-spike-appimage v0.0.0 (/home/runner/work/Spurwerk/Spurwerk/spike/appimage)
+    Finished `release` profile [optimized] target(s) in 5.63s

@@ -1,0 +1,12 @@
+Unable to find image 'rockylinux/rockylinux:10' locally
+10: Pulling from rockylinux/rockylinux
+b33a7b37f1ef: Pulling fs layer
+b33a7b37f1ef: Verifying Checksum
+b33a7b37f1ef: Download complete
+b33a7b37f1ef: Pull complete
+Digest: sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+Status: Downloaded newer image for rockylinux/rockylinux:10
+os=Rocky Linux 10.3 (Red Quartz)
+ldd (GNU libc) 2.39
+fusermount: not found
+fusermount3: not found

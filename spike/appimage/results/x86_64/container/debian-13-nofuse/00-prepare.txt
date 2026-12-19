@@ -1,0 +1,12 @@
+Unable to find image 'debian:13' locally
+13: Pulling from library/debian
+b0a8c25fcc4a: Pulling fs layer
+b0a8c25fcc4a: Verifying Checksum
+b0a8c25fcc4a: Download complete
+b0a8c25fcc4a: Pull complete
+Digest: sha256:a6a49c76a9f57125e5351d1fabd20e68b6ee5a0d4a2346dc95e793f240f081c9
+Status: Downloaded newer image for debian:13
+os=Debian GNU/Linux 13 (trixie)
+ldd (Debian GLIBC 2.41-12+deb13u6) 2.41
+fusermount: not found
+fusermount3: not found

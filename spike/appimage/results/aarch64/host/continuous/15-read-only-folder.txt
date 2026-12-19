@@ -1,0 +1,36 @@
+$ /tmp/tmp.zayZc2gp8A/read-only/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+os=Ubuntu 24.04.5 LTS
+kernel=7.0.0-1020-azure
+arch=aarch64
+uid=1001
+cwd=/tmp/tmp.zayZc2gp8A/read-only/elsewhere
+env.HOME=/tmp/tmp.zayZc2gp8A/read-only/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.zayZc2gp8A/read-only/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.APPDIR=/tmp/tmp.zayZc2gp8A/read-only/tmp/.mount_SpurweHbPijp
+env.ARGV0=/tmp/tmp.zayZc2gp8A/read-only/app/Spurwerk-0.0.1-spike-aarch64.AppImage
+env.OWD=/tmp/tmp.zayZc2gp8A/read-only/elsewhere
+env.TMPDIR=/tmp/tmp.zayZc2gp8A/read-only/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-mounted
+exe=/tmp/tmp.zayZc2gp8A/read-only/tmp/.mount_SpurweHbPijp/AppRun
+program_folder=/tmp/tmp.zayZc2gp8A/read-only/app
+appimage_variable_ignored=false
+appdir_filesystem=fuse.Spurwerk-0.0.1-spike-aarch64.AppImage
+appdir_mode=0755
+appdir_owner_uid=0
+appdir_write=refused (Read-only file system (os error 30))
+data_root_source=marker
+data_root=/tmp/tmp.zayZc2gp8A/read-only/app/spurwerk-data
+starts=not recorded (Permission denied (os error 13))
+exit=3
+--- files after exit
+dr-xr-xr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-aarch64.AppImage
+-rw-r--r-- ./app/spurwerk.portable
+drwxr-xr-x ./elsewhere
+drwxr-xr-x ./home
+drwxr-xr-x ./tmp
+drwx------ ./tmp/.mount_SpurweHbPijp

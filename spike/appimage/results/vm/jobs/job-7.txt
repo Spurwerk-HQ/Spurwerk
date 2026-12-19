@@ -1,0 +1,49 @@
+== exec
+attributes:
+  standard::content-type: application/vnd.appimage
+  access::can-execute: TRUE
+== download
+attributes:
+  standard::content-type: application/vnd.appimage
+  access::can-execute: FALSE
+== handlers
+Default application for “application/vnd.appimage”: gnome-disk-image-mounter.desktop
+Registered applications:
+	gnome-disk-image-mounter.desktop
+	gnome-disk-image-writer.desktop
+No recommended applications
+No default applications for “application/x-executable”
+== journal
+[  164.243320] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Activating service name='org.gnome.Nautilus' requested by ':1.23' (uid=1000 pid=1132 comm="/usr/bin/gnome-shell")
+[  165.852688] spwk-test nautilus[1854]: Connecting to org.freedesktop.Tracker3.Miner.Files
+[  165.891313] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Successfully activated service 'org.gnome.Nautilus'
+[  170.203800] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Activating service name='org.gnome.NautilusPreviewer' requested by ':1.94' (uid=1000 pid=1854 comm="/usr/bin/nautilus --gapplication-service")
+[  171.075961] spwk-test org.gnome.NautilusPreviewer[1994]: VMware: No 3D enabled (0, Success).
+[  171.078843] spwk-test org.gnome.NautilusPreviewer[1994]: libEGL warning: egl: failed to create dri2 screen
+[  171.079406] spwk-test org.gnome.NautilusPreviewer[1994]: libEGL warning: DRI2: failed to create screen
+[  171.082004] spwk-test org.gnome.NautilusPreviewer[1994]: VMware: No 3D enabled (0, Success).
+[  171.082004] spwk-test org.gnome.NautilusPreviewer[1994]: libEGL warning: egl: failed to create dri2 screen
+[  171.082004] spwk-test org.gnome.NautilusPreviewer[1994]: libEGL warning: DRI2: failed to create screen
+[  171.236057] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Successfully activated service 'org.gnome.NautilusPreviewer'
+[  221.336584] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Activating service name='org.gnome.NautilusPreviewer' requested by ':1.108' (uid=1000 pid=2794 comm="nautilus --new-window --select /home/spwk/spike-fi")
+[  224.123134] spwk-test org.gnome.NautilusPreviewer[2822]: VMware: No 3D enabled (0, Success).
+[  224.131503] spwk-test org.gnome.NautilusPreviewer[2822]: libEGL warning: egl: failed to create dri2 screen
+[  224.131503] spwk-test org.gnome.NautilusPreviewer[2822]: libEGL warning: DRI2: failed to create screen
+[  224.131503] spwk-test org.gnome.NautilusPreviewer[2822]: VMware: No 3D enabled (0, Success).
+[  224.131503] spwk-test org.gnome.NautilusPreviewer[2822]: libEGL warning: egl: failed to create dri2 screen
+[  224.131503] spwk-test org.gnome.NautilusPreviewer[2822]: libEGL warning: DRI2: failed to create screen
+[  224.263712] spwk-test dbus-daemon[977]: [session uid=1000 pid=977 pidfd=5] Successfully activated service 'org.gnome.NautilusPreviewer'
+== /tmp
+drwx------  2 spwk spwk   60 Dec 19 16:11 appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+372K	/tmp/appimage_extracted_8c95f1e9b01e3a31a9b3e6c7659b3595
+== loop devices
+/tmp/spike-job.sh: 19: losetup: not found
+/org/freedesktop/UDisks2/block_devices/loop0:
+/org/freedesktop/UDisks2/block_devices/loop1:
+/org/freedesktop/UDisks2/block_devices/loop2:
+/org/freedesktop/UDisks2/block_devices/loop3:
+/org/freedesktop/UDisks2/block_devices/loop4:
+/org/freedesktop/UDisks2/block_devices/loop5:
+/org/freedesktop/UDisks2/block_devices/loop6:
+/org/freedesktop/UDisks2/block_devices/loop7:
+exit 0

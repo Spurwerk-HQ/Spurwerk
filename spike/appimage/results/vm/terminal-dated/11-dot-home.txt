@@ -1,0 +1,42 @@
+$ /tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+Setting $HOME to /tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage.home
+os=Debian GNU/Linux 13 (trixie)
+kernel=6.12.122+deb13-amd64
+arch=x86_64
+uid=1000
+cwd=/tmp/tmp.pjNDlDYCSV/dot-home/elsewhere
+env.HOME=/tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage.home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/tmp/tmp.pjNDlDYCSV/dot-home/tmp/.mount_SpurweKdlaDm
+env.ARGV0=/tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.OWD=/tmp/tmp.pjNDlDYCSV/dot-home/elsewhere
+env.TMPDIR=/tmp/tmp.pjNDlDYCSV/dot-home/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=appimage-mounted
+exe=/tmp/tmp.pjNDlDYCSV/dot-home/tmp/.mount_SpurweKdlaDm/AppRun
+program_folder=/tmp/tmp.pjNDlDYCSV/dot-home/app
+appimage_variable_ignored=false
+appdir_filesystem=fuse.Spurwerk-0.0.1-spike-x86_64.AppImage
+appdir_mode=0755
+appdir_owner_uid=0
+appdir_write=refused (Read-only file system (os error 30))
+data_root_source=default
+data_root=/tmp/tmp.pjNDlDYCSV/dot-home/app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local/share/spurwerk
+starts=1
+exit=0
+--- files after exit
+drwxrwxr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+drwxrwxr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home
+drwxrwxr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local
+drwxrwxr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local/share
+drwxrwxr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local/share/spurwerk
+-rw-rw-r-- ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local/share/spurwerk/report.txt
+-rw-rw-r-- ./app/Spurwerk-0.0.1-spike-x86_64.AppImage.home/.local/share/spurwerk/starts.txt
+drwxrwxr-x ./elsewhere
+drwxrwxr-x ./home
+drwxrwxr-x ./tmp
+drwx------ ./tmp/.mount_SpurweKdlaDm

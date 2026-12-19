@@ -1,0 +1,37 @@
+os=Debian GNU/Linux 13 (trixie)
+6.12.122+deb13-amd64
+ldd (Debian GLIBC 2.41-12+deb13u6) 2.41
+session=wayland desktop=GNOME
+uid=1000(spwk) gid=1000(spwk) groups=1000(spwk),27(sudo),100(users),986(vboxsf)
+== fuse
+crw-rw-rw- 1 root root 10, 229 Dec 19 16:07 /dev/fuse
+lrwxrwxrwx 1 root root 11 Jul 16  2025 /usr/bin/fusermount -> fusermount3
+-rwsr-xr-x 1 root root 39224 Jul 16  2025 /usr/bin/fusermount3
+== packages
+dpkg-query: no packages found matching libfuse2t64
+dosfstools 4.2-1.2 install ok installed
+exfatprogs 1.2.9-1+deb13u1 install ok installed
+fuse  unknown ok not-installed
+fuse3 3.17.2-3 install ok installed
+gvfs-fuse 1.57.2-2+deb13u1 install ok installed
+libfuse3-4 3.17.2-3 install ok installed
+nautilus 48.3-2 install ok installed
+ntfs-3g 1:2022.10.3-5+deb13u3 install ok installed
+squashfs-tools  unknown ok not-installed
+udisks2 2.10.1-12.1+deb13u2 install ok installed
+== tools
+-rwxr-xr-x 1 root root 59712 Nov 18  2025 /usr/sbin/mkfs.exfat
+lrwxrwxrwx 1 root root     6 Oct  1 23:06 /usr/sbin/mkfs.ntfs -> mkntfs
+lrwxrwxrwx 1 root root     8 Feb 25  2025 /usr/sbin/mkfs.vfat -> mkfs.fat
+/usr/bin/udisksctl
+== udisks configuration
+total 8
+-rw-r--r-- 1 root root 3780 Aug  6 16:22 mount_options.conf.example
+-rw-r--r-- 1 root root  251 Aug  6 16:22 udisks2.conf
+no mount_options.conf
+== temporary folders
+tmpfs tmpfs rw,nosuid,nodev,nr_inodes=1048576,inode64
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           3.9G   20K  3.9G   1% /tmp
+/dev/sda1        38G   14G   22G  38% /
+exit 0

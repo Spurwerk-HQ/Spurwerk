@@ -1,0 +1,38 @@
+$ APPIMAGE=/tmp/tmp.LXuxTBJPHF/inherited-variable/app/Spurwerk-0.0.1-spike-x86_64.AppImage APPDIR=/tmp/tmp.LXuxTBJPHF/inherited-variable/tmp /tmp/tmp.LXuxTBJPHF/inherited-variable/plain/AppRun
+os=Debian GNU/Linux 13 (trixie)
+kernel=6.12.122+deb13-amd64
+arch=x86_64
+uid=1000
+cwd=/tmp/tmp.LXuxTBJPHF/inherited-variable/elsewhere
+env.HOME=/tmp/tmp.LXuxTBJPHF/inherited-variable/home
+env.XDG_DATA_HOME=unset
+env.XDG_CONFIG_HOME=unset
+env.SPWK_DATA_ROOT=unset
+env.APPIMAGE=/tmp/tmp.LXuxTBJPHF/inherited-variable/app/Spurwerk-0.0.1-spike-x86_64.AppImage
+env.APPDIR=/tmp/tmp.LXuxTBJPHF/inherited-variable/tmp
+env.ARGV0=unset
+env.OWD=unset
+env.TMPDIR=/tmp/tmp.LXuxTBJPHF/inherited-variable/tmp
+env.PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+launch=plain
+exe=/tmp/tmp.LXuxTBJPHF/inherited-variable/plain/AppRun
+program_folder=/tmp/tmp.LXuxTBJPHF/inherited-variable/plain
+appimage_variable_ignored=true
+data_root_source=default
+data_root=/tmp/tmp.LXuxTBJPHF/inherited-variable/home/.local/share/spurwerk
+starts=1
+exit=0
+--- files after exit
+drwxrwxr-x ./app
+-rwxr-xr-x ./app/Spurwerk-0.0.1-spike-x86_64.AppImage
+-rw-rw-r-- ./app/spurwerk.portable
+drwxrwxr-x ./elsewhere
+drwxrwxr-x ./home
+drwxrwxr-x ./home/.local
+drwxrwxr-x ./home/.local/share
+drwxrwxr-x ./home/.local/share/spurwerk
+-rw-rw-r-- ./home/.local/share/spurwerk/report.txt
+-rw-rw-r-- ./home/.local/share/spurwerk/starts.txt
+drwxrwxr-x ./plain
+-rwxr-xr-x ./plain/AppRun
+drwxrwxr-x ./tmp

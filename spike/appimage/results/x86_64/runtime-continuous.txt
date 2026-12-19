@@ -1,0 +1,21 @@
+== sha256 (continuous)
+617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime-x86_64
+4c38bbfd3c8fe7b43cd37483544e5aa682b5932674d89e53fcccd2d3fc3a8f12  runtime-x86_64.sig
+db8b615eb5bbf5e8418d52906b4a492960926370e2c5041ad6acaccda56ef0c6  signing-pubkey.asc
+digest matches the pinned 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+== signature
+gpg: keybox '/tmp/tmp.mh8Dnflv41/pubring.kbx' created
+gpg: /tmp/tmp.mh8Dnflv41/trustdb.gpg: trustdb created
+gpg: key BF96CCA56490F695: public key "AppImage type 2 runtime <type2-runtime@appimage.org>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+gpg: Signature made Mon Oct 19 20:36:16 2026 UTC
+gpg:                using EDDSA key 570C77ACEA40C0F1B758902CBF96CCA56490F695
+gpg: Good signature from "AppImage type 2 runtime <type2-runtime@appimage.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+Primary key fingerprint: 570C 77AC EA40 C0F1 B758  902C BF96 CCA5 6490 F695
+== embedded commit
+https://github.com/AppImage/type2-runtime/commit/fedfad5
+== file
+work/runtimes/continuous/runtime-x86_64: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=ef655b05ac26feebfd3bc24ec7ccb30389cefc33, stripped

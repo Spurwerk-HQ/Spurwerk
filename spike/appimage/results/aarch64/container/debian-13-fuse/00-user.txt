@@ -1,0 +1,3 @@
+uid=1001(spike) gid=1001(spike) groups=1001(spike)
+crw-rw-rw- 1 root root 10, 229 Dec 19 15:07 /dev/fuse
+ldd (Debian GLIBC 2.41-12+deb13u6) 2.41

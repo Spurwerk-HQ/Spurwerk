@@ -1,0 +1,2 @@
+files opened
+exit 0
