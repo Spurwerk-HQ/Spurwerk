@@ -1,0 +1,2 @@
+1797683071.201  == a11y-bus 
+1797683071.239  == a11y-bus: bus error at org.a11y.Bus.GetAddress: org.freedesktop.DBus.Error.ServiceUnknown: org.freedesktop.DBus.Error.ServiceUnknown

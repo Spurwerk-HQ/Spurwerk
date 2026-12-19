@@ -1,0 +1,6 @@
+1797684425.184  == save 
+1797684425.184  atomic write /run/user/1000/doc/7545fcb2/spike-project.spwk via /run/user/1000/doc/7545fcb2/.spike-project.spwk.spike-tmp-2
+1797684425.192    temp written, synced and renamed over the target
+1797684425.192    folder synced
+1797684425.193    read /run/user/1000/doc/7545fcb2/spike-project.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797684425184 ms\n"
+1797684425.193  == save: ok

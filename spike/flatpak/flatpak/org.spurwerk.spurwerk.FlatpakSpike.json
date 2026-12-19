@@ -1,0 +1,31 @@
+{
+  "app-id": "org.spurwerk.spurwerk.FlatpakSpike",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "26.08",
+  "sdk": "org.freedesktop.Sdk",
+  "command": "spwk-spike-flatpak",
+  "finish-args": [
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=dri",
+    "--share=network",
+    "--device=all"
+  ],
+  "modules": [
+    {
+      "name": "spwk-spike-flatpak",
+      "buildsystem": "simple",
+      "build-options": { "no-debuginfo": true, "strip": false },
+      "build-commands": [
+        "install -Dm755 spwk-spike-flatpak /app/bin/spwk-spike-flatpak",
+        "install -Dm644 org.spurwerk.spurwerk.FlatpakSpike.desktop /app/share/applications/org.spurwerk.spurwerk.FlatpakSpike.desktop",
+        "install -Dm644 org.spurwerk.spurwerk.FlatpakSpike.xml /app/share/mime/packages/org.spurwerk.spurwerk.FlatpakSpike.xml"
+      ],
+      "sources": [
+        { "type": "file", "path": "../target/release/spwk-spike-flatpak" },
+        { "type": "file", "path": "org.spurwerk.spurwerk.FlatpakSpike.desktop" },
+        { "type": "file", "path": "org.spurwerk.spurwerk.FlatpakSpike.xml" }
+      ]
+    }
+  ]
+}

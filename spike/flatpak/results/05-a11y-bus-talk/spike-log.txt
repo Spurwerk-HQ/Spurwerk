@@ -1,0 +1,8 @@
+1797683243.525  == a11y-bus 
+1797683243.525  AT_SPI_BUS_ADDRESS: Some("unix:path=/run/flatpak/at-spi-bus")
+1797683243.567  session bus: org.a11y.Status IsEnabled: Ok(OwnedVariant(Bool(false)))
+1797683243.573  session bus: org.a11y.Status ScreenReaderEnabled: Ok(OwnedVariant(Bool(false)))
+1797683243.582  session bus: org.a11y.Bus.GetAddress: Ok("unix:path=/run/user/1000/at-spi/bus,guid=523b1a149f37e0d2235c48916b267315")
+1797683243.593  connected to the accessibility bus at unix:path=/run/flatpak/at-spi-bus as Some(OwnedUniqueName(":1.16"))
+1797683243.600  accessibility bus names: 4 (2 well-known)
+1797683243.600  == a11y-bus: ok

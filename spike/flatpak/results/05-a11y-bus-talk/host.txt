@@ -1,0 +1,7 @@
+label 05-a11y-bus-talk, command: a11y-bus, flatpak run options: --talk-name=org.a11y.Bus
+session wayland wayland wayland-0 display :0
+== recently-used before
+exit 0
+== recently-used after
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+

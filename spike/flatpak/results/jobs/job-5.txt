@@ -1,0 +1,2 @@
+/home/spwk/spike-flatpak/linux/run.sh: 32: cannot open /home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike/data/spwk-spike-flatpak/spike-log.txt: No such file
+exit 0

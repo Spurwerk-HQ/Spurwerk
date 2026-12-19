@@ -1,0 +1,52 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+    Finished `release` profile [optimized] target(s) in 0.31s
+-rwxrwxr-x 2 spwk spwk 21431088 Dec 19 13:23 target/release/spwk-spike-flatpak
+flatpak-builder-1.4.4
+Cleaning up
+Committing stage cleanup to cache
+Finishing app
+Exporting share/applications/org.spurwerk.spurwerk.FlatpakSpike.desktop
+Exporting share/mime/packages/org.spurwerk.spurwerk.FlatpakSpike.xml
+Please review the exported files and the metadata
+Committing stage finish to cache
+Exporting org.spurwerk.spurwerk.FlatpakSpike to repo
+Commit: 16991bc9c2bff3f82810912cf0766ef7a4ae77843dfa509dde09c28f1b96d4a0
+Metadata Total: 25
+Metadata Written: 10
+Content Total: 7
+Content Written: 5
+Content Bytes Written: 21433252 (21.4 MB)
+Pruning cache
+-rw-r--r-- 1 spwk spwk 4702936 Dec 19 13:24 /home/spwk/spike-flatpak/spike.flatpak
+Installing app/org.spurwerk.spurwerk.FlatpakSpike/x86_64/master
+
+Note that '/home/spwk/.local/share/flatpak/exports/share' is not in the search path
+set by the XDG_DATA_HOME and XDG_DATA_DIRS
+environment variables, so applications may not
+be able to find it until you set them. The
+directories currently searched are:
+
+- /home/spwk/.local/share
+- /usr/share/gnome
+- /usr/local/share/
+- /usr/share/
+
+== installed permissions
+[Context]
+shared=network;
+sockets=x11;wayland;fallback-x11;
+devices=dri;all;
+          ID: org.spurwerk.spurwerk.FlatpakSpike
+         Ref: app/org.spurwerk.spurwerk.FlatpakSpike/x86_64/master
+        Arch: x86_64
+      Branch: master
+      Origin: flatpakspike-origin
+  Collection: 
+Installation: user
+   Installed: 21.4 MB
+     Runtime: org.freedesktop.Platform/x86_64/26.08
+         Sdk: org.freedesktop.Sdk/x86_64/26.08
+
+      Commit: 16991bc9c2bff3f82810912cf0766ef7a4ae77843dfa509dde09c28f1b96d4a0
+     Subject: Export org.spurwerk.spurwerk.FlatpakSpike
+        Date: 2026-12-19 12:24:05 +0000

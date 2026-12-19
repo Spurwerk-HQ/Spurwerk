@@ -1,0 +1,6 @@
+1797684560.431  == backup 
+1797684560.443  atomic write /run/user/1000/doc/5127130e/Backups/spike-backup-1797684560439.zip via /run/user/1000/doc/5127130e/Backups/.spike-backup-1797684560439.zip.spike-tmp-2
+1797684560.449    temp written, synced and renamed over the target
+1797684560.453    folder synced
+1797684560.454    listing /run/user/1000/doc/5127130e/Backups: 2 entries ["spike-backup-1797684559606.zip", "spike-backup-1797684560439.zip"]
+1797684560.454  == backup: ok

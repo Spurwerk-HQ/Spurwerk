@@ -1,0 +1,24 @@
+label 29-import-after-reboot, command: import, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+href="file:///home/spwk/Backups"
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+href="file:///home/spwk/Documents/Spurwerk/spike-save-as.spwk"
+href="file:///home/spwk/.jmri"
+href="file:///home/spwk/JMRI"
+href="file:///usr/share/xtrkcad"
+exit 0
+== recently-used after
+href="file:///home/spwk/Backups"
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+href="file:///home/spwk/Documents/Spurwerk/spike-save-as.spwk"
+href="file:///home/spwk/.jmri"
+href="file:///home/spwk/JMRI"
+href="file:///usr/share/xtrkcad"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+5127130e	/run/user/1000/doc/5127130e/Backups	read write grant-permissions
+7545fcb2	/run/user/1000/doc/7545fcb2/spike-project.spwk	read write grant-permissions
+9d69c1d9	/run/user/1000/doc/9d69c1d9/.jmri	read write grant-permissions
+cba83c9e	/run/user/1000/doc/cba83c9e/JMRI	read write grant-permissions
+d0a88db6	/run/user/1000/doc/d0a88db6/spike-save-as.spwk	read write grant-permissions
+f5761f05	/run/user/1000/doc/f5761f05/xtrkcad	read write grant-permissions

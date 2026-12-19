@@ -1,0 +1,2 @@
+   15.246s  applications: application "gnome-shell"; application "gsd-wacom"; application "gsd-color"; application "evolution-alarm-notify"; application "gsd-keyboard"; application "ibus-extension-gtk3"; application "gsd-media-keys"; application "gsd-power"; application "gsd-xsettings"; application "xdg-desktop-portal-gtk"; application "org.gnome.seahorse.Application"; application "org.gnome.Terminal"; application "orca"
+   30.201s  no focus event from a control named "Emergency stop" on the accessibility bus

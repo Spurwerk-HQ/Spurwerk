@@ -1,0 +1,1 @@
+   49.338s  no window named "Spurwerk Flatpak spike" on the accessibility bus

@@ -1,0 +1,19 @@
+1797684745.354  == gui 30
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA: error: ZINK: failed to choose pdev
+MESA-EGL: warning: egl: failed to create dri2 screen
+1797684746.463  egui system theme: None
+1797684751.463  focus moved to Open Project
+1797684756.313  focus moved to Save Project
+1797684757.573  focus moved to Emergency stop
+1797684760.594  focus moved to Track power
+1797684763.361  focus moved to Project name
+1797684766.463  focus moved to Open Project
+1797684769.519  focus moved to Save Project
+1797684772.541  focus moved to Emergency stop
+1797684775.574  focus moved to Track power
+1797684775.575  closing the window
+1797684775.605  closing the window
+1797684775.715  == gui: ok

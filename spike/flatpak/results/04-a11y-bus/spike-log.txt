@@ -1,0 +1,8 @@
+1797683242.707  == a11y-bus 
+1797683242.708  AT_SPI_BUS_ADDRESS: Some("unix:path=/run/flatpak/at-spi-bus")
+1797683242.745  session bus: org.a11y.Status IsEnabled: Err(FDO(ServiceUnknown("org.freedesktop.DBus.Error.ServiceUnknown")))
+1797683242.749  session bus: org.a11y.Status ScreenReaderEnabled: Err(FDO(ServiceUnknown("org.freedesktop.DBus.Error.ServiceUnknown")))
+1797683242.753  session bus: org.a11y.Bus.GetAddress: Err(FDO(ServiceUnknown("org.freedesktop.DBus.Error.ServiceUnknown")))
+1797683242.768  connected to the accessibility bus at unix:path=/run/flatpak/at-spi-bus as Some(OwnedUniqueName(":1.15"))
+1797683242.774  accessibility bus names: 4 (2 well-known)
+1797683242.774  == a11y-bus: ok

@@ -1,0 +1,34 @@
+ 14:02:23 up 1 min,  1 user,  load average: 1.87, 0.84, 0.32
+== permission store before uninstall
+background	background	org.spurwerk.spurwerk.FlatpakSpike	yes	0x00
+documents	d0a88db6	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-save-as.spwk', 2049, 963922, 0)
+documents	5127130e	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Backups', 2049, 1315745, 4)
+documents	7545fcb2	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 963922, 0)
+documents	cba83c9e	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/JMRI', 2049, 1315739, 4)
+documents	9d69c1d9	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/.jmri', 2049, 1315742, 4)
+documents	f5761f05	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/usr/share/xtrkcad', 2049, 1191494, 4)
+== uninstall with --delete-data
+
+
+ 1.	   	org.spurwerk.spurwerk.FlatpakSpike	master	r
+
+
+Uninstalling…
+Uninstall complete.
+uninstall exit 0
+== after uninstall
+total 8
+drwxr-xr-x 2 spwk spwk 4096 Dec 19 14:02 .
+drwxr-xr-x 3 spwk spwk 4096 Dec 19 13:24 ..
+
+permission-show exit 0
+d0a88db6	/run/user/1000/doc/d0a88db6/spike-save-as.spwk	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+5127130e	/run/user/1000/doc/5127130e/Backups	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+7545fcb2	/run/user/1000/doc/7545fcb2/spike-project.spwk	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+cba83c9e	/run/user/1000/doc/cba83c9e/JMRI	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+9d69c1d9	/run/user/1000/doc/9d69c1d9/.jmri	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+f5761f05	/run/user/1000/doc/f5761f05/xtrkcad	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+org.spurwerk.spurwerk.FlatpakSpike
+6
+mimeinfo.cache
+exit 0

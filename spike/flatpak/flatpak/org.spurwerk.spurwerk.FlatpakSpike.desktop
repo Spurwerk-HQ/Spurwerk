@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spurwerk Flatpak spike
+Comment=Throwaway spike for O-49
+Exec=spwk-spike-flatpak open-arg %F
+MimeType=application/x-spwk-spike-project;
+Terminal=false
+Categories=Utility;

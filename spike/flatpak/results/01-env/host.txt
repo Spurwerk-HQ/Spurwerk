@@ -1,0 +1,7 @@
+label 01-env, command: env
+session wayland wayland wayland-0 display :0
+== recently-used before
+exit 0
+== recently-used after
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+

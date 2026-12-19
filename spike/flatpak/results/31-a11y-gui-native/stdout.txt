@@ -1,0 +1,14 @@
+1797685128.108  == gui 30
+1797685128.759  egui system theme: None
+1797685134.268  focus moved to Open Project
+1797685137.284  focus moved to Save Project
+1797685140.304  focus moved to Emergency stop
+1797685143.318  focus moved to Track power
+1797685146.335  focus moved to Project name
+1797685149.152  focus moved to Open Project
+1797685152.242  focus moved to Save Project
+1797685155.277  focus moved to Emergency stop
+1797685158.296  focus moved to Track power
+1797685158.296  closing the window
+1797685158.350  closing the window
+1797685158.484  == gui: ok

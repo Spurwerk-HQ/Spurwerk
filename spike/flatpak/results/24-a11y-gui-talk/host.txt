@@ -1,0 +1,5 @@
+label 24-a11y-gui-talk, session wayland, Orca version 48.1, AT-SPI2 version: 2.56.2, Session: wayland gnome
+launcher flatpak, flatpak run options: --talk-name=org.a11y.Bus
+before: IsEnabled=b false ScreenReaderEnabled=b false 
+screen reader on: IsEnabled=b true ScreenReaderEnabled=b true 
+after: IsEnabled=b false ScreenReaderEnabled=b false 

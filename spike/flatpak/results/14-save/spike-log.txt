@@ -1,0 +1,10 @@
+1797684443.845  == save 
+1797684443.845  atomic write /run/user/1000/doc/7545fcb2/spike-project.spwk via /run/user/1000/doc/7545fcb2/.spike-project.spwk.spike-tmp-2
+1797684443.856    temp written, synced and renamed over the target
+1797684443.857    folder synced
+1797684443.857    read /run/user/1000/doc/7545fcb2/spike-project.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797684443845 ms\n"
+1797684443.857  atomic write /run/user/1000/doc/d0a88db6/spike-save-as.spwk via /run/user/1000/doc/d0a88db6/.spike-save-as.spwk.spike-tmp-2
+1797684443.875    temp written, synced and renamed over the target
+1797684443.875    folder synced
+1797684443.875    read /run/user/1000/doc/d0a88db6/spike-save-as.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797684443857 ms\n"
+1797684443.875  == save: ok

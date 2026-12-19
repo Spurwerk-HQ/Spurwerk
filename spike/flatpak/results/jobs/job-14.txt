@@ -1,0 +1,29 @@
+== permission store, table documents
+documents	7545fcb2			(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 963922, 0)
+documents	d0a88db6			(b'/home/spwk/Documents/Spurwerk/spike-save-as.spwk', 2049, 963922, 0)
+documents	5127130e			(b'/home/spwk/Backups', 2049, 1315745, 4)
+documents	9d69c1d9			(b'/home/spwk/.jmri', 2049, 1315742, 4)
+documents	cba83c9e			(b'/home/spwk/JMRI', 2049, 1315739, 4)
+documents	f5761f05			(b'/usr/share/xtrkcad', 2049, 1191494, 4)
+exit 0
+== permission store, all tables
+background	background			0x00
+documents	7545fcb2			(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 963922, 0)
+documents	d0a88db6			(b'/home/spwk/Documents/Spurwerk/spike-save-as.spwk', 2049, 963922, 0)
+documents	5127130e			(b'/home/spwk/Backups', 2049, 1315745, 4)
+documents	9d69c1d9			(b'/home/spwk/.jmri', 2049, 1315742, 4)
+documents	cba83c9e			(b'/home/spwk/JMRI', 2049, 1315739, 4)
+documents	f5761f05			(b'/usr/share/xtrkcad', 2049, 1191494, 4)
+== document portal
+d0a88db6	/run/user/1000/doc/d0a88db6/spike-save-as.spwk	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+5127130e	/run/user/1000/doc/5127130e/Backups	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+7545fcb2	/run/user/1000/doc/7545fcb2/spike-project.spwk	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+cba83c9e	/run/user/1000/doc/cba83c9e/JMRI	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+9d69c1d9	/run/user/1000/doc/9d69c1d9/.jmri	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+f5761f05	/run/user/1000/doc/f5761f05/xtrkcad	org.spurwerk.spurwerk.FlatpakSpike	read write grant-permissions
+total 16
+drwxr-xr-x 2 spwk spwk 4096 Dec 19 14:02 .
+drwxr-xr-x 8 spwk spwk 4096 Dec 19 14:02 ..
+-rw-rw-r-- 1 spwk spwk  172 Dec 19 14:02 background
+-rw-rw-r-- 1 spwk spwk  772 Dec 19 14:02 documents
+exit 0

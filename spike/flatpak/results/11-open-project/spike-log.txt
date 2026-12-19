@@ -1,0 +1,8 @@
+1797684373.675  == open-project 
+1797684373.675  OpenFile: title="Open Project" directory=false multiple=false
+1797684423.905    uri: file:///run/user/1000/doc/7545fcb2/spike-project.spwk
+1797684424.069    /run/user/1000/doc/7545fcb2/spike-project.spwk: document 7545fcb2, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797684424.096    read /run/user/1000/doc/7545fcb2/spike-project.spwk: 59 bytes, starts "spwk-spike-flatpak project\nopened through the file chooser\n"
+1797684424.096  record project: /run/user/1000/doc/7545fcb2/spike-project.spwk
+1797684424.097  state: 1 entries
+1797684424.097  == open-project: ok

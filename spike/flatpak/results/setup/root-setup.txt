@@ -1,0 +1,93 @@
+Hit:1 http://security.debian.org/debian-security trixie-security InRelease
+Hit:2 http://deb.debian.org/debian trixie InRelease
+Hit:3 http://deb.debian.org/debian trixie-updates InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  appstream-compose debugedit gir1.2-flatpak-1.0 libappstream-compose0 ostree
+Suggested packages:
+  brz subversion
+Recommended packages:
+  ffmpeg optipng elfutils git
+The following NEW packages will be installed:
+  appstream-compose debugedit flatpak flatpak-builder gir1.2-flatpak-1.0
+  libappstream-compose0 ostree
+0 upgraded, 7 newly installed, 0 to remove and 35 not upgraded.
+Need to get 2,102 kB of archives.
+After this operation, 10.3 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian trixie/main amd64 libappstream-compose0 amd64 1.0.5-1 [84.5 kB]
+Get:2 http://security.debian.org/debian-security trixie-security/main amd64 flatpak amd64 1.16.6-1~deb13u4 [1,555 kB]
+Get:3 http://deb.debian.org/debian trixie/main amd64 appstream-compose amd64 1.0.5-1 [31.7 kB]
+Get:4 http://deb.debian.org/debian trixie/main amd64 debugedit amd64 1:5.1-2 [43.2 kB]
+Get:5 http://deb.debian.org/debian trixie/main amd64 ostree amd64 2025.2-1 [192 kB]
+Get:6 http://deb.debian.org/debian trixie/main amd64 flatpak-builder amd64 1.4.4-2 [166 kB]
+Get:7 http://security.debian.org/debian-security trixie-security/main amd64 gir1.2-flatpak-1.0 amd64 1.16.6-1~deb13u4 [29.9 kB]
+Fetched 2,102 kB in 0s (4,611 kB/s)
+Selecting previously unselected package libappstream-compose0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 204320 files and directories currently installed.)
+Preparing to unpack .../0-libappstream-compose0_1.0.5-1_amd64.deb ...
+Unpacking libappstream-compose0:amd64 (1.0.5-1) ...
+Selecting previously unselected package appstream-compose.
+Preparing to unpack .../1-appstream-compose_1.0.5-1_amd64.deb ...
+Unpacking appstream-compose (1.0.5-1) ...
+Selecting previously unselected package debugedit.
+Preparing to unpack .../2-debugedit_1%3a5.1-2_amd64.deb ...
+Unpacking debugedit (1:5.1-2) ...
+Selecting previously unselected package flatpak.
+Preparing to unpack .../3-flatpak_1.16.6-1~deb13u4_amd64.deb ...
+Unpacking flatpak (1.16.6-1~deb13u4) ...
+Selecting previously unselected package gir1.2-flatpak-1.0:amd64.
+Preparing to unpack .../4-gir1.2-flatpak-1.0_1.16.6-1~deb13u4_amd64.deb ...
+Unpacking gir1.2-flatpak-1.0:amd64 (1.16.6-1~deb13u4) ...
+Selecting previously unselected package ostree.
+Preparing to unpack .../5-ostree_2025.2-1_amd64.deb ...
+Unpacking ostree (2025.2-1) ...
+Selecting previously unselected package flatpak-builder.
+Preparing to unpack .../6-flatpak-builder_1.4.4-2_amd64.deb ...
+Unpacking flatpak-builder (1.4.4-2) ...
+Setting up libappstream-compose0:amd64 (1.0.5-1) ...
+Setting up appstream-compose (1.0.5-1) ...
+Setting up gir1.2-flatpak-1.0:amd64 (1.16.6-1~deb13u4) ...
+Setting up ostree (2025.2-1) ...
+Setting up flatpak (1.16.6-1~deb13u4) ...
+Setting up debugedit (1:5.1-2) ...
+Setting up flatpak-builder (1.4.4-2) ...
+Processing triggers for man-db (2.13.1-1) ...
+Processing triggers for dbus (1.16.6-0+deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+== versions
+at-spi2-core 2.56.2-1+deb13u2
+bubblewrap 0.12.0-1~deb13u1
+flatpak 1.16.6-1~deb13u4
+flatpak-builder 1.4.4-2
+gnome-shell 48.7-0+deb13u2
+nautilus 48.3-2
+orca 48.1-1+deb13u2
+xdg-dbus-proxy 0.1.6-1+deb13u3
+xdg-desktop-portal 1.20.3+ds-1
+xdg-desktop-portal-gnome 48.0-2
+xdg-desktop-portal-gtk 1.15.3-1
+== stand-in
+/usr/share/xtrkcad:
+total 12
+drwxr-xr-x 2 root root 4096 Dec 19 13:12 demos
+drwxr-xr-x 2 root root 4096 Dec 19 13:12 examples
+drwxr-xr-x 2 root root 4096 Dec 19 13:12 params
+
+/usr/share/xtrkcad/demos:
+total 4
+-rw-r--r-- 1 root root 88 Dec 19 13:12 spike-standin.xtr
+
+/usr/share/xtrkcad/examples:
+total 4
+-rw-r--r-- 1 root root 91 Dec 19 13:12 spike-standin.xtc
+
+/usr/share/xtrkcad/params:
+total 8
+-rw-r--r-- 1 root root 91 Dec 19 13:12 spike-standin-a.xtp
+-rw-r--r-- 1 root root 91 Dec 19 13:12 spike-standin-b.xtp
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        38G   11G   25G  32% /
+/dev/sda1        38G   11G   25G  32% /

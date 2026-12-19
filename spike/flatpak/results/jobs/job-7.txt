@@ -1,0 +1,3 @@
+/home/spwk/spike-flatpak/linux/a11y-check.sh: 43: cannot open /home/spwk/.local/share/spwk-spike-flatpak/spike-log.txt: No such file
+IsEnabled b false
+exit 0

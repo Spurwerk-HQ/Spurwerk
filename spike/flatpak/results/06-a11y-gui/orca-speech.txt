@@ -1,0 +1,99 @@
+13:27:30.876899  Screen reader on.
+13:27:31.969824  spwk@spwk-test: ~ frame
+13:27:34.104467  page tab
+13:27:34.123679  blank
+13:28:08.938284  spwk@spwk-test: ~ frame
+13:28:09.949910  page tab
+13:28:09.960724  blank
+13:33:21.997367  left control
+13:33:22.354770  left shift
+13:33:22.987605  left control
+13:33:23.228068  left shift
+13:33:24.465383  page tab
+13:33:25.442912  spwk@spwk-test:~$ 
+13:33:27.206675  space
+13:33:28.034714  space
+13:33:30.527477  space
+13:33:30.828303  space
+13:33:32.209307  return
+13:33:32.312848  return
+13:33:32.474178  pkill -f /usr/bin/orca
+13:33:32.645094  spwk@spwk-test:~$ 
+13:35:39.026086  left control
+13:35:39.471939  left control
+13:35:40.128067  5~
+13:35:47.192257  backspace
+13:35:47.485015  backspace
+13:35:47.673715  backspace
+13:35:47.934742  backspace
+13:35:48.447240  left control
+13:35:48.660989  page up
+13:35:48.848059  left control
+13:35:48.953490  page up
+13:35:49.643956  page tab
+13:35:49.661246  blank
+13:36:00.803542  left control
+13:36:01.112422  page down
+13:36:01.362245  left control
+13:36:01.804127  page down
+13:36:02.681854  space
+13:36:03.463356  space
+13:36:06.350781  space
+13:36:06.561891  left shift
+13:36:07.010115  space
+13:36:08.143485  space
+13:36:08.753711  space
+13:36:09.319479  left shift
+13:36:09.730747  space
+13:36:11.054756  left shift
+13:36:12.004069  space
+13:36:13.533486  left shift
+13:36:15.687881  left shift
+13:36:16.568360  left shift
+13:36:17.965680  space
+13:36:18.065028  left shift
+13:36:18.393516  space
+13:36:19.030780  space
+13:36:19.454531  space
+13:36:19.930201  space
+13:36:20.176380  space
+13:36:20.281957  left shift
+13:36:20.476414  space
+13:36:20.870816  left shift
+13:36:21.071362  space
+13:36:21.382038  space
+13:36:22.111995  return
+13:36:22.413928  space
+13:36:22.638540  left shift
+13:36:22.836268  space
+13:36:23.416284  left shift
+13:36:24.252655  left shift
+13:36:24.904417  left shift
+13:36:25.471320  left shift
+13:36:26.615971  space
+13:36:26.716008  left shift
+13:36:26.910569  space
+13:36:27.354653  space
+13:36:27.631901  space
+13:36:28.072078  space
+13:36:28.175314  left shift
+13:36:28.375961  space
+13:36:28.746855  space
+13:36:29.451814  return
+13:36:30.085382  page tab
+13:36:38.168752  space
+13:36:38.997606  space
+13:36:40.280440  left shift
+13:36:43.159831  left shift
+13:36:43.733458  space
+13:36:46.475237  space
+13:36:48.758594  space
+13:36:48.971246  left shift
+13:36:49.474563  space
+13:36:51.572079  space
+13:36:52.360567  space
+13:36:53.361344  left shift
+13:36:54.072388  left shift
+13:36:54.901180  space
+13:36:55.087955  left shift
+13:36:55.826473  Screen reader off.

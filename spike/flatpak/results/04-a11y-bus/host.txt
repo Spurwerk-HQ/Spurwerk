@@ -1,0 +1,7 @@
+label 04-a11y-bus, command: a11y-bus, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+exit 0
+== recently-used after
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+

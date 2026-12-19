@@ -1,0 +1,6 @@
+enable-animations now false
+build exit 0
+      Parent: 16991bc9c2bff3f82810912cf0766ef7a4ae77843dfa509dde09c28f1b96d4a0
+     Subject: Export org.spurwerk.spurwerk.FlatpakSpike
+        Date: 2026-12-19 12:27:14 +0000
+exit 0

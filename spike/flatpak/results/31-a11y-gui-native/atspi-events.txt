@@ -1,0 +1,12 @@
+   11.813s  application application "spwk-spike-flatpak" pid 2538
+   11.818s  toolkit AccessKit 
+   11.821s  window frame ""
+   11.876s  tree written, 10 nodes
+   11.876s  object:state-changed:focused: button "Emergency stop" focusable focused
+   14.837s  object:state-changed:focused: check box "Track power" focusable focused
+   15.207s  applications: application "gnome-shell"; application "evolution-alarm-notify"; application "gsd-keyboard"; application "gsd-color"; application "gsd-wacom"; application "gsd-media-keys"; application "ibus-extension-gtk3"; application "gsd-power"; application "gsd-xsettings"; application "xdg-desktop-portal-gtk"; application "org.gnome.seahorse.Application"; application "org.gnome.Terminal"; application "orca"; application "spwk-spike-flatpak"
+   17.853s  object:state-changed:focused: entry "" focusable focused
+   21.080s  object:state-changed:focused: button "Open Project" focusable focused
+   23.751s  object:state-changed:focused: button "Save Project" focusable focused
+   26.791s  object:state-changed:focused: button "Emergency stop" focusable focused
+   29.815s  object:state-changed:focused: check box "Track power" focusable focused

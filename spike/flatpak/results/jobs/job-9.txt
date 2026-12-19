@@ -1,0 +1,38 @@
+[daemon]
+AutomaticLoginEnable=true
+AutomaticLogin=spwk
+# Enabling automatic login
+#  AutomaticLoginEnable = true
+#  AutomaticLogin = user1
+[security]
+[xdmcp]
+[chooser]
+[debug]
+XDG_DATA_DIRS=/usr/share/gnome:/usr/local/share/:/usr/share/
+/home/spwk/.local/share/flatpak/exports/share/applications:
+total 16
+drwxr-xr-x 2 spwk spwk 4096 Dec 19 13:27 .
+drwxr-xr-x 4 spwk spwk 4096 Dec 19 13:24 ..
+-rw-r--r-- 1 spwk spwk   90 Dec 19 13:27 mimeinfo.cache
+lrwxrwxrwx 1 spwk spwk  131 Dec 19 13:27 org.spurwerk.spurwerk.FlatpakSpike.desktop -> ../../../app/org.spurwerk.spurwerk.FlatpakSpike/current/active/export/share/applications/org.spurwerk.spurwerk.FlatpakSpike.desktop
+
+/home/spwk/.local/share/flatpak/exports/share/mime/packages:
+total 12
+drwxr-xr-x 2 spwk spwk 4096 Dec 19 13:27 .
+drwxr-xr-x 4 spwk spwk 4096 Dec 19 13:27 ..
+lrwxrwxrwx 1 spwk spwk  131 Dec 19 13:27 org.spurwerk.spurwerk.FlatpakSpike.xml -> ../../../../app/org.spurwerk.spurwerk.FlatpakSpike/current/active/export/share/mime/packages/org.spurwerk.spurwerk.FlatpakSpike.xml
+Exec=/usr/bin/flatpak run --branch=master --arch=x86_64 --command=spwk-spike-flatpak --file-forwarding org.spurwerk.spurwerk.FlatpakSpike open-arg @@ %F @@
+MimeType=application/x-spwk-spike-project;
+text/plain
+No default applications for “application/x-spwk-spike-project”
+total 0
+dr-x------  2 spwk spwk   0 Jan  1  1970 .
+drwx------ 34 spwk spwk 920 Dec 19 13:52 ..
+dr-x------  2 spwk spwk   0 Jan  1  1970 5127130e
+drwx------  2 spwk spwk   0 Jan  1  1970 7545fcb2
+dr-x------  2 spwk spwk   0 Jan  1  1970 9d69c1d9
+dr-x------  2 spwk spwk   0 Jan  1  1970 by-app
+dr-x------  2 spwk spwk   0 Jan  1  1970 cba83c9e
+drwx------  2 spwk spwk   0 Jan  1  1970 d0a88db6
+dr-x------  2 spwk spwk   0 Jan  1  1970 f5761f05
+exit 0

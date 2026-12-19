@@ -1,0 +1,50 @@
+grep: /usr/share/dbus-1/interfaces/org.freedesktop.portal.FileChooser.xml: No such file or directory
+== host view
+/home/spwk/Backups:
+total 16
+drwxrwxr-x  2 spwk spwk 4096 Dec 19 13:49 .
+drwx------ 31 spwk spwk 4096 Dec 19 13:24 ..
+-rw-r--r--  1 spwk spwk   30 Dec 19 13:49 spike-backup-1797684560439.zip
+-rw-r--r--  1 spwk spwk   30 Dec 19 13:49 spike-backup-1797684561349.zip
+
+/home/spwk/Documents/Spurwerk:
+total 20
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:47 .
+drwxr-xr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+-rw-rw-r-- 1 spwk spwk   45 Dec 19 13:14 opened-from-files.spwk
+-rw-r--r-- 1 spwk spwk   63 Dec 19 13:47 spike-project.spwk
+-rw-r--r-- 1 spwk spwk   63 Dec 19 13:47 spike-save-as.spwk
+
+/home/spwk/.jmri:
+total 16
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:51 .
+drwx------ 31 spwk spwk 4096 Dec 19 13:24 ..
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 profiles
+-rw-rw-r--  1 spwk spwk   88 Dec 19 13:14 spike-standin-roster.xml
+
+/home/spwk/JMRI:
+total 16
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:51 .
+drwx------ 31 spwk spwk 4096 Dec 19 13:24 ..
+-rw-rw-r--  1 spwk spwk   80 Dec 19 13:14 spike-standin.txt
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 xml
+
+/usr/share/xtrkcad:
+total 28
+drwxr-xr-x   5 root root  4096 Dec 19 13:12 .
+drwxr-xr-x 231 root root 12288 Dec 19 13:12 ..
+drwxr-xr-x   2 root root  4096 Dec 19 13:12 demos
+drwxr-xr-x   2 root root  4096 Dec 19 13:12 examples
+drwxr-xr-x   2 root root  4096 Dec 19 13:12 params
+==> /home/spwk/Documents/Spurwerk/opened-from-files.spwk <==
+spwk-spike-flatpak project
+opened from Files
+
+==> /home/spwk/Documents/Spurwerk/spike-project.spwk <==
+spwk-spike-flatpak project
+written by save at 1797684443845 ms
+
+==> /home/spwk/Documents/Spurwerk/spike-save-as.spwk <==
+spwk-spike-flatpak project
+written by save at 1797684443857 ms
+exit 0

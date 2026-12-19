@@ -1,0 +1,7 @@
+1797684562.220  == choose-import 
+1797684562.222  OpenFile: title="Choose import folders" directory=true multiple=true
+1797684601.728    uri: file:///run/user/1000/doc/f5761f05/xtrkcad
+1797684601.828    /run/user/1000/doc/f5761f05/xtrkcad: document f5761f05, host path /usr/share/xtrkcad
+1797684601.828  record import: /run/user/1000/doc/f5761f05/xtrkcad
+1797684601.828  state: 4 entries
+1797684601.829  == choose-import: ok

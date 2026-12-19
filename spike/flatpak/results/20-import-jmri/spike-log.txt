@@ -1,0 +1,7 @@
+1797684602.811  == choose-import 
+1797684602.811  OpenFile: title="Choose import folders" directory=true multiple=true
+1797684642.996    uri: file:///run/user/1000/doc/cba83c9e/JMRI
+1797684643.084    /run/user/1000/doc/cba83c9e/JMRI: document cba83c9e, host path /home/spwk/JMRI
+1797684643.085  record import: /run/user/1000/doc/cba83c9e/JMRI
+1797684643.085  state: 5 entries
+1797684643.085  == choose-import: ok

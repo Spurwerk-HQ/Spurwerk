@@ -1,0 +1,23 @@
+1797685114.139  == reopen 
+1797685114.139  recorded project: /run/user/1000/doc/7545fcb2/spike-project.spwk
+1797685114.210    /run/user/1000/doc/7545fcb2/spike-project.spwk: document 7545fcb2, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797685114.212    read /run/user/1000/doc/7545fcb2/spike-project.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797685091124 ms\n"
+1797685114.212  recorded project: /run/user/1000/doc/d0a88db6/spike-save-as.spwk
+1797685114.247    /run/user/1000/doc/d0a88db6/spike-save-as.spwk: document d0a88db6, host path /home/spwk/Documents/Spurwerk/spike-save-as.spwk
+1797685114.249    read /run/user/1000/doc/d0a88db6/spike-save-as.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797685091136 ms\n"
+1797685114.249  recorded backup: /run/user/1000/doc/5127130e/Backups
+1797685114.284    /run/user/1000/doc/5127130e/Backups: document 5127130e, host path /home/spwk/Backups
+1797685114.284    listing /run/user/1000/doc/5127130e/Backups: 2 entries ["spike-backup-1797684561349.zip", "spike-backup-1797685092200.zip"]
+1797685114.285  recorded import: /run/user/1000/doc/f5761f05/xtrkcad
+1797685114.322    /run/user/1000/doc/f5761f05/xtrkcad: document f5761f05, host path /usr/share/xtrkcad
+1797685114.322    listing /run/user/1000/doc/f5761f05/xtrkcad: 3 entries ["demos", "examples", "params"]
+1797685114.322  recorded import: /run/user/1000/doc/cba83c9e/JMRI
+1797685114.358    /run/user/1000/doc/cba83c9e/JMRI: document cba83c9e, host path /home/spwk/JMRI
+1797685114.360    listing /run/user/1000/doc/cba83c9e/JMRI: 2 entries ["spike-standin.txt", "xml"]
+1797685114.360  recorded import: /run/user/1000/doc/9d69c1d9/.jmri
+1797685114.397    /run/user/1000/doc/9d69c1d9/.jmri: document 9d69c1d9, host path /home/spwk/.jmri
+1797685114.397    listing /run/user/1000/doc/9d69c1d9/.jmri: 2 entries ["profiles", "spike-standin-roster.xml"]
+1797685114.399  recorded project: /run/user/1000/doc/14270df/opened-from-files.spwk
+1797685114.437    /run/user/1000/doc/14270df/opened-from-files.spwk: document 14270df, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797685114.438    read /run/user/1000/doc/14270df/opened-from-files.spwk: 45 bytes, starts "spwk-spike-flatpak project\nopened from Files\n"
+1797685114.438  == reopen: ok

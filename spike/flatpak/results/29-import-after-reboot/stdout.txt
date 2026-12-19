@@ -1,0 +1,14 @@
+1797685092.999  == import 
+1797685092.999  import walk /run/user/1000/doc/f5761f05/xtrkcad
+1797685093.003    4 folders, 4 files, 361 bytes, 0 errors, 7 entries
+1797685093.004    read /run/user/1000/doc/f5761f05/xtrkcad/examples/spike-standin.xtc: 91 bytes, starts "# synthetic stand-in for the Flatpak spike, not XTrackCAD data: examples/spike-s"
+1797685093.004    write probe: refused: Permission denied (os error 13) (kind PermissionDenied)
+1797685093.004  import walk /run/user/1000/doc/cba83c9e/JMRI
+1797685093.006    3 folders, 2 files, 173 bytes, 0 errors, 4 entries
+1797685093.006    read /run/user/1000/doc/cba83c9e/JMRI/spike-standin.txt: 80 bytes, starts "synthetic stand-in for the Flatpak spike, not JMRI data: JMRI/spike-standin.txt\n"
+1797685093.007    write probe: created, so the folder is writable
+1797685093.007  import walk /run/user/1000/doc/9d69c1d9/.jmri
+1797685093.009    3 folders, 2 files, 191 bytes, 0 errors, 4 entries
+1797685093.011    read /run/user/1000/doc/9d69c1d9/.jmri/spike-standin-roster.xml: 88 bytes, starts "synthetic stand-in for the Flatpak spike, not JMRI data: .jmri/spike-standin-ros"
+1797685093.011    write probe: created, so the folder is writable
+1797685093.011  == import: ok

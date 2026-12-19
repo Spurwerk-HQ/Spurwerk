@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-spwk-spike-project">
+    <comment>Spurwerk Project (Flatpak spike)</comment>
+    <glob pattern="*.spwk"/>
+  </mime-type>
+</mime-info>

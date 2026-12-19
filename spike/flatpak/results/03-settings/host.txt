@@ -1,0 +1,8 @@
+1797683077.317  SET org.gnome.desktop.interface color-scheme prefer-dark
+1797683081.441  SET org.gnome.desktop.interface color-scheme default
+1797683085.637  SET org.gnome.desktop.a11y.interface high-contrast true
+1797683089.710  SET org.gnome.desktop.a11y.interface high-contrast false
+1797683093.790  SET org.gnome.desktop.interface text-scaling-factor 1.5
+1797683097.845  SET org.gnome.desktop.interface text-scaling-factor 1.0
+1797683102.004  SET org.gnome.desktop.interface enable-animations false
+1797683106.087  SET org.gnome.desktop.interface enable-animations true

@@ -1,0 +1,66 @@
+Flatpak 1.16.6
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08-extra
+Installing runtime/org.freedesktop.Platform.Locale/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.codecs-extra/x86_64/26.08-extra
+Installing runtime/org.freedesktop.Platform/x86_64/26.08
+Installing runtime/org.freedesktop.Sdk.Locale/x86_64/26.08
+Installing runtime/org.freedesktop.Sdk/x86_64/26.08
+== installed
+org.freedesktop.Platform	26.08	freedesktop-sdk-26.08.6	724.5 MB
+org.freedesktop.Platform.GL.default	26.08	26.2.8	469.9 MB
+org.freedesktop.Platform.GL.default	26.08-extra	26.2.8	470.0 MB
+org.freedesktop.Platform.codecs-extra	26.08-extra		45.7 MB
+org.freedesktop.Sdk	26.08	freedesktop-sdk-26.08.6	1.8 GB
+== stand-ins
+/home/spwk/Backups:
+total 8
+drwxrwxr-x  2 spwk spwk 4096 Dec 19 13:14 .
+drwx------ 30 spwk spwk 4096 Dec 19 13:14 ..
+
+/home/spwk/Documents/Spurwerk:
+total 16
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:14 .
+drwxr-xr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+-rw-rw-r-- 1 spwk spwk   45 Dec 19 13:14 opened-from-files.spwk
+-rw-rw-r-- 1 spwk spwk   59 Dec 19 13:14 spike-project.spwk
+
+/home/spwk/.jmri:
+total 16
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 .
+drwx------ 30 spwk spwk 4096 Dec 19 13:14 ..
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 profiles
+-rw-rw-r--  1 spwk spwk   88 Dec 19 13:14 spike-standin-roster.xml
+
+/home/spwk/.jmri/profiles:
+total 12
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 .
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:14 spike
+
+/home/spwk/.jmri/profiles/spike:
+total 12
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:14 .
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+-rw-rw-r-- 1 spwk spwk  103 Dec 19 13:14 spike-standin.properties
+
+/home/spwk/JMRI:
+total 16
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 .
+drwx------ 30 spwk spwk 4096 Dec 19 13:14 ..
+-rw-rw-r--  1 spwk spwk   80 Dec 19 13:14 spike-standin.txt
+drwxrwxr-x  3 spwk spwk 4096 Dec 19 13:14 xml
+
+/home/spwk/JMRI/xml:
+total 12
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 .
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:14 decoders
+
+/home/spwk/JMRI/xml/decoders:
+total 12
+drwxrwxr-x 2 spwk spwk 4096 Dec 19 13:14 .
+drwxrwxr-x 3 spwk spwk 4096 Dec 19 13:14 ..
+-rw-rw-r-- 1 spwk spwk   93 Dec 19 13:14 spike-standin.xml
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        38G   14G   22G  38% /

@@ -1,0 +1,14 @@
+1797684285.147  == gui 30
+1797684285.664  egui system theme: None
+1797684291.199  focus moved to Open Project
+1797684294.221  focus moved to Save Project
+1797684297.238  focus moved to Emergency stop
+1797684300.255  focus moved to Track power
+1797684303.277  focus moved to Project name
+1797684306.165  focus moved to Open Project
+1797684309.275  focus moved to Save Project
+1797684312.303  focus moved to Emergency stop
+1797684315.357  focus moved to Track power
+1797684315.357  closing the window
+1797684315.383  closing the window
+1797684315.471  == gui: ok

@@ -1,0 +1,20 @@
+1797685089.656  == reopen 
+1797685089.659  recorded project: /run/user/1000/doc/7545fcb2/spike-project.spwk
+1797685089.941    /run/user/1000/doc/7545fcb2/spike-project.spwk: document 7545fcb2, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797685089.944    read /run/user/1000/doc/7545fcb2/spike-project.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797684443845 ms\n"
+1797685089.944  recorded project: /run/user/1000/doc/d0a88db6/spike-save-as.spwk
+1797685089.980    /run/user/1000/doc/d0a88db6/spike-save-as.spwk: document d0a88db6, host path /home/spwk/Documents/Spurwerk/spike-save-as.spwk
+1797685089.981    read /run/user/1000/doc/d0a88db6/spike-save-as.spwk: 63 bytes, starts "spwk-spike-flatpak project\nwritten by save at 1797684443857 ms\n"
+1797685089.981  recorded backup: /run/user/1000/doc/5127130e/Backups
+1797685090.023    /run/user/1000/doc/5127130e/Backups: document 5127130e, host path /home/spwk/Backups
+1797685090.048    listing /run/user/1000/doc/5127130e/Backups: 2 entries ["spike-backup-1797684560439.zip", "spike-backup-1797684561349.zip"]
+1797685090.048  recorded import: /run/user/1000/doc/f5761f05/xtrkcad
+1797685090.098    /run/user/1000/doc/f5761f05/xtrkcad: document f5761f05, host path /usr/share/xtrkcad
+1797685090.100    listing /run/user/1000/doc/f5761f05/xtrkcad: 3 entries ["demos", "examples", "params"]
+1797685090.100  recorded import: /run/user/1000/doc/cba83c9e/JMRI
+1797685090.141    /run/user/1000/doc/cba83c9e/JMRI: document cba83c9e, host path /home/spwk/JMRI
+1797685090.143    listing /run/user/1000/doc/cba83c9e/JMRI: 2 entries ["spike-standin.txt", "xml"]
+1797685090.143  recorded import: /run/user/1000/doc/9d69c1d9/.jmri
+1797685090.183    /run/user/1000/doc/9d69c1d9/.jmri: document 9d69c1d9, host path /home/spwk/.jmri
+1797685090.185    listing /run/user/1000/doc/9d69c1d9/.jmri: 2 entries ["profiles", "spike-standin-roster.xml"]
+1797685090.185  == reopen: ok

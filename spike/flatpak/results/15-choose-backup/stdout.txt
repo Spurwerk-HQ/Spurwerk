@@ -1,0 +1,8 @@
+1797684444.894  == choose-backup 
+1797684444.894  OpenFile: title="Choose backup folder" directory=true multiple=false
+1797684558.464    uri: file:///run/user/1000/doc/5127130e/Backups
+1797684558.602    /run/user/1000/doc/5127130e/Backups: document 5127130e, host path /home/spwk/Backups
+1797684558.624    listing /run/user/1000/doc/5127130e/Backups: 0 entries []
+1797684558.625  record backup: /run/user/1000/doc/5127130e/Backups
+1797684558.625  state: 3 entries
+1797684558.625  == choose-backup: ok

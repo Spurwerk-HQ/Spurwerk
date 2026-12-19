@@ -1,0 +1,14 @@
+13:58:41.830283  Screen reader on.
+13:58:42.953468  spwk@spwk-test: ~ frame
+13:58:45.145490  page tab
+13:58:45.167205  blank
+13:58:51.981786  frame
+13:58:54.487160  Open Project button.
+13:58:57.478480  Save Project button.
+13:59:00.518158  Emergency stop button.
+13:59:03.509144  Track power tick box not ticked.
+13:59:06.541670  entry Spike layout.
+13:59:10.301188  Open Project button.
+13:59:12.419129  Save Project button.
+13:59:15.457971  Emergency stop button.
+13:59:19.284100  Screen reader off.

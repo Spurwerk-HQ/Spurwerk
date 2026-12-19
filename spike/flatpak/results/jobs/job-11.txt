@@ -1,0 +1,20 @@
+XDG_DATA_DIRS=/usr/share/gnome:/home/spwk/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share/:/usr/share/
+ 13:58:08 up 1 min,  1 user,  load average: 3.05, 1.24, 0.46
+== open from the desktop
+application/x-spwk-spike-project
+org.spurwerk.spurwerk.FlatpakSpike.desktop
+1797685094.174  == open-arg /run/user/1000/doc/14270df/opened-from-files.spwk
+1797685094.237    /run/user/1000/doc/14270df/opened-from-files.spwk: document 14270df, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797685094.261    read /run/user/1000/doc/14270df/opened-from-files.spwk: 45 bytes, starts "spwk-spike-flatpak project\nopened from Files\n"
+1797685094.261  record project: /run/user/1000/doc/14270df/opened-from-files.spwk
+1797685094.262  state: 7 entries
+1797685094.263  == open-arg: ok
+1797685093.011    write probe: created, so the folder is writable
+1797685093.011  == import: ok
+1797685094.174  == open-arg /run/user/1000/doc/14270df/opened-from-files.spwk
+1797685094.237    /run/user/1000/doc/14270df/opened-from-files.spwk: document 14270df, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797685094.261    read /run/user/1000/doc/14270df/opened-from-files.spwk: 45 bytes, starts "spwk-spike-flatpak project\nopened from Files\n"
+1797685094.261  record project: /run/user/1000/doc/14270df/opened-from-files.spwk
+1797685094.262  state: 7 entries
+1797685094.263  == open-arg: ok
+exit 0

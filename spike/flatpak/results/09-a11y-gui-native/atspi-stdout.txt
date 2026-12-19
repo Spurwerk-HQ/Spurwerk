@@ -1,0 +1,100 @@
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?
+Traceback (most recent call last):
+  File "/home/spwk/spike-flatpak/linux/atspi-dump.py", line 75, in on_event
+    bus_name = source.get_application().get_bus_name()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Accessible' object has no attribute 'get_bus_name'. Did you mean: 'get_role_name'?

@@ -1,0 +1,10 @@
+frame ""
+  panel ""
+    label "Flatpak spike"
+    button "Open Project" focusable
+    button "Save Project" focusable
+    button "Emergency stop" focusable focused
+    check box "Track power" focusable
+    label "Project name"
+    entry "" focusable
+    label "Ready"

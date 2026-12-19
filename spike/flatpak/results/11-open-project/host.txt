@@ -1,0 +1,8 @@
+label 11-open-project, command: open-project, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+7545fcb2	/run/user/1000/doc/7545fcb2/spike-project.spwk	read write grant-permissions

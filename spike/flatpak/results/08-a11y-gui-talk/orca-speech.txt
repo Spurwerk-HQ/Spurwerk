@@ -1,0 +1,74 @@
+13:39:39.257976  Screen reader on.
+13:39:41.078225  spwk@spwk-test: ~ frame
+13:39:44.397047  page tab
+13:39:50.797180  frame
+13:39:53.446098  Open Project button.
+13:39:55.977616  Save Project button.
+13:39:59.080269  Emergency stop button.
+13:40:01.813544  Track power tick box not ticked.
+13:40:05.173999  entry Spike layout.
+13:40:08.568414  Open Project button.
+13:40:11.673385  Save Project button.
+13:40:13.880625  Emergency stop button.
+13:40:17.318746  spwk@spwk-test: ~ frame
+13:40:19.377443  page tab
+13:42:03.494323  space
+13:42:04.678873  space
+13:42:08.357413  space
+13:42:09.843498  space
+13:42:10.091356  left shift
+13:42:10.757573  space
+13:42:12.160468  space
+13:42:12.688346  left shift
+13:42:13.260043  space
+13:42:14.835243  left shift
+13:42:17.141000  space
+13:42:19.665373  left shift
+13:42:24.478465  left shift
+13:42:27.730767  left shift
+13:42:29.980040  space
+13:42:30.210549  left shift
+13:42:30.712297  space
+13:42:32.092403  space
+13:42:33.022573  space
+13:42:34.441467  space
+13:42:34.684151  left shift
+13:42:35.206814  space
+13:42:36.376455  space
+13:42:38.591510  return
+13:42:40.165359  space
+13:42:40.393785  left shift
+13:42:40.878456  space
+13:42:42.021050  space
+13:42:42.517995  left shift
+13:42:42.955936  space
+13:42:43.835910  left shift
+13:42:44.889520  left shift
+13:42:46.378707  left shift
+13:42:48.857172  left shift
+13:42:50.687799  space
+13:42:50.918042  left shift
+13:42:51.411706  space
+13:42:52.595590  space
+13:42:53.295916  space
+13:42:54.398478  space
+13:42:54.612837  left shift
+13:42:55.108002  space
+13:42:55.986939  space
+13:42:57.807571  return
+13:43:14.126112  space
+13:43:15.482125  space
+13:43:16.640394  space
+13:43:18.013550  left shift
+13:43:21.320079  left shift
+13:43:23.080955  space
+13:43:28.079313  space
+13:43:28.306486  space
+13:43:28.586547  left shift
+13:43:29.145299  space
+13:43:31.485397  space
+13:43:34.219449  space
+13:43:35.235979  left shift
+13:43:36.545058  space
+13:43:37.021949  space
+13:43:37.464005  left shift

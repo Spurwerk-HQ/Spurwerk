@@ -1,0 +1,10 @@
+1797684426.178  == save-as 
+1797684426.178  SaveFile: current_name="spike-save-as.spwk"
+1797684442.279    uri: file:///run/user/1000/doc/d0a88db6/spike-save-as.spwk
+1797684442.385    /run/user/1000/doc/d0a88db6/spike-save-as.spwk: document d0a88db6, host path /home/spwk/Documents/Spurwerk/spike-save-as.spwk
+1797684442.385  atomic write /run/user/1000/doc/d0a88db6/spike-save-as.spwk via /run/user/1000/doc/d0a88db6/.spike-save-as.spwk.spike-tmp-2
+1797684442.459    temp written, synced and renamed over the target
+1797684442.459    folder synced
+1797684442.460  record project: /run/user/1000/doc/d0a88db6/spike-save-as.spwk
+1797684442.460  state: 2 entries
+1797684442.461  == save-as: ok

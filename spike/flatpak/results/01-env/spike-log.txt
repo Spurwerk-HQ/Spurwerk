@@ -1,0 +1,49 @@
+1797683070.363  == env 
+1797683070.363  flatpak-info: [Application]
+1797683070.363  flatpak-info: name=org.spurwerk.spurwerk.FlatpakSpike
+1797683070.364  flatpak-info: runtime=runtime/org.freedesktop.Platform/x86_64/26.08
+1797683070.364  flatpak-info: [Instance]
+1797683070.364  flatpak-info: instance-id=1851389763
+1797683070.364  flatpak-info: instance-path=/home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike
+1797683070.364  flatpak-info: app-path=/home/spwk/.local/share/flatpak/app/org.spurwerk.spurwerk.FlatpakSpike/x86_64/master/16991bc9c2bff3f82810912cf0766ef7a4ae77843dfa509dde09c28f1b96d4a0/files
+1797683070.364  flatpak-info: app-commit=16991bc9c2bff3f82810912cf0766ef7a4ae77843dfa509dde09c28f1b96d4a0
+1797683070.364  flatpak-info: runtime-path=/home/spwk/.local/share/flatpak/runtime/org.freedesktop.Platform/x86_64/26.08/55c0997eecae4eeeb6701b6f95c830388eee17280bb4d9e48f5e50368200188b/files
+1797683070.364  flatpak-info: runtime-commit=55c0997eecae4eeeb6701b6f95c830388eee17280bb4d9e48f5e50368200188b
+1797683070.364  flatpak-info: runtime-extensions=org.freedesktop.Platform.GL.default=6e13eeacd3ed93efc87c7650b7eceae608b0cf9b755508f93fa855604c0e50f1;org.freedesktop.Platform.Locale=557338797c901f501857b534e7b6433289e1183535e2280726acf4557693098c;org.freedesktop.Platform.codecs-extra=489bb3dc0967e14c50213a9b64724fa2ff16e41a592af1191e779979257e8db2;org.freedesktop.Platform.GL.default=1e76ee77484e8429c4324539f9994133cd1adee577534193e85ebf5055f3242f
+1797683070.364  flatpak-info: branch=master
+1797683070.364  flatpak-info: arch=x86_64
+1797683070.364  flatpak-info: flatpak-version=1.16.6
+1797683070.364  flatpak-info: session-bus-proxy=true
+1797683070.364  flatpak-info: system-bus-proxy=true
+1797683070.364  flatpak-info: extra-args=--usb-list=;--usb-list=;
+1797683070.364  flatpak-info: [Context]
+1797683070.364  flatpak-info: shared=network;
+1797683070.364  flatpak-info: sockets=x11;wayland;fallback-x11;
+1797683070.364  flatpak-info: devices=dri;all;
+1797683070.364  flatpak-info: [Environment]
+1797683070.364  flatpak-info: ALSA_CONFIG_PATH=/usr/share/alsa/alsa-flatpak.conf
+1797683070.364  flatpak-info: GI_TYPELIB_PATH=/app/lib/girepository-1.0
+1797683070.365  flatpak-info: GST_PLUGIN_SYSTEM_PATH=/app/lib/gstreamer-1.0:/usr/lib/extensions/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/codecs-extra/lib/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0
+1797683070.365  flatpak-info: XDG_DATA_DIRS=/app/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share
+1797683070.365  flatpak-info: ALSA_CONFIG_DIR=/usr/share/alsa
+1797683070.365  flatpak-info: __EGL_EXTERNAL_PLATFORM_CONFIG_DIRS=/etc/egl/egl_external_platform.d:/usr/lib/x86_64-linux-gnu/GL/egl/egl_external_platform.d:/usr/share/egl/egl_external_platform.d
+1797683070.365  flatpak-info: PYTHONUSERBASE=/var/data/python
+1797683070.365  env FLATPAK_ID=org.spurwerk.spurwerk.FlatpakSpike
+1797683070.365  env HOME=/home/spwk
+1797683070.365  env XDG_DATA_HOME=/home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike/data
+1797683070.365  env XDG_CONFIG_HOME=/home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike/config
+1797683070.365  env XDG_RUNTIME_DIR=/run/user/1000
+1797683070.365  env WAYLAND_DISPLAY=wayland-0
+1797683070.365  env DISPLAY=(unset)
+1797683070.365  env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/flatpak/bus
+1797683070.365  env AT_SPI_BUS_ADDRESS=unix:path=/run/flatpak/at-spi-bus
+1797683070.365  visible /home/spwk: [".local", ".var"]
+1797683070.365  not visible /home/spwk/Documents: No such file or directory (os error 2)
+1797683070.365  not visible /home/spwk/JMRI: No such file or directory (os error 2)
+1797683070.365  not visible /home/spwk/.jmri: No such file or directory (os error 2)
+1797683070.365  not visible /home/spwk/Backups: No such file or directory (os error 2)
+1797683070.365  not visible /usr/share/xtrkcad: No such file or directory (os error 2)
+1797683070.366  visible /run/user/1000/doc: []
+1797683070.366  visible /dev/dri: ["by-path", "card0", "renderD128"]
+1797683070.366  serial devices in /dev: 4
+1797683070.366  == env: ok
