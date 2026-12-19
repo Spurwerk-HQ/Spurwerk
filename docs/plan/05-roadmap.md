@@ -159,7 +159,12 @@ code.
        names; a Project the file manager hands over loses its access at a reboot (O-90);
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
-       to the file (ADR-0015 rule 4).
+       to the file (ADR-0015 rule 4); met on 2026-12-19 on the hosted runners, in containers of
+       Debian 13, Ubuntu 26.04 and Rocky Linux 10 and on a Debian 13 desktop: the AppImage starts
+       mounted with FUSE and with `--appimage-extract-and-run` without it, and the app finds the
+       data folder through `APPIMAGE`; ADR-0014 rule 3 now names the `continuous` runtime pinned
+       by digest, the fallback's leftover folder is documented (ADR-0015 rule 9), and a FAT32
+       drive cannot run it (R-NF-13).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; then ADR-0003,
      ADR-0005, ADR-0007 and ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
