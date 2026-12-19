@@ -936,8 +936,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     system user. It installs machine-wide with administrator rights, as the format requires, and
     registers the launcher entry and the `.spwk` and `.spwkpkg` file types (ADR-0024); its data root
     is `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
-    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` and
-    follows Fedora's Packaging Guidelines (ADR-0035 rule 4).
+    (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` from
+    the shared program below and follows Fedora's Packaging Guidelines, except that the program is
+    not compiled with their Rust flags and no debuginfo package is built (ADR-0037).
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
 
@@ -1328,7 +1329,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
   tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
   `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
-  container; `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  container, with `desktop-file-validate`, `appstream-util` and `rpmlint` from its own repositories
+  (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
   every MSI with `wix msi validate`.

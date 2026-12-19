@@ -8,7 +8,7 @@
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-CTL-13 · R-SEC-5 · R-SEC-6 ·
   R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-UI-24 · R-UI-26 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 ·
   O-48 · O-49 · O-58 · O-68 · O-75 · O-90 ·
-  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 · ADR-0035 ·
+  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 · ADR-0035 · ADR-0037 ·
   [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
@@ -275,7 +275,9 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      (R-SEC-6, ADR-0035 rule 6), with the components that Cargo does not know, which
      `cargo xtask sbom` adds from a list in the repository: the AppImage and Flatpak runtimes, the
      container base image by digest, and the bundled fonts and icon sets (O-46). The packaging
-     tools are those of ADR-0035, part of the tool set of O-12; another needs @greluc's approval.
+     tools are those of ADR-0035 and the RPM checks of ADR-0037, part of the tool set of O-12;
+     another needs @greluc's approval. The RPM package ships the same program as the AppImage and
+     the DEB package (ADR-0037).
    - CI builds and tests natively on each desktop platform and architecture, including the
      Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
      update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
