@@ -707,18 +707,15 @@ the benchwork from cut lists and DXF files.
   gauges on shared track (R-TRK-7a, R-CHK-1a, R-TRK-16).
 - 3D view, terrain with its contour lines in the 2D plan (R-SCN-9), structures; trains in 3D with
   cab view; the 3D view mirroring live operation; the value of R-NF-21 fixed before (O-52).
-- "Real 3D in PDF" as an export option: the model of the 3D view as an interactive 3D annotation
-  under PDF/A-4e, PDF/UA-2 and WTPDF, after O-42 (R-IO-15, ADR-0013 rule 9).
 - Benchwork designer, roadbed DXF, DXF export and import, control panel fronts as DXF (R-BLD-12);
   the building checks against the benchwork (R-CHK-14); OMRIF import and export.
 - Turnout designer, modules, dual-gauge and three-rail track, catenary, with their conductors in
   the electrical analysis (R-ELC-1); Catalogue editor (R-LIB-4).
 
 **Acceptance:** the 3D view of a large layout with terrain meets R-NF-21 on the reference
-hardware; a 3D PDF of a test layout passes the validators for PDF/A-4e, PDF/UA-2 and WTPDF and
-shows its 2D view and alternative text in a viewer without 3D; the DXF files pass their conformance
-tests and an independent DXF reader reads the same geometry back; the cut list of a synthetic
-benchwork matches its frames; a dual-gauge test layout is analysed without false findings.
+hardware; the DXF files pass their conformance tests and an independent DXF reader reads the same
+geometry back; the cut list of a synthetic benchwork matches its frames; a dual-gauge test layout
+is analysed without false findings.
 
 Raise a shared endpoint in 3D and verify the grades on both sides in the plan, profile and
 3D view. Set different limits for the two gauges on shared track and verify that the warning
@@ -848,6 +845,8 @@ Changed 2026-12-18 (@greluc, O-69): R-SAFE-10 is delivered in parts in M5 (USB s
 (game-controller stop buttons) and M9 (a real run of each class of stop input), and R-DOC-4 in M9
 with the models of the stop inputs.
 
+Changed 2026-12-19 (@greluc, O-42): R-IO-15, real 3D in PDF, withdrawn and removed from M8a.
+
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
@@ -863,7 +862,7 @@ with the models of the stop inputs.
 | R-CTL | | | 2 (without consists) | | | | | 1, 2 (consists, touch), 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
 | R-AUT | | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
-| R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6, 15 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
+| R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |

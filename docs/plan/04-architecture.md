@@ -229,7 +229,7 @@ types only, no I/O.
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
 | `interchange-omrif` | OMRIF import and export (R-IO-3). |
-| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF, with a writer of its own on `pdf-writer` (ADR-0034), and to SVG; on request a 3D annotation with the model of the 3D view under PDF/A-4e (R-IO-15); plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
+| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF, with a writer of its own on `pdf-writer` (ADR-0034), and to SVG; plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
@@ -669,8 +669,7 @@ writes (ADR-0024) are listed as well.
 
 | Format | Standard or specification | Edition | Validator | Written for |
 |---|---|---|---|---|
-| PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f or, for an interactive 3D model, PDF/A-4e on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
-| 3D in PDF | U3D (ECMA-363) or PRC (ISO 14739-1), the two 3D formats PDF/A-4e allows (O-42) | ECMA-363 4th edition (2007-06), free from Ecma; ISO 14739-1:2014, a dated revision in preparation | veraPDF for PDF/A-4e (O-39, O-42) | The 3D export option (R-IO-15) |
+| PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
 | JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.1/checks.md) | Proposed [Depot contract](../spec/depot/0.1.0-draft.1/openapi.json), pending O-87 |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
