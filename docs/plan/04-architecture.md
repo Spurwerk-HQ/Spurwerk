@@ -234,11 +234,11 @@ types only, no I/O.
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8, WinTrack plans R-IO-8a) only where the format is documented or after O-21. |
-| `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path, a writer of its own outside the shared I/O runtime, for the emergency stop (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
+| `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
 | `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
 | `link-conformance` | The conformance suite of Spurwerk Link, kind `support`: greeting, versions and features, stop, heartbeat and watchdog, reconnect, firmware update and limits, against `link-device-sim` in CI and against a device through `SPWK_HARDWARE_TEST` (ADR-0026). |
-| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): `backend-z21` (R-HW-4) and `backend-jmri` over JMRI JSON (R-HW-3) in M0c (ADR-0031); after 1.0 (ADR-0025) direct backends for the other systems JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
+| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): `backend-z21` (R-HW-4) and `backend-jmri` over JMRI JSON (R-HW-3) in M0c (ADR-0031); after 1.0 (ADR-0025) direct backends for the other systems JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; it keeps at most the frames its peer processes in 20 ms below the app; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
 | `server-withrottle` | After 1.0 (ADR-0025): a WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
 | `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
@@ -450,7 +450,7 @@ flowchart LR
     SRV["server listeners, after 1.0<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
     SRV -- "stop messages,<br/>own channels" --> ESTOP["emergency-stop latch<br/>(own thread)"]
     IN["UI control, keyboard,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
-    ESTOP -- "one slot per lane" --> LANE["priority lane per backend<br/>(writer of its own)"]
+    ESTOP -- "one slot per lane" --> LANE["priority lane per backend<br/>(lane thread of its own)"]
     LANE -- "stop, ahead of<br/>every queued frame" --> WIRE
     ESTOP -. "latch state" .-> RT
     ESTOP -. "latch state" .-> UI
@@ -458,7 +458,7 @@ flowchart LR
 ```
 
 - The runtime runs on its own thread; the protocol work of the backends and of `server` runs on
-  the shared I/O runtime, and each backend's priority lane on a writer of its own outside it
+  the shared I/O runtime, and each backend's priority lane on a thread of its own outside it
   (§5.4). The UI only renders snapshots and sends commands. A slow frame never delays a stop.
 - **Emergency stop** (hard requirement, ADR-0011): every input has its own channel into the
   emergency-stop latch, which runs on a thread of its own, past the UI, the runtime, the
@@ -475,10 +475,17 @@ flowchart LR
   trigger, never release.
 - **Priority lanes:** the latch hands the stop to every backend's priority lane through a slot of
   its own per lane, without blocking, and never waits on one lane before the next. Each lane is a
-  writer of its own (its own thread or a blocking writer, not a task on the shared I/O runtime)
-  that writes through the connection's priority write path of `transport`, ahead of every queued
-  frame. It repeats the stop until feedback confirms it or the connection counts as lost and
-  reports to the latch, which shows the outcome per backend.
+  thread of its own, not a task on the shared I/O runtime, that writes through the connection's
+  priority write path of `transport`: the backend's queue writer marks every frame while it writes
+  it and never waits while it holds the mark, and the lane takes the connection from it at the
+  next frame boundary, ahead of every queued frame, through atomic flags without a lock. It
+  repeats the stop until feedback confirms it or the connection counts as lost and reports to the
+  latch, which shows the outcome per backend. The latch and lane threads run above normal
+  priority, and the latch waits for its deadlines on a high-resolution timer (ADR-0011 rule 3).
+- **Frames below the app:** a stop cannot overtake frames that are already in the operating
+  system's buffers or at the peer, so every backend keeps at most as many frames there as its peer
+  processes in 20 ms: a window from the peer's acknowledgements, or on a serial line the time the
+  line takes to send them (ADR-0011 rule 4, O-45).
 - **After a stop** each backend drops its queued drive and track-power frames and refuses new
   ones until the latch is released. The latch publishes its state on a latest-value channel to the
   runtime, `server`, the extension host and the UI; automation and extensions in operation stop on
@@ -552,9 +559,10 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
-| Priority lane writer, one per backend | The stop write on the connection's priority write path | Its stop slot from the latch | The stop frame; the outcome to the latch |
+| Priority lane thread, one per backend, above normal priority | The stop write on the connection's priority write path, taking the connection from the queue writer at the next frame boundary | Its stop slot from the latch | The stop frame; the outcome to the latch |
 | Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
-| Latch thread | `emergency-stop` | One channel per input; heartbeats; lane outcomes | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
+| Latch thread, above normal priority | `emergency-stop` | One channel per input; heartbeats; lane outcomes; its deadlines from a high-resolution timer | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
+| Latch timer thread, where the platform's timed wait ends only at a tick of the system timer | Waking the latch at its next deadline with a high-resolution sleep | The latch's next deadline | A wake-up to the latch |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |

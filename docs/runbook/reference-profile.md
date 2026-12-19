@@ -1,6 +1,6 @@
 # Reference profile
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-18.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-19.
 
 The performance targets are measured on the reference hardware in the reference profile
 ([03](../plan/03-requirements.md) A2 and §4.17, O-52), which approximates a mid-range laptop. This
@@ -11,7 +11,9 @@ scripts in [`spike/plan-canvas/windows/`](https://github.com/Spurwerk-HQ/Spurwer
 do the same steps. The [3D view spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/34) ran them
 for its own program on 2026-12-18, from the branch
 [`spike/view3d`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/view3d/spike), where
-`run-reference.ps1 -Exe` names the program under test.
+`run-reference.ps1 -Exe` names the program under test, and the
+[emergency-stop path spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/37) on 2026-12-19, from
+the branch [`spike/emergency-stop`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/emergency-stop/spike).
 
 ## 1. The machine
 
@@ -92,3 +94,23 @@ dedicated memory.
   8 %: in the 3D view the integrated GPU, not the processor, sets the frame rate.
 - Three runs of the same script gave a 95th percentile of the frame interval between 8.49 and
   8.65 ms, three with a shadow map rendered in every frame between 15.72 and 15.75 ms.
+
+## 7. What the emergency-stop spike saw
+
+- Every setting that applies to a program without a window was in effect in each of its runs: the
+  affinity was applied as requested, and under load the frequency reached at most 4,300 MHz with a
+  processor performance of at most 100 %.
+- Another program in Windows' High priority class ran throughout, with most of its threads at
+  priorities 13 to 15. It kept the logical processors outside the mask 55 to 90 % busy; the mask
+  binds only the program under test, so the other program's threads could run inside it too. The
+  results include that load; it is the likely cause of the one heartbeat that the latch at
+  `THREAD_PRIORITY_HIGHEST` sent 43 ms late in the runs of the chosen design.
+- On Windows a timed park (`std::thread::park_timeout`) ended only at the first tick of the system
+  timer after its deadline, up to 15.6 ms late, while `std::thread::sleep` waits on a
+  high-resolution timer: a program that keeps deadlines in milliseconds sleeps the last stretch.
+- The fake peers ran in the same process at `THREAD_PRIORITY_TIME_CRITICAL`, since they stand in
+  for other machines. A watchdog's stop to the serial peer was handed to the operating system
+  within 0.8 ms of the deadline but arrived up to 15.7 ms after it, with no frame ahead of it; the
+  rest lay in the pipe and the peer's emulation of the line, so a real line is measured with the
+  serial backends after 1.0. Without `TCP_NODELAY` the stop to the TCP peer took no longer over
+  loopback; over a LAN this is untested.

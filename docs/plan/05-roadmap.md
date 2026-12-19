@@ -141,7 +141,10 @@ code.
        conformance target; VoiceOver waits for a Mac (O-74);
      - emergency-stop path: a latch thread and priority lanes to a fake TCP peer and a fake serial
        peer, with a blocked UI thread and a full queue; the time from input to the peer's wire is
-       recorded against the budget of O-45, and the design goes into ADR-0011;
+       recorded against the budget of O-45, and the design goes into ADR-0011; met on 2026-12-19
+       with fake UDP, TCP and serial peers: in the design of ADR-0011 rules 3 and 4 every stop
+       reached its peer within 11 ms of the input and every watchdog's stop within 15.7 ms of its
+       deadline, and the budget counts to the stop's arrival (O-45);
      - PDF (O-39): one tagged PDF 2.0 file that the chosen validator accepts with the PDF/A-4,
        PDF/UA-2 and WTPDF profiles, and whether that validator has PDF/A-4e profiles (O-42);
      - Flatpak (O-49): the permissions of ADR-0014 rule 3 tried with the file-chooser portal, the
@@ -272,13 +275,17 @@ emergency stop; then does the same through JMRI and the command station JMRI is 
   time through the `Clock`; no track power at startup (R-SAFE-2); the safe state on connection loss
   (R-SAFE-3).
 - Emergency stop on its own path (ADR-0011), built from the M0a spike: the latch on its own thread
-  with a channel per input; a writer of its own for every backend's priority lane and a hand-off
-  that never waits on one lane; the stop to the locomotives before track power off (O-38); queued
-  drive and track-power commands dropped until the release; the latch state published to the
-  runtime and the UI; the on-screen control, the keyboard shortcut and the notice shown while no
-  input outside the UI thread is enabled; the UI and runtime watchdogs; the command station's own
-  connection watchdog where the Z21 or JMRI offers one; the fault-injection suite in CI against its
-  CI bound and the budget confirmed on the reference hardware (R-SAFE-8 to R-SAFE-11, O-45).
+  with a channel per input and its deadlines on a high-resolution timer; for every backend a lane
+  thread that takes the connection from its queue writer at the next frame boundary, at most 20 ms
+  of frames below the app, and a hand-off that never waits on one lane; the latch and lane threads
+  above normal priority, with the way to raise them without privileges checked on Windows, in the
+  Linux virtual machine and on macOS once a Mac is there (O-74); the stop to the locomotives before
+  track power off (O-38); queued drive and track-power commands dropped until the release; the
+  latch state published to the runtime and the UI; the on-screen control, the keyboard shortcut
+  and the notice shown while no input outside the UI thread is enabled; the UI and runtime
+  watchdogs; the command station's own connection watchdog where the Z21 or JMRI offers one; the
+  fault-injection suite in CI against its CI bound and the budget confirmed on the reference
+  hardware (R-SAFE-8 to R-SAFE-11, O-45).
 - Stops the hardware reports (ADR-0032): each backend's stop-report reader recognises a stop that
   the Z21 or the command station behind JMRI holds and Spurwerk did not send (its stop key, the
   stop of a handheld throttle plugged into it, a short circuit it holds, a track-power-off by
@@ -301,20 +308,20 @@ emergency stop; then does the same through JMRI and the command station JMRI is 
   within reach, such as the Z21's own stop key (R-SAFE-6, R-SAFE-11).
 
 **Acceptance:** `backend-z21` and `backend-jmri` pass the `hal` contract suite against their
-emulated peers and the recorded traffic; the emergency stop reaches the wire of each within the
-budget under each of these faults: blocked UI thread, hung runtime, full command queues and high
-load, the stop to the locomotives goes out before track power off, and after it no queued drive or
-track-power command reaches the wire until the release; the budget is met on the reference hardware
-(O-45, O-52); with the UI thread blocked for 3 s or the runtime for 1 s, the watchdog triggers the
-stop; with the UI thread blocked and a full command queue, a stop that the emulated Z21 or JMRI
-reports reaches the latch within the budget, while the stop Spurwerk sent and the peer confirms
-triggers nothing new (ADR-0032); the app starts without track power, and a cut connection leads to
-the safe state, with a global stop when the link returns and no train resuming on its own; every
-parser refuses input
-beyond its limits; the architecture test fails on a crate outside a backend that names a Z21 or
-JMRI message; the throttles, the connection dialog and the stop control pass the accessibility-tree
-tests; opt-in hardware tests pass on the Z21 START newGen and through JMRI connected to a Z21, with
-@greluc's yes per run, and on the black Z21 once he has it. If a Z21 does not accept the protocol
+emulated peers and the recorded traffic; the emergency stop reaches each emulated peer within the
+budget under each of these faults: blocked UI thread, hung runtime, full command queues, high load
+and a peer slower than the commands sent to it, the stop to the locomotives goes out before track
+power off, and after it no queued drive or track-power command reaches the wire until the release;
+the budget is met on the reference hardware (O-45, O-52); with the UI thread blocked for 3 s or the
+runtime for 1 s, the watchdog triggers the stop; with the UI thread blocked and a full command
+queue, a stop that the emulated Z21 or JMRI reports reaches the latch within the budget, while the
+stop Spurwerk sent and the peer confirms triggers nothing new (ADR-0032); the app starts without
+track power, and a cut connection leads to the safe state, with a global stop when the link
+returns and no train resuming on its own; every parser refuses input beyond its limits; the
+architecture test fails on a crate outside a backend that names a Z21 or JMRI message; the
+throttles, the connection dialog and the stop control pass the accessibility-tree tests; opt-in
+hardware tests pass on the Z21 START newGen and through JMRI connected to a Z21, with @greluc's
+yes per run, and on the black Z21 once he has it. If a Z21 does not accept the protocol
 from a computer, the compatibility list says so and the test runs on a Z21 that does.
 
 ### M1a — Plan a layout
