@@ -903,10 +903,12 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
     through the file-chooser portal, without broad file system access (O-49). Flatpak keeps the
     data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
-    `--appimage-extract-and-run`; its type 2 runtime is third-party native code (§11). It is
-    also the Linux portable version, with its data folder next to the AppImage file (ADR-0015
-    rule 4); otherwise its data root is `$XDG_DATA_HOME/spurwerk` (§8.1). M0 verifies how the app
-    finds that folder, the FUSE fallback and the arm64 build (O-25).
+    `--appimage-extract-and-run` when the user asks for it, which leaves the extracted files in the
+    temporary folder until its runtime is fixed (ADR-0015 rule 9). Its type 2 runtime, the signed
+    `continuous` release pinned by digest, is third-party native code (§11). It is also the Linux
+    portable version, with its data folder next to the AppImage file, which the app finds through
+    `APPIMAGE` (ADR-0015 rule 4); otherwise its data root is `$XDG_DATA_HOME/spurwerk` (§8.1).
+    Verified in M0 on 2026-12-19 on x86-64 and arm64 (O-25).
   - **DEB package** in the same binary format and under the same Debian Policy as the server's DEB
     package (ADR-0014 rule 5), without a service and without a system user. It installs machine-wide
     with administrator rights, as the format requires, and registers the launcher entry and the
@@ -999,7 +1001,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Windows, installed | `Spurwerk` in the Local AppData known folder (`%LOCALAPPDATA%`), resolved through the known-folder API, never a fixed path |
 | macOS | The folder `org.spurwerk.spurwerk`, named after the bundle identifier (ADR-0017), in `~/Library/Application Support`, caches included; the cache folder is excluded from backups through Foundation's `isExcludedFromBackup` (macOS 10.10 and later, checked 2026-12-09) |
 | Linux, desktop DEB package and RPM package | `spurwerk` in `$XDG_DATA_HOME` (default `~/.local/share`), settings, state and caches included |
-| Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file (ADR-0015 rule 4, O-25) |
+| Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file, found through `APPIMAGE` (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
 | Portable version, every platform | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the portable folder; on macOS both lie next to the app (ADR-0015 rule 4) |
 | Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
@@ -1186,7 +1188,7 @@ keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built w
 |---|---|---|---|---|---|
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
-| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the dated release 20251108 or the continuous build, both with x86-64 and arm64 runtimes (checked 2026-12-08) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | To be verified in M0 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
+| The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider

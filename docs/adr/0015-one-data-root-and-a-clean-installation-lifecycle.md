@@ -1,6 +1,6 @@
 # ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -26,7 +26,10 @@ On 2026-12-08 @greluc added two things. Next to undo and redo, the app needs an 
 user configures and switches on and off. It also needs backups of all data and settings that can
 be restored. Later that day he decided that the Linux desktop app ships as a Flatpak, an AppImage
 and a DEB package (ADR-0014 rule 3, O-58). With the minimum versions he added an RPM package for
-Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40).
+Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40). On 2026-12-19, after the AppImage spike, he
+limited the Linux portable version to drives whose file system keeps the execute permission, and
+decided that the folder the AppImage's extract-and-run fallback leaves behind is documented until
+its runtime is fixed (O-25).
 
 Checked at the sources on 2026-12-07:
 
@@ -65,7 +68,9 @@ Checked at the sources on 2026-12-07:
     `flatpak uninstall --delete-data` removes that folder.
   - AppImage needs FUSE. The static type-2 runtime no longer needs `libfuse2`, and
     `--appimage-extract-and-run` is the fallback. AppImage's portable mode points `$HOME` or
-    `$XDG_CONFIG_HOME` at a `.home` or `.config` folder next to the AppImage.
+    `$XDG_CONFIG_HOME` at a `.home` or `.config` folder next to the AppImage. Corrected
+    2026-12-19: the user must ask for that fallback, which leaves the extracted files in the
+    temporary folder (the AppImage spike, ADR-0014).
   - Debian Policy 4.7.4.1 keeps configuration files on remove and deletes them on purge (§10.7.3),
     and log files are removed on purge (§10.8).
 
@@ -124,8 +129,12 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      next to the app. For the AppImage, whose program folder is read-only, the marker and the data
      folder lie next to the AppImage file. Their names carry no version, so a newer AppImage placed
      beside them finds the same data (ADR-0017).
-   - M0 checks how the app inside the AppImage finds that folder. If it cannot, O-25 decides
-     whether an archive becomes the Linux portable version.
+   - The app inside the AppImage finds that folder through `APPIMAGE`, which the runtime sets to
+     the real path of the AppImage file. It trusts the variable only when its own executable lies
+     inside `APPDIR`, so a program that merely inherits both keeps its own program folder.
+     Verified in M0 on 2026-12-19 on x86-64 and arm64 (O-25).
+   - On Linux the portable version runs from a drive whose file system keeps the execute
+     permission, such as exFAT, NTFS or ext4, not from FAT32 (R-NF-13, O-25).
    - The portable version registers nothing.
    - On macOS, M0 checks whether Gatekeeper's randomised read-only locations hide the data folder
      next to the app. If they do, O-25 decides how the macOS portable version works or whether
@@ -195,7 +204,12 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      a backup from every released version and a damaged backup that must change nothing.
    - A leftover check then lists every file, folder and registry entry outside the data root and
      the installation.
-   - The portable version is checked to write nothing outside its folder.
+   - The portable version is checked to write nothing outside its folder. The one known
+     exception is the AppImage's extract-and-run fallback: its runtime leaves the extracted files
+     in the temporary folder
+     ([AppImage/type2-runtime#166](https://github.com/AppImage/type2-runtime/issues/166)). The
+     check lists that folder as this runtime defect until a runtime with the fix is pinned
+     (ADR-0014 rule 3), and the user guide names it (O-25).
 10. **One running instance per data root** (R-NF-23).
     - A running app holds a lock of the operating system on a file in its data root. The system
       releases the lock when the process ends, so a crash leaves no lock behind.
@@ -216,7 +230,8 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
   the Linux packages needs a command in the app; for the desktop DEB and RPM packages each user
   runs it.
 - **Some traces remain outside the app's control.** The user guide names what the system and
-  graphics drivers write on their own, such as shader caches and recent-file lists.
+  graphics drivers write on their own, such as shader caches and recent-file lists, and the
+  folder that the AppImage's extract-and-run fallback leaves behind.
 - **MSIX is out while O-11 stands,** and the installer tool needs a licence check.
 - **The macOS portable version is uncertain until M0.**
 - **The lifecycle checks add CI work** on every platform and package format.
