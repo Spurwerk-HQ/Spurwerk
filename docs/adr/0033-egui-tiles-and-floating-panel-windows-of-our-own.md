@@ -3,8 +3,8 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
 - **Status:** Accepted on 2026-12-20 by @greluc, together with ADR-0001 (O-7); the choices were
-  made on 2026-12-19 (O-16). Rule 7 applies until ADR-0040 (Proposed, O-89 decided on
-  2026-12-20) is accepted, which supersedes it and adds to rule 6
+  made on 2026-12-19 (O-16). Its rule 7 superseded and its rule 6 added to by ADR-0040,
+  accepted on 2026-12-20 (O-89)
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
 - **Related:** R-UI-1, R-UI-2, R-UI-3, R-NF-16 · O-7, O-16, O-74, O-88, O-89 · ADR-0001 ·

@@ -753,22 +753,25 @@ share the control panel and throttles; only the active backend differs.
   its window is closed.
 - **Layout model:** panels by stable ID, groups, splits and per window its position where the
   platform reports it, size and scale, kept with the settings (§2) and migrated with them; `ui`
-  builds the trees from it, and the crate's serialised form is never stored. Once ADR-0040 is
-  accepted it also holds per window its full-screen monitor and, under Wayland, the compositor's
-  session ID.
+  builds the trees from it, and the crate's serialised form is never stored. It also holds per
+  window its full-screen monitor and, under Wayland, the compositor's session ID (ADR-0040).
 - **Full screen on a chosen monitor** (R-UI-30, ADR-0040): every window, through egui's
   `ViewportBuilder::with_monitor` and `ViewportCommand::SetMonitor`. egui 0.38.1 names a monitor
   only by its position in winit's `available_monitors()` order and gives the app no list of
-  monitors, so the layout model stores that position with the monitor's size and refresh rate from
-  `ViewportInfo`, and a restore that finds another monitor there opens a normal window.
+  monitors, so the layout model stores the position the user chose with the monitor's size and
+  refresh rate from `ViewportInfo`. A restore that finds no monitor there, or one whose size
+  differs by more than 0.5 dip or refresh rate by more than 0.5 Hz, leaves full screen as soon as
+  the window reports its monitor and opens a normal window; Xwayland reports refresh rates up to
+  0.23 Hz off.
 - **Wayland** (O-89, ADR-0040): each window keeps its panels and size, the compositor places it,
-  and "Move to…" moves panels between windows; a drop through drag-and-drop and the restore through
+  and "Move to…" moves panels between windows. A header released outside its window docks into
+  the first group of the app's window that reports the pointer's enter within 250 ms of the
+  release, and floats without one; drag-and-drop and the restore through
   `xdg-session-management-v1` are taken over once winit and egui support them, checked at every
-  egui update. If the XWayland check of
-  [#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164) holds, a setting runs the app as an
-  X11 client under XWayland from the next start, through eframe's
-  `NativeOptions::event_loop_builder`, and falls back to Wayland with a notice when no X11
-  connection comes about.
+  egui update. A setting runs the app as an X11 client under XWayland from the next start: `ui`
+  opens a probe connection to the X server and, if it succeeds, builds eframe's event loop for
+  X11 through `NativeOptions::event_loop_builder`; otherwise it builds it for Wayland and says
+  so, as winit 0.30.13 creates only one event loop per process.
 - Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
   2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
   on a second monitor and returns there after a restart; Wayland reports no window positions, and
@@ -776,7 +779,13 @@ share the control panel and throttles; only the active backend differs.
   the compositor places floating windows and no panel is dropped onto another window (O-88; what
   R-UI-2 promises there was decided in O-89); macOS is not verified (O-74). X11 and Wayland
   deliver a release outside the window together with the pointer's leave, so the drop point is
-  read from `interact_pos`.
+  read from `interact_pos`. Measured again on 2026-12-20 for O-89
+  ([#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164)): under XWayland floating windows
+  open at the release point on either monitor, a drop docks by position, positions are restored,
+  and Orca and Shift+Escape work; at a fractional scale on GNOME the text is sharp only with
+  Mutter's experimental `xwayland-native-scaling`. Natively under Wayland on Mutter 48.7 the other
+  window reported the pointer's enter in the release frame in 10 of 10 drops. Full screen on the
+  second monitor and its restore work under Wayland, XWayland and X11.
 
 ### 7.2 2D canvas
 
@@ -981,8 +990,8 @@ spikes.
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
   in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
-    the display (Wayland, X11 as fallback; X11 in every installation once ADR-0040 is accepted,
-    for the XWayland setting, O-89), the GPU (`--device=dri`), the network for LAN hardware
+    the display (Wayland, and X11 in every installation for the XWayland setting, ADR-0040,
+    O-89), the GPU (`--device=dri`), the network for LAN hardware
     and JMRI (`--share=network`), every device (`--device=all`) for the stop devices of M5, the
     game controllers of M8b and the serial ports after 1.0, kept by @greluc on 2026-12-20 although
     `--device=input` (since Flatpak 1.15.6) would give the input devices alone, as serial ports
