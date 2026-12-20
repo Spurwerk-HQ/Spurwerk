@@ -281,8 +281,12 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   same data root, taken by `spurwerk-headless` too and by every deletion of a data root (R-NF-23,
   ADR-0015 rule 10); a portable data folder that cannot be written stops the start (ADR-0015
   rule 4); the installers and portable builds of ADR-0035 per platform and
-  architecture: on Windows the portable ZIP, and the per-user MSI once the shared `PATH` helper
-  has its first release; on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
+  architecture: on Windows the portable ZIP, and the per-user MSI with the `PATH` helper on
+  msi-path-guard 0.1.0, its support crate, the WiX archive pinned by digest, its own minimal
+  dialog set, the static MSVC runtime checked in the PE imports, and the checks of ADR-0043
+  rule 7 (rollback refused when disabled, repair, the rollback probe, downgrade and other-CPU
+  refusals with the x64 MSI's launch condition on arm64, the folder cases, the raw `PATH`, the
+  install through the dialogs, and the dry run on pull requests); on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
   package and the RPM package (ADR-0014 rule 3); `spurwerk-headless` in every one of them except
   the AppImage, and the DEB and RPM packages also installed and started without their recommended
   dependencies, with the libraries the programs link and load checked (ADR-0014 rules 1, 3 and
@@ -302,9 +306,10 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   specification and ADR-0024's envelope and submitted by @greluc, answered before the first
   installer registers `.spwk`; `.spwk` registered by every installer with the identifiers and the
   magic of ADR-0038; its checks: on Windows that ICE38 accepts one key-path value per component,
-  that uninstall leaves exactly the extensions' default values, whether Windows Installer refreshes
-  the shell or the `PATH` helper has to, and what a double-click does with only a pre-release
-  installed; in the Flatpak that the file-type icons are exported.
+  that uninstall leaves exactly the extensions' default values and the `PATH` helper's journal
+  (ADR-0043 rule 4), whether Windows Installer refreshes the shell or the `PATH` helper has to
+  (msi-path-guard 0.1.0 has no `SHChangeNotify` mode), and what a double-click does with only
+  a pre-release installed; in the Flatpak that the file-type icons are exported.
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the

@@ -28,7 +28,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Accepted | O-34, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Accepted | – |
 | [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Accepted; "X11 as fallback" in rule 3 superseded by ADR-0040, the USB portal in rule 3 by ADR-0042 | O-75 (after 1.0), O-89 |
-| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Accepted | O-43, O-44 |
+| [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Accepted; the accepted leftovers of rules 2, 6 and 9 widened by ADR-0043 | O-43, O-44 |
 | [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Accepted | O-56, O-61, O-62, O-63 |
 | [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
@@ -48,7 +48,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Accepted, together with ADR-0013 | – |
-| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037, the single registry value of rule 2 by ADR-0038 | O-51 |
+| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037, the single registry value of rule 2 by ADR-0038, "its uninstall removes both" for the `PATH` entry and "no WiX extension that adds one" of rule 2 by ADR-0043 | O-51 |
 | [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |
 | [0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md) | The RPM package and Fedora's Packaging Guidelines | Accepted | – |
 | [0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md) | Media types and the platforms' file-type identifiers of the Project file and packages | Accepted | – |
@@ -56,6 +56,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0040](0040-wayland-panel-windows-xwayland-and-full-screen-on-a-monitor.md) | Floating panel windows under Wayland, an XWayland setting and full screen on a chosen monitor | Accepted | O-89 |
 | [0041](0041-photos-and-documents-of-the-collection.md) | Photos and documents of the Collection: formats, sizes and metadata | Proposed; on acceptance it supersedes part of ADR-0023 rule 2 | – |
 | [0042](0042-usb-identifiers-of-spurwerk-link-devices.md) | USB identifiers of Spurwerk Link devices: pid.codes once published, test IDs behind a setting, no USB portal in the Flatpak | Accepted | – |
+| [0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) | The Windows MSI with msi-path-guard 0.1.0, after p4kx's installer | Accepted | O-25, O-51 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
