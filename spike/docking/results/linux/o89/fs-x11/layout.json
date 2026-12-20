@@ -1,0 +1,111 @@
+{
+  "crate_name": "egui_tiles 0.19.0",
+  "main": {
+    "key": 0,
+    "outer_pos": [
+      1278.0,
+      0.0
+    ],
+    "inner_size": [
+      1278.0,
+      798.0
+    ],
+    "pixels_per_point": 1.0,
+    "dock": {
+      "height": null,
+      "id": 14811747015143055943,
+      "root": 10,
+      "tiles": {
+        "invisible": [],
+        "next_tile_id": 11,
+        "tiles": {
+          "1": {
+            "Pane": "Plan"
+          },
+          "10": {
+            "Container": {
+              "Linear": {
+                "children": [
+                  8,
+                  9
+                ],
+                "dir": "Horizontal",
+                "shares": {
+                  "shares": {}
+                }
+              }
+            }
+          },
+          "2": {
+            "Pane": "Inspector"
+          },
+          "3": {
+            "Pane": "Layers"
+          },
+          "4": {
+            "Pane": "Throttle"
+          },
+          "5": {
+            "Pane": "Messages"
+          },
+          "6": {
+            "Container": {
+              "Tabs": {
+                "active": 1,
+                "children": [
+                  1
+                ]
+              }
+            }
+          },
+          "7": {
+            "Container": {
+              "Tabs": {
+                "active": 4,
+                "children": [
+                  4,
+                  5
+                ]
+              }
+            }
+          },
+          "8": {
+            "Container": {
+              "Linear": {
+                "children": [
+                  6,
+                  7
+                ],
+                "dir": "Vertical",
+                "shares": {
+                  "shares": {}
+                }
+              }
+            }
+          },
+          "9": {
+            "Container": {
+              "Tabs": {
+                "active": 2,
+                "children": [
+                  2,
+                  3
+                ]
+              }
+            }
+          }
+        }
+      },
+      "width": null
+    },
+    "fullscreen": {
+      "index": 1,
+      "size": [
+        1278.0,
+        798.0
+      ],
+      "refresh_hz": 59.998
+    }
+  },
+  "floats": []
+}

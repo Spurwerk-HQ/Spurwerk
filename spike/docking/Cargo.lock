@@ -2813,8 +2813,11 @@ dependencies = [
  "eframe",
  "egui_dock",
  "egui_tiles",
+ "raw-window-handle",
  "serde",
  "serde_json",
+ "winit",
+ "x11rb",
 ]
 
 [[package]]

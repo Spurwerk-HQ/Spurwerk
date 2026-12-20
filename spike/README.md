@@ -5,7 +5,7 @@ into the register row or ADR it answers.
 
 | Spike | Ticket | Answers |
 |---|---|---|
-| [`docking/`](docking/) | Docking spike and the docking crate (O-16) | O-16, R-UI-2 on Windows and Linux |
+| [`docking/`](docking/) | Docking spike and the docking crate (O-16); XWayland, the drop heuristic and full screen on a chosen monitor in the docking spike (O-89) | O-16, R-UI-2 on Windows and Linux; O-89, R-UI-30 |
 
 ## docking
 
@@ -49,7 +49,25 @@ cargo build --locked --release
 ```
 
 `--crate dock|tiles` picks the crate, `--layout` the layout file (read at start unless `--fresh`,
-written at exit) and `--log` the event log (appended to).
+written at exit) and `--log` the event log (appended to). For O-89:
+
+- `--x11` builds the event loop for X11 (`EventLoopBuilderExtX11::with_x11`) after a probe
+  connection with `x11rb`; if the probe fails the spike starts natively. `--x11-unprobed` skips
+  the probe and, when `run_native` fails, tries a second, native `run_native` in the same process.
+- `--drop-wait-ms <ms>` resolves a release outside the window at an unknown position by the
+  pointer's enter into another of the spike's windows (`src/watch.rs`), waiting up to that long
+  before a new float opens.
+- `--maximized` opens the main window maximised, so that its tabs sit at known places.
+- Every window's toolbar has **Full screen** with **On monitor 0/1/2** (`ViewportCommand::SetMonitor`)
+  and **Leave full screen**. The layout file keeps a full-screen window's monitor index, size and
+  refresh rate; at the next start the window opens with `ViewportBuilder::with_monitor`, and the
+  restore check leaves full screen when the monitor differs by more than 0.5 pt or 0.5 Hz
+  (`src/fullscreen.rs`).
+- [`linux/`](docking/linux/) holds the scripts the VM runs: `run.sh` starts a run,
+  `pointer.py` drives pointer and keyboard through Mutter's remote-desktop D-Bus interface,
+  `scale.py` sets the monitors' scale, `orca.sh` walks the main window with Orca's debug log on,
+  `upload.sh`, `build.sh` and `agent.sh` move files and jobs; [`host/serve.py`](docking/host/)
+  serves them from the host on 127.0.0.1.
 
 ### Results of 2026-12-18 and 2026-12-19
 
@@ -79,6 +97,56 @@ points each.
 - **macOS:** not verified, no Mac available (O-74).
 - **Two monitors in the VM:** VirtualBox 7.2.24 with a second guest display of 1280 × 800 to the
   right of the first; Debian 13, kernel 6.12.122, Rust 1.100.1.
+
+### Results of 2026-12-20 (O-89)
+
+[`results/linux/o89/`](docking/results/linux/o89/) holds the event log, layout file, session and
+pointer script of every run, and Orca's speech where Orca ran. Same VM: GNOME Shell 48.7, two
+guest displays of 1278 × 798 side by side, `egui_tiles`. XWayland means the spike built for X11
+(`--x11`) in the GNOME Wayland session; X11 means the GNOME on Xorg session.
+
+**XWayland** (`xw-dock`, `xw-dock2`, `xw-scale-*`, `xw-orca`)
+
+| Check | Result |
+|---|---|
+| Backend | the probe connects, `X11 (Xlib)` window handles; Mutter draws the title bar |
+| Float at the release point | asked (150, 300) on display 1, observed (150, 300); asked (1578, 300) on display 2, observed (1578, 300) |
+| Drop on another of our windows | docks by position, e.g. Layers released at (350, 500) into the float |
+| Restore after restart | exact for main window and float, (1278, 0) and (150, 300); (0, 32) and (1578, 300) |
+| Shift+Escape in a float | stops |
+| Orca 48.1 | speaks the same as for the native Wayland window: "Log geometry button", "Full screen button", "Emergency stop button", "Track power: on button", and after Shift+Escape "Track power: off button"; the first Tab speaks no control in either run |
+| 100 % | 1 px/pt, as native |
+| 150 %, `xwayland-native-scaling` on | 2 px/pt, monitor 852 × 532 pt; Mutter scales the buffer by 0.75; text slightly softer than the native window, but sharp |
+| 150 %, `xwayland-native-scaling` off | 1 px/pt, monitor 852 × 532 pt; Mutter scales the buffer up by 1.5; text visibly blurred |
+| Changing `xwayland-native-scaling` | takes effect only when Xwayland restarts (the guest was rebooted); changed while Xwayland runs, X11 windows get 1 px/pt in a 1704 × 1064 desktop |
+| Refresh rate reported | 59.88 Hz where Wayland and X11 report 59.998 Hz; 59.92 Hz where they report 59.999 Hz |
+
+**The X11 setting's fallback** (`x11-*`): with `DISPLAY` unset the probe fails ("$DISPLAY variable
+not set") and with `DISPLAY=:99` it fails ("Connection refused"); both times the spike starts
+natively on Wayland. Without the probe, the first `run_native` fails ("Failed to open connection
+to X server") and the second fails with "EventLoop can't be recreated": winit 0.30.13 lets an event
+loop be created once per process, even after a failed attempt, so the fallback has to decide before
+the event loop is built.
+
+**Drop by the pointer's enter, natively on Wayland** (`wl-drop`, `--drop-wait-ms 500`): the release
+outside the window arrives in window-local coordinates, e.g. (1896, 340) or (−1411, 333), with the
+window's position unknown. In 10 of 10 drops between the main window and a float (one single, one
+back, then four round trips) the other window reported the pointer's enter in the same frame as the
+release, 0.0 ms after it, and the panel docked there. A release over the empty desktop and over
+GNOME's top bar reported no enter and opened a new float after 539.7 ms and 527.8 ms.
+
+**Full screen on a chosen monitor** (`fs-wl`, `fs-xw`, `fs-x11`), the main window, the same on
+Wayland, XWayland and X11:
+
+| Check | Result |
+|---|---|
+| `SetMonitor(1)` | full screen on display 2 (monitor index 1 is display 2 on all three) |
+| Restart with `with_monitor(1)` | full screen on display 2 again; size and refresh rate match the saved ones |
+| Display 2 removed while the window is full screen there | the compositor moves it to display 1, still full screen; egui 0.38.1 reports the monitor's size and refresh rate, not its index, so the spike would save index 1 |
+| Restart without display 2 | the index is out of range and ignored; the window opens as a normal window (on XWayland and X11 at (0, 32), not at the saved (1278, 0)) |
+| Restart with display 2 at 1024 × 768 | the window opens full screen on display 2, the check sees 1023 × 768 (1024 × 768 on XWayland) instead of 1278 × 798 and leaves full screen; the window stays full screen for 2.1 to 2.3 s, as the spike checks after 30 frames, though the monitor is reported 0.56 s after start on Wayland |
+
+Not checked: full screen of a float, and full screen at a fractional scale.
 
 ### The crates
 

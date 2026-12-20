@@ -1,0 +1,12 @@
+[   0.001 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.001 s] X11 probe: connected, default screen 0; event loop built for X11
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.036 s] window 0 geometry: outer (0, 0) 852 x 532 inner (0, 0) 852 x 532 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.195 s] window 0 geometry: outer (0, 69) 852 x 600 inner (0, 69) 852 x 600 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.453 s] window 0 geometry: outer (0, 32) 852 x 637 inner (0, 69) 852 x 600 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.956 s] pointer entered window 0 at [1089.0 231.0], frame 7
+[   0.956 s] window 0 geometry: outer (0, 32) 852 x 637 inner (0, 69) 852 x 600 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   4.610 s] window 0 geometry: outer (0, 32) 852 x 637 inner (0, 69) 852 x 600 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   5.402 s] pointer left window 0, frame 35
+[  48.884 s] window 0 geometry: outer (0, 16) 800 x 637 inner (0, 53) 800 x 600 pt, 2 px/pt (native Some(2.0)), monitor 852 x 532 pt at Some(59.889) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)

@@ -20,6 +20,11 @@ pub struct Geometry {
     pub native_pixels_per_point: Option<f32>,
     /// Size of the monitor the window is on, in points.
     pub monitor: Option<Vec2>,
+    /// Refresh rate of that monitor, in Hz.
+    pub refresh_hz: Option<f32>,
+    pub fullscreen: Option<bool>,
+    pub maximized: Option<bool>,
+    pub focused: Option<bool>,
 }
 
 impl Geometry {
@@ -33,6 +38,10 @@ impl Geometry {
                 pixels_per_point: i.pixels_per_point,
                 native_pixels_per_point: v.native_pixels_per_point,
                 monitor: v.monitor_size,
+                refresh_hz: v.monitor_refresh_rate,
+                fullscreen: v.fullscreen,
+                maximized: v.maximized,
+                focused: v.focused,
             }
         })
     }
@@ -54,14 +63,22 @@ impl Geometry {
             None => String::from("unknown"),
         };
         format!(
-            "outer {} inner {} pt, {} px/pt (native {:?}), monitor {monitor} pt",
+            "outer {} inner {} pt, {} px/pt (native {:?}), monitor {monitor} pt at {:?} Hz, \
+             fullscreen {:?} maximized {:?} focused {:?}",
             rect(self.outer),
             rect(self.inner),
             self.pixels_per_point,
             self.native_pixels_per_point,
+            self.refresh_hz,
+            self.fullscreen,
+            self.maximized,
+            self.focused,
         )
     }
 }
+
+/// Monitors offered in the full-screen menu, by position in winit's list.
+const MENU_MONITORS: usize = 3;
 
 /// The layout-wide safety state, a stand-in for ADR-0011's latch.
 pub struct Safety {
@@ -71,10 +88,20 @@ pub struct Safety {
 
 /// What the user did in a window's chrome.
 pub enum ChromeEvent {
-    Stop { window: WindowKey, by: &'static str },
-    Release { window: WindowKey },
+    Stop {
+        window: WindowKey,
+        by: &'static str,
+    },
+    Release {
+        window: WindowKey,
+    },
     SaveLayout,
     LogGeometry,
+    /// Full screen on the monitor at this position in winit's list, or `None` to leave it.
+    FullScreen {
+        window: WindowKey,
+        monitor: Option<usize>,
+    },
 }
 
 const STOP_FILL: Color32 = Color32::from_rgb(196, 24, 24);
@@ -107,6 +134,22 @@ pub fn frame(
                     events.push(ChromeEvent::LogGeometry);
                 }
             }
+            ui.menu_button("Full screen", |ui| {
+                for index in 0..MENU_MONITORS {
+                    if ui.button(format!("On monitor {index}")).clicked() {
+                        events.push(ChromeEvent::FullScreen {
+                            window,
+                            monitor: Some(index),
+                        });
+                    }
+                }
+                if ui.button("Leave full screen").clicked() {
+                    events.push(ChromeEvent::FullScreen {
+                        window,
+                        monitor: None,
+                    });
+                }
+            });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let label = if safety.stop_active {
                     "Emergency stop active"

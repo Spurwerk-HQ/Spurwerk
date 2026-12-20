@@ -1,0 +1,8 @@
+label wl-drop
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+experimental-features ['scale-monitor-framebuffer', 'xwayland-native-scaling']
+monitor (0, 0, 1278, 798, 1.0, 'Virtual-1')
+monitor (1278, 0, 1278, 798, 1.0, 'Virtual-2')
+options: --fresh --maximized --drop-wait-ms 500

@@ -1,0 +1,52 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.112 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[   0.485 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[   0.581 s] pointer entered window 0 at [1147.1 471.0], frame 3
+[  11.549 s] pointer released in window 0 at Some([241.0 12.0]) (inside), frame 37
+[  22.661 s] pointer released in window 0 at Some([250.0 63.0]) (inside), frame 48
+[  22.662 s] window 0 asks for SetMonitor(1)
+[  22.928 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  23.058 s] pointer left window 0, frame 50
+[  39.043 s] pointer entered window 0 at [622.0 400.0], frame 53
+[  39.502 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  39.503 s] layout saved to /home/spwk/results-docking-164/fs-wl/layout.json
+[  39.503 s] exit
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-wl/layout.json: 0 floating windows
+[   0.132 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.629 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   0.776 s] pointer entered window 0 at [622.0 400.0], frame 3
+[   2.688 s] restore check window 0: saved outer None, now None
+[   2.688 s] restore check window 0: full screen, monitor Some([1278.0, 798.0]) pt at Some(59.998) Hz matches the saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[  20.690 s] pointer left window 0, frame 32
+[  20.697 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[  20.830 s] pointer entered window 0 at [1277.0 400.0], frame 33
+[  20.830 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[  35.193 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[  35.193 s] layout saved to /home/spwk/results-docking-164/fs-wl/layout.json
+[  35.193 s] exit
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-wl/layout.json: 0 floating windows
+[   0.156 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.706 s] pointer entered window 0 at [596.0 340.0], frame 2
+[   0.706 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[   2.383 s] restore check window 0: saved outer None, now None
+[   2.385 s] restore check window 0: not full screen (fullscreen Some(false)); saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-wl/layout.json: 0 floating windows
+[   0.146 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.556 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   2.131 s] restore check window 0: saved outer None, now None
+[   2.131 s] restore check window 0: monitor Some([1023.0, 768.0]) pt at Some(59.999) Hz differs from the saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[   2.131 s] window 0 leaves full screen and opens as a normal window
+[   2.273 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   2.469 s] pointer entered window 0 at [596.0 372.0], frame 32
+[   2.469 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)

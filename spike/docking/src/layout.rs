@@ -8,6 +8,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::CrateKind;
+use crate::fullscreen::FullScreenFile;
 
 /// Inner size of the main window at the first start, in points.
 pub const MAIN_SIZE: [f32; 2] = [1280.0, 800.0];
@@ -16,7 +17,7 @@ pub const MAIN_SIZE: [f32; 2] = [1280.0, 800.0];
 pub const FLOAT_SIZE: [f32; 2] = [420.0, 320.0];
 
 /// One window of the layout.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct WindowFile {
     pub key: u64,
     /// Top-left corner of the window frame on the desktop, in points; `None` where the platform
@@ -28,10 +29,13 @@ pub struct WindowFile {
     pub pixels_per_point: f32,
     /// The docking layout in the crate's own serde form.
     pub dock: serde_json::Value,
+    /// The monitor the window was full screen on when the layout was saved.
+    #[serde(default)]
+    pub fullscreen: Option<FullScreenFile>,
 }
 
 /// The whole layout.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct LayoutFile {
     /// The crate that wrote it; a layout is read back only by the same crate.
     pub crate_name: String,

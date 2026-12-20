@@ -1,0 +1,7 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.106 s] window 0 geometry: outer unknown inner unknown pt, 1.5 px/pt (native Some(1.5)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.866 s] window 0 geometry: outer unknown inner unknown pt, 1.5 px/pt (native Some(1.5)), monitor 852 x 532 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   0.957 s] pointer entered window 0 at [743.7 435.7], frame 3
+[  52.023 s] window 0 geometry: outer unknown inner unknown pt, 1.5 px/pt (native Some(1.5)), monitor 852 x 532 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)

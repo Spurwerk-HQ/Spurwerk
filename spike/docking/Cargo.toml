@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.100.1"
 license = "GPL-3.0-or-later"
 publish = false
-description = "Throwaway spike for O-16: egui_dock and egui_tiles undocking a panel to a second monitor and restoring the layout (R-UI-2). Never merged."
+description = "Throwaway spike for O-16 and O-89: egui_dock and egui_tiles undocking a panel to a second monitor and restoring the layout (R-UI-2), under XWayland, with a drop by pointer enter and full screen on a chosen monitor (R-UI-30). Never merged."
 
 [dependencies]
 eframe = { version = "=0.38.1", default-features = false, features = [
@@ -18,8 +18,13 @@ eframe = { version = "=0.38.1", default-features = false, features = [
 ] }
 egui_dock = { version = "=0.23.0", features = ["serde"] }
 egui_tiles = { version = "=0.19.0", features = ["serde"] }
+raw-window-handle = "=0.6.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "=0.30.13", default-features = false, features = ["x11"] }
+x11rb = { version = "=0.13.2", default-features = false }
 
 [profile.release]
 debug = "line-tables-only"

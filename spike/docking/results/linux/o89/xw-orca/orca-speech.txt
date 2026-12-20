@@ -1,0 +1,18 @@
+17:42:02.134879  Screen reader on.
+17:42:03.366236  spwk@spwk-test: ~ frame
+17:42:05.626604  page tab
+17:42:05.651980  blank
+17:42:12.429673  frame
+17:42:17.714759  tab
+17:42:20.199239  tab
+17:42:20.646626  Log geometry button.
+17:42:22.735149  tab
+17:42:23.094923  Full screen button.
+17:42:25.270704  tab
+17:42:25.715063  Emergency stop button.
+17:42:27.806353  tab
+17:42:28.270416  Track power: on button.
+17:42:30.398038  left shift
+17:42:30.664841  escape
+17:42:31.008489  Track power: off button.
+17:42:34.365075  spwk@spwk-test: ~ frame

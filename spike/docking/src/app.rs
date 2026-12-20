@@ -4,14 +4,20 @@
 //! The spike's windows: the main window and one native window per floating group of panels,
 //! each with its own docking layout; requests that cross windows; saving and restoring.
 
-use eframe::egui::{self, Pos2, Ui, Vec2, ViewportBuilder, ViewportId};
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, Pos2, Ui, Vec2, ViewportBuilder, ViewportCommand, ViewportId};
 
 use crate::Args;
+use crate::backend;
 use crate::chrome::{self, ChromeEvent, Geometry, Safety};
 use crate::dock::{self, Dock, DockCtx, MAIN, Request, Target, WindowKey};
+use crate::fullscreen::{self, FullScreenFile};
 use crate::layout::{self, FLOAT_SIZE, LayoutFile, WindowFile};
 use crate::log::EventLog;
 use crate::panel::{Content, Panel};
+use crate::watch::Watch;
 
 /// Frames after the start at which the restored geometry is compared with the saved one.
 const RESTORE_CHECK_FRAME: u64 = 30;
@@ -26,6 +32,8 @@ struct FloatWindow {
     /// Where the window was asked to open, constant for its life, so that egui does not move it.
     spawn_pos: Option<Pos2>,
     spawn_size: Vec2,
+    /// The monitor it was asked to open full screen on, constant for its life.
+    spawn_monitor: Option<usize>,
     geometry: Geometry,
 }
 
@@ -34,6 +42,23 @@ impl FloatWindow {
         let names: Vec<&str> = self.dock.panels().iter().map(|p| p.title()).collect();
         format!("{} — Docking spike", names.join(", "))
     }
+}
+
+/// A tab released outside its window where the desktop position is unknown, waiting for another
+/// of the spike's windows to report the pointer's enter.
+struct PendingDrop {
+    panel: Panel,
+    host: WindowKey,
+    frame: u64,
+    at: Instant,
+    wait: Duration,
+}
+
+/// What the restore expects to see once the windows are open.
+struct Expected {
+    key: WindowKey,
+    outer: Option<[f32; 2]>,
+    fullscreen: Option<FullScreenFile>,
 }
 
 pub struct SpikeApp {
@@ -46,16 +71,28 @@ pub struct SpikeApp {
     safety: Safety,
     log: EventLog,
     frame: u64,
-    /// Saved outer positions of the restored windows, compared once after the start.
-    restore_check: Option<Vec<(WindowKey, Option<[f32; 2]>)>>,
+    restore_check: Option<Vec<Expected>>,
+    watch: Watch,
+    pending: Option<PendingDrop>,
+    /// The monitor each window last asked to be full screen on.
+    full_screen_choice: HashMap<WindowKey, usize>,
+}
+
+fn viewport_id(key: WindowKey) -> ViewportId {
+    if key == MAIN {
+        ViewportId::ROOT
+    } else {
+        ViewportId::from_hash_of(("spike-float", key))
+    }
 }
 
 impl SpikeApp {
-    pub fn new(args: Args, saved: Option<LayoutFile>) -> Self {
+    pub fn new(args: Args, saved: Option<LayoutFile>, cc: &eframe::CreationContext<'_>) -> Self {
         let mut log = EventLog::open(&args.log);
         let mut content = Content::new();
         let kind = args.kind;
         content.push_message(log.event(&format!("start: {}", kind.name())));
+        content.push_message(log.event(&format!("main window backend: {}", backend::describe(cc))));
         let mut app = Self {
             main: dock::new_dock(kind, &Panel::ALL, MAIN),
             main_geometry: Geometry::default(),
@@ -69,6 +106,9 @@ impl SpikeApp {
             log,
             frame: 0,
             restore_check: None,
+            watch: Watch::default(),
+            pending: None,
+            full_screen_choice: HashMap::new(),
             args,
         };
         if let Some(saved) = saved {
@@ -84,7 +124,14 @@ impl SpikeApp {
 
     fn restore(&mut self, saved: LayoutFile) {
         let kind = self.args.kind;
-        let mut expected = vec![(MAIN, saved.main.outer_pos)];
+        let mut expected = vec![Expected {
+            key: MAIN,
+            outer: saved.main.outer_pos,
+            fullscreen: saved.main.fullscreen,
+        }];
+        if let Some(full) = saved.main.fullscreen {
+            self.full_screen_choice.insert(MAIN, full.index);
+        }
         match dock::load_dock(kind, saved.main.dock, MAIN) {
             Ok(main) => self.main = main,
             Err(e) => self.note(&format!("restore failed, main layout: {e}")),
@@ -92,13 +139,21 @@ impl SpikeApp {
         for float in saved.floats {
             match dock::load_dock(kind, float.dock, float.key) {
                 Ok(dock) => {
-                    expected.push((float.key, float.outer_pos));
+                    expected.push(Expected {
+                        key: float.key,
+                        outer: float.outer_pos,
+                        fullscreen: float.fullscreen,
+                    });
+                    if let Some(full) = float.fullscreen {
+                        self.full_screen_choice.insert(float.key, full.index);
+                    }
                     self.next_key = self.next_key.max(float.key + 1);
                     self.floats.push(FloatWindow {
                         key: float.key,
                         dock,
                         spawn_pos: float.outer_pos.map(Pos2::from),
                         spawn_size: Vec2::from(float.inner_size),
+                        spawn_monitor: float.fullscreen.map(|f| f.index),
                         geometry: Geometry::default(),
                     });
                 }
@@ -162,6 +217,7 @@ impl SpikeApp {
             dock: dock::new_dock(self.args.kind, &[panel], key),
             spawn_pos: pos,
             spawn_size: Vec2::from(FLOAT_SIZE),
+            spawn_monitor: None,
             geometry: Geometry::default(),
         });
         self.note(&format!(
@@ -189,23 +245,85 @@ impl SpikeApp {
             }
             Request::Dropped(panel, local) => {
                 let desktop = self.geometry(host).inner.map(|r| r.min + local.to_vec2());
-                match desktop.and_then(|p| self.window_at(p, host)) {
-                    Some(target) => {
-                        self.dock_mut(target).insert(panel);
+                match (desktop, self.args.drop_wait) {
+                    (Some(point), _) => self.drop_at(panel, host, local, point),
+                    (None, Some(wait)) => {
+                        self.resolve_pending(true);
                         self.note(&format!(
-                            "{} dropped from window {host} at {local:?} (desktop {desktop:?}) into window {target}",
-                            panel.title()
+                            "{} released outside window {host} at {local:?}, position unknown; \
+                             waiting up to {} ms for a pointer enter",
+                            panel.title(),
+                            wait.as_millis()
                         ));
+                        self.pending = Some(PendingDrop {
+                            panel,
+                            host,
+                            frame: self.frame,
+                            at: Instant::now(),
+                            wait,
+                        });
                     }
-                    None => {
+                    (None, None) => {
                         self.note(&format!(
-                            "{} dropped from window {host} at {local:?} (desktop {desktop:?})",
+                            "{} dropped from window {host} at {local:?} (desktop None)",
                             panel.title()
                         ));
-                        self.open_float(panel, desktop);
+                        self.open_float(panel, None);
                     }
                 }
             }
+        }
+    }
+
+    /// A drop at a known desktop point: into the window there, or a new float there.
+    fn drop_at(&mut self, panel: Panel, host: WindowKey, local: Pos2, point: Pos2) {
+        match self.window_at(point, host) {
+            Some(target) => {
+                self.dock_mut(target).insert(panel);
+                self.note(&format!(
+                    "{} dropped from window {host} at {local:?} (desktop {point:?}) into window {target}",
+                    panel.title()
+                ));
+            }
+            None => {
+                self.note(&format!(
+                    "{} dropped from window {host} at {local:?} (desktop {point:?})",
+                    panel.title()
+                ));
+                self.open_float(panel, Some(point));
+            }
+        }
+    }
+
+    /// Docks a pending drop into the first window the pointer entered after the release, or
+    /// floats it once the wait is over or `now` is set.
+    fn resolve_pending(&mut self, now: bool) {
+        let Some(pending) = self.pending.take() else {
+            return;
+        };
+        let elapsed = pending.at.elapsed();
+        let entered = self
+            .watch
+            .enter_since(pending.frame, pending.host)
+            .map(|e| (e.window, e.frame, e.at, e.pos));
+        if let Some((target, frame, at, pos)) = entered {
+            self.dock_mut(target).insert(pending.panel);
+            self.note(&format!(
+                "{} docked into window {target} by the pointer's enter at {pos:?}, \
+                 {:.1} ms and {} frames after the release",
+                pending.panel.title(),
+                at.saturating_duration_since(pending.at).as_secs_f64() * 1000.0,
+                frame - pending.frame
+            ));
+        } else if now || elapsed >= pending.wait {
+            self.note(&format!(
+                "{}: no pointer enter in another window within {:.1} ms; new float",
+                pending.panel.title(),
+                elapsed.as_secs_f64() * 1000.0
+            ));
+            self.open_float(pending.panel, None);
+        } else {
+            self.pending = Some(pending);
         }
     }
 
@@ -215,6 +333,7 @@ impl SpikeApp {
             return;
         };
         let float = self.floats.remove(index);
+        self.watch.forget(key);
         let panels = float.dock.panels();
         for &panel in &panels {
             self.main.insert(panel);
@@ -225,7 +344,7 @@ impl SpikeApp {
         ));
     }
 
-    fn handle(&mut self, event: ChromeEvent) {
+    fn handle(&mut self, ctx: &egui::Context, event: ChromeEvent) {
         match event {
             ChromeEvent::Stop { window, by } => {
                 if !self.safety.stop_active {
@@ -239,6 +358,20 @@ impl SpikeApp {
             }
             ChromeEvent::SaveLayout => self.save_layout(),
             ChromeEvent::LogGeometry => self.log_geometry(),
+            ChromeEvent::FullScreen { window, monitor } => {
+                let command = match monitor {
+                    Some(index) => {
+                        self.full_screen_choice.insert(window, index);
+                        ViewportCommand::SetMonitor(index)
+                    }
+                    None => {
+                        self.full_screen_choice.remove(&window);
+                        ViewportCommand::Fullscreen(false)
+                    }
+                };
+                self.note(&format!("window {window} asks for {command:?}"));
+                ctx.send_viewport_cmd_to(viewport_id(window), command);
+            }
         }
     }
 
@@ -260,29 +393,29 @@ impl SpikeApp {
         }
     }
 
-    fn window_file(key: WindowKey, dock: &dyn Dock, geometry: &Geometry, size: Vec2) -> WindowFile {
+    fn window_file(&self, key: WindowKey, dock: &dyn Dock, size: Vec2) -> WindowFile {
+        let geometry = self.geometry(key);
         WindowFile {
             key,
             outer_pos: geometry.outer.map(|r| [r.min.x, r.min.y]),
             inner_size: geometry.inner.map_or(size, |r| r.size()).into(),
             pixels_per_point: geometry.pixels_per_point,
             dock: dock.save().unwrap_or(serde_json::Value::Null),
+            fullscreen: self
+                .full_screen_choice
+                .get(&key)
+                .and_then(|&index| FullScreenFile::of(index, &geometry)),
         }
     }
 
     fn save_layout(&mut self) {
         let file = LayoutFile {
             crate_name: self.args.kind.name().to_owned(),
-            main: Self::window_file(
-                MAIN,
-                self.main.as_ref(),
-                &self.main_geometry,
-                Vec2::from(layout::MAIN_SIZE),
-            ),
+            main: self.window_file(MAIN, self.main.as_ref(), Vec2::from(layout::MAIN_SIZE)),
             floats: self
                 .floats
                 .iter()
-                .map(|f| Self::window_file(f.key, f.dock.as_ref(), &f.geometry, f.spawn_size))
+                .map(|f| self.window_file(f.key, f.dock.as_ref(), f.spawn_size))
                 .collect(),
         };
         let result = layout::write(&self.args.layout, &file);
@@ -293,15 +426,40 @@ impl SpikeApp {
         }
     }
 
-    fn check_restore(&mut self) {
+    fn check_restore(&mut self, ctx: &egui::Context) {
         let Some(expected) = self.restore_check.take() else {
             return;
         };
-        for (key, saved) in expected {
-            let observed = self.geometry(key).outer.map(|r| r.min);
+        for window in expected {
+            let geometry = self.geometry(window.key);
+            let observed = geometry.outer.map(|r| r.min);
             self.note(&format!(
-                "restore check window {key}: saved outer {saved:?}, now {observed:?}"
+                "restore check window {}: saved outer {:?}, now {observed:?}",
+                window.key, window.outer
             ));
+            let Some(saved) = window.fullscreen else {
+                continue;
+            };
+            match fullscreen::check(&saved, &geometry) {
+                Ok(text) => self.note(&format!(
+                    "restore check window {}: full screen, {text}",
+                    window.key
+                )),
+                Err(text) => {
+                    self.note(&format!("restore check window {}: {text}", window.key));
+                    if geometry.fullscreen == Some(true) {
+                        self.full_screen_choice.remove(&window.key);
+                        ctx.send_viewport_cmd_to(
+                            viewport_id(window.key),
+                            ViewportCommand::Fullscreen(false),
+                        );
+                        self.note(&format!(
+                            "window {} leaves full screen and opens as a normal window",
+                            window.key
+                        ));
+                    }
+                }
+            }
         }
     }
 }
@@ -313,7 +471,9 @@ fn show_float(
     cx: &mut DockCtx<'_>,
     safety: &mut Safety,
     events: &mut Vec<ChromeEvent>,
+    watch: (&mut Watch, u64, &mut Vec<String>),
 ) -> bool {
+    let (watch, frame, lines) = watch;
     let mut builder = ViewportBuilder::default()
         .with_title(float.title())
         .with_inner_size(float.spawn_size)
@@ -321,10 +481,13 @@ fn show_float(
     if let Some(pos) = float.spawn_pos {
         builder = builder.with_position(pos);
     }
-    let id = ViewportId::from_hash_of(("spike-float", float.key));
-    ctx.show_viewport_immediate(id, builder, |ui, _class| {
+    if let Some(index) = float.spawn_monitor {
+        builder = builder.with_monitor(index);
+    }
+    ctx.show_viewport_immediate(viewport_id(float.key), builder, |ui, _class| {
         let ctx = ui.ctx().clone();
         float.geometry = Geometry::observe(&ctx);
+        lines.extend(watch.observe(&ctx, float.key, frame, &float.geometry));
         chrome::shortcut(&ctx, float.key, events);
         chrome::frame(ui, float.key, safety, &float.geometry, events);
         egui::CentralPanel::default().show(ui, |ui| float.dock.ui(ui, cx));
@@ -340,8 +503,13 @@ impl eframe::App for SpikeApp {
         let mut events = Vec::new();
         let mut requests: Vec<(WindowKey, Request)> = Vec::new();
         let mut closing = Vec::new();
+        let mut lines = Vec::new();
 
         self.main_geometry = Geometry::observe(&ctx);
+        lines.extend(
+            self.watch
+                .observe(&ctx, MAIN, self.frame, &self.main_geometry),
+        );
         chrome::shortcut(&ctx, MAIN, &mut events);
         chrome::frame(ui, MAIN, &mut self.safety, &self.main_geometry, &mut events);
         let mut cx = DockCtx {
@@ -355,18 +523,23 @@ impl eframe::App for SpikeApp {
 
         for float in &mut self.floats {
             cx.here = float.key;
-            if show_float(&ctx, float, &mut cx, &mut self.safety, &mut events) {
+            let watch = (&mut self.watch, self.frame, &mut lines);
+            if show_float(&ctx, float, &mut cx, &mut self.safety, &mut events, watch) {
                 closing.push(float.key);
             }
             requests.extend(cx.requests.drain(..).map(|r| (float.key, r)));
         }
 
+        for line in lines {
+            self.note(&line);
+        }
         for event in events {
-            self.handle(event);
+            self.handle(&ctx, event);
         }
         for (host, request) in requests {
             self.apply(host, request);
         }
+        self.resolve_pending(false);
         for key in closing {
             self.dock_back(key);
         }
@@ -378,10 +551,16 @@ impl eframe::App for SpikeApp {
             .collect();
         if !emptied.is_empty() {
             self.floats.retain(|f| !emptied.contains(&f.key));
+            for &key in &emptied {
+                self.watch.forget(key);
+            }
             self.note(&format!("windows {emptied:?} closed, they held no panel"));
         }
         if self.frame == RESTORE_CHECK_FRAME {
-            self.check_restore();
+            self.check_restore(&ctx);
+        }
+        if self.frame < RESTORE_CHECK_FRAME || self.pending.is_some() {
+            ctx.request_repaint();
         }
     }
 

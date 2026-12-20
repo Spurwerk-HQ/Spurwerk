@@ -1,0 +1,4 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=None
+[   0.000 s] X11 without probe; event loop built for X11
+[   0.002 s] run_native for X11 failed: winit EventLoopError: os error at /home/spwk/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/winit-0.30.13/src/platform_impl/linux/mod.rs:788: Failed to open connection to X server; second run_native natively
+[   0.005 s] run_native failed: winit EventLoopError: EventLoop can't be recreated

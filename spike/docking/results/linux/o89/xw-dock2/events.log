@@ -1,0 +1,45 @@
+[   0.002 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.002 s] X11 probe: connected, default screen 0; event loop built for X11
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.005 s] window 0 geometry: outer (0, 0) 1278 x 798 inner (0, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.174 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.404 s] pointer entered window 0 at [600.0 331.0], frame 7
+[   0.404 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  11.748 s] pointer left window 0, frame 159
+[  11.748 s] pointer released in window 0 at Some([1578.0 231.0]) (outside), frame 159
+[  11.748 s] Inspector dropped from window 0 at [1578.0 231.0] (desktop [1578.0 300.0])
+[  11.748 s] Inspector floats in window 1, asked at Some([1578.0 300.0])
+[  12.027 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  12.099 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  12.099 s] pointer entered window 1 at [0.0 -37.0], frame 161
+[  12.099 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  15.763 s] pointer entered window 0 at [900.0 531.0], frame 165
+[  16.058 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  16.058 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  16.335 s] pointer released in window 0 at Some([900.0 531.0]) (inside), frame 171
+[  16.994 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  16.994 s] window 1 (Inspector — Docking spike): outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  16.994 s] layout saved to /home/spwk/results-docking-164/xw-dock2/layout.json
+[  16.994 s] exit
+[   0.001 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.002 s] X11 probe: connected, default screen 0; event loop built for X11
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/xw-dock2/layout.json: 1 floating windows
+[   0.405 s] window 0 geometry: outer (0, 32) 1278 x 729 inner (0, 32) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.406 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.575 s] window 0 geometry: outer (0, 69) 1278 x 729 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.887 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.887 s] pointer entered window 1 at [-678.0 263.0], frame 7
+[   0.887 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   1.067 s] pointer entered window 0 at [900.0 531.0], frame 10
+[   1.067 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   1.067 s] window 1 geometry: outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   1.863 s] restore check window 0: saved outer Some([0.0, 32.0]), now Some([0.0 32.0])
+[   1.864 s] restore check window 1: saved outer Some([1578.0, 300.0]), now Some([1578.0 300.0])
+[   9.507 s] pointer released in window 0 at Some([900.0 531.0]) (inside), frame 41
+[  10.364 s] window 0 (main): outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  10.365 s] window 1 (Inspector — Docking spike): outer (1578, 300) 420 x 357 inner (1578, 337) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  10.365 s] layout saved to /home/spwk/results-docking-164/xw-dock2/layout.json
+[  10.365 s] exit

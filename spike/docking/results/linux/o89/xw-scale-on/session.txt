@@ -1,0 +1,8 @@
+label xw-scale-on
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+experimental-features ['scale-monitor-framebuffer', 'xwayland-native-scaling']
+monitor (0, 0, 852, 532, 1.5, 'Virtual-1')
+monitor (852, 0, 852, 532, 1.5, 'Virtual-2')
+options: --x11 --fresh

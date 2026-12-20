@@ -1,0 +1,141 @@
+{
+  "crate_name": "egui_tiles 0.19.0",
+  "main": {
+    "key": 0,
+    "outer_pos": null,
+    "inner_size": [
+      1280.0,
+      800.0
+    ],
+    "pixels_per_point": 1.0,
+    "dock": {
+      "height": null,
+      "id": 14811747015143055943,
+      "root": 8,
+      "tiles": {
+        "invisible": [],
+        "next_tile_id": 16,
+        "tiles": {
+          "1": {
+            "Pane": "Plan"
+          },
+          "4": {
+            "Pane": "Throttle"
+          },
+          "5": {
+            "Pane": "Messages"
+          },
+          "6": {
+            "Container": {
+              "Tabs": {
+                "active": 1,
+                "children": [
+                  1
+                ]
+              }
+            }
+          },
+          "7": {
+            "Container": {
+              "Tabs": {
+                "active": 4,
+                "children": [
+                  4,
+                  5
+                ]
+              }
+            }
+          },
+          "8": {
+            "Container": {
+              "Linear": {
+                "children": [
+                  6,
+                  7
+                ],
+                "dir": "Vertical",
+                "shares": {
+                  "shares": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "width": null
+    },
+    "fullscreen": null
+  },
+  "floats": [
+    {
+      "key": 1,
+      "outer_pos": null,
+      "inner_size": [
+        420.0,
+        320.0
+      ],
+      "pixels_per_point": 1.0,
+      "dock": {
+        "height": null,
+        "id": 17902124008279188062,
+        "root": 2,
+        "tiles": {
+          "invisible": [],
+          "next_tile_id": 8,
+          "tiles": {
+            "1": {
+              "Pane": "Inspector"
+            },
+            "2": {
+              "Container": {
+                "Tabs": {
+                  "active": 1,
+                  "children": [
+                    1
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "width": null
+      },
+      "fullscreen": null
+    },
+    {
+      "key": 2,
+      "outer_pos": null,
+      "inner_size": [
+        420.0,
+        320.0
+      ],
+      "pixels_per_point": 1.0,
+      "dock": {
+        "height": null,
+        "id": 8051837472361477135,
+        "root": 2,
+        "tiles": {
+          "invisible": [],
+          "next_tile_id": 3,
+          "tiles": {
+            "1": {
+              "Pane": "Layers"
+            },
+            "2": {
+              "Container": {
+                "Tabs": {
+                  "active": 1,
+                  "children": [
+                    1
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "width": null
+      },
+      "fullscreen": null
+    }
+  ]
+}

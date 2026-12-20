@@ -1,0 +1,111 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Wayland
+[   0.089 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[   0.418 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[  23.159 s] pointer entered window 0 at [671.0 57.0], frame 32
+[  26.376 s] pointer left window 0, frame 77
+[  26.376 s] pointer released in window 0 at Some([1896.0 340.0]) (outside), frame 77
+[  26.376 s] Inspector released outside window 0 at [1896.0 340.0], position unknown; waiting up to 500 ms for a pointer enter
+[  26.916 s] Inspector: no pointer enter in another window within 539.7 ms; new float
+[  26.916 s] Inspector floats in window 1, asked at None
+[  27.136 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  27.381 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[  27.381 s] pointer entered window 1 at [193.0 161.0], frame 90
+[  27.381 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  48.124 s] pointer entered window 0 at [732.0 57.0], frame 93
+[  48.124 s] pointer left window 1, frame 93
+[  48.511 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[  48.511 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  51.437 s] pointer left window 0, frame 127
+[  51.437 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 127
+[  51.437 s] pointer entered window 1 at [207.0 183.0], frame 127
+[  77.301 s] pointer entered window 0 at [662.0 57.0], frame 130
+[  77.302 s] pointer left window 1, frame 130
+[  80.627 s] pointer left window 0, frame 163
+[  80.627 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 163
+[  80.627 s] pointer entered window 1 at [207.0 183.0], frame 163
+[  80.628 s] Layers released outside window 0 at [1914.0 390.0], position unknown; waiting up to 500 ms for a pointer enter
+[  80.628 s] Layers docked into window 1 by the pointer's enter at [207.0 183.0], 0.0 ms and 0 frames after the release
+[ 104.817 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 104.817 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 107.687 s] pointer entered window 0 at [296.0 540.0], frame 201
+[ 107.687 s] pointer left window 1, frame 201
+[ 107.687 s] pointer released in window 1 at Some([-1411.0 333.0]) (outside), frame 201
+[ 107.687 s] Layers released outside window 1 at [-1411.0 333.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 107.687 s] Layers docked into window 0 by the pointer's enter at [296.0 540.0], 0.0 ms and 0 frames after the release
+[ 129.921 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 129.921 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 132.833 s] pointer left window 0, frame 240
+[ 132.833 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 240
+[ 132.833 s] pointer entered window 1 at [207.0 183.0], frame 240
+[ 132.833 s] Layers released outside window 0 at [1914.0 390.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 132.833 s] Layers docked into window 1 by the pointer's enter at [207.0 183.0], 0.0 ms and 0 frames after the release
+[ 134.702 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 134.702 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 137.645 s] pointer entered window 0 at [296.0 540.0], frame 279
+[ 137.645 s] pointer left window 1, frame 279
+[ 137.645 s] pointer released in window 1 at Some([-1411.0 333.0]) (outside), frame 279
+[ 137.645 s] Layers released outside window 1 at [-1411.0 333.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 137.645 s] Layers docked into window 0 by the pointer's enter at [296.0 540.0], 0.0 ms and 0 frames after the release
+[ 139.567 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 139.567 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 142.431 s] pointer left window 0, frame 318
+[ 142.431 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 318
+[ 142.431 s] pointer entered window 1 at [207.0 183.0], frame 318
+[ 142.431 s] Layers released outside window 0 at [1914.0 390.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 142.431 s] Layers docked into window 1 by the pointer's enter at [207.0 183.0], 0.0 ms and 0 frames after the release
+[ 144.321 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 144.321 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 147.190 s] pointer entered window 0 at [296.0 540.0], frame 357
+[ 147.190 s] pointer left window 1, frame 357
+[ 147.190 s] pointer released in window 1 at Some([-1411.0 333.0]) (outside), frame 357
+[ 147.191 s] Layers released outside window 1 at [-1411.0 333.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 147.191 s] Layers docked into window 0 by the pointer's enter at [296.0 540.0], 0.0 ms and 0 frames after the release
+[ 149.095 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 149.095 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 151.964 s] pointer left window 0, frame 395
+[ 151.964 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 395
+[ 151.964 s] pointer entered window 1 at [207.0 183.0], frame 395
+[ 151.964 s] Layers released outside window 0 at [1914.0 390.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 151.964 s] Layers docked into window 1 by the pointer's enter at [207.0 183.0], 0.0 ms and 0 frames after the release
+[ 153.867 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 153.867 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 156.668 s] pointer entered window 0 at [296.0 540.0], frame 435
+[ 156.668 s] pointer left window 1, frame 435
+[ 156.668 s] pointer released in window 1 at Some([-1411.0 333.0]) (outside), frame 435
+[ 156.669 s] Layers released outside window 1 at [-1411.0 333.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 156.669 s] Layers docked into window 0 by the pointer's enter at [296.0 540.0], 0.0 ms and 0 frames after the release
+[ 158.573 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 158.573 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 161.457 s] pointer left window 0, frame 473
+[ 161.457 s] pointer released in window 0 at Some([1914.0 390.0]) (outside), frame 473
+[ 161.457 s] pointer entered window 1 at [207.0 183.0], frame 473
+[ 161.457 s] Layers released outside window 0 at [1914.0 390.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 161.457 s] Layers docked into window 1 by the pointer's enter at [207.0 183.0], 0.0 ms and 0 frames after the release
+[ 163.363 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 163.363 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 166.117 s] pointer entered window 0 at [296.0 540.0], frame 511
+[ 166.117 s] pointer left window 1, frame 511
+[ 166.117 s] pointer released in window 1 at Some([-1411.0 333.0]) (outside), frame 511
+[ 166.117 s] Layers released outside window 1 at [-1411.0 333.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 166.117 s] Layers docked into window 0 by the pointer's enter at [296.0 540.0], 0.0 ms and 0 frames after the release
+[ 169.537 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 169.537 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 171.708 s] pointer left window 0, frame 542
+[ 171.708 s] pointer released in window 0 at Some([636.0 -48.0]) (outside), frame 542
+[ 171.708 s] Layers released outside window 0 at [636.0 -48.0], position unknown; waiting up to 500 ms for a pointer enter
+[ 172.236 s] Layers: no pointer enter in another window within 527.8 ms; new float
+[ 172.236 s] Layers floats in window 2, asked at None
+[ 172.473 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 172.780 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[ 172.780 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 207.273 s] pointer entered window 0 at [636.0 540.0], frame 554
+[ 207.548 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 207.548 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 207.637 s] pointer released in window 0 at Some([636.0 540.0]) (inside), frame 558
+[ 208.190 s] window 0 (main): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[ 208.190 s] window 1 (Inspector — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 208.190 s] window 2 (Layers — Docking spike): outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 208.190 s] layout saved to /home/spwk/results-docking-164/wl-drop/layout.json
+[ 208.190 s] exit

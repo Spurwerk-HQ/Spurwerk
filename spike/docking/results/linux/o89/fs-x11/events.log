@@ -1,0 +1,61 @@
+[   0.002 s] environment: XDG_SESSION_TYPE=Some("x11") WAYLAND_DISPLAY=None DISPLAY=Some(":0")
+[   0.001 s] start: egui_tiles 0.19.0
+[   0.001 s] main window backend: X11 (Xlib)
+[   0.074 s] window 0 geometry: outer (0, 0) 1278 x 798 inner (0, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.358 s] window 0 geometry: outer (0, 0) 1278 x 766 inner (0, 0) 1278 x 766 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[   0.523 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[   0.848 s] pointer entered window 0 at [1150.0 649.0], frame 7
+[   0.848 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[  11.499 s] pointer released in window 0 at Some([241.0 12.0]) (inside), frame 37
+[  12.939 s] pointer released in window 0 at Some([250.0 63.0]) (inside), frame 48
+[  12.939 s] window 0 asks for SetMonitor(1)
+[  13.154 s] pointer left window 0, frame 49
+[  13.154 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 37) 1278 x 761 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  13.384 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  25.070 s] pointer entered window 0 at [622.0 400.0], frame 52
+[  25.698 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(false)
+[  25.913 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  25.935 s] window 0 (main): outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(true) focused Some(true)
+[  25.935 s] layout saved to /home/spwk/results-docking-164/fs-x11/layout.json
+[  25.935 s] exit
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("x11") WAYLAND_DISPLAY=None DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-x11/layout.json: 0 floating windows
+[   0.006 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.163 s] window 0 geometry: outer (0, 0) 1278 x 798 inner (0, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.254 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 37) 1278 x 761 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.716 s] pointer entered window 0 at [622.0 363.0], frame 7
+[   0.716 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 37) 1278 x 761 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   1.513 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   2.547 s] restore check window 0: saved outer Some([1278.0, 0.0]), now Some([1278.0 0.0])
+[   2.548 s] restore check window 0: full screen, monitor Some([1278.0, 798.0]) pt at Some(59.998) Hz matches the saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[   8.327 s] pointer left window 0, frame 33
+[   8.625 s] pointer entered window 0 at [1277.0 400.0], frame 35
+[   8.625 s] window 0 geometry: outer (0, 0) 1278 x 798 inner (0, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   0.008 s] environment: XDG_SESSION_TYPE=Some("x11") WAYLAND_DISPLAY=None DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-x11/layout.json: 0 floating windows
+[   0.008 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.300 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 32) 1278 x 766 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.427 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.877 s] pointer entered window 0 at [7.0 139.0], frame 7
+[   0.877 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   2.737 s] restore check window 0: saved outer Some([1278.0, 0.0]), now Some([0.0 32.0])
+[   2.737 s] restore check window 0: not full screen (fullscreen Some(false)); saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[   0.000 s] environment: XDG_SESSION_TYPE=Some("x11") WAYLAND_DISPLAY=None DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.000 s] restored egui_tiles 0.19.0 from /home/spwk/results-docking-164/fs-x11/layout.json: 0 floating windows
+[   0.012 s] window 0 geometry: outer (1278, 0) 1278 x 798 inner (1278, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.349 s] window 0 geometry: outer (1023, 32) 1278 x 766 inner (1023, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(false)
+[   0.769 s] pointer entered window 0 at [-1016.0 139.0], frame 7
+[   0.769 s] window 0 geometry: outer (1023, 32) 1278 x 766 inner (1023, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.998) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   1.001 s] window 0 geometry: outer (1278, 0) 1023 x 768 inner (1278, 37) 1023 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   1.346 s] window 0 geometry: outer (1278, 0) 1023 x 768 inner (1278, 0) 1023 x 768 pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(true) maximized Some(false) focused Some(true)
+[   2.311 s] restore check window 0: saved outer Some([1278.0, 0.0]), now Some([1278.0 0.0])
+[   2.311 s] restore check window 0: monitor Some([1023.0, 768.0]) pt at Some(59.999) Hz differs from the saved monitor 1 (1278 x 798 pt) at Some(59.998) Hz
+[   2.311 s] window 0 leaves full screen and opens as a normal window
+[   2.380 s] window 0 geometry: outer (1278, 0) 1023 x 768 inner (1278, 0) 1023 x 768 pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   2.599 s] window 0 geometry: outer (1023, 32) 1278 x 766 inner (1023, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1023 x 768 pt at Some(59.999) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)

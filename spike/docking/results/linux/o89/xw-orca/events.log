@@ -1,0 +1,10 @@
+[   0.001 s] environment: XDG_SESSION_TYPE=Some("wayland") WAYLAND_DISPLAY=Some("wayland-0") DISPLAY=Some(":0")
+[   0.001 s] X11 probe: connected, default screen 0; event loop built for X11
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.009 s] window 0 geometry: outer (0, 0) 1278 x 798 inner (0, 0) 1278 x 798 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.271 s] window 0 geometry: outer (0, 69) 1278 x 729 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.406 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   1.045 s] pointer entered window 0 at [1151.0 462.0], frame 7
+[   1.050 s] window 0 geometry: outer (0, 32) 1278 x 766 inner (0, 69) 1278 x 729 pt, 1 px/pt (native Some(1.0)), monitor 1278 x 798 pt at Some(59.88) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  21.868 s] emergency stop from window 0 by Shift+Escape
