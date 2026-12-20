@@ -137,9 +137,10 @@ code.
        met on 2026-12-19 on Windows and X11, under Wayland with the compositor's placement and
        without restore to a monitor, which the M0 stack cannot do there (O-88), and
        `egui_tiles` chosen (ADR-0033, 04 §7.1); @greluc decided on 2026-12-20 that this meets
-       R-UI-2 under Wayland (O-89, ADR-0040), and the XWayland setting and full screen on a chosen
-       monitor are measured in
-       [#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164);
+       R-UI-2 under Wayland (O-89, ADR-0040); measured on 2026-12-20 in
+       [#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164): XWayland keeps positions,
+       drop and restore, the pointer's enter resolves a drop under Wayland on Mutter, and full
+       screen on a chosen monitor works under Wayland, XWayland and X11 (ADR-0040 accepted);
      - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
        (O-34): both questions answered;
      - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA on Windows,
@@ -259,9 +260,10 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   level fixed by measuring save time and file size on the reference hardware; version 1 of its
   specification and schemas in `docs/spec/` and the format guard in CI (ADR-0016 rules 2 and 3).
 - Workbench (R-UI-1 to R-UI-4): the five workspaces, the docking layout over one or several
-  monitors kept per user, under Wayland as ADR-0040 rule 1 states, with the XWayland setting if
-  ADR-0040 keeps it, configurable shortcuts, UI scale from 80 to 200 %; every window in full
-  screen on a chosen monitor (R-UI-30), its interaction first in the design system (12 §1).
+  monitors kept per user, under Wayland as ADR-0040 rule 1 states with the drop by the pointer's
+  enter of rule 2, the XWayland setting with its X11 probe (ADR-0040 rule 3), configurable
+  shortcuts, UI scale from 80 to 200 %; every window in full screen on a chosen monitor
+  (R-UI-30), its interaction first in the design system (12 §1).
 - Accessibility (R-UI-24): AccessKit in `ui-kit`, the first design-system components with their
   accessibility nodes, keyboard operation and visible focus, no state by colour alone (R-UI-5),
   the accessibility-tree tests in CI (R-UI-27).
@@ -882,8 +884,8 @@ is met, in German.
   (R-NF-13 to R-NF-16); every
   package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); what
   winit and egui support under Wayland checked again, and a drop or restore they now offer taken
-  over (ADR-0040 rule 2); the starter packs of the starter set read again and new ones captured
-  (ADR-0039 rule 8); signed
+  over, and the drop by the pointer's enter checked on KWin (ADR-0040 rule 2); the starter packs
+  of the starter set read again and new ones captured (ADR-0039 rule 8); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
 - Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or
   foot switch and a game controller each pass one opt-in run on real equipment @greluc provides,
