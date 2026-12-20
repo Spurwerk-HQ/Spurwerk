@@ -226,7 +226,9 @@ code.
   the second build, the benchmark runs and the DCO and CLA check, decided on 2026-12-09 (O-68,
   O-71); the version scheme, the tags, the support window and the security reviews, decided on
   2026-12-09 (O-70); every tool that reads the Git data verified against the repository's SHA-256
-  object format, the checkout in CI included (O-63).
+  object format: the checkout in CI, gitleaks and signed tags on 2026-12-20, when GitHub's secret
+  scanning was switched on without proof that it covers SHA-256 commits, and the DCO and CLA check
+  when it is built in M0b (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
   checklist (O-70), the checklist for the screen-reader pass through the user guide (ADR-0019), the
   checklist for @greluc's screen-reader check of the app before 1.0 (O-73), the
@@ -246,9 +248,11 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
 
 - Cargo workspace with the layer-0 to layer-4 skeleton crates (`spwk-` prefix), workspace lints,
   `clippy.toml`, `rust-toolchain.toml`, `deny.toml`; `xtask` with the architecture test and the
-  licence-header check; CI with Actions pinned by full commit SHA; the signed release pipeline with
-  a CycloneDX SBOM per package, Cosign signatures, attestations, `SHA256SUMS.txt` and
-  `SHA3-512SUMS.txt`, the VirusTotal scan and jobs with least privilege (R-SEC-6, O-46, ADR-0035
+  licence-header check; CI with Actions pinned by full commit SHA and the checks of 04 §12, the DCO
+  and CLA check verified against the SHA-256 object format once it is built (O-63, O-71); the
+  signed release pipeline with a CycloneDX SBOM per package, Cosign signatures, attestations,
+  `SHA256SUMS.txt` and `SHA3-512SUMS.txt`, the VirusTotal scan and jobs with least privilege
+  (R-SEC-6, O-46, ADR-0035
   rule 6), reproducible release builds checked in CI by a second build (R-SEC-12, O-51); @greluc
   creates the release key and the `release` environment with its secrets, among them the API key
   of the VirusTotal account he uses for p4kx (ADR-0036), and publishes the public key in

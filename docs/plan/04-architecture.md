@@ -1481,10 +1481,13 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub
   Pages site at `https://spurwerk.org/` under versioned paths (rule 4, ADR-0017).
 - The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
-  itself since v6.0.3. CI uses v7.0.1, pinned by full commit SHA, and a test workflow in M0a
-  confirms the checkout and the other tools that read the Git data (O-63). Corrected 2026-12-08:
-  this item said that `actions/checkout` v7.0.1 has no object-format input and therefore needs
-  verifying.
+  itself since v6.0.3. CI uses v7.0.1, pinned by full commit SHA; a test workflow confirmed on
+  2026-12-20 the checkout on every runner label of O-68 and in the Rocky Linux 10 container,
+  gitleaks and signed tags, and the DCO and CLA check is confirmed when it is built in M0b (O-63).
+  A job in a container adds the workspace to Git's `safe.directory` before its first Git command,
+  because the container runs as root and the workspace belongs to the runner user. Corrected
+  2026-12-08: this item said that `actions/checkout` v7.0.1 has no object-format input and
+  therefore needs verifying.
 - Fuzz targets for every parser of untrusted input (ADR-0018, O-15): `cargo-fuzz` with libFuzzer on
   the pinned stable toolchain with `--sanitizer none`, in the separate workspace `fuzz/`, on Linux
   x86-64. A PR that touches a parser or `fuzz/` builds every target and runs each affected target
@@ -1563,4 +1566,6 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
   with push protection; workflow linting with actionlint and zizmor. The gitleaks Action is not
-  used, because it needs a licence key for organisations.
+  used, because it needs a licence key for organisations. GitHub's secret scanning and push
+  protection are on since 2026-12-20; GitHub refuses its generic patterns, which cover private
+  keys, for this repository, so gitleaks is the check that finds those (O-63).
