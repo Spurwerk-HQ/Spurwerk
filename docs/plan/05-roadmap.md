@@ -508,16 +508,22 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
-- Before implementing the Depot connection, resolve O-87 with @greluc and decide ADR-0029.
-  Review the [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.1/checks.md).
-  Record the destination, permitted data, triggers and storage in 04 §9.3. Resolve O-14 and
-  O-54 before the first TLS connection (R-SEC-4); from then on the JMRI backend of M0c uses TLS
-  where JMRI offers it (ADR-0031). Publish the versioned interface, schemas,
-  examples and validators from the main repository under ADR-0016 for use by both products.
+- @greluc decided the Depot design under O-87 on 2026-12-20 (ADR-0029, the
+  [contract](../spec/depot/0.1.0-draft.2/README.md) and 04 §9.3 D7). Before implementing the
+  connection, resolve O-14 and O-54 (R-SEC-4) and have ADR-0029 accepted; from then on the JMRI
+  backend of M0c uses TLS where JMRI offers it (ADR-0031). Review the
+  [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
+  the contract's starting limits against the real service (ADR-0029 rule 12). Publish the
+  versioned interface, schemas, examples and validators from the main repository under ADR-0016
+  for use by both products.
 - Optional Depot access (R-COL-11) with separate read permission, search, preview and local
   links. The internal Depot port passes its contract suite (R-EXT-1, R-EXT-2). Its own setting
   switches the component on or off from M2, before the general component list in M5 (R-EXT-3).
   Planning a Track piece never counts as installing it.
+- Pairing by device code on the desktop and in the headless build; credentials in the operating
+  system's store (ADR-0029 rules 4 and 6). `spurwerk-headless serve` and
+  `spurwerk-headless console` with their internal protocol, its limits and fuzz target, and the
+  security review of the service and its peer check (ADR-0029 rule 13, O-70).
 - XTrackCAD layout import; Project templates.
 - Set-up of the open article database (O-27); its first release under the ODbL from the starter
   set (R-LIB-9).
@@ -552,7 +558,11 @@ With Depot off by default, the component starts no thread, opens no connection a
 With read access to a test inventory, the user distinguishes two vehicles of the same article,
 links one and reopens the saved Collection with only that vehicle linked. A restricted purchase
 record never appears in search results or previews. Linking spare track leaves the stock count
-unchanged. A user with read access alone cannot write to Depot.
+unchanged. A user with read access alone cannot write to Depot. Pairing completes with a device
+code from the desktop and from the headless console. The credential is found only in the
+operating system's store, or in the file only the user can read after confirming it; a portable
+installation on a FAT or exFAT volume refuses persistent pairing. Another operating-system user
+cannot connect to the console, and a second console is refused while one is connected.
 
 ### M3 — Electrical design
 
@@ -697,20 +707,23 @@ Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-00
 Decoder CVs with symbolic panes, keeps CV backups and profiles locomotive speeds; a virtual run
 brakes like the real model.
 
-- Collection inventory with photos as files beside the Collection (ADR-0023), CSV, reports and
-  maintenance; the decision whether a photo import removes metadata such as the place the photo
-  was taken; wish list, sales, further item types and user-defined fields; locomotive addresses in
-  the address plan and decoders in the parts lists.
+- Collection inventory with photos and documents as files beside the Collection (ADR-0023), CSV,
+  reports and maintenance; photos and documents in the formats and sizes of ADR-0041, photos
+  without their metadata except orientation and colour profile, documents byte for byte and
+  without macros; the HEIC decoder chosen and approved for 04 §11 and the photo formats' rows in
+  04 §6.1 verified; wish list, sales, further item types and user-defined fields; locomotive
+  addresses in the address plan and decoders in the parts lists.
 - Two-way exchange with Depot (R-COL-12, R-COL-13) on the desktop and in an installable
   headless build, `spurwerk-headless` in the desktop packages (ADR-0014 rule 1). Both let the
-  user authorise access, link and unlink records, create and edit items, save, review conflicts
-  and revoke access. The guide covers both workflows.
+  user authorise access, link and unlink records, create and edit items, exchange photos and
+  documents in both directions, save, review conflicts and revoke access. Files travel in pieces
+  that resume after an interruption (ADR-0029 rule 8). The guide covers both workflows.
 - Keep approved changes with the saved Collection and distinguish a local save from acceptance
   by Depot. Recheck permissions before sending. Reconcile pending work after a crash or restore
   before retrying. Keep credentials out of backups and logs (R-NF-17, R-NF-22).
-- Backups take in the Collection's photos; automatic backups that the user switches on and
-  off and configures (schedule or on closing, target folder, contents, how many are kept), with
-  every failure reported (R-NF-17, R-NF-18, ADR-0015 rule 7).
+- Backups take in the Collection's photos and documents; automatic backups that the user switches
+  on and off and configures (schedule or on closing, target folder, contents, how many are kept),
+  with every failure reported (R-NF-17, R-NF-18, ADR-0015 rule 7).
 - Decoder definitions from the user's JMRI installation or a download the user starts (O-60); CV
   programming in service mode and on the main; CV backups with history; identification; speed
   profiling and matching.
@@ -725,7 +738,9 @@ without the user's action; a synthetic decoder with known speed-table and moment
 Virtual layout within the R-NF-19 tolerance of the point computed from its CVs (R-SIM-4); speed
 profiling on the virtual layout reproduces a synthetic profile (R-DEC-6); a CV backup restores to a
 Decoder unchanged (R-DEC-4); a failed automatic backup to a missing folder is reported (R-NF-18); a
-Collection with photos restores from a backup.
+Collection with photos and documents restores from a backup; a synthetic photo with a location in
+its metadata keeps only its orientation and colour profile after the import, and a synthetic
+document with a macro is refused (ADR-0041).
 
 **Depot acceptance (R-COL-11 to R-COL-13).** Run the desktop and headless builds concurrently
 with separate data roots and grants against a running Depot service with synthetic stock. Use
@@ -737,7 +752,10 @@ source. A field outside the grant stays private and unchanged. Verify that an au
 nothing and a lost reply followed by a restart and retry creates no duplicate.
 Resolve competing moves of one wagon with a single confirmed location. Revoke one grant
 while an edit is pending. Verify that the edit stays unsent and the other grant still works.
-Unlink without losing either record. With Depot slow or unreachable, verify local editing,
+Unlink without losing either record. Upload a synthetic 50 MiB document, interrupt the
+transfer and resume it; a wrong SHA-256 fails the upload. Interrupt and resume a download.
+Purchase, warranty and receipt data arrive read-only and cannot be sent back.
+With Depot slow or unreachable, verify local editing,
 availability marked as stale and uninterrupted operation on the Virtual layout. Run the
 emergency-stop fault-injection suite within the R-SAFE-11 budget.
 

@@ -1,0 +1,18 @@
+{
+  "context": {
+    "version": "0.1.0-draft.2",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op17",
+  "kind": "lot",
+  "fields": {
+    "name": "Test straight",
+    "category": "track"
+  },
+  "initial": {
+    "amount": "12",
+    "unit": "piece"
+  }
+}

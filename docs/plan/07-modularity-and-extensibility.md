@@ -145,11 +145,11 @@ flowchart LR
     `extension-host` until the design of the server variant (R-NF-9) decides whether extensions
     run there. Before 1.0 it holds the model thread with `format-project`, `store-collection`,
     `store-catalogue`, `store-settings` and `store-secrets`; `platform-native`, `data-root` and
-    `backup`; `l10n`; the Depot adapter and the local console of the headless Depot workflow
-    (O-87); no backend and no `server`. After 1.0 the server variant adds the backends with
-    `transport` and `server` with its client protocols (R-NF-9, R-NF-12, ADR-0025). Before 1.0
-    the headless build ships as `spurwerk-headless` in every desktop package except the AppImage
-    (ADR-0014 rule 1);
+    `backup`; `l10n`; the Depot adapter and the console endpoint of the headless Depot workflow
+    (ADR-0029 rule 13); no backend and no `server`. After 1.0 the server variant adds the
+    backends with `transport` and `server` with its client protocols (R-NF-9, R-NF-12,
+    ADR-0025). Before 1.0 the headless build ships as `spurwerk-headless` in every desktop
+    package except the AppImage (ADR-0014 rule 1);
   - `minimal`: the Plan workspace with `ui`, `ui-kit` and `ui-canvas`, `format-project`,
     `store-settings`, `platform-native`, `data-root`, `l10n` and `theme`, and from M4 the Virtual
     layout.
@@ -349,7 +349,7 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 |---|---|
 | M0 | ADR-0007 accepted (2026-12-20); crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
 | M1 | Importers, exporters and check rules registered as components behind their ports |
-| M2 | Depot search, read and link with an explicit switch on desktop and headless, subject to O-87 (R-COL-11) |
+| M2 | Depot search, read and link with an explicit switch on desktop and headless, after O-14 and O-54 (R-COL-11, ADR-0029) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | M6 | Accept creation, editing and recovery in both directions with Depot on the desktop and an installable headless build (R-COL-12, R-COL-13) |
 | Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
@@ -360,6 +360,6 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 
 ## 8. Open points
 
-See the [register](../open-points.md) for O-10 and O-87. O-29 to O-32 and O-86 are decided.
+See the [register](../open-points.md) for O-10. O-29 to O-32, O-86 and O-87 are decided.
 Corrected 2026-12-17: O-33 fixes delivery after 1.0. The detailed design of the companion API
 still needs review.

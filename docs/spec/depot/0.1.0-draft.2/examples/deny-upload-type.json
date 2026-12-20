@@ -1,0 +1,14 @@
+{
+  "context": {
+    "version": "0.1.0-draft.2",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op23",
+  "fileId": "manual-0007",
+  "category": "document",
+  "mediaType": "image/png",
+  "size": 1048576,
+  "sha256": "5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c592"
+}
