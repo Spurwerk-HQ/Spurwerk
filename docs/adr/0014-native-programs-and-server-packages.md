@@ -6,7 +6,9 @@
   ADR-0007, ADR-0011, ADR-0025, ADR-0026, ADR-0037 and ADR-0038, the headless build before 1.0
   shipped in the desktop packages, the server variant's rules kept for after 1.0 and O-90 left to
   its verification; "X11 as fallback" in rule 3 to be superseded by ADR-0040 (Proposed, O-89),
-  which gives the Flatpak X11 in every installation
+  which gives the Flatpak X11 in every installation; O-90 decided on 2026-12-20 without a change
+  to rule 3: the Flatpak cannot keep a Project the file manager hands over, so the
+  recent-Projects list opens the file-chooser portal in its folder, after a note of the app's own
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-COL-13 · R-CTL-13 · R-SEC-5 ·
