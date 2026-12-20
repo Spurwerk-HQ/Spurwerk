@@ -440,6 +440,12 @@ The accessibility standards, with their editions and level, that the app conform
 design guidelines its UI follows (O-36); each release's conformance statement reports against it.
 _Avoid_: compliance level, accessibility level (alone)
 
+**Conformance statement** [Konformitätsaussage]:
+The report published with each release from 1.0 that states, criterion by criterion of the
+conformance target, whether the app, its documents and the user guide meet it, how each criterion
+was checked and what was not; it claims conformance only when every applicable criterion is met.
+_Avoid_: accessibility statement, conformance claim (for the whole report), VPAT
+
 **App icon** [App-Symbol]:
 The image that stands for Spurwerk in the operating system and on its packages, made from the
 logo; it is not part of any theme's icon set.

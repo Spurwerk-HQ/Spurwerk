@@ -177,13 +177,17 @@ code.
      with ADR-0025, ADR-0026, ADR-0029 and ADR-0031, the `headless` set separated from the server
      variant and switching at run time added; ADR-0011 accepted on 2026-12-20, its rules aligned
      with O-33, O-48, ADR-0033, R-SAFE-12 and the design system and rule 11 added for the end of
-     supervision (R-SAFE-13); then ADR-0012 to ADR-0015. ADR-0006,
+     supervision (R-SAFE-13); ADR-0012 accepted on 2026-12-20, its rules aligned with O-34, O-37,
+     O-83, ADR-0001 and the design system, with newer editions of the standards, text scaling
+     below 1.0, the screen-reader check before 1.0 and the form of the conformance statement
+     decided; then ADR-0013 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
      replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
-     theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21).
+     theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21); written and
+     reviewed on 2026-12-09 (ADR-0012 rule 1).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
   released (planned for 2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
   M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
@@ -209,6 +213,7 @@ code.
   object format, the checkout in CI included (O-63).
 - Fixed for the milestones after it: the runbook with the release checklist and the security-review
   checklist (O-70), the checklist for the screen-reader pass through the user guide (ADR-0019), the
+  checklist for @greluc's screen-reader check of the app before 1.0 (O-73), the
   hardware-test procedure and the equipment @greluc provides for it, named in O-69; the benchmark
   tolerance, with the values and measurement of every performance target, decided on 2026-12-19
   (O-52, 04 §12).
@@ -830,9 +835,13 @@ is met, in German.
   present and validated; the format register checked against the latest editions (R-IO-12 to
   R-IO-14).
 - Startup target; the update check (R-SEC-11); accessibility review against the conformance target
-  (O-36), with screen-reader tests on each platform as far as testers are available (O-74), and the
-  accessibility conformance statement that names what was not tested (R-UI-27); the user-guide
-  chapter "Accessibility" (R-DOC-9); the final security review of every parser, network service and
+  (O-36), its editions checked at their sources (ADR-0012 rule 3), with screen-reader tests on each
+  platform as far as testers are available (O-74) and @greluc's check of the critical workflows
+  with NVDA, Narrator and Orca on the release candidate that becomes 1.0, whose findings become
+  issues without holding 1.0 up (O-73); the accessibility conformance statement, a report per
+  criterion in the user guide that names what was not tested and claims conformance only when every
+  applicable criterion is met (R-UI-27, ADR-0012 rule 6); the user-guide chapter "Accessibility"
+  (R-DOC-9); the final security review of every parser, network service and
   the sandbox's host interface, with an outside reviewer where one can be found (O-70); no
   third-party data in any release artefact (O-23); packages of the desktop variant per platform
   (ADR-0035) with installer, portable version on Windows and Linux, update and clean uninstall
@@ -849,9 +858,11 @@ is met, in German.
   (03 §2), and every **S** requirement met or moved after 1.0 by a change to 03 and this table.
 
 **Acceptance:** the release checklist in the runbook (written in M0) passes. It holds at least:
-every M requirement checked against its acceptance test; the accessibility review against the
-conformance target, with screen-reader tests on each platform as far as testers are available
-(O-74), and the conformance statement published (R-UI-27); every document kind of the list in
+every M requirement checked against its acceptance test; the editions of the conformance target
+checked at their sources, a newer one decided by @greluc (ADR-0012 rule 3); the accessibility
+review against the conformance target, with screen-reader tests on each platform as far as
+testers are available (O-74) and @greluc's check on the release candidate (O-73), and the
+conformance statement published (R-UI-27); every document kind of the list in
 03 §4.14 that belongs to the release present and validated (R-IO-12); the format register checked
 against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a reproducible build
 verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the emergency-stop budget met on

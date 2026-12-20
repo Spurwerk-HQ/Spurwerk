@@ -1,6 +1,6 @@
 # Typography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
 
 Typefaces, text styles and how text scales. Sources: the [synthesis](../research/05-synthesis.md)
 §2.5 and part 03 §6 of the research.
@@ -74,9 +74,11 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
 
 - **UI scale** (R-UI-4): the user's own scale from 80 to 200 % scales every length and every text
   style.
-- **Platform text scaling** (R-UI-26, O-78): text follows the platform's text-scaling setting up
-  to the platform's maximum, which part 02 §6.1 of the research records as 225 % on Windows and
-  300 % on GNOME. It multiplies with the UI scale.
+- **Platform text scaling** (R-UI-26, O-78): text follows the platform's text-scaling setting
+  between the text floor (§5) and the platform's maximum, which part 02 §6.1 of the research
+  records as 225 % on Windows and 300 % on GNOME. It multiplies with the UI scale. A factor below
+  100 %, which GNOME offers down to 50 %, makes text smaller, but no text gets smaller than the
+  floor (ADR-0012 rule 5).
 - Controls grow with their text: a control's height is its line height plus its padding, never a
   fixed number. A label that does not fit wraps; where it cannot wrap it is cut with an ellipsis
   and shows its full text in a tooltip and in its accessible name.
