@@ -83,7 +83,7 @@ _Avoid_: track line, product line (alone)
 **Starter set** [Startbestand]:
 The Catalogue data of our own that the app ships: the track systems, vehicle articles and
 accessories chosen for it, every value with its source.
-_Avoid_: default library, bundled catalogue
+_Avoid_: default library, bundled catalogue, starter set for a manufacturer's starter pack
 
 **Track plan** [Gleisplan]:
 The set of track pieces of a layout and how they connect.
@@ -97,6 +97,16 @@ _Avoid_: segment, element (alone)
 A product in the Catalogue with manufacturer and article number, e.g. a specific turnout or a
 pack of rail joiners.
 _Avoid_: part, item
+
+**Set article** [Set, Packung]:
+An article that holds several products under one article number and lists them, e.g. a wagon set
+or a starter pack.
+_Avoid_: bundle, kit
+
+**Starter pack** [Startpackung, Startset]:
+A set article that a manufacturer sells to begin with: vehicles, track of one track system and
+usually a controller.
+_Avoid_: starter set (the Catalogue data the app ships)
 
 **Endpoint** [Anschlusspunkt, Gleisende]:
 A point of a track piece where another can connect: position, direction and height.
@@ -288,6 +298,11 @@ window in the server variant.
 **Vehicle** [Fahrzeug]:
 A locomotive, railcar or car in the Collection.
 _Avoid_: rolling stock item, model
+
+**Vehicle article** [Fahrzeugartikel]:
+A locomotive, railcar or car as an article in the Catalogue. One sold only in a set article has
+no article number of its own and is named by the set's article number and its position in the set.
+_Avoid_: vehicle model, catalogue vehicle
 
 **Decoder** [Decoder]:
 The electronics in a vehicle or at the track side that receive digital commands; a vehicle has at
