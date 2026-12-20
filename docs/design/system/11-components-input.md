@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -112,13 +112,13 @@ All input components share these rules:
 | Component tokens | The `component.field.*` tokens for the field; the `component.menu.*` tokens for the list |
 | Keyboard | Space, Enter or Alt+Down opens; arrows move; typing jumps to a match; Enter chooses; Escape closes without change |
 | Pointer and touch | A click opens; a click on an option chooses |
-| Accessibility | Role `ComboBox` with expanded state; the list `ListBox` with `ListBoxOption`s |
+| Accessibility | Role `ComboBox` with expanded state; the list `ListBox`, named by the field's label, with `ListBoxOption`s, the current choice selected |
 | Announcements | None |
 | Platform profile | None |
 | Text | Options from Fluent or from data |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A styled egui combo box; on Linux, accesskit_unix 0.24.2 passes its value to no AT-SPI interface, so Orca reads its name without the choice ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)); how `ui-kit` gives Orca the choice is decided in [Drop-down list's choice for Orca (O-37)](https://github.com/Spurwerk-HQ/Spurwerk/issues/131) |
-| Tests | Standard |
+| egui | A styled egui combo box. egui 0.38.0 leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so `ui-kit` sets the list's name, the options' role and selected state and the field's expanded state. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, `ui-kit` gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. Orca says nothing when the list opens until a release maps the expanded state (O-37) |
+| Tests | Standard, plus a tree test that on Linux the closed field has exactly one selected child with the current choice, and none while the list is open |
 | Sources | Part 02 §7 |
 
 ## 6. Slider

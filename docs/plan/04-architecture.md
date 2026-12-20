@@ -925,8 +925,9 @@ spikes.
   (R-UI-25); occupancy, signal aspects, findings and the emergency stop are announced (R-UI-24).
   The M0 spike verified that it reaches the screen readers, with NVDA and Narrator on Windows and
   with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills; on Linux, AccessKit's
-  AT-SPI adapter does not yet pass a drop-down list's choice or a value text (O-37). macOS follows
-  once a Mac is available (O-74).
+  AT-SPI adapter does not yet pass a drop-down list's choice and expanded state or a value text,
+  and until it does, `ui-kit` gives Orca the choice as a selected child of the field (O-37). macOS
+  follows once a Mac is available (O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
   the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
