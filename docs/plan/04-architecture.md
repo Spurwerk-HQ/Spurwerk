@@ -1006,8 +1006,8 @@ spikes.
     and JMRI (`--share=network`), every device (`--device=all`) for the stop devices of M5, the
     game controllers of M8b and the serial ports after 1.0, kept by @greluc on 2026-12-20 although
     `--device=input` (since Flatpak 1.15.6) would give the input devices alone, as serial ports
-    have no narrower route (checked 2026-12-20), the USB IDs of Spurwerk Link devices for the USB
-    portal (ADR-0026 rule 16) and the accessibility bus
+    have no narrower route (checked 2026-12-20), and through which it also opens Spurwerk Link
+    devices, without the USB portal (ADR-0042 rule 6, O-84), and the accessibility bus
     (`--talk-name=org.a11y.Bus`, without which AccessKit does not register and screen readers hear
     nothing, approved by @greluc on 2026-12-19, O-49). Projects, the backup folder and the folders
     of an import are chosen through the file-chooser portal, without broad file system access; the
@@ -1043,12 +1043,13 @@ spikes.
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
   - The DEB and RPM packages alike install the launcher entry, the shared-mime-info file of
-    ADR-0038 (`.spwk` from the first release, `.spwkpkg` from M8b) and the udev rule of ADR-0026
-    rule 16. They declare as hard dependencies only what both programs need; the libraries that
-    only the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are recommended dependencies
-    (`Recommends`), so that a computer without a desktop installs them without these for
-    `spurwerk-headless` (ADR-0014 rule 3). M0b checks which libraries the programs link and which
-    they load at run time.
+    ADR-0038 (`.spwk` from the first release, `.spwkpkg` from M8b) and, from the first release
+    after a Spurwerk Link device has a product ID of pid.codes, the udev rule of ADR-0042 rule 5
+    for those product IDs. They declare as hard dependencies only what both programs need; the
+    libraries that only the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are
+    recommended dependencies (`Recommends`), so that a computer without a desktop installs them
+    without these for `spurwerk-headless` (ADR-0014 rule 3). M0b checks which libraries the
+    programs link and which they load at run time.
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1341,7 +1342,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.54.1 | Only in adapters and `app` |
 | WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend in M0c (ADR-0031); verified at source before it |
-| USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026); Apache-2.0 OR MIT, pure Rust; opens a device from the Flatpak's USB portal with `Device::from_fd`; its system bindings checked for §11 in M5 |
+| USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026, ADR-0042); Apache-2.0 OR MIT, pure Rust; in the Flatpak it opens devices through `--device=all`, without the USB portal, and M5 checks enumeration and hot-plugging there; its system bindings checked for §11 in M5 |
 | Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator; verified at source in M4 |
 | Noise interoperability | `snow` | 0.10.3 | Development dependency of `spwk-link`'s tests only, as the independent implementation of ADR-0026 rule 9; Apache-2.0 OR MIT |
 | TLS | `rustls`, `rustls-platform-verifier` | 0.23.x stable, 0.7.1 | Crypto provider is a native-code exception (O-14); whether the OS verifier opens connections of its own is O-54 |

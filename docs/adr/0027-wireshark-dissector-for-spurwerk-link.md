@@ -1,8 +1,9 @@
 # ADR-0027 — A Wireshark dissector for Spurwerk Link, generated from the protocol crate
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-11.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Accepted on 2026-12-11 by @greluc
+- **Status:** Accepted on 2026-12-11 by @greluc; the sentence of rule 4 on the test ID superseded
+  by [ADR-0042](0042-usb-identifiers-of-spurwerk-link-devices.md) rule 7 on 2026-12-20 (O-84)
 - **Date:** 2026-12-11
 - **Deciders:** @greluc
 - **Related:** R-HW-20, R-HW-22 · O-12, O-84, O-85 · ADR-0004 · ADR-0016 · ADR-0019 · ADR-0025 ·

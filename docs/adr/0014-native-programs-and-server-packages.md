@@ -8,7 +8,11 @@
   its verification; "X11 as fallback" in rule 3 superseded by ADR-0040, accepted on 2026-12-20
   (O-89), which gives the Flatpak X11 in every installation; O-90 decided on 2026-12-20 without a
   change to rule 3: the Flatpak cannot keep a Project the file manager hands over, so the
-  recent-Projects list opens the file-chooser portal in its folder, after a note of the app's own
+  recent-Projects list opens the file-chooser portal in its folder, after a note of the app's own;
+  the USB portal in rule 3 superseded by
+  [ADR-0042](0042-usb-identifiers-of-spurwerk-link-devices.md), accepted on 2026-12-20 (O-84):
+  the Flatpak opens Spurwerk Link devices through `--device=all`, and the DEB and RPM packages
+  install the udev rule from the first release after a product ID of pid.codes exists
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-COL-13 · R-CTL-13 · R-SEC-5 ·
