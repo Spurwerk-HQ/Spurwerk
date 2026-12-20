@@ -1,7 +1,8 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted). Last reviewed: 2026-12-19.
+> ADR-0011 are accepted; ADR-0001 and ADR-0002 were accepted on 2026-12-20). Last reviewed:
+> 2026-12-20.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -1162,7 +1163,9 @@ and extensions, autosave versions, session recordings, backups, logs and caches 
 ## 10. Technology candidates
 
 Latest versions on crates.io on 2026-12-07 (pre-releases excluded where a stable line exists).
-Nothing here is chosen before ADR-0001 is accepted and each crate is verified in M0. A row
+ADR-0001, accepted on 2026-12-20, chooses Rust, `eframe`/`egui` on `wgpu` and `lyon`, and
+ADR-0033 `egui_tiles`; every other row is chosen by an accepted ADR that names it or when it is
+verified in M0, and every version is verified at source in M0 before it is pinned. A row
 without a version names a function whose crate or tool is chosen and verified at source in M0,
 read for native code and for connections of its own (privacy gate) before it is accepted.
 
