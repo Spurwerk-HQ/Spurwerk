@@ -697,6 +697,13 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   as an emergency-stop input of its own, and the same throttle in `link-device-sim` (R-CTL-24).
 - Backends as components with the `hal` contract suite; the component list with switching at run
   time (R-EXT-3, R-EXT-4).
+- Third-party cameras in the desktop app (ADR-0044): RTSP 1.0 over TCP and MJPEG over HTTP and
+  HTTPS, entered by hand or confirmed from mDNS discovery, credentials in `store-secrets`, a
+  pinned certificate where the trust store fails; the camera panel, a camera at a place on the
+  plan, the train camera with its vehicle's throttle (R-HW-26, R-HW-27); snapshots and
+  recordings (R-HW-28); the decoder, its native-code rows and the storage of snapshots and
+  recordings as their ADRs decide before this milestone; video on threads of its own, apart from
+  the stop path and the operation runtime (ADR-0011).
 
 **Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
 recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two
@@ -712,7 +719,12 @@ handheld throttle in `link-device-sim` still stop the virtual layout, unplugging
 device stops it too, and a train whose throttle is unplugged brakes to a standstill (R-CTL-24); a
 stop that one device holds and reports stops the other device, while a short circuit it clears by
 its own retries stops nothing else (ADR-0032); the
-Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027).
+Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027); against
+emulated RTSP and MJPEG cameras in tests, a camera view, a train camera with its throttle, a
+snapshot and a recording work, a changed certificate stops the stream until the user pins it
+again, a camera without TLS outside the configured hosts is refused, and in the fault-injection
+suite a flooding and a hanging camera delay neither the emergency stop nor the runtime (R-HW-26
+to R-HW-28, R-SAFE-11).
 
 ### M6 — Collection and decoders
 
@@ -968,6 +980,9 @@ starts, and met by the whole app in M9.
 
 Changed 2026-12-20 (@greluc, O-89): R-UI-30, full screen on a chosen monitor, added in M0b.
 
+Changed 2026-12-20 (@greluc, ADR-0044): R-HW-26 to R-HW-28, third-party cameras, added in M5, and
+R-HW-29, the server's camera relay, after 1.0.
+
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
@@ -979,7 +994,7 @@ Changed 2026-12-20 (@greluc, O-89): R-UI-30, full screen on a chosen monitor, ad
 | R-SCN | | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
 | R-COL | | | | | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
 | R-DEC | | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
-| R-HW | | | 1 (first ports), 3 (power, throttles, turnouts, sensors), 4, 14, 15, 20 (Z21 and JMRI) | | | | | 1 (ports of the control configuration), 2, 3 (signal masts, reporters, memories), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20 (Spurwerk Link), 22 (backend), 23–25 (real hardware) | | | | 13 | | | 5–10, 16–19, 21 |
+| R-HW | | | 1 (first ports), 3 (power, throttles, turnouts, sensors), 4, 14, 15, 20 (Z21 and JMRI) | | | | | 1 (ports of the control configuration), 2, 3 (signal masts, reporters, memories), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20 (Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | 5–10, 16–19, 21, 29 |
 | R-CTL | | | 2 (without consists) | | | | | 1, 2 (consists, touch), 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
 | R-AUT | | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |

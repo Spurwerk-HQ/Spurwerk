@@ -235,7 +235,8 @@ already bind:
 
 Local-first: no account, no cloud, no telemetry, analytics, crash reporting or remote logging.
 The app talks only to the destinations in the data-flow inventory (04 §9.3): hardware and JMRI
-hosts the user configures, MQTT brokers the user enters, mDNS discovery queries on the local
+hosts the user configures, cameras the user configures (ADR-0044), MQTT brokers the user
+enters, mDNS discovery queries on the local
 network while the connection dialog is open, the mDNS advertisement of a server only when the user
 switches it on (O-53), downloads the user starts, the opt-in update check and the clients of
 `server`. The Depot inventory interface is mandatory before 1.0 in both desktop and headless
