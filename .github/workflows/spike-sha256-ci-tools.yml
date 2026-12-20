@@ -1,0 +1,128 @@
+name: SHA-256 spike (O-63)
+
+on:
+  push:
+    branches:
+      - spike/sha256-ci-tools
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkout:
+    name: checkout on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - windows-2025
+          - windows-11-arm
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+          - macos-26
+          - windows-2022
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-15
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the clone's object format and history
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git --version
+          format="$(git rev-parse --show-object-format)"
+          echo "object format: $format"
+          test "$format" = sha256
+          test "${#EXPECTED_HEAD}" -eq 64
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          main_head="$(git rev-parse origin/main)"
+          test "${#main_head}" -eq 64
+          echo "commits reachable from all refs: $(git rev-list --all --count)"
+          git fsck --no-progress
+          git log --format='%H %s' -2
+
+  checkout-rocky:
+    name: checkout in Rocky Linux 10 on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: rockylinux/rockylinux:10
+    steps:
+      - name: Install Git from the distribution
+        run: dnf --assumeyes --quiet install git-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the clone's object format and history
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cat /etc/rocky-release
+          git --version
+          format="$(git rev-parse --show-object-format)"
+          echo "object format: $format"
+          test "$format" = sha256
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "commits reachable from all refs: $(git rev-list --all --count)"
+          git fsck --no-progress
+
+  gitleaks:
+    name: gitleaks through git
+    runs-on: ubuntu-26.04
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      CONTROL_PATH: spike-sha256/throwaway-openssh-private-key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks, checked against its release checksum
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+      - name: Scan the history of main
+        run: |
+          set -euo pipefail
+          gitleaks version
+          git --version
+          gitleaks git --no-banner --redact --exit-code 0 --log-opts="origin/main" \
+            --report-format json --report-path "$RUNNER_TEMP/main.json" .
+          echo "findings on main: $(jq length "$RUNNER_TEMP/main.json")"
+          jq -r '.[] | [.RuleID, .Commit, .File, .StartLine] | @tsv' "$RUNNER_TEMP/main.json"
+          jq -e 'all(.[]; .Commit | test("^[0-9a-f]{64}$"))' "$RUNNER_TEMP/main.json"
+      - name: Scan the control commit with the throwaway key
+        run: |
+          set -euo pipefail
+          control="$(git log -1 --format=%H -- "$CONTROL_PATH")"
+          echo "control commit: $control"
+          test "${#control}" -eq 64
+          gitleaks git --no-banner --redact --exit-code 0 --log-opts="--all -- $CONTROL_PATH" \
+            --report-format json --report-path "$RUNNER_TEMP/control.json" .
+          jq -r '.[] | [.RuleID, .Commit, .File, .StartLine] | @tsv' "$RUNNER_TEMP/control.json"
+          jq -e --arg sha "$control" \
+            '[.[] | select(.RuleID == "private-key" and .Commit == $sha)] | length == 1' \
+            "$RUNNER_TEMP/control.json"
