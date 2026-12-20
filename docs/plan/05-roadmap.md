@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-20.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -168,8 +168,9 @@ code.
        data folder through `APPIMAGE`; ADR-0014 rule 3 now names the `continuous` runtime pinned
        by digest, the fallback's leftover folder is documented (ADR-0015 rule 9), and a FAT32
        drive cannot run it (R-NF-13).
-  3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; then ADR-0003,
-     ADR-0005, ADR-0007 and ADR-0011 to ADR-0015, with the results of the spikes. ADR-0006,
+  3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; all three accepted
+     on 2026-12-20 with the results of the spikes, ADR-0002's rules aligned with 04 §3.1 and 07
+     §2.2; then ADR-0003, ADR-0005, ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is

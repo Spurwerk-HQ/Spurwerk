@@ -1,12 +1,14 @@
 # ADR-0001 — Rust with egui/eframe and wgpu, no game engine
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-20 by @greluc, with the results of the M0a spikes, the known
+  limits and the condition for reconsidering it added on acceptance
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** O-7, O-8, O-16, O-28, O-34, O-37, O-76 · [01](../plan/01-review.md) F12, F16, F21 ·
-  R-NF-1, R-NF-4 · ADR-0009 · ADR-0012 · ADR-0014 · ADR-0015 · ADR-0033
+- **Related:** O-7, O-8, O-16, O-28, O-34, O-36, O-37, O-76, O-83, O-89 ·
+  [01](../plan/01-review.md) F12, F16, F21 · R-NF-1, R-NF-4, R-NF-21 · ADR-0002 · ADR-0009 ·
+  ADR-0011 · ADR-0012 · ADR-0014 · ADR-0015 · ADR-0033
 
 ## Context
 
@@ -16,6 +18,35 @@ base. The application is a dense engineering tool (CAD canvas, inspectors, contr
 run natively on Windows, Linux and macOS on Apple Silicon (R-NF-4, ADR-0014), talk to serial, TCP
 and UDP hardware, and stay maintainable by a small team. The template repositories p4kx and
 Tallyline use the same UI stack successfully.
+
+The M0a spikes tried this stack, with egui and eframe 0.38 and wgpu 30, on the reference hardware
+in the reference profile and in the Linux test virtual machine (03 §4.17):
+
+- **Plan canvas** (R-NF-1), 2026-12-18: a synthetic A3 layout of 5,000 track pieces panned and
+  zoomed with 95 % of the frames within 2.44 ms, four times that layout within 4.41 ms, against
+  16.7 ms, from retained GPU buffers in an egui paint callback ([04](../plan/04-architecture.md)
+  §7.2).
+- **3D view** (R-NF-21), 2026-12-18: the same layout extruded on three levels with terrain,
+  900 stand-in houses and 11,250 trees kept 95 % of the frames within 8.65 ms, and within
+  15.75 ms with a shadow map in every frame, from a wgpu pipeline of our own without an engine
+  (04 §7.3).
+- **Docking** (O-16), 2026-12-19: `egui_tiles` chosen, floating panel windows as eframe viewports
+  of our own, restored exactly on Windows and X11; under Wayland the winit release that eframe
+  0.38.1 uses neither places a window nor drops a panel between windows (O-88, ADR-0033).
+- **Text layout and themes** (O-28, O-34), 2026-12-09: complex scripts are shaped and system fonts
+  found, but egui 0.38.0 has no bidirectional text; visuals, fonts and text sizes switch at run
+  time, while eframe passes on only the light or dark preference, and only on Windows (O-83).
+- **Accessibility** (O-37), 2026-12-09 and 2026-12-18: NVDA and Narrator on Windows and Orca on
+  Linux read every canvas node and both announcements; egui's widgets leave gaps in roles, names
+  and values that `ui-kit` fills, and the selected state of a canvas object goes into its
+  description (design system [08](../design/system/08-component-format.md) §2); on Windows
+  Shift+Escape reaches the app from every focus tried. Open: a drop-down list's choice and value texts under
+  Orca, an input method composing text, and VoiceOver, which waits for a Mac (O-74).
+- **Emergency stop** (O-45), 2026-12-19: with the UI thread blocked and full queues, every stop
+  reached its fake peer within 11 ms of the input (ADR-0011).
+
+Decided by @greluc on 2026-12-20 (O-7): the stack is accepted on these results. The open items of
+O-37 are verifications for `ui-kit` and no longer hold up this decision (ADR-0012 rule 7).
 
 ## Decision
 
@@ -34,7 +65,11 @@ We will build a native desktop application in Rust (edition 2024, stable toolcha
   exception ([04](../plan/04-architecture.md) §11);
 - no browser build as a 1.0 goal (O-8), but a later browser version with the full feature set
   stays possible: the domain and engine crates stay free of platform APIs, and platform services
-  are reached through ports ([04](../plan/04-architecture.md) §8).
+  are reached through ports ([04](../plan/04-architecture.md) §8);
+- **reconsidering:** a finding that neither `ui-kit` nor an approved row of the register of egui
+  deviations (design system [08](../design/system/08-component-format.md) §2) can absorb, and
+  that puts the conformance target (O-36, ADR-0012 rule 3) or a rule of ADR-0011 out of reach, is
+  answered by a new ADR that supersedes this one.
 
 ## Consequences
 
@@ -44,9 +79,19 @@ We will build a native desktop application in Rust (edition 2024, stable toolcha
   ([04](../plan/04-architecture.md) §4.5), and a large plan needs retained GPU buffers instead of
   re-tessellating every frame (§7.2).
 - egui and wgpu release often with breaking changes; upgrades are planned work (one pull request
-  per egui release, with the docking crate in step).
+  per egui release, with the docking crate in step), and each egui update checks the register of
+  egui deviations again.
 - The custom 3D pipeline costs more effort than an engine for scenery features (terrain, lighting,
   assets) and is accepted for a smaller, stable dependency tree.
+- egui's widgets leave gaps in roles, names, values and states that `ui-kit` fills for every
+  component (ADR-0012 rule 5); what it cannot fill is a row of the register of egui deviations,
+  approved by @greluc.
+- egui has no bidirectional text, so language packs in right-to-left scripts wait until it does
+  (R-L10N-9, ADR-0006).
+- eframe passes on neither high contrast nor text scaling, caret width or reduced motion, so
+  `platform-native` reads them itself (O-83).
+- Under Wayland the compositor places floating panel windows, and a panel moves between windows
+  through "Move to…" (ADR-0033 rule 7); what R-UI-2 promises there is O-89.
 
 ## Alternatives considered
 

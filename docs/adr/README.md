@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-19.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -14,8 +14,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 
 | ADR | Title | Status | Open points |
 |---|---|---|---|
-| [0001](0001-rust-egui-wgpu-desktop-stack.md) | Rust with egui/eframe and wgpu, no game engine | Proposed | O-7, O-28, O-34, O-37 |
-| [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Proposed | O-7 |
+| [0001](0001-rust-egui-wgpu-desktop-stack.md) | Rust with egui/eframe and wgpu, no game engine | Accepted | O-7, O-28, O-34, O-37 |
+| [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Accepted | O-7 |
 | [0003](0003-hardware-abstraction-with-backends.md) | Hardware only behind a hardware abstraction, with JMRI as one backend | Proposed | O-21 |
 | [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Accepted | O-55, O-56, O-60, O-62 |
 | [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-61, O-62 |
@@ -46,7 +46,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted | O-23, O-27 |
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-14, O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
-| [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Proposed | O-7, O-89 |
+| [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 holds until O-89 is decided | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Proposed; accepted together with ADR-0013 | O-12, O-39 |
 | [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037 | O-51 |
 | [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |

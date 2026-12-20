@@ -1,9 +1,10 @@
 # ADR-0033 — `egui_tiles` for the docking layout, floating panel windows of our own
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed; the choices were made by @greluc on 2026-12-19 (O-16), and the ADR is
-  accepted together with ADR-0001 (O-7)
+- **Status:** Accepted on 2026-12-20 by @greluc, together with ADR-0001 (O-7); the choices were
+  made on 2026-12-19 (O-16). Rule 7 applies while O-89 is open; if its decision changes the rule,
+  a new ADR supersedes it
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
 - **Related:** R-UI-1, R-UI-2, R-UI-3, R-NF-16 · O-7, O-16, O-74, O-88, O-89 · ADR-0001 ·

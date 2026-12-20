@@ -1,6 +1,6 @@
 # ADR-0012 — UI built on researched standards and one design system
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -82,7 +82,9 @@ We will build the UI on researched standards and on one design system, in this o
    @greluc's approval: the usability tests were planned before 1.0; @greluc is the only tester, so
    they move after it, and nothing replaces them before it (O-66).
 7. **Stack.** If O-37 shows that egui with AccessKit cannot meet the conformance target, ADR-0001
-   is reconsidered before it is accepted.
+   is reconsidered before it is accepted. Checked on 2026-12-20 (O-7): the Windows and Linux
+   results of O-37 leave the target within reach, and @greluc accepted ADR-0001; a later finding
+   is handled by ADR-0001's condition for reconsidering it.
 
 ## Consequences
 

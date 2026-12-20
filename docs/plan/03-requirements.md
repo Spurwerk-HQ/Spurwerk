@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-20.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -506,7 +506,7 @@ Security updates of the desktop minimum versions, checked at the vendors on 2026
 
 The Flatpak moves to a newer Freedesktop runtime before 26.08 reaches its end of life. Red Hat
 Enterprise Linux 10 and Rocky Linux 10 ship no X server apart from Xwayland, so the app runs there
-on Wayland. The graphics floors of the proposed stack (wgpu 30, ADR-0001), confirmed by the M0
+on Wayland. The graphics floors of the stack (wgpu 30, ADR-0001), confirmed by the M0
 spike: Direct3D 12 at feature level 11_0 with resource binding tier 2 on Windows, Metal on macOS,
 a conformant Vulkan 1.1 driver (or Vulkan 1.0 with two extensions) on Windows and Linux, and
 best-effort fallbacks to OpenGL 3.3 on Windows and OpenGL ES 3.0 on Linux. The sources:
