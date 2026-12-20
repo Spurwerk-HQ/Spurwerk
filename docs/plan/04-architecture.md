@@ -1105,26 +1105,44 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Linux, AppImage | The same path; used as the portable version, the marker `spurwerk.portable` and the data folder `spurwerk-data` next to the AppImage file, found through `APPIMAGE` (ADR-0015 rule 4, O-25) |
 | Linux, Flatpak | The same path inside the app's folder `~/.var/app/org.spurwerk.spurwerk`, which Flatpak sets as `$XDG_DATA_HOME` |
 | Portable version, Windows | The folder `spurwerk-data` beside the marker file `spurwerk.portable` in the folder unpacked from the portable ZIP (ADR-0015 rule 4); macOS has no portable version (ADR-0035) |
-| Server variant, DEB package | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
-| Server variant, OCI image | One volume mounted at a documented path; the container writes nowhere else |
+| Server variant, DEB package (after 1.0) | `/var/lib/spurwerk-server` for data, settings and logs (R-NF-22); the systemd journal holds only what systemd records about the unit itself |
+| Server variant, OCI image (after 1.0) | One volume mounted at a documented path; the container writes nowhere else |
+
+`spurwerk-headless` uses the data root of its package (ADR-0014 rule 1).
 
 - **Override:** the command-line option `--data-root <path>` and the environment variable
   `SPWK_DATA_ROOT` select another data root, for tests and for users who keep their data elsewhere.
   The option takes precedence over the variable, the variable over the portable marker, and the
-  marker over the default (ADR-0015 rule 1).
+  marker over the default (ADR-0015 rule 1). An override must name a folder that is missing,
+  empty or a data root already, recognised by the layout's version file; for any other folder
+  the app says so and exits without writing. A start with an override adds its path to a list in
+  the default data root of its installation, only if that data root exists already, and a start
+  that reads the list drops entries whose folder is gone; backups leave the list out. In the
+  Flatpak an override outside the app's folder needs `flatpak override --filesystem=<path>`.
+- **Portable data folder:** a portable version that cannot create or write its data folder, or
+  finds one that is neither empty nor a data root, names it and exits without writing anywhere;
+  it never falls back to an installation's data root (R-NF-13, ADR-0015 rule 4).
 - **Layout:** fixed subfolders for settings, secrets, the Collection with its photos (ADR-0023),
   Catalogue, the package registry, packages (language packs, themes, track libraries, extensions
-  with their data), autosave versions, session recordings, backups, logs and caches; the layout
-  carries a schema version like every persisted format (§6), kept by `data-root`.
+  with their data), autosave versions, session recordings, safety copies, logs and caches, the
+  list of overrides, and `pre-releases/`; the layout carries a schema version like every
+  persisted format (§6), kept by `data-root`, in a version file that also marks the folder as a
+  data root. Corrected 2026-12-20: the list named backups, which are saved where the user
+  chooses; only safety copies live in the data root (ADR-0015 rule 7).
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).
+  `spurwerk-headless` takes the same lock. Every deletion of a data root, a pre-release's folder
+  or an override first takes its lock and leaves a folder whose lock another process holds
+  untouched, naming it with the reason.
 - **Pre-releases:** Before 1.0.0 every pre-release keeps its data in `pre-releases/<version>/` below
   the data root, in the portable data folder and under an override as well; a release from 1.0.0
   uses the data root itself (O-70). At start, a pre-release or release that finds the folders of
   other pre-releases names them with their size and offers to delete them, with a backup first and
   no answer preselected; it never deletes them unasked, and the user can turn the question off
-  (O-43).
+  (O-43). Removing a pre-release deletes only its own folder, and the folder above it only if that
+  is then empty; a release's removal deletes the whole data root with the folders of pre-releases
+  and names them first (ADR-0015 rule 6).
 - **Outside the data root:** Project files and exports, where the user saves them (by default in the
   user's documents folder); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher
   entry, uninstall entry, and for the Windows MSI one value per component under
@@ -1135,7 +1153,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
   recent-files list, window-state files of macOS, and for the Flatpak the document portal's entries
-  with the host paths the user chose, which stay after `flatpak uninstall --delete-data`, O-49) is
+  with the host paths the user chose, which stay after `flatpak uninstall --delete-data` and which
+  the app cannot remove, as the file chooser never grants it the `delete` permission, O-49) is
   outside the app's control; the app switches off what it can, such as window restoration it does
   not need, and the user guide lists the rest.
 - **Install:** per user without administrator rights; machine-wide only where the package format
@@ -1160,19 +1179,27 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   offers the same removal as a command (R-NF-15, ADR-0015 rule 6), and `flatpak uninstall
   --delete-data` removes the Flatpak's folder. Removing the desktop DEB or RPM package with the
   package manager leaves the user's data root, which a package of the system cannot reach in every
-  user's home; the in-app command deletes it. The DEB package of the server variant keeps
-  `/var/lib/<package>` on remove and deletes it on purge, as Debian Policy §10.7.3 and §10.8 do for
-  configuration and logs; a container volume is removed by the user, as the user guide says.
+  user's home; the in-app command deletes it. The removal also offers the overrides on its list,
+  each with path and size, none preselected and with a backup first, and deletes only a folder that
+  is still a data root; an unattended uninstall leaves them and names them in its log (ADR-0015
+  rule 6). After 1.0, the DEB package of the server variant keeps `/var/lib/spurwerk-server` on
+  remove and deletes it on purge, as Debian Policy §10.7.3 and §10.8 do for configuration and
+  logs; a container volume is removed by the user, as the user guide says.
 - **Backup and transfer:** the data root, or chosen parts, and chosen Projects are saved as one
   backup archive (§6) and restored on any platform, installed or portable, by hand or on a schedule
   the user sets (R-NF-17, R-NF-18). Backups go where the user saves them, so they survive an
-  uninstall; only the safety copies taken before an update or a restore live in the data root.
+  uninstall; only the safety copies taken before an update or a restore live in the data root, and
+  a backup target inside the data root is refused (ADR-0015 rule 7).
 - **Checks in CI:** install, update over every released version with a filled data root, and
   uninstall on each platform and package format (on Linux the Flatpak, the AppImage, the desktop
   DEB package and the RPM package, each on x86-64 and arm64), each followed by a leftover check
-  that lists every file, folder and registry entry outside the data root and the installation;
-  the Windows MSI also runs the `PATH` cases of its helper on x64 and arm64 (ADR-0035 rule 2);
-  the portable version is checked to write nothing outside its folder. A filled data root with
+  that lists every file, folder and registry entry outside the data root and the installation and
+  fails on any that is not on the accepted list of that platform and format (the items above that
+  the uninstaller leaves or the system writes on its own); the Windows MSI also runs the `PATH`
+  cases of its helper on x64 and arm64 (ADR-0035 rule 2); the portable version is checked to
+  write nothing outside its folder; removing a pre-release beside a release leaves the release's
+  data unchanged, and a removal while another process holds the lock deletes nothing of that data
+  root. A filled data root with
   Projects is backed up and restored on every platform, including backups from every released
   version and a damaged backup that must change nothing (ADR-0015 rule 9).
 
@@ -1228,8 +1255,9 @@ its own approved row or must be disabled. M5 uses Noise for Spurwerk Link over I
 
 Local storage: Project files, exports and backups where the user saves them; settings, secrets,
 Collection, Catalogue, the package registry, user language packs and themes, installed packages
-and extensions, autosave versions, session recordings, backups, logs and caches in the data root
-(§8.1); logs are UTF-8 text in the line format of §6, rotated, size-limited and free of personal
+and extensions, autosave versions, session recordings, safety copies, logs and caches in the data
+root (§8.1; corrected 2026-12-20: backups are saved where the user chooses, only safety copies
+live in the data root); logs are UTF-8 text in the line format of §6, rotated, size-limited and free of personal
 data and secrets, and never sent
 (R-NF-22); nothing in the installation directory except the data folder of the portable version.
 
