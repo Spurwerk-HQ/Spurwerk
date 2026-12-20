@@ -61,8 +61,8 @@ running); `x-125/screen.png` shows the ruler 250 pixels wide at factor 1.25 unde
 - **Contrast colours:** under no contrast and under each of the four contrast themes,
   `UISettings.UIElementColor` equals `GetSysColor` for all eight colours, and both equal the
   theme files. A long-lived `UISettings` returns the current values, the same as a fresh one.
-- **Contrast change:** `ColorValuesChanged` fires two or three times per switch, about 0.7 to
-  1.4 s after the call, on thread-pool threads. `HighContrastChanged` cannot be subscribed from
+- **Contrast change:** `ColorValuesChanged` fires two to four times per switch, the first about
+  0.7 to 1.4 s after the call, on thread-pool threads. `HighContrastChanged` cannot be subscribed from
   this Win32 process (`0x80070490`, element not found); `AccessibilitySettings.HighContrast`
   equals `SPI_GETHIGHCONTRAST` and is current when read.
 - **Text cursor width:** `UISettings.CaretWidth` equals `SPI_GETCARETWIDTH` and is current when
