@@ -178,7 +178,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `project` | The Project aggregate: composes the facets above and the facets and objects of extensions (§4.6), holds the command history (undo and redo), runs validation and emits change events for incremental recomputation. | the domain crates above except `collection` and `document` |
 | `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011 and the stops the hardware holds and reports, ADR-0032), locomotive control, accessories, feedback (occupancy, RailCom, transponders, vehicles identified per section, shown signal aspects and lamp faults), booster state, programming (service mode, programming on the main), fast clock, the command station's connection watchdog (ADR-0011 rule 7) and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
 | `ports-component` | The component descriptor, the declarative form model and the declared-view and contribution model shared by every extension point: views (forms, tables, trees, charts, text, images, overlays in layout coordinates), canvas-tool interaction primitives, commands with menu places, panels, inspector sections, control panel elements and throttle layouts ([07](07-modularity-and-extensibility.md) §2.1, [08](08-extension-system.md) §8). `ui-kit` renders it; `extension-host` adapts extensions to it. | kernel |
-| `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), workers, timers and audio output. | kernel |
+| `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), the platform's accessibility settings and their changes (§7.8), workers, timers and audio output. | kernel |
 | `ports-connection` | The connection port: byte streams to a configured peer, reconnect and timeout events, and a priority write path that bypasses the connection's queue for the emergency stop (§5.2). | kernel |
 | `ports-storage` | The storage port: persistence of one scope of §2 as byte streams through the file service, with schema version and migrations; and the installed-content port through which `packages` hands the content of one package kind to its reader (07 §2.3). | project, collection, catalogue, kernel |
 | `ports-interchange` | Importer, exporter and assistant ports with their descriptors (file types, parameter forms). The proposed Depot port exchanges typed queries, records, revisions and outcomes (07 §3.1). | project, collection, catalogue, document, ports-component |
@@ -217,7 +217,7 @@ types only, no I/O.
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
-| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), workers and timers. A browser build adds a second implementation (§8). |
+| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
@@ -966,9 +966,16 @@ spikes.
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
   the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
-  ADR-0012 rule 5); reduced motion sets every animation-duration token to zero. eframe 0.38.0
-  reports none of these settings, so `platform-native` reads them from the platform and reports
-  their changes; how, on each platform and without `unsafe` code of our own, is O-83.
+  ADR-0012 rule 5); reduced motion sets every animation-duration token to zero. eframe passes on
+  none of these settings, so `platform-native` reads them with safe calls and reports their
+  changes (O-83): on Windows from WinRT `UISettings` and `AccessibilitySettings`, taking high
+  contrast and its colours on `ColorValuesChanged` and text scaling on `TextScaleFactorChanged`;
+  on Linux from the XDG settings portal and its `SettingChanged` signal; on macOS from
+  `NSWorkspace`. What a platform does not signal, the text cursor width and reduced motion on
+  Windows and every setting on macOS, is read again on focus gain and on a slow timer. Under X11
+  and XWayland, GNOME also hands every app the text-scaling factor it starts with as its display
+  scale (`Xft.dpi`); the app divides that factor out of the scale eframe reports and applies text
+  scaling to text alone, as under Wayland and on Windows (design system 04 §6).
 - **Verification:** accessibility-tree tests in CI (§12), the contrast check (R-UI-16) and the
   colour-vision simulation of the design system; screen-reader tests before every release once
   testers with screen readers are available (O-74), and until then one check by @greluc on the
