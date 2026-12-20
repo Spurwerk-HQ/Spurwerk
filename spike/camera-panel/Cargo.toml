@@ -1,0 +1,21 @@
+[package]
+name = "spwk-spike-camera-panel"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway UI prototype for the camera panel and the train camera in the throttle (R-HW-26 to R-HW-28, ADR-0044), with fake cameras only. Never merged."
+
+[dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+[profile.release]
+debug = "line-tables-only"

@@ -1,0 +1,5 @@
+    2,343s  watching Window "Spurwerk prototype: camera panel" lct=Region focusable FOCUSED window
+    2,662s  tree dump 1 written
+    2,866s  live region changed: Text "Camera Station east: picture stalled." lct=Text invoke text
+    7,334s  tree dump 2 written
+   10,866s  live region changed: Text "Camera Station east: connection lost." lct=Text invoke text

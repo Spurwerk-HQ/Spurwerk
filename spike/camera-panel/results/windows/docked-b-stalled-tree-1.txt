@@ -1,0 +1,48 @@
+Window "Spurwerk prototype: camera panel" lct=Region focusable FOCUSED window
+  TitleBar "Spurwerk prototype: camera panel" lct=Titelleiste
+    MenuBar "Systemmenüleiste" lct=Menüleiste focusable FOCUSED
+      MenuItem "System" lct=Menüelement focusable expand=Collapsed
+    Button "Minimieren" lct=Schaltfläche invoke
+    Button "Maximieren" lct=Schaltfläche invoke
+    Button "Schließen" lct=Schaltfläche invoke
+  Pane "" lct=Region
+    Text "Spurwerk prototype: camera panel" lct=Text invoke text
+    Text "Virtual layout" lct=Text invoke text
+    Button "Emergency stop" lct=Schaltfläche focusable invoke
+    Text "Track power on" lct=Text invoke text
+  Pane "" lct=Region
+    Text "Camera BR 212 cab: live." lct=Text invoke text
+    Text "Prototype · fake cameras · F7/F8 switch variant" lct=Text invoke text
+  Pane "" lct=Region
+    Group "Throttle BR 212 (DB)" lct=Gruppe
+      Text "BR 212 (DB)" lct=Text invoke text
+      Text "Address 3 · Manual · Virtual layout" lct=Text invoke text
+      Slider "Speed of BR 212 (DB)" lct=Schieberegler focusable value="44 km/h, step 56 of 126" range=56 [0..126]
+      Text "44 km/h" lct=Text invoke text
+      Text "step 56 of 126" lct=Text invoke text
+      RadioButton "Reverse" lct=Optionsfeld focusable unselected
+      RadioButton "Forward" lct=Optionsfeld focusable selected
+      Button "Stop" lct=Schaltfläche focusable invoke
+      Button "F0 Light" lct=Schaltfläche focusable toggle=On
+      Button "F1 Sound" lct=Schaltfläche focusable toggle=Off
+      Button "F2 Horn" lct=Schaltfläche focusable toggle=Off
+      Button "F3 Cab light" lct=Schaltfläche focusable toggle=Off
+      Button "F4 Shunting" lct=Schaltfläche focusable toggle=Off
+      Image "Camera BR 212 cab" lct=Bild focusable
+      Text "Train camera · Live" lct=Text invoke text
+      Button "Snapshot" lct=Schaltfläche focusable invoke
+      Button "Record" lct=Schaltfläche focusable toggle=Off
+      Button "Show in camera panel" lct=Schaltfläche focusable invoke
+  Pane "" lct=Region
+    ComboBox "" lct=Kombinationsfeld focusable value="Station east" expand=LeafNode selection-container
+    Button "Snapshot" lct=Schaltfläche focusable disabled invoke
+    Button "Stop recording" lct=Schaltfläche focusable toggle=On
+    Button "Own window" lct=Schaltfläche focusable invoke
+    Image "Camera Station east" lct=Bild focusable
+    Text "Live" lct=Text invoke text
+    Text "192.168.1.40:554 · H.264 · 1920 × 1080 · 25 fps" lct=Text invoke text
+    Text "Recording 0:15, 0:01 without picture" lct=Text invoke text
+  Button "<" lct=Schaltfläche focusable invoke
+  Text "Variant B (Toolbar)" lct=Text invoke text
+  Button ">" lct=Schaltfläche focusable invoke
+  Button "Fake peers" lct=Schaltfläche focusable toggle=Off

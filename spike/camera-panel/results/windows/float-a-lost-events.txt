@@ -1,0 +1,2 @@
+    0,313s  watching Window "Camera Station east: Spurwerk prototype" lct=Fenster focusable window
+    3,212s  tree dump 1 written

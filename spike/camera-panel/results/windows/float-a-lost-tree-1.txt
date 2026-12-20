@@ -1,0 +1,7 @@
+Window "Camera Station east: Spurwerk prototype" lct=Fenster focusable window
+  TitleBar "Camera Station east: Spurwerk prototype" lct=Titelleiste
+    MenuBar "Systemmenüleiste" lct=Menüleiste focusable
+      MenuItem "System" lct=Menüelement focusable expand=Collapsed
+    Button "Minimieren" lct=Schaltfläche invoke
+    Button "Maximieren" lct=Schaltfläche invoke
+    Button "Schließen" lct=Schaltfläche invoke
