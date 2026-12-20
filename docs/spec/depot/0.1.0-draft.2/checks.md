@@ -40,8 +40,8 @@ Treat all fixture identities as synthetic, each in a fresh test inventory.
 
 For the independent OpenAPI check place the [2026-11-12 schema](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
 in a local file named `oas.json` in the scratch directory pointed to by `$work`.
-The check below passed on 17 December 2026 for 0.1.0-draft.1. On 20 December 2026 only its
-reference check ran for this draft, because the schema file was not at hand. The OpenAPI
+The check below passed for this draft on 20 December 2026, with the schema file of the same
+SHA-256; 2026-11-12 was then the newest schema iteration listed for OpenAPI 3.2. The OpenAPI
 schema checks the description.
 The example check above separately checks the payload schema.
 
