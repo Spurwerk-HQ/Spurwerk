@@ -425,8 +425,13 @@ _Avoid_: backup (a backup is the archive the user keeps)
 
 **Headless build** [Headless-Build]:
 The app built without a window. Before 1.0 it serves only the Depot inventory interface, operated
-through a local console; after 1.0 it grows into the server variant.
+through the headless console; after 1.0 it grows into the server variant.
 _Avoid_: headless mode (alone), server variant (for the build before 1.0)
+
+**Headless console** [Headless-Konsole]:
+The local client through which the user who started the headless build pairs it with Depot, links
+records, approves and saves changes and resolves conflicts; one at a time, and only that user.
+_Avoid_: admin page, remote console, daemon
 
 **Server variant** [Servervariante]:
 The headless build with the operation runtime driving hardware, running as a service on Linux and

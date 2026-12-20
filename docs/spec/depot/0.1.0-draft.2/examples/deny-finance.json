@@ -1,0 +1,20 @@
+{
+  "context": {
+    "version": "0.1.0-draft.2",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op17",
+  "kind": "object",
+  "record": "vehicle-17",
+  "revision": "r3",
+  "patch": {
+    "purchase": {
+      "price": {
+        "amount": "125.50",
+        "currency": "EUR"
+      }
+    }
+  }
+}

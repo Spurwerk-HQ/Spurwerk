@@ -1,0 +1,14 @@
+{
+  "context": {
+    "version": "0.1.0-draft.2",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op22",
+  "fileId": "photo-0043",
+  "category": "photo",
+  "mediaType": "image/jpeg",
+  "size": 20971521,
+  "sha256": "5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c592"
+}
