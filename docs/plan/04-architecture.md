@@ -274,7 +274,8 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 
 Support crates: `testkit` (fakes of every port, the contract suite of every extension point,
 builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), fuzz
-targets (§12).
+targets (§12), and a crate named in M0b whose two binaries are the Windows MSI's `PATH` helpers on
+msi-path-guard, one per installer ID, without `unsafe` of their own (§8, §11, ADR-0043 rule 1).
 
 ### 3.7 Components and extension points
 
@@ -996,12 +997,15 @@ spikes.
   rule 1, decided by @greluc on 2026-12-20).
 - **Windows and macOS** (ADR-0035, decided by @greluc on 2026-12-19, O-25):
   - **Windows:** a per-user MSI for x64 and arm64, built with WiX Toolset 7, which installs into
-    `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It registers the file types with the
+    `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt, through a minimal dialog set of its
+    own without a licence page (ADR-0043 rule 5). It registers the file types with the
     ProgIDs of ADR-0038, writes one value per component under `HKCU\Software\Spurwerk` as that
-    component's key path, and adds its folder to the user's `PATH`
-    through a shared helper from @greluc's account `greluc` (ADR-0036), which it embeds; the MSI
-    waits for that helper's first release. Its uninstall runs the app's removal command (§8.1).
-    The portable version is a ZIP archive.
+    component's key path, and adds its folder to the user's `PATH` through msi-path-guard 0.1.0
+    from @greluc's account `greluc` (ADR-0036, ADR-0043), built into a helper of a support crate
+    of ours with the installer ID `Spurwerk` (`SpurwerkPrerelease` for pre-releases) and embedded
+    in the MSI. Its uninstall runs the app's removal command (§8.1). The portable version is a ZIP
+    archive. Every Windows program links the MSVC runtime statically, so neither the MSI nor the
+    ZIP ships a runtime DLL (ADR-0043 rule 6).
   - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
     version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
@@ -1200,7 +1204,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   entry, uninstall entry, and for the Windows MSI one value per component under
   `HKCU\Software\Spurwerk` and its folder in the user's `PATH`, ADR-0035 rule 2), which the
   uninstaller removes, except the default values of the extension keys `.spwk` and `.spwkpkg` on
-  Windows, which stay as Microsoft advises (ADR-0038 rule 5). Nothing else: no
+  Windows, which stay as Microsoft advises (ADR-0038 rule 5). The Windows MSI's `PATH` helper also
+  keeps its journal under `HKCU\Software\Spurwerk-Installer\PathOwnership`
+  (`SpurwerkPrerelease-Installer` for a pre-release), which holds the `PATH` values before and
+  after its last change and stays after uninstall, and an entry for the program folder that was
+  in `PATH` before the install stays the user's (ADR-0043 rule 4). Nothing else: no
   registry values of the app, no files in the installation directory (except the portable data
   folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
@@ -1250,7 +1258,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   that lists every file, folder and registry entry outside the data root and the installation and
   fails on any that is not on the accepted list of that platform and format (the items above that
   the uninstaller leaves or the system writes on its own); the Windows MSI also runs the `PATH`
-  cases of its helper on x64 and arm64 (ADR-0035 rule 2); the portable version is checked to
+  cases of its helper on x64 and arm64 (ADR-0035 rule 2), and the checks of ADR-0043 rule 7: a
+  run with rollback disabled refused, repair, a rollback probe from a modified copy of the next
+  MSI, a downgrade and the other CPU's MSI refused, the folder cases, the raw `PATH` restored
+  exactly and an install through its dialogs, only on GitHub-hosted runners with an opt-in tied to
+  the run; the portable version is checked to
   write nothing outside its folder; removing a pre-release beside a release leaves the release's
   data unchanged, and a removal while another process holds the lock deletes nothing of that data
   root. A filled data root with
@@ -1390,7 +1402,7 @@ keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built w
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
-| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036), a pinned release from crates.io; name and version recorded at its first release | Bindings to Windows system libraries and one `unsafe` call that broadcasts `WM_SETTINGCHANGE`; embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`, read in its files at its first release | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | Pending: @greluc approves it with its first release, before an MSI embeds it | With every release of the helper that a build takes in |
+| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036): `msi-path-guard` 0.1.0 from crates.io (published 2026-12-20, `rust-version` 1.100.1), with `windows-sys` 0.61.2, `winreg` 0.56.0 and `getrandom` 0.4.3 on Windows; built into the helper binaries of a support crate of ours (ADR-0043 rule 1) | Bindings to Windows system libraries, and `unsafe` calls (`EnumWindows`, `SendMessageTimeoutW`) in one adapter file that sends `WM_SETTINGCHANGE`, pinned by SHA-256 in the crate's own checks; the rest of the crate allows no `unsafe`. Embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.1.0`, read 2026-12-20 | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | @greluc, 2026-12-20 (ADR-0043) | With every release of the helper that a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
 Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
@@ -1502,6 +1514,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   Flatpak, the AppImage, the desktop DEB package and the RPM package, O-58), with the install,
   update, uninstall, leftover, backup and restore checks of §8.1, and, once the server variant
   exists, its packages for Linux x86-64 and arm64 with their smoke tests (§8, ADR-0014, ADR-0015).
+  The release workflow also runs on a pull request that touches it, its scripts or the packaging
+  sources, as a dry run that builds, checks and assembles the packages without signing,
+  attestations, the VirusTotal scan or publishing (ADR-0043 rule 7).
   Containers of Debian 13 and Rocky Linux 10 run the package checks for the releases that no hosted
   runner offers (03 §4.17). The runners are GitHub's hosted standard runners under fixed labels,
   never a `-latest` label: `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and

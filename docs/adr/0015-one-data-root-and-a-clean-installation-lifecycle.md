@@ -5,7 +5,9 @@
 - **Status:** Accepted on 2026-12-20 by @greluc, with its rules aligned on acceptance with
   ADR-0014, ADR-0017, ADR-0026 and ADR-0038, and with rules added for removing a pre-release,
   deleting a folder that another process uses, backup targets, a portable data folder that cannot
-  be written and data roots chosen by override
+  be written and data roots chosen by override; the accepted leftovers of rules 2, 6 and 9 widened
+  by [ADR-0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) to the `PATH` helper's
+  journal and a `PATH` entry the user had before the install
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-NF-22 · R-NF-23 · R-SEC-2 ·

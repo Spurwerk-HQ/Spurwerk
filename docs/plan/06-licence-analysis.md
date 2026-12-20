@@ -341,9 +341,11 @@ files disagree with each other is not cleared.
 | Noto Sans, tag `NotoSans-v2.015` (2024-11-20) of `notofonts/latin-greek-cyrillic` | `OFL-1.1`: `OFL.txt` at the tag, "Copyright 2022 The Noto Project Authors", no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
 | Noto Sans Mono, tag `NotoSansMono-v2.014` (2023-09-30) of the same repository | `OFL-1.1`: `OFL.txt` at the tag, same notice, no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
 | Tabler Icons, tag `v3.56.0` (2026-12-07) of `tabler/tabler-icons` | `MIT`: `LICENSE` at the tag, "Copyright (c) 2020-2026 Paweł Kuna"; the SVG sources carry no licence header | Icon files, bundled with their notice (design system version 1b) | 2026-12-09 | Claude, for @greluc |
+| msi-path-guard, tag `v0.1.0` (2026-12-20) of `greluc/msi-path-guard`, release asset `msi-path-guard-0.1.0-wix.zip` | `MIT OR Apache-2.0`: `LICENSE-MIT` ("Copyright (c) 2026 the P4KX contributors") and `LICENSE-APACHE` at the tag, and the SPDX lines of `wix/path-guard.wxi` and `wix/Set-PathGuardPackageCode.ps1` | Those two files, unchanged, from the release archive that CI downloads pinned by SHA-256; never committed (ADR-0043 rule 2) | 2026-12-20 | Claude, for @greluc |
 
-The font files' own licence metadata is read again when M1 bundles them. No source of code is
-cleared yet. Likely candidates from §2, with the version clause as checked on
+The font files' own licence metadata is read again when M1 bundles them. No source of the
+program's code is cleared yet; msi-path-guard's two WiX files above serve only the Windows MSI.
+Likely candidates from §2, with the version clause as checked on
 2026-12-08 at the URLs of §2:
 
 | Candidate | Licence found | SPDX identifier of a ported file |
