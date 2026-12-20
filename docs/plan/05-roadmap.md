@@ -626,7 +626,8 @@ bridging a gap between districts trips the simulated booster.
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
   and the emergency stop (R-UI-24, R-UI-25).
 - Spurwerk Link (ADR-0026, R-HW-22): the specification 0.1 in `docs/spec/link/` with its CDDL,
-  examples, test vectors and the generated Wireshark dissector (ADR-0027), the feature for a stop
+  examples, test vectors, the USB descriptors that identify a device's Spurwerk Link interface
+  (ADR-0042 rule 3) and the generated Wireshark dissector (ADR-0027), the feature for a stop
   input a person operates and a cause for every stop a device reports among them (ADR-0032);
   `spwk-link` with its fuzz targets, built for the device target as well; `link-device-sim` on the
   virtual layout;
@@ -658,7 +659,7 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
 (ADR-0026, ADR-0031).
 
 - Before the backend: the native-code rows of 04 §11 for `nusb` and the stop-device crates
-  approved; the USB IDs of O-84 decided before a release ships the udev rule; recorded traffic
+  approved; recorded traffic
   captured, by @greluc or with his yes per capture, on the Spurwerk Link equipment of O-69 named
   in the runbook: a test bench with a command station and one section node with a RailCom
   detector on an H0 two-rail track, its stop loop with buttons, a locomotive decoder and a wagon
@@ -668,8 +669,11 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   of every detector, locomotives and wagons identified per section (R-HW-23), the reported state
   of every accessory and the shown aspect and lamp faults of every signal (R-HW-24); connections to devices the user
   confirmed, with mDNS discovery while the connection dialog is open (O-50); the protocol monitor
-  (R-HW-20); on Linux the udev rule in the DEB and RPM packages and the USB portal in the Flatpak
-  (R-NF-13).
+  (R-HW-20); no frame to a USB device before its descriptors show the Spurwerk Link interface, and
+  the test IDs of pid.codes only through their setting (ADR-0042 rules 3 and 4, O-84); on Linux
+  the udev rule in the DEB and RPM packages from the first release after a Spurwerk Link device
+  has a product ID of pid.codes, and in the Flatpak the devices opened through `--device=all`,
+  with enumeration and hot-plugging checked in the sandbox (R-NF-13, ADR-0042 rules 5 and 6).
 - The end of supervision for Spurwerk Link devices: quitting, disconnecting and a lost connection
   trigger the emergency stop (R-SAFE-3, R-SAFE-13); simulated hardware with the capabilities of a
   chosen device; mixed real and simulated hardware; commissioning assistant.
