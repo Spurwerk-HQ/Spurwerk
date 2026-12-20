@@ -1,8 +1,8 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted; ADR-0001 and ADR-0002 were accepted on 2026-12-20). Last reviewed:
-> 2026-12-20.
+> ADR-0011 are accepted; ADR-0001, ADR-0002 and ADR-0003 were accepted on 2026-12-20). Last
+> reviewed: 2026-12-20.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -176,7 +176,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `document` | The typed document model (ADR-0013 rule 5): sections, headings, paragraphs, lists, tables, figures with vector drawings and alternative texts as message IDs, page templates, scale. Knows nothing of PDF, SVG or egui. | geometry, kernel |
 | `operations` | Fast clock, timetables, stations and tracks for operations, industries, waybills and car orders, train make-up rules; lighting scenes that follow the fast clock (R-CTL-17) and the passenger information derived from timetables (R-OPS-8). | track, control, rolling-stock |
 | `project` | The Project aggregate: composes the facets above and the facets and objects of extensions (§4.6), holds the command history (undo and redo), runs validation and emits change events for incremental recomputation. | the domain crates above except `collection` and `document` |
-| `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011), locomotive control, accessories, feedback (occupancy, RailCom, transponders, vehicles identified per section, shown signal aspects and lamp faults), booster state, programming (service mode, programming on the main), fast clock and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
+| `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011 and the stops the hardware holds and reports, ADR-0032), locomotive control, accessories, feedback (occupancy, RailCom, transponders, vehicles identified per section, shown signal aspects and lamp faults), booster state, programming (service mode, programming on the main), fast clock, the command station's connection watchdog (ADR-0011 rule 7) and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
 | `ports-component` | The component descriptor, the declarative form model and the declared-view and contribution model shared by every extension point: views (forms, tables, trees, charts, text, images, overlays in layout coordinates), canvas-tool interaction primitives, commands with menu places, panels, inspector sections, control panel elements and throttle layouts ([07](07-modularity-and-extensibility.md) §2.1, [08](08-extension-system.md) §8). `ui-kit` renders it; `extension-host` adapts extensions to it. | kernel |
 | `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), workers, timers and audio output. | kernel |
 | `ports-connection` | The connection port: byte streams to a configured peer, reconnect and timeout events, and a priority write path that bypasses the connection's queue for the emergency stop (§5.2). | kernel |

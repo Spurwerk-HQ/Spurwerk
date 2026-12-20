@@ -170,7 +170,8 @@ code.
        drive cannot run it (R-NF-13).
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; all three accepted
      on 2026-12-20 with the results of the spikes, ADR-0002's rules aligned with 04 §3.1 and 07
-     §2.2; then ADR-0003, ADR-0005, ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
+     §2.2; ADR-0003 accepted on 2026-12-20, its rules aligned with 04 §3.3 and §3.5, ADR-0011,
+     ADR-0025, ADR-0031 and ADR-0032; then ADR-0005, ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
