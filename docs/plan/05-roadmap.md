@@ -492,7 +492,9 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   operational design notes (R-CHK-11 to R-CHK-13, R-CHK-15); the standard trains of each scale
   for the checks until the user has entered vehicles (R-SIM-16).
 - Catalogue search with fit filters and favourites (R-LIB-5); structures, vehicle types and the
-  vehicle articles of the starter set in the Catalogue (R-LIB-7).
+  vehicle articles of the starter set in the Catalogue: the vehicles of @greluc's own layouts and
+  every current starter pack of the starter set's track makers as a set article with its contents
+  and the vehicle articles the makers link to it, the list read when captured (R-LIB-7, ADR-0039).
 - 1:1 templates on tiled pages; the Collection store (ADR-0023) for vehicles, trains and spare
   articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
@@ -871,7 +873,8 @@ is met, in German.
   third-party data in any release artefact (O-23); packages of the desktop variant per platform
   (ADR-0035) with installer, portable version on Windows and Linux, update and clean uninstall
   (R-NF-13 to R-NF-16); every
-  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); signed
+  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); the
+  starter packs of the starter set read again and new ones captured (ADR-0039 rule 8); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
 - Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or
   foot switch and a game controller each pass one opt-in run on real equipment @greluc provides,
@@ -891,7 +894,8 @@ conformance statement published (R-UI-27); every document kind of the list in
 03 §4.14 that belongs to the release present and validated (R-IO-12), and @greluc's check of a
 layout book with every document kind on the release candidate (ADR-0013 rule 7, O-73); the format
 register checked against the latest editions, a newer one decided by @greluc (R-IO-14, ADR-0013
-rule 1); the minimum versions re-checked (O-40); a reproducible build
+rule 1); the minimum versions re-checked (O-40); the starter packs of the starter set read again
+and new ones captured (ADR-0039 rule 8); a reproducible build
 verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the emergency-stop budget met on
 the reference hardware (R-SAFE-11); every class of stop input that 1.0 supports passed an opt-in
 run on real equipment and its model is in the hardware compatibility list (O-69); no third-party
