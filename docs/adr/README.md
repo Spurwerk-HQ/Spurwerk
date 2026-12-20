@@ -57,6 +57,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0041](0041-photos-and-documents-of-the-collection.md) | Photos and documents of the Collection: formats, sizes and metadata | Proposed; on acceptance it supersedes part of ADR-0023 rule 2 | – |
 | [0042](0042-usb-identifiers-of-spurwerk-link-devices.md) | USB identifiers of Spurwerk Link devices: pid.codes once published, test IDs behind a setting, no USB portal in the Flatpak | Accepted | – |
 | [0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) | The Windows MSI with msi-path-guard 0.1.0, after p4kx's installer | Accepted | O-25, O-51 |
+| [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Proposed | – |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

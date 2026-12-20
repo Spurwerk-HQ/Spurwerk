@@ -268,6 +268,15 @@ The schematic track diagram the user operates turnouts, signals and routes from.
 **Throttle** [Fahrregler]:
 A control that sets a vehicle's speed, direction and functions, on screen or on a handheld.
 
+**Camera** [Kamera]:
+A third-party network camera the user configured, whose live picture the app shows. Its picture
+is never feedback or a safety input.
+_Avoid_: webcam, video sensor
+
+**Train camera** [Zugkamera]:
+A camera carried by a vehicle and tied to it, shown with that vehicle's throttle.
+_Avoid_: cab camera (the 3D view's virtual camera)
+
 **Emergency stop** [Nothalt]:
 The command that stops everything on every connected command station and booster at once, on a
 path of its own that nothing in the app can impede; released only by the user.
