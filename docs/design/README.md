@@ -1,11 +1,12 @@
 # Design
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 The research of UI and UX practice and of the accessibility standards and laws, and the design
-system of Spurwerk (ADR-0012, R-UI-22, R-UI-23). No UI code beyond the M0 spike is written before
+system of Spurwerk (ADR-0012, R-UI-22, R-UI-23). No UI code beyond the M0a spikes is written before
 the research and version 1 of the design system are here and @greluc has reviewed them (ADR-0012
-rule 1). A new file or directory under `docs/design/` gets its row here in the same commit.
+rule 1); both are here, and he reviewed them on 2026-12-09. A new file or directory under
+`docs/design/` gets its row here in the same commit.
 
 | Path | What belongs there |
 |---|---|

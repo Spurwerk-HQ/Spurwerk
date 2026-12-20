@@ -891,16 +891,20 @@ themes/
 The UI is built on researched standards and one design system, in this order (ADR-0012): research
 of UI and UX practice and of the accessibility standards and laws that apply (R-UI-22), the
 conformance target (O-36), the design system (R-UI-23), then the UI. Both documents live in
-`docs/design/` and exist before any UI code beyond the M0 spike.
+`docs/design/`, and @greluc reviewed both on 2026-12-09, before any UI code beyond the M0a
+spikes.
 
 - **Conformance target** (O-36, decided 2026-12-08): WCAG 2.2 level AA as WCAG2ICT interprets
   it and EN 301 549 V4.1.1 clauses 5, 10, 11 and 12; web pages WCAG 2.2 level AA as web content
   and clause 9; no AAA success criterion. The UI follows "Design Windows apps", Apple's Human
-  Interface Guidelines and the GNOME Human Interface Guidelines (R-UI-21, R-UI-24).
+  Interface Guidelines and the GNOME Human Interface Guidelines (R-UI-21, R-UI-24). Before each
+  minor release the editions are checked at their sources; a newer edition becomes an open point
+  for @greluc (ADR-0012 rule 3).
 - **Design system:** principles, design tokens (§7.7), typography, layout, palettes, iconography,
   components with states and keyboard and screen-reader behaviour, interaction patterns, the plan
   canvas and its overlays, control-panel and throttle patterns, the reserved safety controls, the
-  print style, writing style, motion and the brand (logo and app icon, O-77).
+  print style, writing style, motion and the brand (logo and app icon, O-77), and the register of
+  the deviations that egui forces.
   `ui-kit` implements its components; the gallery (R-UI-17) shows them; a UI change that needs
   something new changes the design system first.
 - **Accessibility layer:** AccessKit (R-UI-4) exposes every `ui-kit` component with name, role,
@@ -912,14 +916,18 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   AT-SPI adapter does not yet pass a drop-down list's choice or a value text (O-37). macOS follows
   once a Mac is available (O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
-  the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling up to
-  its maximum (O-78); reduced motion sets every animation-duration token to zero. eframe 0.38.0
+  the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
+  the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
+  ADR-0012 rule 5); reduced motion sets every animation-duration token to zero. eframe 0.38.0
   reports none of these settings, so `platform-native` reads them from the platform and reports
   their changes; how, on each platform and without `unsafe` code of our own, is O-83.
-- **Verification:** accessibility-tree tests in CI (§12), screen-reader tests before every
-  release once testers with screen readers are available (O-74), a conformance statement per
-  release that names what was not tested (R-UI-27), usability tests with users after 1.0 (R-UI-28,
-  O-66).
+- **Verification:** accessibility-tree tests in CI (§12), the contrast check (R-UI-16) and the
+  colour-vision simulation of the design system; screen-reader tests before every release once
+  testers with screen readers are available (O-74), and until then one check by @greluc on the
+  release candidate that becomes 1.0 (O-73); from 1.0 a conformance statement per release, a
+  report per criterion that names what was not tested and claims conformance only when every
+  applicable criterion is met (R-UI-27, ADR-0012 rule 6); usability tests with users after 1.0
+  (R-UI-28, O-66).
 
 ## 8. Platforms and packaging
 

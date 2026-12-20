@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-20.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -23,8 +23,9 @@ Version 1 comes in three changes, so that each can be reviewed on its own:
   organisation avatar and the social preview (O-77), with their files in
   [`branding/`](../../../branding/README.md).
 
-No UI code beyond the M0 spike is written before version 1 is complete and @greluc has reviewed it
-(ADR-0012 rule 1).
+No UI code beyond the M0a spikes is written before version 1 is complete and @greluc has reviewed
+it (ADR-0012 rule 1); version 1 was completed and reviewed on 2026-12-09, and later changes are
+reviewed in their pull requests.
 
 ## Decisions it rests on
 
