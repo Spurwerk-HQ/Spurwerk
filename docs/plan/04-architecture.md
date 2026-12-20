@@ -1,8 +1,8 @@
 # System architecture
 
 > **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted; ADR-0001, ADR-0002 and ADR-0003 were accepted on 2026-12-20). Last
-> reviewed: 2026-12-20.
+> ADR-0011 are accepted; ADR-0001, ADR-0002, ADR-0003 and ADR-0007 were accepted on 2026-12-20).
+> Last reviewed: 2026-12-20.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -512,7 +512,8 @@ flowchart LR
   the runtime handles the event, so a reaction within R-NF-20 still stops within R-NF-19 (O-52).
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
-  the interface (R-NF-9, R-NF-12, §8, later milestone).
+  the interface (R-NF-9, R-NF-12, §8, after 1.0). The headless build before 1.0 has no backend
+  and serves only the Depot workflow ([07](07-modularity-and-extensibility.md) §2.4).
 - **Several operating positions** (R-CTL-25 to R-CTL-27, R-SAFE-12): in the server variant every
   paired page of the web interface is an operating position. The runtime is the one authority
   between them: it takes the commands of every position, handheld throttle and the automation one
@@ -984,13 +985,16 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
 - **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
   at M2. At M6 an operator must be able to install the headless build and use it to create,
   edit, save and reconcile records. A protected local console in the running process is proposed,
-  respecting the single instance per data root (§8.1) and each user's permissions. This work
+  respecting the single instance per data root (§8.1) and each user's permissions. The headless
+  build is the `headless` feature set of `app` without backends and `server` (07 §2.4, ADR-0007
+  rule 4); where it is installed and how it is packaged is decided with ADR-0014. This work
   leaves the full operating server and its web interface on their later schedule.
-- **Server variant** (R-NF-9, R-NF-12, ADR-0014): the `headless` feature set of `app` (07 §2.4:
-  the model thread with the Project, Collection, Catalogue, settings and secrets stores, the
-  operation runtime with the safety core, the backends, `server` with its protocols and `l10n` for
-  the texts of the web interface; no window) as a native Linux program for x86-64 and arm64
-  (minimum versions: O-75), used through the network services of `server`. The technology of its
+- **Server variant** (R-NF-9, R-NF-12, ADR-0014): the headless build with the backends and
+  `server` (07 §2.4: the model thread with the Project, Collection, Catalogue, settings and secrets
+  stores, the operation runtime with the safety core, the backends, `server` with its protocols
+  and `l10n` for the texts of the web interface; no window) as a native Linux program for x86-64
+  and arm64 (minimum versions: O-75), used through the network services of `server`. The
+  technology of its
   web interface (`server-web`) is O-48; how it is set up without a window is designed with R-NF-9.
   It is packaged two ways, each built in CI from the signed tag and smoke-tested against the Virtual
   layout (install, start, a request on loopback, stop); the Flatpak, the AppImage and the RPM

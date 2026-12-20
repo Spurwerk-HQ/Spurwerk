@@ -1,6 +1,6 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
@@ -43,6 +43,10 @@
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
 services (R-CTL-3, R-CTL-4, R-CTL-13, the integration API of ADR-0009).
+
+Corrected 2026-12-20: before 1.0 the `headless` set builds the headless build for the Depot
+workflow, without backends and without `server`; the server variant adds both after 1.0 (ADR-0007
+rule 4, ADR-0025).
 
 Checked at the sources on 2026-12-07:
 
