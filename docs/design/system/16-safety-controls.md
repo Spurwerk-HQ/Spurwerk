@@ -1,13 +1,14 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
 governs the path behind the emergency stop; this file governs what the user sees and does. The
-tables follow [08](08-component-format.md) §1. Sources: R-SAFE-2 to R-SAFE-4 and R-SAFE-8 to
-R-SAFE-10, ADR-0011 rules 4 to 6, O-80, the [synthesis](../research/05-synthesis.md) §2.10, and
-parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6 of the research.
+tables follow [08](08-component-format.md) §1. Sources: R-SAFE-2 to R-SAFE-4, R-SAFE-8 to
+R-SAFE-10 and R-SAFE-13, ADR-0011 rules 4 to 6 and 11, O-80, the
+[synthesis](../research/05-synthesis.md) §2.10, and parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6
+of the research.
 
 ## 1. Decisions
 
@@ -149,7 +150,9 @@ Releasing:
   off." ([12](12-components-containers.md) §10).
 
 The same band, with its cause, reports a stop that the watchdog triggered ("The app stopped
-responding; the watchdog stopped the layout.") and a stop after a lost connection (R-SAFE-3).
+responding; the watchdog stopped the layout."), a stop after a lost connection ("Connection to
+Z21 lost; the layout was stopped.", R-SAFE-3) and a stop by disconnecting ("Z21 disconnected; the
+layout was stopped.", R-SAFE-13).
 
 ## 7. Real hardware or virtual layout
 
@@ -165,7 +168,16 @@ responding; the watchdog stopped the layout.") and a stop after a lost connectio
 - **Short circuit:** the control panel marks the section ([03](03-colour-and-themes.md) §8), the
   status bar shows the error with its symbol, and the event is announced assertively with the
   booster's name.
-- **Connection loss:** the notice band reports the safe state of R-SAFE-3 with the backend's name.
+- **Connection loss:** the emergency stop with the notice band and its cause (§6, R-SAFE-3).
+- **Quitting and disconnecting** while track power is on or unknown at a command station
+  (R-SAFE-13, ADR-0011 rule 11): a modal dialog of [12](12-components-containers.md) asks once,
+  "Quitting stops the whole layout: all locomotives stop and track power goes off.", with the
+  buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
+  layout: all locomotives stop and track power goes off.", with "Stop and disconnect" and
+  "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
+  emergency stop at once; the window then shows the notice band until every backend has confirmed
+  or counts as lost. While the emergency stop is already active, or without track power, no
+  dialog appears. A logoff or shutdown of the operating system stops the layout without asking.
 - Safety events never use system notifications, which focus modes hold back (part 02 §8 item 18).
 
 ## 9. What no theme, pack or setting changes
