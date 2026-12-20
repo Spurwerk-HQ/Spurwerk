@@ -1,0 +1,19 @@
+    0.000s  probe start; os=linux session=Some("wayland") wayland=None display=Some(":0")
+    0.120s  PORTAL ReadOne org.gnome.desktop.interface text-scaling-factor = 1.
+    0.150s  PORTAL ReadOne org.gnome.desktop.interface scaling-factor = uint32 0
+    0.198s  PORTAL ReadOne org.gnome.desktop.interface enable-animations = false
+    0.263s  PORTAL ReadOne org.freedesktop.appearance contrast = uint32 0
+    0.286s  PORTAL ReadOne org.freedesktop.appearance color-scheme = uint32 0
+    0.335s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 14.00 physical px
+    0.492s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 14.00 physical px
+    0.668s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(true) inner=Some([1000.0 700.0]); body 14 pt = 14.00 physical px
+    5.230s  PORTAL SettingChanged org.gnome.desktop.interface text-scaling-factor = 1.25
+    5.258s  PORTAL SettingChanged org.gnome.desktop.interface text-scaling-factor = 1.25
+    5.405s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(true) inner=Some([1250.0 731.0]); body 14 pt = 14.00 physical px
+    5.596s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(true) inner=Some([1250.0 723.0]); body 14 pt = 14.00 physical px
+   10.542s  PORTAL SettingChanged org.gnome.desktop.interface text-scaling-factor = 1.
+   10.561s  PORTAL SettingChanged org.gnome.desktop.interface text-scaling-factor = 1.
+   10.702s  EGUI native_ppp=Some(1.0) ppp=1 zoom=1 system_theme=None focused=Some(true) inner=Some([1000.0 578.0]); body 14 pt = 14.00 physical px
+   16.030s  quitting
+   16.048s  quitting
+   16.076s  exit

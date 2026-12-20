@@ -1,0 +1,20 @@
+label xw-live backend x11 factor 1.0 live 1.25
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+-- before start at 21:05:36.904742116
+text-scaling-factor 1.0
+scaling-factor uint32 0
+xrdb Xft.dpi:	96
+portal text-scaling-factor v d 1
+-- after live change to 1.25 at 21:05:42.060930224
+text-scaling-factor 1.25
+scaling-factor uint32 0
+xrdb Xft.dpi:	96
+portal text-scaling-factor v d 1.25
+-- after change back to 1.0 at 21:05:47.343323742
+text-scaling-factor 1.0
+scaling-factor uint32 0
+xrdb Xft.dpi:	120
+portal text-scaling-factor v d 1
+probe exit 0

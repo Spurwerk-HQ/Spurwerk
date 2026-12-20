@@ -1,0 +1,10 @@
+label xw-100 backend x11 factor 1.0 live none
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+-- before start at 21:04:39.799093376
+text-scaling-factor 1.0
+scaling-factor uint32 0
+xrdb Xft.dpi:	96
+portal text-scaling-factor v d 1
+probe exit 0

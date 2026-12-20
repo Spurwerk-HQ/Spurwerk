@@ -1,0 +1,37 @@
+[package]
+name = "spwk-spike-platform-settings"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway probe for O-83: the platform accessibility settings checked on a machine (WinRT against Win32 on Windows, text scaling under GNOME on X11). Never merged."
+
+[dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Foundation",
+    "UI",
+    "UI_ViewManagement",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
+
+[profile.release]
+debug = "line-tables-only"

@@ -1,0 +1,12 @@
+    0.000s  probe start; os=linux session=Some("wayland") wayland=None display=Some(":0")
+    0.075s  PORTAL ReadOne org.gnome.desktop.interface text-scaling-factor = 1.25
+    0.087s  PORTAL ReadOne org.gnome.desktop.interface scaling-factor = uint32 0
+    0.133s  PORTAL ReadOne org.gnome.desktop.interface enable-animations = false
+    0.156s  PORTAL ReadOne org.freedesktop.appearance contrast = uint32 0
+    0.187s  PORTAL ReadOne org.freedesktop.appearance color-scheme = uint32 0
+    0.316s  EGUI native_ppp=Some(1.25) ppp=1.25 zoom=1 system_theme=None focused=Some(false) inner=Some([1000.0 640.0]); body 14 pt = 17.50 physical px
+    0.530s  EGUI native_ppp=Some(1.25) ppp=1.25 zoom=1 system_theme=None focused=Some(false) inner=Some([1000.0 578.4]); body 14 pt = 17.50 physical px
+    0.804s  EGUI native_ppp=Some(1.25) ppp=1.25 zoom=1 system_theme=None focused=Some(true) inner=Some([1000.0 578.4]); body 14 pt = 17.50 physical px
+   10.211s  quitting
+   10.250s  quitting
+   10.322s  exit

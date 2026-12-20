@@ -1,0 +1,395 @@
+    0.001s  probe start; os=windows session=None wayland=None display=None
+    0.230s  WinRT worker on thread 990520
+    0.467s  SEQUENCE initial values: Initial { hc_flags: 126, hc_scheme: "Kontrast Nr. 2", caret_width: 1, client_area_animation: true }
+    0.472s  SEQUENCE scheme names: ["Kontrast Nr. 1", "Kontrast Nr. 2", "Kontrast Schwarz", "Kontrast Weiß"]
+    0.544s  WinRT UISettings and AccessibilitySettings created
+    1.298s  subscribe ColorValuesChanged: Ok(2378859908672)
+    1.319s  subscribe TextScaleFactorChanged: Ok(2378859909200)
+    1.329s  subscribe AnimationsEnabledChanged: Ok(2378859907920)
+    1.335s  subscribe HighContrastChanged: Err(Error { code: HRESULT(0x80070490), message: "Element nicht gefunden." })
+    1.336s  SNAPSHOT start; events so far: ColorValuesChanged=0 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+    1.336s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+    1.336s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+    1.336s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+    1.337s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+    1.337s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+    1.337s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+    1.338s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+    1.339s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+    1.339s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+    1.340s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+    1.340s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+    1.340s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+    4.538s  SNAPSHOT baseline; events so far: ColorValuesChanged=0 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+    4.638s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+    4.732s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+    4.804s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+    5.103s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+    5.193s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+    5.255s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+    5.267s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+    5.329s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+    5.419s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+    5.499s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+    5.569s  STEP contrast on with "Kontrast Nr. 1": events before: ColorValuesChanged=0 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+    5.574s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+    5.575s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+    6.937s  EVENT ColorValuesChanged #1 on thread 980092; Window now #2D3236
+    6.943s  EVENT ColorValuesChanged #2 on thread 986704; Window now #2D3236
+    6.958s  EVENT ColorValuesChanged #3 on thread 980092; Window now #2D3236
+    7.610s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=3 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+    7.650s    WINRT long : hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236
+    7.650s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236 (long == fresh: true)
+    7.651s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Nr. 1") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hc1.theme")
+    7.651s    COLOUR Window        winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+    7.651s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+    7.651s    COLOUR Hotlight      winrt long=#70EBDE fresh=#70EBDE GetSysColor=#70EBDE equal
+    7.651s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+    7.652s    COLOUR Highlight     winrt long=#A1BFDE fresh=#A1BFDE GetSysColor=#A1BFDE equal
+    7.652s    COLOUR HighlightText winrt long=#212D3B fresh=#212D3B GetSysColor=#212D3B equal
+    7.652s    COLOUR ButtonFace    winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+    7.652s    COLOUR ButtonText    winrt long=#B6F6F0 fresh=#B6F6F0 GetSysColor=#B6F6F0 equal
+    7.652s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   10.922s  EVENT ColorValuesChanged #4 on thread 980092; Window now #2D3236
+   11.948s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=4 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   11.975s    WINRT long : hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236
+   11.977s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236 (long == fresh: true)
+   11.977s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Nr. 1") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hc1.theme")
+   11.977s    COLOUR Window        winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+   11.977s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   11.978s    COLOUR Hotlight      winrt long=#70EBDE fresh=#70EBDE GetSysColor=#70EBDE equal
+   11.978s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   11.996s    COLOUR Highlight     winrt long=#A1BFDE fresh=#A1BFDE GetSysColor=#A1BFDE equal
+   12.009s    COLOUR HighlightText winrt long=#212D3B fresh=#212D3B GetSysColor=#212D3B equal
+   12.117s    COLOUR ButtonFace    winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+   12.379s    COLOUR ButtonText    winrt long=#B6F6F0 fresh=#B6F6F0 GetSysColor=#B6F6F0 equal
+   12.809s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   19.244s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   20.640s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Light) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   21.585s  STEP contrast on with "Kontrast Nr. 1": call returned Ok(())
+   29.646s  SNAPSHOT after contrast on with "Kontrast Nr. 1"; events so far: ColorValuesChanged=4 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   29.660s    WINRT long : hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236
+   29.661s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Nr. 1") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#B6F6F0 bg=#2D3236 (long == fresh: true)
+   29.661s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Nr. 1") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hc1.theme")
+   29.661s    COLOUR Window        winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+   29.662s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   29.662s    COLOUR Hotlight      winrt long=#70EBDE fresh=#70EBDE GetSysColor=#70EBDE equal
+   29.662s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   29.662s    COLOUR Highlight     winrt long=#A1BFDE fresh=#A1BFDE GetSysColor=#A1BFDE equal
+   29.662s    COLOUR HighlightText winrt long=#212D3B fresh=#212D3B GetSysColor=#212D3B equal
+   29.662s    COLOUR ButtonFace    winrt long=#2D3236 fresh=#2D3236 GetSysColor=#2D3236 equal
+   29.662s    COLOUR ButtonText    winrt long=#B6F6F0 fresh=#B6F6F0 GetSysColor=#B6F6F0 equal
+   29.662s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   30.211s  STEP contrast switched to "Kontrast Nr. 2": events before: ColorValuesChanged=4 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   30.919s  EVENT ColorValuesChanged #5 on thread 986704; Window now #000000
+   30.945s  EVENT ColorValuesChanged #6 on thread 980092; Window now #000000
+   31.709s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=6 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   31.711s    WINRT long : hc=Some(true) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFEE32 bg=#000000
+   31.711s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFEE32 bg=#000000 (long == fresh: true)
+   31.711s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hc2.theme")
+   31.712s    COLOUR Window        winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   31.712s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   31.713s    COLOUR Hotlight      winrt long=#8080FF fresh=#8080FF GetSysColor=#8080FF equal
+   31.713s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   31.719s    COLOUR Highlight     winrt long=#D6B4FD fresh=#D6B4FD GetSysColor=#D6B4FD equal
+   31.731s    COLOUR HighlightText winrt long=#2B2B2B fresh=#2B2B2B GetSysColor=#2B2B2B equal
+   31.737s    COLOUR ButtonFace    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   31.741s    COLOUR ButtonText    winrt long=#FFEE32 fresh=#FFEE32 GetSysColor=#FFEE32 equal
+   31.741s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   39.990s  STEP contrast switched to "Kontrast Nr. 2": call returned Ok(())
+   48.044s  SNAPSHOT after contrast switched to "Kontrast Nr. 2"; events so far: ColorValuesChanged=6 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   48.044s    WINRT long : hc=Some(true) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFEE32 bg=#000000
+   48.044s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFEE32 bg=#000000 (long == fresh: true)
+   48.044s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hc2.theme")
+   48.044s    COLOUR Window        winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   48.044s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   48.045s    COLOUR Hotlight      winrt long=#8080FF fresh=#8080FF GetSysColor=#8080FF equal
+   48.045s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   48.045s    COLOUR Highlight     winrt long=#D6B4FD fresh=#D6B4FD GetSysColor=#D6B4FD equal
+   48.045s    COLOUR HighlightText winrt long=#2B2B2B fresh=#2B2B2B GetSysColor=#2B2B2B equal
+   48.045s    COLOUR ButtonFace    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   48.045s    COLOUR ButtonText    winrt long=#FFEE32 fresh=#FFEE32 GetSysColor=#FFEE32 equal
+   48.047s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   48.631s  STEP contrast switched to "Kontrast Schwarz": events before: ColorValuesChanged=6 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   49.762s  EVENT ColorValuesChanged #7 on thread 980092; Window now #202020
+   49.772s  EVENT ColorValuesChanged #8 on thread 986704; Window now #202020
+   49.772s  EVENT ColorValuesChanged #9 on thread 980092; Window now #202020
+   50.081s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=9 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   50.083s    WINRT long : hc=Some(true) scheme=Some("Kontrast Schwarz") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#202020
+   50.084s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Schwarz") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#202020 (long == fresh: true)
+   50.084s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Schwarz") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hcblack.theme")
+   50.084s    COLOUR Window        winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   50.084s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   50.084s    COLOUR Hotlight      winrt long=#75E9FC fresh=#75E9FC GetSysColor=#75E9FC equal
+   50.084s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   50.084s    COLOUR Highlight     winrt long=#8EE3F0 fresh=#8EE3F0 GetSysColor=#8EE3F0 equal
+   50.084s    COLOUR HighlightText winrt long=#263B50 fresh=#263B50 GetSysColor=#263B50 equal
+   50.084s    COLOUR ButtonFace    winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   50.085s    COLOUR ButtonText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   50.085s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   57.586s  STEP contrast switched to "Kontrast Schwarz": call returned Ok(())
+   65.772s  SNAPSHOT after contrast switched to "Kontrast Schwarz"; events so far: ColorValuesChanged=9 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   65.862s    WINRT long : hc=Some(true) scheme=Some("Kontrast Schwarz") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#202020
+   65.939s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Schwarz") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#202020 (long == fresh: true)
+   65.954s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Schwarz") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hcblack.theme")
+   65.954s    COLOUR Window        winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   65.954s    COLOUR WindowText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   65.954s    COLOUR Hotlight      winrt long=#75E9FC fresh=#75E9FC GetSysColor=#75E9FC equal
+   65.954s    COLOUR GrayText      winrt long=#A6A6A6 fresh=#A6A6A6 GetSysColor=#A6A6A6 equal
+   65.954s    COLOUR Highlight     winrt long=#8EE3F0 fresh=#8EE3F0 GetSysColor=#8EE3F0 equal
+   65.954s    COLOUR HighlightText winrt long=#263B50 fresh=#263B50 GetSysColor=#263B50 equal
+   65.955s    COLOUR ButtonFace    winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   65.955s    COLOUR ButtonText    winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   65.955s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   66.310s  STEP contrast switched to "Kontrast Weiß": events before: ColorValuesChanged=9 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   67.145s  EVENT ColorValuesChanged #10 on thread 980092; Window now #FFFAEF
+   67.159s  EVENT ColorValuesChanged #11 on thread 986704; Window now #FFFAEF
+   67.167s  EVENT ColorValuesChanged #12 on thread 980092; Window now #FFFAEF
+   67.990s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=12 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   68.036s    WINRT long : hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF
+   68.071s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF (long == fresh: true)
+   68.179s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Weiß") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hcwhite.theme")
+   68.271s    COLOUR Window        winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   68.337s    COLOUR WindowText    winrt long=#3D3D3D fresh=#3D3D3D GetSysColor=#3D3D3D equal
+   68.380s    COLOUR Hotlight      winrt long=#1C5E75 fresh=#1C5E75 GetSysColor=#1C5E75 equal
+   68.460s    COLOUR GrayText      winrt long=#676767 fresh=#676767 GetSysColor=#676767 equal
+   68.514s    COLOUR Highlight     winrt long=#903909 fresh=#903909 GetSysColor=#903909 equal
+   68.614s    COLOUR HighlightText winrt long=#FFF5E3 fresh=#FFF5E3 GetSysColor=#FFF5E3 equal
+   68.681s    COLOUR ButtonFace    winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   68.757s    COLOUR ButtonText    winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   68.782s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   72.807s  STEP contrast switched to "Kontrast Weiß": call returned Ok(())
+   80.327s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Light) focused=Some(true) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   80.344s  SNAPSHOT focus gain; events so far: ColorValuesChanged=12 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   80.355s    WINRT long : hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF
+   80.362s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF (long == fresh: true)
+   80.362s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Weiß") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hcwhite.theme")
+   80.362s    COLOUR Window        winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   80.362s    COLOUR WindowText    winrt long=#3D3D3D fresh=#3D3D3D GetSysColor=#3D3D3D equal
+   80.363s    COLOUR Hotlight      winrt long=#1C5E75 fresh=#1C5E75 GetSysColor=#1C5E75 equal
+   80.363s    COLOUR GrayText      winrt long=#676767 fresh=#676767 GetSysColor=#676767 equal
+   80.363s    COLOUR Highlight     winrt long=#903909 fresh=#903909 GetSysColor=#903909 equal
+   80.363s    COLOUR HighlightText winrt long=#FFF5E3 fresh=#FFF5E3 GetSysColor=#FFF5E3 equal
+   80.363s    COLOUR ButtonFace    winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   80.363s    COLOUR ButtonText    winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   80.363s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   80.808s  SNAPSHOT after contrast switched to "Kontrast Weiß"; events so far: ColorValuesChanged=12 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   80.832s    WINRT long : hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF
+   80.845s    WINRT fresh: hc=Some(true) scheme=Some("Kontrast Weiß") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#202020 bg=#FFFAEF (long == fresh: true)
+   80.846s    WIN32      : hc=Some(true) flags=Some(127) scheme=Some("Kontrast Weiß") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("C:\\WINDOWS\\resources\\Ease of Access Themes\\hcwhite.theme")
+   80.846s    COLOUR Window        winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   80.846s    COLOUR WindowText    winrt long=#3D3D3D fresh=#3D3D3D GetSysColor=#3D3D3D equal
+   80.846s    COLOUR Hotlight      winrt long=#1C5E75 fresh=#1C5E75 GetSysColor=#1C5E75 equal
+   80.846s    COLOUR GrayText      winrt long=#676767 fresh=#676767 GetSysColor=#676767 equal
+   80.846s    COLOUR Highlight     winrt long=#903909 fresh=#903909 GetSysColor=#903909 equal
+   80.846s    COLOUR HighlightText winrt long=#FFF5E3 fresh=#FFF5E3 GetSysColor=#FFF5E3 equal
+   80.846s    COLOUR ButtonFace    winrt long=#FFFAEF fresh=#FFFAEF GetSysColor=#FFFAEF equal
+   80.846s    COLOUR ButtonText    winrt long=#202020 fresh=#202020 GetSysColor=#202020 equal
+   80.846s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   81.308s  STEP contrast off: events before: ColorValuesChanged=12 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   81.962s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Light) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   82.018s  EVENT ColorValuesChanged #13 on thread 986704; Window now #FFFFFF
+   82.041s  EVENT ColorValuesChanged #14 on thread 980092; Window now #FFFFFF
+   82.880s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=14 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   82.880s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#000000 bg=#FFFFFF
+   82.880s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#000000 bg=#FFFFFF (long == fresh: true)
+   82.880s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(1) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   82.880s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   82.880s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   82.880s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   82.880s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   82.881s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   82.881s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   82.881s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   82.881s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   82.881s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   83.486s  EVENT ColorValuesChanged #15 on thread 986704; Window now #FFFFFF
+   84.506s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   84.901s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   84.903s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   84.903s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   84.903s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   84.903s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   84.903s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   84.903s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   84.903s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   84.903s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   84.904s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   84.904s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   84.904s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   84.904s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   85.461s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(true) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   85.522s  SNAPSHOT focus gain; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   85.526s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   85.526s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   85.526s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   85.526s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   85.526s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   85.526s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   85.526s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   85.526s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   85.526s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   85.526s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   85.526s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   85.527s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   86.832s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   86.984s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(true) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   87.022s  SNAPSHOT focus gain; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   87.055s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   87.096s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   87.105s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   87.116s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   87.117s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   87.117s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   87.117s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   87.117s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   87.117s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   87.118s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   87.118s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   87.118s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   87.118s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   87.381s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(true) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   87.419s  SNAPSHOT focus gain; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   87.456s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   87.457s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   87.457s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   87.457s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   87.457s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   87.457s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   87.501s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   87.506s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   87.507s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   87.507s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   87.507s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   87.507s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   89.091s  STEP contrast off: call returned Ok(())
+   94.056s  EGUI native_ppp=Some(1.5) ppp=1.5 zoom=1 system_theme=Some(Dark) focused=Some(false) inner=Some([1000.0 700.0]); body 14 pt = 21.00 physical px
+   97.092s  SNAPSHOT after contrast off; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   97.092s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   97.093s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   97.093s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   97.093s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   97.093s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   97.093s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   97.093s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   97.093s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   97.093s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   97.094s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   97.094s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   97.094s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   97.592s  STEP caret width 4: events before: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   99.094s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+   99.095s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(4) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+   99.095s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(4) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+   99.095s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(4) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+   99.095s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   99.095s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   99.095s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+   99.095s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+   99.095s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+   99.095s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+   99.096s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+   99.096s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+   99.096s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+   99.267s  STEP caret width 4: call returned Ok(())
+  103.268s  SNAPSHOT after caret width 4; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  103.268s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(4) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+  103.268s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(4) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  103.269s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(4) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  103.269s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  103.270s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  103.270s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  103.270s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  103.270s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  103.270s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  103.270s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  103.271s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  103.271s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  103.768s  STEP caret width 1 (restore): events before: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  105.271s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  105.271s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+  105.272s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  105.272s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  105.272s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  105.272s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  105.272s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  105.272s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  105.272s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  105.272s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  105.272s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  105.273s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  105.273s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  105.349s  STEP caret width 1 (restore): call returned Ok(())
+  109.354s  SNAPSHOT after caret width 1 (restore); events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  109.355s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+  109.355s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  109.355s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  109.355s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  109.355s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  109.355s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  109.355s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  109.356s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  109.356s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  109.356s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  109.356s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  109.356s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  109.850s  STEP client-area animation false: events before: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  111.357s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  111.357s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(false) text=Some(1.0) fg=#FFFFFF bg=#000000
+  111.357s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(false) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  111.358s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(false) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  111.358s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  111.358s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  111.358s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  111.358s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  111.358s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  111.358s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  111.358s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  111.358s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  111.358s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  111.535s  STEP client-area animation false: call returned Ok(())
+  115.535s  SNAPSHOT after client-area animation false; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  115.535s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(false) text=Some(1.0) fg=#FFFFFF bg=#000000
+  115.535s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(false) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  115.536s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(false) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  115.536s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  115.536s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  115.536s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  115.536s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  115.536s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  115.536s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  115.536s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  115.536s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  115.536s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  116.035s  STEP client-area animation true (restore): events before: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  117.285s  STEP client-area animation true (restore): call returned Ok(())
+  117.538s  SNAPSHOT timer: changed; events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  117.538s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+  117.538s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  117.538s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  117.538s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  117.538s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  117.538s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  117.538s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  117.539s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  117.539s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  117.539s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  117.539s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  117.539s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  121.287s  SNAPSHOT after client-area animation true (restore); events so far: ColorValuesChanged=15 TextScaleFactorChanged=0 AnimationsEnabledChanged=0 HighContrastChanged=0
+  121.287s    WINRT long : hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000
+  121.288s    WINRT fresh: hc=Some(false) scheme=Some("Kontrast Nr. 2") caret=Some(1) anim=Some(true) text=Some(1.0) fg=#FFFFFF bg=#000000 (long == fresh: true)
+  121.288s    WIN32      : hc=Some(false) flags=Some(126) scheme=Some("Kontrast Nr. 2") caret=Some(1) client_area_anim=Some(true) TextScaleFactor(reg)=Some(100) AppsUseLightTheme=Some(0) CurrentTheme=Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme")
+  121.288s    COLOUR Window        winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  121.288s    COLOUR WindowText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  121.288s    COLOUR Hotlight      winrt long=#0066CC fresh=#0066CC GetSysColor=#0066CC equal
+  121.288s    COLOUR GrayText      winrt long=#6D6D6D fresh=#6D6D6D GetSysColor=#6D6D6D equal
+  121.288s    COLOUR Highlight     winrt long=#0078D7 fresh=#0078D7 GetSysColor=#0078D7 equal
+  121.288s    COLOUR HighlightText winrt long=#FFFFFF fresh=#FFFFFF GetSysColor=#FFFFFF equal
+  121.288s    COLOUR ButtonFace    winrt long=#F0F0F0 fresh=#F0F0F0 GetSysColor=#F0F0F0 equal
+  121.289s    COLOUR ButtonText    winrt long=#000000 fresh=#000000 GetSysColor=#000000 equal
+  121.289s    CHECK colours equal 8/8; caret winrt==win32 true; animations winrt==client_area_anim true; high contrast winrt==win32 true
+  121.786s  SEQUENCE done; restored=true; now Win32 { high_contrast: Some(false), flags: Some(126), scheme: Some("Kontrast Nr. 2"), colours: [16777215, 0, 26316, 7171437, 30935, 16777215, 15790320, 0], caret_width: Some(1), client_area_animation: Some(true), text_scale_registry: Some(100), apps_use_light_theme: Some(0), current_theme: Some("%LOCALAPPDATA%\\Microsoft\\Windows\\Themes\\Custom.theme") }
+  124.954s  quitting
+  124.969s  quitting
+  124.979s  exit
