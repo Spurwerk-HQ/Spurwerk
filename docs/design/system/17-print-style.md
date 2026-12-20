@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -69,7 +69,13 @@ The print preview shows the output as it will print (R-UI-7).
 
 Every PDF is tagged with its structure, reading order, language and the alternative texts of its
 figures from the `en-GB` and `de-DE` catalogues, and passes the PDF/A-4, PDF/UA-2 and WTPDF checks
-of ADR-0013. Colour never carries a meaning alone (R-UI-5).
+of ADR-0013. A photo or other image of the user's carries the alternative text the user stored with
+it, suggested from the model where the model knows what it shows, or is marked decorative and
+written as an artifact (ADR-0013 rule 10). Before writing, the export dialog lists what the export
+check finds, a missing title or language and a figure without an alternative text, each with its
+fix; a PDF is written only when none is open, an SVG or PNG also with open findings (rule 9). An
+SVG carries the title, the language and the alternative texts, a PNG the title and the alternative
+text (rule 12). Colour never carries a meaning alone (R-UI-5).
 
 ## 7. Tests
 

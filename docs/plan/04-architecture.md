@@ -172,7 +172,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `control` | Control configuration: blocks, signals and their signal system, routes (generated from the topology and edited), interlocking rules, accessory addresses and outputs, the object-to-backend map by connection ID (R-HW-12; the connections themselves are settings, and one unknown on this installation is shown for the user to assign), the control panel diagram. | track, electrical, catalogue |
 | `rolling-stock` | Vehicles, decoders, CV sets with history, function mapping, speed profiles, trains and consists, maintenance records. | catalogue |
 | `collection` | The Collection aggregate: composes `rolling-stock` with spare articles, further item types, photos and purchase data (R-COL-*); holds its command history (undo and redo) and emits change events. Run hours and distances from operation arrive as commands (R-COL-3). | rolling-stock, catalogue |
-| `document` | The typed document model (ADR-0013 rule 5): sections, headings, paragraphs, lists, tables, figures with vector drawings and alternative texts as message IDs, page templates, scale. Knows nothing of PDF, SVG or egui. | geometry, kernel |
+| `document` | The typed document model (ADR-0013 rule 5): title, language, sections, headings, paragraphs, lists, tables, figures with vector drawings or images and alternative texts (message IDs, the text the user stored with an image of their own, or the mark "decorative"), page templates, scale; and the export check of a document, whose findings (a missing title or language, a figure without an alternative text) each carry their fix (ADR-0013 rules 9 and 10). Knows nothing of PDF, SVG or egui. | geometry, kernel |
 | `operations` | Fast clock, timetables, stations and tracks for operations, industries, waybills and car orders, train make-up rules; lighting scenes that follow the fast clock (R-CTL-17) and the passenger information derived from timetables (R-OPS-8). | track, control, rolling-stock |
 | `project` | The Project aggregate: composes the facets above and the facets and objects of extensions (§4.6), holds the command history (undo and redo), runs validation and emits change events for incremental recomputation. | the domain crates above except `collection` and `document` |
 | `hal` | **Hardware ports** (ADR-0003): typed commands, events and capability descriptors for track power, emergency stop (the priority lane of ADR-0011 and the stops the hardware holds and reports, ADR-0032), locomotive control, accessories, feedback (occupancy, RailCom, transponders, vehicles identified per section, shown signal aspects and lamp faults), booster state, programming (service mode, programming on the main), fast clock, the command station's connection watchdog (ADR-0011 rule 7) and the protocol monitor (R-HW-20). Names vehicles and decoders by ID and uses kernel newtypes only. No I/O. | kernel |
@@ -229,10 +229,10 @@ types only, no I/O.
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
 | `interchange-omrif` | OMRIF import and export (R-IO-3). |
-| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF, with a writer of its own on `pdf-writer` (ADR-0034), and to SVG; plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
+| `export-print` | Renders a `document` from `document-builder` to PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF, with a writer of its own on `pdf-writer` (ADR-0034), only while the export check finds nothing open, and to SVG with the title, the language and the alternative texts (ADR-0013 rules 9 and 12); plans and 1:1 templates on tiled pages with alignment marks (ADR-0013, §6.1). The print preview in `ui` renders the same `document`. |
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
-| `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render. |
+| `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render, with the title and the alternative text as `iTXt` chunks (ADR-0013 rule 12). |
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8, WinTrack plans R-IO-8a) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
@@ -267,7 +267,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 | `ui-view3d` | The 3D view (§7.3). |
 | `ui-panel` | Control panel and throttles; usable with touch. |
 | `ui` | The workbench: docking layout with its floating panel windows and layout model (ADR-0033), the five activity workspaces (Plan, Simulate, Build, Manage, Operate), inspectors, dialogs, workflows, the print preview of a `document` (ADR-0013 rule 5), and the notice of §5.2 while no stop input outside the UI thread is enabled. Views are functions of an owned state value; commands go through channels. |
-| `app` | The binary: composition root with one Cargo feature per optional component (feature sets `full`, `headless`, `minimal`; 07 §2.4), the threads and runtimes of §5.4, backend selection, startup self-test, logging into the data root, rotated, size-limited and free of personal data and secrets (R-NF-22). |
+| `app` | The binary: composition root with one Cargo feature per optional component (feature sets `full`, `headless`, `minimal`; 07 §2.4), the threads and runtimes of §5.4, backend selection, startup self-test, logging into the data root in the line format of §6, rotated, size-limited and free of personal data and secrets (R-NF-22). |
 
 Support crates: `testkit` (fakes of every port, the contract suite of every extension point,
 builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), fuzz
@@ -675,18 +675,25 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   bound fails before anything is written (ADR-0005 rule 7).
 - **Interchange:** XTrackCAD parameter files and layouts (import), OMRIF (import and export), JMRI
   decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
-  export), CSV for lists and the Collection, glTF of the layout (export); later JMRI panel files,
-  the JMRI roster and operations files, timetables and own glTF structures (§3.5).
+  export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
+  of the layout (export); later JMRI panel files, the JMRI roster and operations files, timetables
+  and own glTF structures (§3.5).
 - **JSON** in every written file follows RFC 8259 and ECMA-404 in the I-JSON profile (RFC 7493):
   UTF-8, unique member names, numbers within binary64, integers outside ±(2^53−1) as strings, and
   the solidus `/` unescaped, as ECMA-404 allows (ADR-0013, O-57).
+- **Outside the register** (ADR-0013 rule 2): files only the app reads, such as the lock file of
+  the data root (ADR-0015 rule 10) and caches, and the logs. A log is UTF-8 text with one event per
+  line: the time in UTC as RFC 3339, the level, the component, then the message and its fields; a
+  line break inside a message is written as the two characters `\n` (R-NF-22).
 
 ### 6.1 Format register
 
-Every format the app writes conforms fully to the edition named here; a newer edition updates
-this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07,
-those of JSON, ZIP and Fluent on 2026-12-08 (O-57), and those of ZIP and Zstandard again on
-2026-12-20 (ADR-0005);
+Every format the app writes conforms fully to the edition named here. Each edition is read at its
+source before the first writer of its format and before every release; a newer edition becomes an
+open point, and once @greluc adopts it, this table and the writer follow it (R-IO-14, ADR-0013
+rule 1). Editions were checked at the source on 2026-12-07, those of JSON, ZIP and Fluent on
+2026-12-08 (O-57), those of ZIP and Zstandard again on 2026-12-20 (ADR-0005), and those of PDF,
+JSON, JSON Schema, CSV and PNG again on 2026-12-20 (ADR-0013);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
@@ -699,17 +706,17 @@ writes (ADR-0024) are listed as well.
 
 | Format | Standard or specification | Edition | Validator | Written for |
 |---|---|---|---|---|
-| PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's errata collection 2 (2024); ISO 19005-4:2020, a dated revision in preparation; ISO 14289-2:2024; WTPDF 1.0.0 (2024-02) | veraPDF (O-39) | Every document of R-IO-12 |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 2nd edition (2017-12) | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's Errata Collection 3 (2026-06-01), adopted by @greluc on 2026-12-20; its Amendment 1 approved for registration as FDIS (2025-11-07); ISO 19005-4:2020, its revision ISO/DIS 19005-4.2 approved for registration as FDIS (2026-12-15); ISO 14289-2:2024 with ISO/TS 32005:2023, confirmed 2026-12-14; WTPDF 1.0.0 (2024-02), a dot release announced; checked 2026-12-20 | veraPDF 1.30.4 (ADR-0034, O-39) | Every document of R-IO-12; the export check of ADR-0013 rule 9 comes first |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 3rd edition (2026-12), adopted by @greluc on 2026-12-20; checked 2026-12-20 | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including proposed Depot links and pending changes (O-87), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.1/checks.md) | Proposed [Depot contract](../spec/depot/0.1.0-draft.1/openapi.json), pending O-87 |
-| JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
+| JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version, checked 2026-12-20; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
 | minisign signature | minisign's signature format, published by its author | Verified when built (M8b) | `minisign-verify` in tests | The signature of a package index, written by the build of the index (ADR-0024) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09), checked again on 2026-12-20; the frames follow the profile of ADR-0005 rule 6 | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
-| CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
-| SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
-| PNG | W3C PNG | Third Edition, Recommendation of 2025-06-24 | – | Plan images (R-IO-5), image sequences (R-SCN-6) |
+| CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10), checked 2026-12-20, with UTF-8 as its character set (§3) in the profile of ADR-0013 rule 11 | – | Lists, the Collection (R-IO-7), data embedded in PDF/A-4f |
+| SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12), with title, language and alternative texts (ADR-0013 rule 12) |
+| PNG | W3C PNG | Third Edition, Recommendation of 2025-06-24, checked 2026-12-20 | – | Plan images (R-IO-5) with `iTXt` title and description (ADR-0013 rule 12), image sequences (R-SCN-6) |
 | DXF | Autodesk DXF Reference (in the AutoCAD help) | Verified when built (M8) | – | Plan, roadbed, benchwork, panel fronts (R-IO-6, R-BLD-4) |
 | glTF | Khronos glTF 2.0; ISO/IEC 12113 | The current Khronos specification; ISO/IEC 12113:2022 is the approved subset | Verified when built | 3D export of the layout (R-SCN-8) and vehicle models (R-SCN-4) |
 | 3MF | 3MF Core Specification; ISO/IEC 25422 | Core 1.4.0 (2025-02); ISO/IEC 25422:2025 builds on Core 1.3.0 | Verified when built | 3D printing (R-BLD-11) |
@@ -724,6 +731,11 @@ use; glTF serves the layout export of R-SCN-8 and the vehicle models of R-SCN-4.
 Corrected 2026-12-20: the ZIP row named APPNOTE 6.3.10 (2022-11-01) as the current edition. PKWARE
 serves 6.3.11 at the same address, marked "PRELIMINARY – replaces version 6.3.10". None of its
 changes touches what Spurwerk writes (ADR-0005), and @greluc adopted it.
+
+Corrected 2026-12-20: the PDF row named the errata collection 2 of 2024 and the JSON row ECMA-404's
+2nd edition. The PDF Association's Errata Collection 3 replaces collection 2 completely, and
+ECMA-404's 3rd edition of December 2026 changes the 2nd editorially only, according to its
+editors' repository; @greluc adopted both (ADR-0013).
 
 ## 7. User interface
 
@@ -1201,7 +1213,8 @@ its own approved row or must be disabled. M5 uses Noise for Spurwerk Link over I
 Local storage: Project files, exports and backups where the user saves them; settings, secrets,
 Collection, Catalogue, the package registry, user language packs and themes, installed packages
 and extensions, autosave versions, session recordings, backups, logs and caches in the data root
-(§8.1); logs are rotated, size-limited and free of personal data and secrets, and never sent
+(§8.1); logs are UTF-8 text in the line format of §6, rotated, size-limited and free of personal
+data and secrets, and never sent
 (R-NF-22); nothing in the installation directory except the data folder of the portable version.
 
 ## 10. Technology candidates
@@ -1342,7 +1355,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   independent validator: veraPDF's CLI image `verapdf/cli`, pinned by digest on the Linux runner,
   checks every bundled PDF document kind against the PDF/A-4 profile it claims and PDF/UA-2 and
   WTPDF at both levels on every pull request that changes `export-print` or a document kind
-  (ADR-0034, O-39); JSON Schema validation for every JSON file (R-IO-13, R-IO-14, ADR-0013).
+  (ADR-0034, O-39); JSON Schema validation for every JSON file; tests that the export check
+  finds each kind of finding and that no PDF is written while one is open (R-IO-13, R-IO-14,
+  ADR-0013).
 - The format guard of ADR-0016 rule 3, from the first persisted format in M0b: a version in a
   release tag is frozen, and the schema generated from the code must equal the schema in
   `docs/spec/`. Each release publishes the specifications and schemas on the repository's GitHub

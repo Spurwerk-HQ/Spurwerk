@@ -180,7 +180,10 @@ code.
      supervision (R-SAFE-13); ADR-0012 accepted on 2026-12-20, its rules aligned with O-34, O-37,
      O-83, ADR-0001 and the design system, with newer editions of the standards, text scaling
      below 1.0, the screen-reader check before 1.0 and the form of the conformance statement
-     decided; then ADR-0013 to ADR-0015. ADR-0006,
+     decided; ADR-0013 accepted on 2026-12-20 together with ADR-0034, its rules aligned with
+     ADR-0022 and ADR-0034, with newer editions, files outside the format register, the export
+     check, alternative texts of the user's images, CSV, SVG and PNG and the check of PDFs before
+     1.0 decided; then ADR-0014 and ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
@@ -420,6 +423,8 @@ absolute path (R-SEC-3); a small layout is planned with the keyboard alone, and 
 accessibility-tree tests of its views pass; the exported track plan
 and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the human checklist of reading
 order, headings, table headers and alternative texts with a screen reader, ADR-0013 rule 7: O-74);
+a document whose export check has an open finding is not written as PDF, and one with a photo of
+the user's keeps the alternative text stored with it (ADR-0013 rules 9 and 10);
 the exported SVG, PNG and CSV pass their conformance tests; after a forced crash the autosave
 snapshot restores the last edits, and with autosave off nothing is written.
 
@@ -832,8 +837,10 @@ is met, in German.
 - User guide complete with tutorials, context help, migration guides (TrainController,
   XTrackCAD, JMRI, LiveRail); guided first start.
 - The layout book that combines chosen documents in one PDF; every document kind of R-IO-12
-  present and validated; the format register checked against the latest editions (R-IO-12 to
-  R-IO-14).
+  present and validated; the format register checked against the latest editions, a newer one
+  decided by @greluc (R-IO-12 to R-IO-14, ADR-0013 rule 1); @greluc's check of a layout book
+  with every document kind with NVDA on the release candidate that becomes 1.0, whose findings
+  become issues without holding 1.0 up (ADR-0013 rule 7, O-73).
 - Startup target; the update check (R-SEC-11); accessibility review against the conformance target
   (O-36), its editions checked at their sources (ADR-0012 rule 3), with screen-reader tests on each
   platform as far as testers are available (O-74) and @greluc's check of the critical workflows
@@ -863,8 +870,10 @@ checked at their sources, a newer one decided by @greluc (ADR-0012 rule 3); the 
 review against the conformance target, with screen-reader tests on each platform as far as
 testers are available (O-74) and @greluc's check on the release candidate (O-73), and the
 conformance statement published (R-UI-27); every document kind of the list in
-03 §4.14 that belongs to the release present and validated (R-IO-12); the format register checked
-against the latest editions (R-IO-14); the minimum versions re-checked (O-40); a reproducible build
+03 §4.14 that belongs to the release present and validated (R-IO-12), and @greluc's check of a
+layout book with every document kind on the release candidate (ADR-0013 rule 7, O-73); the format
+register checked against the latest editions, a newer one decided by @greluc (R-IO-14, ADR-0013
+rule 1); the minimum versions re-checked (O-40); a reproducible build
 verified and the SBOM and signatures checked (R-SEC-6, R-SEC-12); the emergency-stop budget met on
 the reference hardware (R-SAFE-11); every class of stop input that 1.0 supports passed an opt-in
 run on real equipment and its model is in the hardware compatibility list (O-69); no third-party

@@ -543,6 +543,22 @@ One PDF that combines documents the user chooses (plans, lists, data sheets, tim
 cover and contents.
 _Avoid_: report (alone), export bundle
 
+**Document kind** [Dokumentart]:
+One kind of printable document the app makes, such as the track plan to scale, a parts list or a
+car card; each belongs to the requirement that brings it.
+_Avoid_: report (alone), template (a 1:1 template is one document kind)
+
+**Alternative text** [Alternativtext]:
+The text that stands in for a figure of a document for someone who cannot see it, generated from
+the layout or written by the user for an image of their own. A figure marked decorative has none.
+_Avoid_: alt tag, caption (a caption is visible to everyone), description (alone)
+
+**Export check** [Exportprüfung]:
+The check of a document before it is written to a file: its title, its language and the
+alternative text of every figure, each finding offered with its fix. A PDF is written only when no
+finding is open.
+_Avoid_: validation (the conformance check of written files in CI), preflight
+
 **Capability** [Berechtigung]:
 A right an extension or companion program declares and the user grants, for example to read the
 project or to propose edits; nothing outside its capabilities is reachable.
