@@ -1,9 +1,10 @@
 # ADR-0034 — A PDF writer of our own on `pdf-writer`, checked by veraPDF
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed; the choices were made by @greluc on 2026-12-19 (O-39), and the ADR is
-  accepted together with ADR-0013
+- **Status:** Accepted on 2026-12-20 by @greluc, together with ADR-0013, unchanged; the choices
+  were made by @greluc on 2026-12-19 (O-39), and on 2026-12-20 veraPDF 1.30.4 and `pdf-writer`
+  0.16.0 were still the latest releases and no `krilla` release wrote PDF/UA-2
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
 - **Related:** R-IO-12, R-IO-13 · O-12, O-39, O-68, O-74 · ADR-0013, ADR-0016 ·
