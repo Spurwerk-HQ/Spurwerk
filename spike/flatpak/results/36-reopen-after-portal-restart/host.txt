@@ -1,0 +1,9 @@
+label 36-reopen-after-portal-restart, command: reopen, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions

@@ -1,0 +1,3 @@
+1797782083.444  == open-in /home/spwk/Gone
+1797782083.444  OpenFile: title="Open Project" directory=false multiple=false current_folder=Some("/home/spwk/Gone")
+1797782109.932  == open-in: portal error: Portal request was cancelled

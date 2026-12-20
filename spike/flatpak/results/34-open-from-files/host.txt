@@ -1,0 +1,6 @@
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions
+58d3e3d	/run/user/1000/doc/58d3e3d/opened-from-files.spwk	read write grant-permissions
+e3617fcc	/run/user/1000/doc/e3617fcc/spike-project.spwk	read write grant-permissions
+== permission store, table documents
+documents	19883c92	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 964334, 0)

@@ -1,0 +1,69 @@
+== versions
+6.12.122+deb13-amd64
+Flatpak 1.16.6
+flatpak 1.16.6-1~deb13u4
+nautilus 48.3-2
+xdg-desktop-portal 1.20.3+ds-1
+xdg-desktop-portal-gnome 48.0-2
+(<uint32 5>,)
+(<uint32 4>,)
+== spike data before
+ls: cannot access '/home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike': No such file or directory
+== fetch sources
+total 56
+-rw-rw-r-- 1 spwk spwk 3244 2026-12-20 16:38:49.000000000 +0100 a11y.rs
+-rw-rw-r-- 1 spwk spwk 1220 2026-12-20 16:38:49.000000000 +0100 failure.rs
+-rw-rw-r-- 1 spwk spwk 7591 2026-12-20 16:38:49.000000000 +0100 files.rs
+-rw-rw-r-- 1 spwk spwk 3686 2026-12-20 16:38:49.000000000 +0100 gui.rs
+-rw-rw-r-- 1 spwk spwk 1253 2026-12-20 16:38:49.000000000 +0100 log.rs
+-rw-rw-r-- 1 spwk spwk 5753 2026-12-20 16:40:35.000000000 +0100 main.rs
+-rw-rw-r-- 1 spwk spwk 2946 2026-12-20 16:40:12.000000000 +0100 persist.rs
+-rw-rw-r-- 1 spwk spwk 5169 2026-12-20 16:40:28.000000000 +0100 portal.rs
+-rw-rw-r-- 1 spwk spwk 2692 2026-12-20 16:38:49.000000000 +0100 sandbox.rs
+-rw-rw-r-- 1 spwk spwk 2686 2026-12-20 16:38:49.000000000 +0100 settings.rs
+-rw-rw-r-- 1 spwk spwk 3168 2026-12-20 16:38:49.000000000 +0100 state.rs
+== build
+rustc 1.100.1 (20ddd0171 2026-11-25)
+   Compiling ashpd v0.14.3
+   Compiling spwk-spike-flatpak v0.0.0 (/home/spwk/spike-flatpak)
+error[E0283]: type annotations needed
+   --> src/portal.rs:53:14
+    |
+ 53 |             .current_folder(folder)?;
+    |              ^^^^^^^^^^^^^^ cannot infer type for type parameter `P` declared on the method `current_folder`
+    |
+    = note: multiple `impl`s satisfying `_: AsRef<std::path::Path>` found in the following crates: `ashpd`, `rustix`, `std`:
+            - impl AsRef<std::path::Path> for OsStr;
+            - impl AsRef<std::path::Path> for OsString;
+            - impl AsRef<std::path::Path> for PathBuf;
+            - impl AsRef<std::path::Path> for String;
+            - impl AsRef<std::path::Path> for ashpd::FilePath;
+            - impl AsRef<std::path::Path> for rustix::path::dec_int::DecInt;
+            - impl AsRef<std::path::Path> for std::path::Path;
+            - impl AsRef<std::path::Path> for str;
+    = note: multiple `impl`s satisfying `Option<_>: From<Option<&std::path::Path>>` found in the `core` crate:
+            - impl<T> From<T> for Option<T>;
+            - impl<T> From<T> for T;
+note: required by a bound in `OpenFileRequest::current_folder`
+   --> /home/spwk/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ashpd-0.14.3/src/desktop/file_chooser.rs:837:30
+    |
+758 | impl OpenFileRequest {
+...
+837 |     pub fn current_folder<P: AsRef<Path>>(
+    |                              ^^^^^^^^^^^ required by this bound in `OpenFileRequest::current_folder`
+    = note: required for `Option<&std::path::Path>` to implement `Into<Option<_>>`
+note: required by a bound in `OpenFileRequest::current_folder`
+   --> /home/spwk/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ashpd-0.14.3/src/desktop/file_chooser.rs:839:30
+    |
+758 | impl OpenFileRequest {
+...
+837 |     pub fn current_folder<P: AsRef<Path>>(
+838 |         mut self,
+839 |         current_folder: impl Into<Option<P>>,
+    |                              ^^^^^^^^^^^^^^^ required by this bound in `OpenFileRequest::current_folder`
+
+For more information about this error, try `rustc --explain E0283`.
+error: could not compile `spwk-spike-flatpak` (bin "spwk-spike-flatpak") due to 1 previous error
+cargo build failed
+build failed
+exit 1

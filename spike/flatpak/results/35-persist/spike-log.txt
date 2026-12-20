@@ -1,0 +1,23 @@
+1797782002.839  == persist 
+1797782002.839  persist /run/user/1000/doc/19883c92/spike-project.spwk
+1797782002.906    /run/user/1000/doc/19883c92/spike-project.spwk: document 19883c92, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797782002.939    Add(reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782002.947    Add(unique, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782002.953    AddFull(REUSE_EXISTING | PERSISTENT): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782002.959    AddNamed(parent, name, reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.NotAllowed: Not enough permissions
+1797782003.024    /run/user/1000/doc/19883c92/spike-project.spwk: document 19883c92, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797782003.024  persist /run/user/1000/doc/58d3e3d/opened-from-files.spwk
+1797782003.062    /run/user/1000/doc/58d3e3d/opened-from-files.spwk: document 58d3e3d, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797782003.092    Add(reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.099    Add(unique, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.106    AddFull(REUSE_EXISTING | PERSISTENT): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.112    AddNamed(parent, name, reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.NotAllowed: Not enough permissions
+1797782003.149    /run/user/1000/doc/58d3e3d/opened-from-files.spwk: document 58d3e3d, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797782003.149  persist /run/user/1000/doc/e3617fcc/spike-project.spwk
+1797782003.186    /run/user/1000/doc/e3617fcc/spike-project.spwk: document e3617fcc, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797782003.218    Add(reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.224    Add(unique, persistent): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.231    AddFull(REUSE_EXISTING | PERSISTENT): refused: Portal request failed: org.freedesktop.portal.Error.InvalidArgument: Invalid fd passed
+1797782003.237    AddNamed(parent, name, reuse_existing, persistent): refused: Portal request failed: org.freedesktop.portal.Error.NotAllowed: Not enough permissions
+1797782003.276    /run/user/1000/doc/e3617fcc/spike-project.spwk: document e3617fcc, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797782003.276  == persist: ok

@@ -1,0 +1,14 @@
+== open the file chooser in a folder that does not exist
+ls: cannot access '/home/spwk/Gone': No such file or directory
+1797782083.444  == open-in /home/spwk/Gone
+1797782083.444  OpenFile: title="Open Project" directory=false multiple=false current_folder=Some("/home/spwk/Gone")
+1797782109.932  == open-in: portal error: Portal request was cancelled
+href="file:///home/spwk/Layouts/layout-b.spwk"
+exit 1
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+href="file:///home/spwk/Layouts/layout-b.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+99cb7cb2	/run/user/1000/doc/99cb7cb2/layout-b.spwk	read write grant-permissions
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions
+exit 0

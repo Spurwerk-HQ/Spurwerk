@@ -1,0 +1,8 @@
+1797782037.529  == open-in /home/spwk/Layouts
+1797782037.529  OpenFile: title="Open Project" directory=false multiple=false current_folder=Some("/home/spwk/Layouts")
+1797782067.720    uri: file:///run/user/1000/doc/99cb7cb2/layout-b.spwk
+1797782067.864    /run/user/1000/doc/99cb7cb2/layout-b.spwk: document 99cb7cb2, host path /home/spwk/Layouts/layout-b.spwk
+1797782067.897    read /run/user/1000/doc/99cb7cb2/layout-b.spwk: 45 bytes, starts "spwk-spike-flatpak project\nin another folder\n"
+1797782067.898  record project: /run/user/1000/doc/99cb7cb2/layout-b.spwk
+1797782067.898  state: 4 entries
+1797782067.898  == open-in: ok

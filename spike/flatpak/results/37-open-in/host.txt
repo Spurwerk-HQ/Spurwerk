@@ -1,0 +1,11 @@
+label 37-open-in, command: open-in /home/spwk/Layouts, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+href="file:///home/spwk/Layouts/layout-b.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+99cb7cb2	/run/user/1000/doc/99cb7cb2/layout-b.spwk	read write grant-permissions
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions

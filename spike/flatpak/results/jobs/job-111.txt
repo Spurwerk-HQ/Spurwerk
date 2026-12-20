@@ -1,0 +1,63 @@
+== versions
+6.12.122+deb13-amd64
+Flatpak 1.16.6
+flatpak 1.16.6-1~deb13u4
+nautilus 48.3-2
+xdg-desktop-portal 1.20.3+ds-1
+xdg-desktop-portal-gnome 48.0-2
+(<uint32 5>,)
+(<uint32 4>,)
+== spike data before
+ls: cannot access '/home/spwk/.var/app/org.spurwerk.spurwerk.FlatpakSpike': No such file or directory
+== fetch sources
+total 56
+-rw-rw-r-- 1 spwk spwk 3244 2026-12-20 16:38:49.000000000 +0100 a11y.rs
+-rw-rw-r-- 1 spwk spwk 1220 2026-12-20 16:38:49.000000000 +0100 failure.rs
+-rw-rw-r-- 1 spwk spwk 7591 2026-12-20 16:38:49.000000000 +0100 files.rs
+-rw-rw-r-- 1 spwk spwk 3686 2026-12-20 16:38:49.000000000 +0100 gui.rs
+-rw-rw-r-- 1 spwk spwk 1253 2026-12-20 16:38:49.000000000 +0100 log.rs
+-rw-rw-r-- 1 spwk spwk 5753 2026-12-20 16:40:35.000000000 +0100 main.rs
+-rw-rw-r-- 1 spwk spwk 2946 2026-12-20 16:40:12.000000000 +0100 persist.rs
+-rw-rw-r-- 1 spwk spwk 5178 2026-12-20 16:50:21.000000000 +0100 portal.rs
+-rw-rw-r-- 1 spwk spwk 2692 2026-12-20 16:38:49.000000000 +0100 sandbox.rs
+-rw-rw-r-- 1 spwk spwk 2686 2026-12-20 16:38:49.000000000 +0100 settings.rs
+-rw-rw-r-- 1 spwk spwk 3168 2026-12-20 16:38:49.000000000 +0100 state.rs
+== build
+rustc 1.100.1 (20ddd0171 2026-11-25)
+    Finished `release` profile [optimized] target(s) in 11.22s
+-rwxrwxr-x 2 spwk spwk 21522840 2026-12-20 16:50:33.379063408 +0100 target/release/spwk-spike-flatpak
+flatpak-builder-1.4.4
+Metadata Written: 10
+Content Total: 7
+Content Written: 5
+Content Bytes Written: 21525004 (21.5 MB)
+Pruning cache
+-rw-r--r-- 1 spwk spwk 4720032 Dec 20 16:50 /home/spwk/spike-flatpak/spike.flatpak
+Installing app/org.spurwerk.spurwerk.FlatpakSpike/x86_64/master
+== installed permissions
+[Context]
+shared=network;
+sockets=x11;wayland;fallback-x11;
+devices=dri;all;
+          ID: org.spurwerk.spurwerk.FlatpakSpike
+         Ref: app/org.spurwerk.spurwerk.FlatpakSpike/x86_64/master
+        Arch: x86_64
+      Branch: master
+      Origin: flatpakspike-origin
+  Collection: 
+Installation: user
+   Installed: 21.5 MB
+     Runtime: org.freedesktop.Platform/x86_64/26.08
+         Sdk: org.freedesktop.Sdk/x86_64/26.08
+
+      Commit: 4a8d0d40527b736bdaa661a3abd27d4724d4fc76bfb1d2fdc6789c4bb7100d7f
+     Subject: Export org.spurwerk.spurwerk.FlatpakSpike
+        Date: 2026-12-20 15:50:36 +0000
+== file type
+xdg-mime: file '/home/spwk/Documents/Spurwerk/opened-from-files.spwk' does not exist
+org.spurwerk.spurwerk.FlatpakSpike.desktop
+Exec=/usr/bin/flatpak run --branch=master --arch=x86_64 --command=spwk-spike-flatpak --file-forwarding org.spurwerk.spurwerk.FlatpakSpike open-arg @@ %F @@
+== document store
+
+
+exit 0

@@ -1,0 +1,32 @@
+== restart the document portal
+● xdg-document-portal.service - flatpak document portal service
+     Loaded: loaded (/usr/lib/systemd/user/xdg-document-portal.service; static)
+     Active: active (running) since Sun 2026-12-20 16:42:34 CET; 11min ago
+ Invocation: 709a120b02af43979a26d8c8bd2ff228
+● xdg-document-portal.service - flatpak document portal service
+     Loaded: loaded (/usr/lib/systemd/user/xdg-document-portal.service; static)
+     Active: active (running) since Sun 2026-12-20 16:53:38 CET; 3s ago
+ Invocation: 0e5e229cc0364b4ca5e20bc0992c015c
+1797782021.856  == reopen 
+1797782021.856  recorded project: /run/user/1000/doc/19883c92/spike-project.spwk
+1797782021.952    /run/user/1000/doc/19883c92/spike-project.spwk: document 19883c92, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797782021.953    read /run/user/1000/doc/19883c92/spike-project.spwk: 59 bytes, starts "spwk-spike-flatpak project\nopened through the file chooser\n"
+1797782021.953  recorded project: /run/user/1000/doc/58d3e3d/opened-from-files.spwk
+1797782021.992    /run/user/1000/doc/58d3e3d/opened-from-files.spwk: document 58d3e3d, no host path reported
+1797782021.992    read /run/user/1000/doc/58d3e3d/opened-from-files.spwk failed: No such file or directory (os error 2) (kind NotFound)
+1797782021.992  recorded project: /run/user/1000/doc/e3617fcc/spike-project.spwk
+1797782022.029    /run/user/1000/doc/e3617fcc/spike-project.spwk: document e3617fcc, no host path reported
+1797782022.031    read /run/user/1000/doc/e3617fcc/spike-project.spwk failed: No such file or directory (os error 2) (kind NotFound)
+1797782022.031  == reopen: ok
+label 36-reopen-after-portal-restart, command: reopen, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions
+== permission store, table documents
+documents	19883c92	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 964334, 0)
+exit 0

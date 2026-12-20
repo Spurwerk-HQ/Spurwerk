@@ -1,0 +1,28 @@
+== stand-in Projects
+ls: cannot access '/home/spwk/Documents/Spurwerk': No such file or directory
+total 16
+drwxrwxr-x 2 spwk spwk 4096 Dec 20 16:51 .
+drwxr-xr-x 3 spwk spwk 4096 Dec 20 16:51 ..
+-rw-rw-r-- 1 spwk spwk   45 Dec 20 16:51 opened-from-files.spwk
+-rw-rw-r-- 1 spwk spwk   59 Dec 20 16:51 spike-project.spwk
+application/x-spwk-spike-project
+== open the Project through the file chooser
+1797781868.734  == open-project 
+1797781868.734  OpenFile: title="Open Project" directory=false multiple=false current_folder=None
+1797781968.287    uri: file:///run/user/1000/doc/19883c92/spike-project.spwk
+1797781968.425    /run/user/1000/doc/19883c92/spike-project.spwk: document 19883c92, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797781968.447    read /run/user/1000/doc/19883c92/spike-project.spwk: 59 bytes, starts "spwk-spike-flatpak project\nopened through the file chooser\n"
+1797781968.447  record project: /run/user/1000/doc/19883c92/spike-project.spwk
+1797781968.447  state: 1 entries
+1797781968.447  == open-project: ok
+label 33-open-project, command: open-project, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions
+== permission store
+documents	19883c92	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 964334, 0)
+exit 0

@@ -23,26 +23,34 @@ pub enum Pick {
     Folders,
 }
 
-/// Opens the file chooser and returns the paths the app gets for the chosen files or folders.
+/// Opens the file chooser, in `folder` if given, and returns the paths the app gets for the
+/// chosen files or folders.
 ///
 /// # Errors
 ///
 /// [`Failure::Portal`] if the portal call fails or the user cancels.
-pub fn open(log: &Log, title: &str, pick: Pick) -> Result<Vec<PathBuf>, Failure> {
+pub fn open(
+    log: &Log,
+    title: &str,
+    pick: Pick,
+    folder: Option<&Path>,
+) -> Result<Vec<PathBuf>, Failure> {
     let (directory, multiple) = match pick {
         Pick::ProjectFile => (false, false),
         Pick::Folder => (true, false),
         Pick::Folders => (true, true),
     };
     log.line(format!(
-        "OpenFile: title={title:?} directory={directory} multiple={multiple}"
+        "OpenFile: title={title:?} directory={directory} multiple={multiple} \
+         current_folder={folder:?}"
     ));
     let files = block_on(async {
         let mut request = SelectedFiles::open_file()
             .title(title)
             .modal(true)
             .directory(directory)
-            .multiple(multiple);
+            .multiple(multiple)
+            .current_folder::<&Path>(folder)?;
         if let Pick::ProjectFile = pick {
             request = request.filter(FileFilter::new("Spurwerk Project").glob("*.spwk"));
         }

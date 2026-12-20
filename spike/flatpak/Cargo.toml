@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.100.1"
 license = "GPL-3.0-or-later"
 publish = false
-description = "Throwaway spike for O-49: what the Flatpak permissions of ADR-0014 rule 3 allow. Never merged."
+description = "Throwaway spike for O-49 and O-90: what the Flatpak permissions of ADR-0014 rule 3 allow. Never merged."
 
 [dependencies]
 ashpd = { version = "=0.14.3", default-features = false, features = [

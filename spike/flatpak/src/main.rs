@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Throwaway spike for O-49: what the Flatpak permissions of ADR-0014 rule 3 allow.
+//! Throwaway spike for O-49 and O-90: what the Flatpak permissions of ADR-0014 rule 3 allow.
 //!
 //! Never merged. Every command appends its lines to `spike-log.txt` in the data root and prints
 //! them. Usage: `spwk-spike-flatpak <command> [arguments]`, with the commands of [`USAGE`].
@@ -11,6 +11,7 @@ mod failure;
 mod files;
 mod gui;
 mod log;
+mod persist;
 mod portal;
 mod sandbox;
 mod settings;
@@ -24,8 +25,8 @@ use log::Log;
 use state::Kind;
 
 const USAGE: &str = "commands: env | a11y-bus | open-project | save-as | save | reopen | \
-    choose-backup | backup | choose-import | import | open-arg <path>... | settings | \
-    watch-settings <seconds> | gui <seconds>";
+    choose-backup | backup | choose-import | import | open-arg <path>... | persist | \
+    open-in <host folder> | settings | watch-settings <seconds> | gui <seconds>";
 
 /// Backups kept in the chosen folder; older ones are deleted, as ADR-0015 rule 7 sets a count.
 const BACKUPS_KEPT: usize = 2;
@@ -53,7 +54,7 @@ fn run(command: &str, rest: &[String], log: &Log, root: &PathBuf) -> Result<(), 
         "env" => sandbox::report(log),
         "a11y-bus" => a11y::report(log),
         "open-project" => {
-            for path in portal::open(log, "Open Project", portal::Pick::ProjectFile)? {
+            for path in portal::open(log, "Open Project", portal::Pick::ProjectFile, None)? {
                 files::report_read(log, &path);
                 entries.add(log, Kind::Project, path);
             }
@@ -85,7 +86,7 @@ fn run(command: &str, rest: &[String], log: &Log, root: &PathBuf) -> Result<(), 
             Ok(())
         }
         "choose-backup" => {
-            for path in portal::open(log, "Choose backup folder", portal::Pick::Folder)? {
+            for path in portal::open(log, "Choose backup folder", portal::Pick::Folder, None)? {
                 files::report_listing(log, &path);
                 entries.add(log, Kind::Backup, path);
             }
@@ -98,7 +99,7 @@ fn run(command: &str, rest: &[String], log: &Log, root: &PathBuf) -> Result<(), 
             Ok(())
         }
         "choose-import" => {
-            for path in portal::open(log, "Choose import folders", portal::Pick::Folders)? {
+            for path in portal::open(log, "Choose import folders", portal::Pick::Folders, None)? {
                 entries.add(log, Kind::Import, path);
             }
             entries.save(log)
@@ -113,6 +114,24 @@ fn run(command: &str, rest: &[String], log: &Log, root: &PathBuf) -> Result<(), 
             for arg in rest {
                 let path = PathBuf::from(arg);
                 portal::report_host_path(log, &path);
+                files::report_read(log, &path);
+                entries.add(log, Kind::Project, path);
+            }
+            entries.save(log)
+        }
+        "persist" => {
+            for path in entries.paths(Kind::Project) {
+                persist::try_all(log, &path);
+            }
+            Ok(())
+        }
+        "open-in" => {
+            let folder = rest
+                .first()
+                .map(PathBuf::from)
+                .ok_or(Failure::Usage("expected a host folder"))?;
+            for path in portal::open(log, "Open Project", portal::Pick::ProjectFile, Some(&folder))?
+            {
                 files::report_read(log, &path);
                 entries.add(log, Kind::Project, path);
             }

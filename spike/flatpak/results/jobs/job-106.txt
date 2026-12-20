@@ -1,0 +1,29 @@
+== a Project in another folder
+total 12
+drwxrwxr-x  2 spwk spwk 4096 Dec 20 16:53 .
+drwx------ 29 spwk spwk 4096 Dec 20 16:53 ..
+-rw-rw-r--  1 spwk spwk   45 Dec 20 16:53 layout-b.spwk
+== open the file chooser in that folder
+1797782037.529  == open-in /home/spwk/Layouts
+1797782037.529  OpenFile: title="Open Project" directory=false multiple=false current_folder=Some("/home/spwk/Layouts")
+1797782067.720    uri: file:///run/user/1000/doc/99cb7cb2/layout-b.spwk
+1797782067.864    /run/user/1000/doc/99cb7cb2/layout-b.spwk: document 99cb7cb2, host path /home/spwk/Layouts/layout-b.spwk
+1797782067.897    read /run/user/1000/doc/99cb7cb2/layout-b.spwk: 45 bytes, starts "spwk-spike-flatpak project\nin another folder\n"
+1797782067.898  record project: /run/user/1000/doc/99cb7cb2/layout-b.spwk
+1797782067.898  state: 4 entries
+1797782067.898  == open-in: ok
+label 37-open-in, command: open-in /home/spwk/Layouts, flatpak run options: none
+session wayland wayland wayland-0 display :0
+== recently-used before
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+exit 0
+== recently-used after
+href="file:///home/spwk/Documents/Spurwerk/spike-project.spwk"
+href="file:///home/spwk/Layouts/layout-b.spwk"
+== flatpak documents org.spurwerk.spurwerk.FlatpakSpike
+99cb7cb2	/run/user/1000/doc/99cb7cb2/layout-b.spwk	read write grant-permissions
+19883c92	/run/user/1000/doc/19883c92/spike-project.spwk	read write grant-permissions
+== permission store, table documents
+documents	99cb7cb2	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Layouts/layout-b.spwk', 2049, 1316141, 0)
+documents	19883c92	org.spurwerk.spurwerk.FlatpakSpike	read,write,grant-permissions	(b'/home/spwk/Documents/Spurwerk/spike-project.spwk', 2049, 964334, 0)
+exit 0

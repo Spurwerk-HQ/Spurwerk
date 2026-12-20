@@ -1,0 +1,12 @@
+1797781976.064  == open-arg /run/user/1000/doc/58d3e3d/opened-from-files.spwk
+1797781976.147    /run/user/1000/doc/58d3e3d/opened-from-files.spwk: document 58d3e3d, host path /home/spwk/Documents/Spurwerk/opened-from-files.spwk
+1797781976.149    read /run/user/1000/doc/58d3e3d/opened-from-files.spwk: 45 bytes, starts "spwk-spike-flatpak project\nopened from Files\n"
+1797781976.149  record project: /run/user/1000/doc/58d3e3d/opened-from-files.spwk
+1797781976.149  state: 2 entries
+1797781976.150  == open-arg: ok
+1797781986.083  == open-arg /run/user/1000/doc/e3617fcc/spike-project.spwk
+1797781986.151    /run/user/1000/doc/e3617fcc/spike-project.spwk: document e3617fcc, host path /home/spwk/Documents/Spurwerk/spike-project.spwk
+1797781986.151    read /run/user/1000/doc/e3617fcc/spike-project.spwk: 59 bytes, starts "spwk-spike-flatpak project\nopened through the file chooser\n"
+1797781986.151  record project: /run/user/1000/doc/e3617fcc/spike-project.spwk
+1797781986.152  state: 3 entries
+1797781986.154  == open-arg: ok
