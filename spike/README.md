@@ -119,7 +119,7 @@ guest displays of 1278 × 798 side by side, `egui_tiles`. XWayland means the spi
 | 150 %, `xwayland-native-scaling` on | 2 px/pt, monitor 852 × 532 pt; Mutter scales the buffer by 0.75; text slightly softer than the native window, but sharp |
 | 150 %, `xwayland-native-scaling` off | 1 px/pt, monitor 852 × 532 pt; Mutter scales the buffer up by 1.5; text visibly blurred |
 | Changing `xwayland-native-scaling` | takes effect only when Xwayland restarts (the guest was rebooted); changed while Xwayland runs, X11 windows get 1 px/pt in a 1704 × 1064 desktop |
-| Refresh rate reported | 59.88 Hz where Wayland and X11 report 59.998 Hz; 59.92 Hz where they report 59.999 Hz |
+| Refresh rate reported | 59.88 Hz at 100 %, 59.889 Hz at 150 % with `xwayland-native-scaling` and 59.775 Hz without, where Wayland and X11 report the mode's 59.998 Hz; 59.92 Hz on a 1024 × 768 display where they report 59.999 Hz |
 
 **The X11 setting's fallback** (`x11-*`): with `DISPLAY` unset the probe fails ("$DISPLAY variable
 not set") and with `DISPLAY=:99` it fails ("Connection refused"); both times the spike starts
