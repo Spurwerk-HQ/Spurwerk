@@ -131,8 +131,10 @@ flowchart LR
   connection uses it.
 - A component that fails at construction is reported in the component list with its reason and
   left out; the app starts without it (startup self-test, 04 §3.6).
-- Components shut down in the reverse order of construction. Quitting the app first waits for
-  their running calls as switching off does (§2.4).
+- Components shut down in the reverse order of construction. While track power is on or unknown
+  at a backend other than the virtual layout, quitting the app asks once and triggers the
+  emergency stop first (R-SAFE-13, ADR-0011 rule 11); then it waits for the running calls as
+  switching off does (§2.4), and the emergency-stop latch and lanes end last.
 
 ### 2.4 Switching components on and off
 
@@ -172,11 +174,14 @@ flowchart LR
     list shows it as being switched off, with its running calls, each of which the user can
     cancel; a cancelled call applies nothing. Switching off never ends a call by force; the
     sandbox's limits still end an extension's call (R-EXT-9).
-  - A backend whose connection is open is switched off only after the user disconnects it.
+  - A backend whose connection is open is switched off only after the user disconnects it;
+    disconnecting it while its track power is on or unknown asks once and triggers the emergency
+    stop for the whole layout (R-SAFE-13).
   - An extension that directs trains loses them as its switch-off begins: the runtime stops the
     trains it directed at once (R-SAFE-7, 08 §9.3).
-  - Quitting the app waits for running calls the same way (§2.3). None of this reaches the
-    emergency-stop path or the safety core.
+  - Quitting the app waits for running calls the same way, after the emergency stop of §2.3
+    where track power is on. Apart from that trigger, none of this reaches the emergency-stop
+    path or the safety core.
 - The component list also shows installed packages and extensions with version, licence, origin,
   capabilities and state (R-EXT-4).
 

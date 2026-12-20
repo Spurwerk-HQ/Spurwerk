@@ -1,7 +1,7 @@
 # Extension system
 
 > **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
-> reviewed: 2026-12-17.
+> reviewed: 2026-12-20.
 
 The extension system lets authors and developers outside the project add functions to Spurwerk:
 what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
@@ -304,7 +304,7 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
   track-power commands, and their operation calls are told the layout is stopped (04 §5.2).
 - An extension with `runtime.command` acts only while the user has switched it on for the
   operating session, like the automation; switching it off, a failure or a limit reached makes the
-  runtime stop the trains it was directing, as on connection loss (R-SAFE-3).
+  runtime stop the trains it was directing (R-SAFE-7).
 - No extension switches track power on, loosens a safety limit, or delays or releases an emergency
   stop (R-SAFE-7). Every command goes through the interlocking. The emergency stop does not pass
   the extension host or the runtime at all: it has a path of its own (R-SAFE-8 to R-SAFE-11,

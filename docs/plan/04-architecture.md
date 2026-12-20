@@ -1,8 +1,7 @@
 # System architecture
 
-> **Doc type:** Living spec — proposed (binding once ADR-0001, ADR-0002, ADR-0003, ADR-0007 and
-> ADR-0011 are accepted; ADR-0001, ADR-0002, ADR-0003 and ADR-0007 were accepted on 2026-12-20).
-> Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
+> accepted on 2026-12-20). Last reviewed: 2026-12-20.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -195,7 +194,7 @@ types only, no I/O.
 | `vehicle-dynamics` | Train movement along topology paths: acceleration and braking from speed profiles, train length, coupling. Deterministic for a given seed and time step. Holds the port of the simulation-model extension point (vehicle, decoder, component and fault models; 07 §3.1) with the built-in vehicle and decoder models. |
 | `virtual-layout` | The **Virtual layout**: a hardware backend (kind `backend` in layer 2) that implements `hal` by moving simulated vehicles (`vehicle-dynamics`) on the track plan, powering them according to the electrical design (dead sections stop them, a short trips the booster) and reporting simulated feedback; the built-in fault models (R-SIM-10). Simulation models run within a deadline per step, and its stop lane works apart from its time step (§5.3). |
 | `interlocking` | Route state machine (requested, set, locked, occupied, released section by section), conflict and flank protection, overlaps, signal aspect derivation; built-in operating-rule sets per interlocking type (R-CTL-21), among which an operator-style package only selects (07 §4.2). The safety core of operation; no I/O, exhaustively tested. |
-| `emergency-stop` | The emergency-stop latch (idle, triggered, per backend sent, confirmed or lost, released by the user) and the decision logic of the watchdogs over the UI and runtime heartbeats (ADR-0011, R-SAFE-8 to R-SAFE-11). Hands the stop to every backend's priority lane through a slot of its own per lane, never waiting on one lane before the next, and publishes its state on a latest-value channel (§5.2). Part of the safety core; depends on no other engine; no I/O, exhaustively tested. |
+| `emergency-stop` | The emergency-stop latch (idle, triggered with the input that triggered it, per backend sent, confirmed or lost, released by the user) and the decision logic of the watchdogs over the UI and runtime heartbeats (ADR-0011, R-SAFE-8 to R-SAFE-11). Hands the stop to every backend's priority lane through a slot of its own per lane, never waiting on one lane before the next, and publishes its state on a latest-value channel (§5.2). Part of the safety core; depends on no other engine; no I/O, exhaustively tested. |
 | `automation` | Block-based automatic train control for the trains in automatic or timetable mode, and protection for trains in manual-with-protection mode (§4.3, mixed operation): route requests, stopping at the right point from speed profiles and feedback, shadow-station management, timetable execution. Requests go through `interlocking`; it never commands a turnout or signal directly. |
 | `runtime` | The **operation runtime**: the event loop that owns the live state of the layout (occupancy, turnout positions, aspects, train locations, the fast clock and its synchronisation with command stations, R-CTL-12), feeds hardware events into `interlocking` and `automation`, routes their commands to the backends by the object-to-backend map (R-HW-12) and publishes state snapshots. It is the only holder of the backends: decoder programming (R-DEC-2), commissioning steps (R-BLD-8) and speed-profile measurement runs (R-DEC-6) are its public commands. It follows the latch's state and refuses driving and track power while a stop is latched. It emits its event log for `session-log`. Runs without a window. |
 | `rules` | Event rules and sequences without programming (R-AUT-8): conditions, actions and timers as data, evaluated on runtime events, acting only through the runtime's public commands, subject to the interlocking. Its conditions and actions are an extension point; user scripts (R-AUT-9) implement it as extensions run by `extension-host` (O-10). |
@@ -447,10 +446,10 @@ flowchart LR
     RT -- "hal commands" --> BE["backends<br/>(Z21, JMRI, Spurwerk Link, virtual layout)"]
     BE -- "hal events" --> RT
     BE -- "frames" --> WIRE["connections to<br/>command stations"]
-    BE -- "reported stops,<br/>own channels" --> ESTOP
+    BE -- "reported stops,<br/>connection loss,<br/>own channels" --> ESTOP
     SRV["server listeners, after 1.0<br/>(WiThrottle, Z21 app, web)"] -- "commands" --> RT
     SRV -- "stop messages,<br/>own channels" --> ESTOP["emergency-stop latch<br/>(own thread)"]
-    IN["UI control, keyboard,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
+    IN["UI control, keyboard,<br/>quit and disconnect,<br/>stop devices, watchdogs,<br/>extensions, companions"] -- "own channels" --> ESTOP
     ESTOP -- "one slot per lane" --> LANE["priority lane per backend<br/>(lane thread of its own)"]
     LANE -- "stop, ahead of<br/>every queued frame" --> WIRE
     ESTOP -. "latch state" .-> RT
@@ -465,8 +464,9 @@ flowchart LR
   emergency-stop latch, which runs on a thread of its own, past the UI, the runtime, the
   automation, the extension host and `server`. The inputs are the on-screen control and the
   keyboard shortcut on the UI thread, the stop devices (`input-stop-devices`), the stops the
-  hardware holds and reports, the watchdogs, the stop messages of `server`'s clients, and the stop
-  requests of extensions and companion programs. Each `server` listener recognises a stop message
+  hardware holds and reports, the watchdogs, the end of supervision (R-SAFE-13), the stop requests
+  of extensions, and after 1.0 the stop messages of `server`'s clients and the stop requests of
+  companion programs (O-48, O-33). Each `server` listener recognises a stop message
   on its own thread before any parsing queue or rate limit and puts it on its own channel to the
   latch; stop messages are exempt from rate limits. Each backend's stop-report reader recognises a
   stop that its hardware holds and Spurwerk did not send before any queue of the shared I/O
@@ -488,7 +488,8 @@ flowchart LR
   processes in 20 ms: a window from the peer's acknowledgements, or on a serial line the time the
   line takes to send them (ADR-0011 rule 4, O-45).
 - **After a stop** each backend drops its queued drive and track-power frames and refuses new
-  ones until the latch is released. The latch publishes its state on a latest-value channel to the
+  ones until the latch is released. A backend that connects while the latch is triggered sends
+  the stop before any other frame. The latch publishes its state on a latest-value channel to the
   runtime, `server`, the extension host and the UI; automation and extensions in operation stop on
   it.
 - **Reachability:** the handheld throttles, stop devices, stops the hardware reports and watchdogs
@@ -503,8 +504,14 @@ flowchart LR
   snapshot when an operating session starts. An edit during a session reaches it as a new snapshot,
   which it adopts only where no route is locked and no train is affected; the rest waits and is
   shown as pending.
-- **Connection loss** puts the runtime into the configured safe state (default: stop automation,
-  send a global stop when the link returns, never resume driving on its own; R-SAFE-3).
+- **End of supervision** (R-SAFE-3, R-SAFE-13, ADR-0011 rule 11): while track power is on or
+  unknown at a backend other than the virtual layout, quitting, disconnecting that backend and a
+  lost connection to it trigger the emergency stop for the whole layout. Quitting and
+  disconnecting ask once first; quitting triggers it before the running calls end (07 §2.3), and
+  the latch and the lanes end last. A connection counts as lost when its peer has not answered
+  for 3 s (O-45); the backend's stop-report reader recognises the loss and puts it on its own
+  channel to the latch, and the lost backend receives the stop when its link returns, also after
+  a release in between. Nothing resumes driving on its own.
 - **Confirmation by feedback:** automation treats a command as done only when feedback confirms
   it, or after a timeout as a fault (R-SAFE-4).
 - **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend
@@ -558,14 +565,14 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 
 | Thread or pool | Runs | Receives | Sends |
 |---|---|---|---|
-| UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers on its own channel; heartbeat |
+| UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
 | Priority lane thread, one per backend, above normal priority | The stop write on the connection's priority write path, taking the connection from the queue writer at the next frame boundary | Its stop slot from the latch | The stop frame; the outcome to the latch |
-| Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
+| Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) and the loss of the connection after 3 s without an answer (R-SAFE-13) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
 | Latch thread, above normal priority | `emergency-stop` | One channel per input; heartbeats; lane outcomes; its deadlines from a high-resolution timer | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Latch timer thread, where the platform's timed wait ends only at a tick of the system timer | Waking the latch at its next deadline with a high-resolution sleep | The latch's next deadline | A wake-up to the latch |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
@@ -1017,8 +1024,8 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   switches track power on only while at least one stop input a person can operate is enabled: a
   connected web page with the stop control, a connected handheld throttle, a stop device, or a
   device or command station that counts under ADR-0032 rule 6; the watchdogs do not count. An
-  ordered shutdown by systemd or the container runtime sends the emergency stop before the
-  runtime ends.
+  ordered shutdown by systemd or the container runtime triggers the emergency stop while track
+  power is on or unknown at a backend, before the runtime ends (R-SAFE-13).
 - A browser version is not a 1.0 goal, but one with the **full feature set**, not only a viewer,
   must stay possible (O-8, R-NF-11). The architecture keeps that door open:
   - layers 0–2 stay free of platform APIs and compile for `wasm32-unknown-unknown` (§3.1);
@@ -1148,13 +1155,13 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 
 ### 9.2 Operational safety
 
-Emergency stop, safe state on connection loss, confirmation by feedback, no automatic track power
-at startup, speed limits that settings can only tighten (R-SAFE-*). The emergency stop is a hard
-requirement with a path of its own that nothing in the app can impede, proven by fault injection
-(§5.2, ADR-0011). The software is not a safety device: the documentation says so and names what
-no software can do (a failed computer, power supply or connection), and the layout's own
-protection (the command station's and booster's stop, booster short-circuit shutdown) stays the
-last line.
+Emergency stop, also when supervision ends by quitting, disconnecting or a lost connection,
+confirmation by feedback, no automatic track power at startup, speed limits that settings can
+only tighten (R-SAFE-*). The emergency stop is a hard requirement with a path of its own that
+nothing in the app can impede, proven by fault injection (§5.2, ADR-0011). The software is not a
+safety device: the documentation says so and names what no software can do (a failed computer,
+power supply or connection), and the layout's own protection (the command station's and
+booster's stop, booster short-circuit shutdown) stays the last line.
 
 ### 9.3 Data-flow inventory
 

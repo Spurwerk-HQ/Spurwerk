@@ -175,7 +175,9 @@ code.
      ADR-0013, ADR-0016, ADR-0017, ADR-0020, ADR-0023 and ADR-0024 and the profiles of its
      attachments, archive and frames added; ADR-0007 accepted on 2026-12-20, its rules aligned
      with ADR-0025, ADR-0026, ADR-0029 and ADR-0031, the `headless` set separated from the server
-     variant and switching at run time added; then ADR-0011 to ADR-0015. ADR-0006,
+     variant and switching at run time added; ADR-0011 accepted on 2026-12-20, its rules aligned
+     with O-33, O-48, ADR-0033, R-SAFE-12 and the design system and rule 11 added for the end of
+     supervision (R-SAFE-13); then ADR-0012 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
@@ -314,8 +316,11 @@ emergency stop; then does the same through JMRI and the command station JMRI is 
   functions, accessories by address, feedback states and the RailCom addresses a command station
   reports, and the emergency stop; the `hal` contract suite in `testkit`.
 - Operation runtime core on a thread of its own: commands from the UI as messages, events back,
-  time through the `Clock`; no track power at startup (R-SAFE-2); the safe state on connection loss
-  (R-SAFE-3).
+  time through the `Clock`; no track power at startup (R-SAFE-2); the emergency stop when
+  supervision ends: quitting and disconnecting with a confirmation, a logoff or shutdown of the
+  operating system, and a connection lost after 3 s without an answer, with the stop sent again
+  when the link returns (R-SAFE-3, R-SAFE-13); the poll rate of each backend whose protocol has no
+  heartbeat of its own fixed here.
 - Emergency stop on its own path (ADR-0011), built from the M0a spike: the latch on its own thread
   with a channel per input and its deadlines on a high-resolution timer; for every backend a lane
   thread that takes the connection from its queue writer at the next frame boundary, at most 20 ms
@@ -358,13 +363,16 @@ the budget is met on the reference hardware (O-45, O-52); with the UI thread blo
 runtime for 1 s, the watchdog triggers the stop; with the UI thread blocked and a full command
 queue, a stop that the emulated Z21 or JMRI reports reaches the latch within the budget, while the
 stop Spurwerk sent and the peer confirms triggers nothing new (ADR-0032); the app starts without
-track power, and a cut connection leads to the safe state, with a global stop when the link
-returns and no train resuming on its own; every parser refuses input beyond its limits; the
-architecture test fails on a crate outside a backend that names a Z21 or JMRI message; the
-throttles, the connection dialog and the stop control pass the accessibility-tree tests; opt-in
-hardware tests pass on the Z21 START newGen and through JMRI connected to a Z21, with @greluc's
-yes per run, and on the black Z21 once he has it. If a Z21 does not accept the protocol
-from a computer, the compatibility list says so and the test runs on a Z21 that does.
+track power; with track power on, a confirmed quit, a confirmed disconnect and a logoff of the
+operating system each bring the emergency stop to the emulated peer within the budget before the
+connection closes, a connection silent for 3 s triggers the stop within the budget, the cut peer
+receives it when its link returns, and no train resumes on its own (R-SAFE-13); every parser
+refuses input beyond its limits; the architecture test fails on a crate outside a backend that
+names a Z21 or JMRI message; the throttles, the connection dialog and the stop control pass the
+accessibility-tree tests; opt-in hardware tests pass on the Z21 START newGen and through JMRI
+connected to a Z21, with @greluc's yes per run, and on the black Z21 once he has it. If a Z21 does
+not accept the protocol from a computer, the compatibility list says so and the test runs on a Z21
+that does.
 
 ### M1a — Plan a layout
 
@@ -614,8 +622,9 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   confirmed, with mDNS discovery while the connection dialog is open (O-50); the protocol monitor
   (R-HW-20); on Linux the udev rule in the DEB and RPM packages and the USB portal in the Flatpak
   (R-NF-13).
-- Safe state on connection loss; simulated hardware with the capabilities of a chosen device; mixed
-  real and simulated hardware; commissioning assistant.
+- The end of supervision for Spurwerk Link devices: quitting, disconnecting and a lost connection
+  trigger the emergency stop (R-SAFE-3, R-SAFE-13); simulated hardware with the capabilities of a
+  chosen device; mixed real and simulated hardware; commissioning assistant.
 - Hardware compatibility list; the safety statement in the documentation with the limits of the
   emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
 - Emergency stop on real hardware: the stop lane of Spurwerk Link, proven by the contract suite and
@@ -636,7 +645,7 @@ interlocking (R-HW-23, R-HW-24); real and simulated hardware run mixed against r
 (R-SIM-8); an IP connection without a valid pairing is refused, and neither the stop lane nor
 track power is accepted outside a session; opt-in hardware tests and the conformance suite pass
 on the equipment of O-69 that the runbook names, with @greluc's yes per run; a cut connection
-leads to the safe state in tests, and the device emulator stops after 1 s without
+triggers the emergency stop in tests, and the device emulator stops after 1 s without
 a heartbeat; with the UI thread blocked, a simulated USB stop device and the stop key of a
 handheld throttle in `link-device-sim` still stop the virtual layout, unplugging an enabled stop
 device stops it too, and a train whose throttle is unplugged brakes to a standstill (R-CTL-24); a
@@ -893,7 +902,7 @@ starts, and met by the whole app in M9.
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
-| R-SAFE | | | 2, 3, 6, 8–11 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
+| R-SAFE | | | 2, 3, 6, 8–11, 13 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11, 13 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
 | R-EXT | | 1, 2, 3 (build) | | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 

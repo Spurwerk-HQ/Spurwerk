@@ -1,14 +1,18 @@
 # ADR-0011 — Emergency stop on an independent path that nothing can impede
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-20 by @greluc, with its rules aligned on acceptance with O-33,
+  O-48, ADR-0033, R-SAFE-12 and the design system, and rule 11 added for the end of supervision
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-SAFE-2 to R-SAFE-11 · R-NF-2 · R-EXT-3 · R-UI-16 · R-CTL-20 · R-CTL-24 · O-38 ·
-  O-45 · O-52 · O-69 · ADR-0003 · ADR-0007 · ADR-0008 · ADR-0009 · ADR-0010 · ADR-0014 · ADR-0031 ·
-  ADR-0032 · [04](../plan/04-architecture.md) §3.4, §5.2, §9.2 ·
-  [08](../plan/08-extension-system.md) §9.3
+- **Related:** R-SAFE-2 to R-SAFE-13 · R-NF-2 · R-EXT-3 · R-UI-16 · R-CTL-20 · R-CTL-24 ·
+  R-CTL-25 · O-33 · O-38 · O-45 · O-48 · O-52 · O-69 · ADR-0003 · ADR-0007 · ADR-0008 ·
+  ADR-0009 · ADR-0010 · ADR-0014 · ADR-0031 · ADR-0032 · ADR-0033 ·
+  [04](../plan/04-architecture.md) §3.4, §5.2, §5.4, §8, §9.2 ·
+  [07](../plan/07-modularity-and-extensibility.md) §2.3, §2.4 ·
+  [08](../plan/08-extension-system.md) §9.3 ·
+  [design system 16](../design/system/16-safety-controls.md)
 
 ## Context
 
@@ -26,6 +30,10 @@ queue or fail. Beyond the app, no software can act when the computer, its power 
 connection to the command station fails; the command station's and booster's own stop and the
 Booster's short-circuit shutdown stay the last line (R-SAFE-6).
 
+The app can also end its own supervision of the layout: the user quits it, disconnects a command
+station, or the connection to one is lost. A command station then keeps driving its trains at
+their last speed, with no part of Spurwerk watching them.
+
 ## Decision
 
 We will treat the emergency stop as a hard requirement (R-SAFE-8 to R-SAFE-11) and give it a path
@@ -34,18 +42,20 @@ of its own:
 1. **Invariant.** In every workspace, mode and state of the app, the emergency stop is triggered
    from any of its inputs and reaches every connected command station and booster. Nothing may
    block, delay, suppress, override, hide or release it. A conflict with any other requirement,
-   decision or setting is decided in its favour.
+   decision or setting is decided in its favour. A command station or booster that connects while
+   the emergency stop is triggered receives it before any other frame.
 2. **Latch crate.** A layer-2 crate `emergency-stop` holds the emergency-stop latch (idle,
    triggered, then per backend sent, confirmed or lost, finally released) and the watchdog's
-   decision logic, without I/O and exhaustively tested. It belongs to the safety core and is never
-   optional (ADR-0007, R-EXT-3).
+   decision logic, without I/O and exhaustively tested. The latch records which input triggered
+   it, which the UI shows and R-SAFE-12 needs. It belongs to the safety core and is never optional
+   (ADR-0007, R-EXT-3).
 3. **Thread of its own.**
    - `app` runs the latch on a thread that does nothing else.
    - Every input has its own channel into it, and a trigger is idempotent, so no input can crowd
      out another.
    - A stop message from a network client, an extension or a companion program is recognised
      where it is read, before any queue or rate limit of `server` or the extension host, and goes
-     straight into its channel.
+     straight into its channel. `server` and companion programs come after 1.0 (O-48, O-33).
    - The path shares no thread, lock, queue or rate limit with other work, waits for nothing but
      the write of the stop itself, and logs and updates the UI without waiting for either.
    - The latch thread and every lane thread run above normal priority, as far as the platform
@@ -80,15 +90,18 @@ of its own:
    track power off, because a decoder with an energy store keeps its last speed while the track
    carries no signal. Automation and extensions in operation stop with it. Releasing it is an
    explicit user action; track power and driving return only by further explicit actions, never
-   on their own.
+   on their own. In the server variant, after 1.0, R-SAFE-12 narrows which operating position may
+   release it.
 6. **Inputs.**
-   - An on-screen control in a reserved place in every workspace, drawn above every dialog, menu
-     and view, with a symbol no theme replaces (ADR-0010).
-   - A keyboard shortcut read at the start of every frame before any widget, which can be changed
-     but never unassigned.
+   - An on-screen control in a reserved place in every window that shows or controls operation,
+     the floating panel windows of ADR-0033 and the throttle windows among them, drawn above every
+     dialog, menu and view, with a symbol no theme replaces (ADR-0010, design system 16 §2).
+   - A keyboard shortcut read at the start of every frame before any widget: Shift+Escape on every
+     platform and Pause where the keyboard has the key, both bound from the start; it can be
+     changed but never unassigned (design system 16 §5).
    - The stop key of a Spurwerk Link handheld throttle, through the device it is plugged into
-     (R-CTL-24); the stop control on every page of the web interface through `server` (R-CTL-13),
-     and after 1.0 throttle apps (R-CTL-3, R-CTL-4).
+     (R-CTL-24); after 1.0 the stop control on every page of the web interface through `server`
+     (R-CTL-13, R-CTL-25, O-48) and throttle apps (R-CTL-3, R-CTL-4).
    - Dedicated stop devices read on a thread of their own (O-69): USB push buttons and foot
      switches at the computer from M5, whose crate is chosen and verified at source in M5, and
      buttons of game controllers assigned as a stop from M8b, with R-CTL-20. A device that types a
@@ -96,13 +109,14 @@ of its own:
      works as the keyboard shortcut. Losing an enabled stop device triggers the emergency stop.
    - The stops that a Spurwerk Link device, a Z21 or JMRI holds and reports, its stop loop among
      them, each recognised by its backend and put on a channel of its own (ADR-0032).
-   - Stop requests of extensions and companion programs, which trigger the stop but never release
-     it (ADR-0008, ADR-0009).
+   - Stop requests of extensions and, after 1.0, of companion programs (O-33), which trigger the
+     stop but never release it (ADR-0008, ADR-0009).
    - Every input except the on-screen control and the shortcut keeps working when the UI thread
      hangs. While track power is on and no such input is enabled, the desktop shows a lasting
      notice; ADR-0032 rule 6 says when a device or a command station counts. The server variant
      switches track power on only while a stop input that a person operates is enabled (ADR-0014
      rule 7).
+   - The end of supervision triggers it too (rule 11).
 7. **Watchdogs.** During operation the UI thread and the runtime send heartbeats to the latch
    thread; a heartbeat missed for longer than its limit, 1 s for the runtime and 3 s for the UI
    thread (O-45), triggers the emergency stop and is reported. Where a command station offers a
@@ -127,17 +141,42 @@ of its own:
      [reference profile](../runbook/reference-profile.md) §7 states the conditions.
    - A fault-injection suite runs in CI against the virtual layout and in every backend's contract
      suite: blocked UI thread, hung runtime, full command queues, a flooding or hanging network
-     client and, once they exist, extension, high load. It measures the time from input to the
-     stop's arrival at the virtual layout or the emulated peer.
+     client and, once they exist, extension, high load, and the end of supervision of rule 11
+     (quitting, disconnecting, a lost connection). It measures the time from input to the stop's
+     arrival at the virtual layout or the emulated peer.
    - The latency budget is an upper bound of 50 ms, set by @greluc (O-45), from a stop input to the
      stop's arrival at the command station, or at JMRI for the JMRI backend; for a watchdog it
-     counts from the moment the heartbeat is overdue. M0c confirms it on the reference hardware
-     (O-52, ADR-0031). CI checks every change against a CI-specific bound with repeated runs; the
-     reference hardware checks the budget before every release.
+     counts from the moment the heartbeat is overdue, and for the end of supervision from its
+     trigger (rule 11). M0c confirms it on the reference hardware (O-52, ADR-0031). CI checks
+     every change against a CI-specific bound with repeated runs; the reference hardware checks
+     the budget before every release.
    - Every change to the path, its crates or a backend's priority lane passes this suite and is
      reviewed by @greluc.
 10. **Limits stated.** The user guide states what no software can do and that a physical stop on
     the command station or booster within reach stays necessary (R-SAFE-6, R-SAFE-11).
+11. **End of supervision** (R-SAFE-3, R-SAFE-13). When Spurwerk stops controlling a backend whose
+    layout runs on without it, every backend but the virtual layout, while that backend's track
+    power is on or in an unknown state, it triggers the emergency stop for the whole layout:
+    - Quitting the desktop app while this holds for any connected backend asks once ("Stop and
+      quit" or "Cancel") and triggers the stop at once on confirmation. A logoff or shutdown of the
+      operating system triggers it without asking, and so does an ordered shutdown of the server
+      variant. Only then do the running calls end and the components shut down as ADR-0007 rule 7
+      says; the latch and the lanes end last, once every backend has confirmed the stop or counts
+      as lost. Cancelling the quit while the calls end leaves the stop triggered.
+    - Disconnecting a backend while this holds for it asks once ("Stop and disconnect" or
+      "Cancel") and triggers the stop on confirmation; the connection closes once that backend has
+      confirmed the stop or counts as lost.
+    - A lost connection triggers it when the backend's last reported track-power state was on or
+      unknown. A connection counts as lost when its peer has not answered for 3 s (O-45), a limit
+      that settings can only shorten; a backend whose protocol has no heartbeat of its own polls
+      its peer often enough to notice it, at a rate that M0c fixes per backend. Each backend's
+      stop-report reader recognises the loss and puts it on a channel of its own. The lost backend
+      receives the stop as soon as its link returns, also when the emergency stop was released in
+      between, and nothing drives again on its own.
+    - While the emergency stop is already triggered, quitting and disconnecting ask nothing more.
+      Without track power on such a backend, the app quits or disconnects without a stop.
+    - A crash of the app ends supervision without this rule: then only a command station's
+      connection watchdog (rule 7) and the layout's own protection act (rule 10).
 
 ## Consequences
 
@@ -165,6 +204,15 @@ of its own:
 - A hung latch thread stops the layout through the command station's connection watchdog even
   when nothing else fails; that too is the safe failure.
 - Releasing takes more than one action, which slows down the restart of an operating session.
+- Spurwerk cannot be quit, or a command station disconnected, while the layout runs without
+  stopping it, trains driven by other throttles on the same command station included; driving on
+  without Spurwerk means releasing the stop and switching track power on at the command station.
+- A connection that stays silent for 3 s stops the whole layout, also after a short drop-out of a
+  wireless network, which is the safe failure; until then the trains of a silently lost command
+  station drive on, unless its own connection watchdog stops them after 1 s (rule 7).
+- Quitting with a lost peer waits up to 3 s for it to count as lost.
+- Each backend needs a way to notice a silent peer within 3 s, through the protocol's heartbeat or
+  its own polling, which M0c checks for the Z21 and JMRI.
 
 ## Alternatives considered
 
@@ -191,3 +239,17 @@ of its own:
 - **Leaving the frames below the app to the operating system's buffers** — in the spike a stop
   behind a slow peer's buffered frames arrived after a median of 0.22 to 1.1 s and at worst 5 s,
   and on TCP one stop in 50 was not confirmed within 5 s.
+- **Quitting or disconnecting without a stop** — the trains of the automation drive on at their
+  last speed with nothing watching them.
+- **Stopping only the trains Spurwerk drives, with track power left on** — other throttles could
+  drive on, but a running layout would be left without any of Spurwerk's safety functions.
+- **Stopping only the backend that is disconnected or lost** — the rest of the layout drives on;
+  @greluc chose the stop for the whole layout.
+- **A configured safe state on connection loss with a default** (R-SAFE-3 until 2026-12-20) —
+  nothing is stricter than the emergency stop for the whole layout, so under R-SAFE-5 no setting
+  is left.
+- **1 s without an answer as the loss limit**, like the command station's connection watchdog —
+  shorter without supervision, but more false stops on short network drop-outs; @greluc chose
+  3 s.
+- **Triggering the stop on quitting only after the running calls end** — the trains would drive
+  on for as long as the calls take.
