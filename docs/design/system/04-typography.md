@@ -79,6 +79,11 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
   records as 225 % on Windows and 300 % on GNOME. It multiplies with the UI scale. A factor below
   100 %, which GNOME offers down to 50 %, makes text smaller, but no text gets smaller than the
   floor (ADR-0012 rule 5).
+- **Text alone:** the platform's factor scales text, not the other lengths. Under X11 and
+  XWayland, GNOME also hands every app the factor it starts with as its display scale
+  (`Xft.dpi`), which would scale the whole UI and, below 100 %, put text under the floor; the app
+  divides that factor out of the display scale and applies the current factor to text alone, as
+  under Wayland and on Windows (O-83).
 - Controls grow with their text: a control's height is its line height plus its padding, never a
   fixed number. A label that does not fit wraps; where it cannot wrap it is cut with an ellipsis
   and shows its full text in a tooltip and in its accessible name.
@@ -99,4 +104,5 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
 - The zero and the 1, l and I of Noto Sans Mono (§4).
 - Which platform settings for text eframe passes on (O-34, O-37). Answered 2026-12-09 for eframe
   0.38.0: none; neither text scaling nor the text cursor width reaches egui, so the app reads them
-  itself (O-34, O-83).
+  itself (O-34, O-83). Corrected 2026-12-20: under GNOME on X11 and XWayland the factor at start
+  reaches egui as the scale of the whole UI, which the app divides out (§6, O-83).
