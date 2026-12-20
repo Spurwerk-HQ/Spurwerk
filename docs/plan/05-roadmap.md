@@ -162,7 +162,9 @@ code.
        the portal's grants for Projects, a backup folder and import folders last across restarts
        and reboots, atomic save and backup rotation work in them, and the settings portal needs no
        permission; screen readers need `--talk-name=org.a11y.Bus`, which ADR-0014 rule 3 now
-       names; a Project the file manager hands over loses its access at a reboot (O-90);
+       names; a Project the file manager hands over loses its access once the document portal
+       stops, and the app cannot keep it from inside the sandbox, so the recent-Projects list asks
+       for it again in the file-chooser portal (O-90, verified and decided on 2026-12-20);
      - AppImage (O-25): built for x86-64 and arm64 with a dated release of the type 2 runtime,
        started with and without FUSE, and run as the portable version with its data folder next
        to the file (ADR-0015 rule 4); met on 2026-12-19 on the hosted runners, in containers of

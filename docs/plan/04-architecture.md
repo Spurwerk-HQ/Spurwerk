@@ -993,9 +993,12 @@ spikes.
     of an import are chosen through the file-chooser portal, without broad file system access; the
     M0a spike verified that its grants last across restarts and reboots, that they are read-write,
     and that the settings portal needs no permission (O-49). A Project the file manager hands over
-    is readable in that session and lost after a reboot in the spike; until O-90 is verified, the
-    recent-Projects list opens the portal in its folder for an entry it can no longer read. The
-    Flatpak exports the shared-mime-info file and the icons of ADR-0038, and keeps the data root
+    gets only a transient document-portal entry, which is gone once the document portal stops, as
+    at a reboot, and which the app cannot make lasting from inside the sandbox (O-90). The
+    recent-Projects list keeps such a Project with the host path the portal reports; once it is no
+    longer readable, choosing it shows a note of the app's own and then opens the file-chooser
+    portal in the recorded folder, and the file chosen there replaces the entry. A handed-over
+    Project whose host path matches a lasting entry opens through that entry. The Flatpak exports the shared-mime-info file and the icons of ADR-0038, and keeps the data root
     in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
     `--appimage-extract-and-run` when the user asks for it, which leaves the extracted files in the
