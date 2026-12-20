@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
-> **Doc type:** Living spec — proposed (binding once ADR-0007 and ADR-0008 are accepted). Last
-> reviewed: 2026-12-18.
+> **Doc type:** Living spec — §2 and §3 binding (ADR-0007, accepted); the rest proposed until
+> ADR-0008 is accepted. Last reviewed: 2026-12-20.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -72,6 +72,9 @@ set of check rules, an assistant, or an installed extension. It is built from on
 - its settings as a declarative form, so the settings dialog is generated, not written per
   component.
 
+A descriptor is readable without constructing its component, so the component list shows the
+components that are off (R-EXT-4).
+
 The safety core (operation runtime, interlocking, the emergency-stop path with the
 `emergency-stop` crate of ADR-0011) and the domain model are not components: they are always
 present and cannot be switched off.
@@ -99,9 +102,11 @@ from `cargo metadata`, so a new crate needs its metadata, not a change to the te
 
 ### 2.3 Composition
 
-At start, `app` builds one value that holds, per extension point, the enabled implementations with
-their descriptors. It passes each part by constructor to the component that uses it: importers,
-exporters and assistants to the UI, check rules to `plan-check`, backends to the runtime, rule
+At start, `app` builds one value that holds, per extension point, the descriptor and the
+constructor of every component in the build and the implementations that are enabled. It passes
+each part by constructor to the component that uses it, and a changed list over that component's
+channel when the user switches a component (§2.4): importers, exporters and assistants to the UI,
+check rules to `plan-check`, backends to the runtime, rule
 conditions and actions to `rules`, simulation models to `virtual-layout`, client protocols to
 `server`, the stores to the model thread (04 §5.4), and to `packages` the reader of each package
 kind (§4.2) through the installed-content port of `ports-storage`. `extension-host` is the reader
@@ -126,33 +131,52 @@ flowchart LR
   connection uses it.
 - A component that fails at construction is reported in the component list with its reason and
   left out; the app starts without it (startup self-test, 04 §3.6).
-- Components shut down in the reverse order of construction.
+- Components shut down in the reverse order of construction. Quitting the app first waits for
+  their running calls as switching off does (§2.4).
 
 ### 2.4 Switching components on and off
 
 - **At build time:** `app` has one Cargo feature per optional component. Three named sets are built
   in CI:
   - `full`, the default: every component;
-  - `headless`, the server variant (R-NF-9, R-NF-12): the model thread with `format-project`,
-    `store-collection`, `store-catalogue`, `store-settings` and `store-secrets`; the backends with
-    `transport`; `server` with its client protocols; `platform-native`, `data-root` and `backup`;
-    `l10n` for the texts of the web interface; no crate of kind `ui`, and no `extension-host`
-    until the design of the server variant (R-NF-9) decides whether extensions run there;
+  - `headless`, the headless build: every build without a crate of kind `ui`, and without
+    `extension-host` until the design of the server variant (R-NF-9) decides whether extensions
+    run there. Before 1.0 it holds the model thread with `format-project`, `store-collection`,
+    `store-catalogue`, `store-settings` and `store-secrets`; `platform-native`, `data-root` and
+    `backup`; `l10n`; the Depot adapter and the local console of the headless Depot workflow
+    (O-87); no backend and no `server`. After 1.0 the server variant adds the backends with
+    `transport` and `server` with its client protocols (R-NF-9, R-NF-12, ADR-0025). Where the
+    headless build is installed before 1.0, and how it is packaged, is decided with ADR-0014;
   - `minimal`: the Plan workspace with `ui`, `ui-kit` and `ui-canvas`, `format-project`,
     `store-settings`, `platform-native`, `data-root`, `l10n` and `theme`, and from M4 the Virtual
     layout.
 
   The domain model and the safety core (§2.1) are in every set. The `minimal` build proves that
-  every other component is optional. A browser build (R-NF-11) later selects the components that
-  have browser implementations of their ports.
+  every other component is optional. The built-in check rules, event-rule conditions and actions
+  and simulation models stay in the engines that hold their ports (`plan-check`, `rules`,
+  `vehicle-dynamics`) and are in every set; only crates of an implementation kind are optional at
+  build time, and those sets are switched at run time. A browser build (R-NF-11) later selects the
+  components that have browser implementations of their ports.
 - **Spurwerk Depot:** `full` and `headless` include the same adapter from M2. `minimal` omits it.
-  The user enables it explicitly in the settings before pairing. Switching it off cancels
-  requests and preserves approved pending edits for review. Both workflows apply the same
+  The user enables it explicitly in the settings before pairing. Switching it off sends no
+  further request: requests in flight end with their reply or their timeout, as for every
+  component below, and approved pending edits stay for review. Both workflows apply the same
   permission checks and model commands (04 §§4.5, 5.1). The headless workflow needs no `ui` crate
   or client protocol of `server`.
-- **At run time:** the component list in the settings switches every optional component on or off.
-  A component that is off starts no thread, opens no connection and shows no UI. Hiding workspaces
-  is the base of the beginner profile (R-UI-13).
+- **At run time:** the component list in the settings switches every optional component on or
+  off, the sets of built-in check rules, conditions and actions and simulation models among them,
+  and the switch takes effect at once (ADR-0007 rule 7). A component that is off starts no thread,
+  opens no connection and shows no UI. Hiding workspaces is the base of the beginner profile
+  (R-UI-13).
+  - A component being switched off takes no new call and goes off once its running calls end. The
+    list shows it as being switched off, with its running calls, each of which the user can
+    cancel; a cancelled call applies nothing. Switching off never ends a call by force; the
+    sandbox's limits still end an extension's call (R-EXT-9).
+  - A backend whose connection is open is switched off only after the user disconnects it.
+  - An extension that directs trains loses them as its switch-off begins: the runtime stops the
+    trains it directed at once (R-SAFE-7, 08 §9.3).
+  - Quitting the app waits for running calls the same way (§2.3). None of this reaches the
+    emergency-stop path or the safety core.
 - The component list also shows installed packages and extensions with version, licence, origin,
   capabilities and state (R-EXT-4).
 
@@ -317,7 +341,7 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 
 | Milestone | Modularity and extensibility |
 |---|---|
-| M0 | ADR-0007 accepted or replaced; crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
+| M0 | ADR-0007 accepted (2026-12-20); crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
 | M1 | Importers, exporters and check rules registered as components behind their ports |
 | M2 | Depot search, read and link with an explicit switch on desktop and headless, subject to O-87 (R-COL-11) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |

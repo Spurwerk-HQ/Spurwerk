@@ -173,7 +173,9 @@ code.
      §2.2; ADR-0003 accepted on 2026-12-20, its rules aligned with 04 §3.3 and §3.5, ADR-0011,
      ADR-0025, ADR-0031 and ADR-0032; ADR-0005 accepted on 2026-12-20, its rules aligned with
      ADR-0013, ADR-0016, ADR-0017, ADR-0020, ADR-0023 and ADR-0024 and the profiles of its
-     attachments, archive and frames added; then ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
+     attachments, archive and frames added; ADR-0007 accepted on 2026-12-20, its rules aligned
+     with ADR-0025, ADR-0026, ADR-0029 and ADR-0031, the `headless` set separated from the server
+     variant and switching at run time added; then ADR-0011 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
