@@ -603,7 +603,9 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
     specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
   - Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
     (O-70).
-  - The media type and the platforms' file-type identifiers are O-91.
+  - Its media type is `application/vnd.spurwerk.project+zip`, registered with IANA. The format ID
+    is the manifest's first member, so that Linux can tell a Project from other ZIP files by its
+    content. Its identifiers on each platform are in ADR-0038 (O-91).
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
@@ -631,7 +633,9 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
   with Deflate, holding a `manifest.json` in the I-JSON profile and the content of its kinds, read
   with the limits of the Project file. An index is one JSON file with a minisign signature beside
   it; it pins every package by SHA-256 and size and carries a version that only grows. The schemas
-  of both are published like the Project's.
+  of both are published like the Project's. A package's media type is
+  `application/vnd.spurwerk.package+zip`, registered with IANA, and only its extension tells it
+  apart on Linux (ADR-0038).
 - **Autosave** (R-NF-7): on by default; while it is on, a background task writes a snapshot of every
   open Project and of the Collection with unsaved changes at the configured interval (10 minutes by
   default), in the format of what it saves, into the autosave folder of the data root (§8.1,
@@ -919,8 +923,9 @@ conformance target (O-36), the design system (R-UI-23), then the UI. Both docume
   03 §4.17 (O-40).
 - **Windows and macOS** (ADR-0035, decided by @greluc on 2026-12-19, O-25):
   - **Windows:** a per-user MSI for x64 and arm64, built with WiX Toolset 7, which installs into
-    `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It writes one value under
-    `HKCU\Software\Spurwerk` as its components' key path and adds its folder to the user's `PATH`
+    `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It registers the file types with the
+    ProgIDs of ADR-0038, writes one value per component under `HKCU\Software\Spurwerk` as that
+    component's key path, and adds its folder to the user's `PATH`
     through a shared helper from @greluc's account `greluc` (ADR-0036), which it embeds; the MSI
     waits for that helper's first release. Its uninstall runs the app's removal command (§8.1).
     The portable version is a ZIP archive.
@@ -1075,8 +1080,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   (O-43).
 - **Outside the data root:** Project files and exports, where the user saves them (by default in the
   user's documents folder); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher
-  entry, uninstall entry, and for the Windows MSI one value under `HKCU\Software\Spurwerk` and its
-  folder in the user's `PATH`, ADR-0035 rule 2), which the uninstaller removes. Nothing else: no
+  entry, uninstall entry, and for the Windows MSI one value per component under
+  `HKCU\Software\Spurwerk` and its folder in the user's `PATH`, ADR-0035 rule 2), which the
+  uninstaller removes, except the default values of the extension keys `.spwk` and `.spwkpkg` on
+  Windows, which stay as Microsoft advises (ADR-0038 rule 5). Nothing else: no
   registry values of the app, no files in the installation directory (except the portable data
   folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's

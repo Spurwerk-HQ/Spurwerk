@@ -2,7 +2,9 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; the last sentence of rule 3 (no IANA
+  registration, platform names chosen in M8b) superseded by
+  [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md)
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-12, O-23, O-29, O-30, O-46 · R-EXT-5 · R-EXT-19 · R-LIB-8 · R-NF-13 · R-NF-15 ·

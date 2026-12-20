@@ -188,8 +188,8 @@ code.
   and named in the runbook as the platform table of 03 §4.17 lists them; the data-root locations,
   the uninstall, the folders of pre-releases and the autosave defaults, decided on 2026-12-09
   (O-43); the application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the media type and
-  the platforms' file-type identifiers of `.spwk` and `.spwkpkg`, before the first installer
-  registers them (O-91, ADR-0005 rule 8); the tools for the
+  the platforms' file-type identifiers of `.spwk` and `.spwkpkg`, decided on 2026-12-20 (O-91,
+  ADR-0038); the tools for the
   CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the source, with the
   release key, the SBOM edition, the transparency log and the second build decided on 2026-12-09
   (O-46, O-51); the user guide's tool chain, decided on 2026-12-10, built once with its theme,
@@ -261,6 +261,13 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   leftover checks in CI (R-NF-13 to R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the
   Flatpak bundle and the AppImage are bit-identical between two builds (O-51), and the mapping of
   pre-release versions onto the MSI's `ProductVersion`.
+- File types (ADR-0038): the IANA templates of both media types, drafted from the Project
+  specification and ADR-0024's envelope and submitted by @greluc, answered before the first
+  installer registers `.spwk`; `.spwk` registered by every installer with the identifiers and the
+  magic of ADR-0038; its checks: on Windows that ICE38 accepts one key-path value per component,
+  that uninstall leaves exactly the extensions' default values, whether Windows Installer refreshes
+  the shell or the `PATH` helper has to, and what a double-click does with only a pre-release
+  installed; in the Flatpak that the file-type icons are exported.
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the
@@ -754,8 +761,9 @@ packages, and makes a theme in the theme editor.
   allows (R-L10N-9).
 - Packages (ADR-0008, ADR-0024): the `.spwkpkg` envelope with its `manifest.json`, the index signed
   with minisign that pins every package by SHA-256 and size, and their specification in
-  `docs/spec/`; the `.spwkpkg` file type in every installer; the project's package index as a
-  satellite repository with the data packages, its signing key in a protected environment and its
+  `docs/spec/`; the `.spwkpkg` file type in every installer, with the identifiers of ADR-0038; the
+  project's package index as a satellite repository with the data packages, its signing key in a
+  protected environment and its
   address under `spurwerk.org` (ADR-0016 rule 5, O-30), with packages of third-party data only under
   ADR-0020 rule 2 (O-23); the data package kinds of 07 §4.2, track libraries among them; the
   user-guide chapter "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).

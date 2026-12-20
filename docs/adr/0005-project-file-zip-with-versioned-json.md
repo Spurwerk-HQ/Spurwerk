@@ -4,7 +4,8 @@
 
 - **Status:** Accepted on 2026-12-20 by @greluc. On acceptance its rules were aligned with
   ADR-0013, ADR-0016, ADR-0017, ADR-0020, ADR-0023 and ADR-0024, and the profiles of its
-  attachments, archive and frames were added.
+  attachments, archive and frames were added. The media type and file-type identifiers of rule 8
+  are decided in [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md).
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-1, O-9, O-23, O-24, O-43, O-57, O-61, O-62, O-70, O-91 · A3 ·
