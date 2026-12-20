@@ -54,6 +54,11 @@ _Avoid_: config (alone), preferences file
 One layout with everything planned, built and configured for it. One file.
 _Avoid_: document, plan file
 
+**Attachment** [Anhang]:
+A file the user adds to a Project, such as a background image or a document. It travels inside the
+Project and is never linked by a local path.
+_Avoid_: linked file, embedded document (alone)
+
 ### Layout and track
 
 **Layout** [Anlage]:

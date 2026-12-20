@@ -582,16 +582,28 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 
 ## 6. Persistence and formats
 
-- **Project file** (ADR-0005): a ZIP container with the extension `.spwk` and stored entries only:
-  an uncompressed `manifest.json` (format ID, the container's schema version, writing app version,
-  and one entry per part with its name, schema version and owner: core, or package ID and version),
-  one part per facet and the embedded Catalogue snapshot, each as JSON in one Zstandard frame
-  (`<part>.json.zst`, written with `libzstd`, O-24), the parts of extensions under
-  `ext/<package-id>.json.zst`, and attachments as they are (background images, photos). Embedded
-  Catalogue entries keep their origin and licence; an entry of third-party data appears only as a
-  reference (§2). A JSON Schema per part is generated from the code, compared in CI with the schema
-  of the specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4). Before 1.0.0 a
-  pre-release opens only Project files whose manifest names its own app version (O-70).
+- **Project file** (ADR-0005): a ZIP container with the extension `.spwk` and stored entries only.
+  - Its first entry is an uncompressed `manifest.json`. It holds the format ID, the container's
+    schema version and the writing app version, one entry per part (name, schema version, and owner:
+    core, or package ID and version) and one per attachment (name, media type, size).
+  - Each facet and the embedded Catalogue snapshot is a part: JSON in one Zstandard frame
+    (`<part>.json.zst`, written with `libzstd`, O-24). The parts of extensions lie under
+    `ext/<package-id>.json.zst`.
+  - Attachments (background images, documents) are named by the SHA-256 of their content. An image
+    loses its embedded metadata except orientation and colour profile; another file stays byte for
+    byte, and the app says so.
+  - Embedded Catalogue entries keep their origin and licence; an entry of third-party data appears
+    only as a reference (§2).
+  - The archive and its frames follow the profiles of ADR-0005 rules 5 and 6: UTF-8 names, no
+    encryption, ZIP64 only where needed, every entry dated 1980-01-01 00:00; one frame per part with
+    its size and checksum, no dictionary, a window of at most 8 MB.
+  - The reader refuses a file that breaks them or holds an entry the manifest does not name. It
+    opens a Project with a damaged core part read-only and offers to save a copy without that part.
+  - A JSON Schema per part is generated from the code, compared in CI with the schema of the
+    specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
+  - Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
+    (O-70).
+  - The media type and the platforms' file-type identifiers are O-91.
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
@@ -647,7 +659,8 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
   Zstandard window size, JSON depth and string lengths are bounded for every untrusted input;
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
-  (R-SEC-2).
+  (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
+  bound fails before anything is written (ADR-0005 rule 7).
 - **Interchange:** XTrackCAD parameter files and layouts (import), OMRIF (import and export), JMRI
   decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection, glTF of the layout (export); later JMRI panel files,
@@ -660,7 +673,8 @@ channels; no state is shared behind a lock between UI, model thread, runtime and
 
 Every format the app writes conforms fully to the edition named here; a newer edition updates
 this table and the writer (R-IO-14, ADR-0013). Editions were checked at the source on 2026-12-07,
-those of JSON, ZIP and Fluent on 2026-12-08 (O-57);
+those of JSON, ZIP and Fluent on 2026-12-08 (O-57), and those of ZIP and Zstandard again on
+2026-12-20 (ADR-0005);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
@@ -678,9 +692,9 @@ writes (ADR-0024) are listed as well.
 | [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.1/checks.md) | Proposed [Depot contract](../spec/depot/0.1.0-draft.1/openapi.json), pending O-87 |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.10 (2022-11-01), the current edition | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
 | minisign signature | minisign's signature format, published by its author | Verified when built (M8b) | `minisign-verify` in tests | The signature of a package index, written by the build of the index (ADR-0024) |
-| Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09) | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
+| Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09), checked again on 2026-12-20; the frames follow the profile of ADR-0005 rule 6 | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10) | – | Lists, the Collection (R-IO-7) |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12) |
 | PNG | W3C PNG | Third Edition, Recommendation of 2025-06-24 | – | Plan images (R-IO-5), image sequences (R-SCN-6) |
@@ -694,6 +708,10 @@ writes (ADR-0024) are listed as well.
 
 Corrected 2026-12-08: the glTF row named R-BLD-11 (3D printing, written as STL and 3MF) as its
 use; glTF serves the layout export of R-SCN-8 and the vehicle models of R-SCN-4.
+
+Corrected 2026-12-20: the ZIP row named APPNOTE 6.3.10 (2022-11-01) as the current edition. PKWARE
+serves 6.3.11 at the same address, marked "PRELIMINARY – replaces version 6.3.10". None of its
+changes touches what Spurwerk writes (ADR-0005), and @greluc adopted it.
 
 ## 7. User interface
 
