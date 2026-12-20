@@ -119,8 +119,8 @@ count as such inputs
     Escape before the app runs (its source).
   - NVDA, which pauses speech when Shift is pressed, spoke the assertive announcement after every
     Shift+Escape, also with Shift held for a second before Escape.
-  - Still open: whether an input method composing text swallows the key, and what a Pause key
-    delivers on macOS (O-74).
+  - Still open: what a Pause key delivers on macOS (O-74). Whether an input method composing text
+    swallows the key is not checked: @greluc dropped that check from O-37 on 2026-12-20.
 - The web interface gets a binding of its own when it is designed, because Chrome reserves
   Shift+Escape (R-CTL-13).
 
