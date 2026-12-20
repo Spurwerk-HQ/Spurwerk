@@ -1,0 +1,10 @@
+label wayland-combo-keys-field
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+GNOME Shell 48.7
+Orca version 48.1, AT-SPI2 version: 2.56.2, Session: wayland gnome
+options: --focus insp.article --step-ms 4000 --combo-list ui-kit --combo-choice child-per-choice --name-window --combo-open-focus field
+before: IsEnabled=b false ScreenReaderEnabled=b false 
+screen reader on: IsEnabled=b true ScreenReaderEnabled=b true 
+spike started 21:38:52.680945711
+after: IsEnabled=b true ScreenReaderEnabled=b false 

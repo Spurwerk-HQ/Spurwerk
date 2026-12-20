@@ -1,0 +1,29 @@
+21:47:44.973316  Screen reader on.
+21:47:46.659833  Terminal frame
+21:47:49.727494  page tab
+21:47:49.758389  blank
+21:47:55.822064  Spurwerk spike: AccessKit frame
+21:47:56.351925  Article combo box 24611 left.
+21:48:01.860157  space
+21:48:02.274328  Article List with 3 items
+21:48:02.288760  24611 left.
+21:48:05.115572  24612 right.
+21:48:08.130865  24711 straight.
+21:48:11.147445  24612 right.
+21:48:14.086841  escape
+21:48:14.394508  Article combo box 24611 left.
+21:48:17.197718  left alt
+21:48:17.672211  Article List with 3 items
+21:48:17.688326  24611 left.
+21:48:20.479506  24612 right.
+21:48:23.502276  24711 straight.
+21:48:26.408577  return
+21:48:26.681310  Article combo box 24711 straight.
+21:48:26.794453  24711 straight.
+21:48:29.456750  return
+21:48:29.832584  Article combo box
+21:48:29.857087  Article List with 3 items
+21:48:29.871864  24711 straight.
+21:48:32.548446  escape
+21:48:32.845535  Article combo box 24711 straight.
+21:48:32.962080  24711 straight.

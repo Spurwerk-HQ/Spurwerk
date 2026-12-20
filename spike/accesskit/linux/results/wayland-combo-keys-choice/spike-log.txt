@@ -1,0 +1,42 @@
+    0.000s  start: roles graphics, stable live ids false, named window true, selection cue state, combo choice child-per-choice, combo list ui-kit, open focus choice, focus Some("insp.article"), tour false, probe false, pace 4000 ms
+    0.297s  status live region id id_F5C4
+    4.002s  start focus on insp.article
+    4.002s  focus: insp.article
+    6.730s  key Modifiers::NONE+Space; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+    6.730s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+    6.830s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+    6.830s  focus: insp.article.0
+    9.742s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+    9.818s  focus: insp.article.1
+   12.806s  key Modifiers::NONE+ArrowDown; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   12.874s  focus: insp.article.2
+   15.858s  key Modifiers::NONE+ArrowUp; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   15.946s  focus: insp.article.1
+   18.894s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   18.894s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   18.894s  focus: nothing
+   19.003s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   19.003s  focus: insp.article
+   21.970s  key Modifiers::NONE+AltLeft; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   21.970s  key Modifiers { alt: true }+ArrowDown; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   21.970s  inspector: article list opened with Alt+Down
+   21.970s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   22.090s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   22.090s  focus: insp.article.0
+   25.046s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   25.146s  focus: insp.article.1
+   28.110s  key Modifiers::NONE+ArrowDown; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   28.219s  focus: insp.article.2
+   31.179s  key Modifiers::NONE+Enter; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   31.180s  inspector: article 24711 straight chosen
+   31.254s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   31.254s  focus: insp.article
+   34.202s  key Modifiers::NONE+Enter; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   34.202s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   34.286s  inspector: focus moved to the current choice; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   34.286s  focus: insp.article.2
+   37.281s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   37.281s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   37.281s  focus: nothing
+   37.399s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   37.399s  focus: insp.article

@@ -1,0 +1,36 @@
+21:49:00.411349  Screen reader on.
+21:49:02.402609  Terminal frame
+21:49:06.093720  page tab
+21:49:06.124801  blank
+21:49:12.138851  Article combo box 24611 left.
+21:49:17.015388  space
+21:49:17.315419  Article List with 3 items
+21:49:17.328674  24611 left.
+21:49:20.177175  24612 right.
+21:49:20.190331  not selected.
+21:49:23.289208  24711 straight.
+21:49:23.302047  not selected.
+21:49:26.308005  24612 right.
+21:49:26.322857  not selected.
+21:49:29.174282  escape
+21:49:29.595916  Article combo box 24611 left.
+21:49:29.708143  24611 left.
+21:49:32.492726  left alt
+21:49:32.944459  Article combo box
+21:49:32.959446  Article List with 3 items
+21:49:32.976457  24611 left.
+21:49:35.646577  24612 right.
+21:49:35.658784  not selected.
+21:49:38.733721  24711 straight.
+21:49:38.750190  not selected.
+21:49:41.661396  return
+21:49:41.942932  Article combo box 24711 straight.
+21:49:42.043774  24711 straight.
+21:49:44.794425  return
+21:49:45.210983  Article combo box
+21:49:45.226966  Article List with 3 items
+21:49:45.246405  24711 straight.
+21:49:47.826226  escape
+21:49:48.162060  Article combo box 24711 straight.
+21:49:48.292274  24711 straight.
+21:49:55.011211  Screen reader off.

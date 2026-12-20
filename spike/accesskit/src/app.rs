@@ -5,13 +5,13 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Id};
 
 use crate::Args;
 use crate::canvas::{Canvas, CanvasEvent, Roles, SelectionCue};
-use crate::combo::ComboChoice;
+use crate::combo::{ComboChoice, ComboList, ListFollow, OpenFocus, OptionSelected};
 use crate::log::Log;
 use crate::model::{PlanObject, sample_plan};
 use crate::probe::Probe;
@@ -63,6 +63,15 @@ pub struct SpikeApp {
     name_window: bool,
     /// Where the inspector's drop-down list puts its current choice besides its value.
     pub(crate) combo_choice: ComboChoice,
+    /// How the inspector's drop-down list builds its open list and takes the keyboard.
+    pub(crate) combo_list: ComboList,
+    /// Where the focus goes when the `ui-kit` list opens.
+    pub(crate) combo_open_focus: OpenFocus,
+    /// Which option of the open `ui-kit` list carries the selected state.
+    pub(crate) combo_selected: OptionSelected,
+    pub(crate) list_follow: ListFollow,
+    /// Tour key of the widget to focus once, and when.
+    pub(crate) start_focus: Option<(String, Instant)>,
     pub(crate) tool: Tool,
     pub(crate) layers: [bool; 2],
     pub(crate) inspector: Inspector,
@@ -89,7 +98,8 @@ impl SpikeApp {
         let mut log = Log::new(&args.log);
         log.line(format!(
             "start: roles {}, stable live ids {}, named window {}, selection cue {}, combo choice \
-             {}, tour {}, probe {}, pace {} ms",
+             {}, combo list {}, open focus {}, option selected {}, focus {:?}, tour {}, probe {}, \
+             pace {} ms",
             if args.fallback_roles {
                 "fallback"
             } else {
@@ -102,6 +112,10 @@ impl SpikeApp {
                 SelectionCue::StateAndDescription => "state and description",
             },
             args.combo_choice.name(),
+            args.combo_list.name(),
+            args.combo_open_focus.name(),
+            args.combo_selected.name(),
+            args.focus,
             args.tour,
             args.probe,
             args.step.as_millis()
@@ -114,6 +128,11 @@ impl SpikeApp {
             stable_live_ids: args.stable_live_ids,
             name_window: args.name_window,
             combo_choice: args.combo_choice,
+            combo_list: args.combo_list,
+            combo_open_focus: args.combo_open_focus,
+            combo_selected: args.combo_selected,
+            list_follow: ListFollow::default(),
+            start_focus: args.focus.map(|key| (key, Instant::now() + args.step)),
             tool: Tool::Select,
             layers: [true, false],
             inspector: Inspector {
@@ -313,6 +332,9 @@ impl eframe::App for SpikeApp {
             ctx.accesskit_node_builder(egui::accesskit_root_id(), |n| n.set_label(TITLE));
         }
         self.stop_shortcut(&ctx);
+        self.log_keys(&ctx);
+        self.list_shortcut(&ctx);
+        self.drive_start_focus(&ctx);
         self.drive_probe(&ctx);
         self.drive_tour(&ctx);
         self.screenshot(&ctx);

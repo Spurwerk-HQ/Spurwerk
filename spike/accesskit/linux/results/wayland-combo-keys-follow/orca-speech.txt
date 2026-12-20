@@ -1,0 +1,29 @@
+21:42:42.405338  Screen reader on.
+21:42:44.566026  spwk@spwk-test: ~ frame
+21:42:49.256761  page tab
+21:42:49.464983  blank
+21:42:55.564111  Article combo box 24611 left.
+21:42:57.737970  space
+21:42:58.204558  Article List with 3 items
+21:42:58.217080  24611 left.
+21:43:00.968315  24612 right.
+21:43:04.099676  24711 straight.
+21:43:07.052064  24612 right.
+21:43:10.007861  escape
+21:43:10.554649  Article combo box 24611 left.
+21:43:12.893971  left alt
+21:43:13.512163  Article List with 3 items
+21:43:13.534650  24611 left.
+21:43:16.435161  24612 right.
+21:43:19.299102  24711 straight.
+21:43:22.121383  return
+21:43:22.475116  Article combo box 24711 straight.
+21:43:22.601185  24711 straight.
+21:43:25.137716  return
+21:43:25.680236  Article combo box
+21:43:25.694125  Article List with 3 items
+21:43:25.710241  24711 straight.
+21:43:28.297702  escape
+21:43:28.722290  Article combo box 24711 straight.
+21:43:28.851799  24711 straight.
+21:43:40.565581  Screen reader off.

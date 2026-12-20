@@ -83,7 +83,7 @@ impl SpikeApp {
     }
 
     /// The parts of the UI state that Escape could cancel, for the log.
-    fn ui_state(&self, ctx: &egui::Context) -> String {
+    pub(crate) fn ui_state(&self, ctx: &egui::Context) -> String {
         let focus = self.focus_name(ctx.memory(|m| m.focused()));
         let dialog = match self.dialog {
             Dialog::Closed => "closed",

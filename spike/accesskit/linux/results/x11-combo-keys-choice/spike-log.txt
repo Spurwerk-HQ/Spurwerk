@@ -1,0 +1,42 @@
+    0.000s  start: roles graphics, stable live ids false, named window true, selection cue state, combo choice child-per-choice, combo list ui-kit, open focus choice, option selected choice, focus Some("insp.article"), tour false, probe false, pace 4000 ms
+    0.003s  status live region id id_F5C4
+    4.061s  start focus on insp.article
+    4.062s  focus: insp.article
+    9.786s  key Modifiers::NONE+Space; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+    9.786s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+    9.864s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+    9.864s  focus: insp.article.0
+   12.848s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   12.885s  focus: insp.article.1
+   15.900s  key Modifiers::NONE+ArrowDown; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   15.951s  focus: insp.article.2
+   18.935s  key Modifiers::NONE+ArrowUp; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   18.971s  focus: insp.article.1
+   22.016s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   22.016s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   22.016s  focus: nothing
+   22.118s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   22.118s  focus: insp.article
+   25.067s  key Modifiers::NONE+AltLeft; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   25.163s  key Modifiers { alt: true }+ArrowDown; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   25.163s  inspector: article list opened with Alt+Down
+   25.164s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   25.299s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   25.299s  focus: insp.article.0
+   28.305s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   28.363s  focus: insp.article.1
+   31.357s  key Modifiers::NONE+ArrowDown; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   31.398s  focus: insp.article.2
+   34.428s  key Modifiers::NONE+Enter; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   34.429s  inspector: article 24711 straight chosen
+   34.513s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   34.513s  focus: insp.article
+   37.489s  key Modifiers::NONE+Enter; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   37.489s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   37.575s  inspector: focus moved to the current choice; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   37.575s  focus: insp.article.2
+   40.545s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   40.545s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   40.546s  focus: nothing
+   40.655s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   40.655s  focus: insp.article

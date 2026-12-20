@@ -6,11 +6,14 @@
 //! Never merged. Usage:
 //! `spwk-spike-accesskit [--tour] [--probe] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
 //! [--stable-live-ids] [--name-window] [--describe-selected]
-//! [--combo-choice value|child|child-per-choice|description] [--log <file>]`.
+//! [--combo-choice value|child|child-per-choice|description] [--combo-list egui|ui-kit]
+//! [--combo-open-focus field|choice] [--combo-selected choice|focus] [--focus <tour key>]
+//! [--log <file>]`.
 
 mod app;
 mod canvas;
 mod combo;
+mod list;
 mod log;
 mod model;
 mod probe;
@@ -42,6 +45,14 @@ pub struct Args {
     pub selection_cue: canvas::SelectionCue,
     /// Where the inspector's drop-down list puts its current choice besides its value.
     pub combo_choice: combo::ComboChoice,
+    /// How the inspector's drop-down list builds its open list and takes the keyboard.
+    pub combo_list: combo::ComboList,
+    /// Where the focus goes when the `ui-kit` list opens.
+    pub combo_open_focus: combo::OpenFocus,
+    /// Which option of the open `ui-kit` list carries the selected state.
+    pub combo_selected: combo::OptionSelected,
+    /// Tour key of the widget focused one pace after the window opens.
+    pub focus: Option<String>,
     /// File that receives every logged event.
     pub log: PathBuf,
 }
@@ -56,6 +67,10 @@ fn parse_args() -> Args {
         name_window: false,
         selection_cue: canvas::SelectionCue::State,
         combo_choice: combo::ComboChoice::Value,
+        combo_list: combo::ComboList::Egui,
+        combo_open_focus: combo::OpenFocus::Field,
+        combo_selected: combo::OptionSelected::Choice,
+        focus: None,
         tour_from: 1,
         log: PathBuf::from("spike-log.txt"),
     };
@@ -76,6 +91,21 @@ fn parse_args() -> Args {
                     eprintln!("--combo-choice takes value, child, child-per-choice or description")
                 }
             },
+            "--combo-list" => match it.next().as_deref().and_then(combo::ComboList::parse) {
+                Some(list) => args.combo_list = list,
+                None => eprintln!("--combo-list takes egui or ui-kit"),
+            },
+            "--combo-open-focus" => match it.next().as_deref().and_then(combo::OpenFocus::parse) {
+                Some(focus) => args.combo_open_focus = focus,
+                None => eprintln!("--combo-open-focus takes field or choice"),
+            },
+            "--combo-selected" => {
+                match it.next().as_deref().and_then(combo::OptionSelected::parse) {
+                    Some(selected) => args.combo_selected = selected,
+                    None => eprintln!("--combo-selected takes choice or focus"),
+                }
+            }
+            "--focus" => args.focus = it.next(),
             "--tour-from" => {
                 if let Some(n) = it.next().and_then(|v| v.parse().ok()) {
                     args.tour_from = n;

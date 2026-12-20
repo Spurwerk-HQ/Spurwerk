@@ -80,3 +80,41 @@ selected children.
 
 The four `wayland-combo-<choice>` folders hold one run of each on Wayland, all with
 `--stable-live-ids --name-window --describe-selected` and a pace of 5000 ms.
+
+#### Drop-down list by keyboard
+
+`--combo-list ui-kit` builds the inspector's open list as design system 11 §5 describes it: the
+list named by the field's label, its entries `ListBoxOption`s, Alt+Down on the closed field opens
+it, Enter on an entry chooses it and closes the list, and the focus returns to the field whenever
+the list closes. `--combo-open-focus` sets where the focus goes when the list opens: `field`
+(egui's own behaviour; the first Down enters the list) or `choice` (the current choice).
+`--combo-selected` sets which entry of the open list carries the selected state: `choice` (the
+current choice) or `focus` (the focused entry). `--combo-list egui` keeps egui's own list.
+`--focus <tour key>` focuses a widget one pace after the window opens, and every key press is
+logged.
+
+[`linux/combo-keys.sh`](accesskit/linux/combo-keys.sh) focuses the drop-down list with Orca
+writing its debug log and sends, 3 s apart, Space, Down, Down, Up, Escape, Alt+Down, Down, Down,
+Return, Return, Escape through Mutter's remote-desktop interface
+([`linux/keys.py`](accesskit/linux/keys.py)), which needs no extra package and works in both
+sessions. [`linux/build.sh`](accesskit/linux/build.sh) builds the spike in the VM,
+[`linux/agent.sh`](accesskit/linux/agent.sh) runs the host's jobs in the logged-in session,
+[`linux/set-session.sh`](accesskit/linux/set-session.sh) switches between GNOME on Wayland and on
+Xorg without sudo, and [`host/serve.py`](accesskit/host/serve.py) serves the files and stores the
+results on the host:
+
+```sh
+linux/combo-keys.sh wayland-combo-keys-choice --combo-list ui-kit \
+  --combo-choice child-per-choice --name-window --combo-open-focus choice
+```
+
+The `<session>-combo-keys-<variant>` folders hold one run of each variant in GNOME on Wayland and
+GNOME on Xorg, all with `--combo-list ui-kit --combo-choice child-per-choice --name-window`:
+`choice` adds `--combo-open-focus choice`, `field` adds `--combo-open-focus field`, `follow` adds
+`--combo-open-focus choice --combo-selected focus`. `keys.txt` is the time each key was sent; the
+watcher's tree dumps are taken with the list open, after Escape, after a choice and with the list
+open again.
+
+[`windows/combo-keys.ps1`](accesskit/windows/combo-keys.ps1) sends the same keys on Windows
+without a screen reader; [`windows/results/`](accesskit/windows/results/) holds the spike's log
+of one run of each variant.

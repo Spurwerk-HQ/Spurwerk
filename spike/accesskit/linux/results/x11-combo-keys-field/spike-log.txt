@@ -1,0 +1,36 @@
+    0.000s  start: roles graphics, stable live ids false, named window true, selection cue state, combo choice child-per-choice, combo list ui-kit, open focus field, option selected choice, focus Some("insp.article"), tour false, probe false, pace 4000 ms
+    0.010s  status live region id id_F5C4
+    4.002s  start focus on insp.article
+    4.002s  focus: insp.article
+    9.110s  key Modifiers::NONE+Space; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+    9.111s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   12.191s  key Modifiers::NONE+ArrowDown; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   12.296s  focus: insp.article.0
+   15.340s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   15.393s  focus: insp.article.1
+   18.399s  key Modifiers::NONE+ArrowUp; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   18.444s  focus: insp.article.0
+   21.443s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   21.443s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   21.443s  focus: nothing
+   21.507s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   21.507s  focus: insp.article
+   24.487s  key Modifiers::NONE+AltLeft; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   24.617s  key Modifiers { alt: true }+ArrowDown; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   24.617s  inspector: article list opened with Alt+Down
+   24.617s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   27.664s  key Modifiers::NONE+ArrowDown; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   27.707s  focus: insp.article.0
+   30.708s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   30.762s  focus: insp.article.1
+   33.750s  key Modifiers::NONE+Enter; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   33.750s  inspector: article 24612 right chosen
+   33.819s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   33.819s  focus: insp.article
+   36.810s  key Modifiers::NONE+Enter; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   36.810s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   39.855s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   39.855s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(id_CABF)
+   39.855s  focus: nothing
+   39.963s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(id_CABF)
+   39.963s  focus: insp.article

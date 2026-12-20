@@ -1,0 +1,49 @@
+    4.889s  watching frame "Spurwerk spike: AccessKit" focusable focused
+    6.791s  object:state-changed:focused: combo box "Article" focusable focused selected-children=['24611 left']
+    8.800s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1d0019c0 (AtspiAccessible at 0x10597390)>: combo box "Article" focusable focused selected-children=['24611 left']
+    8.816s  object:selection-changed: combo box "Article" focusable focused selected-children=['24611 left']
+    8.823s  object:children-changed:add data=<Atspi.Accessible object at 0x7f5c1d017d40 (AtspiAccessible at 0x10597390)>: combo box "Article" focusable focused selected-children=['24611 left']
+    8.824s  object:state-changed:focused: list item "24611 left" focusable focused selectable selected
+    8.833s  object:selection-changed: list box "Article" selected-children=['24611 left']
+   11.648s  object:state-changed:selected: list item "24612 right" focusable selectable selected
+   11.663s  object:state-changed:focused: list item "24612 right" focusable focused selectable selected
+   11.670s  object:selection-changed: list box "Article" selected-children=['24612 right']
+   14.619s  object:state-changed:selected: list item "24711 straight" focusable selectable selected
+   14.621s  object:state-changed:focused: list item "24711 straight" focusable focused selectable selected
+   15.383s  tree dump 1 written
+   15.394s  object:selection-changed: list box "Article" selected-children=['24711 straight']
+   17.713s  object:state-changed:selected: list item "24612 right" focusable selectable selected
+   17.729s  object:state-changed:focused: list item "24612 right" focusable focused selectable selected
+   17.737s  object:selection-changed: list box "Article" selected-children=['24612 right']
+   20.989s  object:state-changed:selected: list item "24611 left" focusable selectable selected
+   20.995s  object:state-changed:focused: frame "Spurwerk spike: AccessKit" focusable focused
+   21.003s  object:selection-changed: list box "Article"
+   21.012s  object:selection-changed: combo box "Article" focusable selected-children=['24611 left']
+   21.018s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1d026200 (AtspiAccessible at 0x10597390)>: combo box "Article" focusable selected-children=['24611 left']
+   21.026s  object:state-changed:focused: combo box "Article" focusable focused selected-children=['24611 left']
+   24.013s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1d026200 (AtspiAccessible at 0x105c6e90)>: combo box "Article" focusable focused selected-children=['24611 left']
+   24.023s  object:selection-changed: combo box "Article" focusable focused selected-children=['24611 left']
+   24.031s  object:children-changed:add data=<Atspi.Accessible object at 0x7f5c1cff5980 (AtspiAccessible at 0x105c6e90)>: combo box "Article" focusable focused selected-children=['24611 left']
+   24.035s  object:state-changed:focused: list item "24611 left" focusable focused selectable selected
+   24.044s  object:selection-changed: list box "Article" selected-children=['24611 left']
+   27.207s  tree dump 2 written
+   27.262s  object:state-changed:selected: list item "24612 right" focusable selectable selected
+   27.266s  object:state-changed:focused: list item "24612 right" focusable focused selectable selected
+   27.271s  object:selection-changed: list box "Article" selected-children=['24612 right']
+   29.952s  object:state-changed:selected: list item "24711 straight" focusable selectable selected
+   29.966s  object:state-changed:focused: list item "24711 straight" focusable focused selectable selected
+   29.974s  object:selection-changed: list box "Article" selected-children=['24711 straight']
+   32.825s  object:selection-changed: combo box "Article" focusable selected-children=['24711 straight', '24711 straight']
+   33.125s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1c8a2c80 (AtspiAccessible at 0x105c6e90)>: combo box "Article" focusable selected-children=['24711 straight']
+   33.132s  object:state-changed:focused: combo box "Article" focusable focused selected-children=['24711 straight']
+   36.231s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1c8a2bc0 (AtspiAccessible at 0x105a0b80)>: combo box "Article" focusable focused selected-children=['24711 straight']
+   36.246s  object:selection-changed: combo box "Article" focusable focused selected-children=['24711 straight']
+   36.254s  object:children-changed:add data=<Atspi.Accessible object at 0x7f5c1c8a2900 (AtspiAccessible at 0x10596b50)>: combo box "Article" focusable focused selected-children=['24711 straight']
+   36.264s  object:state-changed:focused: list item "24711 straight" focusable focused selectable selected
+   36.275s  object:selection-changed: list box "Article" selected-children=['24711 straight']
+   39.129s  tree dump 3 written
+   39.384s  object:state-changed:focused: frame "Spurwerk spike: AccessKit" focusable focused
+   39.393s  object:selection-changed: combo box "Article" focusable selected-children=['24711 straight']
+   39.402s  object:children-changed:remove data=<Atspi.Accessible object at 0x7f5c1c8a3040 (AtspiAccessible at 0x10596b50)>: combo box "Article" focusable selected-children=['24711 straight']
+   39.405s  object:state-changed:focused: combo box "Article" focusable focused selected-children=['24711 straight']
+   41.787s  tree dump 4 written

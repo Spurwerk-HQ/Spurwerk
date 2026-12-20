@@ -8,6 +8,7 @@ use eframe::egui::{self, Color32, Id, Ui, accesskit};
 use egui_extras::{Column, TableBuilder};
 
 use crate::app::{ARTICLES, Dialog, NOTICE, SpikeApp, Tool};
+use crate::combo::{ComboList, OPTION_KEYS, OptionSelected};
 use crate::tour::Tour;
 
 impl SpikeApp {
@@ -189,19 +190,43 @@ impl SpikeApp {
                 self.ids.insert("insp.locked", r.id);
                 ui.end_row();
                 ui.label("");
-                let selected = ARTICLES
-                    .get(self.inspector.article)
-                    .copied()
-                    .unwrap_or_default();
+                let before = self.inspector.article;
+                let selected = ARTICLES.get(before).copied().unwrap_or_default();
+                let ui_kit = self.combo_list == ComboList::UiKit;
+                let focused = ui.ctx().memory(|m| m.focused());
+                let marked = match self.combo_selected {
+                    OptionSelected::Focus => OPTION_KEYS
+                        .iter()
+                        .position(|k| focused.is_some() && self.ids.get(k).copied() == focused)
+                        .unwrap_or(before),
+                    OptionSelected::Choice => before,
+                };
+                let mut options = Vec::new();
                 let r = egui::ComboBox::from_label("Article")
                     .selected_text(selected)
                     .show_ui(ui, |ui| {
                         for (i, a) in ARTICLES.iter().enumerate() {
-                            ui.selectable_value(&mut self.inspector.article, i, *a);
+                            let o = ui.selectable_value(&mut self.inspector.article, i, *a);
+                            if ui_kit {
+                                crate::combo::mark_option(ui.ctx(), o.id, i == marked);
+                                // egui closes the list only on a pointer click.
+                                if o.clicked() {
+                                    ui.close();
+                                }
+                            }
+                            options.push(o.id);
                         }
                     });
-                crate::combo::expose(ui, &r.response, selected, self.combo_choice);
+                let shown = ARTICLES
+                    .get(self.inspector.article)
+                    .copied()
+                    .unwrap_or_default();
+                crate::combo::expose(ui, &r.response, shown, self.combo_choice);
                 self.ids.insert("insp.article", r.response.id);
+                if ui_kit {
+                    let open = r.inner.is_some();
+                    self.follow_article_list(ui.ctx(), r.response.id, open, options, before);
+                }
                 ui.end_row();
                 ui.label("");
                 let r = ui.add(

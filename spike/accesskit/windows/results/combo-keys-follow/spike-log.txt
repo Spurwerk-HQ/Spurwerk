@@ -1,0 +1,41 @@
+    0.000s  start: roles graphics, stable live ids false, named window false, selection cue state, combo choice value, combo list ui-kit, open focus choice, option selected focus, focus Some("insp.article"), tour false, probe false, pace 3000 ms
+    0.020s  status live region id Id::unique(18078148837945096116)
+    3.008s  start focus on insp.article
+    3.014s  focus: insp.article
+    5.946s  key Modifiers::NONE+F2; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    7.089s  key Modifiers::NONE+Space; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    7.093s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    7.097s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    7.097s  focus: insp.article.0
+    8.308s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    8.313s  focus: insp.article.1
+    9.527s  key Modifiers::NONE+ArrowDown; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+    9.533s  focus: insp.article.2
+   10.744s  key Modifiers::NONE+ArrowUp; focus insp.article.2, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   10.750s  focus: insp.article.1
+   11.949s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   11.951s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   11.954s  focus: nothing
+   11.961s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   11.962s  focus: insp.article
+   13.174s  key Modifiers { alt: true }+AltLeft; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   13.186s  key Modifiers { alt: true }+ArrowDown; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   13.187s  inspector: article list opened with Alt+Down
+   13.190s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   13.196s  inspector: focus moved to the current choice; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   13.197s  focus: insp.article.0
+   14.387s  key Modifiers::NONE+ArrowDown; focus insp.article.0, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   14.396s  focus: insp.article.1
+   15.606s  key Modifiers::NONE+Enter; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   15.607s  inspector: article 24612 right chosen
+   15.612s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   15.612s  focus: insp.article
+   16.825s  key Modifiers::NONE+Enter; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   16.827s  inspector: article list opened; focus insp.article, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   16.833s  inspector: focus moved to the current choice; focus insp.article.1, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   16.834s  focus: insp.article.1
+   18.044s  Escape left to egui; focus nothing, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   18.044s  key Modifiers::NONE+Escape; focus nothing, popup open true, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   18.046s  focus: nothing
+   18.050s  inspector: article list closed, focus returned to the field true; focus insp.article, popup open false, dialog closed, stop false, name field Some(Id::unique(15588175564488523706))
+   18.050s  focus: insp.article

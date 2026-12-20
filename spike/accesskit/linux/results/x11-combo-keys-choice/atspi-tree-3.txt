@@ -1,0 +1,63 @@
+frame "Spurwerk spike: AccessKit"
+  panel ""
+    menu ""
+      button "File" focusable
+      button "Edit" focusable
+      button "View" focusable
+  panel ""
+    toggle button "Select" focusable pressed description="Select and move objects"
+    toggle button "Draw track" focusable description="Draw flex track"
+    button "Emergency stop" focusable description="Stops every train at once"
+    button "Start tour" focusable
+  panel ""
+    label "Ready." text="Ready."
+    label "" text=""
+  panel ""
+    label "Objects" text="Objects"
+    label "Kind" text="Kind"
+    label "Name" text="Name"
+    label "State" text="State"
+    label "Track" text="Track"
+    label "Straight G1, 24188" text="Straight G1, 24188"
+    label "free" text="free"
+    label "Turnout" text="Turnout"
+    label "Turnout W3, 24611 left" text="Turnout W3, 24611 left"
+    label "set straight" text="set straight"
+    label "Turnout" text="Turnout"
+    label "Turnout W4, 24612 right" text="Turnout W4, 24612 right"
+    label "set diverging" text="set diverging"
+    label "Free end" text="Free end"
+    label "Free end of W3, 15°" text="Free end of W3, 15°"
+    label "unconnected" text="unconnected"
+    label "Finding" text="Finding"
+    label "Error: polarity conflict at W3" text="Error: polarity conflict at W3"
+    label "open" text="open"
+    toggle button "Layers" focusable
+    check box "Station" focusable checkable checked
+    check box "Yard" focusable checkable
+  separator "Resize panel" focusable value=0.201336
+  panel ""
+    label "Inspector" text="Inspector"
+    label "Name" text="Name"
+    entry "Name" focusable editable text="Straight G1, 24188"
+    label "Radius" text="Radius"
+    spin button "Radius" focusable editable value=360
+    label "" text=""
+    check box "Locked" focusable checkable
+    label "" text=""
+    combo box "Article" focusable focused selected-children=['24711 straight']
+      menu item "24711 straight" selectable selected
+    label "Article"
+    label "" text=""
+    slider "Speed limit" focusable value=40
+    spin button "Speed limit" focusable editable value=40
+    label "Speed limit" text="Speed limit"
+    button "Delete…" focusable
+  separator "Resize panel" focusable value=0.312171
+  panel ""
+    document frame "Plan, layer Station"
+      panel "Straight G1, 24188" focusable selectable
+      panel "Turnout W3, 24611 left" focusable selectable
+      panel "Turnout W4, 24612 right" focusable selectable
+      image "Free end of W3, 15°" focusable selectable
+      image "Error: polarity conflict at W3" focusable selectable
