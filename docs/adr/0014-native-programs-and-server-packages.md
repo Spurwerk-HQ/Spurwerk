@@ -1,14 +1,18 @@
 # ADR-0014 — Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-20 by @greluc, with its rules aligned on acceptance with
+  ADR-0007, ADR-0011, ADR-0025, ADR-0026, ADR-0037 and ADR-0038, the headless build before 1.0
+  shipped in the desktop packages, the server variant's rules kept for after 1.0 and O-90 left to
+  its verification
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-CTL-13 · R-SEC-5 · R-SEC-6 ·
-  R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-UI-24 · R-UI-26 · O-12 · O-25 · O-40 · O-41 · O-44 · O-46 ·
-  O-48 · O-49 · O-58 · O-68 · O-75 · O-90 ·
-  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0032 · ADR-0035 · ADR-0037 ·
+- **Related:** R-NF-4 · R-NF-9 · R-NF-12 · R-NF-13 · R-NF-14 · R-COL-13 · R-CTL-13 · R-SEC-5 ·
+  R-SEC-6 · R-SAFE-2 · R-SAFE-8 to R-SAFE-11 · R-SAFE-13 · R-UI-24 · R-UI-26 · O-12 · O-25 ·
+  O-40 · O-41 · O-44 · O-46 · O-48 · O-49 · O-58 · O-68 · O-75 · O-86 · O-87 · O-90 ·
+  ADR-0001 · ADR-0007 · ADR-0011 · ADR-0015 · ADR-0017 · ADR-0025 · ADR-0026 · ADR-0032 ·
+  ADR-0035 · ADR-0037 · ADR-0038 ·
   [03](../plan/03-requirements.md) §4.17 · [04](../plan/04-architecture.md) §5.2, §8, §12
 
 ## Context
@@ -39,6 +43,19 @@
     AppImage is built with `appimagetool`, the desktop DEB package with `dpkg-deb`, the RPM package
     with `rpmbuild` under Fedora's Packaging Guidelines and the Flatpak with `org.flatpak.Builder`;
     every package gets an SBOM of its own.
+- **2026-12-20,** accepting this record:
+  - The headless build ships before 1.0 as a second program `spurwerk-headless` in every desktop
+    package except the AppImage, so that the Depot workflow can be installed without a desktop
+    (R-COL-13, O-86).
+  - The desktop DEB and RPM packages declare the libraries that only the window needs as
+    recommended dependencies, so that they install on a computer without a desktop.
+  - Rules 4 to 7 stay as the frame of the server variant after 1.0, and its minimum versions
+    (O-75) are fixed with R-NF-9 after 1.0.
+  - Whether a Project that the file manager hands over to the Flatpak keeps its access after a
+    reboot is left to O-90, which changes no rule here.
+  - The Flatpak keeps `--device=all` from the first release, although no serial backend comes
+    before 1.0: it covers the stop devices of M5, the game controllers of M8b and the serial ports
+    after 1.0 without a further decision.
 
 The app already has the pieces: the `headless` feature set of `app` builds the operation runtime,
 the backends and `server` without a window (ADR-0007, R-NF-9), and `server` offers the network
@@ -173,6 +190,26 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
   recently-used list, and the document portal's entries with their host paths stay after
   `flatpak uninstall --delete-data`.
 
+Checked at the sources again on 2026-12-20, for the acceptance:
+
+- Every fact above still holds: Rust 1.100.1 with the same tiers and floors, Debian 13.8 with
+  dpkg-dev 1.23.12 and Debian Policy 4.7.4.1, Flatpak 1.18.6, the Freedesktop runtimes 25.08
+  (until 2027-09) and 26.08 (until 2028-09), the type 2 runtime's `continuous` release at commit
+  `fedfad5` with [AppImage/type2-runtime#166](https://github.com/AppImage/type2-runtime/issues/166)
+  still open, `appimagetool` 1.9.1, the OCI specifications, the support dates of Windows 11 24H2,
+  Debian, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10, and the five runner labels.
+- Apple's latest security releases (2026-12-14) still cover macOS 27, 26 and 15. Rocky Linux's
+  latest point release is 10.3, still with glibc 2.39 and rpm 4.19.1.1.
+- **Flatpak devices** (its command reference and NEWS): `--device=input` gives `/dev/input` only
+  (since 1.15.6), `--device=usb` the nodes below `/dev/bus/usb` (since 1.15.11), and `--usb`
+  lists the devices the USB portal may enumerate without exposing any node (since 1.15.11).
+  Serial ports still need `--device=all`; from 1.17.0 a grant can depend on a condition
+  (`--device-if`).
+- **Recommended dependencies:** Debian Policy 4.7.4.1 §7.2 lists under `Recommends` the packages
+  found with this one "in all but unusual installations", and `apt-get --no-install-recommends`
+  leaves them out. rpm's `rpm-dependencies(7)` lists `Recommends` among the weak dependencies,
+  which DNF installs unless `install_weak_deps` is false.
+
 ## Decision
 
 1. **Desktop variant.**
@@ -183,11 +220,22 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      and no browser shell. Intel Macs are not a target.
    - Each platform gets an installer; Windows and Linux also get a portable version, macOS does not
      (R-NF-13, ADR-0015, ADR-0035).
+   - **Headless build.** Every desktop package except the AppImage also carries the headless build
+     of `app` (ADR-0007 rule 4) as a second program, `spurwerk-headless`, for the Depot workflow
+     without a window (R-COL-13):
+     - It lies next to `spurwerk.exe` in the MSI's folder, which is on the user's `PATH`
+       (ADR-0035 rule 2), and in the portable ZIP; inside the app bundle on macOS; in `/usr/bin`
+       of the DEB and RPM packages; and in the Flatpak, started with
+       `flatpak run --command=spurwerk-headless org.spurwerk.spurwerk`.
+     - It has the minimum versions of the desktop variant and uses the data root of its package,
+       the portable one included, so only one of the two programs runs on a data root at a time
+       (ADR-0015 rule 10); `--data-root` chooses another (ADR-0015 rule 1).
+     - The AppImage carries only the desktop program, as it has one entry point.
 2. **Minimum versions.**
    - Every operating system of either variant has a minimum version in the platform table of
      03 §4.17.
    - @greluc fixed them for the desktop variant on 2026-12-08 (O-40); the server variant's are
-     fixed with R-NF-9 (O-75). Each comes from the vendors' support lifecycles and the floors of
+     fixed with R-NF-9 after 1.0 (O-75). Each comes from the vendors' support lifecycles and the floors of
      the Rust toolchain and the graphics stack, read at the source at that time.
    - A minimum version is raised with the first release after its vendor ends security updates
      for it. Debian's LTS counts, and so does Windows 11 Enterprise LTSC 2024 for version 24H2.
@@ -201,13 +249,18 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      - It runs on the Freedesktop runtime 26.08 and moves to a newer stable runtime before that one
        reaches its end of life (O-40).
      - Its permissions are only the display (Wayland, X11 as fallback), the GPU (`--device=dri`),
-       the network for LAN hardware and JMRI (`--share=network`), serial devices
-       (`--device=all`) and the accessibility bus for screen readers
+       the network for LAN hardware and JMRI (`--share=network`), every device (`--device=all`)
+       for the stop devices of M5, the game controllers of M8b and the serial ports after 1.0,
+       the USB IDs of Spurwerk Link devices as the only devices the USB portal enumerates
+       (ADR-0026 rule 16), and the accessibility bus for screen readers
        (`--talk-name=org.a11y.Bus`, R-UI-24).
      - Projects, the backup folder and the folders of an import are chosen through the
        file-chooser portal, without broad file system access; its grants last, so recent Projects
-       and automatic backups need no dialog again (O-49). A Project the file manager hands over
-       keeps its access only until the next reboot (O-90).
+       and automatic backups need no dialog again (O-49). A Project that the file manager hands
+       over is readable in that session; whether its access outlasts a reboot is verified under
+       O-90, and until then the recent-Projects list opens the portal in the file's folder for an
+       entry it can no longer read.
+     - It exports the shared-mime-info file and the icons of ADR-0038.
      - The data root lies in `~/.var/app/org.spurwerk.spurwerk` (ADR-0015, ADR-0017).
    - **AppImage:**
      - One file that runs without installation, named `Spurwerk-<version>-<arch>.AppImage`
@@ -226,35 +279,41 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
        (O-25).
      - The runtime is third-party C code inside the artefact. It gets a row in the native-code
        register ([04](../plan/04-architecture.md) §11) and @greluc's approval before M0b builds it.
+   - **DEB and RPM packages alike:**
+     - Each installs machine-wide with administrator rights, as the format requires. It installs
+       the launcher entry, the shared-mime-info file of ADR-0038 (`.spwk` from the first release,
+       `.spwkpkg` from M8b) and the udev rule of ADR-0026 rule 16 for Spurwerk Link devices.
+     - Each declares as hard dependencies only what both programs need. The libraries that only
+       the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are recommended dependencies
+       (`Recommends` in both formats), so the package installs on a computer without a desktop
+       when they are left out, and the headless build runs there. M0b checks which libraries the
+       programs link and which they load at run time.
+     - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
    - **DEB package:**
      - It uses the binary format and Debian Policy of rule 5, without a service or a system user.
-     - It installs machine-wide with administrator rights, as the format requires, and registers
-       the launcher entry and the file types `.spwk` and `.spwkpkg` (ADR-0024).
-     - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
      - Its package name is `spurwerk` (ADR-0017). It supports Debian 13 and Ubuntu 26.04 (O-40).
    - **RPM package:**
      - It uses the RPM v4 package format, which the rpm of Enterprise Linux 10 reads, is built with
-       `rpmbuild` and follows Fedora's Packaging Guidelines, which @greluc reads at the source when
-       it is first built (ADR-0035 rule 4). It has no service and no system user.
-     - It installs machine-wide with administrator rights, as the format requires, and registers
-       the launcher entry and the file types `.spwk` and `.spwkpkg` (ADR-0024).
-     - The data root is `$XDG_DATA_HOME/spurwerk` of each user (ADR-0015).
+       `rpmbuild` and follows Fedora's Packaging Guidelines (ADR-0035 rule 4, ADR-0037). It has no
+       service and no system user.
      - It supports Red Hat Enterprise Linux 10 and Rocky Linux 10 (O-40); its package name is
        `spurwerk` (ADR-0017).
    - The distribution channels are O-41, decided on 2026-12-08: for now every package is an
      artefact of a GitHub release. No further Linux format is planned for 1.0 (ADR-0035).
-4. **Server variant.** The server variant is the `headless` build of `app`: a native Linux program
-   for x86-64 and arm64, used through the network services of `server`, the web control panel
-   (R-CTL-13) among them. How it is set up without a window is designed with R-NF-9. It is packaged
-   as a DEB package and an OCI container image, not as a Flatpak.
+4. **Server variant.** After 1.0 (ADR-0025), the server variant is the headless build with the
+   backends and `server` (ADR-0007 rule 4): a native Linux program for x86-64 and arm64, used
+   through the network services of `server`, the web control panel (R-CTL-13) among them. How it is
+   set up without a window is designed with R-NF-9. It is packaged as a DEB package and an OCI
+   container image, not as a Flatpak. Rules 4 to 7 apply once it exists; its minimum versions are
+   fixed with R-NF-9 after 1.0 (O-75).
 5. **DEB package.**
    - It uses the binary format 2.0 of `deb(5)` and follows the Debian Policy current at build time.
    - It is named `spurwerk-server` (ADR-0017), carries a systemd service unit named after the
      package and runs as an unprivileged system user of its own.
-   - The Debian releases it supports are part of O-75.
+   - The Debian releases it supports are fixed with R-NF-9 (O-75).
 6. **OCI container image.**
    - It is named `spurwerk-server` (ADR-0017) and conforms to the OCI Image Format Specification
-     in the latest edition at build time.
+     in the latest edition at build time. Its base image is fixed with R-NF-9 (O-75).
    - It is an image index with one native image per CPU architecture, runs as a non-root user, and
      is tested with Docker and Podman.
    - Serial devices are passed with `--device`. The user guide shows how to handle a device that is
@@ -272,8 +331,9 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      operates is enabled: a connected web page with the stop control, a connected handheld
      throttle, a stop device, or a device or command station that counts under ADR-0032 rule 6.
      The watchdogs do not count, because nobody operates them.
-   - An ordered shutdown by systemd or the container runtime sends the emergency stop before the
-     runtime ends.
+   - An ordered shutdown by systemd or the container runtime is a quit with track power on, so it
+     sends the emergency stop to the whole layout before the runtime ends (ADR-0011 rule 11,
+     R-SAFE-13).
 8. **Release and CI.**
    - Every package of either variant is a signed release artefact with an SBOM of its own
      (R-SEC-6, ADR-0035 rule 6), with the components that Cargo does not know, which
@@ -284,8 +344,11 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
      the DEB package (ADR-0037).
    - CI builds and tests natively on each desktop platform and architecture, including the
      Flatpak, the AppImage, the desktop DEB package and the RPM package, each with the install,
-     update, uninstall and leftover checks of ADR-0015 rule 9. Containers of Debian 13 and Rocky
-     Linux 10 run these checks for the releases that no hosted runner offers (03 §4.17).
+     update, uninstall and leftover checks of ADR-0015 rule 9. In every package that carries it,
+     the checks also start `spurwerk-headless`; the DEB and RPM packages are also installed
+     without their recommended dependencies, and the headless build is started there. Containers
+     of Debian 13 and Rocky Linux 10 run these checks for the releases that no hosted runner
+     offers (03 §4.17).
    - The runners are GitHub's hosted standard runners under fixed labels, never a `-latest` label:
      `windows-2025`, `windows-11-arm`, `ubuntu-26.04`, `ubuntu-26.04-arm` and `macos-26`. The Linux
      programs are built in a Rocky Linux 10 container with glibc 2.39 (rule 3, O-68).
@@ -298,6 +361,14 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
 
 - **One code base serves both variants.** The server variant adds packaging and its smoke tests,
   but no second program.
+- **The headless build needs no package of its own before 1.0.**
+  - The desktop packages carry it, so it has their minimum versions, data root and release
+    checks. A computer without a desktop installs the DEB or RPM package without its recommended
+    dependencies, or the Flatpak, and gets the launcher entry and the file types with it.
+  - The AppImage cannot run the headless build. A user of the AppImage who wants it installs
+    another package.
+  - On one data root, the desktop program and `spurwerk-headless` run one at a time; Depot's
+    acceptance runs them side by side with separate data roots (05 M6).
 - **Native builds cost CI capacity.**
   - Five desktop targets (Windows and Linux on x86-64 and arm64, macOS on Apple Silicon) and two
     server architectures each need runners that build and test on that architecture; the runners
@@ -307,11 +378,13 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
   `x86_64-apple-darwin` only at Tier 2.
 - **Four Linux desktop formats serve different users.**
   - The Flatpak fits the desktop app: Flathub accepts graphical apps, and Flatpak keeps the data
-    root in one folder that `--delete-data` removes. Serial devices need the broad `--device=all`
-    permission, and screen readers `--talk-name=org.a11y.Bus`, which a Flathub review would have
-    to accept. The portal's grants are read-write, also for an XTrackCAD or JMRI installation the
-    app only reads. Outside the data root the portals leave entries the app does not write itself
-    (the recently-used list, the document store), which the user guide lists (R-NF-14).
+    root in one folder that `--delete-data` removes. `--device=all` lets the sandbox see every
+    device node from the first release, although before 1.0 only the stop devices and game
+    controllers need input devices; screen readers need `--talk-name=org.a11y.Bus`. A Flathub
+    review would have to accept both. The portal's grants are read-write, also for an XTrackCAD
+    or JMRI installation the app only reads. Outside the data root the portals leave entries the
+    app does not write itself (the recently-used list, the document store), which the user guide
+    lists (R-NF-14).
   - The AppImage runs without installation and without administrator rights. It needs FUSE or the
     slower extract-and-run fallback, and it carries third-party C code in its runtime.
   - The fallback must be asked for and leaves files behind, a downloaded AppImage must first be
@@ -370,3 +443,27 @@ ashpd 0.14.3, on Debian 13 with GNOME 48.7 on Wayland, Flatpak 1.16.6 and xdg-de
 - **A runtime built from a pinned commit** — rejected by @greluc on 2026-12-19: the spike's build
   of `fedfad5` was not identical to the signed release of that commit, so it would add a
   native-code build of our own without making the result checkable against that signature (O-25).
+- **The headless build in packages of its own, a `spurwerk-headless` DEB and RPM package for
+  Linux** — not chosen by @greluc on 2026-12-20: a further package name (ADR-0017) and two more
+  packages to build and check, for a program that the desktop packages can carry.
+- **The headless build as an early `spurwerk-server` DEB package and OCI image** — not chosen by
+  @greluc on 2026-12-20: it would bring O-75, the systemd service and the system user before 1.0,
+  and a service's data root in `/var/lib` does not fit the grants per user of R-COL-13.
+- **The headless build in the AppImage** — not chosen: the AppImage starts one entry point, and
+  choosing between two programs inside it would need a launcher of our own.
+- **`spurwerk-console` as the program's name** — not chosen by @greluc on 2026-12-20: it names
+  the console of O-87 rather than the build, and no longer fits once that build grows into the
+  server variant.
+- **The window's libraries as hard dependencies of the DEB and RPM packages** — not chosen by
+  @greluc on 2026-12-20: a computer without a desktop would have to install the graphics stack
+  for the headless build.
+- **Removing the server variant's rules, or fixing O-75 now** — not chosen by @greluc on
+  2026-12-20: the rules record his requests for the server variant, and minimum versions fixed
+  now would be raised under rule 2 before the server variant ships.
+- **Accepting this record only after O-90** — not chosen by @greluc on 2026-12-20: the
+  verification changes what the app does with a recent Project (04 §8), not a rule of this
+  record.
+- **Narrower Flatpak device permissions before 1.0** (only the GPU and the USB portal until M5,
+  then `--device=input` or the narrowest permission the stop-device input needs) — not chosen by
+  @greluc on 2026-12-20, who kept `--device=all` from the first release, so that stop devices,
+  game controllers and serial ports need no further decision.

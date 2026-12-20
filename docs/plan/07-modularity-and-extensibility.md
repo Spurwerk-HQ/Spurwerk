@@ -147,8 +147,9 @@ flowchart LR
     `store-catalogue`, `store-settings` and `store-secrets`; `platform-native`, `data-root` and
     `backup`; `l10n`; the Depot adapter and the local console of the headless Depot workflow
     (O-87); no backend and no `server`. After 1.0 the server variant adds the backends with
-    `transport` and `server` with its client protocols (R-NF-9, R-NF-12, ADR-0025). Where the
-    headless build is installed before 1.0, and how it is packaged, is decided with ADR-0014;
+    `transport` and `server` with its client protocols (R-NF-9, R-NF-12, ADR-0025). Before 1.0
+    the headless build ships as `spurwerk-headless` in every desktop package except the AppImage
+    (ADR-0014 rule 1);
   - `minimal`: the Plan workspace with `ui`, `ui-kit` and `ui-canvas`, `format-project`,
     `store-settings`, `platform-native`, `data-root`, `l10n` and `theme`, and from M4 the Virtual
     layout.

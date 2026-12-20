@@ -484,7 +484,9 @@ result (04 §12). R-NF-19 is checked deterministically in CI on the virtual layo
 the vendors' support lifecycles and the floors of the toolchain and the graphics stack read at the
 source, and are re-checked before every release. A minimum version is raised with the first
 release after its vendor ends security updates for it (ADR-0014 rule 2). The CPU architectures
-were decided by @greluc on 2026-12-07.
+were decided by @greluc on 2026-12-07. The headless build of R-COL-13 ships as
+`spurwerk-headless` in every desktop package except the AppImage and has the minimum versions of
+the desktop variant (ADR-0014 rule 1, decided by @greluc on 2026-12-20).
 
 | Variant | Operating system | CPU architectures | Minimum version |
 |---|---|---|---|

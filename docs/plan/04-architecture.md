@@ -948,7 +948,9 @@ spikes.
   Tier 1 Rust target of its platform and architecture; no emulation or compatibility layer and no
   browser shell. Each platform gets an installer, and Windows and Linux also a portable version
   (R-NF-13, §8.1, ADR-0035). The minimum version of each operating system: the platform table in
-  03 §4.17 (O-40).
+  03 §4.17 (O-40). Every desktop package except the AppImage also carries the headless build as a
+  second program, `spurwerk-headless`, with the same minimum versions and data root (ADR-0014
+  rule 1, decided by @greluc on 2026-12-20).
 - **Windows and macOS** (ADR-0035, decided by @greluc on 2026-12-19, O-25):
   - **Windows:** a per-user MSI for x64 and arm64, built with WiX Toolset 7, which installs into
     `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt. It registers the file types with the
@@ -964,15 +966,20 @@ spikes.
   in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
     the display (Wayland, X11 as fallback), the GPU (`--device=dri`), the network for LAN hardware
-    and JMRI (`--share=network`), serial devices (`--device=all`, which Flatpak documents as the
-    route to them for want of a narrower one, checked 2026-12-07) and the accessibility bus
+    and JMRI (`--share=network`), every device (`--device=all`) for the stop devices of M5, the
+    game controllers of M8b and the serial ports after 1.0, kept by @greluc on 2026-12-20 although
+    `--device=input` (since Flatpak 1.15.6) would give the input devices alone, as serial ports
+    have no narrower route (checked 2026-12-20), the USB IDs of Spurwerk Link devices for the USB
+    portal (ADR-0026 rule 16) and the accessibility bus
     (`--talk-name=org.a11y.Bus`, without which AccessKit does not register and screen readers hear
     nothing, approved by @greluc on 2026-12-19, O-49). Projects, the backup folder and the folders
     of an import are chosen through the file-chooser portal, without broad file system access; the
     M0a spike verified that its grants last across restarts and reboots, that they are read-write,
     and that the settings portal needs no permission (O-49). A Project the file manager hands over
-    keeps its access only until the next reboot; the recent-Projects list then opens the portal in
-    its folder (O-90). Flatpak keeps the data root in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
+    is readable in that session and lost after a reboot in the spike; until O-90 is verified, the
+    recent-Projects list opens the portal in its folder for an entry it can no longer read. The
+    Flatpak exports the shared-mime-info file and the icons of ADR-0038, and keeps the data root
+    in `~/.var/app/org.spurwerk.spurwerk` (§8.1).
   - **AppImage**: runs without installation from a single file. It needs FUSE or falls back to
     `--appimage-extract-and-run` when the user asks for it, which leaves the extracted files in the
     temporary folder until its runtime is fixed (ADR-0015 rule 9). Its type 2 runtime, the signed
@@ -982,20 +989,26 @@ spikes.
     Verified in M0 on 2026-12-19 on x86-64 and arm64 (O-25).
   - **DEB package** in the same binary format and under the same Debian Policy as the server's DEB
     package (ADR-0014 rule 5), without a service and without a system user. It installs machine-wide
-    with administrator rights, as the format requires, and registers the launcher entry and the
-    `.spwk` and `.spwkpkg` file types (ADR-0024); its data root is `$XDG_DATA_HOME/spurwerk` (§8.1).
-    Its package name is `spurwerk` (ADR-0017); it supports Debian 13 and Ubuntu 26.04 (03 §4.17,
-    O-40).
+    with administrator rights, as the format requires; its data root is `$XDG_DATA_HOME/spurwerk`
+    (§8.1). Its package name is `spurwerk` (ADR-0017); it supports Debian 13 and Ubuntu 26.04
+    (03 §4.17, O-40).
   - **RPM package** in the RPM v4 format, which the rpm of Enterprise Linux 10 reads (4.19.1.1 in
-    Rocky Linux 10, checked 2026-12-08; the v6 format is a draft), without a service and without a
-    system user. It installs machine-wide with administrator rights, as the format requires, and
-    registers the launcher entry and the `.spwk` and `.spwkpkg` file types (ADR-0024); its data root
-    is `$XDG_DATA_HOME/spurwerk` (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
+    Rocky Linux 10, checked 2026-12-08 and again in Rocky Linux 10.3 on 2026-12-20; the v6 format
+    is a draft), without a service and without a system user. It installs machine-wide with
+    administrator rights, as the format requires; its data root is `$XDG_DATA_HOME/spurwerk`
+    (§8.1). It supports Red Hat Enterprise Linux 10 and Rocky Linux 10
     (03 §4.17, O-40); its package name is `spurwerk` (ADR-0017). It is built with `rpmbuild` from
     the shared program below and follows Fedora's Packaging Guidelines, except that the program is
     not compiled with their Rust flags and no debuginfo package is built (ADR-0037).
   - The program in the AppImage, the DEB package and the RPM package needs at most glibc 2.39, the
     C library of Enterprise Linux 10 (O-40).
+  - The DEB and RPM packages alike install the launcher entry, the shared-mime-info file of
+    ADR-0038 (`.spwk` from the first release, `.spwkpkg` from M8b) and the udev rule of ADR-0026
+    rule 16. They declare as hard dependencies only what both programs need; the libraries that
+    only the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are recommended dependencies
+    (`Recommends`), so that a computer without a desktop installs them without these for
+    `spurwerk-headless` (ADR-0014 rule 3). M0b checks which libraries the programs link and which
+    they load at run time.
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1014,15 +1027,18 @@ spikes.
   edit, save and reconcile records. A protected local console in the running process is proposed,
   respecting the single instance per data root (§8.1) and each user's permissions. The headless
   build is the `headless` feature set of `app` without backends and `server` (07 §2.4, ADR-0007
-  rule 4); where it is installed and how it is packaged is decided with ADR-0014. This work
-  leaves the full operating server and its web interface on their later schedule.
+  rule 4). It ships as `spurwerk-headless` in every desktop package except the AppImage, on every
+  desktop platform, with the minimum versions and the data root of its package (ADR-0014 rule 1,
+  decided by @greluc on 2026-12-20); a computer without a desktop installs the DEB or RPM package
+  without its recommended dependencies, or the Flatpak. This work leaves the full operating
+  server and its web interface on their later schedule.
 - **Server variant** (R-NF-9, R-NF-12, ADR-0014): the headless build with the backends and
   `server` (07 §2.4: the model thread with the Project, Collection, Catalogue, settings and secrets
   stores, the operation runtime with the safety core, the backends, `server` with its protocols
   and `l10n` for the texts of the web interface; no window) as a native Linux program for x86-64
-  and arm64 (minimum versions: O-75), used through the network services of `server`. The
-  technology of its
-  web interface (`server-web`) is O-48; how it is set up without a window is designed with R-NF-9.
+  and arm64 after 1.0 (minimum versions: O-75, fixed with R-NF-9 after 1.0), used through the
+  network services of `server`. The technology of its web interface (`server-web`) is O-48; how
+  it is set up without a window is designed with R-NF-9.
   It is packaged two ways, each built in CI from the signed tag and smoke-tested against the Virtual
   layout (install, start, a request on loopback, stop); the Flatpak, the AppImage and the RPM
   package are for the desktop only, and the desktop DEB package is a package of its own:

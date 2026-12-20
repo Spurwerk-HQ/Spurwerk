@@ -183,9 +183,13 @@ code.
      decided; ADR-0013 accepted on 2026-12-20 together with ADR-0034, its rules aligned with
      ADR-0022 and ADR-0034, with newer editions, files outside the format register, the export
      check, alternative texts of the user's images, CSV, SVG and PNG and the check of PDFs before
-     1.0 decided; then ADR-0014 and ADR-0015. ADR-0006,
-     ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
-     accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
+     1.0 decided; ADR-0014 accepted on 2026-12-20, its rules aligned with ADR-0007, ADR-0011,
+     ADR-0025, ADR-0026, ADR-0037 and ADR-0038, with the headless build shipped as
+     `spurwerk-headless` in every desktop package except the AppImage, the window's libraries as
+     recommended dependencies of the DEB and RPM packages, `--device=all` kept for the Flatpak and
+     the server variant's rules and minimum versions (O-75) left for after 1.0; then ADR-0015.
+     ADR-0006, ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit,
+     were accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
      replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
@@ -264,7 +268,10 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   ADR-0015 rule 10); the installers and portable builds of ADR-0035 per platform and
   architecture: on Windows the portable ZIP, and the per-user MSI once the shared `PATH` helper
   has its first release; on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
-  package and the RPM package (ADR-0014 rule 3), the RPM's spec file after ADR-0037 with Fedora's
+  package and the RPM package (ADR-0014 rule 3); `spurwerk-headless` in every one of them except
+  the AppImage, and the DEB and RPM packages also installed and started without their recommended
+  dependencies, with the libraries the programs link and load checked (ADR-0014 rules 1, 3 and
+  8); the RPM's spec file after ADR-0037 with Fedora's
   and EPEL's guidelines read again at the source, and the checks that the RPM's program is
   byte-identical to the DEB package's and that Rocky Linux 10 offers `desktop-file-utils`,
   `libappstream-glib` and `rpmlint`; update over the previous build; uninstall with the question
@@ -674,8 +681,9 @@ brakes like the real model.
   was taken; wish list, sales, further item types and user-defined fields; locomotive addresses in
   the address plan and decoders in the parts lists.
 - Two-way exchange with Depot (R-COL-12, R-COL-13) on the desktop and in an installable
-  headless build. Both let the user authorise access, link and unlink records, create and edit
-  items, save, review conflicts and revoke access. The guide covers both workflows.
+  headless build, `spurwerk-headless` in the desktop packages (ADR-0014 rule 1). Both let the
+  user authorise access, link and unlink records, create and edit items, save, review conflicts
+  and revoke access. The guide covers both workflows.
 - Keep approved changes with the saved Collection and distinguish a local save from acceptance
   by Depot. Recheck permissions before sending. Reconcile pending work after a crash or restore
   before retrying. Keep credentials out of backups and logs (R-NF-17, R-NF-22).
