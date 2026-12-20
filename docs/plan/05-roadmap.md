@@ -135,8 +135,11 @@ code.
        Windows, and under Wayland and X11 in the Linux virtual machine, where a part it cannot
        show on two monitors is recorded as not verified; the macOS part waits for a Mac (O-74);
        met on 2026-12-19 on Windows and X11, under Wayland with the compositor's placement and
-       without restore to a monitor, which the M0 stack cannot do there (O-88, O-89), and
-       `egui_tiles` chosen (ADR-0033, 04 §7.1);
+       without restore to a monitor, which the M0 stack cannot do there (O-88), and
+       `egui_tiles` chosen (ADR-0033, 04 §7.1); @greluc decided on 2026-12-20 that this meets
+       R-UI-2 under Wayland (O-89, ADR-0040), and the XWayland setting and full screen on a chosen
+       monitor are measured in
+       [#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164);
      - text layout for right-to-left and complex scripts (O-28) and run-time theme switching
        (O-34): both questions answered;
      - AccessKit (O-37): canvas nodes and an announcement read by Narrator and NVDA on Windows,
@@ -254,7 +257,9 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   level fixed by measuring save time and file size on the reference hardware; version 1 of its
   specification and schemas in `docs/spec/` and the format guard in CI (ADR-0016 rules 2 and 3).
 - Workbench (R-UI-1 to R-UI-4): the five workspaces, the docking layout over one or several
-  monitors kept per user, configurable shortcuts, UI scale from 80 to 200 %.
+  monitors kept per user, under Wayland as ADR-0040 rule 1 states, with the XWayland setting if
+  ADR-0040 keeps it, configurable shortcuts, UI scale from 80 to 200 %; every window in full
+  screen on a chosen monitor (R-UI-30), its interaction first in the design system (12 §1).
 - Accessibility (R-UI-24): AccessKit in `ui-kit`, the first design-system components with their
   accessibility nodes, keyboard operation and visible focus, no state by colour alone (R-UI-5),
   the accessibility-tree tests in CI (R-UI-27).
@@ -873,8 +878,10 @@ is met, in German.
   third-party data in any release artefact (O-23); packages of the desktop variant per platform
   (ADR-0035) with installer, portable version on Windows and Linux, update and clean uninstall
   (R-NF-13 to R-NF-16); every
-  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); the
-  starter packs of the starter set read again and new ones captured (ADR-0039 rule 8); signed
+  package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); what
+  winit and egui support under Wayland checked again, and a drop or restore they now offer taken
+  over (ADR-0040 rule 2); the starter packs of the starter set read again and new ones captured
+  (ADR-0039 rule 8); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
 - Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or
   foot switch and a game controller each pass one opt-in run on real equipment @greluc provides,
@@ -924,6 +931,8 @@ Changed 2026-12-19 (@greluc, O-42): R-IO-15, real 3D in PDF, withdrawn and remov
 Changed 2026-12-19 (@greluc, O-52): R-NF-3 is first measured in M0b, where the benchmark run
 starts, and met by the whole app in M9.
 
+Changed 2026-12-20 (@greluc, O-89): R-UI-30, full screen on a chosen monitor, added in M0b.
+
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
@@ -940,7 +949,7 @@ starts, and met by the whole app in M9.
 | R-AUT | | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
 | R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks) | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
 | R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
