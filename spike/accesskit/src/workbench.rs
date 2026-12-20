@@ -200,6 +200,7 @@ impl SpikeApp {
                             ui.selectable_value(&mut self.inspector.article, i, *a);
                         }
                     });
+                crate::combo::expose(ui, &r.response, selected, self.combo_choice);
                 self.ids.insert("insp.article", r.response.id);
                 ui.end_row();
                 ui.label("");

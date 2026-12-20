@@ -1,0 +1,49 @@
+    0.000s  start: roles graphics, stable live ids true, named window true, selection cue state and description, combo choice child, tour true, probe false, pace 5000 ms
+    0.417s  status live region id id_1B81
+    5.001s  tour 1/22: Focus("tool.select"); expect: Toolbar button "Select", selected
+    5.002s  focus: tool.select
+   10.002s  tour 2/22: Focus("tool.estop"); expect: Button "Emergency stop"
+   10.004s  focus: tool.estop
+   15.003s  tour 3/22: Focus("table.row1"); expect: Table row "Turnout W3, 24611 left"
+   15.004s  focus: table.row1
+   20.004s  tour 4/22: Focus("layers.station"); expect: Check box "Station", checked
+   20.006s  focus: layers.station
+   25.006s  tour 5/22: Focus("insp.name"); expect: Text field "Name", value "Turnout W3, 24611 left"
+   25.008s  focus: insp.name
+   30.053s  tour 6/22: Focus("insp.radius"); expect: Number field "Radius", value 360 mm
+   30.054s  focus: insp.radius
+   35.054s  tour 7/22: Focus("insp.locked"); expect: Check box "Locked", not checked
+   35.055s  focus: insp.locked
+   40.055s  tour 8/22: Focus("insp.article"); expect: Combo box "Article", value "24611 left"
+   40.056s  focus: insp.article
+   45.056s  tour 9/22: ChooseArticle(1); expect: Combo box "Article" keeps the focus, value "24612 right"
+   45.057s  inspector: article 24612 right chosen
+   50.057s  tour 10/22: OpenArticleList; expect: List of articles open below the combo box, which keeps the focus
+   50.058s  inspector: article list opened
+   55.063s  tour 11/22: CloseArticleList; expect: List closed, combo box "Article", value "24612 right"
+   55.064s  inspector: article list closed
+   60.064s  tour 12/22: Focus("insp.speed"); expect: Slider "Speed limit", value 40 km/h
+   60.065s  focus: insp.speed
+   65.065s  tour 13/22: FocusObject(0); expect: Canvas object "Straight G1, 24188"
+   65.066s  focus: object Straight G1, 24188
+   70.069s  tour 14/22: FocusObject(1); expect: Canvas object "Turnout W3, 24611 left"
+   70.072s  focus: object Turnout W3, 24611 left
+   75.072s  tour 15/22: FocusObject(3); expect: Canvas symbol "Free end of W3, 15°"
+   75.073s  focus: object Free end of W3, 15°
+   80.074s  tour 16/22: FocusObject(4); expect: Canvas symbol "Error: polarity conflict at W3"
+   80.074s  focus: object Error: polarity conflict at W3
+   85.076s  tour 17/22: FocusObject(1); expect: Canvas object "Turnout W3, 24611 left"
+   85.076s  focus: object Turnout W3, 24611 left
+   90.076s  tour 18/22: ToggleSelection; expect: Selected state on W3; polite: "Turnout W3, 24611 left selected. 1 object selected."
+   90.076s  status (polite): Turnout W3, 24611 left selected. 1 object selected.
+   95.077s  tour 19/22: EmergencyStop; expect: Assertive: "Emergency stop: all trains stopped."
+   95.077s  notice (assertive): Emergency stop: all trains stopped.
+  100.079s  tour 20/22: ReleaseStop; expect: Polite: "Emergency stop released."
+  100.079s  status (polite): Emergency stop released.
+  105.081s  tour 21/22: OpenDialog; expect: Dialog "Delete object?", focus on button "Cancel"
+  105.082s  dialog opened
+  105.082s  focus: dialog.cancel
+  110.081s  tour 22/22: CloseDialog; expect: Dialog closed, focus back on the canvas
+  110.081s  dialog closed
+  110.081s  tour finished
+  110.082s  focus: object Turnout W3, 24611 left

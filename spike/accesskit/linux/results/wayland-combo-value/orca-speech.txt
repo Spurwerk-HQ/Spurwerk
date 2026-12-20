@@ -1,0 +1,27 @@
+15:50:21.531747  Screen reader on.
+15:50:23.712128  spwk@spwk-test: ~ frame
+15:50:29.853747  page tab
+15:50:29.960036  blank
+15:50:35.372843  Spurwerk spike: AccessKit
+15:50:35.409187  Select toggle button pressed.
+15:50:35.434148  Select and move objects.
+15:50:39.765058  Emergency stop button.
+15:50:39.798526  Stops every train at once.
+15:50:49.836105  Station tick box ticked.
+15:50:55.057627  Name entry Straight G1, 24188.
+15:50:59.971173  Radius spin button 360.
+15:51:04.931608  Locked tick box not ticked.
+15:51:09.786020  Article combo box Article.
+15:51:29.775642  Speed limit slider 40 33 percent.
+15:51:34.839996  Straight G1, 24188
+15:51:39.813113  Turnout W3, 24611 left
+15:51:44.813150  Free end of W3, 15° image
+15:51:49.819897  Error: polarity conflict at W3 image
+15:51:54.815976  Turnout W3, 24611 left
+15:51:59.777786  Selected
+15:51:59.888502  Turnout W3, 24611 left selected. 1 object selected.
+15:52:05.535848  Emergency stop: all trains stopped.
+15:52:10.570258  Emergency stop released.
+15:52:15.206587  dialogue Turnout W3, 24611 left will be removed from the plan.
+15:52:15.229849  Cancel button.
+15:52:20.102293  Turnout W3, 24611 left Selected Selected.

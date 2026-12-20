@@ -13,6 +13,12 @@ pub enum Action {
     Focus(&'static str),
     /// Focuses the plan object with this index.
     FocusObject(usize),
+    /// Sets the inspector's article to the one with this index, leaving the focus where it is.
+    ChooseArticle(usize),
+    /// Opens the article drop-down list's popup, leaving the focus where it is.
+    OpenArticleList,
+    /// Closes the article drop-down list's popup without a new choice.
+    CloseArticleList,
     /// Toggles the selection of the current plan object, as Space does.
     ToggleSelection,
     EmergencyStop,
@@ -60,6 +66,18 @@ pub const STEPS: &[Step] = &[
     Step {
         action: Action::Focus("insp.article"),
         expect: "Combo box \"Article\", value \"24611 left\"",
+    },
+    Step {
+        action: Action::ChooseArticle(1),
+        expect: "Combo box \"Article\" keeps the focus, value \"24612 right\"",
+    },
+    Step {
+        action: Action::OpenArticleList,
+        expect: "List of articles open below the combo box, which keeps the focus",
+    },
+    Step {
+        action: Action::CloseArticleList,
+        expect: "List closed, combo box \"Article\", value \"24612 right\"",
     },
     Step {
         action: Action::Focus("insp.speed"),

@@ -1,0 +1,8 @@
+label wayland-combo-child-per-choice
+session wayland wayland wayland-0 display :0
+6.12.122+deb13-amd64
+Orca version 48.1, AT-SPI2 version: 2.56.2, Session: wayland gnome
+pace 5000 ms, options: --stable-live-ids --name-window --describe-selected --combo-choice child-per-choice
+before: IsEnabled=b false ScreenReaderEnabled=b false 
+screen reader on: IsEnabled=b true ScreenReaderEnabled=b true 
+after: IsEnabled=b false ScreenReaderEnabled=b false 

@@ -11,6 +11,7 @@ use eframe::egui::{self, Id};
 
 use crate::Args;
 use crate::canvas::{Canvas, CanvasEvent, Roles, SelectionCue};
+use crate::combo::ComboChoice;
 use crate::log::Log;
 use crate::model::{PlanObject, sample_plan};
 use crate::probe::Probe;
@@ -60,6 +61,8 @@ pub struct SpikeApp {
     pub(crate) stable_live_ids: bool,
     /// Whether the root node gets the window title as its name, which egui 0.38.0 leaves unset.
     name_window: bool,
+    /// Where the inspector's drop-down list puts its current choice besides its value.
+    pub(crate) combo_choice: ComboChoice,
     pub(crate) tool: Tool,
     pub(crate) layers: [bool; 2],
     pub(crate) inspector: Inspector,
@@ -85,8 +88,8 @@ impl SpikeApp {
     pub fn new(_cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         let mut log = Log::new(&args.log);
         log.line(format!(
-            "start: roles {}, stable live ids {}, named window {}, selection cue {}, tour {}, probe \
-             {}, pace {} ms",
+            "start: roles {}, stable live ids {}, named window {}, selection cue {}, combo choice \
+             {}, tour {}, probe {}, pace {} ms",
             if args.fallback_roles {
                 "fallback"
             } else {
@@ -98,6 +101,7 @@ impl SpikeApp {
                 SelectionCue::State => "state",
                 SelectionCue::StateAndDescription => "state and description",
             },
+            args.combo_choice.name(),
             args.tour,
             args.probe,
             args.step.as_millis()
@@ -109,6 +113,7 @@ impl SpikeApp {
             fallback_roles: args.fallback_roles,
             stable_live_ids: args.stable_live_ids,
             name_window: args.name_window,
+            combo_choice: args.combo_choice,
             tool: Tool::Select,
             layers: [true, false],
             inspector: Inspector {
@@ -224,6 +229,26 @@ impl SpikeApp {
                     .line(format!("tour: no widget registered as {key}")),
             },
             Action::FocusObject(i) => self.canvas.focus(i),
+            Action::ChooseArticle(i) => {
+                self.inspector.article = i;
+                let article = ARTICLES.get(i).copied().unwrap_or_default();
+                self.log
+                    .line(format!("inspector: article {article} chosen"));
+            }
+            Action::OpenArticleList | Action::CloseArticleList => {
+                let Some(id) = self.ids.get("insp.article") else {
+                    self.log.line("tour: no widget registered as insp.article");
+                    return;
+                };
+                let popup = id.with("popup");
+                if matches!(action, Action::OpenArticleList) {
+                    egui::Popup::open_id(ctx, popup);
+                    self.log.line("inspector: article list opened");
+                } else {
+                    egui::Popup::close_id(ctx, popup);
+                    self.log.line("inspector: article list closed");
+                }
+            }
             Action::ToggleSelection => self.toggle_selection(self.canvas.current),
             Action::EmergencyStop => self.emergency_stop(),
             Action::ReleaseStop => self.release_stop(),

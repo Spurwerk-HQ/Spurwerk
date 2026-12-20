@@ -36,6 +36,9 @@ STATES = [
 EVENTS = [
     "object:state-changed:focused",
     "object:state-changed:selected",
+    "object:state-changed:expanded",
+    "object:selection-changed",
+    "object:children-changed",
     "object:announcement",
     "object:property-change:accessible-name",
     "object:property-change:accessible-description",
@@ -75,6 +78,14 @@ def describe(acc):
         if text is not None:
             count = Atspi.Text.get_character_count(text)
             parts.append(f'text="{Atspi.Text.get_text(text, 0, min(count, 80))}"')
+        selection = acc.get_selection_iface()
+        if selection is not None:
+            count = Atspi.Selection.get_n_selected_children(selection)
+            names = [
+                Atspi.Selection.get_selected_child(selection, i).get_name() for i in range(count)
+            ]
+            if names:
+                parts.append(f"selected-children={names!r}")
         return " ".join(parts)
     except GLib.Error as e:
         return f"error {e.message}"

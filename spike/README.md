@@ -63,3 +63,20 @@ more on Wayland after the VM moved to kernel 6.12.122: with `--fallback-roles`, 
 after the emergency stop, with the dialog open); `spike-log.txt` is the spike's own log and
 `session.txt` the session, versions and screen-reader status. The VM ran Debian 13 with GNOME
 48.7, Orca 48.1 and AT-SPI2 2.56.2 on 1 vCPU under VirtualBox 7.2.24.
+
+#### Drop-down list's choice
+
+`--combo-choice` sets where the inspector's drop-down list puts its current choice besides the
+value egui sets, which accesskit_unix 0.24.2 passes to no AT-SPI interface
+([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)): `value` (only
+egui's value), `child` (a selected `MenuListOption` child holding the choice while the list is
+closed), `child-per-choice` (the same child with an id of its own for each choice, so that a new
+choice replaces the node and AccessKit reports a selection change on the combo box) or
+`description` (the combo box's description). The tour has three steps for it after focusing the
+drop-down list: a new choice with the focus left on it, the list opened and the list closed. The
+watcher's tree dumps for these runs are taken at the start, after the new choice, with the list
+open, after the emergency stop and with the dialog open, and its tree lines name a combo box's
+selected children.
+
+The four `wayland-combo-<choice>` folders hold one run of each on Wayland, all with
+`--stable-live-ids --name-window --describe-selected` and a pace of 5000 ms.

@@ -19,11 +19,14 @@ dir="$HOME/spike-accesskit"
 out="$HOME/results-accesskit/$label"
 mkdir -p "$out"
 pace="${PACE:-4000}"
-steps=19
+steps=22
 seconds=$(( (steps + 2) * pace / 1000 + 4 ))
-# Tree dumps: at the start, after the emergency stop (step 16) and with the dialog open (step 18).
-dump_stop=$(( pace * 33 / 2000 ))
-dump_dialog=$(( pace * 37 / 2000 ))
+# Tree dumps: at the start, after the drop-down list's choice changed (step 9), with its list
+# open (step 10), after the emergency stop (step 19) and with the dialog open (step 21).
+dump_choice=$(( pace * 19 / 2000 ))
+dump_list=$(( pace * 21 / 2000 ))
+dump_stop=$(( pace * 39 / 2000 ))
+dump_dialog=$(( pace * 43 / 2000 ))
 
 a11y_status() {
   for p in IsEnabled ScreenReaderEnabled; do
@@ -52,7 +55,7 @@ cd "$out"
   > "$out/spike-stdout.txt" 2>&1 &
 spike_pid=$!
 python3 "$dir/linux/atspi-watch.py" "$out/atspi" "$seconds" "$spike_pid" \
-  2 "$dump_stop" "$dump_dialog" > "$out/atspi-stdout.txt" 2>&1
+  2 "$dump_choice" "$dump_list" "$dump_stop" "$dump_dialog" > "$out/atspi-stdout.txt" 2>&1
 kill "$spike_pid" 2>/dev/null
 sleep 1
 kill "$orca_pid" 2>/dev/null

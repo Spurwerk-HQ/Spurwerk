@@ -5,10 +5,12 @@
 //!
 //! Never merged. Usage:
 //! `spwk-spike-accesskit [--tour] [--probe] [--step-ms <ms>] [--tour-from <n>] [--fallback-roles]
-//! [--stable-live-ids] [--name-window] [--describe-selected] [--log <file>]`.
+//! [--stable-live-ids] [--name-window] [--describe-selected]
+//! [--combo-choice value|child|child-per-choice|description] [--log <file>]`.
 
 mod app;
 mod canvas;
+mod combo;
 mod log;
 mod model;
 mod probe;
@@ -38,6 +40,8 @@ pub struct Args {
     pub name_window: bool,
     /// How a selected canvas object tells assistive technology that it is selected.
     pub selection_cue: canvas::SelectionCue,
+    /// Where the inspector's drop-down list puts its current choice besides its value.
+    pub combo_choice: combo::ComboChoice,
     /// File that receives every logged event.
     pub log: PathBuf,
 }
@@ -51,6 +55,7 @@ fn parse_args() -> Args {
         stable_live_ids: false,
         name_window: false,
         selection_cue: canvas::SelectionCue::State,
+        combo_choice: combo::ComboChoice::Value,
         tour_from: 1,
         log: PathBuf::from("spike-log.txt"),
     };
@@ -65,6 +70,12 @@ fn parse_args() -> Args {
             "--describe-selected" => {
                 args.selection_cue = canvas::SelectionCue::StateAndDescription;
             }
+            "--combo-choice" => match it.next().as_deref().and_then(combo::ComboChoice::parse) {
+                Some(how) => args.combo_choice = how,
+                None => {
+                    eprintln!("--combo-choice takes value, child, child-per-choice or description")
+                }
+            },
             "--tour-from" => {
                 if let Some(n) = it.next().and_then(|v| v.parse().ok()) {
                     args.tour_from = n;
