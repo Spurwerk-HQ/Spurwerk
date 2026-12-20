@@ -18,7 +18,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0002](0002-crates-by-bounded-context-in-layers.md) | Crates by bounded context in five layers, one layout model | Accepted | O-7 |
 | [0003](0003-hardware-abstraction-with-backends.md) | Hardware only behind a hardware abstraction, with JMRI as one backend | Accepted | O-21 |
 | [0004](0004-licence-and-third-party-data.md) | Licence GPL-3.0-or-later; code from compatible sources after a check per source, everything else reimplemented | Accepted | O-55, O-56, O-60, O-62 |
-| [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Proposed | O-61, O-62 |
+| [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Accepted; the identifiers of rule 8 decided in ADR-0038 | – |
 | [0006](0006-ui-languages-as-fluent-language-packs.md) | UI languages as Fluent language packs, loaded at run time and installable by users | Accepted | O-28, O-55 |
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Proposed | – |
 | [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Proposed | O-10, O-29, O-31 |
@@ -37,7 +37,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0021](0021-specifications-and-rule-sources-of-others.md) | Others' formats, protocols and rule sources only as far as their terms carry them without counsel | Accepted; its first consequence superseded by ADR-0025, and that again for the Z21 and JMRI backends by ADR-0031 | O-17, O-21, O-72 |
 | [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted | O-9, O-24, O-43, O-62 |
-| [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted | O-23, O-29, O-30, O-46 |
+| [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted; the last sentence of rule 3 (no IANA registration, platform names in M8b) superseded by ADR-0038 | O-23, O-29, O-30, O-46 |
 | [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted; rules 1 and 4 superseded for the Z21 and JMRI backends by ADR-0031, rule 5 in part by ADR-0032 | O-14, O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted; the last sentence of rule 1 superseded by ADR-0031 | O-45, O-50, O-84, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted | O-12, O-84, O-85 |
@@ -48,9 +48,10 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 holds until O-89 is decided | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Proposed; accepted together with ADR-0013 | O-12, O-39 |
-| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037 | O-51 |
+| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037, the single registry value of rule 2 by ADR-0038 | O-51 |
 | [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |
 | [0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md) | The RPM package and Fedora's Packaging Guidelines | Accepted | – |
+| [0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md) | Media types and the platforms' file-type identifiers of the Project file and packages | Accepted | – |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

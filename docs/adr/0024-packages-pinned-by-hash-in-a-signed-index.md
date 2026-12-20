@@ -1,8 +1,10 @@
 # ADR-0024 — Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; the last sentence of rule 3 (no IANA
+  registration, platform names chosen in M8b) superseded by
+  [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md)
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-12, O-23, O-29, O-30, O-46 · R-EXT-5 · R-EXT-19 · R-LIB-8 · R-NF-13 · R-NF-15 ·
@@ -42,6 +44,10 @@ on 2026-12-10 and are unchanged:
 - The signature record of APPNOTE 6.3.10 has no usable data format, so a signature is a separate
   file. `.spkg` (SageMath) and `.spk` (Synology) are taken, and a web search found no use of
   `.spwkpkg`; a media type in the vendor tree is registered with IANA through expert review.
+  Corrected 2026-12-20: PKWARE serves APPNOTE 6.3.11, marked preliminary, whose change log names
+  no change to the signature record. The format register names 6.3.11 since that day, and rule 1
+  follows the register (ADR-0013 rule 1, ADR-0005 rule 5). The media type and platform names of
+  `.spwkpkg` are part of O-91.
 
 @greluc decided O-29 on 2026-12-10, ahead of M8b.
 

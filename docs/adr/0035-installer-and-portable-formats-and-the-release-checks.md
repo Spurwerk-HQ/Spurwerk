@@ -1,12 +1,15 @@
 # ADR-0035 — Installer and portable formats of the desktop variant, their build tools and the release checks
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
 - **Status:** Accepted on 2026-12-19 by @greluc; rule 2 on where the `PATH` helper lives and rule 6
   on who creates the VirusTotal account superseded by
   [ADR-0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md); rule 4 on who
   reads Fedora's Packaging Guidelines and when superseded by
-  [ADR-0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md)
+  [ADR-0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md); the single registry value
+  of rule 2 superseded by
+  [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md), which writes
+  one value per component
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
 - **Related:** R-NF-13 · R-NF-14 · R-NF-15 · R-NF-16 · R-NF-17 · R-SEC-6 · R-SEC-12 · O-11 · O-12 ·

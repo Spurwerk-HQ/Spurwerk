@@ -171,7 +171,9 @@ code.
   3. ADR-0001 and ADR-0002 accepted or replaced (O-7), ADR-0033 with ADR-0001; all three accepted
      on 2026-12-20 with the results of the spikes, ADR-0002's rules aligned with 04 §3.1 and 07
      §2.2; ADR-0003 accepted on 2026-12-20, its rules aligned with 04 §3.3 and §3.5, ADR-0011,
-     ADR-0025, ADR-0031 and ADR-0032; then ADR-0005, ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
+     ADR-0025, ADR-0031 and ADR-0032; ADR-0005 accepted on 2026-12-20, its rules aligned with
+     ADR-0013, ADR-0016, ADR-0017, ADR-0020, ADR-0023 and ADR-0024 and the profiles of its
+     attachments, archive and frames added; then ADR-0007 and ADR-0011 to ADR-0015. ADR-0006,
      ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit, were
      accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
@@ -185,7 +187,9 @@ code.
   ADR-0018); the test machines of the desktop minimum versions, decided on 2026-12-08 (O-40), set up
   and named in the runbook as the platform table of 03 §4.17 lists them; the data-root locations,
   the uninstall, the folders of pre-releases and the autosave defaults, decided on 2026-12-09
-  (O-43); the application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the tools for the
+  (O-43); the application identifiers, decided on 2026-12-09 (O-44, ADR-0017); the media type and
+  the platforms' file-type identifiers of `.spwk` and `.spwkpkg`, decided on 2026-12-20 (O-91,
+  ADR-0038); the tools for the
   CycloneDX SBOM, the Cosign signatures and reproducible builds verified at the source, with the
   release key, the SBOM edition, the transparency log and the second build decided on 2026-12-09
   (O-46, O-51); the user guide's tool chain, decided on 2026-12-10, built once with its theme,
@@ -225,10 +229,11 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   of the VirusTotal account he uses for p4kx (ADR-0036), and publishes the public key in
   `release-keys/`, `SECURITY.md` and on spurwerk.org and the minimal supply-chain tool set (O-12).
 - Project container with a manifest entry per part and schema versions (ADR-0005), atomic save
-  through the platform's file service; the Project reader's limits and fuzz target (R-SEC-2); its
-  ZIP, Zstandard and JSON (I-JSON profile) checked against the format register (04 §6.1,
-  R-IO-14); version 1 of its specification and schemas in `docs/spec/` and the format guard in CI
-  (ADR-0016 rules 2 and 3).
+  through the platform's file service; the Project reader's limits, their values sized from A3, and
+  its fuzz target (R-SEC-2); its ZIP and Zstandard in the profiles of ADR-0005 rules 5 and 6 and its
+  JSON (I-JSON profile), checked against the format register (04 §6.1, R-IO-14); the compression
+  level fixed by measuring save time and file size on the reference hardware; version 1 of its
+  specification and schemas in `docs/spec/` and the format guard in CI (ADR-0016 rules 2 and 3).
 - Workbench (R-UI-1 to R-UI-4): the five workspaces, the docking layout over one or several
   monitors kept per user, configurable shortcuts, UI scale from 80 to 200 %.
 - Accessibility (R-UI-24): AccessKit in `ui-kit`, the first design-system components with their
@@ -256,6 +261,13 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   leftover checks in CI (R-NF-13 to R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the
   Flatpak bundle and the AppImage are bit-identical between two builds (O-51), and the mapping of
   pre-release versions onto the MSI's `ProductVersion`.
+- File types (ADR-0038): the IANA templates of both media types, drafted from the Project
+  specification and ADR-0024's envelope and submitted by @greluc, answered before the first
+  installer registers `.spwk`; `.spwk` registered by every installer with the identifiers and the
+  magic of ADR-0038; its checks: on Windows that ICE38 accepts one key-path value per component,
+  that uninstall leaves exactly the extensions' default values, whether Windows Installer refreshes
+  the shell or the `PATH` helper has to, and what a double-click does with only a pre-release
+  installed; in the Flatpak that the file-type icons are exported.
 - Components (ADR-0007, 07 §2): crate metadata and the architecture test that reads it;
   `ports-component`, `ports-platform` and `ports-storage` with the first ports (04 §3.3);
   component descriptors and the declarative form model; the
@@ -749,8 +761,9 @@ packages, and makes a theme in the theme editor.
   allows (R-L10N-9).
 - Packages (ADR-0008, ADR-0024): the `.spwkpkg` envelope with its `manifest.json`, the index signed
   with minisign that pins every package by SHA-256 and size, and their specification in
-  `docs/spec/`; the `.spwkpkg` file type in every installer; the project's package index as a
-  satellite repository with the data packages, its signing key in a protected environment and its
+  `docs/spec/`; the `.spwkpkg` file type in every installer, with the identifiers of ADR-0038; the
+  project's package index as a satellite repository with the data packages, its signing key in a
+  protected environment and its
   address under `spurwerk.org` (ADR-0016 rule 5, O-30), with packages of third-party data only under
   ADR-0020 rule 2 (O-23); the data package kinds of 07 §4.2, track libraries among them; the
   user-guide chapter "Packages and extensions" (R-EXT-5, R-LIB-8, R-DOC-7).

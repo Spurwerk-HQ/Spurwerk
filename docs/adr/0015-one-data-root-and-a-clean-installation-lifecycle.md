@@ -1,13 +1,13 @@
 # ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-19.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
-  R-NF-23 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · ADR-0005 · ADR-0006 ·
-  ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 · ADR-0035 ·
+  R-NF-23 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · O-91 · ADR-0005 ·
+  ADR-0006 · ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 · ADR-0035 · ADR-0038 ·
   [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
@@ -31,7 +31,9 @@ limited the Linux portable version to drives whose file system keeps the execute
 decided that the folder the AppImage's extract-and-run fallback leaves behind is documented until
 its runtime is fixed (O-25). Later that day, deciding O-25 (ADR-0035), he chose a per-user MSI with
 a registry value as its key path and an entry in the user's `PATH`, and a portable ZIP, for
-Windows, and a DMG for macOS, and dropped the macOS portable version.
+Windows, and a DMG for macOS, and dropped the macOS portable version. On 2026-12-20, deciding O-91
+(ADR-0038), he chose one such value per component, as ICE38 requires, and that the default values
+of the extension keys stay at uninstall, as Microsoft advises.
 
 Checked at the sources on 2026-12-07:
 
@@ -100,11 +102,11 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 2. **Nothing elsewhere.**
    - The app writes no registry values, nothing into its installation directory (except the
      portable data folder) and nothing into system folders.
-   - The desktop installer registers only the file types `.spwk` and `.spwkpkg` (ADR-0024), the
-     launcher entry and the uninstall entry. The Windows MSI also writes one value under
-     `HKCU\Software\Spurwerk`, which Windows Installer needs as the key path of per-user
-     components, and adds its folder to the user's `PATH`; its uninstall removes both
-     (ADR-0035 rule 2).
+   - The desktop installer registers only the file types `.spwk` and `.spwkpkg` (ADR-0024), with
+     the identifiers of ADR-0038, the launcher entry and the uninstall entry. The Windows MSI also
+     writes one value per component under `HKCU\Software\Spurwerk`, which Windows Installer needs
+     as the key path of each per-user component, and adds its folder to the user's `PATH`; its
+     uninstall removes both (ADR-0035 rule 2, ADR-0038 rule 5).
    - The desktop DEB package and the RPM package install the program machine-wide and register
      the same file types and launcher entry; their uninstall entry is the package manager's.
    - The server variant's DEB package also installs its systemd unit and an unprivileged system
@@ -162,10 +164,12 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      folders of other pre-releases, with a backup first and no answer preselected, and never
      deletes them unasked (O-43).
 6. **Uninstall without leftovers.**
-   - The uninstaller removes the program and its entries. It then asks whether to delete the
-     data root, with "delete" preselected, and offers a backup first (O-43). On Windows the MSI
-     runs the installed program's removal command for this, before it removes the program files
-     (ADR-0035 rule 2).
+   - The uninstaller removes the program and its entries. On Windows the default values of the
+     extension keys `.spwk` and `.spwkpkg` stay, as Microsoft advises, and the leftover check of
+     rule 9 accepts them and nothing else of the MSI's (ADR-0038 rule 5).
+   - It then asks whether to delete the data root, with "delete" preselected, and offers a backup
+     first (O-43). On Windows the MSI runs the installed program's removal command for this,
+     before it removes the program files (ADR-0035 rule 2).
    - An unattended uninstall deletes the data root as well, unless a documented option keeps
      it, so an administrator's script can keep a user's Collection.
    - An uninstall that is part of an update, such as the removal of the old version during an
