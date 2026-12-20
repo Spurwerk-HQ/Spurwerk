@@ -1,14 +1,17 @@
 # ADR-0015 — One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-20 by @greluc, with its rules aligned on acceptance with
+  ADR-0014, ADR-0017, ADR-0026 and ADR-0038, and with rules added for removing a pre-release,
+  deleting a folder that another process uses, backup targets, a portable data folder that cannot
+  be written and data roots chosen by override
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
-- **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-SEC-2 · R-SEC-3 · R-L10N-5 ·
-  R-NF-23 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 · O-91 · ADR-0005 ·
-  ADR-0006 · ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 · ADR-0035 · ADR-0038 ·
-  [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
+- **Related:** R-NF-6 · R-NF-7 · R-NF-8 · R-NF-13 to R-NF-18 · R-NF-22 · R-NF-23 · R-SEC-2 ·
+  R-SEC-3 · R-L10N-5 · R-COL-13 · O-9 · O-11 · O-12 · O-25 · O-40 · O-43 · O-44 · O-49 · O-58 ·
+  O-70 · O-91 · ADR-0005 · ADR-0006 · ADR-0008 · ADR-0010 · ADR-0014 · ADR-0017 · ADR-0023 ·
+  ADR-0026 · ADR-0035 · ADR-0038 · [04](../plan/04-architecture.md) §2, §6, §8.1, §9.3, §12
 
 ## Context
 
@@ -33,7 +36,12 @@ its runtime is fixed (O-25). Later that day, deciding O-25 (ADR-0035), he chose 
 a registry value as its key path and an entry in the user's `PATH`, and a portable ZIP, for
 Windows, and a DMG for macOS, and dropped the macOS portable version. On 2026-12-20, deciding O-91
 (ADR-0038), he chose one such value per component, as ICE38 requires, and that the default values
-of the extension keys stay at uninstall, as Microsoft advises.
+of the extension keys stay at uninstall, as Microsoft advises. Later that day, accepting this
+record, he decided five more things: removing a pre-release deletes only its own folder; a folder
+is deleted only under its lock; a backup target inside the data root is refused; a portable
+version that cannot write its data folder says so and exits; and the app remembers the data roots
+chosen by override and offers them at removal, but takes as an override only a folder that is
+missing, empty or a data root already.
 
 Checked at the sources on 2026-12-07:
 
@@ -78,6 +86,27 @@ Checked at the sources on 2026-12-07:
   - Debian Policy 4.7.4.1 keeps configuration files on remove and deletes them on purge (§10.7.3),
     and log files are removed on purge (§10.8).
 
+Read again at the sources on 2026-12-20, on acceptance:
+
+- The latest macOS release is 27.3 (2026-12-14); 27.2.1 came out on 2026-11-09.
+- Microsoft states the removal of redirected AppData writes on uninstall for virtualised packaged
+  apps only, and from Windows 10 version 1903 only newly created files are redirected.
+- The XDG Base Directory Specification is still 0.8, now served at
+  `specifications.freedesktop.org/basedir/latest/`.
+- Flatpak's command reference (Flatpak 1.18.6) says `--delete-data` also removes the app's data
+  in the permission store.
+- The document portal's interface (version 5) lets a sandboxed app delete a document-store entry
+  only with the `delete` permission. xdg-desktop-portal's file chooser grants `read`, `write` for a
+  file to save or a writable choice, and `grant-permissions`, never `delete` (branch `main` at
+  commit `383383e`, 2026-12-18). The app therefore cannot remove the entries its choices leave,
+  which stay after `flatpak uninstall --delete-data` (O-49).
+- Unchanged: the known folders and `SHGetKnownFolderPath`, the per-user MSI properties, the rules
+  of a major upgrade, WiX Toolset 7.0.1 as its latest release, Inno Setup 7.1.1 as its latest
+  stable release, Apple's statement on randomised read-only locations, the AppImage runtime's
+  `continuous` release with no dated release after 20251108 and
+  [AppImage/type2-runtime#166](https://github.com/AppImage/type2-runtime/issues/166) still open,
+  and Debian Policy 4.7.4.1.
+
 The plan already has schema versions with forward-only migrations for persisted formats (04 §6),
 Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no automatic update
 (`AGENTS.md`, "Supply chain").
@@ -86,12 +115,16 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 
 1. **One data root.**
    - Everything the app writes for a user lives under one data root per user and installation. It
-     holds settings, Collection, Catalogue, packages, extensions and their data, autosave versions,
-     safety copies, logs and caches.
+     holds settings, secrets, Collection, Catalogue, packages, extensions and their data, autosave
+     versions, session recordings, safety copies, logs and caches, and the folders of pre-releases
+     (rule 5).
    - The `platform` port resolves the data root at start, from the table in 04 §8.1 (O-43, confirmed
      on 2026-12-09): `%LOCALAPPDATA%` on Windows, Application Support on macOS, `$XDG_DATA_HOME` on
      Linux for the AppImage, the desktop DEB package and the RPM package, the Flatpak folder, the
-     portable data folder, `/var/lib/<package>` or a volume for the server variant.
+     portable data folder, and after 1.0 `/var/lib/spurwerk-server` or a volume for the server
+     variant (ADR-0014 rule 4, ADR-0017).
+   - The headless build `spurwerk-headless` uses the data root of its package and the same
+     override (ADR-0014 rule 1).
    - It deliberately departs from two conventions. On macOS, caches stay in the data root and
      nothing is written to Preferences; the cache folder is excluded from backups. On Linux,
      settings, state and caches stay below `$XDG_DATA_HOME/spurwerk` instead of the four XDG
@@ -99,6 +132,17 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - The command-line option `--data-root <path>` and the environment variable `SPWK_DATA_ROOT`
      select another data root. The option takes precedence over the variable, the variable over the
      portable marker (rule 4), and the marker over the default.
+   - An override names a folder that is missing, empty or a data root already, recognised by the
+     version file of its layout (04 §8.1). For any other folder the app says so and exits without
+     writing, so that removing a data root never deletes other files (decided by @greluc on
+     2026-12-20). In the Flatpak an override outside the app's folder needs the user's
+     `flatpak override --filesystem=<path>`; without it the app says that it cannot write there
+     and exits.
+   - A start with an override adds the override's path to a list in the default data root of its
+     installation (for a pre-release its own folder, for the portable version its data folder),
+     but only if that data root exists already; it is never created for this. A start that reads
+     the list drops the entries whose folder is gone. Backups leave the list out, because its paths
+     hold only on this computer (decided by @greluc on 2026-12-20).
 2. **Nothing elsewhere.**
    - The app writes no registry values, nothing into its installation directory (except the
      portable data folder) and nothing into system folders.
@@ -107,12 +151,15 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      writes one value per component under `HKCU\Software\Spurwerk`, which Windows Installer needs
      as the key path of each per-user component, and adds its folder to the user's `PATH`; its
      uninstall removes both (ADR-0035 rule 2, ADR-0038 rule 5).
-   - The desktop DEB package and the RPM package install the program machine-wide and register
-     the same file types and launcher entry; their uninstall entry is the package manager's.
-   - The server variant's DEB package also installs its systemd unit and an unprivileged system
-     user and keeps its data root in `/var/lib/<package>` (ADR-0014 rule 5); a purge removes them.
-   - The server variant writes its own logs into its data root. The systemd journal holds only
-     what systemd records about the service itself.
+   - The desktop DEB package and the RPM package install the program and `spurwerk-headless`
+     machine-wide, register the same file types through their shared-mime-info file and the
+     launcher entry, and install the udev rule for Spurwerk Link devices (ADR-0014 rule 3,
+     ADR-0026 rule 16, ADR-0038); their uninstall entry is the package manager's.
+   - After 1.0, the server variant's DEB package also installs its systemd unit and an
+     unprivileged system user and keeps its data root in `/var/lib/spurwerk-server` (ADR-0014
+     rules 4 and 5); a purge removes them.
+   - The server variant writes its own logs into its data root (R-NF-22). The systemd journal
+     holds only what systemd records about the service itself.
    - Project files and exports are documents saved where the user chooses, by default in the
      user's documents folder.
    - What the operating system or a graphics driver writes on its own is switched off where the app
@@ -143,6 +190,11 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      Verified in M0 on 2026-12-19 on x86-64 and arm64 (O-25).
    - On Linux the portable version runs from a drive whose file system keeps the execute
      permission, such as exFAT, NTFS or ext4, not from FAT32 (R-NF-13, O-25).
+   - A portable version that cannot create or write its data folder, for example one unpacked into
+     a folder the user cannot write or an AppImage on a read-only medium, names the folder and
+     exits without writing anywhere. It never falls back to the data root of an installation
+     (decided by @greluc on 2026-12-20). A data folder that is neither empty nor a data root is
+     treated the same way (rule 1).
    - The portable version registers nothing.
    - macOS has no portable version: Gatekeeper may start the app from a randomised read-only
      location, where the folder next to it is not found, and the app cannot detect that (decided by
@@ -162,7 +214,7 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      pre-release, and release 1.0.0 takes over none of them (O-70). The folder is
      `pre-releases/<version>/` below the data root. At start the app offers to delete the
      folders of other pre-releases, with a backup first and no answer preselected, and never
-     deletes them unasked (O-43).
+     deletes them unasked (O-43) or while another program uses one (rule 10).
 6. **Uninstall without leftovers.**
    - The uninstaller removes the program and its entries. On Windows the default values of the
      extension keys `.spwk` and `.spwkpkg` stay, as Microsoft advises, and the leftover check of
@@ -174,20 +226,33 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
      it, so an administrator's script can keep a user's Collection.
    - An uninstall that is part of an update, such as the removal of the old version during an
      upgrade, never touches the data root (rule 5).
+   - A pre-release removes only its own folder `pre-releases/<version>/`, and the folder above it
+     only if that is then empty, so removing it never touches the data of a release or of another
+     pre-release installed beside it. A release's removal deletes the whole data root, the folders
+     of pre-releases included, and names them first (decided by @greluc on 2026-12-20).
+   - The removal also offers the data roots chosen by override that its list holds (rule 1), each
+     with its path and size, none preselected, with a backup offered first, and deletes only a
+     folder that is still a data root. An unattended uninstall leaves them and names them in its
+     log, because an override may be shared with another computer (decided by @greluc on
+     2026-12-20). The removal command started with an override removes that data root, like
+     every other command (rule 1).
    - On macOS, for the Linux packages and for the portable version, which have no uninstaller of
      ours, the app offers "remove all Spurwerk data from this computer" as a command. The user
      guide names the remaining step: `flatpak uninstall --delete-data` for the Flatpak, deleting
      the file for the AppImage, and removing the package for the desktop DEB package and the RPM
      package. The package manager leaves every user's data root in place, so each user runs the
      command first.
-   - The server variant follows its package manager: purge for the DEB package, removing the
-     volume for the container.
+   - After 1.0, the server variant follows its package manager: purge for the DEB package,
+     removing the volume for the container.
 7. **Backup and restore.**
    - The user backs up all data and settings, or chosen parts, and if they choose, Project files
      (the recent Projects or chosen folders), into one ZIP archive. The archive has a manifest
      with schema version, app version, contents and a checksum per entry.
    - Backups are saved where the user chooses, so they survive an uninstall. Only the safety copies
      taken before an update or a restore live in the data root.
+   - A backup target inside the data root, a pre-release's folder included, is refused with the
+     reason: it would vanish with the data root and be swept into the next backup. The portable
+     version may save beside its data folder, not in it (decided by @greluc on 2026-12-20).
    - Automatic backups are optional (R-NF-18). The user switches them on and off and sets when they
      run, the target folder, the contents and how many are kept. They stay off until a target
      folder is chosen, and every failure is reported.
@@ -215,7 +280,14 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
    - CI backs up a filled data root with Projects and restores it on every platform, including
      a backup from every released version and a damaged backup that must change nothing.
    - A leftover check then lists every file, folder and registry entry outside the data root and
-     the installation.
+     the installation, and fails on any that is not on the list of accepted items for that
+     platform and format: those that rule 6 and this rule name, and those that the user guide
+     lists as written by the operating system, a graphics driver or a portal (rule 2, R-NF-15).
+     In the Flatpak these include the document portal's entries, which the app cannot remove
+     (O-49).
+   - The checks also remove a pre-release installed beside a release, which leaves the release's
+     data unchanged, and run the removal while another process holds the data root's lock, which
+     deletes nothing of it (rules 6 and 10).
    - The portable version is checked to write nothing outside its folder. The one known
      exception is the AppImage's extract-and-run fallback: its runtime leaves the extracted files
      in the temporary folder
@@ -230,6 +302,14 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
       override or the portable version, runs.
     - Added 2026-12-10 with @greluc's approval (O-9): without it, two instances that rewrite the
       same store would lose the changes of one of them.
+    - The headless build takes the same lock, so the desktop program and `spurwerk-headless` run
+      on one data root one at a time (ADR-0014 rule 1).
+    - Every deletion of a data root (by the removal command and the uninstall, or by the offer to
+      delete the folders of other pre-releases) first takes the lock of each data root it deletes,
+      every pre-release's folder and override included. If another process holds a lock, that
+      folder is left untouched and named with the reason;
+      an unattended uninstall reports it in its log and its exit status (decided by @greluc on
+      2026-12-20).
 
 ## Consequences
 
@@ -242,8 +322,17 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
   the Linux packages needs a command in the app; for the desktop DEB and RPM packages each user
   runs it.
 - **Some traces remain outside the app's control.** The user guide names what the system and
-  graphics drivers write on their own, such as shader caches and recent-file lists, and the
-  folder that the AppImage's extract-and-run fallback leaves behind.
+  graphics drivers write on their own, such as shader caches and recent-file lists, the document
+  portal's entries of the Flatpak, and the folder that the AppImage's extract-and-run fallback
+  leaves behind.
+- **An override can be only an empty folder or a data root.** A removal therefore never deletes
+  other files. The default data root keeps a short list of the overrides used on this computer,
+  which never enters a backup; overrides that only tests use and that no longer exist drop out of
+  it. In the Flatpak an override outside the app's folder needs `flatpak override`.
+- **Removals stop at a running program.** A pre-release, a release or an override in use is left
+  untouched and named, so a second run of the removal may be needed.
+- **A portable version on a read-only medium does not start.** It says why instead of writing
+  elsewhere.
 - **MSIX is out while O-11 stands,** and WiX Toolset 7 binds the project to the OSMF EULA, which
   @greluc accepted (ADR-0035).
 - **macOS has no portable version.** A user moves data between computers with backup and restore.
@@ -265,3 +354,22 @@ Projects that open in every later version (R-NF-6), autosave (R-NF-7), and no au
 - **A macOS portable version with its data folder next to the app** — dropped by @greluc on
   2026-12-19: Gatekeeper's translocation hides the folder, and the app cannot tell (ADR-0035).
 - **Automatic updates** — ruled out by `AGENTS.md` (no automatic download of code).
+- **A pre-release's removal deleting the whole data root** — rejected: it would delete the data of
+  a release installed beside it.
+- **A release's removal leaving the folders of pre-releases** — not chosen by @greluc: a
+  pre-release that disappeared without its own removal would leave its folder.
+- **Deleting a folder in use after a warning** — not chosen by @greluc: the running program would
+  lose its data in the middle of a run.
+- **Backup targets inside the data root, with a warning** — not chosen by @greluc: they vanish
+  with the data root and are swept into the next backup.
+- **A portable version that falls back to the data root of an installation** — not chosen by
+  @greluc: it would write outside its folder.
+- **Leaving data roots chosen by override to the user** — not chosen by @greluc: an uninstall
+  would leave data behind that it cannot name.
+- **Recording every override, creating the default data root for it** — not chosen by @greluc:
+  tests and CI, which use overrides, would fill the real default data root.
+- **Any folder as an override, removed file by file** — not chosen by @greluc: the data root and
+  other files could mix.
+- **Overrides preselected for deletion and deleted by an unattended uninstall** — not chosen by
+  @greluc: an override may be shared with another computer, where the lock does not protect it
+  while that computer's Spurwerk is not running.

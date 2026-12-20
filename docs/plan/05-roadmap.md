@@ -187,7 +187,10 @@ code.
      ADR-0025, ADR-0026, ADR-0037 and ADR-0038, with the headless build shipped as
      `spurwerk-headless` in every desktop package except the AppImage, the window's libraries as
      recommended dependencies of the DEB and RPM packages, `--device=all` kept for the Flatpak and
-     the server variant's rules and minimum versions (O-75) left for after 1.0; then ADR-0015.
+     the server variant's rules and minimum versions (O-75) left for after 1.0; ADR-0015 accepted
+     on 2026-12-20, its rules aligned with ADR-0014, ADR-0017, ADR-0026 and ADR-0038, with the
+     removal of a pre-release, deletion under the lock, backup targets, a portable data folder that
+     cannot be written and data roots chosen by override decided.
      ADR-0006, ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit,
      were accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
@@ -263,9 +266,12 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   theme, the mapping onto egui's style in `ui-kit`, the `xtask` theme checks, theme switch without
   restart, the theme loader's fuzz target.
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
-  folder layout; settings in the data root with their schema version and migration; local logs in
-  the data root (R-NF-22); the lock against a second instance on the same data root (R-NF-23,
-  ADR-0015 rule 10); the installers and portable builds of ADR-0035 per platform and
+  folder layout, an override accepted only as a missing or empty folder or a data root, and the
+  list of overrides in the default data root; settings in the data root with their schema version
+  and migration; local logs in the data root (R-NF-22); the lock against a second instance on the
+  same data root, taken by `spurwerk-headless` too and by every deletion of a data root (R-NF-23,
+  ADR-0015 rule 10); a portable data folder that cannot be written stops the start (ADR-0015
+  rule 4); the installers and portable builds of ADR-0035 per platform and
   architecture: on Windows the portable ZIP, and the per-user MSI once the shared `PATH` helper
   has its first release; on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
   package and the RPM package (ADR-0014 rule 3); `spurwerk-headless` in every one of them except
@@ -276,10 +282,13 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   byte-identical to the DEB package's and that Rocky Linux 10 offers `desktop-file-utils`,
   `libappstream-glib` and `rpmlint`; update over the previous build; uninstall with the question
   about the data root, and the in-app command that removes all Spurwerk data where there is no
-  uninstaller of ours (macOS, the Linux packages, the portable builds; ADR-0015 rule 6); the
-  leftover checks in CI (R-NF-13 to R-NF-16); the checks of ADR-0035 whether the MSI, the DMG, the
-  Flatpak bundle and the AppImage are bit-identical between two builds (O-51), and the mapping of
-  pre-release versions onto the MSI's `ProductVersion`.
+  uninstaller of ours (macOS, the Linux packages, the portable builds; ADR-0015 rule 6), with a
+  pre-release removing only its own folder and the overrides offered; the leftover checks in CI
+  against the accepted list of each platform and format, with a pre-release removed beside a
+  release and a removal while another process holds the lock (R-NF-13 to R-NF-16, R-NF-23); the
+  checks of ADR-0035 whether the MSI, the DMG, the Flatpak bundle and the AppImage are
+  bit-identical between two builds (O-51), and the mapping of pre-release versions onto the MSI's
+  `ProductVersion`.
 - File types (ADR-0038): the IANA templates of both media types, drafted from the Project
   specification and ADR-0024's envelope and submitted by @greluc, answered before the first
   installer registers `.spwk`; `.spwk` registered by every installer with the identifiers and the
@@ -303,8 +312,9 @@ same tag gives bit-identical files on every platform (O-51), and the SBOM and th
 installing a newer build of the same pre-release over the previous one keeps the settings, and a
 later pre-release starts with a data folder of its own and leaves the earlier one untouched (O-70);
 uninstalling with "delete my data", or the in-app removal command where there is no uninstaller,
-leaves nothing the leftover check finds; the portable build runs from a removable drive and writes
-nothing outside its folder (on macOS as far as the Gatekeeper check of ADR-0015 rule 4 allows); the
+leaves nothing the leftover check finds, and removing a pre-release deletes only its own folder;
+the portable build runs from a removable drive and writes nothing outside its folder
+(on Windows and Linux; corrected 2026-12-20: macOS has no portable version, ADR-0035 rule 3); the
 architecture test fails on a deliberately wrong dependency and on a crate without metadata; the
 `minimal` build starts; an empty Project round-trips, and a Project whose part exceeds the reader's
 limits is refused; the format guard fails on a deliberate change of a frozen schema version and on a
