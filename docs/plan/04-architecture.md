@@ -753,15 +753,30 @@ share the control panel and throttles; only the active backend differs.
   its window is closed.
 - **Layout model:** panels by stable ID, groups, splits and per window its position where the
   platform reports it, size and scale, kept with the settings (§2) and migrated with them; `ui`
-  builds the trees from it, and the crate's serialised form is never stored.
+  builds the trees from it, and the crate's serialised form is never stored. Once ADR-0040 is
+  accepted it also holds per window its full-screen monitor and, under Wayland, the compositor's
+  session ID.
+- **Full screen on a chosen monitor** (R-UI-30, ADR-0040): every window, through egui's
+  `ViewportBuilder::with_monitor` and `ViewportCommand::SetMonitor`. egui 0.38.1 names a monitor
+  only by its position in winit's `available_monitors()` order and gives the app no list of
+  monitors, so the layout model stores that position with the monitor's size and refresh rate from
+  `ViewportInfo`, and a restore that finds another monitor there opens a normal window.
+- **Wayland** (O-89, ADR-0040): each window keeps its panels and size, the compositor places it,
+  and "Move to…" moves panels between windows; a drop through drag-and-drop and the restore through
+  `xdg-session-management-v1` are taken over once winit and egui support them, checked at every
+  egui update. If the XWayland check of
+  [#164](https://github.com/Spurwerk-HQ/Spurwerk/issues/164) holds, a setting runs the app as an
+  X11 client under XWayland from the next start, through eframe's
+  `NativeOptions::event_loop_builder`, and falls back to Wayland with a notice when no X11
+  connection comes about.
 - Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
   2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
   on a second monitor and returns there after a restart; Wayland reports no window positions, and
   the winit release eframe 0.38.1 uses has neither drag-and-drop nor session management there, so
   the compositor places floating windows and no panel is dropped onto another window (O-88; what
-  R-UI-2 promises there is O-89); macOS is not verified (O-74). X11 and Wayland deliver a
-  release outside the window together with the pointer's leave, so the drop point is read from
-  `interact_pos`.
+  R-UI-2 promises there was decided in O-89); macOS is not verified (O-74). X11 and Wayland
+  deliver a release outside the window together with the pointer's leave, so the drop point is
+  read from `interact_pos`.
 
 ### 7.2 2D canvas
 
@@ -966,7 +981,8 @@ spikes.
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
   in four formats, each for x86-64 and arm64.
   - **Flatpak** on a current stable Flatpak runtime. Its permissions are only what the app needs:
-    the display (Wayland, X11 as fallback), the GPU (`--device=dri`), the network for LAN hardware
+    the display (Wayland, X11 as fallback; X11 in every installation once ADR-0040 is accepted,
+    for the XWayland setting, O-89), the GPU (`--device=dri`), the network for LAN hardware
     and JMRI (`--share=network`), every device (`--device=all`) for the stop devices of M5, the
     game controllers of M8b and the serial ports after 1.0, kept by @greluc on 2026-12-20 although
     `--device=input` (since Flatpak 1.15.6) would give the input devices alone, as serial ports
@@ -1153,7 +1169,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   registry values of the app, no files in the installation directory (except the portable data
   folder), no system folders.
 - **What the system writes on its own** (graphics drivers' shader caches, the system file dialog's
-  recent-files list, window-state files of macOS, and for the Flatpak the document portal's entries
+  recent-files list, window-state files of macOS, the window state a Wayland compositor keeps for
+  the app's sessions once the app uses session management, which the app's removal of its data root
+  asks the compositor to remove (ADR-0040), and for the Flatpak the document portal's entries
   with the host paths the user chose, which stay after `flatpak uninstall --delete-data` and which
   the app cannot remove, as the file chooser never grants it the `delete` permission, O-49) is
   outside the app's control; the app switches off what it can, such as window restoration it does
@@ -1241,6 +1259,11 @@ booster's stop, booster short-circuit shutdown) stays the last line.
 
 D5 and D6 were approved by @greluc on 2026-12-08 (O-50, O-53). The data categories of D1
 for Spurwerk Link devices are part of ADR-0026 and approved with it.
+
+Connections inside the user's desktop session are not destinations of this inventory, as nothing
+leaves the computer: the display server and compositor (with the session ID and window names of
+session management, ADR-0040), the portals and the accessibility bus (decided by @greluc on
+2026-12-20, O-89).
 
 D7 reserves a proposed first-party flow. The [field matrix](../spec/depot/0.1.0-draft.1/fields.md)
 and [trust and recovery proposal](../spec/depot/0.1.0-draft.1/README.md) are for review only. Before implementation, @greluc must approve the
