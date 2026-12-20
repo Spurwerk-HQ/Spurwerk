@@ -74,6 +74,8 @@ jobs:
           set -euo pipefail
           cat /etc/rocky-release
           git --version
+          # The workspace belongs to the runner user, the container runs as root.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           format="$(git rev-parse --show-object-format)"
           echo "object format: $format"
           test "$format" = sha256
