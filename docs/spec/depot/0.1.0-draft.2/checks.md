@@ -112,7 +112,9 @@ the isolated [Rust authorisation trial](authorisation-trial.md) are review
 checks only. The latter checks six decoded shapes and one fixed origin.
 The [record trial](record-trial.md) independently checks decoded section
 arithmetic and warranty dates. The [save trial](save-trial.md)
-checks approval, save outcomes and binding before a send. The
+checks approval, save outcomes and binding before a send. Check the
+[retry budget and waiting period](save-trial.md#retrying-a-saved-change)
+independently of the server receipt. The
 [delivery trial](delivery-trial.md)
 checks receipt identity, replay expiry and access before lookup.
 

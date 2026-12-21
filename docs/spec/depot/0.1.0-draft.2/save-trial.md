@@ -36,6 +36,32 @@ faults failed the tests. They allowed approval without selection, ignored
 deselection, preserved approval after editing, accepted any binding,
 inverted the generation check or treated autosave as an explicit save.
 
+## Retrying a saved change
+
+[ADR-0029 rule 12](../../../adr/0029-spurwerk-depot-inventory-interface.md)
+allows at most three retries after the initial submission. The caller
+supplies the number already sent, the current permission and generation,
+the elapsed time and the earliest retry time. This example measures both
+times from first submission so a late reply cannot extend the window.
+The server's [receipt check](delivery-trial.md) measures from commit.
+Use a trusted clock and retain the original count and operation across
+restarts. The trial assumes the initial send was authorised and the caller
+has checked for newer inventory changes.
+
+Only a temporary failure can lead to another automatic attempt. Respect
+the earliest retry time, including any
+[Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
+delay (RFC 9110 §10.2.3, checked on 21 December 2026).
+Waiting spends no retry. If the limit is exhausted or the wait reaches
+the deadline, reconcile the original operation and require review.
+A missing permission stops the request first. The example accepts decoded
+timing information. It does not interpret HTTP headers or schedule a task.
+
+Three further tests passed on Windows x86-64 on 21 December 2026. Five
+temporary variants failed on the fourth retry, the replay deadline, a
+wait reaching that deadline, equality at the earliest permitted time and
+a missing permission.
+
 ## Reproduction
 
 On 21 December 2026 @greluc extended the Rust 1.100.1 exception to this
@@ -51,6 +77,8 @@ format, test, Clippy and documentation commands there. Stop on any error.
 //! Approval and delivery checks for synthetic Collection changes.
 
 #![cfg(test)]
+
+use std::time::Duration;
 
 use Action::{Approve, Edit, Mark, Unmark};
 use Delivery::{Reconcile, Send, Stop};
@@ -121,9 +149,16 @@ enum Save {
 
 #[derive(Debug, Eq, PartialEq)]
 enum Delivery {
+    Wait,
     Stop,
     Reconcile,
     Send(Change),
+}
+
+#[derive(Clone, Copy)]
+enum Failure {
+    Temporary { earliest: Duration },
+    Permanent,
 }
 
 enum Review {
@@ -158,6 +193,33 @@ fn save(mut change: Change, actions: &[Action], mode: Save) -> Option<Pending> {
 }
 
 impl Pending {
+    /// Decides a retry using the saved count and times relative to the first submission.
+    fn retry(
+        &self,
+        authorised: Option<Binding>,
+        current: Generation,
+        failure: Failure,
+        retries_sent: u8,
+        age: Duration,
+    ) -> Delivery {
+        const MAX_RETRIES: u8 = 3;
+        const WINDOW: Duration = Duration::from_hours(24);
+        let decision = self.review(authorised, current);
+        if !matches!(decision, Send(_)) {
+            return decision;
+        }
+        let Failure::Temporary { earliest } = failure else {
+            return Stop;
+        };
+        if retries_sent >= MAX_RETRIES || age >= WINDOW || earliest >= WINDOW {
+            Reconcile
+        } else if age < earliest {
+            Delivery::Wait
+        } else {
+            decision
+        }
+    }
+
     fn review(&self, authorised: Option<Binding>, current: Generation) -> Delivery {
         if authorised != Some(self.0.binding) {
             Stop
@@ -289,5 +351,93 @@ fn a_saved_operation_cannot_move_to_another_grant_or_generation() -> Result<(), 
     assert_eq!(second.review(Some(OWNER), other.generation), Stop);
     assert_eq!(second.review(Some(peer), other.generation), Send(other));
     Ok(())
+}
+
+#[test]
+fn three_retries_retain_the_saved_operation_then_require_reconciliation() {
+    let entry = Pending(FIRST);
+    let transient = Failure::Temporary {
+        earliest: Duration::ZERO,
+    };
+    for already_sent in 0..=4 {
+        let expected = if already_sent < 3 {
+            Send(FIRST)
+        } else {
+            Reconcile
+        };
+        assert_eq!(
+            entry.retry(
+                Some(OWNER),
+                FIRST.generation,
+                transient,
+                already_sent,
+                Duration::from_secs(60)
+            ),
+            expected,
+            "{already_sent} previous retries"
+        );
+    }
+    assert_eq!(
+        entry.retry(
+            Some(OWNER),
+            FIRST.generation,
+            Failure::Permanent,
+            0,
+            Duration::ZERO
+        ),
+        Stop
+    );
+}
+
+#[test]
+fn waiting_cannot_extend_the_replay_window() {
+    let pending = Pending(FIRST);
+    let window = Duration::from_hours(24);
+    let last = window.saturating_sub(Duration::from_nanos(1));
+    let failure = Failure::Temporary { earliest: last };
+    let decide = |age| pending.retry(Some(OWNER), FIRST.generation, failure, 1, age);
+    assert_eq!(decide(Duration::from_hours(1)), Delivery::Wait);
+    assert_eq!(decide(last), Send(FIRST));
+    assert_eq!(decide(window), Reconcile);
+    assert_eq!(
+        pending.retry(
+            Some(OWNER),
+            FIRST.generation,
+            Failure::Temporary { earliest: window },
+            0,
+            Duration::ZERO
+        ),
+        Reconcile
+    );
+}
+
+#[test]
+fn lost_access_and_restore_stop_even_a_due_retry() {
+    let pending = Pending(FIRST);
+    let due = Failure::Temporary {
+        earliest: Duration::ZERO,
+    };
+    assert_eq!(
+        pending.retry(None, FIRST.generation, due, 1, Duration::ZERO),
+        Stop
+    );
+    assert_eq!(
+        pending.retry(Some(OWNER), Generation(7), due, 1, Duration::ZERO),
+        Reconcile
+    );
+    let peer = Binding {
+        grant: Grant(10),
+        ..OWNER
+    };
+    assert_eq!(
+        pending.retry(
+            Some(peer),
+            FIRST.generation,
+            due,
+            3,
+            Duration::from_hours(24)
+        ),
+        Stop
+    );
 }
 ```
