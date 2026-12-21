@@ -114,6 +114,8 @@ No Rust source is shared. The local PowerShell examples here are review checks o
 - Complete M6 before M9. Repeat on release candidates at M9. A missing result or
   failure in either build blocks 1.0.
 
-Outstanding before contract publication are O-14 and O-54, the scoped authorisation
-details, executable cross-product state tests, independent validators and the release-pair
-publication process. No live test has run.
+On 21 December 2026 both isolated [delivery traces](delivery-checks.md) passed.
+Use the [publication procedure](delivery-checks.md#publishing-evidence-for-a-tested-pair)
+to collect results. Outstanding before publication are O-14 and O-54, the scoped
+authorisation details, executable cross-product state tests, independent validators
+and verified publication of the evidence. No live test has run.
