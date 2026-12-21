@@ -1,0 +1,97 @@
+# Device authorisation for Spurwerk Depot
+
+> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-21.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+[Contract](README.md) · [OpenAPI](openapi.json) · [Shapes](authorisation.json) ·
+[Offline checks](authorisation-checks.md)
+
+## Public clients and origin
+
+On 21 December 2026 the owner confirmed the two public clients and fixed paths.
+The desktop uses `spurwerk-desktop` and the local service operated through the console
+uses `spurwerk-headless`. Both are known to Depot in advance. Do not register individual
+copies or embed a shared password. Anyone can claim either name. It identifies the
+build, proves no identity and conveys no rights.
+
+Use only the [confirmed origin](README.md#destination-and-access), including the port.
+Resolve every path below from its root. Refuse redirects. The browser confirmation is
+a Depot page. No browser callback reaches Spurwerk. The following three POST operations
+accept UTF-8 `application/x-www-form-urlencoded` bodies. Check the [schema](authorisation.json)
+against the decoded fields after rejecting malformed encodings and duplicate names.
+Use distinct limits for these small messages. Reject a body over 16 KiB before decoding.
+No query parameters, cookies or inventory access header belong on these requests.
+
+| POST path | Form | Success |
+|---|---|---|
+| `/v0/oauth/device` | `deviceRequest` with public client and selected inventory | `challenge` |
+| `/v0/oauth/token` | `tokenRequest` with exactly one of the poll and renewal forms | `issued` with new access and renewal credentials |
+| `/v0/oauth/revoke` | `revoke` with the renewal credential and public client | Empty 200 even for an unknown or already revoked credential |
+
+The three operations override the OpenAPI installation security requirement.
+The form identifies the pending attempt or existing grant where applicable.
+Every inventory operation retains its own installation check. Success uses 200.
+Protocol errors use 400 with a `failure` object. Use JSON for response bodies,
+`Cache-Control: no-store` and `Pragma: no-cache` for every response. Keep credentials
+and codes out of paths, logs, diagnostics, history and the evidence report.
+The strings in the checks are deliberately inert markers.
+
+## Approval and polling
+
+1. Bind an attempt to the requested inventory, service and client. Depot assigns the
+   pairing its own installation reference. Never send a local installation ID or a
+   Collection ID. Show only the user code and the verification address. Require an
+   exact match to the trusted origin and `/v0/oauth/verify`, with no user information,
+   query or fragment. A schema match alone cannot establish that origin.
+2. On the authenticated page the user enters the displayed code and checks the
+   installation, inventory, requested read access and expiry. Refuse a missing or
+   withdrawn pairing permission. Limit attempts and code lifetime. Consume approval
+   at most once. Never show the polling credential in the page or prompt.
+3. Post the device grant type, client ID and private device code to the token path.
+   Wait the advertised interval between polls, initially five seconds if omitted.
+   Keep the interval on `authorization_pending`. Add five seconds on each `slow_down`
+   for all following polls. Reduce frequency after a timeout. The reference check
+   doubles the interval. Stop on any other protocol error, local cancellation or
+   expiry. Discard a late success. Restart only on a fresh user action.
+4. Depot issues an initially read-only grant for the approving account and this
+   pairing. Confirm every expansion in Depot. Enforce current membership, generation
+   and [field permissions](fields.md) on every call, even within the token lifetime.
+
+## Rotation and revocation
+
+The owner selected these **draft** lifetimes on 21 December 2026. Treat each deadline
+as exclusive. Codes expire ten minutes after issue. Access lasts at most five minutes.
+After 30 days without use the pairing requires fresh approval. In the reference
+exercise a successful authorised inventory operation counts as use. Polling, failed
+requests and credential rotation alone cannot prolong an idle pairing. Confirm the
+activity definition, rate limits and lifetimes before implementation.
+
+Use the current renewal credential only once. Serialise renewal per pairing.
+Check binding and current rights, retire the previous credential and issue its
+replacement together. Retain the relationship so reuse of a spent credential
+revokes the grant, including its latest replacement. A lost rotation reply
+requires fresh pairing rather than retrying the spent credential. Neither an
+unknown value nor the public client ID alone can revoke a different grant.
+
+Revoke in Depot or send a revocation form before removing local credentials on
+disconnect. Deny further access immediately, including with an unexpired credential.
+Keep independent pairings intact. If unreachable, stop local use, clear local secrets
+and explain that remote revocation is unconfirmed. Follow the [recovery rules](README.md#saving-delivery-and-recovery).
+A restored generation requires new approval.
+
+## Decision boundary and sources
+
+The bearer form reflects the existing draft only. A copy can be used until expiry
+or revocation. Select sender binding before implementation. This profile authorises
+no new data flow, credential storage, service deployment or real connection.
+
+Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
+[RFC 6749 §§5 and 6](https://www.rfc-editor.org/rfc/rfc6749.html#section-5),
+[RFC 7009 §2](https://www.rfc-editor.org/rfc/rfc7009.html#section-2) and
+[RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
+The client names, inventory parameter, paths, limits and immediate per-grant revocation
+are specific to this draft.

@@ -21,6 +21,91 @@
     }
   ],
   "paths": {
+    "/v0/oauth/device": {
+      "post": {
+        "operationId": "requestDeviceCode",
+        "summary": "Request a short-lived pairing challenge",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "./authorisation.json#/$defs/deviceRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request a short-lived pairing challenge",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Pragma": { "$ref": "#/components/headers/noCache" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./authorisation.json#/$defs/challenge" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/authorisationFailure" }
+        }
+      }
+    },
+    "/v0/oauth/token": {
+      "post": {
+        "operationId": "exchangeDeviceCodeOrRenew",
+        "summary": "Poll for approval or rotate a renewal credential",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "./authorisation.json#/$defs/tokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Poll for approval or rotate a renewal credential",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Pragma": { "$ref": "#/components/headers/noCache" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./authorisation.json#/$defs/issued" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/authorisationFailure" }
+        }
+      }
+    },
+    "/v0/oauth/revoke": {
+      "post": {
+        "operationId": "revokePairing",
+        "summary": "Revoke a grant without revealing whether the credential existed",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "./authorisation.json#/$defs/revoke" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked or already invalid",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Pragma": { "$ref": "#/components/headers/noCache" }
+            }
+          },
+          "400": { "$ref": "#/components/responses/authorisationFailure" }
+        }
+      }
+    },
     "/v0/inventories/{inventory}/records": {
       "get": {
         "operationId": "snapshot",
@@ -771,6 +856,10 @@
     }
   },
   "components": {
+    "headers": {
+      "noStore": { "required": true, "schema": { "const": "no-store" } },
+      "noCache": { "required": true, "schema": { "const": "no-cache" } }
+    },
     "securitySchemes": {
       "installation": {
         "type": "http",
@@ -779,6 +868,18 @@
       }
     },
     "responses": {
+      "authorisationFailure": {
+        "description": "Authorisation protocol error",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/noStore" },
+          "Pragma": { "$ref": "#/components/headers/noCache" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "./authorisation.json#/$defs/failure" }
+          }
+        }
+      },
       "problem": {
         "description": "Request refused. Check status and the stable problem type.",
         "content": {

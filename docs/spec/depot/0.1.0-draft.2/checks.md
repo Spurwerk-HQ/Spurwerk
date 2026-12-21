@@ -57,6 +57,8 @@ foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
 'OpenAPI 3.2.1 and external references passed.'
 ```
 
+Run the [authorisation profile checks](authorisation-checks.md) for both public clients.
+
 The [offline record checks](record-checks.md) add twelve semantic cases covering
 exact widths, profile order and warranty dates. All 35 structural and twelve
 semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
@@ -90,7 +92,9 @@ desktop and the protected local console. Reset the fixture between independent c
 ## Compatibility and migration
 
 This draft replaces 0.1.0-draft.1, which no product used, without migration. There is no
-compatible released product pair. No persisted Collection format is introduced. Require
+compatible released product pair. On 21 December 2026 the public client forms and
+paths were added in place under ADR-0016. Rebuild the draft evidence against the new
+OpenAPI and authorisation schema digests. No stored credentials migrate. No persisted Collection format is introduced. Require
 exact version agreement for these fixtures. Each pre-release uses isolated synthetic roots
 and distinct grants. Reject a different version before processing data. Recreate draft
 fixtures on an incompatible change. Never silently reinterpret saved records. Before
@@ -123,6 +127,5 @@ settled O-14 and O-54. Repeat the direct connection with both trust paths.
 Reject a different host name, an expired certificate and a changed pin independently.
 Check the absence of operating-system verification under a pin. Check D9 separately
 under system trust. Linux performs no certificate revocation check.
-Outstanding before publication are the scoped
-authorisation details, executable cross-product state tests, independent validators
+Outstanding before publication are sender binding, review of the draft lifetimes, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.

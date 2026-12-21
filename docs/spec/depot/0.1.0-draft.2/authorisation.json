@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spurwerk.org/schemas/depot/0.1.0-draft.2/authorisation.json",
+  "title": "Spurwerk Depot device authorisation · pre-release draft",
+  "oneOf": [
+    { "$ref": "#/$defs/deviceRequest" },
+    { "$ref": "#/$defs/challenge" },
+    { "$ref": "#/$defs/tokenRequest" },
+    { "$ref": "#/$defs/issued" },
+    { "$ref": "#/$defs/revoke" },
+    { "$ref": "#/$defs/failure" }
+  ],
+  "$defs": {
+    "client": {
+      "type": "string",
+      "enum": [
+        "spurwerk-desktop",
+        "spurwerk-headless"
+      ]
+    },
+    "inventory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_-]+(?![\\s\\S])"
+    },
+    "opaque": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+    },
+    "deviceRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client_id", "inventory"],
+      "properties": {
+        "client_id": { "$ref": "#/$defs/client" },
+        "inventory": { "$ref": "#/$defs/inventory" }
+      }
+    },
+    "challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_code", "user_code", "verification_uri", "expires_in"],
+      "properties": {
+        "device_code": { "$ref": "#/$defs/opaque" },
+        "user_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+(?![\\s\\S])"
+        },
+        "verification_uri": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "pattern": "^https://[^/?#@\\s]+/v0/oauth/verify(?![\\s\\S])"
+        },
+        "expires_in": {
+          "type": "integer",
+          "const": 600
+        },
+        "interval": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        }
+      }
+    },
+    "poll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client_id", "grant_type", "device_code"],
+      "properties": {
+        "client_id": { "$ref": "#/$defs/client" },
+        "grant_type": { "const": "urn:ietf:params:oauth:grant-type:device_code" },
+        "device_code": { "$ref": "#/$defs/opaque" }
+      }
+    },
+    "renew": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client_id", "grant_type", "refresh_token"],
+      "properties": {
+        "client_id": { "$ref": "#/$defs/client" },
+        "grant_type": { "const": "refresh_token" },
+        "refresh_token": { "$ref": "#/$defs/opaque" }
+      }
+    },
+    "tokenRequest": {
+      "oneOf": [
+        { "$ref": "#/$defs/poll" },
+        { "$ref": "#/$defs/renew" }
+      ]
+    },
+    "issued": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["access_token", "token_type", "expires_in", "refresh_token"],
+      "properties": {
+        "access_token": { "$ref": "#/$defs/opaque" },
+        "token_type": { "const": "Bearer" },
+        "expires_in": {
+          "type": "integer",
+          "const": 300
+        },
+        "refresh_token": { "$ref": "#/$defs/opaque" }
+      }
+    },
+    "revoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client_id", "token"],
+      "properties": {
+        "client_id": { "$ref": "#/$defs/client" },
+        "token": { "$ref": "#/$defs/opaque" },
+        "token_type_hint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "enum": [
+            "invalid_request",
+            "invalid_client",
+            "unauthorized_client",
+            "invalid_grant",
+            "unsupported_grant_type",
+            "invalid_scope",
+            "authorization_pending",
+            "slow_down",
+            "access_denied",
+            "expired_token"
+          ]
+        }
+      }
+    }
+  }
+}
