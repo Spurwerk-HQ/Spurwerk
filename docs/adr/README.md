@@ -63,6 +63,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0047](0047-camera-video-decoded-in-rust-and-recorded-by-stream-copy.md) | Camera video decoded in Rust and recorded by stream copy | Proposed | – |
 | [0048](0048-camera-snapshots-and-recordings-in-a-folder-the-user-chooses.md) | Camera snapshots and recordings in a folder the user chooses | Proposed | – |
 | [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Proposed | – |
+| [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Proposed | O-93 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

@@ -1338,6 +1338,9 @@ with O-14 and O-54 on 2026-12-21 (ADR-0046). No third-party Catalogue definition
 files or live operating data travel over D7. The user must separately enable the adapter and
 approve any write access.
 
+[ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md) proposes sender binding for review under O-93.
+Its proofs and public keys are outside the approved D7 scope until explicitly authorised.
+
 Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
 behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
 before the first TLS connection, at the latest before Depot access in M2. Any such fetch needs

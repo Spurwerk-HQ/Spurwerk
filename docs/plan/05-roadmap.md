@@ -524,7 +524,10 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   2026-12-21; O-14 and O-54 were decided the same day (R-SEC-4, ADR-0046), and the JMRI backend of M0c uses TLS where JMRI offers it from the first build with
   that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
-  the contract's starting limits against the real service (ADR-0029 rule 12). Publish the
+  the contract's starting limits against the real service (ADR-0029 rule 12). Before
+  implementation resolve [O-93](../open-points.md) on sender binding and the
+  [draft security parameters](../spec/depot/0.1.0-draft.2/authorisation.md).
+  Include both clients in the [authorisation checks](../spec/depot/0.1.0-draft.2/authorisation-checks.md). Publish the
   versioned interface, schemas, examples and validators from the main repository under ADR-0016
   for use by both products.
 - Optional Depot access (R-COL-11) with separate read permission, search, preview and local

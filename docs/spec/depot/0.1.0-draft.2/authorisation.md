@@ -86,7 +86,8 @@ A restored generation requires new approval.
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry
-or revocation. Select sender binding before implementation. This profile authorises
+or revocation. Review [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
+under [O-93](../../../open-points.md) before implementation. This profile authorises
 no new data flow, credential storage, service deployment or real connection.
 
 Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
