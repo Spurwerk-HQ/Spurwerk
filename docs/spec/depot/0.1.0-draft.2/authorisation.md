@@ -65,10 +65,17 @@ The strings in the checks are deliberately inert markers.
 
 The owner selected these **draft** lifetimes on 21 December 2026. Treat each deadline
 as exclusive. Codes expire ten minutes after issue. Access lasts at most five minutes.
-After 30 days without use the pairing requires fresh approval. In the reference
-exercise a successful authorised inventory operation counts as use. Polling, failed
-requests and credential rotation alone cannot prolong an idle pairing. Confirm the
-activity definition, rate limits and lifetimes before implementation.
+After 30 days without use the pairing requires fresh approval. Confirm the
+rate limits and lifetimes before implementation.
+
+Decided on 21 December 2026. Start the inactivity period when the pairing is issued.
+Every successful authorised inventory operation restarts the period for that pairing.
+This includes manual and scheduled reads, even a successful refresh with no changes.
+A running server can therefore stay paired indefinitely. No client activity flag
+is needed. Measure from the last successful operation at Depot. Check expiry
+before accepting a new operation. Neither failed requests, device polling nor
+credential rotation extend the deadline. Access expiry and immediate revocation
+remain independent.
 
 Use the current renewal credential only once. Serialise renewal per pairing.
 Check binding and current rights, retire the previous credential and issue its

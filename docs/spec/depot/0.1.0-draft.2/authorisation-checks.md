@@ -202,6 +202,11 @@ a generation. Check concurrent use in a transaction there. The exercise models
 the resulting serial order. An unknown generation must not invalidate an
 unrelated pairing.
 
+At 2,591,999 seconds the pairing has one second left. A successful manual or
+automatic inventory read extends it. A second read at 2,592,000 seconds starts
+another full period. The expired access credential, failed read and renewal alone
+cannot extend it. The event names are fixture labels and never cross the wire.
+
 ```powershell
 $accessSeconds = $profile.'$defs'.issued.properties.expires_in.const
 $idleSeconds = [TimeSpan]::FromDays(30).TotalSeconds
@@ -226,7 +231,7 @@ function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
         $grant.until = $time + $accessSeconds
         return 'rotated'
     }
-    if ($event -cne 'read' -or $generation -ne $grant.current) { return 'denied' }
+    if ($event -cnotin 'read', 'automatic' -or $generation -ne $grant.current) { return 'denied' }
     if ($time -ge $grant.until) { return 'expired' }
     $grant.lastUse = $time
     return 'visible'
@@ -255,6 +260,19 @@ foreach ($client in $profile.'$defs'.client.enum) {
     Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2591999 renew 1) rotated
     Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592000 read 2) idle
     Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592001 renew 2) revoked
+    foreach ($read in 'read', 'automatic') {
+        $used = New-DepotGrant $client
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2591999 renew 1) rotated
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2591999 $read 2) visible
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2592000 $read 2) visible
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2592299 $read 2) expired
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 5183999 renew 2) rotated
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 5184000 $read 3) idle
+    }
+    $failed = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2591999 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2591999 failed-read 2) denied
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2592000 automatic 2) idle
     "$client grant checks passed"
 }
 ```
