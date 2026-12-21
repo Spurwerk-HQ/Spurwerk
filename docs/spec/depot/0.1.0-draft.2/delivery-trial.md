@@ -445,57 +445,6 @@ fn a_foreign_change_cannot_confirm_a_local_edit_at_the_same_revision() {
 
 ## Comparing both replay decisions
 
-Use PowerShell 7.7.1 with the isolated package above and a separate trusted
-Depot checkout containing the [ordered replay test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/pull/1).
-Use reviewed local sources and a prepared Cargo cache. Set three absolute
-paths in the session. `$trial` is the scratch package, `$depot` is the Depot
-root and `$outputRoot` is a fresh temporary directory outside both projects.
-The commands use different build directories. Neither project loads the
-other's code. Record both Git revisions alongside the results.
-
-Compare each position in order. The outer loop covers granted then revoked
-access. For each, use the original then a restored generation. Within each
-generation retry the same edit, then change just the operation kind, record,
-base or bytes. The five ages for each request are zero, one minute, one
-nanosecond before 24 hours, 24 hours and 25 hours. Each case starts with a
-committed edit. A matching receipt is **C**, a different request under the
-same key **K**, reconciliation **R** and denial **D**. Check the original
-receipt and lookup count inside each test before reporting its decisions.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
-function Get-ReplayTrace([string]$Directory, [string]$Test, [string[]]$PackageArgs) {
-    Push-Location -LiteralPath $Directory
-    try {
-        $target = Join-Path $outputRoot $Test
-        $log = cargo +1.100.1 test --locked --offline --target-dir $target @PackageArgs `
-            --test $Test -- committed_edit_matrix --exact --quiet
-        if ($LASTEXITCODE) { throw "Cargo failed for $Test" }
-        $rows = @($log | Where-Object { $_ -clike 'replay-v1 *' })
-        if ($rows.Count -ne 1 -or $rows[0] -cnotmatch '^replay-v1 [CDKR]{100}$') {
-            throw "Missing or malformed result for $Test"
-        }
-        $passed = @($log | Where-Object { $_ -cmatch '^test result: ok\. 1 passed; 0 failed; 0 ignored;' })
-        if ($passed.Count -ne 1) {
-            throw "Expected one executed test for $Test"
-        }
-        return $rows[0].Substring('replay-v1 '.Length)
-    } finally {
-        Pop-Location
-    }
-}
-
-$expected = 'CCCRR' + ('K' * 20) + ('R' * 25) + ('D' * 50)
-$client = Get-ReplayTrace $trial 'delivery' @()
-$service = Get-ReplayTrace $depot 'replay' @('-p', 'spwk-depot-inventory-policy')
-for ($index = 0; $index -lt $expected.Length; $index++) {
-    if ($client[$index] -cne $expected[$index] -or $service[$index] -cne $expected[$index]) {
-        throw "Unexpected replay decision at position $($index + 1)"
-    }
-}
-'Both traces passed 100 ordered replay cases.'
-```
-
-On 21 December 2026 both trials matched all 100 positions. This checks
-synthetic decisions only. Run the joint product scenarios separately.
+Run the [joint comparison](comparison-checks.md#replay) for this trial and
+the Depot replay cases. It checks all 100 positions in order and also
+compares [page decisions](pages-trial.md) in separate build directories.
