@@ -1,15 +1,16 @@
 # ADR-0029 — A dedicated inventory interface for Spurwerk Depot
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
 
 - **Status:** Proposed. Delivery before Spurwerk 1.0 is a requirement (O-86). @greluc decided the
-  design, the data flow D7 and its limits under O-87 on 2026-12-20; the record waits for O-14 and
-  O-54 before he accepts it
+  design, the data flow D7 and its limits under O-87 on 2026-12-20, and the TLS provider and
+  verifier under O-14 and O-54 on 2026-12-21 (ADR-0046); the record waits for his acceptance
 - **Date:** 2026-12-17
 - **Deciders:** @greluc
 - **Related:** R-COL-8, R-COL-11 to R-COL-13 · R-EXT-3 · R-SEC-1 to R-SEC-4 · R-SAFE-8 to
   R-SAFE-11 · O-14 · O-33 · O-54 · O-70 · O-86 · O-87 · ADR-0009 · ADR-0014 · ADR-0015 · ADR-0016 ·
-  ADR-0023 · ADR-0025 · ADR-0041 · [contract 0.1.0-draft.2](../spec/depot/0.1.0-draft.2/README.md)
+  ADR-0023 · ADR-0025 · ADR-0041 · ADR-0046 ·
+  [contract 0.1.0-draft.2](../spec/depot/0.1.0-draft.2/README.md)
 
 ## Context
 
@@ -56,8 +57,8 @@ We design the interface for [R-COL-11 to R-COL-13](../plan/03-requirements.md) a
 5. **Trust and transport.** Requests go directly to the confirmed HTTPS origin, never through a
    proxy. TLS 1.3 with the key exchange `X25519MLKEM768` is required. The service certificate is
    verified against the operating system's trust store, or pinned after the user has compared its
-   fingerprint with the one Depot shows. The crypto provider and any network access of the
-   verifier are decided under O-14 and O-54 before the first connection.
+   fingerprint with the one Depot shows. The crypto provider and the network access of the
+   verifier follow ADR-0046 (O-14, O-54).
 6. **Secrets at rest.** Credentials live in `store-secrets` (04 §3.5), apart from settings, the
    Collection, Projects, logs, backups and exports. They are protected by the operating system:
    DPAPI on Windows, the Keychain on macOS, the Secret Service on Linux and the secret portal in the
@@ -116,9 +117,9 @@ We design the interface for [R-COL-11 to R-COL-13](../plan/03-requirements.md) a
 - The headless operator pairs, saves, inspects pending work and resolves conflicts in the console,
   without a desktop window. This does not depend on the later web control panel or general
   distribution of the operating server (R-CTL-13, R-NF-9, R-NF-12).
-- Resolve O-14 and O-54 before the first Depot connection in M2. A change to saved state needs
-  versioned schemas, migrations and restore tests. Both projects need a compatible pre-release
-  for the end-to-end checks.
+- The first Depot connection in M2 uses the provider and verifier of ADR-0046. A change to saved
+  state needs versioned schemas, migrations and restore tests. Both projects need a compatible
+  pre-release for the end-to-end checks.
 - The upload protocol is still an Internet-Draft. The contract names revision 16 exactly, so that
   both sides implement the same text, and a change to the draft does not reach the contract until
   a new contract version adopts it.

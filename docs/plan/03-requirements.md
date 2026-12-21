@@ -247,7 +247,7 @@ server (R-NF-9, R-NF-12) remain after 1.0.
 [ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md) proposes how the interface works.
 O-87 requires @greluc's approval of the data flow, storage, credentials and trust model before
 implementation (04 §9.3, R-SEC-1, R-SEC-4). Changed 2026-12-20: @greluc approved them under
-O-87; O-14 and O-54 remain to be decided before implementation, and ADR-0041 sets the formats,
+O-87; O-14 and O-54 followed on 2026-12-21 (ADR-0046), and ADR-0041 sets the formats,
 sizes and metadata rules of the photos and documents of R-COL-1 and R-COL-8.
 
 ### 4.9 Decoders (R-DEC)
@@ -590,7 +590,7 @@ start of this section (O-52).
 | R-SEC-1 | No account, cloud, telemetry, analytics, crash reporting or remote logging; network traffic only to the destinations of the data-flow inventory (04 §9.3) | M | Owner |
 | R-SEC-2 | Every parser of untrusted input has limits for size (compressed and decompressed), count and depth and a fuzz target; a path from an archive is never used as a file path | M | Owner |
 | R-SEC-3 | Saved Project files and exported files carry no user names, host names, absolute local paths or other hidden metadata; files attached to a Project are embedded (R-TRK-12, R-TRK-13), and hardware connections live in the settings, not in the Project (04 §2). Amended 2026-12-20 with @greluc's approval: an attachment is named by the hash of its content, not by its file name; an attached image loses its embedded metadata except orientation and colour profile; any other attached file keeps its own metadata, and the app says so when it is attached (ADR-0005 rule 3). A backup (R-NF-17) is the user's own copy, not an export: it keeps the configured hardware hosts and the paths of the Projects it holds, and the app says so before saving it | M | Own |
-| R-SEC-4 | TLS wherever a peer offers it, verified with the operating system's trust store or a pinned certificate; peers without TLS are reached only on the trusted LAN segment of A5. Changed 2026-12-11 (ADR-0026): Spurwerk Link devices over IP use a Noise session instead of TLS | M | Owner |
+| R-SEC-4 | TLS wherever a peer offers it, verified with the operating system's trust store or a pinned certificate; peers without TLS are reached only on the trusted LAN segment of A5. Changed 2026-12-11 (ADR-0026): Spurwerk Link devices over IP use a Noise session instead of TLS. Changed 2026-12-21 (@greluc, ADR-0046): TLS through `rustls` with `aws-lc-rs`, verified by the operating system; on Linux its trust store is the system's CA files, without revocation checking, which the user guide states; on Windows and macOS the operating system may fetch revocation data and certificates (04 §9.3 D9); a pinned certificate is checked against the pin alone | M | Owner |
 | R-SEC-5 | Every network service of the product (WiThrottle, Z21, web) is off by default and bound to loopback until the user enables the LAN; pairing token and rate limits; an mDNS advertisement of a service only with a switch of its own, off by default, and only while the service runs and is reachable on the LAN (O-53) | M | Own |
 | R-SEC-6 | Signed release artefacts and an SBOM per release: a CycloneDX SBOM and Sigstore Cosign signatures (O-46) | M | Owner |
 | R-SEC-7 | Once user scripts exist (R-AUT-9), they are extensions (R-EXT-16) and run in the sandbox of R-SEC-9, without file system or network access, acting only through the runtime and the interlocking | M | Own |
