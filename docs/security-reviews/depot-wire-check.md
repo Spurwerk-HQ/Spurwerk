@@ -1,6 +1,6 @@
 # Review of the draft.2 JSON body trial
 
-> **Doc type:** Living reference — independent check complete, owner review pending. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated trial. Last reviewed: 2026-12-21.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -61,5 +61,9 @@ The independent reviewer checked the delivery boundary on 21 December
 without a reply. They rechecked the queue lifetime and the timer path
 and reported no remaining finding for one live queue per client.
 
-The owner review by @greluc remains pending. The trial grants no approval
-to use external inputs, connect to Depot or publish a contract.
+On 21 December 2026 @greluc completed the owner review of
+[the isolated trial at 753af29](https://github.com/Spurwerk-HQ/Spurwerk/tree/753af294a63ae497818cc412cb01566de99514b23c2a4affb3e9c1090fc3e6fc/docs/spec/depot/0.1.0-draft.2/wire-check)
+without objections. The review covers the embedded JSON examples,
+device replies and delayed delivery after cancellation, view reconstruction
+and expiry. It grants no approval to use external inputs, connect to Depot
+or publish a contract.
