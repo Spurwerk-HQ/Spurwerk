@@ -934,7 +934,7 @@ is met, in German.
   (R-NF-13 to R-NF-16); every
   package published as a GitHub release artefact (O-41); minimum versions re-checked (O-40); what
   winit and egui support under Wayland checked again, and a drop or restore they now offer taken
-  over, and the drop by the pointer's enter checked on KWin (ADR-0040 rule 2); the starter packs
+  over, and the drop by the pointer's enter checked on KWin (ADR-0040 rule 2); whether an egui release gives floating panel windows an AccessKit adapter checked again, and the fix taken over if so (O-92, ADR-0049); the starter packs
   of the starter set read again and new ones captured (ADR-0039 rule 8); signed
   artefacts without operating-system code signing, explained in the user guide (O-11).
 - Real runs of the stop inputs (O-69): the Spurwerk Link handheld throttle, a USB push button or

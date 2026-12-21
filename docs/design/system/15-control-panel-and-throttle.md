@@ -163,7 +163,7 @@ has a shape, which a theme cannot change:
 | Platform profile | "Full screen" on a chosen monitor as the window of [12](12-components-containers.md) §1 designs it (R-UI-30, ADR-0040) |
 | Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." The end of a recording at a limit: "Recording of Station east ended after 60 minutes." or "Recording of Station east ended: less than 2 GiB free." The notice about people: "Camera pictures can show people. Snapshots and recordings stay on this computer." |
 | Motion | None; a stalled picture is dimmed at once, not faded |
-| egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1 |
+| egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1, so docking is the accessible way (O-92, ADR-0049) |
 | Tests | Accessibility-tree test of every state and of "All cameras"; announcement test with several changes in one frame; gallery entries for every state; smallest-window test at 320 dip |
 | Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044, ADR-0047, ADR-0048 |
 
