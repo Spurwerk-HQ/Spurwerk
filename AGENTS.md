@@ -272,7 +272,8 @@ Exported files carry no user names, host names or absolute local paths.
 - **Public API documentation:** rustdoc on every public item, stating behaviour, failure outcomes
   (`# Errors`) and invariants; cross-crate public enums are `#[non_exhaustive]` where they grow.
 - **Concurrency:** message passing; no shared `Arc<Mutex<…>>` state between UI, operation runtime
-  and hardware backends. Only the binary creates runtimes, pools and threads. The UI never blocks
+  and hardware backends. Only the binary creates runtimes, pools and threads; a library crate
+  starts threads of its own only where 04 §5.4 names it. The UI never blocks
   on I/O.
 - **No global mutable state** (`static mut`, mutable singletons, `thread_local!`).
 - **Files** stay below about 400 lines; split by responsibility before that.
