@@ -98,10 +98,8 @@ function Write-DepotSample([string]$Name, [string]$Sample, [string]$Expected) {
     }
 }
 
-function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected) {
-    $client = Get-DepotTrace $trial $ClientTest $Case $Prefix @()
-    $service = Get-DepotTrace $depot $ServiceTest $Case $Prefix @('-p', 'spwk-depot-inventory-policy')
-    foreach ($trace in $client, $service) {
+function Assert-DepotTraces([string]$Case, [string]$Client, [string]$Service, [string]$Expected) {
+    foreach ($trace in $Client, $Service) {
         if ($trace.Length -ne $Expected.Length) { throw "Wrong result length for $Case" }
         for ($index = 0; $index -lt $Expected.Length; $index++) {
             if ($trace[$index] -cne $Expected[$index]) {
@@ -110,6 +108,12 @@ function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected
         }
     }
     "Both traces passed $($Expected.Length) ordered decisions for $Case."
+}
+
+function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected) {
+    $client = Get-DepotTrace $trial $ClientTest $Case $Prefix @()
+    $service = Get-DepotTrace $depot $ServiceTest $Case $Prefix @('-p', 'spwk-depot-inventory-policy')
+    Assert-DepotTraces $Case $client $service $Expected
 }
 
 $replay = 'CCCRR' + ('K' * 20) + ('R' * 25) + ('D' * 50)
@@ -187,3 +191,100 @@ eight allowed one and 72 allowed none. The comparison rejected 436
 faulty sequences. These covered a wrong value at each of the 48 server
 and 384 client positions and both shorter and longer results for each
 side. An existing sample could not be overwritten.
+
+## Two pairings after renewal
+
+Run all blocks in the [authorisation checks](authorisation-checks.md) from
+the Spurwerk root and the [comparison helpers](#run-both-comparisons)
+in the same session. Use a Depot checkout containing the
+[grant sequences](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/cab3178caf031eea7d441bd32db70f262296cd3d6c25b4e99f0d0726beac0a77/crates/inventory-policy/tests/sender/binding.rs).
+The reference uses the existing sender and grant decisions. Both sides
+use inert numbers after simulated verification. All decisions take
+place within one acceptance window.
+
+For desktop then headless, test a history with five slots then four.
+Each sequence starts with two pairings and one successful renewal of
+the first pairing using proof 1. Try its spent then current issue. For
+each, try a read, renewal then revocation. Repeat each with no proof,
+proof 2 from the second signer, repeated proof 1 and fresh proof 2.
+
+Each row starts with the requested action's decision. Then try four reads.
+
+| Pairing | Proof | Issue | What this checks |
+|---|---|---|---|
+| First | 2 | Latest | Only a matching proof can reserve the number, even if the operation fails. |
+| Second | 2 | Original | Neither reuse nor a failed signer substitution affects this grant. |
+| First | 3 | First replacement | A second rotation or retirement prevents access. |
+| First | 4 | Latest | A rotated grant works, a retired grant fails and a full history refuses either. |
+
+**U** means unbound, **D** duplicate, **F** full, **N** denied read,
+**V** visible, **T** rotated and **X** retirement or matched revocation
+request. The later reads reveal the effect of revocation in the fixture.
+The actual revocation endpoint discloses no such decision.
+
+```powershell
+function Get-GrantSequence($Client, $Capacity, $Issue, $Action, $Evidence) {
+    $worker = @{ history = @{}; capacity = $Capacity }
+    $first = @{ key = 11; grant = New-DepotGrant $Client }
+    $second = @{ key = 12; grant = New-DepotGrant $Client }
+    Assert-DepotStep (Invoke-DepotBoundStep $worker $first $Client 11 1 renew 1) rotated
+
+    $result = Invoke-DepotBoundStep $worker $first $Client $Evidence.key $Evidence.id $Action $Issue
+    $initial = switch -CaseSensitive ($result) {
+        'unbound' { 'U' }
+        'repeated' { 'D' }
+        'denied' { 'N' }
+        'visible' { 'V' }
+        'rotated' { 'T' }
+        'revoked' { 'X' }
+        default { throw 'Unexpected action decision' }
+    }
+    $latest = $first.grant.current
+    $reads = @(
+        Invoke-DepotBoundStep $worker $first $Client 11 2 read $latest
+        Invoke-DepotBoundStep $worker $second $Client 12 2 read 1
+        Invoke-DepotBoundStep $worker $first $Client 11 3 read 2
+        Invoke-DepotBoundStep $worker $first $Client 11 4 read $latest
+    )
+    $suffix = switch -CaseSensitive ($reads) {
+        'visible' { 'V' }
+        'repeated' { 'D' }
+        'revoked' { 'N' }
+        'denied' { 'N' }
+        'full' { 'F' }
+        default { throw 'Unexpected read decision' }
+    }
+    $initial + ($suffix -join '')
+}
+
+$proofs = @(
+    @{ key = 11; id = 0 }
+    @{ key = 12; id = 2 }
+    @{ key = 11; id = 1 }
+    @{ key = 11; id = 2 }
+)
+$rows = foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
+    foreach ($capacity in 5, 4) {
+        foreach ($issue in 1, 2) {
+            foreach ($action in 'read', 'renew', 'revoke') {
+                foreach ($evidence in $proofs) {
+                    Get-GrantSequence $client $capacity $issue $action $evidence
+                }
+            }
+        }
+    }
+}
+$available = 'UVVVVUVVVVDVVVV'
+$room = ('NDVVV', 'XDVNN', 'XDVNN', 'VDVVV', 'TDVNV', 'XDVNN' | ForEach-Object { $available + $_ }) -join ''
+$full = $room -creplace '(.{4}).', '$1F'
+$expected = ($room + $full) * 2
+$service = Get-DepotTrace $depot sender 'binding::grant_decisions' 'binding-v1 ' @('-p', 'spwk-depot-inventory-policy')
+if ($rows.Count -ne 96 -or $expected.Length -ne 480) { throw 'Grant case count' }
+Assert-DepotTraces 'sender binding' ($rows -join '') $service $expected
+```
+
+On 21 December 2026 both implementations matched all 480 positions on
+Windows x86-64. The comparison rejected 1,446 faulty pairs. Change each
+position, truncate or extend the result on the client alone, on Depot
+alone and on both sides identically. Check concurrent requests, restart
+and actual key verification separately.

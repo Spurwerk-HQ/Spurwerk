@@ -161,6 +161,8 @@ Reject a different host name, an expired certificate and a changed pin independe
 Check the absence of operating-system verification under a pin. Check D9 separately
 under system trust. Linux performs no certificate revocation check.
 Run the [sender binding cases](authorisation-checks.md#sender-binding-decision-cases)
-for both builds. Outstanding before publication are the approved DPoP profile,
+for both builds. Compare [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal)
+with Depot across both history capacities. Outstanding before publication
+are the approved DPoP profile,
 service-wide rate limits, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.
