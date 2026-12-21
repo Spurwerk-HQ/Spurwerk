@@ -706,9 +706,9 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   recordings (R-HW-28); pure-Rust decoders for H.264, H.265 and MJPEG with their size limits and
   fuzz targets, one thread per camera that contains a decoder's panic or hang, and recordings by
   stream copy into fragmented MP4 (ADR-0047), the decoders and the writer as the camera decoding
-  spike chooses them; the storage of snapshots and recordings as its ADR decides before this
-  milestone; video on threads of its own, apart from the stop path and the operation runtime
-  (ADR-0011).
+  spike chooses them; camera snapshots as PNG and camera recordings in folders the user chooses,
+  with their metadata, length and free-space limits and the notice about people (ADR-0048); video
+  on threads of its own, apart from the stop path and the operation runtime (ADR-0011).
 
 **Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
 recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two
@@ -726,10 +726,11 @@ stop that one device holds and reports stops the other device, while a short cir
 its own retries stops nothing else (ADR-0032); the
 Wireshark dissector decodes the recorded USB traffic, checked by @greluc (ADR-0027); against
 emulated RTSP and MJPEG cameras in tests, a camera view, a train camera with its throttle, a
-snapshot and a recording work, a changed certificate stops the stream until the user pins it
-again, a camera without TLS outside the configured hosts is refused, and in the fault-injection
-suite a flooding and a hanging camera delay neither the emergency stop nor the runtime (R-HW-26
-to R-HW-28, R-SAFE-11).
+snapshot and a recording work, their files carry no metadata beyond what ADR-0048 allows, a
+recording ends at its length and at the free-space floor and stays playable, a changed
+certificate stops the stream until the user pins it again, a camera without TLS outside the
+configured hosts is refused, and in the fault-injection suite a flooding and a hanging camera
+delay neither the emergency stop nor the runtime (R-HW-26 to R-HW-28, R-SAFE-11).
 
 ### M6 — Collection and decoders
 

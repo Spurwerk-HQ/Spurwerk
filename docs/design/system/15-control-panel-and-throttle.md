@@ -161,18 +161,25 @@ has a shape, which a theme cannot change:
 | Accessibility | The picture is a focusable `Image` named "Camera Station east", with the state sentence and the recording's time as its description. "Record" is a `Button` whose name changes to "Stop recording" while a recording runs, without a toggled state. The list of "All cameras" is a list of selectable items named camera and state |
 | Announcements | Polite only: a camera stalls, is lost, is live again or is not configured; a snapshot is saved; a recording starts or stops. A camera's stall and its return are announced at most once in 10 s. Announcements made in the same frame are queued ([13](13-patterns.md) §10) |
 | Platform profile | "Full screen" on a chosen monitor as the window of [12](12-components-containers.md) §1 designs it (R-UI-30, ADR-0040) |
-| Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." |
+| Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." The end of a recording at a limit: "Recording of Station east ended after 60 minutes." or "Recording of Station east ended: less than 2 GiB free." The notice about people: "Camera pictures can show people. Snapshots and recordings stay on this computer." |
 | Motion | None; a stalled picture is dimmed at once, not faded |
 | egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1 |
 | Tests | Accessibility-tree test of every state and of "All cameras"; announcement test with several changes in one frame; gallery entries for every state; smallest-window test at 320 dip |
-| Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044 |
+| Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044, ADR-0047, ADR-0048 |
 
 - **Safety controls:** every window that shows a camera keeps the toolbar with track power and the
   emergency stop at its trailing end, also in full screen ([16](16-safety-controls.md) §2,
   R-SAFE-12); a camera picture never covers them.
 - **Recording across a gap:** a recording goes on while the picture stalls or the connection is
   lost; the status line counts the time without a picture, the file marks the gap, and after
-  reconnecting the same recording continues. How the file marks it follows from the container
-  chosen for recordings ([Video decoding and recording: library, codecs and container](https://github.com/Spurwerk-HQ/Spurwerk/issues/187)).
+  reconnecting the same recording continues. How the file marks it follows from the fragmented
+  MP4 of ADR-0047 and the writer the camera decoding spike chooses.
 - **Snapshot** needs a live picture; with none it is disabled, and its tooltip says why. "Record"
   needs a connected camera to start.
+- **Where files go** (ADR-0048): the first "Snapshot" and the first "Record" open the system's
+  folder dialog, the `Spurwerk` folder in the user's pictures or videos folder preselected;
+  cancelling it saves nothing and starts no recording. The same first action shows the notice
+  about people once, where [13](13-patterns.md) §10 places such messages. The folders and the
+  recording's length are settings of their own, not of each camera.
+- **"Add to Collection" and "Attach to Project"** are offered with the message of a saved
+  snapshot and open the ordinary import of a photo or an attachment with that file.

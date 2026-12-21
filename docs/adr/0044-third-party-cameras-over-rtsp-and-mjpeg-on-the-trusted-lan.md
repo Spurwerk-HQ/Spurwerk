@@ -3,11 +3,11 @@
 > **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
 
 - **Status:** Proposed. Decided by @greluc on 2026-12-20; accepted once ADR-0047 (decoder and
-  recording writer) is accepted and the storage of snapshots and recordings is decided
+  recording writer) is accepted; the storage of snapshots and recordings is decided in ADR-0048
 - **Date:** 2026-12-20
 - **Deciders:** @greluc
 - **Related:** R-HW-15, R-HW-26 to R-HW-29, R-SEC-1, R-SEC-3, R-SEC-4, R-SEC-5, R-CTL-2, R-UI-2,
-  R-UI-30, R-SAFE-11, A5 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 · ADR-0047 ·
+  R-UI-30, R-SAFE-11, A5 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 · ADR-0047 · ADR-0048 ·
   [design system 15](../design/system/15-control-panel-and-throttle.md) §6, §7 ·
   [04](../plan/04-architecture.md) §2, §9.3 · [05](../plan/05-roadmap.md) M5 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/ip-camera-protocols/docs/research/ip-camera-protocols.md)
@@ -79,8 +79,7 @@ which unlike them carry credentials. The emergency stop runs on a path of its ow
    leave the server.
 
 The decoder and recording writer, with their native code and patent position, are decided in
-ADR-0047; the storage, limits and metadata of snapshots and recordings in an ADR of their own before
-M5.
+ADR-0047; the storage, limits and metadata of snapshots and recordings in ADR-0048.
 
 ## Consequences
 
