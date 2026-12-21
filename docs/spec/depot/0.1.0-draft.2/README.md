@@ -45,8 +45,9 @@ O-14 and O-54 are decided (ADR-0046), and ADR-0029 was accepted on 2026-12-21. I
    Collection, logs, backups and exports, protected by the operating system: DPAPI, the
    Keychain, the Secret Service or the Flatpak's secret portal. On Linux without a keyring
    the user may confirm a file only the user can read (mode 0600). Otherwise, as on a FAT
-   or exFAT volume, refuse persistent pairing. Use the [public clients, fixed endpoints and draft lifetimes](authorisation.md).
-   Confirm sender binding and security parameters before implementation.
+   or exFAT volume, refuse persistent pairing. Use the [public clients, fixed endpoints and agreed lifetimes](authorisation.md).
+   The target is DPoP for both builds. Confirm its profile and remaining
+   security parameters before implementation.
 
 Corrected 2026-12-21. O-14 and O-54 are decided. D7 never uses a proxy. D9 covers
 only operating-system verification during an enabled connection. Expect no D9

@@ -23,8 +23,11 @@ checks and review at explicit save.
 
 ## Decision
 
-Proposed for both builds, subject to O-94. Keep the current draft unchanged until
-both projects can implement and verify the same mandatory profile.
+On 21 December 2026 @greluc chose DPoP as the target for both builds.
+Prefer hardware protection and evaluate protected software keys too.
+This ADR remains proposed pending the implementation and data-flow decisions
+under O-94. The bearer examples are for offline review only. Before publication
+both projects must agree on and verify the same mandatory profile.
 
 1. Before pairing, generate a fresh asymmetric signing key for this user, installation,
    origin and inventory. Keep the private part in the user's protected secret store.
@@ -79,8 +82,42 @@ both projects can implement and verify the same mandatory profile.
   schema, error and nonce responses, migration and validators in Spurwerk.
   Require a fresh pairing for any incompatible pre-release.
 
+### Platform comparison for O-94
+
+Documentation review on 21 December 2026. These are candidates for the
+[platform matrix](../plan/03-requirements.md), with no measured device results.
+A store that returns secret bytes and a provider that signs through a handle
+give different protection. Only the latter can keep a private key out of the
+application while it signs. Neither prevents an attacker controlling the
+authorised process from asking it to sign.
+
+| Build and platform | Candidate and limit | Evidence needed before selection |
+|---|---|---|
+| Windows 11, x86-64 and arm64 | [CNG signing](https://learn.microsoft.com/en-us/windows/win32/api/ncrypt/nf-ncrypt-ncryptsignhash) with the [TPM provider](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/how-windows-uses-the-tpm) can use a restricted key by handle. [User DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) protects stored bytes and the process can decrypt them. | Probe provider, algorithm and export policy on both architectures. Test silent signing, locked sessions, missing TPM, key deletion and user changes. |
+| macOS 26, Apple silicon | Apple documents the [Secure Enclave](https://support.apple.com/en-ca/guide/security/sec59b0b31ff/web) and [P-256 signing](https://developer.apple.com/documentation/cryptokit/secureenclave/p256/signing/privatekey). A Keychain entry alone does not demonstrate hardware signing. | Test key reference recovery after restart, application identity after update, locked Keychain and signing without an interactive prompt. Verify packaged and portable builds under the project's signing policy. |
+| Linux native packages and desktop AppImage, x86-64 and arm64 | [Secret Service](https://specifications.freedesktop.org/secret-service/latest/description.html) can deliver a secret in a login session. Unlocking may require a prompt. This interface provides no signing handle. | Compare protected software signing with a separately reviewed hardware provider. Exercise locked and absent keyrings and a restart without a graphical session. AppImage has no headless build. |
+| Linux Flatpak, both architectures | The [Secret portal v2](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Secret.html) returns an application secret. It could protect separately generated keys. Never use that shared value as the pairing key. | Test portal and backend availability, denial, reinstall and headless restart in the sandbox. Prove isolation between pairings without wider access. |
+
+**Direction for the trials.** Prefer a signing handle where available. To
+cover Linux, evaluate a separately approved software key per pairing protected
+by the operating system. Copying both the unwrapped key and the credentials
+would defeat this protection. Making hardware mandatory before these trials
+could exclude supported installations. ADR-0029's confirmed Linux file option
+for credentials does not approve keeping a signing key beside them.
+
+In both builds, try signing before requesting a code. When the store is locked,
+pause and allow local recovery. With no approved storage, consider a fresh
+session-only pairing or refuse pairing. Never fall back silently. After permanent
+loss, revoke in Depot and pair again. On a portable move, neither copy the key
+nor assume that its reference still works. Check for orphaned keys on removal
+against ADR-0015. The headless service alone must sign every scheduled read
+and every file chunk without a graphical prompt. Measure latency and throughput
+on each target before deciding O-94.
+
 ### Acceptance cases for O-94
 
+The [offline decision cases](../spec/depot/0.1.0-draft.2/authorisation-checks.md#sender-binding-decision-cases)
+exercise the distinction between proof replay and reuse of a spent credential.
 Use synthetic grants in separate roots. Run each case on desktop and headless,
 including after a service restart. Use no physical railway equipment.
 

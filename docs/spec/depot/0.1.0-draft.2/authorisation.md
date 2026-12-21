@@ -63,10 +63,12 @@ The strings in the checks are deliberately inert markers.
 
 ## Rotation and revocation
 
-The owner selected these **draft** lifetimes on 21 December 2026. Treat each deadline
-as exclusive. Codes expire ten minutes after issue. Access lasts at most five minutes.
-After 30 days without use the pairing requires fresh approval. Confirm the
-rate limits and lifetimes before implementation.
+On 21 December 2026 the owner fixed these limits for the first shared contract.
+Each deadline is exclusive. Device codes expire 600 seconds after issue. On each
+issue or renewal, use the returned `expires_in` (1 to 300 whole seconds) for
+that access credential. An earlier revocation or pairing expiry takes precedence.
+Require fresh approval after 30 days (2,592,000 seconds) without use.
+Confirm rate limits separately before implementation.
 
 Decided on 21 December 2026. Start the inactivity period when the pairing is issued.
 Every successful authorised inventory operation restarts the period for that pairing.
@@ -93,7 +95,9 @@ A restored generation requires new approval.
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry
-or revocation. Review [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
+or revocation. On 21 December 2026 the owner selected DPoP as the target for
+both builds. A bearer-only profile cannot satisfy that target. Review the
+remaining choices in [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 under [O-94](../../../open-points.md) before implementation. This profile authorises
 no new data flow, credential storage, service deployment or real connection.
 

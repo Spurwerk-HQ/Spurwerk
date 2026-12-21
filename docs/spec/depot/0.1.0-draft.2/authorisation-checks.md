@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-[Profile](authorisation.md) · [Conformance](checks.md)
+[Profile](authorisation.md) · [Conformance](checks.md) · [Independent Rust trial](authorisation-trial.md)
 
 ## Forms and endpoints
 
@@ -117,14 +117,16 @@ $challenge.expires_in++
 Assert-DepotForm challenge $challenge $false
 $issued = @{ access_token = $marker; refresh_token = 'renewal'; expires_in = 300; token_type = 'Bearer' }
 Assert-DepotForm issued $issued $true
-$issued.expires_in++
-Assert-DepotForm issued $issued $false
+foreach ($seconds in 1, 299, 0, -1, 1.5, 301) {
+    $issued.expires_in = $seconds
+    Assert-DepotForm issued $issued ($seconds -in 1, 299)
+}
 Assert-DepotForm failure @{ error = 'slow_down' } $true
 Assert-DepotForm failure @{ error = 'access_denied'; detail = 'private' } $false
 'Passed device authorisation forms and route checks.'
 ```
 
-On 21 December 2026 eleven positive and fifteen negative forms passed.
+On 21 December 2026 thirteen positive and eighteen negative forms passed.
 The three public routes, inherited inventory security and required response
 cache headers matched the profile.
 
@@ -204,16 +206,18 @@ unrelated pairing.
 
 At 2,591,999 seconds the pairing has one second left. A successful manual or
 automatic inventory read extends it. A second read at 2,592,000 seconds starts
-another full period. The expired access credential, failed read and renewal alone
+another full period. A separate trace uses one second at issue and
+17 seconds at renewal. An expired access credential, failed read and renewal alone
 cannot extend it. The event names are fixture labels and never cross the wire.
 
 ```powershell
-$accessSeconds = $profile.'$defs'.issued.properties.expires_in.const
+$access = $profile.'$defs'.issued.properties.expires_in
+if ($access.minimum -ne 1 -or $access.maximum -ne 300) { throw 'Access lifetime bounds' }
 $idleSeconds = [TimeSpan]::FromDays(30).TotalSeconds
-function New-DepotGrant($client) {
-    return @{ client = $client; current = 1; until = $accessSeconds; lastUse = 0; active = $true }
+function New-DepotGrant($client, $seconds = $access.maximum) {
+    return @{ client = $client; current = 1; until = $seconds; lastUse = 0; active = $true }
 }
-function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
+function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation, $seconds = $access.maximum) {
     if ($grant.client -cne $client -or $generation -lt 1 -or $generation -gt $grant.current) {
         return 'unavailable'
     }
@@ -228,7 +232,7 @@ function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
     }
     if ($event -ceq 'renew') {
         $grant.current++
-        $grant.until = $time + $accessSeconds
+        $grant.until = $time + $seconds
         return 'rotated'
     }
     if ($event -cnotin 'read', 'automatic' -or $generation -ne $grant.current) { return 'denied' }
@@ -237,6 +241,12 @@ function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
     return 'visible'
 }
 foreach ($client in $profile.'$defs'.client.enum) {
+    $brief = New-DepotGrant $client $access.minimum
+    Assert-DepotStep (Invoke-DepotGrantStep $brief $client 0 read 1) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $brief $client 1 automatic 1) expired
+    Assert-DepotStep (Invoke-DepotGrantStep $brief $client 1 renew 1 17) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $brief $client 17 automatic 2) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $brief $client 18 read 2) expired
     $one = New-DepotGrant $client
     $two = New-DepotGrant $client
     Assert-DepotStep (Invoke-DepotGrantStep $one $client 0 edit 1) denied
@@ -282,3 +292,48 @@ Compare these reference outcomes with both implementations at M2 and M6.
 Also test late replies after cancellation, simultaneous refreshes, lost renewal
 responses, a restore and live withdrawal during change delivery with distinct
 users and installations. No results for a product pair are implied.
+
+## Sender binding decision cases
+
+Run after the grant cases. This separate O-94 exercise starts **after** a
+hypothetical verifier. Integers stand for distinct pairing keys and verified
+proof IDs in one acceptance window. Zero denotes a missing proof. Two workers
+share one serial history. The four-slot budget belongs to the fixture only.
+Nothing here defines a wire field, handles a key or authorises D7 changes.
+
+```powershell
+function Invoke-DepotBoundStep($worker, $binding, $client, $key, $proof, $event, $generation) {
+    if ($client -cne $binding.grant.client -or $key -ne $binding.key -or $proof -le 0) {
+        return 'unbound'
+    }
+    $entry = "$key/$proof"
+    $history = $worker.history
+    if ($history.ContainsKey($entry)) { return 'repeated' }
+    if ($history.Count -ge $worker.capacity) { return 'full' }
+    $history.Add($entry, $true)
+    return Invoke-DepotGrantStep $binding.grant $client 1 $event $generation
+}
+
+foreach ($client in $profile.'$defs'.client.enum) {
+    $shared = @{}
+    $left = @{ history = $shared; capacity = 4 }
+    $right = $left.Clone()
+    $a = @{ key = 11; grant = New-DepotGrant $client }
+    $b = @{ key = 12; grant = New-DepotGrant $client }
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 0 read 1) unbound
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 12 1 revoke 1) unbound
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 1 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 1 renew 1) repeated
+    Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 2 read 2) visible
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 3 renew 1) revoked
+    Assert-DepotStep (Invoke-DepotBoundStep $right $b $client 12 1 read 1) visible
+    Assert-DepotStep (Invoke-DepotBoundStep $left $b $client 12 2 renew 1) full
+    Assert-DepotStep $b.grant.current 1
+    "$client sender binding decision cases passed"
+}
+```
+
+A repeated proof is rejected before renewal. A fresh proof with a spent
+renewal credential revokes that pairing. Exhaustion leaves the other pairing
+unchanged. Test atomic reservation, restart, proof verification, device polling,
+clock policy and actual protected signing separately before adoption.
