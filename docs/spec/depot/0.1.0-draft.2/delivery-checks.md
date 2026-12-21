@@ -107,6 +107,8 @@ two runs isolate state. Neither constitutes evidence for a product build.
 
 Repeat the [independent edit trace](delivery-trial.md) with a changed base,
 a revoked permission and a new generation.
+[Compare both ordered traces](delivery-trial.md#comparing-both-replay-decisions)
+before recording the separate joint product results.
 
 ## Publishing evidence for a tested pair
 

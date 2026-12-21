@@ -23,7 +23,7 @@ before commit also requires reconciliation. A new generation can use
 its own independent operation namespace only after reconciliation and
 fresh approval. The test supplies those decisions as inputs.
 
-Four tests passed on Windows x86-64. Five temporary changes failed.
+Five tests passed on Windows x86-64. Five temporary changes failed.
 They admitted the exact deadline, returned the latest revision, reversed
 the generation comparison, inverted the permission check or ignored a
 changed request. The trial does not run either product, authenticate a
@@ -45,6 +45,7 @@ format, test, Clippy and documentation commands there. Stop on any error.
 
 #![cfg(test)]
 
+use std::io::{self, Write as _};
 use std::time::Duration;
 
 use Decision::{Applied, ChangedRequest, Denied, Reconcile, Replayed, Stale};
@@ -190,6 +191,25 @@ fn retry_returns_the_original_receipt_after_another_edit() {
     assert_eq!(state.commits.len(), 2);
 }
 
+const CHANGES: [Request; 4] = [
+    Request {
+        method: Method::Post,
+        ..EDIT
+    },
+    Request {
+        target: "records/vehicle-18",
+        ..EDIT
+    },
+    Request {
+        base: Revision(2),
+        ..EDIT
+    },
+    Request {
+        body: b"edit ",
+        ..EDIT
+    },
+];
+
 #[test]
 fn changing_any_part_of_the_committed_request_is_key_reuse() {
     let mut state = Journal::new();
@@ -197,24 +217,7 @@ fn changing_any_part_of_the_committed_request_is_key_reuse() {
         state.attempt(EDIT, Granted, Duration::ZERO),
         Applied(Revision(2))
     );
-    for changed in [
-        Request {
-            method: Method::Post,
-            ..EDIT
-        },
-        Request {
-            target: "records/vehicle-18",
-            ..EDIT
-        },
-        Request {
-            base: Revision(2),
-            ..EDIT
-        },
-        Request {
-            body: b"edit ",
-            ..EDIT
-        },
-    ] {
+    for changed in CHANGES {
         assert_eq!(
             state.attempt(changed, Granted, Duration::ZERO),
             ChangedRequest
@@ -271,4 +274,123 @@ fn denial_and_restore_precede_any_receipt_lookup() {
     );
     assert_eq!(state.commits.len(), 2);
 }
+
+fn replay_marker(
+    access: Permission,
+    generation: Generation,
+    retry: Request,
+    age: Duration,
+) -> char {
+    let mut journal = Journal::new();
+    let original = Revision(2);
+    assert_eq!(
+        journal.attempt(EDIT, Granted, Duration::ZERO),
+        Applied(original)
+    );
+    journal.generation = generation;
+    let outcome = journal.attempt(retry, access, age);
+    assert_eq!(journal.commits.len(), 1);
+    let lookup = matches!(access, Granted) && generation == EDIT.generation;
+    assert_eq!(journal.lookups, 1 + usize::from(lookup));
+    match outcome {
+        Replayed(revision) => {
+            assert_eq!(revision, original);
+            'C'
+        }
+        ChangedRequest => 'K',
+        Reconcile => 'R',
+        Denied => 'D',
+        Applied(_) | Stale => 'X',
+    }
+}
+
+#[test]
+fn committed_edit_matrix() -> io::Result<()> {
+    let limit = Duration::from_hours(24);
+    let elapsed = [
+        Duration::ZERO,
+        Duration::from_secs(60),
+        limit.saturating_sub(Duration::from_nanos(1)),
+        limit,
+        limit + Duration::from_hours(1),
+    ];
+    let mut decisions = String::new();
+    for permission in [Granted, Revoked] {
+        for current in [EDIT.generation, Generation(2)] {
+            for retry in std::iter::once(EDIT).chain(CHANGES) {
+                for age in elapsed {
+                    let marker = replay_marker(permission, current, retry, age);
+                    let expected = match permission {
+                        Revoked => 'D',
+                        Granted if current != EDIT.generation => 'R',
+                        Granted if retry != EDIT => 'K',
+                        Granted if age >= limit => 'R',
+                        Granted => 'C',
+                    };
+                    assert_eq!(marker, expected, "case {}", decisions.len() + 1);
+                    decisions.push(marker);
+                }
+            }
+        }
+    }
+    assert_eq!(decisions.len(), 100);
+    writeln!(io::stdout().lock(), "replay-v1 {decisions}")
+}
 ```
+
+## Comparing both replay decisions
+
+Use PowerShell 7.7.1 with the isolated package above and a separate trusted
+Depot checkout containing the [ordered replay test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/pull/1).
+Use reviewed local sources and a prepared Cargo cache. Set three absolute
+paths in the session. `$trial` is the scratch package, `$depot` is the Depot
+root and `$outputRoot` is a fresh temporary directory outside both projects.
+The commands use different build directories. Neither project loads the
+other's code. Record both Git revisions alongside the results.
+
+Compare each position in order. The outer loop covers granted then revoked
+access. For each, use the original then a restored generation. Within each
+generation retry the same edit, then change just the operation kind, record,
+base or bytes. The five ages for each request are zero, one minute, one
+nanosecond before 24 hours, 24 hours and 25 hours. Each case starts with a
+committed edit. A matching receipt is **C**, a different request under the
+same key **K**, reconciliation **R** and denial **D**. Check the original
+receipt and lookup count inside each test before reporting its decisions.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
+function Get-ReplayTrace([string]$Directory, [string]$Test, [string[]]$PackageArgs) {
+    Push-Location -LiteralPath $Directory
+    try {
+        $target = Join-Path $outputRoot $Test
+        $log = cargo +1.100.1 test --locked --offline --target-dir $target @PackageArgs `
+            --test $Test -- committed_edit_matrix --exact --quiet
+        if ($LASTEXITCODE) { throw "Cargo failed for $Test" }
+        $rows = @($log | Where-Object { $_ -clike 'replay-v1 *' })
+        if ($rows.Count -ne 1 -or $rows[0] -cnotmatch '^replay-v1 [CDKR]{100}$') {
+            throw "Missing or malformed result for $Test"
+        }
+        $passed = @($log | Where-Object { $_ -cmatch '^test result: ok\. 1 passed; 0 failed; 0 ignored;' })
+        if ($passed.Count -ne 1) {
+            throw "Expected one executed test for $Test"
+        }
+        return $rows[0].Substring('replay-v1 '.Length)
+    } finally {
+        Pop-Location
+    }
+}
+
+$expected = 'CCCRR' + ('K' * 20) + ('R' * 25) + ('D' * 50)
+$client = Get-ReplayTrace $trial 'delivery' @()
+$service = Get-ReplayTrace $depot 'replay' @('-p', 'spwk-depot-inventory-policy')
+for ($index = 0; $index -lt $expected.Length; $index++) {
+    if ($client[$index] -cne $expected[$index] -or $service[$index] -cne $expected[$index]) {
+        throw "Unexpected replay decision at position $($index + 1)"
+    }
+}
+'Both traces passed 100 ordered replay cases.'
+```
+
+On 21 December 2026 both trials matched all 100 positions. This checks
+synthetic decisions only. Run the joint product scenarios separately.
