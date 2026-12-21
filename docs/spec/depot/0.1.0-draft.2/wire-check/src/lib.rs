@@ -5,7 +5,10 @@
 
 #![cfg(test)]
 
+mod authorisation;
 mod checks;
 mod fixtures;
 mod grammar;
+mod reply;
+mod reply_checks;
 mod wire;

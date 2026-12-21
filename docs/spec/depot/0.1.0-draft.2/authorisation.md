@@ -40,6 +40,23 @@ Protocol errors use 400 with a `failure` object. Use JSON for response bodies,
 and codes out of paths, logs, diagnostics, history and the evidence report.
 The strings in the checks are deliberately inert markers.
 
+## Seconds in JSON replies
+
+Depot must write `expires_in` and any `interval` as positive JSON numbers
+using ASCII digits only. Both clients must enforce this on the original
+tokens before numeric conversion. Reject leading zeroes, signs, quotes,
+decimal points and exponents, even for an integral value. For example,
+accept `600` for the device lifetime and reject `600.0`, `6e2` and `"600"`.
+Enforce the existing field ranges separately.
+
+The owner confirmed this profile on 21 December 2026. Compare
+[RFC 6749 Appendix A.14](https://www.rfc-editor.org/rfc/rfc6749.html#appendix-A.14)
+and [RFC 8628 §3.2](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.2).
+The interval spelling is a shared contract choice. The
+[JSON Schema integer type](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.1.1)
+checks the mathematical value. Run the [byte checks](wire-check/README.md#device-replies)
+as well. All three sources were checked on 21 December 2026.
+
 ## Approval and polling
 
 1. Bind an attempt to the requested inventory, service and client. Depot assigns the

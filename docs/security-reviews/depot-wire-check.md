@@ -21,7 +21,14 @@ of deployed readers remain separate.
 - **Errors.** Verify rejection of truncation, duplicate decoded names,
   malformed escapes, noncharacters, invalid numbers and trailing data.
   Check omitted fields and schema decisions separately.
-- **Evidence.** Twelve tests passed locally. The mutation checks are
+- **Device replies.** Check the separate 16 KiB limit before decoding,
+  one flat object and at most five fields. Inspect the limits before
+  copying names and values, including escaped strings. Distinguish the
+  temporary decoder buffer from stored text. Verify rejection of a
+  duplicate before conversion to a map and the complete fixed address.
+  See the [synthetic reply cases](../spec/depot/0.1.0-draft.2/wire-check/src/reply_checks.rs).
+- **Evidence.** The twelve general body checks, six shared shape tests
+  and ten reply tests passed locally. The mutation checks are
   deterministic. There was no coverage-guided fuzz run. Any reader of
   untrusted data still needs its own fuzz target, PR and scheduled runs,
   input limits before allocation, and review of its error paths.
@@ -37,6 +44,13 @@ A Rust regression case reproduced the failure. With `float_roundtrip`,
 both boundary cases agree with direct Rust conversion. The independent
 reviewer confirmed the correction and reported no remaining finding
 in this scope. The implementing session ran the tests separately.
+
+A separate independent session inspected the device reply reader and
+requested earlier rejection of nested values and stronger boundary tests.
+It confirmed the flat visitor and identified two cases where late rejection
+could mask a missing length guard. The tests distinguish those errors and
+exercise fractional and exponent spellings of whole seconds. The reviewer
+confirmed these changes with no remaining findings in this scope.
 
 The owner review by @greluc remains pending. The trial grants no approval
 to use external inputs, connect to Depot or publish a contract.

@@ -33,10 +33,29 @@ cargo +1.100.1 deny --locked --offline check
 if ($LASTEXITCODE) { throw 'Dependency policy' }
 ```
 
-All twelve tests passed on Windows x86-64 on 21 December 2026. All
+All 28 tests passed on Windows x86-64 on 21 December 2026. All
 [38 embedded examples](src/fixtures.rs) must pass the byte checks. Each
 `deny-` example must then fail its separate schema test for a structural
 reason. Keep the fixture list in step with the example directory.
+
+## Device replies
+
+The [reply reader](src/reply.rs) exercises original JSON bytes for the
+device challenge, issued credentials and error responses. It checks the
+16 KiB limit including whitespace before parsing and consumes one flat
+object. A sixth field, duplicate decoded name, nested value or trailing
+document ends the check. The reader limits stored names to 16 bytes and
+text values to 2,048 bytes. Serde can use temporary space for escapes
+within the body budget.
+
+The operation selects the expected shape. Apply the same
+[decoded field checks](src/authorisation.rs) as the
+[standalone trial](../authorisation-trial.md). Six tests run in both
+suites. The [ten reply tests](src/reply_checks.rs) exercise 1,506 time
+values on the wire, the exact synthetic verification address and both
+sides of the byte and credential limits. Enforce the [seconds rule](../authorisation.md#seconds-in-json-replies)
+before applying the numeric ranges. The schema alone cannot distinguish equivalent
+number spellings.
 
 ## Locked test dependencies
 

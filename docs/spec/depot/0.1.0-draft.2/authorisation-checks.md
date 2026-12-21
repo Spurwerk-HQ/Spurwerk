@@ -13,8 +13,10 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 Use PowerShell 7.7.1 at the repository root after the [fixture checks](checks.md#offline-validator).
 The following examples use inert strings in memory. They exercise the decoded forms.
-A transport must separately check raw bytes, duplicate fields, response headers, TLS
-and the exact verification origin.
+Run the [device reply checks](wire-check/README.md#device-replies) on synthetic
+JSON bytes as well. They check duplicate names and the complete fixed verification
+address. A transport must separately check form encoding and duplicate form fields,
+response headers, TLS and the actual confirmed origin.
 
 ```powershell
 $ErrorActionPreference = 'Stop'

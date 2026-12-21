@@ -26,7 +26,7 @@ pub(super) fn check(body: &[u8]) -> serde_json::Result<()> {
     decoder.end()
 }
 
-fn text<E: Error>(value: &str) -> Result<(), E> {
+pub(super) fn text<E: Error>(value: &str) -> Result<(), E> {
     for scalar in value.chars() {
         let code = u32::from(scalar);
         if (0xfdd0..=0xfdef).contains(&code) || (code & 0xffff) >= 0xfffe {
@@ -121,7 +121,7 @@ impl<'de> Visitor<'de> for Value {
 }
 
 /// Stops before decoding the first key or element beyond the count limit.
-struct Excess;
+pub(super) struct Excess;
 
 impl<'de> DeserializeSeed<'de> for Excess {
     type Value = ();

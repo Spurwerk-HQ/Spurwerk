@@ -128,6 +128,8 @@ compatible schemas and independent validators in Spurwerk before Depot consumes 
 No Rust source is shared between products. The local PowerShell examples and
 the isolated [Rust authorisation trial](authorisation-trial.md) are review
 checks only. The latter checks six decoded shapes and one fixed origin.
+The [device reply tests](wire-check/README.md#device-replies) feed the three
+response shapes from bounded JSON bodies into those same field checks.
 The [record trial](record-trial.md) independently checks decoded section
 arithmetic and warranty dates. The [save trial](save-trial.md)
 checks approval, save outcomes and binding before a send. Check the
