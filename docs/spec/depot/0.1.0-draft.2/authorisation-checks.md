@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-[Profile](authorisation.md) · [Conformance](checks.md)
+[Profile](authorisation.md) · [Conformance](checks.md) · [Independent Rust trial](authorisation-trial.md)
 
 ## Forms and endpoints
 

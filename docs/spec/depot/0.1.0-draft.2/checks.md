@@ -107,7 +107,9 @@ schema is immutable.
 Record Spurwerk version and commit, Depot version and commit, contract version and
 digest, platform, build, synthetic fixture revision and result per case. Publish
 compatible schemas and independent validators in Spurwerk before Depot consumes them.
-No Rust source is shared. The local PowerShell examples here are review checks only.
+No Rust source is shared between products. The local PowerShell examples and
+the isolated [Rust authorisation trial](authorisation-trial.md) are review
+checks only. The latter checks six decoded shapes and one fixed origin.
 
 - M2 requires off-by-default, device-code pairing on both builds, credential storage per
   platform with refusal on FAT or exFAT, the console's single same-user client, search,
