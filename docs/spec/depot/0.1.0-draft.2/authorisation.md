@@ -139,6 +139,25 @@ Keep independent pairings intact. If unreachable, stop local use, clear local se
 and explain that remote revocation is unconfirmed. Follow the [recovery rules](README.md#saving-delivery-and-recovery).
 A restored generation requires new approval.
 
+## Proof retries
+
+On 21 December 2026 the owner chose at most **two automatic retries per
+original request** for the [isolated DPoP trial](challenge-trial.md).
+Both desktop and headless stop visibly on a third challenge. Keep nonce
+state separate for authorisation and inventory access, even at the same
+origin. Only a valid challenge for the outstanding request permits a retry.
+Require a fresh proof each time, even if the nonce repeats. An intervening
+token request cannot reset the original request's counter.
+
+Keep the approved change and operation identifier intact. Each retry of a
+saved change also spends one of the [three delivery retries](save-trial.md#retrying-a-saved-change).
+Respect the earlier limit, the original deadline, current permission and
+generation. Preserve polling delays and the lost rotation reply rule.
+
+The separation follows [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
+checked on 21 December 2026. The numerical limit belongs to this trial.
+No proof fields enter the bearer schema or D7.
+
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry

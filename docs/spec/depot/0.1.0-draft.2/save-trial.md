@@ -48,6 +48,9 @@ Use a trusted clock and retain the original count and operation across
 restarts. The trial assumes the initial send was authorised and the caller
 has checked for newer inventory changes.
 
+The isolated [proof challenge trial](challenge-trial.md) also charges each
+retry of a saved change to this budget. A challenge cannot reopen delivery.
+
 Only a temporary failure can lead to another automatic attempt. Respect
 the earliest retry time, including any
 [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
