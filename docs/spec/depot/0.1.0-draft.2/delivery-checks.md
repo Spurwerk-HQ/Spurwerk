@@ -9,6 +9,9 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Conformance](checks.md) · [Fields](fields.md)
 
+Run the [explicit save trial](save-trial.md) before the lost reply cases.
+Only entries on the approved list qualify after a successful Collection save.
+
 ## A lost reply
 
 Use PowerShell 7.7.1 at the repository root after the [fixture checks](checks.md#offline-validator).
