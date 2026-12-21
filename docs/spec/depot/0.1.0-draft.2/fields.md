@@ -23,7 +23,7 @@ rules. Withhold inaccessible data even when a sibling field is visible.
 | `name`, `manufacturer`, `number`, `variant`, `source`, `category`, `articleId`, `notes` | Basic descriptive read | Separate create or edit grant. Keep supplier definitions and protected data out of notes and sources. |
 | `dimensions` and `technical` | Equipment read | Equipment create or edit on articles and individual objects. Require all child fields to be authorised for any replacement. |
 | `initial`, `quantity`, `balance`, `available` | Depot supplies balance and availability | Only initial lot quantity or an explicit quantity in a stock action. Never assign a balance. |
-| `locationId`, `parentId`, lot `placements` with `locationId` and `quantity`, `movements` with `from`, `to`, `operation`, `quantity` | Separate exact location and history rights | Request `moveTo` with `from`, `allocateTo`, `split` or `archive` under its own grant. Check all affected records. |
+| `locationId`, `parentId`, lot `placements` with `locationId` and `quantity`, `movements` with `from`, `to`, `quantity` and optional `operation` | Separate exact location and history rights | Request `moveTo` with `from`, `allocateTo`, `split` or `archive` under its own grant. Check all affected records. |
 | `maintenance` with `entryId`, `day`, `work`, `due` | Maintenance read | Manual entries only under maintenance write. No automatic counters. |
 | `custom` with `definition`, `version`, `value` | Definition and field read | Edit known versions only. Resolve `definitionVersion` and `valueType` in read-only definition records. Inherit any stricter category restrictions. |
 | `photos`, `documents` with `fileId`, `caption` | Separate photo and document grants; files as ADR-0041 allows | Separate category write rights for a reference already authorised in this inventory, to a file uploaded under ADR-0041. Confirm ownership and classification server-side. |
@@ -38,6 +38,24 @@ write. Bind each file to its classification for previews, originals and history.
 travel only through the bounded upload and download of the [file transfer](README.md#file-transfer).
 Receipt and warranty bytes remain read-only. General document access never substitutes
 for those grants.
+
+## Operation visibility
+
+On 21 December 2026 the owner limited each operation ID to its original pairing.
+First check the current grant and membership for the item or movement. For each
+visible entry independently, include its `operation` only if the instance,
+inventory, generation, account, installation and grant match the recorded
+origin. Derive that scope on the service. No new identity field crosses D7.
+
+A reader with access to the change but no matching origin receives the entry
+without `operation`. Omit it also when there is no originating pairing. Never
+substitute `null` or a placeholder. An item and its movement history can have
+different origins. Never infer ownership of the entire history from one entry.
+
+The ID remains required on writes and their receipts. A missing ID cannot
+acknowledge pending work. Confirm the authorised outcome under the original
+scope before attributing a change to an outstanding operation. Never echo
+a received change as a new local edit.
 
 ## Presence and units
 

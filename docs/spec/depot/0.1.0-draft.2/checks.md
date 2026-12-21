@@ -19,7 +19,7 @@ First check the JSON syntax of every fixture so broken JSON cannot pass a negati
 $base = 'docs/spec/depot/0.1.0-draft.2'
 $schema=Get-Content -Raw -LiteralPath (Join-Path $base 'exchange.json')
 $cases=Get-ChildItem (Join-Path $base 'examples') -Filter '*.json'
-if ($cases.Count -ne 35){throw 'Expected 35 cases.'}
+if ($cases.Count -ne 38){throw 'Expected 38 cases.'}
 foreach ($case in $cases) {
   $json=Get-Content -LiteralPath $case.FullName -Raw
   if (!(Test-Json -Json $json)){throw $case.Name}
@@ -36,7 +36,10 @@ unknown writes, missing revisions or initial quantities, empty edits, attempts t
 locations or definitions, lot equipment, fractional pieces, zero stock operations,
 zero radius, exposed archive fields, mismatched problem status, a photo over 20 MiB and a
 document with an image type.
-Treat all fixture identities as synthetic, each in a fresh test inventory.
+On 21 December 2026 the [mixed history](examples/mixed-history.json) passed
+with an omitted operation ID on another pairing's movement. An explicit
+[null ID](examples/deny-null-movement-operation.json) and a [receipt without an ID](examples/deny-missing-receipt-operation.json)
+failed. Treat all fixture identities as synthetic, each in a fresh test inventory.
 
 For the independent OpenAPI check place the [2026-11-12 schema](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
 in a local file named `oas.json` in the scratch directory pointed to by `$work`.
@@ -62,7 +65,7 @@ including [polling](authorisation-checks.md#polling-and-cancellation) and
 [rotation](authorisation-checks.md#expiry-renewal-and-revocation).
 
 The [offline record checks](record-checks.md) add twelve semantic cases covering
-exact widths, profile order and warranty dates. All 35 structural and twelve
+exact widths, profile order and warranty dates. All 38 structural and twelve
 semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
 
 ## Behavioural cases for both implementations
@@ -79,6 +82,7 @@ desktop and the protected local console. Reset the fixture between independent c
 | [Stale revision](examples/problem.json) | Submit two different edits against the same revision. | The second response is 412. Read current authorised fields. Merge independent changes only. A conflicting value requires confirmation. |
 | [Page](examples/page.json) or [receipt](examples/receipt.json) | Crash before saving progress, expire a cursor, revoke a grant or restore a backup. | Resume only from durable progress. No echo or duplicate mutation. Restore needs a new generation, fresh pairing and reconciliation. |
 | [Wagon](examples/wagon.json) and [distributed lot](examples/placements.json) | Read with and without exact location grants. | Preserve no pantograph and unknown height. With full rights see four pieces in a box and eight on a shelf. Withhold restricted placements. |
+| [Mixed history](examples/mixed-history.json) | Grant two pairings history access. Have each use `op17` on a different move. Read from each, then withdraw history access. | Each sees both moves but only its own ID. Only the second pairing sees the item's originating ID. Neither can acknowledge the other's edit. Withdrawing access hides the history. |
 | [Explicit clear](examples/cleared.json) | Compare a clear with an omitted field after cursor expiry. | Only an authorised clear proposes removal. An absent field or lost grant never erases a local copy. |
 | Two grants and two identical vehicles | Confirm one read-only link, then mark different changes on separate grants. Save directly and via Project. Revoke one before delivery. | Only the authorised user can deliver. The other queue stops. Neither grant inherits the other's work even if operation IDs coincide. |
 | Restore after a lost reply | Present a previous generation to the outcome query. Change a warranty date. | Reconcile under current rights, never resend across generations and review the changed date locally. |
@@ -100,7 +104,9 @@ OpenAPI and authorisation schema digests.
 
 On 21 December 2026 O-94 also narrowed the displayed code to ten symbols
 in the [authorisation profile](authorisation.md#code-entry-and-polling-limits).
-Invalidate prior challenge fixtures and recompute the schema digest.
+Rebuild the challenge fixtures. The [operation visibility rule](fields.md#operation-visibility)
+also makes the ID optional in movement history. Recompute the authorisation
+and exchange schema digests and repeat the checks before comparing versions.
 No stored credentials migrate. No persisted Collection format is introduced. Require
 exact version agreement for these fixtures. Each pre-release uses isolated synthetic roots
 and distinct grants. Reject a different version before processing data. Recreate draft
@@ -121,7 +127,8 @@ checks approval, save outcomes and binding before a send. Check the
 [retry budget and waiting period](save-trial.md#retrying-a-saved-change)
 independently of the server receipt. The
 [delivery trial](delivery-trial.md)
-checks receipt identity, replay expiry and access before lookup.
+checks receipt identity, replay expiry, access before lookup and whether a
+visible change confirms a specific local edit.
 
 - M2 requires off-by-default, device-code pairing on both builds, credential storage per
   platform with refusal on FAT or exFAT, the console's single same-user client, search,

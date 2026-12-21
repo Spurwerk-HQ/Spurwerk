@@ -1,0 +1,34 @@
+{
+  "context": {
+    "version": "0.1.0-draft.2",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "items": [
+    {
+      "kind": "object",
+      "record": "vehicle-17",
+      "revision": "r3",
+      "archived": false,
+      "fields": {
+        "movements": [
+          {
+            "from": "box-a",
+            "to": "box-b",
+            "operation": null,
+            "quantity": { "amount": "1", "unit": "piece" }
+          },
+          {
+            "from": "box-b",
+            "to": "workshop",
+            "operation": "op18",
+            "quantity": { "amount": "1", "unit": "piece" }
+          }
+        ]
+      }
+    }
+  ],
+  "next": null,
+  "changesAfter": "cursor9"
+}

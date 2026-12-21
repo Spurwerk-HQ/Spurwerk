@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Fields](fields.md) · [Conformance](checks.md)
 
-Run the [35 structural cases](checks.md#offline-validator) first. Use PowerShell 7.7.1
+Run the [38 structural cases](checks.md#offline-validator) first. Use PowerShell 7.7.1
 from the repository root. This second check works independently of the schema's
 format assertions. It exercises the four opening profiles of the synthetic locomotive
 and calendar rules on the private view. The negative cases change one condition at a

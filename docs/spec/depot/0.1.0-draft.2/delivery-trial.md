@@ -23,7 +23,15 @@ before commit also requires reconciliation. A new generation can use
 its own independent operation namespace only after reconciliation and
 fresh approval. The test supplies those decisions as inputs.
 
-Five tests passed on Windows x86-64. Five temporary changes failed.
+Review the decoded item in one pairing's journal under current rights.
+An absent item operation ID identifies an incoming change. It never
+acknowledges local work, even at the expected revision. Do not copy a
+movement ID into the item. For a present ID compare the generation, target
+and revision with the original receipt. Reconcile if any evidence is missing
+or differs. See [operation visibility](fields.md#operation-visibility).
+
+Seven tests passed on Windows x86-64. A temporary variant that treated a
+foreign change as confirmation failed. Five other temporary changes failed.
 They admitted the exact deadline, returned the latest revision, reversed
 the generation comparison, inverted the permission check or ignored a
 changed request. The trial does not run either product, authenticate a
@@ -119,6 +127,12 @@ impl Journal {
             .map_or(EDIT.base, |entry| entry.revision)
     }
 
+    fn receipt(&self, operation: Operation) -> Option<&Commit> {
+        self.commits.iter().find(|entry| {
+            entry.request.generation == self.generation && entry.request.operation == operation
+        })
+    }
+
     fn attempt(&mut self, request: Request, permission: Permission, now: Duration) -> Decision {
         const WINDOW: Duration = Duration::from_hours(24);
         if matches!(permission, Revoked) {
@@ -128,10 +142,7 @@ impl Journal {
             return Reconcile;
         }
         self.lookups += 1;
-        if let Some(entry) = self.commits.iter().find(|entry| {
-            entry.request.generation == self.generation
-                && entry.request.operation == request.operation
-        }) {
+        if let Some(entry) = self.receipt(request.operation) {
             if entry.request != request {
                 return ChangedRequest;
             }
@@ -335,6 +346,100 @@ fn committed_edit_matrix() -> io::Result<()> {
     }
     assert_eq!(decisions.len(), 100);
     writeln!(io::stdout().lock(), "replay-v1 {decisions}")
+}
+
+#[derive(Clone, Copy)]
+struct Change {
+    generation: Generation,
+    target: &'static str,
+    revision: Revision,
+    operation: Option<Operation>,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+enum Review {
+    Confirmed,
+    Incoming,
+    Denied,
+    Reconcile,
+}
+
+impl Journal {
+    fn review(&self, item: Change, access: Permission) -> Review {
+        if matches!(access, Revoked) {
+            return Review::Denied;
+        }
+        if item.generation != self.generation {
+            return Review::Reconcile;
+        }
+        let Some(operation) = item.operation else {
+            return Review::Incoming;
+        };
+        if self.receipt(operation).is_some_and(|entry| {
+            entry.request.target == item.target && entry.revision == item.revision
+        }) {
+            Review::Confirmed
+        } else {
+            Review::Reconcile
+        }
+    }
+}
+
+#[test]
+fn a_change_confirms_only_its_matching_receipt() {
+    let own = Change {
+        generation: EDIT.generation,
+        target: EDIT.target,
+        revision: Revision(2),
+        operation: Some(EDIT.operation),
+    };
+    let mut journal = Journal::new();
+    assert_eq!(journal.review(own, Granted), Review::Reconcile);
+    assert_eq!(
+        journal.attempt(EDIT, Granted, Duration::ZERO),
+        Applied(own.revision)
+    );
+    assert_eq!(journal.review(own, Granted), Review::Confirmed);
+    assert_eq!(journal.review(own, Revoked), Review::Denied);
+    for changed in [
+        Change {
+            generation: Generation(2),
+            ..own
+        },
+        Change {
+            revision: Revision(3),
+            ..own
+        },
+        Change {
+            target: "records/vehicle-18",
+            ..own
+        },
+        Change {
+            operation: Some(Operation(2)),
+            ..own
+        },
+    ] {
+        assert_eq!(journal.review(changed, Granted), Review::Reconcile);
+    }
+    assert_eq!(journal.current(), own.revision);
+}
+
+#[test]
+fn a_foreign_change_cannot_confirm_a_local_edit_at_the_same_revision() {
+    let mut journal = Journal::new();
+    assert_eq!(
+        journal.attempt(EDIT, Granted, Duration::ZERO),
+        Applied(Revision(2))
+    );
+    let item = Change {
+        generation: EDIT.generation,
+        target: EDIT.target,
+        revision: journal.current(),
+        operation: None,
+    };
+    assert_eq!(journal.review(item, Granted), Review::Incoming);
+    assert_eq!(journal.review(item, Revoked), Review::Denied);
+    assert_eq!(journal.commits.len(), 1);
 }
 ```
 
