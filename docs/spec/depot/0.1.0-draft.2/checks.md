@@ -116,6 +116,8 @@ No Rust source is shared. The local PowerShell examples here are review checks o
 
 On 21 December 2026 both isolated [delivery traces](delivery-checks.md) passed.
 Use the [publication procedure](delivery-checks.md#publishing-evidence-for-a-tested-pair)
-to collect results. Outstanding before publication are O-14 and O-54, the scoped
+to collect results. The [matrix check](delivery-checks.md#offline-completeness-check)
+accepted one complete sample and rejected 17 faulty variants on 21 December 2026.
+Outstanding before publication are O-14 and O-54, the scoped
 authorisation details, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.

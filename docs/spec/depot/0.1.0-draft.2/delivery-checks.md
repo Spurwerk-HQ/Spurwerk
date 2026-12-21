@@ -129,3 +129,68 @@ Spurwerk collects results from both repositories before publishing compatibility
    applicable suite on a new product or contract version and again at M9.
 
 No compatible version pair has been established by these offline exercises.
+
+### Offline completeness check
+
+Use this PowerShell 7.7.1 example to check the review rule with a two-case,
+one-platform matrix. The input labels represent synthetic revisions. The in-memory
+rows are only test data. A real review starts with the required matrix from the
+milestone plan, independently of the rows received. It also checks the underlying
+logs, commits and digests before counting a result.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$baseline = @{
+    milestone = 'M6'
+    platform = 'sample-platform'
+    spurwerk = 'sample-client'
+    depot = 'sample-service'
+    contract = '0.1.0-draft.2'
+    inputs = 'sample-digests'
+    fixtures = 'sample-corpus'
+}
+
+function Test-DepotPair($expected, $rows) {
+    $missing = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($build in 'desktop', 'headless') {
+        foreach ($case in 'save', 'restore') {
+            if (!$missing.Add("$build/$case")) { throw 'Duplicate requirement' }
+        }
+    }
+    foreach ($row in $rows) {
+        foreach ($key in $expected.Keys) {
+            if ($row[$key] -cne $expected[$key]) { return $false }
+        }
+        if ($row.result -cne 'pass' -or [string]::IsNullOrWhiteSpace($row.run) -or
+            [string]::IsNullOrWhiteSpace($row.reviewer)) { return $false }
+        if (!$missing.Remove("$($row.build)/$($row.case)")) { return $false }
+    }
+    return $missing.Count -eq 0
+}
+
+$complete = @(
+    $baseline + @{ build='desktop'; case='save';    result='pass'; run='a'; reviewer='test' }
+    $baseline + @{ build='desktop'; case='restore'; result='pass'; run='a'; reviewer='test' }
+    $baseline + @{ build='headless'; case='save';   result='pass'; run='b'; reviewer='test' }
+    $baseline + @{ build='headless'; case='restore'; result='pass'; run='b'; reviewer='test' }
+)
+if (!(Test-DepotPair $baseline $complete)) { throw 'Complete sample rejected' }
+if (Test-DepotPair $baseline $complete[0..1]) { throw 'Missing build accepted' }
+if (Test-DepotPair $baseline $complete[0..2]) { throw 'Missing case accepted' }
+if (Test-DepotPair $baseline ($complete + $complete[0])) { throw 'Duplicate accepted' }
+foreach ($key in $complete[0].Keys) {
+    $changed = $complete[0].Clone()
+    $changed[$key] = if ($key -in 'reviewer', 'run') { ' ' } else { 'different' }
+    if (Test-DepotPair $baseline (@($changed) + $complete[1..3])) {
+        throw "Accepted an inconsistent $key"
+    }
+}
+foreach ($outcome in 'failed', 'skipped') {
+    $changed = $complete[0].Clone()
+    $changed.result = $outcome
+    if (Test-DepotPair $baseline (@($changed) + $complete[1..3])) {
+        throw "Accepted a $outcome case"
+    }
+}
+'One complete matrix passed and 17 incomplete or inconsistent matrices failed.'
+```
