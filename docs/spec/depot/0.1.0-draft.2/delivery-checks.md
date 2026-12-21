@@ -105,6 +105,9 @@ the extra whitespace in the body changes bytes even though the JSON value is ide
 The reference has no authorisation server, HTTP parser, database or real client. Its
 two runs isolate state. Neither constitutes evidence for a product build.
 
+Repeat the [independent edit trace](delivery-trial.md) with a changed base,
+a revoked permission and a new generation.
+
 ## Publishing evidence for a tested pair
 
 Use the [milestone cases](checks.md) for the applicable gate. The release reviewer in

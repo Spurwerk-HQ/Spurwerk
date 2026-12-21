@@ -111,7 +111,8 @@ No Rust source is shared between products. The local PowerShell examples and
 the isolated [Rust authorisation trial](authorisation-trial.md) are review
 checks only. The latter checks six decoded shapes and one fixed origin.
 The [record trial](record-trial.md) independently checks decoded section
-arithmetic and warranty dates.
+arithmetic and warranty dates. The [delivery trial](delivery-trial.md)
+checks receipt identity, replay expiry and access before lookup.
 
 - M2 requires off-by-default, device-code pairing on both builds, credential storage per
   platform with refusal on FAT or exFAT, the console's single same-user client, search,
