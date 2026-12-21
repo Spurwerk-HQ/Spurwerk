@@ -1,8 +1,8 @@
 # ADR-0041 — Photos and documents of the Collection: formats, sizes and metadata
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
-- **Status:** Proposed. Decided by @greluc on 2026-12-20 under O-87; on acceptance it supersedes
+- **Status:** Accepted on 2026-12-21 by @greluc, decided on 2026-12-20 under O-87; it supersedes
   the words "with its bytes unchanged" and the last sentence of ADR-0023 rule 2
 - **Date:** 2026-12-20
 - **Deciders:** @greluc

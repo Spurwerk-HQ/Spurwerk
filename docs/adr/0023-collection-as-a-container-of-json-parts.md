@@ -1,8 +1,9 @@
 # ADR-0023 — The Collection as a container of JSON parts, saved explicitly, with its photos beside it
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; the words "with its bytes unchanged" and the last
+  sentence of rule 2 superseded by [ADR-0041](0041-photos-and-documents-of-the-collection.md)
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-9, O-24, O-43, O-62 · A2, A3 · R-COL-1 to R-COL-10 · R-DEC-4 · R-NF-7 · R-NF-11 ·
