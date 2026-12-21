@@ -26,9 +26,9 @@ are R-EXT-* in [03](03-requirements.md), the decisions are
 | **Extension** in code | Authors and developers | New functions in every activity, own data on any object, new object kinds, services for other extensions (08 §3, §4) | Sandboxed code with the capabilities the user granted | Stage 1 and user scripts in M8c, further kinds after 1.0 (O-32) |
 | **Companion program** | Developers | Anything a sandbox cannot do, as a separate program in any language (08 §12) | Its own process, connected through the integration API | After 1.0 (O-33) |
 
-Spurwerk Depot requires a first-party adapter on desktop and headless before 1.0 (O-86,
+Corrected 2026-12-21. Spurwerk Depot requires a first-party adapter on desktop and headless before 1.0 (O-86,
 R-COL-11 to R-COL-13). [ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md)
-proposes an internal port closed to extensions. The separate Depot service receives no
+requires a built-in adapter. Its internal port is closed to extensions. The separate Depot service receives no
 extension capabilities or access to the integration API for companion programs (O-33).
 
 The terms are in [`GLOSSARY.md`](../../GLOSSARY.md): **Component**, **Extension point**, **Package**,
@@ -86,7 +86,7 @@ Every crate declares its layer (0 to 4) and its kind in its manifest under
 `support`, `extension-host`, `protocol` (Spurwerk Link, ADR-0026), and the
 **implementation kinds**, one per family of extension points: `backend` (the virtual layout is
 one in layer 2), `connection`, `storage`, `platform`, `importer`, `exporter`, `assistant` and
-`client-protocol`. The proposed Depot adapter has its own implementation kind under the
+`client-protocol`. The Depot adapter has its own implementation kind under the
 same dependency rules. A crate that implements an importer and an exporter of one format,
 such as `interchange-omrif`, declares both. The `xtask` architecture test reads the metadata
 from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
@@ -194,7 +194,7 @@ flowchart LR
 |---|---|---|---|---|
 | Hardware backend | `hal` (L1) | Z21, then JMRI (M0c, ADR-0031); Virtual layout (M4); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
 | Connection | `ports-connection` (L1) | UDP and WebSocket in `transport` (M0c), TLS for WebSocket where JMRI offers it (ADR-0046); `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
-| Depot inventory exchange (proposed) | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
+| Depot inventory exchange | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
 | Plan-check rule | `plan-check` (L2) | Radius and unconnected endpoints (M1a), grades per gauge, clearance and other plan checks (M2), dual-gauge grades and building checks (R-CHK-1a, R-CHK-14, M8a) | Synthetic layouts with known faults and boundary values for each gauge. Find every fault and no false positives. | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
@@ -349,7 +349,7 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 |---|---|
 | M0 | ADR-0007 accepted (2026-12-20); crate metadata and the architecture test that reads it; the `ports-*` crates with the first ports; component descriptors; the feature sets `full`, `headless` and `minimal` built in CI; contract-suite structure in `testkit` (R-EXT-1, R-EXT-2, R-EXT-3 at build time) |
 | M1 | Importers, exporters and check rules registered as components behind their ports |
-| M2 | Depot search, read and link with an explicit switch on desktop and headless, after O-14 and O-54 (R-COL-11, ADR-0029) |
+| M2 | Depot search, read and link with an explicit switch on desktop and headless, using the provider and verifier of ADR-0046 (R-COL-11, ADR-0029) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | M6 | Accept creation, editing and recovery in both directions with Depot on the desktop and an installable headless build (R-COL-12, R-COL-13) |
 | Before M7 | Sandbox technology (O-10) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |

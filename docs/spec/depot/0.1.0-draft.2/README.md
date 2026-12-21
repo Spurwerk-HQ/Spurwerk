@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-[OpenAPI](openapi.json) · [Exchange schema](exchange.json) · [Field matrix](fields.md) ·
+[Authorisation](authorisation.md) · [OpenAPI](openapi.json) · [Exchange schema](exchange.json) · [Field matrix](fields.md) ·
 [Checks and migration](checks.md) · [Licences](../../README.md)
 
 This draft carries the design @greluc decided under [O-87](../../../open-points.md) on
@@ -23,7 +23,7 @@ O-14 and O-54 are decided (ADR-0046), and ADR-0029 was accepted on 2026-12-21. I
    HTTPS origin, its instance identity and inventory. Restrict every request to that
    origin. Reject redirects, cross-origin links, identity changes and unapproved trust
    sources. Keep discovery, downloads and certificate lookups outside this flow.
-2. Before the first TLS connection resolve O-14 and O-54. Connect directly to the
+2. Follow [ADR-0046](../../../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md). Connect directly to the
    confirmed origin, never through a proxy. Require TLS 1.3, `X25519MLKEM768`, a trusted
    chain, validity and name verification. Trust the operating system's store, or a
    certificate pinned after the user compared its SHA-256 fingerprint with the one Depot
@@ -45,8 +45,14 @@ O-14 and O-54 are decided (ADR-0046), and ADR-0029 was accepted on 2026-12-21. I
    Collection, logs, backups and exports, protected by the operating system: DPAPI, the
    Keychain, the Secret Service or the Flatpak's secret portal. On Linux without a keyring
    the user may confirm a file only the user can read (mode 0600). Otherwise, as on a FAT
-   or exFAT volume, refuse persistent pairing. Final registration, endpoints, sender
-   binding and expiry policy remain review items before any implementation.
+   or exFAT volume, refuse persistent pairing. Use the [public clients, fixed endpoints and draft lifetimes](authorisation.md).
+   Confirm sender binding and security parameters before implementation.
+
+Corrected 2026-12-21. O-14 and O-54 are decided. D7 never uses a proxy. D9 covers
+only operating-system verification during an enabled connection. Expect no D9
+fetch under a pin or on Linux. For a pin check the compared certificate locally,
+including validity and host name, without falling back to system trust.
+Reject a replacement until the user compares it again.
 
 Corrected 2026-12-21. The prompt in step 3 confused the two codes. See
 [RFC 8628 §§3.3–3.4](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3)

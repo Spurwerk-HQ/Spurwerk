@@ -1,0 +1,284 @@
+# Offline device authorisation checks
+
+> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-21.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+[Profile](authorisation.md) · [Conformance](checks.md)
+
+## Forms and endpoints
+
+Use PowerShell 7.7.1 at the repository root after the [fixture checks](checks.md#offline-validator).
+The following examples use inert strings in memory. They exercise the decoded forms.
+A transport must separately check raw bytes, duplicate fields, response headers, TLS
+and the exact verification origin.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$base = 'docs/spec/depot/0.1.0-draft.2'
+$api = Get-Content -Raw (Join-Path $base 'openapi.json') | ConvertFrom-Json -AsHashtable
+function Test-DepotPath($path, $request, $reply) {
+    $post = $api.paths["/v0/oauth/$path"].post
+    if (!$post -or !$post.ContainsKey('security') -or $post.security -isnot [array] -or
+        $post.security.Count -ne 0) { throw "Expected public client operation $path" }
+    $form = $post.requestBody.content['application/x-www-form-urlencoded']
+    $prefix = './authorisation.json#/$defs/'
+    if (!$post.requestBody.required -or $form.schema.'$ref' -cne "$prefix$request") {
+        throw "Unexpected request for $path"
+    }
+    $ok = $post.responses['200']
+    if ($reply) {
+        if ($ok.content['application/json'].schema.'$ref' -cne "$prefix$reply") {
+            throw "Unexpected reply for $path"
+        }
+    } elseif (!$ok -or $ok.ContainsKey('content')) { throw 'Unexpected revocation reply' }
+    if ($post.responses['400'].'$ref' -cne '#/components/responses/authorisationFailure') {
+        throw "Unexpected error response for $path"
+    }
+}
+Test-DepotPath device deviceRequest challenge
+Test-DepotPath token tokenRequest issued
+Test-DepotPath revoke revoke $null
+if ($api.security.Count -ne 1 -or !$api.security[0].ContainsKey('installation')) {
+    throw 'Missing inventory security'
+}
+$public = '/v0/oauth/device', '/v0/oauth/token', '/v0/oauth/revoke'
+foreach ($path in $api.paths.Keys) {
+    if ($path -cin $public) {
+        if ($api.paths[$path].Count -ne 1) { throw "Unexpected operation at $path" }
+        continue
+    }
+    foreach ($method in 'get', 'post', 'patch', 'head', 'delete', 'put') {
+        $op = $api.paths[$path][$method]
+        if ($op -and $op.ContainsKey('security')) { throw "Inventory security override at $path" }
+    }
+}
+
+$failure = $api.components.responses.authorisationFailure
+if ($failure.content['application/json'].schema.'$ref' -cne './authorisation.json#/$defs/failure') {
+    throw 'Missing authorisation failure shape'
+}
+$expected = @{ 'Cache-Control' = @('noStore', 'no-store'); Pragma = @('noCache', 'no-cache') }
+foreach ($response in @($failure) + @($public | ForEach-Object { $api.paths[$_].post.responses['200'] })) {
+    foreach ($name in $expected.Keys) {
+        $id, $value = $expected[$name]
+        $header = $api.components.headers[$id]
+        if ($response.headers[$name].'$ref' -cne "#/components/headers/$id" -or
+            !$header.required -or $header.schema.const -cne $value) {
+            throw "Missing or incorrect $name"
+        }
+    }
+}
+
+$profile = Get-Content -Raw (Join-Path $base 'authorisation.json') | ConvertFrom-Json -AsHashtable
+if (($profile.'$defs'.client.enum | Sort-Object) -join ',' -cne 'spurwerk-desktop,spurwerk-headless') {
+    throw 'Unexpected client list'
+}
+$exchange = Get-Content -Raw (Join-Path $base 'exchange.json') | ConvertFrom-Json -AsHashtable
+if (($profile.'$defs'.inventory | ConvertTo-Json -Compress) -cne
+    ($exchange.'$defs'.id | ConvertTo-Json -Compress)) { throw 'Inventory ID mismatch' }
+function Assert-DepotForm($shape, $sample, $expected) {
+    $check = @{ '$ref' = ('#/$defs/' + $shape); '$defs' = $profile.'$defs' }
+    $schema = $check | ConvertTo-Json -Depth 20 -Compress
+    $inputJson = $sample | ConvertTo-Json -Depth 10 -Compress
+    $valid = Test-Json -Json $inputJson -Schema $schema -ErrorAction SilentlyContinue
+    if ($valid -ne $expected) { throw "Unexpected validation result for $shape" }
+}
+
+$marker = 'synthetic'
+foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
+    $start = @{ client_id = $client; inventory = 'example' }
+    $poll = @{ client_id = $client; device_code = $marker
+               grant_type = 'urn:ietf:params:oauth:grant-type:device_code' }
+    $renew = @{ client_id = $client; grant_type = 'refresh_token'; refresh_token = $marker }
+    Assert-DepotForm deviceRequest $start $true
+    Assert-DepotForm tokenRequest $poll $true
+    Assert-DepotForm tokenRequest $renew $true
+    Assert-DepotForm revoke @{ client_id = $client; token = $marker } $true
+    Assert-DepotForm deviceRequest ($start + @{ installation = 'local' }) $false
+    Assert-DepotForm tokenRequest ($poll + @{ refresh_token = $marker }) $false
+    Assert-DepotForm tokenRequest ($renew + @{ scope = 'extended' }) $false
+    $poll.Remove('device_code')
+    Assert-DepotForm tokenRequest ($poll + @{ user_code = 'DISPLAY' }) $false
+}
+Assert-DepotForm deviceRequest @{ client_id = 'other'; inventory = 'example' } $false
+$challenge = @{ device_code = $marker; user_code = 'DISPLAY'; expires_in = 600
+                verification_uri = 'https://depot.invalid/v0/oauth/verify' }
+Assert-DepotForm challenge $challenge $true
+$insecure = $challenge.Clone()
+$insecure.verification_uri = 'http://depot.invalid/v0/oauth/verify'
+Assert-DepotForm challenge $insecure $false
+Assert-DepotForm revoke @{ client_id = 'spurwerk-desktop'; access_token = $marker } $false
+Assert-DepotForm challenge ($challenge + @{ interval = 0 }) $false
+$challenge.expires_in++
+Assert-DepotForm challenge $challenge $false
+$issued = @{ access_token = $marker; refresh_token = 'renewal'; expires_in = 300; token_type = 'Bearer' }
+Assert-DepotForm issued $issued $true
+$issued.expires_in++
+Assert-DepotForm issued $issued $false
+Assert-DepotForm failure @{ error = 'slow_down' } $true
+Assert-DepotForm failure @{ error = 'access_denied'; detail = 'private' } $false
+'Passed device authorisation forms and route checks.'
+```
+
+On 21 December 2026 eleven positive and fifteen negative forms passed.
+The three public routes, inherited inventory security and required response
+cache headers matched the profile.
+
+## Polling and cancellation
+
+Run after the forms above in the same shell. Seconds start at issuance. Each
+simulated reply arrives at the poll time. A local cancellation can occur at
+any time. The decision to wait means no request was sent. These synthetic
+clocks do not require sleeps, operating-system credentials or a service.
+
+```powershell
+$codeSeconds = $profile.'$defs'.challenge.properties.expires_in.const
+function New-DepotAttempt($client, $interval = 5) {
+    return @{ client = $client; wait = $interval; due = $interval; state = 'waiting' }
+}
+function Invoke-DepotPoll($attempt, $client, $time, $event) {
+    if ($attempt.client -cne $client) { return 'mismatch' }
+    if ($attempt.state -cne 'waiting') { return 'closed' }
+    if ($event -ceq 'cancel') { $attempt.state = 'cancelled'; return $attempt.state }
+    if ($time -ge $codeSeconds) { $attempt.state = 'expired'; return $attempt.state }
+    if ($time -lt $attempt.due) { return 'wait' }
+    switch -CaseSensitive ($event) {
+        'authorization_pending' { $attempt.due = $time + $attempt.wait }
+        'slow_down' { $attempt.wait += 5; $attempt.due = $time + $attempt.wait }
+        'timeout' { $attempt.wait *= 2; $attempt.due = $time + $attempt.wait }
+        'approved' { $attempt.state = 'read-only' }
+        default { $attempt.state = 'stopped' }
+    }
+    return $attempt.state
+}
+function Assert-DepotStep($actual, $expected) {
+    if ($actual -cne $expected) { throw "Expected $expected, received $actual" }
+}
+foreach ($client in $profile.'$defs'.client.enum) {
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 4 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 authorization_pending) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 10 slow_down) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 19 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 20 slow_down) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 35 timeout) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 64 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 65 authorization_pending) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 94 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt other 95 approved) mismatch
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 95 approved) read-only
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 96 approved) closed
+
+    $attempt = New-DepotAttempt $client 7
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 6 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 7 approved) read-only
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 1 cancel) cancelled
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 approved) closed
+    foreach ($errorName in 'expired_token', 'access_denied', 'invalid_grant', 'unexpected') {
+        $attempt = New-DepotAttempt $client
+        Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 $errorName) stopped
+        Assert-DepotStep (Invoke-DepotPoll $attempt $client 10 approved) closed
+    }
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 599 approved) read-only
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 600 approved) expired
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 601 approved) closed
+    "$client polling passed"
+}
+```
+
+## Expiry, renewal and revocation
+
+Use numbered generations in place of credentials. Each object below represents
+a distinct pairing. The caller has already matched its grant, owner, installation,
+instance and inventory. Repeat those checks in the real service before looking up
+a generation. Check concurrent use in a transaction there. The exercise models
+the resulting serial order. An unknown generation must not invalidate an
+unrelated pairing.
+
+At 2,591,999 seconds the pairing has one second left. A successful manual or
+automatic inventory read extends it. A second read at 2,592,000 seconds starts
+another full period. The expired access credential, failed read and renewal alone
+cannot extend it. The event names are fixture labels and never cross the wire.
+
+```powershell
+$accessSeconds = $profile.'$defs'.issued.properties.expires_in.const
+$idleSeconds = [TimeSpan]::FromDays(30).TotalSeconds
+function New-DepotGrant($client) {
+    return @{ client = $client; current = 1; until = $accessSeconds; lastUse = 0; active = $true }
+}
+function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
+    if ($grant.client -cne $client -or $generation -lt 1 -or $generation -gt $grant.current) {
+        return 'unavailable'
+    }
+    if (!$grant.active) { return 'revoked' }
+    if ($time - $grant.lastUse -ge $idleSeconds) {
+        $grant.active = $false
+        return 'idle'
+    }
+    if ($event -ceq 'revoke' -or ($event -ceq 'renew' -and $generation -lt $grant.current)) {
+        $grant.active = $false
+        return 'revoked'
+    }
+    if ($event -ceq 'renew') {
+        $grant.current++
+        $grant.until = $time + $accessSeconds
+        return 'rotated'
+    }
+    if ($event -cnotin 'read', 'automatic' -or $generation -ne $grant.current) { return 'denied' }
+    if ($time -ge $grant.until) { return 'expired' }
+    $grant.lastUse = $time
+    return 'visible'
+}
+foreach ($client in $profile.'$defs'.client.enum) {
+    $one = New-DepotGrant $client
+    $two = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 0 edit 1) denied
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 299 read 1) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 read 1) expired
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 read 2) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 2) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $one other 301 renew 1) unavailable
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 4) unavailable
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 read 3) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 1) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 read 3) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 3) revoked
+
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 read 2) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 revoke 2) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 read 2) revoked
+    $idle = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2591999 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592000 read 2) idle
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592001 renew 2) revoked
+    foreach ($read in 'read', 'automatic') {
+        $used = New-DepotGrant $client
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2591999 renew 1) rotated
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2591999 $read 2) visible
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2592000 $read 2) visible
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 2592299 $read 2) expired
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 5183999 renew 2) rotated
+        Assert-DepotStep (Invoke-DepotGrantStep $used $client 5184000 $read 3) idle
+    }
+    $failed = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2591999 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2591999 failed-read 2) denied
+    Assert-DepotStep (Invoke-DepotGrantStep $failed $client 2592000 automatic 2) idle
+    "$client grant checks passed"
+}
+```
+
+On 21 December 2026 both clients passed the synthetic polling and grant traces.
+Compare these reference outcomes with both implementations at M2 and M6.
+Also test late replies after cancellation, simultaneous refreshes, lost renewal
+responses, a restore and live withdrawal during change delivery with distinct
+users and installations. No results for a product pair are implied.

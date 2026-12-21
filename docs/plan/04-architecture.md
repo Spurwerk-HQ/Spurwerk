@@ -111,7 +111,7 @@ flowchart TB
         store["format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
-        depot["Spurwerk Depot adapter (proposed)"]
+        depot["Spurwerk Depot adapter"]
         ext["packages, extension-host"]
         hw["backend-z21, backend-jmri, backend-link,<br/>link-device-sim, transport;<br/>after 1.0: further backend-*"]
         srv["after 1.0: server, server-withrottle,<br/>server-z21, server-web, server-integration"]
@@ -181,7 +181,7 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `ports-platform` | Platform services: the file service (open and save through the platform's dialog or portal, atomic save as a temporary file and a rename, §6), the data root resolved once at start (§8.1), the platform's accessibility settings and their changes (§7.8), workers, timers and audio output. | kernel |
 | `ports-connection` | The connection port: byte streams to a configured peer, reconnect and timeout events, and a priority write path that bypasses the connection's queue for the emergency stop (§5.2). | kernel |
 | `ports-storage` | The storage port: persistence of one scope of §2 as byte streams through the file service, with schema version and migrations; and the installed-content port through which `packages` hands the content of one package kind to its reader (07 §2.3). | project, collection, catalogue, kernel |
-| `ports-interchange` | Importer, exporter and assistant ports with their descriptors (file types, parameter forms). The proposed Depot port exchanges typed queries, records, revisions and outcomes (07 §3.1). | project, collection, catalogue, document, ports-component |
+| `ports-interchange` | Importer, exporter and assistant ports with their descriptors (file types, parameter forms). The Depot port exchanges typed queries, records, revisions and outcomes (07 §3.1). | project, collection, catalogue, document, ports-component |
 
 The `ports-*` crates are the other **extension points** (ADR-0007, [07](07-modularity-and-extensibility.md) §3),
 cut by extension point so that an implementation depends only on what its port names: traits and
@@ -246,7 +246,7 @@ types only, no I/O.
 | `server-web` | The web interface of the server variant and the web control panel (R-CTL-13), serving several operating positions at once (R-CTL-25); its technology is O-48. |
 | `server-integration` | The integration API for companion programs (R-EXT-20, ADR-0009, O-33). |
 
-The proposed **Depot adapter** implements the dedicated port in `ports-interchange`. It initiates
+Corrected 2026-12-21. ADR-0029 is accepted. The **Depot adapter** implements the dedicated port in `ports-interchange`. It initiates
 authenticated HTTPS requests to the configured Depot service, including requests for changes
 made there, and transfers photos and documents in pieces (ADR-0029 rule 8). It opens no
 network listener. Both builds use the same implementation; in the headless build the operator
@@ -1337,6 +1337,9 @@ the triggers, local storage, credential protection and the trust model of
 with O-14 and O-54 on 2026-12-21 (ADR-0046). No third-party Catalogue definitions, Project
 files or live operating data travel over D7. The user must separately enable the adapter and
 approve any write access.
+
+[ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md) proposes sender binding for review under O-94.
+Its proofs and public keys are outside the approved D7 scope until explicitly authorised.
 
 Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
 behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
