@@ -202,6 +202,57 @@ foreach ($client in $profile.'$defs'.client.enum) {
 }
 ```
 
+## Pending attempts across both clients
+
+Run after the polling checks. On 21 December 2026 the owner approved the
+[isolated admission profile](authorisation.md#code-entry-and-polling-limits).
+Use synthetic elapsed seconds. Each wave starts ten attempts per client
+one minute after the preceding wave. No attempt is approved. Just before
+each scheduled poll the client must wait. At expiry it sends no further
+request. The Depot trial separately forces a poll at expiry to check refusal.
+
+```powershell
+$attempts = foreach ($wave in 0..4) {
+    foreach ($client in $profile.'$defs'.client.enum) {
+        foreach ($user in 1..10) {
+            @{ issued = $wave * 60; state = (New-DepotAttempt $client) }
+        }
+    }
+}
+Assert-DepotStep $attempts.Count 100
+$pending = 0
+$expired = 0
+$peak = 0
+for ($second = 0; $second -le 840; $second += 5) {
+    $active = 0
+    foreach ($entry in $attempts) {
+        $age = $second - $entry.issued
+        if ($age -lt 0 -or $age -gt 600) { continue }
+        $attempt = $entry.state
+        $name = $attempt.client
+        if ($age -lt 600) { $active++ }
+        if ($age -eq 0) { continue }
+        Assert-DepotStep (Invoke-DepotPoll $attempt $name ($age - 1) approved) wait
+        if ($age -eq 600) {
+            Assert-DepotStep (Invoke-DepotPoll $attempt $name $age approved) expired
+            $expired++
+        } else {
+            Assert-DepotStep (Invoke-DepotPoll $attempt $name $age authorization_pending) waiting
+            $pending++
+        }
+    }
+    $peak = [Math]::Max($peak, $active)
+}
+Assert-DepotStep $peak 100
+Assert-DepotStep $pending 11900
+Assert-DepotStep $expired 100
+"Peak $peak, pending $pending, expired $expired."
+```
+
+Compare the counts against the [Depot cases](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/4bf1373a9aa3bcc09271ae057c8eda20996e398392b385d72dc907970fa1ef3a/docs/i0-trust.md#instance-admission-trial).
+This comparison exercises deterministic client timing. It measures no server
+throughput, fairness or network delays.
+
 ## Expiry, renewal and revocation
 
 Use numbered generations in place of credentials. Each object below represents

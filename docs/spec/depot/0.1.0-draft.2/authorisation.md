@@ -79,7 +79,12 @@ five seconds. A premature request returns `slow_down`. Add five seconds
 to the existing interval from the time of that request, including for
 later polls. Keep the original 600-second deadline. A slower client after
 a timeout still follows step 3. Keep the client's accepted interval range.
-Review the service-wide limits separately before implementation.
+For the [joint I0 scenario](authorisation-checks.md#pending-attempts-across-both-clients)
+the owner approved 20 new attempts per rolling minute and 100 outstanding
+attempts per server on 21 December 2026. Both clients and all inventories
+share these budgets. Only successful starts consume capacity. Keep pending
+confirmations, collection and revocation available when admission stops.
+Measure load and review production limits separately before implementation.
 
 ## Rotation and revocation
 
