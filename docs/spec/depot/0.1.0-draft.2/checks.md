@@ -1,7 +1,7 @@
 # Conformance and compatibility
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -72,6 +72,10 @@ including [admission refusals](admission-checks.md), [polling](authorisation-che
 The [offline record checks](record-checks.md) cover exact widths, profile order,
 purchase and warranty dates, extensions and maintenance. All 38 structural and
 47 semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
+
+Run the [custom field checks](custom-checks.md) on creation, edit and read.
+The 51 full messages distinguish schema conformance from permission
+to use a particular definition version.
 
 ## Behavioural cases for both implementations
 
