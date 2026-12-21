@@ -57,6 +57,18 @@ fresh pairing and reconciliation. The Depot test also checks the unchanged
 checkpoint for every refusal. The client example returns a decision without
 mutating its inputs.
 
+## Snapshot notes
+
+Add the [note comparison](note-comparison.md#reproduction) to the pages
+test before running the block below. Use the same fresh package for
+the remaining comparisons. The block checks twelve Depot projections
+before writing `notes.bin` once. It then verifies the existing page cases
+and the two subscriptions' decisions against the [review table](note-comparison.md#cases).
+On 21 December 2026 both subscriptions together passed 480 decisions on
+Windows x86-64. The comparison rejected eight faulty copies, including
+an omission treated as a clear, suppressed conflicts and a late reply
+treated as current. All five page tests passed with the original code.
+
 ## Run both comparisons
 
 ```powershell
@@ -121,7 +133,16 @@ Compare-DepotTrace committed_edit_matrix 'replay-v1 ' delivery replay $replay
 
 $blocked = ('D' * 8) + ('G' * 8) + ('R' * 16)
 $pages = ('XHBRNRRR', 'XHBRLRRR', 'XHBZCCRR', 'XHBZLLRR' | ForEach-Object { $_ + $blocked }) -join ''
+$notes = Get-DepotTrace $depot fields snapshot_notes 'snapshot-notes-v1 ' @('-p', 'spwk-depot-inventory-policy')
+Write-DepotSample 'notes.bin' $notes ('COR' + ('-' * 9))
 Compare-DepotTrace page_matrix 'pages-v1 ' pages checkpoint $pages
+$reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
+$current = 'CXKXKKKKSXXK' + ('K' * 36)
+$reference = ($current + ('D' * 48) + ('G' * 48) + ('R' * 96)) * 2
+if (!$reviews.Equals($reference, [StringComparison]::Ordinal)) {
+    throw 'Unexpected snapshot note decisions'
+}
+'Both clients passed 480 snapshot note decisions.'
 ```
 
 On 21 December 2026 both trials agreed at all 100 replay and 160 page
