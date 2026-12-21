@@ -129,5 +129,5 @@ settled O-14 and O-54. Repeat the direct connection with both trust paths.
 Reject a different host name, an expired certificate and a changed pin independently.
 Check the absence of operating-system verification under a pin. Check D9 separately
 under system trust. Linux performs no certificate revocation check.
-Outstanding before publication are sender binding, review of the draft lifetimes, executable cross-product state tests, independent validators
+Outstanding before publication are sender binding, rate limits, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.

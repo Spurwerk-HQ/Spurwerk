@@ -103,7 +103,8 @@
         "token_type": { "const": "Bearer" },
         "expires_in": {
           "type": "integer",
-          "const": 300
+          "minimum": 1,
+          "maximum": 300
         },
         "refresh_token": { "$ref": "#/$defs/opaque" }
       }
