@@ -57,7 +57,9 @@ foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
 'OpenAPI 3.2.1 and external references passed.'
 ```
 
-Run the [authorisation profile checks](authorisation-checks.md) for both public clients.
+Run the [authorisation profile checks](authorisation-checks.md) for both public clients,
+including [polling](authorisation-checks.md#polling-and-cancellation) and
+[rotation](authorisation-checks.md#expiry-renewal-and-revocation).
 
 The [offline record checks](record-checks.md) add twelve semantic cases covering
 exact widths, profile order and warranty dates. All 35 structural and twelve

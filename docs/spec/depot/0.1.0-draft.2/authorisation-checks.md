@@ -74,6 +74,9 @@ foreach ($response in @($failure) + @($public | ForEach-Object { $api.paths[$_].
 }
 
 $profile = Get-Content -Raw (Join-Path $base 'authorisation.json') | ConvertFrom-Json -AsHashtable
+if (($profile.'$defs'.client.enum | Sort-Object) -join ',' -cne 'spurwerk-desktop,spurwerk-headless') {
+    throw 'Unexpected client list'
+}
 $exchange = Get-Content -Raw (Join-Path $base 'exchange.json') | ConvertFrom-Json -AsHashtable
 if (($profile.'$defs'.inventory | ConvertTo-Json -Compress) -cne
     ($exchange.'$defs'.id | ConvertTo-Json -Compress)) { throw 'Inventory ID mismatch' }
@@ -124,3 +127,140 @@ Assert-DepotForm failure @{ error = 'access_denied'; detail = 'private' } $false
 On 21 December 2026 eleven positive and fifteen negative forms passed.
 The three public routes, inherited inventory security and required response
 cache headers matched the profile.
+
+## Polling and cancellation
+
+Run after the forms above in the same shell. Seconds start at issuance. Each
+simulated reply arrives at the poll time. A local cancellation can occur at
+any time. The decision to wait means no request was sent. These synthetic
+clocks do not require sleeps, operating-system credentials or a service.
+
+```powershell
+$codeSeconds = $profile.'$defs'.challenge.properties.expires_in.const
+function New-DepotAttempt($client, $interval = 5) {
+    return @{ client = $client; wait = $interval; due = $interval; state = 'waiting' }
+}
+function Invoke-DepotPoll($attempt, $client, $time, $event) {
+    if ($attempt.client -cne $client) { return 'mismatch' }
+    if ($attempt.state -cne 'waiting') { return 'closed' }
+    if ($event -ceq 'cancel') { $attempt.state = 'cancelled'; return $attempt.state }
+    if ($time -ge $codeSeconds) { $attempt.state = 'expired'; return $attempt.state }
+    if ($time -lt $attempt.due) { return 'wait' }
+    switch -CaseSensitive ($event) {
+        'authorization_pending' { $attempt.due = $time + $attempt.wait }
+        'slow_down' { $attempt.wait += 5; $attempt.due = $time + $attempt.wait }
+        'timeout' { $attempt.wait *= 2; $attempt.due = $time + $attempt.wait }
+        'approved' { $attempt.state = 'read-only' }
+        default { $attempt.state = 'stopped' }
+    }
+    return $attempt.state
+}
+function Assert-DepotStep($actual, $expected) {
+    if ($actual -cne $expected) { throw "Expected $expected, received $actual" }
+}
+foreach ($client in $profile.'$defs'.client.enum) {
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 4 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 authorization_pending) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 10 slow_down) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 19 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 20 slow_down) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 35 timeout) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 64 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 65 authorization_pending) waiting
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 94 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt other 95 approved) mismatch
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 95 approved) read-only
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 96 approved) closed
+
+    $attempt = New-DepotAttempt $client 7
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 6 approved) wait
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 7 approved) read-only
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 1 cancel) cancelled
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 approved) closed
+    foreach ($errorName in 'expired_token', 'access_denied', 'invalid_grant', 'unexpected') {
+        $attempt = New-DepotAttempt $client
+        Assert-DepotStep (Invoke-DepotPoll $attempt $client 5 $errorName) stopped
+        Assert-DepotStep (Invoke-DepotPoll $attempt $client 10 approved) closed
+    }
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 599 approved) read-only
+    $attempt = New-DepotAttempt $client
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 600 approved) expired
+    Assert-DepotStep (Invoke-DepotPoll $attempt $client 601 approved) closed
+    "$client polling passed"
+}
+```
+
+## Expiry, renewal and revocation
+
+Use numbered generations in place of credentials. Each object below represents
+a distinct pairing. The caller has already matched its grant, owner, installation,
+instance and inventory. Repeat those checks in the real service before looking up
+a generation. Check concurrent use in a transaction there. The exercise models
+the resulting serial order. An unknown generation must not invalidate an
+unrelated pairing.
+
+```powershell
+$accessSeconds = $profile.'$defs'.issued.properties.expires_in.const
+$idleSeconds = [TimeSpan]::FromDays(30).TotalSeconds
+function New-DepotGrant($client) {
+    return @{ client = $client; current = 1; until = $accessSeconds; lastUse = 0; active = $true }
+}
+function Invoke-DepotGrantStep($grant, $client, $time, $event, $generation) {
+    if ($grant.client -cne $client -or $generation -lt 1 -or $generation -gt $grant.current) {
+        return 'unavailable'
+    }
+    if (!$grant.active) { return 'revoked' }
+    if ($time - $grant.lastUse -ge $idleSeconds) {
+        $grant.active = $false
+        return 'idle'
+    }
+    if ($event -ceq 'revoke' -or ($event -ceq 'renew' -and $generation -lt $grant.current)) {
+        $grant.active = $false
+        return 'revoked'
+    }
+    if ($event -ceq 'renew') {
+        $grant.current++
+        $grant.until = $time + $accessSeconds
+        return 'rotated'
+    }
+    if ($event -cne 'read' -or $generation -ne $grant.current) { return 'denied' }
+    if ($time -ge $grant.until) { return 'expired' }
+    $grant.lastUse = $time
+    return 'visible'
+}
+foreach ($client in $profile.'$defs'.client.enum) {
+    $one = New-DepotGrant $client
+    $two = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 0 edit 1) denied
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 299 read 1) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 read 1) expired
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 300 read 2) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 2) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $one other 301 renew 1) unavailable
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 4) unavailable
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 read 3) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 1) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 read 3) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $one $client 301 renew 3) revoked
+
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 read 2) visible
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 revoke 2) revoked
+    Assert-DepotStep (Invoke-DepotGrantStep $two $client 301 read 2) revoked
+    $idle = New-DepotGrant $client
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2591999 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592000 read 2) idle
+    Assert-DepotStep (Invoke-DepotGrantStep $idle $client 2592001 renew 2) revoked
+    "$client grant checks passed"
+}
+```
+
+On 21 December 2026 both clients passed the synthetic polling and grant traces.
+Compare these reference outcomes with both implementations at M2 and M6.
+Also test late replies after cancellation, simultaneous refreshes, lost renewal
+responses, a restore and live withdrawal during change delivery with distinct
+users and installations. No results for a product pair are implied.
