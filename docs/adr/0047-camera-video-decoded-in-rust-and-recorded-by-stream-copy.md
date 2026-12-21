@@ -4,13 +4,14 @@
 
 - **Status:** Proposed. Decided by @greluc on 2026-12-21; accepted once the
   [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200) has chosen the
-  decoders and the MP4 writer and @greluc has decided the
-  [patent position](https://github.com/Spurwerk-HQ/Spurwerk/issues/207) (O-93) on the reading of
-  the [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201)
+  decoders and the MP4 writer; the
+  [patent position](https://github.com/Spurwerk-HQ/Spurwerk/issues/207) was decided by @greluc on
+  2026-12-21 (O-93, rule 7) on the reading of the
+  [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201)
 - **Date:** 2026-12-21
 - **Deciders:** @greluc
 - **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11 · O-52 · O-93 · ADR-0004 ·
-  ADR-0011 · ADR-0013 · ADR-0041 · ADR-0044 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
+  ADR-0011 · ADR-0013 · ADR-0041 · ADR-0044 · ADR-0051 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/video-decoding-and-recording/docs/research/video-decoding-and-recording.md) ·
   [patent research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/avc-hevc-patent-licences/docs/research/avc-hevc-patent-licences.md)
 
@@ -66,7 +67,8 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
    target, without native code, platform decoders, FFmpeg, GStreamer or a downloaded codec. It
    decodes H.264, H.265 and MJPEG (ADR-0044 rule 1), MJPEG with `zune-jpeg`. The H.264 and H.265
    decoders are chosen by the camera decoding spike from `rust_h264` and `rusty_h264` without
-   default features, and from `rust_h265` and `rusty_h265`, each read again at source.
+   default features, and from `rust_h265` and `rusty_h265`, each read again at source. H.265
+   decoding sits behind a Cargo feature `hevc` (rule 7).
 2. **Recording by stream copy.** A recording stores the camera's encoded stream unchanged in
    fragmented MP4 (ISO/IEC 14496-12 with 14496-15 for H.264 and H.265; MJPEG as JPEG samples),
    written fragment by fragment so that an interrupted recording stays playable. Spurwerk
@@ -87,11 +89,25 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
    stricter.
 6. **Fuzzing.** Every decoder and the parsing of parameter sets and JPEG headers get fuzz targets
    through our own wrapper (ADR-0018), as do the depacketised frames the writer receives.
-7. **Patents.** Spurwerk takes no patent licence while the licence agreements of the AVC pool and
-   both HEVC pools are read for a free GPL program; their reading, with the HEVC of HEIC photos
-   (ADR-0041 rule 1), is recorded here, and @greluc then decides whether legal counsel is needed.
-   The reading is recorded under Context; the documents neither settle nor exempt a free GPL
-   program distributed by an individual, and the decision is O-93.
+7. **Patents (O-93).** The reading of the pools' documents is recorded under Context; they neither
+   settle nor exempt a free GPL program distributed by an individual. On it @greluc decided on
+   2026-12-21:
+   - Spurwerk takes no patent licence, and the project neither requests the pools' agreements nor
+     asks the pools.
+   - Before the first release whose artefacts contain the H.264 decoder, @greluc obtains legal
+     advice on four questions: whether an individual distributing free copies is a licensee or
+     "Legal Entity", whether a free download is a "Sale" under the current agreements, whether the
+     listed patents can be enforced in Germany, and whether a pool licence fits GPL-3.0 §§ 11 and 12.
+     No such release appears before that advice; a release with MJPEG only may.
+   - H.265 decoding is the Cargo feature `hevc`, which no release artefact contains. CI builds and
+     tests it; the user guide says how to build Spurwerk with it. A release with H.265 needs a new
+     decision under O-93.
+   - Without `hevc`, an H.265 camera is recognised and its panel says in text that this build does
+     not show H.265 and that the camera can be switched to H.264 or MJPEG; it shows no picture and
+     records nothing. HEIC photos follow ADR-0051.
+   - The release notes and the user guide state which codecs a build contains, that the project
+     holds no patent licence for H.264 or HEVC and that HEVC is left out for that reason, without
+     judging whether a user needs a licence.
 8. **Performance.** The performance target of a camera view (latency from a frame's arrival to its
    presentation, frame rate and CPU with several cameras) is set from the spike's measurements in
    the reference profile, as a requirement measured by the method of O-52.
@@ -105,9 +121,12 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
 - The chosen decoders are young and few hands maintain them; they are read again at every update.
 - A recording plays in common players because it keeps the camera's codec; a recording of an
   H.265 camera needs a player with HEVC.
-- The patent position stays open until @greluc decides O-93 on the reading of the agreements, and
-  with it the acceptance of this ADR and of ADR-0044. Waiting for the patents to expire is no
-  option before 1.0.
+- Releases show H.264 and MJPEG cameras only; an H.265 camera needs switching or a build with
+  `hevc`. The first release with H.264 waits for legal advice, which M5's acceptance names.
+  Waiting for the patents to expire is no option before 1.0: HEVC Advance estimates its last Main
+  and Main 10 patents to 2034 in Germany and the EU and 2036 in the US.
+- CI builds and tests the camera code with and without `hevc`; the H.265 decoder keeps its fuzz
+  targets.
 
 ## Alternatives considered
 
@@ -117,8 +136,13 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
   binaries of FFmpeg, GStreamer's own installers, no patent licence.
 - **Cisco's OpenH264 binary** — rejected: a code download to the user's device and a new
   destination, Constrained Baseline only, no HEVC.
-- **H.264 and MJPEG only** — rejected: ADR-0044 supports H.265 cameras, and the patent question
-  is read first rather than answered by leaving the codec out.
+- **H.264 and MJPEG only, without H.265 code** — rejected: the H.265 decoder stays chosen,
+  measured and tested, so that a later decision under O-93 can ship it without new work.
+- **H.265 shipped but switched off** — rejected: a switched-off decoder in an artefact is still
+  distributed.
+- **MJPEG only before legal advice** — rejected: most IP cameras send H.264 or H.265 over RTSP.
+- **Legal advice now, or asking the pools** — rejected by @greluc: nothing ships a decoder before
+  M5, and a request makes the project known to the licensors without settling the question.
 - **Re-encoding recordings** — rejected: it needs an encoder with native code and its own patent
   fees.
 - **Matroska** — rejected: its Rust writers are still in development, and QuickTime does not play
