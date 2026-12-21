@@ -86,6 +86,7 @@ foreach ($day in '2026-01-01', '2028-02-29') {
 'Passed six positive and six negative semantic cases.'
 ```
 
+Repeat the semantic cases with the [independent Rust trial](record-trial.md).
 These checks take complete, structurally checked sample groups. A consumer still
 has to validate every applicable date and measurement on the resulting record,
 including edits and authorised clears. An omitted or withheld date supplies no
