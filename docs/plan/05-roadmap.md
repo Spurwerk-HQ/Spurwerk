@@ -703,9 +703,12 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   HTTPS, entered by hand or confirmed from mDNS discovery, credentials in `store-secrets`, a
   pinned certificate where the trust store fails; the camera panel, a camera at a place on the
   plan, the train camera with its vehicle's throttle (R-HW-26, R-HW-27); snapshots and
-  recordings (R-HW-28); the decoder, its native-code rows and the storage of snapshots and
-  recordings as their ADRs decide before this milestone; video on threads of its own, apart from
-  the stop path and the operation runtime (ADR-0011).
+  recordings (R-HW-28); pure-Rust decoders for H.264, H.265 and MJPEG with their size limits and
+  fuzz targets, one thread per camera that contains a decoder's panic or hang, and recordings by
+  stream copy into fragmented MP4 (ADR-0047), the decoders and the writer as the camera decoding
+  spike chooses them; the storage of snapshots and recordings as its ADR decides before this
+  milestone; video on threads of its own, apart from the stop path and the operation runtime
+  (ADR-0011).
 
 **Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
 recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two

@@ -1,0 +1,103 @@
+# ADR-0047 — Camera video decoded in Rust and recorded by stream copy
+
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+
+- **Status:** Proposed. Decided by @greluc on 2026-12-21; accepted once the
+  [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200) has chosen the
+  decoders and the MP4 writer and the
+  [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201) are read
+- **Date:** 2026-12-21
+- **Deciders:** @greluc
+- **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11 · O-52 · ADR-0004 · ADR-0011 ·
+  ADR-0013 · ADR-0041 · ADR-0044 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
+  [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/video-decoding-and-recording/docs/research/video-decoding-and-recording.md)
+
+## Context
+
+ADR-0044 lets the desktop app show third-party cameras that send H.264, H.265 or MJPEG over
+RTSP 1.0 or HTTP, and record them, and leaves the decoder, the recording writer and their patent
+position to an ADR of their own.
+
+The research on branch `research/video-decoding-and-recording` (never merged, every source read on
+2026-12-20, nothing built or run) found:
+
+- Pure-Rust decoders exist for both codecs, all under a year old: `rust_h264` 0.6.1 and
+  `rust_h265` 0.4.1 (MIT OR Apache-2.0, one author), `rusty_h264` 0.19.0 (BSD-2-Clause; its
+  default `asm` feature compiles NASM kernels) and `rusty_h265` 1.0.0 (Apache-2.0). Each states
+  conformance results and a speed within about twice that of FFmpeg's software decoder.
+  `zune-jpeg` 0.5.17, already chosen for JPEG headers (04 §10), decodes MJPEG frames.
+- OpenH264 states only Constrained Baseline; Cisco pays the AVC royalties only for its binary
+  downloaded separately to the user's device. FFmpeg and GStreamer are large native frameworks
+  without a patent licence. The platform decoders cover Windows and macOS, while Mesa's VA-API
+  drivers leave out H.264 and HEVC.
+- The AVC pool charges nothing for the first 100,000 units a year; HEVC Advance charges per copy
+  "upon the Sale", the former Via LA HEVC/VVC programme nothing for the first 100,000 units. No
+  page read says how a free program distributed without charge is treated.
+- `retina` 0.4.22 delivers a camera's encoded frames, which a recording can store unchanged in
+  MP4 (`muxide` 0.5.0 writes fragmented MP4, `mp4-atom` 0.17.1 serialises boxes); Matroska
+  writers in Rust are still in development. No encoder is needed.
+
+## Decision
+
+1. **Decoding in Rust.** The desktop app decodes camera video with pure-Rust decoders on every
+   target, without native code, platform decoders, FFmpeg, GStreamer or a downloaded codec. It
+   decodes H.264, H.265 and MJPEG (ADR-0044 rule 1), MJPEG with `zune-jpeg`. The H.264 and H.265
+   decoders are chosen by the camera decoding spike from `rust_h264` and `rusty_h264` without
+   default features, and from `rust_h265` and `rusty_h265`, each read again at source.
+2. **Recording by stream copy.** A recording stores the camera's encoded stream unchanged in
+   fragmented MP4 (ISO/IEC 14496-12 with 14496-15 for H.264 and H.265; MJPEG as JPEG samples),
+   written fragment by fragment so that an interrupted recording stays playable. Spurwerk
+   contains no video encoder. The spike chooses the writer and checks its output with a
+   validator; its row goes into the format register.
+3. **Start of a recording.** For every open camera the frames since the last key frame are held
+   in memory, bounded by the limits of rule 5, and a recording starts with that key frame.
+4. **Isolation.** Each camera decodes on a thread of its own (ADR-0044 rule 6). A panic of a
+   decoder is caught at that thread's boundary, so release builds keep `panic = "unwind"`; a frame
+   that exceeds its time budget counts as a hang. Either marks the camera as lost and retries it
+   as ADR-0044 rule 5 says. Nothing of this touches the emergency-stop path or the operation
+   runtime.
+5. **Limits (R-SEC-2).** Before a frame reaches a decoder, its size is checked from the parameter
+   sets or the JPEG header: H.264 up to level 5.2 (at most 9,437,184 luma samples, 4096 × 2304)
+   and H.265 up to level 5.1 (at most 8,912,896); an MJPEG or JPEG picture at most 9,437,184
+   samples and 8 MiB. A
+   stream beyond these is refused with a message. These values are settings that can only be made
+   stricter.
+6. **Fuzzing.** Every decoder and the parsing of parameter sets and JPEG headers get fuzz targets
+   through our own wrapper (ADR-0018), as do the depacketised frames the writer receives.
+7. **Patents.** Spurwerk takes no patent licence while the licence agreements of the AVC pool and
+   both HEVC pools are read for a free GPL program; their reading, with the HEVC of HEIC photos
+   (ADR-0041 rule 1), is recorded here, and @greluc then decides whether legal counsel is needed.
+8. **Performance.** The performance target of a camera view (latency from a frame's arrival to its
+   presentation, frame rate and CPU with several cameras) is set from the spike's measurements in
+   the reference profile, as a requirement measured by the method of O-52.
+
+## Consequences
+
+- One decoding path on all five targets, built by Cargo alone, reproducible (R-SEC-12) and
+  fuzzable; no new row in 04 §11 and no new data flow.
+- No hardware decoding: several 4K cameras cost CPU, which the spike measures; if the target cannot
+  be met, a new ADR reconsiders platform decoders.
+- The chosen decoders are young and few hands maintain them; they are read again at every update.
+- A recording plays in common players because it keeps the camera's codec; a recording of an
+  H.265 camera needs a player with HEVC.
+- The patent position stays open until the agreements are read, and with it the acceptance of this
+  ADR and of ADR-0044.
+
+## Alternatives considered
+
+- **Platform decoders with a Rust fallback** — rejected: three bindings with `unsafe` surface, HEVC
+  on Windows only through a Store app, and Linux would still need the Rust decoders.
+- **FFmpeg or GStreamer** — rejected: large native frameworks, no official Windows or macOS
+  binaries of FFmpeg, GStreamer's own installers, no patent licence.
+- **Cisco's OpenH264 binary** — rejected: a code download to the user's device and a new
+  destination, Constrained Baseline only, no HEVC.
+- **H.264 and MJPEG only** — rejected: ADR-0044 supports H.265 cameras, and the patent question
+  is read first rather than answered by leaving the codec out.
+- **Re-encoding recordings** — rejected: it needs an encoder with native code and its own patent
+  fees.
+- **Matroska** — rejected: its Rust writers are still in development, and QuickTime does not play
+  it.
+- **Starting a recording at the next key frame** — rejected: the recording would begin up to a
+  key-frame interval after the user asked for it.
+- **A decoder process per camera** — rejected: a helper program in every package and frames over
+  shared memory, for faults that the thread boundary, the time budget and the size checks contain.
