@@ -119,7 +119,7 @@ function Assert-DepotTraces([string]$Case, [string]$Client, [string]$Service, [s
             }
         }
     }
-    "Both traces passed $($Expected.Length) ordered decisions for $Case."
+    "Both traces passed $($Expected.Length) ordered characters for $Case."
 }
 
 function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected) {
@@ -158,6 +158,12 @@ Use the [lot comparison](lot-comparison.md#reproduction) to check all
 eight JSON views of the track lot against the schema. Compare the 64
 grant pairs with Depot, then exercise the two client subscriptions with
 the checked sample. Run this before the full package test.
+
+## Lot arithmetic
+
+Use the [quantity comparison](quantity-comparison.md#reproduction) for
+both builds. After validating the JSON examples, check each decoded
+remainder against independent decimal arithmetic and Depot.
 
 ## Receipt bodies
 
