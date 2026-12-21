@@ -95,7 +95,9 @@ A restored generation requires new approval.
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry
-or revocation. Review [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
+or revocation. On 21 December 2026 the owner selected DPoP as the target for
+both builds. A bearer-only profile cannot satisfy that target. Review the
+remaining choices in [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 under [O-94](../../../open-points.md) before implementation. This profile authorises
 no new data flow, credential storage, service deployment or real connection.
 

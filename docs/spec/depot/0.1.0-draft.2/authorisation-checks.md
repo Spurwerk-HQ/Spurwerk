@@ -292,3 +292,48 @@ Compare these reference outcomes with both implementations at M2 and M6.
 Also test late replies after cancellation, simultaneous refreshes, lost renewal
 responses, a restore and live withdrawal during change delivery with distinct
 users and installations. No results for a product pair are implied.
+
+## Sender binding decision cases
+
+Run after the grant cases. This separate O-94 exercise starts **after** a
+hypothetical verifier. Integers stand for distinct pairing keys and verified
+proof IDs in one acceptance window. Zero denotes a missing proof. Two workers
+share one serial history. The four-slot budget belongs to the fixture only.
+Nothing here defines a wire field, handles a key or authorises D7 changes.
+
+```powershell
+function Invoke-DepotBoundStep($worker, $binding, $client, $key, $proof, $event, $generation) {
+    if ($client -cne $binding.grant.client -or $key -ne $binding.key -or $proof -le 0) {
+        return 'unbound'
+    }
+    $entry = "$key/$proof"
+    $history = $worker.history
+    if ($history.ContainsKey($entry)) { return 'repeated' }
+    if ($history.Count -ge $worker.capacity) { return 'full' }
+    $history.Add($entry, $true)
+    return Invoke-DepotGrantStep $binding.grant $client 1 $event $generation
+}
+
+foreach ($client in $profile.'$defs'.client.enum) {
+    $shared = @{}
+    $left = @{ history = $shared; capacity = 4 }
+    $right = $left.Clone()
+    $a = @{ key = 11; grant = New-DepotGrant $client }
+    $b = @{ key = 12; grant = New-DepotGrant $client }
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 0 read 1) unbound
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 12 1 revoke 1) unbound
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 1 renew 1) rotated
+    Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 1 renew 1) repeated
+    Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 2 read 2) visible
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 3 renew 1) revoked
+    Assert-DepotStep (Invoke-DepotBoundStep $right $b $client 12 1 read 1) visible
+    Assert-DepotStep (Invoke-DepotBoundStep $left $b $client 12 2 renew 1) full
+    Assert-DepotStep $b.grant.current 1
+    "$client sender binding decision cases passed"
+}
+```
+
+A repeated proof is rejected before renewal. A fresh proof with a spent
+renewal credential revokes that pairing. Exhaustion leaves the other pairing
+unchanged. Test atomic reservation, restart, proof verification, device polling,
+clock policy and actual protected signing separately before adoption.

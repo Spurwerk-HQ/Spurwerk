@@ -23,8 +23,11 @@ checks and review at explicit save.
 
 ## Decision
 
-Proposed for both builds, subject to O-94. Keep the current draft unchanged until
-both projects can implement and verify the same mandatory profile.
+On 21 December 2026 @greluc chose DPoP as the target for both builds.
+Prefer hardware protection and evaluate protected software keys too.
+This ADR remains proposed pending the implementation and data-flow decisions
+under O-94. The bearer examples are for offline review only. Before publication
+both projects must agree on and verify the same mandatory profile.
 
 1. Before pairing, generate a fresh asymmetric signing key for this user, installation,
    origin and inventory. Keep the private part in the user's protected secret store.
@@ -95,7 +98,7 @@ authorised process from asking it to sign.
 | Linux native packages and desktop AppImage, x86-64 and arm64 | [Secret Service](https://specifications.freedesktop.org/secret-service/latest/description.html) can deliver a secret in a login session. Unlocking may require a prompt. This interface provides no signing handle. | Compare protected software signing with a separately reviewed hardware provider. Exercise locked and absent keyrings and a restart without a graphical session. AppImage has no headless build. |
 | Linux Flatpak, both architectures | The [Secret portal v2](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Secret.html) returns an application secret. It could protect separately generated keys. Never use that shared value as the pairing key. | Test portal and backend availability, denial, reinstall and headless restart in the sandbox. Prove isolation between pairings without wider access. |
 
-**Recommendation for review.** Prefer a signing handle where available. To
+**Direction for the trials.** Prefer a signing handle where available. To
 cover Linux, evaluate a separately approved software key per pairing protected
 by the operating system. Copying both the unwrapped key and the credentials
 would defeat this protection. Making hardware mandatory before these trials
@@ -113,6 +116,8 @@ on each target before deciding O-94.
 
 ### Acceptance cases for O-94
 
+The [offline decision cases](../spec/depot/0.1.0-draft.2/authorisation-checks.md#sender-binding-decision-cases)
+exercise the distinction between proof replay and reuse of a spent credential.
 Use synthetic grants in separate roots. Run each case on desktop and headless,
 including after a service restart. Use no physical railway equipment.
 

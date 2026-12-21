@@ -525,7 +525,7 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
   the contract's starting limits against the real service (ADR-0029 rule 12). Before
-  implementation resolve [O-94](../open-points.md) on sender binding and remaining security parameters.
+  implementation resolve [O-94](../open-points.md) on the DPoP profile and remaining security parameters.
   Test the agreed [lifetimes](../spec/depot/0.1.0-draft.2/authorisation.md) on both builds.
   Include both clients in the [authorisation checks](../spec/depot/0.1.0-draft.2/authorisation-checks.md). Publish the
   versioned interface, schemas, examples and validators from the main repository under ADR-0016
