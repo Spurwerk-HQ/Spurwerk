@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-21.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -37,7 +37,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0021](0021-specifications-and-rule-sources-of-others.md) | Others' formats, protocols and rule sources only as far as their terms carry them without counsel | Accepted; its first consequence superseded by ADR-0025, and that again for the Z21 and JMRI backends by ADR-0031 | O-17, O-21, O-72 |
 | [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted | O-9, O-24, O-43, O-62 |
-| [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted; the last sentence of rule 3 (no IANA registration, platform names in M8b) superseded by ADR-0038 | O-23, O-29, O-30, O-46 |
+| [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted; the last sentence of rule 3 (no IANA registration, platform names in M8b) superseded by ADR-0038; the signature format of rule 5 superseded by ADR-0045 | O-23, O-29, O-30, O-46 |
 | [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted; rules 1 and 4 superseded for the Z21 and JMRI backends by ADR-0031, rule 5 in part by ADR-0032 | O-14, O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted; the last sentence of rule 1 superseded by ADR-0031, the bullets of rule 16 on the packages, the USB portal and O-84 by ADR-0042 | O-45, O-50, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted; the sentence of rule 4 on the test ID superseded by ADR-0042 | O-12, O-85 |
@@ -58,6 +58,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0042](0042-usb-identifiers-of-spurwerk-link-devices.md) | USB identifiers of Spurwerk Link devices: pid.codes once published, test IDs behind a setting, no USB portal in the Flatpak | Accepted | – |
 | [0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) | The Windows MSI with msi-path-guard 0.1.0, after p4kx's installer | Accepted | O-25, O-51 |
 | [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Proposed | – |
+| [0045](0045-index-signatures-with-slh-dsa.md) | The package index is signed with SLH-DSA in Minisign 2's format | Accepted; supersedes part of ADR-0024 rule 5 | O-29 |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface

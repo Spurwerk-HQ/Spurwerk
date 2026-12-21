@@ -737,7 +737,8 @@ brakes like the real model.
 - Collection inventory with photos and documents as files beside the Collection (ADR-0023), CSV,
   reports and maintenance; photos and documents in the formats and sizes of ADR-0041, photos
   without their metadata except orientation and colour profile, documents byte for byte and
-  without macros; the HEIC decoder chosen and approved for 04 §11 and the photo formats' rows in
+  without macros; the HEIC decoder chosen, a pure-Rust one first and a native one only with its approval
+  for 04 §11 (ADR-0041 rule 1), and the photo formats' rows in
   04 §6.1 verified; wish list, sales, further item types and user-defined fields; locomotive
   addresses in the address plan and decoders in the parts lists.
 - Two-way exchange with Depot (R-COL-12, R-COL-13) on the desktop and in an installable

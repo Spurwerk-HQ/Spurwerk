@@ -1,10 +1,12 @@
 # ADR-0024 — Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
 - **Status:** Accepted on 2026-12-10 by @greluc; the last sentence of rule 3 (no IANA
   registration, platform names chosen in M8b) superseded by
-  [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md)
+  [ADR-0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md); the signature
+  format of rule 5 (minisign's hashed Ed25519 format) superseded by
+  [ADR-0045](0045-index-signatures-with-slh-dsa.md)
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-12, O-23, O-29, O-30, O-46 · R-EXT-5 · R-EXT-19 · R-LIB-8 · R-NF-13 · R-NF-15 ·

@@ -1,6 +1,6 @@
 # ADR-0041 — Photos and documents of the Collection: formats, sizes and metadata
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
 
 - **Status:** Proposed. Decided by @greluc on 2026-12-20 under O-87; on acceptance it supersedes
   the words "with its bytes unchanged" and the last sentence of ADR-0023 rule 2
@@ -34,8 +34,11 @@ The media types below are those registered with IANA (registry updated 2026-12-1
 
 1. **Photo formats.** The Collection accepts photos as JPEG (`image/jpeg`), PNG (`image/png`),
    WebP (`image/webp`, RFC 9649) and HEIC (`image/heic`), up to 20 MiB per photo. HEIC is read
-   with a native decoder, chosen and verified at source before M6, with its row in the native-code
-   register (04 §11) and @greluc's prior approval of that library. Any other format is refused
+   with a decoder chosen and verified at source before M6: a pure-Rust decoder that passes a check
+   with real photos from current phones is chosen first; only if none passes, a native decoder
+   (libheif with libde265) with its row in the native-code register (04 §11) and @greluc's prior
+   approval of that library. Changed by @greluc on 2026-12-21, while this ADR was Proposed, from
+   "a native decoder". Any other format is refused
    with a message that names the accepted ones.
 2. **Photo metadata.** An import and every send to Depot remove a photo's embedded metadata except
    its orientation and its colour profile, as for images attached to a Project (04 §6). The image
@@ -72,8 +75,11 @@ The media types below are those registered with IANA (registry updated 2026-12-1
   and what leaves the computer with a photo is what the app showed the user.
 - A photo in the Collection is no longer byte-identical to the file the user chose; the original
   stays where the user keeps it.
-- The HEIC decoder is native code. Its licence and the patent terms of HEVC must be read at source
-  before it is chosen. If no decoder passes, a new ADR changes rule 1 for HEIC; it is not dropped
+- The HEIC decoder is pure Rust where one passes the check, otherwise native code. On 2026-12-21
+  `heic-decoder` 0.1.1, `heic-rs` 0.1.5 and `heif-oxide` 0.3.0 (MIT OR Apache-2.0) were the
+  pure-Rust candidates, young and untested against real photos; `libheif-rs` 3.1.0 needs libheif
+  and libde265 (C++, LGPL-3.0-or-later); `heic` 0.2.1 is AGPL-3.0-only and ruled out. The patent
+  terms of HEVC apply to every decoder and must be read at source before one is chosen. If no decoder passes, a new ADR changes rule 1 for HEIC; it is not dropped
   silently.
 - The format register gains rows for JPEG, WebP and HEIF next to PNG before M6 (04 §6.1).
 - The data root gains a documents folder beside the photo folder (04 §8.1), and backups grow with
@@ -90,7 +96,7 @@ The media types below are those registered with IANA (registry updated 2026-12-1
 - **Convert HEIC to JPEG on import** — needs the same decoder, loses quality and wide-gamut colour,
   and the user would no longer get the original format back from Depot.
 - **Refuse HEIC** — the user would have to convert every HEIC photo from a camera or phone first;
-  @greluc chose a native decoder.
+  @greluc chose to read HEIC, with a pure-Rust decoder first.
 - **Render documents in the app** — a PDF or office renderer is a large attack surface for a
   feature the system's own programs already offer.
 - **Record the rules in ADR-0029** — they would bind only Depot, and a photo the user imports
