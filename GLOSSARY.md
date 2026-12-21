@@ -277,6 +277,14 @@ _Avoid_: webcam, video sensor
 A camera carried by a vehicle and tied to it, shown with that vehicle's throttle.
 _Avoid_: cab camera (the 3D view's virtual camera)
 
+**Camera snapshot** [Kamerastandbild]:
+One picture of a camera, saved as a file in a folder the user chose.
+_Avoid_: snapshot alone (the model's state, autosave, a CV snapshot), screenshot
+
+**Camera recording** [Kameraaufnahme]:
+A camera's video, saved as a file in a folder the user chose.
+_Avoid_: recording alone (a session recording replays operation), video capture
+
 **Emergency stop** [Nothalt]:
 The command that stops everything on every connected command station and booster at once, on a
 path of its own that nothing in the app can impede; released only by the user.
