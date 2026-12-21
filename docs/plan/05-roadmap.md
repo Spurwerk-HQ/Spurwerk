@@ -520,9 +520,8 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
 - @greluc decided the Depot design under O-87 on 2026-12-20 (ADR-0029, the
-  [contract](../spec/depot/0.1.0-draft.2/README.md) and 04 §9.3 D7). Before implementing the
-  connection, have ADR-0029 accepted; O-14 and O-54 were decided on 2026-12-21 (R-SEC-4,
-  ADR-0046), and the JMRI backend of M0c uses TLS where JMRI offers it from the first build with
+  [contract](../spec/depot/0.1.0-draft.2/README.md) and 04 §9.3 D7), and accepted ADR-0029 on
+  2026-12-21; O-14 and O-54 were decided the same day (R-SEC-4, ADR-0046), and the JMRI backend of M0c uses TLS where JMRI offers it from the first build with
   that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
   the contract's starting limits against the real service (ADR-0029 rule 12). Publish the

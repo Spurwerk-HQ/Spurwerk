@@ -77,7 +77,7 @@ records by Depot instance, inventory, record kind and stable ID. A Catalogue art
 a product. Planning with it neither creates an owned item nor moves stock. A Project opens
 without Depot and contains no Depot connection details. @greluc decided the data flow and its
 storage under O-87 on 2026-12-20 (§9.3 D7), and its TLS provider and verifier with O-14 and O-54
-on 2026-12-21 (ADR-0046); ADR-0029 stays proposed until @greluc accepts it.
+on 2026-12-21 (ADR-0046), and accepted ADR-0029 the same day.
 
 **Provenance.** Every Catalogue entry records its origin (bundled, own, a package with its ID, or a
 third-party installation such as XTrackCAD or JMRI) and its licence. An entry of third-party data,
