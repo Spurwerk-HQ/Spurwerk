@@ -1,7 +1,7 @@
 # Conformance and compatibility
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-20.
+> 2026-12-21.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -56,6 +56,10 @@ foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
 }
 'OpenAPI 3.2.1 and external references passed.'
 ```
+
+The [offline record checks](record-checks.md) add twelve semantic cases covering
+exact widths, profile order and warranty dates. All 35 structural and twelve
+semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
 
 ## Behavioural cases for both implementations
 

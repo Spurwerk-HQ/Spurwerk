@@ -1,6 +1,7 @@
 # Field directions and units
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
+> 2026-12-21.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -59,6 +60,9 @@ precision. An unknown precision blocks import. Calendar dates are valid Gregoria
 `YYYY-MM-DD` dates at day precision, with end no earlier than start. Omit unknown
 purchase or warranty dates rather than inventing a day. Use exact strings
 for text fields. Do not infer identity or permission from spelling.
+
+Check [section arithmetic and warranty dates](record-checks.md) independently of
+schema shape before applying an edit.
 
 ## Equipment
 
