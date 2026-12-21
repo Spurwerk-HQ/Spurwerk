@@ -130,7 +130,10 @@ independently of the server receipt. The
 checks receipt identity, replay expiry, access before lookup and whether a
 visible change confirms a specific local edit. The [page trial](pages-trial.md)
 checks dispatch identity, durability and handover from a snapshot to changes.
-Run the [joint comparisons](comparison-checks.md) against both readers.
+The [receipt trial](receipt-trial.md) checks version continuity,
+whole-file verification and access before recovery using synthetic
+bodies emitted by Depot. Run the [joint comparisons](comparison-checks.md)
+against both readers.
 
 - M2 requires off-by-default, device-code pairing on both builds, credential storage per
   platform with refusal on FAT or exFAT, the console's single same-user client, search,

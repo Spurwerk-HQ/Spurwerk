@@ -112,3 +112,45 @@ covered wrong first or last decisions, a longer or shorter sequence, a
 missing or duplicate sequence, a missing success line and both projects
 giving the same wrong answer. The trials operate on decoded synthetic values. Run the joint
 product scenarios and the publication checks separately.
+
+## Receipt bodies
+
+Add [the independent reader](receipt-trial.md) as `tests/receipt.rs` in
+the same temporary package. Run this block in the same PowerShell session
+after the comparisons above, with a fresh `$trial` directory for each run.
+It requires the [Depot download test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/pull/1).
+Use the six ASCII bytes `abcdef`. First request suffixes starting at zero
+through five with the current tag. Then request a previous version at
+offsets one through seven. Each of those requests returns the complete
+current representation. Compare the 63 bytes with the expected sequence
+before passing them to the independent reader. The temporary file contains
+only these synthetic bytes.
+
+```powershell
+$sample = Get-DepotTrace $depot download receipt_responses 'receipt-v1 ' @('-p', 'spwk-depot-media-study')
+$expected = 'abcdefbcdefcdefdefeff' + ('abcdef' * 7)
+if (!$sample.Equals($expected, [StringComparison]::Ordinal)) {
+    throw 'Unexpected receipt bodies'
+}
+$fixture = Join-Path $trial 'responses.bin'
+$stream = [IO.File]::Open($fixture, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+try {
+    $bytes = [Text.Encoding]::ASCII.GetBytes($sample)
+    $stream.Write($bytes, 0, $bytes.Length)
+} finally {
+    $stream.Dispose()
+}
+Push-Location -LiteralPath $trial
+try {
+    $target = Join-Path $outputRoot 'receipt'
+    $receipt = cargo +1.100.1 test --locked --offline --target-dir $target --test receipt
+    if ($LASTEXITCODE) { throw 'Receipt recovery failed' }
+    $success = @($receipt | Where-Object { $_ -cmatch '^test result: ok\. 4 passed; 0 failed; 0 ignored;' })
+    if ($success.Count -ne 1 -or $receipt -cnotcontains 'test recover_depot_receipts ... ok') {
+        throw 'Missing receipt recovery results'
+    }
+    'All four receipt tests passed'
+} finally {
+    Pop-Location
+}
+```
