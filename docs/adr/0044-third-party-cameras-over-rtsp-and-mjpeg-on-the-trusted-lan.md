@@ -1,6 +1,6 @@
 # ADR-0044 — Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
 
 - **Status:** Proposed. Decided by @greluc on 2026-12-20; accepted once the decoder and recording
   writer and the storage of snapshots and recordings are decided
@@ -8,6 +8,7 @@
 - **Deciders:** @greluc
 - **Related:** R-HW-15, R-HW-26 to R-HW-29, R-SEC-1, R-SEC-3, R-SEC-4, R-SEC-5, R-CTL-2, R-UI-2,
   R-UI-30, R-SAFE-11, A5 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 ·
+  [design system 15](../design/system/15-control-panel-and-throttle.md) §6, §7 ·
   [04](../plan/04-architecture.md) §2, §9.3 · [05](../plan/05-roadmap.md) M5 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/ip-camera-protocols/docs/research/ip-camera-protocols.md)
 
@@ -60,7 +61,8 @@ which unlike them carry credentials. The emergency stop runs on a path of its ow
    backup or a log. A Project holds only a reference to a camera at a place on the plan and
    shows "camera not configured" where the reference does not resolve (R-SEC-3). The Collection
    ties a train camera to a vehicle; the throttle of that vehicle, or of a train it runs in, shows
-   its picture (R-CTL-2).
+   its picture (R-CTL-2). When a camera counts as stalled or lost, and how often it is tried
+   again, are settings of the camera, with the defaults of the design system (15 §7).
 6. **Apart from the emergency stop.** Video runs on threads, queues and buffers of its own and
    shares no lane, thread, lock or queue with the stop latch or the operation runtime (ADR-0011).
    A stalled or lost camera never affects driving. A camera picture is never feedback, occupancy
