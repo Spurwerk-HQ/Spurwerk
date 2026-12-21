@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-20.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-21.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -207,7 +207,9 @@ code.
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
   released (planned for 2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
   M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
-  register row (04 §11); the fuzz toolchain and the fuzz durations, decided on 2026-12-09 (O-15,
+  register row (04 §11), done on 2026-12-21 with the dependency set and its native-code rows
+  decided the same day; every other candidate of 04 §10, those after 1.0 included, verified at
+  source in M0 as well and again before the milestone that first uses it (decided 2026-12-21); the fuzz toolchain and the fuzz durations, decided on 2026-12-09 (O-15,
   ADR-0018); the test machines of the desktop minimum versions, decided on 2026-12-08 (O-40), set up
   and named in the runbook as the platform table of 03 §4.17 lists them; the data-root locations,
   the uninstall, the folders of pre-releases and the autosave defaults, decided on 2026-12-09
