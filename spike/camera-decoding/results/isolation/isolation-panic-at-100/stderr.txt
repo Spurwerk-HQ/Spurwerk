@@ -1,0 +1,6 @@
+
+thread 'camera-decode' (1199876) panicked at src\camera.rs:244:59:
+injected decoder panic
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+camera lost at 5.83 s: panic
+camera retried at 7.84 s

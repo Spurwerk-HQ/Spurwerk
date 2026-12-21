@@ -1,0 +1,2 @@
+camera lost at 5.09 s: hang
+camera retried at 7.09 s

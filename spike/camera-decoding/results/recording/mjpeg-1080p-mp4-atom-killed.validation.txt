@@ -1,0 +1,41 @@
+file: mjpeg-1080p-mp4-atom-killed.mp4, 11503436 bytes
+--- MP4Box -info
+# Movie Info - 1 track - TimeScale 1000
+Duration 00:00:00.000
+Fragmented: yes - duration 00:00:00.000
+5 fragments - 0 SegmentIndexes
+Progressive (moov before mdat)
+Major Brand isom - version 512 - compatible brands: isom iso6 mp41
+Created: UNKNOWN DATE
+
+# Track 1 Info - ID 1 - TimeScale 90000
+Media Duration 00:00:00.000 
+Track flags: Enabled In Movie In Preview
+Media Samples: 0
+Fragmented track: 129 samples - Media Duration 00:00:05.160 - First TFDT 298841
+Fragment sample defaults: duration 0 size 0 stsd 1 sync 1 padding 0 degradation_priority 0
+Visual Track layout: x=0 y=0 width=1920 height=1080
+Media Type: vide:jpeg
+	Visual Sample Entry Info: width=1920 height=1080 (depth=24 bits)
+	JPEG Image - Resolution 1920 x 1080
+	RFC6381 Codec Parameters: mp4v.6C
+
+	All samples are sync
+	Max sample duration: 0 / 90000
+
+exit 0
+--- MP4Box -diso (box tree; errors only on stderr)
+exit 0
+--- ffprobe -show_streams -count_frames
+codec_name=mjpeg
+profile=Baseline
+width=1920
+height=1080
+pix_fmt=yuvj420p
+r_frame_rate=25/1
+nb_read_frames=129
+format_name=mov,mp4,m4a,3gp,3g2,mj2
+duration=8.480622
+exit 0
+--- ffmpeg full decode, errors only
+exit 0

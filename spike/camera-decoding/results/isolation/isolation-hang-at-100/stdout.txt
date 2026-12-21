@@ -1,0 +1,13 @@
+run: isolation-hang-at-100
+args: view --run isolation-hang-at-100 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\isolation --warmup 2 --seconds 15 --url rtsp://127.0.0.1:8554/h264-main-1080p --codec h264 --decoder rusty_h264 --cameras 4 --inject hang@100
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 15.0 s after warm-up, 1399 pictures presented
+latency arrival->upload ms: median 9.58, p95 16.16, p99 39.44, max 48.21
+decode ms: median 8.33, p95 11.33, max 41.22; convert ms: median 0.00, p95 0.00
+decode errors 0, decoded but superseded in decoder queue 8, superseded in view 4
+camera 1: presented 274 (18.27 fps), received 375 (whole run), dropped before decoder 48, refused 0, generations 2, lost [(5.0905674, "hang")]
+camera 2: presented 375 (25.00 fps), received 425 (whole run), dropped before decoder 2, refused 0, generations 1, lost []
+camera 3: presented 375 (25.00 fps), received 425 (whole run), dropped before decoder 2, refused 0, generations 1, lost []
+camera 4: presented 375 (25.00 fps), received 425 (whole run), dropped before decoder 2, refused 0, generations 1, lost []

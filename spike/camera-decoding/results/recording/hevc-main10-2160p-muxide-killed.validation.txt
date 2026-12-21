@@ -1,0 +1,52 @@
+file: hevc-main10-2160p-muxide-killed.mp4, 7679846 bytes
+--- MP4Box -info
+# Movie Info - 1 track - TimeScale 90000
+Duration 00:00:00.000
+Fragmented: yes - duration 00:00:00.000
+3 fragments - 0 SegmentIndexes
+Progressive (moov before mdat)
+Major Brand iso5 - version 0 - compatible brands: iso5 iso6 mp41
+Created: UNKNOWN DATE
+
+# Track 1 Info - ID 1 - TimeScale 90000
+Media Duration 00:00:00.000 
+Track flags: Enabled In Movie
+Media Samples: 0
+Fragmented track: 150 samples - Media Duration 00:00:06.000 - First TFDT 0
+Fragment sample defaults: duration 0 size 0 stsd 1 sync 1 padding 0 degradation_priority 0
+Visual Track layout: x=0 y=0 width=3840 height=2160
+Media Type: vide:hvc1
+	Visual Sample Entry Info: width=3840 height=2160 (depth=24 bits)
+	HEVC Video - Visual Size 3840 x 2160
+	HEVC Info: Profile Main 10 @ Level 0 - Chroma Format YUV 4:2:0
+
+	NAL Unit length bits: 32 - general profile compatibility 0x20000003
+
+	Parameter Sets: 1 VPS 1 SPS 1 PPS 
+	SPS resolution 3840x2160 - Pixel Aspect Ratio 1:1 - Indicated track size 3840 x 2160
+	Bit Depth luma 8 - Chroma 8 - 0 temporal layers
+	VPS#1 hash: 8E1D14FEEE2674A39482D32EDB03475F8208AB76
+	SPS#1 hash: 1CF21F799F127A11D0F219AB2D412586FC4BD03C
+	PPS#1 hash: 476CC254A14C7C38F1EC443B8C1E3E48B9736FDF
+
+	RFC6381 Codec Parameters: hvc1.2.C0000004.L0.0.90.0.0
+
+	All samples are sync
+	Max sample duration: 0 / 90000
+
+exit 0
+--- MP4Box -diso (box tree; errors only on stderr)
+exit 0
+--- ffprobe -show_streams -count_frames
+codec_name=hevc
+profile=Main 10
+width=3840
+height=2160
+pix_fmt=yuv420p10le
+r_frame_rate=25/1
+nb_read_frames=150
+format_name=mov,mp4,m4a,3gp,3g2,mj2
+duration=8.000000
+exit 0
+--- ffmpeg full decode, errors only
+exit 0

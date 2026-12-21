@@ -1,0 +1,18 @@
+run: rust_h265-hevc-main-2160p-x9
+args: view --run rust_h265-hevc-main-2160p-x9 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\runs-pass2 --warmup 5 --seconds 20 --url rtsp://127.0.0.1:8554/hevc-main-2160p --codec h265 --decoder rust_h265 --cameras 9
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 20.0 s after warm-up, 678 pictures presented
+latency arrival->upload ms: median 258.38, p95 409.63, p99 436.63, max 475.18
+decode ms: median 73.46, p95 112.46, max 156.93; convert ms: median 4.53, p95 10.52
+decode errors 0, decoded but superseded in decoder queue 9, superseded in view 14
+camera 1: presented 75 (3.75 fps), received 626 (whole run), dropped before decoder 535, refused 0, generations 1, lost []
+camera 2: presented 76 (3.80 fps), received 626 (whole run), dropped before decoder 535, refused 0, generations 1, lost []
+camera 3: presented 74 (3.70 fps), received 626 (whole run), dropped before decoder 535, refused 0, generations 1, lost []
+camera 4: presented 76 (3.80 fps), received 626 (whole run), dropped before decoder 537, refused 0, generations 1, lost []
+camera 5: presented 74 (3.70 fps), received 626 (whole run), dropped before decoder 537, refused 0, generations 1, lost []
+camera 6: presented 77 (3.85 fps), received 626 (whole run), dropped before decoder 536, refused 0, generations 1, lost []
+camera 7: presented 74 (3.70 fps), received 626 (whole run), dropped before decoder 537, refused 0, generations 1, lost []
+camera 8: presented 77 (3.85 fps), received 626 (whole run), dropped before decoder 535, refused 0, generations 1, lost []
+camera 9: presented 75 (3.75 fps), received 626 (whole run), dropped before decoder 538, refused 0, generations 1, lost []
