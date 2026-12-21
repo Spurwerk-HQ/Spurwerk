@@ -38,13 +38,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted; the words "with its bytes unchanged" and the last sentence of rule 2 superseded by ADR-0041 | O-9, O-24, O-43, O-62 |
 | [0024](0024-packages-pinned-by-hash-in-a-signed-index.md) | Packages as `.spwkpkg` files, pinned by hash in an index signed with minisign | Accepted; the last sentence of rule 3 (no IANA registration, platform names in M8b) superseded by ADR-0038; the signature format of rule 5 superseded by ADR-0045 | O-23, O-29, O-30, O-46 |
-| [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted; rules 1 and 4 superseded for the Z21 and JMRI backends by ADR-0031, rule 5 in part by ADR-0032 | O-14, O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
+| [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted; rules 1 and 4 superseded for the Z21 and JMRI backends by ADR-0031, rule 5 in part by ADR-0032 | O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted; the last sentence of rule 1 superseded by ADR-0031, the bullets of rule 16 on the packages, the USB portal and O-84 by ADR-0042 | O-45, O-50, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted; the sentence of rule 4 on the test ID superseded by ADR-0042 | O-12, O-85 |
 | [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039 | O-27 |
-| [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Proposed; its design decided under O-87 on 2026-12-20 | O-14, O-54 |
+| [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Proposed; its design decided under O-87 on 2026-12-20 | – |
 | [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted | O-23, O-27 |
-| [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-14, O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
+| [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Accepted, together with ADR-0013 | – |
@@ -59,12 +59,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) | The Windows MSI with msi-path-guard 0.1.0, after p4kx's installer | Accepted | O-25, O-51 |
 | [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Proposed | – |
 | [0045](0045-index-signatures-with-slh-dsa.md) | The package index is signed with SLH-DSA in Minisign 2's format | Accepted; supersedes part of ADR-0024 rule 5 | O-29 |
+| [0046](0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) | TLS with the `aws-lc-rs` provider and the platform verifier | Accepted | – |
 
 Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
 database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
-(O-10, before M7), `rustls` crypto provider (O-14, before the first TLS connection, by M2),
-web interface technology (O-48, after 1.0, before the web control panel or the server variant),
-protocol drivers as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
+(O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or
+the server variant), protocol drivers as extensions
+(after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.
