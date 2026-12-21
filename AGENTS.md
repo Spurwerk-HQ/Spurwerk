@@ -240,9 +240,10 @@ enters, mDNS discovery queries on the local
 network while the connection dialog is open, the mDNS advertisement of a server only when the user
 switches it on (O-53), downloads the user starts, the opt-in update check and the clients of
 `server`. The Depot inventory interface is mandatory before 1.0 in both desktop and headless
-builds (R-COL-11 to R-COL-13, O-86). It stays off by default. D7 reserves the proposed
-destination and data categories for review. Obtain @greluc's approval under O-87 before
-implementing that connection. Depot has no hardware or operation access.
+builds (R-COL-11 to R-COL-13, O-86). It stays off by default. @greluc approved the D7 destination and
+data categories under O-87. Resolve O-14 and O-54 and obtain acceptance of ADR-0029 before
+implementing that connection. Changes to the approved scope still require @greluc's prior
+approval. Depot has no hardware or operation access.
 
 A new destination, a new data category sent to an existing one, or a dependency that opens
 connections of its own needs @greluc's prior approval and updates the inventory in the same PR.

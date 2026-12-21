@@ -1,7 +1,7 @@
 # Spurwerk Depot inventory exchange 0.1.0-draft.2
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-20.
+> 2026-12-21.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -29,7 +29,8 @@ but no product may use this draft to connect before O-14 and O-54 are decided. I
    certificate pinned after the user compared its SHA-256 fingerprint with the one Depot
    shows. A browser's compatibility mode cannot authorise an adapter fallback.
 3. Pair both builds through device authorisation (RFC 8628) without client registration.
-   Show a short-lived device code and the verification address. Confirm the matching
+   Show the short-lived `user_code` and verification address. Keep the `device_code`
+   private to the client for polling. Confirm the matching
    installation and inventory in Depot. Honour the polling interval, cancellation and
    expiry. Open no local listener, use no redirect into the app and never expose a web
    administration port. The headless build pairs in `spurwerk-headless console`, a local
@@ -46,6 +47,10 @@ but no product may use this draft to connect before O-14 and O-54 are decided. I
    the user may confirm a file only the user can read (mode 0600). Otherwise, as on a FAT
    or exFAT volume, refuse persistent pairing. Final registration, endpoints, sender
    binding and expiry policy remain review items before any implementation.
+
+Corrected 2026-12-21. The prompt in step 3 confused the two codes. See
+[RFC 8628 §§3.3–3.4](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3)
+and the [prompt check](record-checks.md). No wire field has changed.
 
 Corrected 2026-12-17 following review against ADR-0015 and R-NF-13 to R-NF-17.
 Keep credentials under the data root and preserve registration-free portable operation.

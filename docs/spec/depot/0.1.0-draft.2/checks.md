@@ -1,7 +1,7 @@
 # Conformance and compatibility
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-20.
+> 2026-12-21.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -57,6 +57,10 @@ foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
 'OpenAPI 3.2.1 and external references passed.'
 ```
 
+The [offline record checks](record-checks.md) add twelve semantic cases covering
+exact widths, profile order and warranty dates. All 35 structural and twelve
+semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to
@@ -110,6 +114,10 @@ No Rust source is shared. The local PowerShell examples here are review checks o
 - Complete M6 before M9. Repeat on release candidates at M9. A missing result or
   failure in either build blocks 1.0.
 
-Outstanding before contract publication are O-14 and O-54, the scoped authorisation
-details, executable cross-product state tests, independent validators and the release-pair
-publication process. No live test has run.
+On 21 December 2026 both isolated [delivery traces](delivery-checks.md) passed.
+Use the [publication procedure](delivery-checks.md#publishing-evidence-for-a-tested-pair)
+to collect results. The [matrix check](delivery-checks.md#offline-completeness-check)
+accepted one complete sample and rejected 17 faulty variants on 21 December 2026.
+Outstanding before publication are O-14 and O-54, the scoped
+authorisation details, executable cross-product state tests, independent validators
+and verified publication of the evidence. No live test has run.
