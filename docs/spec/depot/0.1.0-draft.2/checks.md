@@ -96,7 +96,12 @@ desktop and the protected local console. Reset the fixture between independent c
 This draft replaces 0.1.0-draft.1, which no product used, without migration. There is no
 compatible released product pair. On 21 December 2026 the public client forms and
 paths were added in place under ADR-0016. Rebuild the draft evidence against the new
-OpenAPI and authorisation schema digests. No stored credentials migrate. No persisted Collection format is introduced. Require
+OpenAPI and authorisation schema digests.
+
+On 21 December 2026 O-94 also narrowed the displayed code to ten symbols
+in the [authorisation profile](authorisation.md#code-entry-and-polling-limits).
+Invalidate prior challenge fixtures and recompute the schema digest.
+No stored credentials migrate. No persisted Collection format is introduced. Require
 exact version agreement for these fixtures. Each pre-release uses isolated synthetic roots
 and distinct grants. Reject a different version before processing data. Recreate draft
 fixtures on an incompatible change. Never silently reinterpret saved records. Before
@@ -140,5 +145,5 @@ Check the absence of operating-system verification under a pin. Check D9 separat
 under system trust. Linux performs no certificate revocation check.
 Run the [sender binding cases](authorisation-checks.md#sender-binding-decision-cases)
 for both builds. Outstanding before publication are the approved DPoP profile,
-rate limits, executable cross-product state tests, independent validators
+service-wide rate limits, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.

@@ -102,12 +102,18 @@ foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
     Assert-DepotForm tokenRequest ($poll + @{ refresh_token = $marker }) $false
     Assert-DepotForm tokenRequest ($renew + @{ scope = 'extended' }) $false
     $poll.Remove('device_code')
-    Assert-DepotForm tokenRequest ($poll + @{ user_code = 'DISPLAY' }) $false
+    Assert-DepotForm tokenRequest ($poll + @{ user_code = 'ABCDE-FGHJK' }) $false
 }
 Assert-DepotForm deviceRequest @{ client_id = 'other'; inventory = 'example' } $false
-$challenge = @{ device_code = $marker; user_code = 'DISPLAY'; expires_in = 600
+$challenge = @{ device_code = $marker; user_code = 'ABCDE-FGHJK'; expires_in = 600
                 verification_uri = 'https://depot.invalid/v0/oauth/verify' }
 Assert-DepotForm challenge $challenge $true
+foreach ($value in 'ABCDE-FGHJ', 'ABCDE-FGHJKL', 'ABCDEFGHIJ', 'ABCD-EFGHJK',
+                   'ABCDE--FGHJ', 'ABCDE-fghjk', "ABCDE-FGHJ`n", 'ABCDE-FGHJÄ') {
+    $invalid = $challenge.Clone()
+    $invalid.user_code = $value
+    Assert-DepotForm challenge $invalid $false
+}
 $insecure = $challenge.Clone()
 $insecure.verification_uri = 'http://depot.invalid/v0/oauth/verify'
 Assert-DepotForm challenge $insecure $false
@@ -126,7 +132,8 @@ Assert-DepotForm failure @{ error = 'access_denied'; detail = 'private' } $false
 'Passed device authorisation forms and route checks.'
 ```
 
-On 21 December 2026 thirteen positive and eighteen negative forms passed.
+On 21 December 2026 thirteen positive and 26 negative forms passed,
+including eight rejected display codes.
 The three public routes, inherited inventory security and required response
 cache headers matched the profile.
 

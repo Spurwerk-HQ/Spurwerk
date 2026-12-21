@@ -47,6 +47,9 @@ over 0 through 301. Both checks agreed on all 1,506 cases. Four separate
 changes failed as expected. They accepted a different origin, allowed a
 duplicate revocation field, raised the access limit by one second or raised
 the body limit by one byte. The original passed again.
+The display check accepts two groups of five letters or digits. The
+[reference cases](authorisation-checks.md) and this trial both reject
+eight incorrect displays, including a short code and a misplaced separator.
 
 ## Manifest
 
@@ -129,7 +132,7 @@ const VERIFY: &str = "https://depot.invalid/v0/oauth/verify";
 const MAX_BODY_BYTES: usize = 16 * 1024;
 const MAX_INVENTORY: usize = 64;
 const MAX_OPAQUE: usize = 2048;
-const MAX_DISPLAY: usize = 32;
+const DISPLAY_GROUP: usize = 5;
 const MAX_HINT: usize = 64;
 const MAX_FIELDS: usize = 5;
 const CODE_SECONDS: u64 = 600;
@@ -192,9 +195,14 @@ impl<'a> Fields<'a> {
         interval
             && self.identifier("device_code", MAX_OPAQUE)
             && self.text("user_code").is_some_and(|s| {
-                (1..=MAX_DISPLAY).contains(&s.len())
-                    && s.bytes()
-                        .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+                s.split_once('-').is_some_and(|(first, second)| {
+                    [first, second].iter().all(|group| {
+                        group.len() == DISPLAY_GROUP
+                            && group
+                                .bytes()
+                                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+                    })
+                })
             })
             && self.text("verification_uri") == Some(VERIFY)
             && matches!(self.get("expires_in"), Some(Seconds(CODE_SECONDS)))
@@ -289,7 +297,7 @@ fn token_forms_cannot_mix_grants_or_substitute_the_display_code() {
         assert!(Token.accepts(&[id, renew, refresh], 100));
         assert!(!Token.accepts(&[id, poll, refresh], 120));
         assert!(!Token.accepts(&[id, renew, private], 100));
-        assert!(!Token.accepts(&[id, poll, ("user_code", Text("DISPLAY"))], 120));
+        assert!(!Token.accepts(&[id, poll, ("user_code", Text("ABCDE-FGHJK"))], 120));
         assert!(!Token.accepts(&[id, renew, refresh, private], 160));
         assert!(Revoke.accepts(&[id, ("token", Text("marker"))], 80));
         assert!(!Revoke.accepts(&[id, refresh], 80));
@@ -299,10 +307,26 @@ fn token_forms_cannot_mix_grants_or_substitute_the_display_code() {
 #[test]
 fn challenge_must_use_the_confirmed_verification_address() {
     let code = ("device_code", Text("synthetic"));
-    let display = ("user_code", Text("BOX-07"));
+    let display = ("user_code", Text("ABCDE-FGHJK"));
     let expiry = ("expires_in", Seconds(600));
     let uri = ("verification_uri", Text(VERIFY));
     assert!(Challenge.accepts(&[code, display, expiry, uri], 200));
+    for invalid in [
+        "ABCDE-FGHJ",
+        "ABCDE-FGHJKL",
+        "ABCDEFGHIJ",
+        "ABCD-EFGHJK",
+        "ABCDE--FGHJ",
+        "ABCDE-fghjk",
+        "ABCDE-FGHJ\n",
+        "ABCDE-FGHJÄ",
+    ] {
+        let wrong = ("user_code", Text(invalid));
+        assert!(
+            !Challenge.accepts(&[code, wrong, expiry, uri], 200),
+            "{invalid:?}"
+        );
+    }
     for url in [
         "https://other.invalid/v0/oauth/verify",
         "https://depot.invalid:8443/v0/oauth/verify",

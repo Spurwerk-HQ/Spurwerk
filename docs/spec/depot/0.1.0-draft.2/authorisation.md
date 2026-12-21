@@ -61,6 +61,26 @@ The strings in the checks are deliberately inert markers.
    pairing. Confirm every expansion in Depot. Enforce current membership, generation
    and [field permissions](fields.md) on every call, even within the token lifetime.
 
+## Code entry and polling limits
+
+On 21 December 2026 the owner chose ten display symbols. Use two groups of
+five uppercase ASCII letters or digits separated by one hyphen. The separator
+does not count towards the ten. Never substitute this code for the private
+device credential. The [schema](authorisation.json) checks presentation only.
+
+On the authenticated page allow at most five failed entries per account
+in any rolling ten minutes. Share that history across sessions, browsers
+and challenges. A match does not erase prior failures. After the fifth failure, refuse
+further verification until the oldest failure expires. A refusal during that wait
+must not extend it or affect existing grants.
+
+For the isolated Depot trial the owner set the initial poll interval to
+five seconds. A premature request returns `slow_down`. Add five seconds
+to the existing interval from the time of that request, including for
+later polls. Keep the original 600-second deadline. A slower client after
+a timeout still follows step 3. Keep the client's accepted interval range.
+Review the service-wide limits separately before implementation.
+
 ## Rotation and revocation
 
 On 21 December 2026 the owner fixed these limits for the first shared contract.
@@ -68,7 +88,6 @@ Each deadline is exclusive. Device codes expire 600 seconds after issue. On each
 issue or renewal, use the returned `expires_in` (1 to 300 whole seconds) for
 that access credential. An earlier revocation or pairing expiry takes precedence.
 Require fresh approval after 30 days (2,592,000 seconds) without use.
-Confirm rate limits separately before implementation.
 
 Decided on 21 December 2026. Start the inactivity period when the pairing is issued.
 Every successful authorised inventory operation restarts the period for that pairing.
