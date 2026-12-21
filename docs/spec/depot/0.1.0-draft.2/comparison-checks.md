@@ -84,6 +84,20 @@ function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
     }
 }
 
+function Write-DepotSample([string]$Name, [string]$Sample, [string]$Expected) {
+    if (!$Sample.Equals($Expected, [StringComparison]::Ordinal)) {
+        throw "Unexpected sample for $Name"
+    }
+    $fixture = Join-Path $trial $Name
+    $stream = [IO.File]::Open($fixture, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try {
+        $bytes = [Text.Encoding]::ASCII.GetBytes($Sample)
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally {
+        $stream.Dispose()
+    }
+}
+
 function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected) {
     $client = Get-DepotTrace $trial $ClientTest $Case $Prefix @()
     $service = Get-DepotTrace $depot $ServiceTest $Case $Prefix @('-p', 'spwk-depot-inventory-policy')
@@ -129,17 +143,7 @@ only these synthetic bytes.
 ```powershell
 $sample = Get-DepotTrace $depot download receipt_responses 'receipt-v1 ' @('-p', 'spwk-depot-media-study')
 $expected = 'abcdefbcdefcdefdefeff' + ('abcdef' * 7)
-if (!$sample.Equals($expected, [StringComparison]::Ordinal)) {
-    throw 'Unexpected receipt bodies'
-}
-$fixture = Join-Path $trial 'responses.bin'
-$stream = [IO.File]::Open($fixture, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
-try {
-    $bytes = [Text.Encoding]::ASCII.GetBytes($sample)
-    $stream.Write($bytes, 0, $bytes.Length)
-} finally {
-    $stream.Dispose()
-}
+Write-DepotSample 'responses.bin' $sample $expected
 Push-Location -LiteralPath $trial
 try {
     $target = Join-Path $outputRoot 'receipt'
@@ -154,3 +158,32 @@ try {
     Pop-Location
 }
 ```
+
+## Proof challenges
+
+Prepare the [joint module](challenge-comparison.md#reproduction) and use
+the same PowerShell session and fresh scratch package. Check Depot's
+48 decisions against the specified rows before creating `challenges.bin`.
+Then compare the client output with the expected 384 decisions. For each
+client, the current generation can still retry at the first two ages.
+Both generations require reconciliation at the deadline.
+
+```powershell
+$sample = Get-DepotTrace $depot replay 'challenges::proof_receipts' 'proof-receipts-v1 ' @('-p', 'spwk-depot-inventory-policy')
+Write-DepotSample 'challenges.bin' $sample ('CDCDGDGDCDCDGDGDRDRDGDGD' * 2)
+$actual = Get-DepotTrace $trial save 'challenge::joint::proof_receipts' 'challenges-v1 ' @()
+$live = '12SS12SS1RSSRSSS' * 2
+$closed = 'RSSS' * 8
+$expected = ($live + $closed + $live + ($closed * 3)) * 2
+if (!$actual.Equals($expected, [StringComparison]::Ordinal)) {
+    throw 'Unexpected challenge decisions'
+}
+'Both clients passed 96 sequences of four challenges.'
+```
+
+On 21 December 2026 the Windows x86-64 trial with Depot `f99396b`
+permitted 40 retries in 96 sequences. Sixteen sequences allowed two,
+eight allowed one and 72 allowed none. The comparison rejected 436
+faulty sequences. These covered a wrong value at each of the 48 server
+and 384 client positions and both shorter and longer results for each
+side. An existing sample could not be overwritten.

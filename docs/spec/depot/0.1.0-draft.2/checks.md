@@ -126,7 +126,9 @@ arithmetic and warranty dates. The [save trial](save-trial.md)
 checks approval, save outcomes and binding before a send. Check the
 [retry budget and waiting period](save-trial.md#retrying-a-saved-change)
 independently of the server receipt. Run the [challenge trial](challenge-trial.md)
-with both clients and check that proof retries spend the same delivery budget. The
+with both clients and check that proof retries spend the same delivery budget.
+Compare the [permitted rounds with Depot receipts](challenge-comparison.md)
+before expiry, at the deadline and after restoration. The
 [delivery trial](delivery-trial.md)
 checks receipt identity, replay expiry, access before lookup and whether a
 visible change confirms a specific local edit. The [page trial](pages-trial.md)
