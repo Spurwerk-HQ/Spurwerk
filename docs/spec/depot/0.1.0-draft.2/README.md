@@ -106,7 +106,9 @@ before allocation. Reject duplicate names, invalid Unicode, non-finite numbers a
 oversized input. Require UTF-8 I-JSON. Never auto-follow a reference in a response. Use
 `Cache-Control: no-store` throughout.
 
-Report errors as `application/problem+json`. Map `urn:spurwerk:depot:` suffixes to
+For inventory and file operations report errors as `application/problem+json`.
+The [authorisation profile](authorisation.md#refusing-new-attempts) defines its own
+errors and empty admission refusals. Map `urn:spurwerk:depot:` suffixes to
 `invalid` or `digest` (400), `authentication` (401), `denied` (403), `unavailable` (404,
 including concealed records), `conflict`, `key-reuse` or `offset` (409), `expired` (410
 for cursors and expired uploads), `stale` (412), `limit` (413), `unsupported` (415),

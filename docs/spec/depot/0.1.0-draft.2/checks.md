@@ -61,7 +61,7 @@ foreach($ref in [regex]::Matches($spec,'exchange\.json#/\$defs/(\w+)')){
 ```
 
 Run the [authorisation profile checks](authorisation-checks.md) for both public clients,
-including [polling](authorisation-checks.md#polling-and-cancellation) and
+including [admission refusals](admission-checks.md), [polling](authorisation-checks.md#polling-and-cancellation) and
 [rotation](authorisation-checks.md#expiry-renewal-and-revocation).
 
 The [offline record checks](record-checks.md) add twelve semantic cases covering

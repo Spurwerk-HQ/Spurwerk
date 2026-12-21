@@ -86,6 +86,29 @@ share these budgets. Only successful starts consume capacity. Keep pending
 confirmations, collection and revocation available when admission stops.
 Measure load and review production limits separately before implementation.
 
+## Refusing new attempts
+
+On 21 December 2026 @greluc chose the following responses for a valid
+`POST /v0/oauth/device` that cannot start. Check the rolling minute first.
+Return 429 if its start budget is exhausted, otherwise 503 if all pending
+slots are occupied. These are HTTP admission refusals. Return an empty
+body, the usual cache restrictions and one `Retry-After` delay in positive
+whole seconds. Do not allocate a slot, charge a start or issue either code.
+Keep the [I0 limits](#code-entry-and-polling-limits) provisional.
+
+In both builds wait at least the indicated interval from receipt. Show the
+wait without starting a polling loop. Only a fresh user action after the
+wait can request another attempt. The delay reserves no slot. Stop on a
+missing, invalid or unrepresentable delay. An existing attempt keeps its
+own polling interval and expiry. This rule leaves confirmation, collection,
+renewal, inventory access and revocation unchanged.
+
+Run the [admission cases](admission-checks.md). Checked on 21 December 2026
+against [RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4),
+[RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
+and [§15.6.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4).
+The positive delay, empty body and explicit new start are profile rules.
+
 ## Rotation and revocation
 
 On 21 December 2026 the owner fixed these limits for the first shared contract.

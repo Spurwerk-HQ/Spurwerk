@@ -47,7 +47,23 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/authorisationFailure" }
+          "400": { "$ref": "#/components/responses/authorisationFailure" },
+          "429": {
+            "description": "Rolling start limit reached. Wait for Retry-After and a new user action. No challenge or body.",
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/admissionDelay" },
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Pragma": { "$ref": "#/components/headers/noCache" }
+            }
+          },
+          "503": {
+            "description": "No pending slot available. Wait for Retry-After and a new user action. No challenge or body.",
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/admissionDelay" },
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Pragma": { "$ref": "#/components/headers/noCache" }
+            }
+          }
         }
       }
     },
@@ -857,6 +873,11 @@
   },
   "components": {
     "headers": {
+      "admissionDelay": {
+        "description": "Minimum wait in whole seconds from receipt before a user may request a new challenge.",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 }
+      },
       "noStore": { "required": true, "schema": { "const": "no-store" } },
       "noCache": { "required": true, "schema": { "const": "no-cache" } }
     },
