@@ -146,7 +146,9 @@ Run the [joint comparisons](comparison-checks.md) against both readers.
 On 21 December 2026 both isolated [delivery traces](delivery-checks.md) passed.
 Use the [publication procedure](delivery-checks.md#publishing-evidence-for-a-tested-pair)
 to collect results. The [matrix check](delivery-checks.md#offline-completeness-check)
-accepted one complete sample and rejected 17 faulty variants on 21 December 2026.
+accepted one complete sample in both orders and rejected 69 faulty variants
+on 21 December 2026. Corrected 2026-12-21. The sample also checks the
+column set, scalar types and exact comparison of result and revision labels.
 Corrected 2026-12-21. [ADR-0046](../../../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md)
 settled O-14 and O-54. Repeat the direct connection with both trust paths.
 Reject a different host name, an expired certificate and a changed pin independently.
