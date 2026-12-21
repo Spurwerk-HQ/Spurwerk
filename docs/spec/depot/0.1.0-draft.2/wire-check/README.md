@@ -1,0 +1,89 @@
+# Synthetic JSON body checks for draft.2
+
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-21.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+Run these checks before the [schema and semantic cases](../checks.md#offline-validator).
+The [contract](../README.md) applies to both clients. This separate test package
+has no published API, command-line input or connection. The owner
+approved Rust 1.100.1 here on 21 December 2026 for this trial alone. O-76 and
+the application workspace remain separate.
+
+## Reproduce
+
+From this directory use a fresh temporary Cargo target directory outside
+the checkout. Use the prepared crate cache and local advisory database. Stop on any failure.
+
+```powershell
+$env:RUSTFLAGS = '-D warnings'
+$env:RUSTDOCFLAGS = '-D warnings'
+cargo +1.100.1 fmt --check
+if ($LASTEXITCODE) { throw 'Formatting' }
+cargo +1.100.1 test --locked --offline
+if ($LASTEXITCODE) { throw 'Body checks' }
+cargo +1.100.1 clippy --locked --offline --all-targets -- -D warnings
+if ($LASTEXITCODE) { throw 'Clippy' }
+cargo +1.100.1 doc --locked --offline --no-deps
+if ($LASTEXITCODE) { throw 'Documentation' }
+cargo +1.100.1 deny --locked --offline check
+if ($LASTEXITCODE) { throw 'Dependency policy' }
+```
+
+All twelve tests passed on Windows x86-64 on 21 December 2026. All
+[38 embedded examples](src/fixtures.rs) must pass the byte checks. Each
+`deny-` example must then fail its separate schema test for a structural
+reason. Keep the fixture list in step with the example directory.
+
+## Locked test dependencies
+
+On 21 December 2026 the eleven registry entries in [Cargo.lock](Cargo.lock)
+matched the latest stable non-yanked versions and archive checksums at
+crates.io. Checked the five compiled dependencies against their upstream
+source revisions, including the licence files and build paths. The locked
+offline dependency check passed with cargo-deny 0.22.3 and local advisories.
+
+| Compiled only for tests | Licence | Source review |
+|---|---|---|
+| [serde_core 1.0.230](https://github.com/serde-rs/serde/tree/0233d417233589e5429d6235cacdb93d738d543a/serde_core) and [serde_json 1.0.157](https://github.com/serde-rs/json/tree/fb0e0849a5f39efdf2847519d762fd130ec9f290) | MIT OR Apache-2.0 | Version detection and generated private Rust modules, internal ownership and UTF-8 invariants. Traverse one value using a visitor and require the decoder to finish. |
+| [itoa 1.0.19](https://github.com/dtolnay/itoa/tree/9339ca99a43c550b5ee36e2afe524d1c90413461) and [memchr 2.8.4](https://github.com/BurntSushi/memchr/tree/9a179612d1a534ccd33546b9b21b44cc4ab3dfa6) | MIT available for each | Integer buffer writes, byte searches and SIMD intrinsics. |
+| [zmij 1.0.23](https://github.com/dtolnay/zmij/tree/7b7cc48b58028e8af7be87e94c0c1c8936f1a57c) | MIT | Floating-point formatting, unchecked table access and empty assembly barriers. See the [native-code register](../../../../plan/04-architecture.md#11-native-code-exception-register). |
+
+The remaining entries only participate in resolution. They are `serde` and
+`serde_derive` 1.0.230, `proc-macro2` 1.0.107, `quote` 1.0.47, `syn` 3.0.10
+and `unicode-ident` 1.0.27 (MIT OR Apache-2.0, with Unicode-3.0 also
+required for the last). No procedural macro runs. Review any change in
+the active graph or native code before use.
+
+## Boundaries
+
+- Check the 1 MiB byte limit before decoding. Count both objects and
+  arrays towards the depth of 16. Reset the budget for each sibling.
+- Bound each object at 26 names and each array at 128 elements. These
+  outer limits derive from the widest containers in [exchange.json](../exchange.json),
+  `view` and `tech.functions`. The schema applies each narrower limit,
+  including 100 items on a page. Recheck both maxima on schema changes.
+- Reject duplicate names after escape processing within one object.
+  Compare Unicode scalar sequences exactly. Keep case and distinct
+  spellings without normalisation. Reject unpaired surrogates and
+  noncharacters in names and values.
+- Require one complete JSON value. Check the grammar before testing
+  whether a number converts to a finite binary64 value. Use the built-in
+  `float_roundtrip` feature for the boundary cases in [checks.rs](src/checks.rs).
+  Its lexical module carries the same dual licence. Discard the
+  conversion. Money, measurements and quantities retain their own
+  exact representations and checks.
+- Exercise every single UTF-16 code unit as an escape, all 66 noncharacters,
+  each byte in a quoted string and after a backslash, and every truncation
+  and single-byte substitution of a nested sample. See the [review](../../../../security-reviews/depot-wire-check.md)
+  for the limits of this evidence.
+
+Checked [RFC 8259 §§2–8](https://www.rfc-editor.org/rfc/rfc8259.html#section-2),
+[RFC 7493 §2](https://www.rfc-editor.org/rfc/rfc7493.html#section-2) and the
+[Unicode noncharacter ranges](https://www.unicode.org/faq/private_use.html)
+on 21 December 2026. Before accepting external input, review streaming
+limits, field-specific allocation, fuzz coverage and both real consumers
+separately. This example does not release a validator or enable D7.

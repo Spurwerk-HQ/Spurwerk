@@ -277,6 +277,12 @@ builders for test layouts, the virtual layout in fast-forward), `xtask` (reposit
 targets (§12), and a crate named in M0b whose two binaries are the Windows MSI's `PATH` helpers on
 msi-path-guard, one per installer ID, without `unsafe` of their own (§8, §11, ADR-0043 rule 1).
 
+The [draft.2 JSON body trial](../spec/depot/0.1.0-draft.2/wire-check/README.md)
+is an isolated support example under ADR-0004 rule 12. Its dependencies are confined to tests.
+It uses no application crates. Only its synthetic tests may use Rust
+1.100.1 under the owner's separate approval of 21 December 2026. O-76
+continues to govern the application workspace.
+
 ### 3.7 Components and extension points
 
 Backends, connections, stores, platform services, importers, exporters, check rules, assistants,
@@ -1442,6 +1448,7 @@ The dependency set, its features and the native-code rows below are decided with
 
 | Crate | Native code | Licence | Why | Approved | Re-check |
 |---|---|---|---|---|---|
+| [`zmij` 1.0.23](https://github.com/dtolnay/zmij/tree/7b7cc48b58028e8af7be87e94c0c1c8936f1a57c) | Empty inline assembly as compiler barriers on x86-64 and AArch64 | MIT | Only through `serde_json` 1.0.157 in the [isolated draft.2 body checks](../spec/depot/0.1.0-draft.2/wire-check/README.md), no application use | @greluc, 2026-12-21 | Recheck at every version or scope change |
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source on 2026-12-21: libzstd is upstream tag v1.6.0; upstream offers BSD or GPL-2.0 and Spurwerk takes BSD-3-Clause; on x86-64 Linux and macOS `huf_decompress_amd64.S` is assembled too; the BSD-2-Clause part is the legacy decoders, left out without default features; `ZSTD_SYS_USE_PKG_CONFIG` stays unset in CI, as it switches to a system libzstd. Again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2`, whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included; certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
 | `cpal` 0.18.2 without features, for `audio` (R-CTL-14, R-SIM-14) | Links `libasound.so.2` on Linux through `alsa` 0.11.0 and `alsa-sys` 0.4.0 (pkg-config at build time); WASAPI through `windows` 0.62 on Windows; CoreAudio through `objc2` on macOS; no bundled C; the `asio` feature stays off, as its `build.rs` downloads the Steinberg ASIO SDK | Apache-2.0 (read 2026-12-21) | Announcements and simulated sound | @greluc, 2026-12-21 | Before M7 and with every update |

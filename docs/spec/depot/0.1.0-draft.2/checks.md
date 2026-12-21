@@ -12,6 +12,11 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 ## Offline validator
 
+Start with the [isolated Rust body checks](wire-check/README.md).
+Corrected 2026-12-21: the schema exercise alone accepted an oversized
+message with trailing whitespace and a provider containing a Unicode
+noncharacter. Check the original bytes before trusting any decoded fields.
+
 Use PowerShell 7.7.1 from the Spurwerk root. No running service or signing key is needed.
 First check the JSON syntax of every fixture so broken JSON cannot pass a negative test.
 
