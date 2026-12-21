@@ -6,7 +6,7 @@
   new D7 data category, a cryptographic library, a key store or a connection.
 - **Date:** 2026-12-21
 - **Deciders:** @greluc
-- **Related:** [O-93](../open-points.md) · O-87 · R-COL-11 to R-COL-13 · R-SEC-1 to
+- **Related:** [O-94](../open-points.md) · O-87 · R-COL-11 to R-COL-13 · R-SEC-1 to
   R-SEC-4 · ADR-0015 · ADR-0029 · ADR-0046 · [draft profile](../spec/depot/0.1.0-draft.2/authorisation.md)
 
 ## Context
@@ -23,7 +23,7 @@ checks and review at explicit save.
 
 ## Decision
 
-Proposed for both builds, subject to O-93. Keep the current draft unchanged until
+Proposed for both builds, subject to O-94. Keep the current draft unchanged until
 both projects can implement and verify the same mandatory profile.
 
 1. Before pairing, generate a fresh asymmetric signing key for this user, installation,
@@ -79,7 +79,7 @@ both projects can implement and verify the same mandatory profile.
   schema, error and nonce responses, migration and validators in Spurwerk.
   Require a fresh pairing for any incompatible pre-release.
 
-### Acceptance cases for O-93
+### Acceptance cases for O-94
 
 Use synthetic grants in separate roots. Run each case on desktop and headless,
 including after a service restart. Use no physical railway equipment.

@@ -3,7 +3,8 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
 - **Status:** Accepted on 2026-12-21 by @greluc, decided on 2026-12-20 under O-87; it supersedes
-  the words "with its bytes unchanged" and the last sentence of ADR-0023 rule 2
+  the words "with its bytes unchanged" and the last sentence of ADR-0023 rule 2; how HEIC is read
+  (rule 1) is superseded by ADR-0051
 - **Date:** 2026-12-20
 - **Deciders:** @greluc
 - **Related:** R-COL-1 · R-COL-8 · R-COL-12 · R-SEC-2 · R-IO-13 · R-IO-14 · R-NF-17 · O-87 ·

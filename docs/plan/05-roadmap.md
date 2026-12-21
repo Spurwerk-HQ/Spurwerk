@@ -525,7 +525,7 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
   the contract's starting limits against the real service (ADR-0029 rule 12). Before
-  implementation resolve [O-93](../open-points.md) on sender binding and the
+  implementation resolve [O-94](../open-points.md) on sender binding and the
   [draft security parameters](../spec/depot/0.1.0-draft.2/authorisation.md).
   Include both clients in the [authorisation checks](../spec/depot/0.1.0-draft.2/authorisation-checks.md). Publish the
   versioned interface, schemas, examples and validators from the main repository under ADR-0016
@@ -706,7 +706,8 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   HTTPS, entered by hand or confirmed from mDNS discovery, credentials in `store-secrets`, a
   pinned certificate where the trust store fails; the camera panel, a camera at a place on the
   plan, the train camera with its vehicle's throttle (R-HW-26, R-HW-27); snapshots and
-  recordings (R-HW-28); pure-Rust decoders for H.264, H.265 and MJPEG with their size limits and
+  recordings (R-HW-28); pure-Rust decoders for H.264, H.265 (Cargo feature `hevc`, in no release,
+  O-93) and MJPEG with their size limits and
   fuzz targets, one thread per camera that contains a decoder's panic or hang, and recordings by
   stream copy into fragmented MP4 (ADR-0047), the decoders and the writer as the camera decoding
   spike chooses them; camera snapshots as PNG and camera recordings in folders the user chooses,
@@ -733,7 +734,11 @@ snapshot and a recording work, their files carry no metadata beyond what ADR-004
 recording ends at its length and at the free-space floor and stays playable, a changed
 certificate stops the stream until the user pins it again, a camera without TLS outside the
 configured hosts is refused, and in the fault-injection suite a flooding and a hanging camera
-delay neither the emergency stop nor the runtime (R-HW-26 to R-HW-28, R-SAFE-11).
+delay neither the emergency stop nor the runtime (R-HW-26 to R-HW-28, R-SAFE-11); a build
+without the Cargo feature `hevc` shows an H.265 camera's text notice and no picture, CI builds and
+tests with and without it, and no release artefact contains it; before a release whose artefacts
+contain the H.264 decoder, @greluc has the legal advice on the four questions of ADR-0047 rule 7
+(O-93).
 
 ### M6 — Collection and decoders
 
@@ -744,8 +749,9 @@ brakes like the real model.
 - Collection inventory with photos and documents as files beside the Collection (ADR-0023), CSV,
   reports and maintenance; photos and documents in the formats and sizes of ADR-0041, photos
   without their metadata except orientation and colour profile, documents byte for byte and
-  without macros; the HEIC decoder chosen, a pure-Rust one first and a native one only with its approval
-  for 04 §11 (ADR-0041 rule 1), and the photo formats' rows in
+  without macros; HEIC photos kept with their metadata removed at container level in every build
+  and shown only by builds with `hevc`, whose HEIC decoder is chosen, a pure-Rust one first and a
+  native one only with its approval for 04 §11 (ADR-0051), and the photo formats' rows in
   04 §6.1 verified; wish list, sales, further item types and user-defined fields; locomotive
   addresses in the address plan and decoders in the parts lists.
 - Two-way exchange with Depot (R-COL-12, R-COL-13) on the desktop and in an installable

@@ -7,7 +7,7 @@
 - **Date:** 2026-12-20
 - **Deciders:** @greluc
 - **Related:** R-HW-15, R-HW-26 to R-HW-29, R-SEC-1, R-SEC-3, R-SEC-4, R-SEC-5, R-CTL-2, R-UI-2,
-  R-UI-30, R-SAFE-11, A5 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 · ADR-0047 · ADR-0048 ·
+  R-UI-30, R-SAFE-11, A5 · O-93 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 · ADR-0047 · ADR-0048 ·
   [design system 15](../design/system/15-control-panel-and-throttle.md) §6, §7 ·
   [04](../plan/04-architecture.md) §2, §9.3 · [05](../plan/05-roadmap.md) M5 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/ip-camera-protocols/docs/research/ip-camera-protocols.md)
@@ -42,7 +42,9 @@ which unlike them carry credentials. The emergency stop runs on a path of its ow
 
 1. **Protocols.** Spurwerk supports RTSP 1.0 with RTP interleaved over TCP, unicast only, for
    H.264, H.265 and MJPEG, and MJPEG or JPEG over HTTP and HTTPS. RTSP 2.0, WHEP, RTP over UDP,
-   RTP multicast, ONVIF and WS-Discovery are not supported before 1.0.
+   RTP multicast, ONVIF and WS-Discovery are not supported before 1.0. H.265 is shown only by
+   builds with the Cargo feature `hevc`, which no release contains (ADR-0047 rule 7, O-93); a
+   release recognises an H.265 camera and tells the user in text to switch it to H.264 or MJPEG.
 2. **Finding a camera.** The user enters a camera by hand (address, port, path, credentials), or
    confirms one that mDNS discovery found while the connection dialog is open (R-HW-15, D5), from
    the camera service types this ADR lists, starting with `_axis-video._tcp`. Nothing is
