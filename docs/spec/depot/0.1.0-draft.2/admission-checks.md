@@ -14,7 +14,9 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 Run with PowerShell 7.7.1 at the repository root. Check the
 [OpenAPI description](openapi.json) before exercising synthetic elapsed
 seconds. Neither test sends a request. The two overload responses apply
-only to starting a challenge.
+only to starting a challenge. Check each whole second up to the ten-minute
+challenge lifetime. This covers the I0 profile without imposing a maximum
+on the general response schema.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -24,6 +26,15 @@ $headers = @{
     'Retry-After' = 'admissionDelay'
     'Cache-Control' = 'noStore'
     Pragma = 'noCache'
+}
+$directives = @{ noStore = 'no-store'; noCache = 'no-cache' }
+foreach ($id in $directives.Keys) {
+    $header = $api.components.headers[$id]
+    $value = $header.schema.const
+    if ($header.required -isnot [bool] -or !$header.required -or
+        $value -isnot [string] -or !$value.Equals($directives[$id], [StringComparison]::Ordinal)) {
+        throw "Missing or incorrect $id directive"
+    }
 }
 foreach ($path in 'device', 'token', 'revoke') {
     $replies = $api.paths["/v0/oauth/$path"].post.responses
@@ -38,7 +49,11 @@ foreach ($path in 'device', 'token', 'revoke') {
         }
         foreach ($name in $headers.Keys) {
             $target = '#/components/headers/' + $headers[$name]
-            if ($reply.headers[$name].'$ref' -cne $target) { throw "$status needs $name" }
+            $reference = $reply.headers[$name].'$ref'
+            if ($reference -isnot [string] -or
+                !$reference.Equals($target, [StringComparison]::Ordinal)) {
+                throw "$status needs $name"
+            }
         }
     }
 }
@@ -48,9 +63,15 @@ if ($delay.required -isnot [bool] -or !$delay.required -or
     throw 'Expected a required delay of at least one whole second'
 }
 $schema = $delay.schema | ConvertTo-Json -Compress
-foreach ($value in '1','60','600','0','-1','1.5','"60"','null') {
-    $valid = Test-Json -Json $value -Schema $schema -ErrorAction SilentlyContinue
-    if ($valid -ne ($value -cin '1','60','600')) { throw "Unexpected delay $value" }
+foreach ($seconds in 1..600) {
+    if (!(Test-Json -Json ([string]$seconds) -Schema $schema -ErrorAction SilentlyContinue)) {
+        throw "Unexpected delay rejection at $seconds seconds"
+    }
+}
+foreach ($value in '0','-1','1.5','"60"','null') {
+    if (Test-Json -Json $value -Schema $schema -ErrorAction SilentlyContinue) {
+        throw "Unexpected delay $value"
+    }
 }
 'Admission responses passed'
 ```
@@ -98,9 +119,14 @@ foreach ($client in $profile.'$defs'.client.enum) {
 }
 ```
 
-On 21 December 2026 both clients passed the synthetic traces. Ten faulty
-descriptions failed. They omitted a status, a delay or a cache directive,
-permitted a challenge body, weakened the delay constraints or applied
+On 21 December 2026 both clients passed the synthetic traces.
+The response check accepted all 600 delays and rejected 19 faulty
+descriptions in isolated copies of the OpenAPI document. Eight had passed
+the three-delay sample. Three restricted the valid delays to the sampled
+values or excluded 59 or 599 seconds. The other five made a directive
+optional, changed its value or shape, or supplied an array or an altered
+reference for the delay. The remaining cases omitted a status or header,
+allowed a challenge body, weakened the delay constraints or applied
 admission to token exchange or revocation.
 
 The [Depot trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/f855993c2363ec6024a12ede2ae3df3fc9465eaa1f5841e47d82a412ad07dc60/docs/i0-trust.md#admission-under-contention)
