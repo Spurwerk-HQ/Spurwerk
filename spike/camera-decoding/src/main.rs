@@ -11,9 +11,12 @@
 //! - `spwk-spike-camera record --url <url> --writer muxide|mp4-atom --file <mp4>
 //!   [--start-after <s>] [--seconds <s>]`
 //! - `spwk-spike-camera serve-mjpeg --file <mjpeg> --port <port>`
+//! - `spwk-spike-camera bench --file <annex b or mjpeg> --codec h264|h265|jpeg --decoder <kind>
+//!   [--rounds <n>]`
 
 mod adapter;
 mod app;
+mod bench;
 mod camera;
 mod decode;
 mod frame;
@@ -63,9 +66,7 @@ fn fault(spec: &str) -> Option<Fault> {
     }
 }
 
-fn view(o: &HashMap<String, String>) -> Result<(), String> {
-    let url = o.get("url").ok_or("--url missing")?;
-    let source = source::Source::parse(url).ok_or("bad --url")?;
+fn codec_and_decoder(o: &HashMap<String, String>) -> Result<(Codec, decode::Kind), String> {
     let codec = match o.get("codec").map(String::as_str) {
         Some("h264") => Codec::H264,
         Some("h265") => Codec::H265,
@@ -76,6 +77,13 @@ fn view(o: &HashMap<String, String>) -> Result<(), String> {
         .get("decoder")
         .and_then(|d| decode::Kind::parse(d))
         .ok_or("--decoder rust_h264|rusty_h264|rust_h265|rusty_h265|zune-jpeg")?;
+    Ok((codec, decoder))
+}
+
+fn view(o: &HashMap<String, String>) -> Result<(), String> {
+    let url = o.get("url").ok_or("--url missing")?;
+    let source = source::Source::parse(url).ok_or("bad --url")?;
+    let (codec, decoder) = codec_and_decoder(o)?;
     let cameras: usize = get(o, "cameras", 1);
     let inject = o.get("inject").and_then(|s| fault(s));
     let configs = (0..cameras)
@@ -135,6 +143,15 @@ fn main() -> Result<(), String> {
             o.get("file").ok_or("--file missing")?,
             get(&o, "port", 8090),
         ),
+        "bench" => {
+            let (codec, decoder) = codec_and_decoder(&o)?;
+            bench::run(
+                o.get("file").ok_or("--file missing")?,
+                codec,
+                decoder,
+                get(&o, "rounds", 3),
+            )
+        }
         other => Err(format!("unknown mode {other}")),
     }
 }

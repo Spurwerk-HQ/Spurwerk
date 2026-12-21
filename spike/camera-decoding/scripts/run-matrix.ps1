@@ -15,11 +15,15 @@ Runs only the cells whose name matches this regular expression.
 
 .PARAMETER Counts
 Camera counts.
+
+.PARAMETER Out
+Directory of the runs.
 #>
 param(
     [string] $Filter = '.',
     [int[]] $Counts = @(1, 4, 9),
-    [string] $Media = 'D:\Coding\Agents\Temp\claude\camera-decoding-spike\media'
+    [string] $Media = 'D:\Coding\Agents\Temp\claude\camera-decoding-spike\media',
+    [string] $Out = (Join-Path $PSScriptRoot '..\results\runs')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,9 +54,9 @@ try {
             $name = "$($c.name)-x$n"
             if ($name -notmatch $Filter) { continue }
             Write-Host "== $name"
-            & (Join-Path $PSScriptRoot 'run-reference.ps1') -Name $name -SpikeArgs @(
+            & (Join-Path $PSScriptRoot 'run-reference.ps1') -Name $name -Out $Out -SpikeArgs @(
                 '--url', $c.url, '--codec', $c.codec, '--decoder', $c.decoder, '--cameras', "$n") | Out-Null
-            $s = Join-Path $PSScriptRoot "..\results\runs\$name\summary.txt"
+            $s = Join-Path $Out "$name\summary.txt"
             if (Test-Path $s) { Get-Content $s | Select-String 'latency|decode ms' | ForEach-Object { "   $($_.Line)" } }
         }
     }

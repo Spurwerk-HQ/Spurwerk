@@ -1,0 +1,4 @@
+camera lost at 20.85 s: hang
+camera lost at 20.85 s: hang
+camera retried at 22.87 s
+camera retried at 22.87 s

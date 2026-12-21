@@ -1,0 +1,13 @@
+run: rusty_h264-h264-main-2160p-x4, exit code 0
+power scheme: Spurwerk reference profile (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; active during the run: GUID des Energieschemas: acba4247-6240-4b4c-a279-d422ff1191e7  (Spurwerk reference profile)
+previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored: GUID des Energieschemas: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Höchstleistung)
+affinity requested 0x00FF0000, applied 0x00FF0000
+measured seconds: logical processors in the mask mean busy 90,9 %; others mean busy 88,4 % (MediaMTX and FFmpeg run in Docker's WSL VM outside the mask)
+in the mask while busy over 20 %: processor performance max 99 %, frequency max 4300 MHz
+process processor time over the measured seconds: 3,58 logical processors, 44,8 % of the 8 in the mask
+GPU engine of the spike: luid 0x00000000_0x0001847F, 3D: mean 2,8 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, 3D: mean 72,9 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, Copy: mean 5,7 %
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 162 MiB, shared 375 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 9.672 MiB, shared 424 MiB

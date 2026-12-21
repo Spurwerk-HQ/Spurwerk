@@ -1,0 +1,18 @@
+run: rust_h264-h264-high-2160p-x9
+args: view --run rust_h264-h264-high-2160p-x9 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\runs --warmup 5 --seconds 20 --url rtsp://127.0.0.1:8554/h264-high-2160p --codec h264 --decoder rust_h264 --cameras 9
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 20.0 s after warm-up, 493 pictures presented
+latency arrival->upload ms: median 335.53, p95 502.66, p99 556.73, max 575.54
+decode ms: median 93.94, p95 235.59, max 322.91; convert ms: median 0.00, p95 0.00
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 0
+camera 1: presented 53 (2.65 fps), received 624 (whole run), dropped before decoder 559, refused 0, generations 1, lost []
+camera 2: presented 58 (2.90 fps), received 624 (whole run), dropped before decoder 553, refused 0, generations 1, lost []
+camera 3: presented 52 (2.60 fps), received 624 (whole run), dropped before decoder 560, refused 0, generations 1, lost []
+camera 4: presented 56 (2.80 fps), received 624 (whole run), dropped before decoder 551, refused 0, generations 1, lost []
+camera 5: presented 54 (2.70 fps), received 623 (whole run), dropped before decoder 557, refused 0, generations 1, lost []
+camera 6: presented 60 (3.00 fps), received 624 (whole run), dropped before decoder 550, refused 0, generations 1, lost []
+camera 7: presented 51 (2.55 fps), received 624 (whole run), dropped before decoder 559, refused 0, generations 1, lost []
+camera 8: presented 58 (2.90 fps), received 624 (whole run), dropped before decoder 551, refused 0, generations 1, lost []
+camera 9: presented 51 (2.55 fps), received 624 (whole run), dropped before decoder 561, refused 0, generations 1, lost []

@@ -1,0 +1,10 @@
+run: rust_h264-h264-high-1080p-x1
+args: view --run rust_h264-h264-high-1080p-x1 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\runs --warmup 5 --seconds 20 --url rtsp://127.0.0.1:8554/h264-high-1080p --codec h264 --decoder rust_h264 --cameras 1
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 20.0 s after warm-up, 492 pictures presented
+latency arrival->upload ms: median 15.98, p95 37.04, p99 65.63, max 112.82
+decode ms: median 14.69, p95 23.35, max 52.59; convert ms: median 0.00, p95 0.00
+decode errors 0, decoded but superseded in decoder queue 3, superseded in view 4
+camera 1: presented 492 (24.60 fps), received 625 (whole run), dropped before decoder 39, refused 0, generations 1, lost []

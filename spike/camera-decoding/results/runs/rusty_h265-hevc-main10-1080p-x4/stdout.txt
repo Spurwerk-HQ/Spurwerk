@@ -1,0 +1,13 @@
+run: rusty_h265-hevc-main10-1080p-x4
+args: view --run rusty_h265-hevc-main10-1080p-x4 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\runs --warmup 5 --seconds 20 --url rtsp://127.0.0.1:8554/hevc-main10-1080p --codec h265 --decoder rusty_h265 --cameras 4
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 20.0 s after warm-up, 1977 pictures presented
+latency arrival->upload ms: median 12.89, p95 43.67, p99 81.87, max 223.24
+decode ms: median 9.75, p95 20.64, max 90.93; convert ms: median 0.94, p95 2.02
+decode errors 0, decoded but superseded in decoder queue 2, superseded in view 5
+camera 1: presented 498 (24.90 fps), received 625 (whole run), dropped before decoder 14, refused 0, generations 1, lost []
+camera 2: presented 482 (24.10 fps), received 625 (whole run), dropped before decoder 30, refused 0, generations 1, lost []
+camera 3: presented 497 (24.85 fps), received 625 (whole run), dropped before decoder 14, refused 0, generations 1, lost []
+camera 4: presented 500 (25.00 fps), received 625 (whole run), dropped before decoder 14, refused 0, generations 1, lost []

@@ -1,0 +1,10 @@
+run: rust_h265-hevc-main10-2160p-x1
+args: view --run rust_h265-hevc-main10-2160p-x1 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\runs --warmup 5 --seconds 20 --url rtsp://127.0.0.1:8554/hevc-main10-2160p --codec h265 --decoder rust_h265 --cameras 1
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+measured: 20.0 s after warm-up, 81 pictures presented
+latency arrival->upload ms: median 238.29, p95 382.95, p99 436.30, max 436.30
+decode ms: median 71.38, p95 91.76, max 114.66; convert ms: median 5.33, p95 7.90
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 0
+camera 1: presented 81 (4.05 fps), received 621 (whole run), dropped before decoder 524, refused 0, generations 1, lost []

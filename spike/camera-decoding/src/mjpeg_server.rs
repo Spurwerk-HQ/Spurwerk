@@ -14,7 +14,7 @@ const FRAME_INTERVAL: Duration = Duration::from_millis(40);
 const BOUNDARY: &str = "spwkframe";
 
 /// Splits a file of concatenated JPEG pictures at their SOI and EOI markers.
-fn split(data: &[u8]) -> Vec<std::ops::Range<usize>> {
+pub fn split(data: &[u8]) -> Vec<std::ops::Range<usize>> {
     let mut out = Vec::new();
     let mut start = None;
     let mut i = 0;
