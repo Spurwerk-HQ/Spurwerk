@@ -226,6 +226,46 @@ faulty sequences. These covered a wrong value at each of the 48 server
 and 384 client positions and both shorter and longer results for each
 side. An existing sample could not be overwritten.
 
+## Purchase precision and warranty dates
+
+Run the [offline record checks](record-checks.md) and the [comparison helpers](#run-both-comparisons)
+in this session. Use the private example with financial and warranty read
+permission. Exercise unknown, year-only, month-only and three day-precision
+purchases. A dash in the **test output** means that the date field must be
+absent from the record. The example retains its price. Never send a dash,
+an empty string or a null day. For warranty periods vary the end first
+over the same four bounds as the start. Only reversed periods fail.
+
+```powershell
+$calendar = Get-DepotTrace $depot calendar private_record_dates 'calendar-v1 ' @('-p', 'spwk-depot-purchase')
+$sample = Read-DepotSample 'read-private'
+$bounds = @($null, '0001-01-01', '2000-02-29', '9999-12-31')
+$expectedDays = @('-', '-', '-') + $bounds[1..3]
+$expectedPeriods = 'AAAAAAAAARAAARRA'
+$reference = ($expectedDays -join '|') + '|' + $expectedPeriods
+if (!$calendar.Equals($reference, [StringComparison]::Ordinal)) { throw 'Calendar projection' }
+$results = $calendar.Split('|')
+foreach ($day in $results[0..5]) {
+    $sample.purchase.Remove('purchased')
+    if ($day -cne '-') { $sample.purchase.purchased = $day }
+    if (!(Test-DepotDates $sample)) { throw 'Invalid purchase day' }
+}
+$periods = foreach ($start in $bounds) {
+    foreach ($end in $bounds) {
+        $sample.warranty.Remove('start')
+        $sample.warranty.Remove('end')
+        if ($null -ne $start) { $sample.warranty.start = $start }
+        if ($null -ne $end) { $sample.warranty.end = $end }
+        if (Test-DepotDates $sample) { 'A' } else { 'R' }
+    }
+}
+Assert-DepotTraces 'warranty' ($periods -join '') $results[6] $expectedPeriods
+```
+
+These decisions check dates in an authorised read. They do not prove
+that a client preserves its own copy after omission or that a writer
+enforces grants. Repeat those checks in both builds.
+
 ## Two pairings after renewal
 
 Run all blocks in the [authorisation checks](authorisation-checks.md) from

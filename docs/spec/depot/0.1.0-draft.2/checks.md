@@ -64,9 +64,9 @@ Run the [authorisation profile checks](authorisation-checks.md) for both public 
 including [admission refusals](admission-checks.md), [polling](authorisation-checks.md#polling-and-cancellation) and
 [rotation](authorisation-checks.md#expiry-renewal-and-revocation).
 
-The [offline record checks](record-checks.md) add twelve semantic cases covering
-exact widths, profile order and warranty dates. All 38 structural and twelve
-semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
+The [offline record checks](record-checks.md) cover exact widths, profile order,
+purchase and warranty dates, extensions and maintenance. All 38 structural and
+47 semantic cases passed on 21 December 2026 in PowerShell 7.7.1.
 
 ## Behavioural cases for both implementations
 
@@ -87,6 +87,7 @@ desktop and the protected local console. Reset the fixture between independent c
 | [Explicit clear](examples/cleared.json) | Compare [cleared and omitted notes](comparison-checks.md#snapshot-notes) after cursor expiry. | Only an authorised clear proposes removal. An absent field or lost grant never erases a local copy. |
 | Two grants and two identical vehicles | Confirm one read-only link, then mark different changes on separate grants. Save directly and via Project. Revoke one before delivery. | Only the authorised user can deliver. The other queue stops. Neither grant inherits the other's work even if operation IDs coincide. |
 | Restore after a lost reply | Present a previous generation to the outcome query. Change a warranty date. | Reconcile under current rights, never resend across generations and review the changed date locally. |
+| [Private dates](comparison-checks.md#purchase-precision-and-warranty-dates) | Compare six purchase dates and sixteen periods with Depot. | Omit incomplete dates. Accept one-sided cover. Reject reversed periods. |
 | Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
 | [Upload](examples/upload.json) of a 50 MiB document | Interrupt after 10 MiB, read the offset with `HEAD`, resume and finish. | One stored file whose SHA-256 matches `Repr-Digest`. Pieces before the offset are not sent again. |
 | Upload with a wrong `Repr-Digest` | Send every piece. | `digest` (400). Nothing is stored or referenced. |
