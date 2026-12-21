@@ -1,0 +1,32 @@
+[package]
+name = "spwk-spike-camera"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Throwaway spike for ADR-0047: pure-Rust H.264, H.265 and MJPEG decoding of fake cameras, the camera view's latency, and fragmented MP4 by stream copy. Never merged."
+
+[workspace]
+
+[dependencies]
+retina = { version = "=0.4.22" }
+rust_h264 = { version = "=0.6.1" }
+rusty_h264-decoder = { version = "=0.19.0", default-features = false, features = ["std"] }
+rust_h265 = { version = "=0.4.1" }
+rusty_h265 = { version = "=1.0.0" }
+zune-jpeg = { version = "=0.5.17" }
+muxide = { version = "=0.5.0", default-features = false }
+mp4-atom = { version = "=0.17.1", features = ["bytes"] }
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "default_fonts",
+    "wgpu",
+] }
+tokio = { version = "1.55.0", features = ["rt", "net", "time", "io-util"] }
+futures-util = "0.3.34"
+bytes = "1.12.2"
+url = "2.5.9"
+
+[profile.release]
+debug = "line-tables-only"
+panic = "unwind"
