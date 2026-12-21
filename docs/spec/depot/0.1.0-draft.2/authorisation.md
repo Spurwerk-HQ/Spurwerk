@@ -1,6 +1,6 @@
 # Device authorisation for Spurwerk Depot
 
-> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -190,3 +190,23 @@ Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-edito
 [RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
 The client names, inventory parameter, paths, limits and immediate per-grant revocation
 are specific to this draft.
+
+### Device proof comparison
+
+Checked on 22 December 2026 for O-94. The individual Internet-Draft
+[draft-parecki-oauth-dpop-device-flow-01 §§3.1–3.2](https://datatracker.ietf.org/doc/html/draft-parecki-oauth-dpop-device-flow-01#section-3)
+of 18 December proposes binding the device code to the key at the initial
+request, checking that key at every poll and retaining the binding for
+both credentials of a public client. This matches the proposed sequence in
+[ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+The draft is work in progress. Its device flow leaves the separate
+revocation extension for review.
+
+Before choosing error responses for both clients, distinguish a proof that
+fails verification from a valid proof made with a different key. The draft
+recommends `invalid_dpop_proof` at initiation and uses `invalid_grant` for
+both poll failures. [RFC 9449 §5](https://www.rfc-editor.org/rfc/rfc9449.html#section-5)
+uses `invalid_dpop_proof` for a failed proof at the token endpoint.
+Neither error is a [nonce challenge](#proof-retries). The polling error
+mapping remains open. This comparison changes neither the bearer fixtures
+nor the approved data flow.
