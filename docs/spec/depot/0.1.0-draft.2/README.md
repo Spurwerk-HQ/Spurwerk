@@ -14,7 +14,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 This draft carries the design @greluc decided under [O-87](../../../open-points.md) on
 2026-12-20 and that [ADR-0029](../../../adr/0029-spurwerk-depot-inventory-interface.md) and
 [ADR-0041](../../../adr/0041-photos-and-documents-of-the-collection.md) record. D7 is approved,
-but no product may use this draft to connect before O-14 and O-54 are decided. It replaces
+O-14 and O-54 are decided (ADR-0046), and ADR-0029 was accepted on 2026-12-21. It replaces
 0.1.0-draft.1. The deadline in O-86 still applies to both builds.
 
 ## Destination and access

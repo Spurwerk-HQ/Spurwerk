@@ -42,7 +42,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted; the last sentence of rule 1 superseded by ADR-0031, the bullets of rule 16 on the packages, the USB portal and O-84 by ADR-0042 | O-45, O-50, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted; the sentence of rule 4 on the test ID superseded by ADR-0042 | O-12, O-85 |
 | [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039 | O-27 |
-| [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Proposed; its design decided under O-87 on 2026-12-20 | – |
+| [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Accepted | – |
 | [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted | O-23, O-27 |
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |

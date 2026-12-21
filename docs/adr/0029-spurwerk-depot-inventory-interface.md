@@ -1,10 +1,10 @@
 # ADR-0029 — A dedicated inventory interface for Spurwerk Depot
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
-- **Status:** Proposed. Delivery before Spurwerk 1.0 is a requirement (O-86). @greluc decided the
-  design, the data flow D7 and its limits under O-87 on 2026-12-20, and the TLS provider and
-  verifier under O-14 and O-54 on 2026-12-21 (ADR-0046); the record waits for his acceptance
+- **Status:** Accepted on 2026-12-21 by @greluc. Delivery before Spurwerk 1.0 is a requirement
+  (O-86). @greluc decided the design, the data flow D7 and its limits under O-87 on 2026-12-20,
+  and the TLS provider and verifier under O-14 and O-54 on 2026-12-21 (ADR-0046)
 - **Date:** 2026-12-17
 - **Deciders:** @greluc
 - **Related:** R-COL-8, R-COL-11 to R-COL-13 · R-EXT-3 · R-SEC-1 to R-SEC-4 · R-SAFE-8 to

@@ -244,7 +244,7 @@ separately. Include permitted measurements in the two-way exchange (R-COL-12, AD
 Added 2026-12-17 (O-86). The dedicated Spurwerk Depot interface is required before 1.0.
 The general integration API for companion programs (R-EXT-20, O-33) and the full operating
 server (R-NF-9, R-NF-12) remain after 1.0.
-[ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md) proposes how the interface works.
+[ADR-0029](../adr/0029-spurwerk-depot-inventory-interface.md), accepted on 2026-12-21, records how the interface works.
 O-87 requires @greluc's approval of the data flow, storage, credentials and trust model before
 implementation (04 §9.3, R-SEC-1, R-SEC-4). Changed 2026-12-20: @greluc approved them under
 O-87; O-14 and O-54 followed on 2026-12-21 (ADR-0046), and ADR-0041 sets the formats,

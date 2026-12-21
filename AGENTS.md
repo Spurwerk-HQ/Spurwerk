@@ -243,8 +243,7 @@ switches it on (O-53), downloads the user starts, the opt-in update check and th
 for its verifier (D9, ADR-0046). The Depot inventory interface is mandatory before 1.0 in both
 desktop and headless builds (R-COL-11 to R-COL-13, O-86). It stays off by default. @greluc
 approved the D7 destination and data categories under O-87, and its TLS provider and verifier
-under O-14 and O-54 (ADR-0046). Obtain acceptance of ADR-0029 before implementing that
-connection. Changes to the approved scope still require @greluc's prior
+under O-14 and O-54 (ADR-0046); the connection follows the accepted ADR-0029. Changes to the approved scope still require @greluc's prior
 approval. Depot has no hardware or operation access.
 
 A new destination, a new data category sent to an existing one, or a dependency that opens
