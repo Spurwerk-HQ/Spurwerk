@@ -1,8 +1,8 @@
 # ADR-0045 — The package index is signed with SLH-DSA in Minisign 2's format
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-21.
 
-- **Status:** Proposed. Decided by @greluc on 2026-12-21; on acceptance it supersedes the words
+- **Status:** Accepted on 2026-12-21 by @greluc; it supersedes the words
   "in minisign's hashed signature format; legacy signatures are refused" of
   [ADR-0024](0024-packages-pinned-by-hash-in-a-signed-index.md) rule 5
 - **Date:** 2026-12-21
