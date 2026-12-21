@@ -773,7 +773,8 @@ share the control panel and throttles; only the active backend differs.
   window is the app's own, a native eframe viewport with its own tree and the safety controls; a
   panel floats through "Float" or where its header is released outside its window, and docks back
   through "Move to…", by a release over another window (into that window's first group) or when
-  its window is closed.
+  its window is closed. eframe 0.38.1 gives only the main window an AccessKit adapter, so until an
+  egui release carries the fix, docking is the accessible way (O-92, ADR-0049).
 - **Layout model:** panels by stable ID, groups, splits and per window its position where the
   platform reports it, size and scale, kept with the settings (§2) and migrated with them; `ui`
   builds the trees from it, and the crate's serialised form is never stored. It also holds per
