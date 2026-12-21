@@ -152,6 +152,13 @@ missing or duplicate sequence, a missing success line and both projects
 giving the same wrong answer. The trials operate on decoded synthetic values. Run the joint
 product scenarios and the publication checks separately.
 
+## Distributed lot
+
+Use the [lot comparison](lot-comparison.md#reproduction) to check all
+eight JSON views of the track lot against the schema. Compare the 64
+grant pairs with Depot, then exercise the two client subscriptions with
+the checked sample. Run this before the full package test.
+
 ## Receipt bodies
 
 Add [the independent reader](receipt-trial.md) as `tests/receipt.rs` in
