@@ -4,13 +4,15 @@
 
 - **Status:** Proposed. Decided by @greluc on 2026-12-21; accepted once the
   [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200) has chosen the
-  decoders and the MP4 writer and the
-  [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201) are read
+  decoders and the MP4 writer and @greluc has decided the
+  [patent position](https://github.com/Spurwerk-HQ/Spurwerk/issues/207) (O-93) on the reading of
+  the [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201)
 - **Date:** 2026-12-21
 - **Deciders:** @greluc
-- **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11 · O-52 · ADR-0004 · ADR-0011 ·
-  ADR-0013 · ADR-0041 · ADR-0044 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
-  [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/video-decoding-and-recording/docs/research/video-decoding-and-recording.md)
+- **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11 · O-52 · O-93 · ADR-0004 ·
+  ADR-0011 · ADR-0013 · ADR-0041 · ADR-0044 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
+  [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/video-decoding-and-recording/docs/research/video-decoding-and-recording.md) ·
+  [patent research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/avc-hevc-patent-licences/docs/research/avc-hevc-patent-licences.md)
 
 ## Context
 
@@ -32,7 +34,28 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
   drivers leave out H.264 and HEVC.
 - The AVC pool charges nothing for the first 100,000 units a year; HEVC Advance charges per copy
   "upon the Sale", the former Via LA HEVC/VVC programme nothing for the first 100,000 units. No
-  page read says how a free program distributed without charge is treated.
+  page read says how a free program distributed without charge is treated. (Corrected
+  2026-12-21: the patent research below found documents that do.)
+- The patent research on branch `research/avc-hevc-patent-licences` (never merged, every source
+  read on 2026-12-21, not legal advice) found:
+  - In all three pools the distributor is the licensee, not the user. The only AVC agreement text
+    available, a copy of 2007, counts copying and transfer as a "Sale" without a price; the
+    current AVC agreement and both HEVC agreements were not available without a request form or
+    a signed licence. Access Advance's FAQ answers for software free to download that HEVC
+    software downloaded by users "in general" needs a licence, with unnamed exceptions.
+  - AVC and the former Via LA HEVC/VVC programme charge nothing for 100,000 units a year, for one
+    legal entity per group, within a signed licence; HEVC Advance has no free tier and lists
+    software at $1.00 a copy in Region 1 in its July 2026 overview. No document names free
+    software or a natural person; the 2007 AVC text defines a legal entity as a corporation,
+    company, partnership "or other entity".
+  - HEVC Advance estimates its last Main and Main 10 patents to expire on 2034-01-06 in Germany
+    and the EU and 2036-07-25 in the US; the AVC and former Via LA lists give no dates, and their
+    newest sampled patents run to about 2037.
+  - No pool treats still images apart: a HEIC decoder (ADR-0041 rule 1) is an HEVC decoder.
+  - Firefox and Fedora rely on Cisco distributing its OpenH264 binary; VideoLAN holds software
+    patents inapplicable to VLC under French and European law; the Freedesktop SDK leaves the
+    H.264 and HEVC decoders out of its base FFmpeg; of the four pure-Rust decoders only
+    `rusty_h265` mentions patents and makes "no licensing representation".
 - `retina` 0.4.22 delivers a camera's encoded frames, which a recording can store unchanged in
   MP4 (`muxide` 0.5.0 writes fragmented MP4, `mp4-atom` 0.17.1 serialises boxes); Matroska
   writers in Rust are still in development. No encoder is needed.
@@ -67,6 +90,8 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
 7. **Patents.** Spurwerk takes no patent licence while the licence agreements of the AVC pool and
    both HEVC pools are read for a free GPL program; their reading, with the HEVC of HEIC photos
    (ADR-0041 rule 1), is recorded here, and @greluc then decides whether legal counsel is needed.
+   The reading is recorded under Context; the documents neither settle nor exempt a free GPL
+   program distributed by an individual, and the decision is O-93.
 8. **Performance.** The performance target of a camera view (latency from a frame's arrival to its
    presentation, frame rate and CPU with several cameras) is set from the spike's measurements in
    the reference profile, as a requirement measured by the method of O-52.
@@ -80,8 +105,9 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
 - The chosen decoders are young and few hands maintain them; they are read again at every update.
 - A recording plays in common players because it keeps the camera's codec; a recording of an
   H.265 camera needs a player with HEVC.
-- The patent position stays open until the agreements are read, and with it the acceptance of this
-  ADR and of ADR-0044.
+- The patent position stays open until @greluc decides O-93 on the reading of the agreements, and
+  with it the acceptance of this ADR and of ADR-0044. Waiting for the patents to expire is no
+  option before 1.0.
 
 ## Alternatives considered
 
