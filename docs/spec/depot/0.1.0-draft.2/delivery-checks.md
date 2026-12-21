@@ -9,6 +9,9 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Conformance](checks.md) · [Fields](fields.md)
 
+Run the [explicit save trial](save-trial.md) before the lost reply cases.
+Only entries on the approved list qualify after a successful Collection save.
+
 ## A lost reply
 
 Use PowerShell 7.7.1 at the repository root after the [fixture checks](checks.md#offline-validator).
@@ -105,6 +108,11 @@ the extra whitespace in the body changes bytes even though the JSON value is ide
 The reference has no authorisation server, HTTP parser, database or real client. Its
 two runs isolate state. Neither constitutes evidence for a product build.
 
+Repeat the [independent edit trace](delivery-trial.md) with a changed base,
+a revoked permission and a new generation.
+[Compare both ordered traces](delivery-trial.md#comparing-both-replay-decisions)
+before recording the separate joint product results.
+
 ## Publishing evidence for a tested pair
 
 Use the [milestone cases](checks.md) for the applicable gate. The release reviewer in
@@ -138,6 +146,12 @@ rows are only test data. A real review starts with the required matrix from the
 milestone plan, independently of the rows received. It also checks the underlying
 logs, commits and digests before counting a result.
 
+Corrected 2026-12-21. PowerShell can compare a list as if it were the
+expected text and ignore some characters in text comparisons. Require
+exactly the sample columns with their original spelling. Every value must
+be one non-blank string. Compare the revision labels and result ordinally.
+These rules apply to this in-memory example. They define no exchange format.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
 $baseline = @{
@@ -157,12 +171,24 @@ function Test-DepotPair($expected, $rows) {
             if (!$missing.Add("$build/$case")) { throw 'Duplicate requirement' }
         }
     }
+    $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($key in @($expected.Keys) + @('build','case','result','reviewer','run')) {
+        if (!$names.Add($key)) { throw 'Duplicate column in the review definition' }
+    }
     foreach ($row in $rows) {
-        foreach ($key in $expected.Keys) {
-            if ($row[$key] -cne $expected[$key]) { return $false }
+        if ($row -isnot [Collections.IDictionary] -or $row.get_Count() -ne $names.Count) {
+            return $false
         }
-        if ($row.result -cne 'pass' -or [string]::IsNullOrWhiteSpace($row.run) -or
-            [string]::IsNullOrWhiteSpace($row.reviewer)) { return $false }
+        foreach ($key in $row.get_Keys()) {
+            if ($key -isnot [string] -or !$names.Contains($key) -or
+                $row[$key] -isnot [string] -or [string]::IsNullOrWhiteSpace($row[$key])) {
+                return $false
+            }
+        }
+        foreach ($key in $expected.Keys) {
+            if (![StringComparer]::Ordinal.Equals($row[$key], $expected[$key])) { return $false }
+        }
+        if (![StringComparer]::Ordinal.Equals($row.result, 'pass')) { return $false }
         if (!$missing.Remove("$($row.build)/$($row.case)")) { return $false }
     }
     return $missing.Count -eq 0
@@ -178,19 +204,39 @@ if (!(Test-DepotPair $baseline $complete)) { throw 'Complete sample rejected' }
 if (Test-DepotPair $baseline $complete[0..1]) { throw 'Missing build accepted' }
 if (Test-DepotPair $baseline $complete[0..2]) { throw 'Missing case accepted' }
 if (Test-DepotPair $baseline ($complete + $complete[0])) { throw 'Duplicate accepted' }
-foreach ($key in $complete[0].Keys) {
-    $changed = $complete[0].Clone()
-    $changed[$key] = if ($key -in 'reviewer', 'run') { ' ' } else { 'different' }
-    if (Test-DepotPair $baseline (@($changed) + $complete[1..3])) {
-        throw "Accepted an inconsistent $key"
+if (!(Test-DepotPair $baseline $complete[3..0])) { throw 'Order changed the result' }
+
+function Assert-DepotPairRejected($candidate, $label) {
+    if (Test-DepotPair $baseline (@($candidate) + $complete[1..3])) {
+        throw "Accepted an invalid $label"
     }
 }
-foreach ($outcome in 'failed', 'skipped') {
+
+foreach ($key in $complete[0].Keys) {
+    foreach ($fault in 'different','missing','number','array','capitalised') {
+        $changed = $complete[0].Clone()
+        switch ($fault) {
+            different { $changed[$key] = if ($key -in 'reviewer','run') { ' ' } else { 'different' } }
+            missing { $changed.Remove($key) }
+            number { $changed[$key] = 1 }
+            array { $changed[$key] = @($changed[$key]) }
+            capitalised {
+                $changed.Remove($key)
+                $changed[$key.ToUpperInvariant()] = $complete[0][$key]
+            }
+        }
+        Assert-DepotPairRejected $changed "$fault $key"
+    }
+}
+foreach ($outcome in 'failed', 'skipped', ('pa' + [char]0x00ad + 'ss')) {
     $changed = $complete[0].Clone()
     $changed.result = $outcome
-    if (Test-DepotPair $baseline (@($changed) + $complete[1..3])) {
-        throw "Accepted a $outcome case"
-    }
+    Assert-DepotPairRejected $changed 'outcome'
 }
-'One complete matrix passed and 17 incomplete or inconsistent matrices failed.'
+$changed = $complete[0].Clone()
+$changed.contract += [char]0x00ad
+Assert-DepotPairRejected $changed 'contract'
+Assert-DepotPairRejected ($complete[0] + @{ extra = 'synthetic' }) 'column'
+Assert-DepotPairRejected 'synthetic' 'row'
+'One complete matrix passed and 69 incomplete or inconsistent matrices failed.'
 ```

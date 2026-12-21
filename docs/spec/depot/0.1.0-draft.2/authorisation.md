@@ -61,6 +61,54 @@ The strings in the checks are deliberately inert markers.
    pairing. Confirm every expansion in Depot. Enforce current membership, generation
    and [field permissions](fields.md) on every call, even within the token lifetime.
 
+## Code entry and polling limits
+
+On 21 December 2026 the owner chose ten display symbols. Use two groups of
+five uppercase ASCII letters or digits separated by one hyphen. The separator
+does not count towards the ten. Never substitute this code for the private
+device credential. The [schema](authorisation.json) checks presentation only.
+
+On the authenticated page allow at most five failed entries per account
+in any rolling ten minutes. Share that history across sessions, browsers
+and challenges. A match does not erase prior failures. After the fifth failure, refuse
+further verification until the oldest failure expires. A refusal during that wait
+must not extend it or affect existing grants.
+
+For the isolated Depot trial the owner set the initial poll interval to
+five seconds. A premature request returns `slow_down`. Add five seconds
+to the existing interval from the time of that request, including for
+later polls. Keep the original 600-second deadline. A slower client after
+a timeout still follows step 3. Keep the client's accepted interval range.
+For the [joint I0 scenario](authorisation-checks.md#pending-attempts-across-both-clients)
+the owner approved 20 new attempts per rolling minute and 100 outstanding
+attempts per server on 21 December 2026. Both clients and all inventories
+share these budgets. Only successful starts consume capacity. Keep pending
+confirmations, collection and revocation available when admission stops.
+Measure load and review production limits separately before implementation.
+
+## Refusing new attempts
+
+On 21 December 2026 @greluc chose the following responses for a valid
+`POST /v0/oauth/device` that cannot start. Check the rolling minute first.
+Return 429 if its start budget is exhausted, otherwise 503 if all pending
+slots are occupied. These are HTTP admission refusals. Return an empty
+body, the usual cache restrictions and one `Retry-After` delay in positive
+whole seconds. Do not allocate a slot, charge a start or issue either code.
+Keep the [I0 limits](#code-entry-and-polling-limits) provisional.
+
+In both builds wait at least the indicated interval from receipt. Show the
+wait without starting a polling loop. Only a fresh user action after the
+wait can request another attempt. The delay reserves no slot. Stop on a
+missing, invalid or unrepresentable delay. An existing attempt keeps its
+own polling interval and expiry. This rule leaves confirmation, collection,
+renewal, inventory access and revocation unchanged.
+
+Run the [admission cases](admission-checks.md). Checked on 21 December 2026
+against [RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4),
+[RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
+and [§15.6.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4).
+The positive delay, empty body and explicit new start are profile rules.
+
 ## Rotation and revocation
 
 On 21 December 2026 the owner fixed these limits for the first shared contract.
@@ -68,7 +116,6 @@ Each deadline is exclusive. Device codes expire 600 seconds after issue. On each
 issue or renewal, use the returned `expires_in` (1 to 300 whole seconds) for
 that access credential. An earlier revocation or pairing expiry takes precedence.
 Require fresh approval after 30 days (2,592,000 seconds) without use.
-Confirm rate limits separately before implementation.
 
 Decided on 21 December 2026. Start the inactivity period when the pairing is issued.
 Every successful authorised inventory operation restarts the period for that pairing.
@@ -91,6 +138,25 @@ disconnect. Deny further access immediately, including with an unexpired credent
 Keep independent pairings intact. If unreachable, stop local use, clear local secrets
 and explain that remote revocation is unconfirmed. Follow the [recovery rules](README.md#saving-delivery-and-recovery).
 A restored generation requires new approval.
+
+## Proof retries
+
+On 21 December 2026 the owner chose at most **two automatic retries per
+original request** for the [isolated DPoP trial](challenge-trial.md).
+Both desktop and headless stop visibly on a third challenge. Keep nonce
+state separate for authorisation and inventory access, even at the same
+origin. Only a valid challenge for the outstanding request permits a retry.
+Require a fresh proof each time, even if the nonce repeats. An intervening
+token request cannot reset the original request's counter.
+
+Keep the approved change and operation identifier intact. Each retry of a
+saved change also spends one of the [three delivery retries](save-trial.md#retrying-a-saved-change).
+Respect the earlier limit, the original deadline, current permission and
+generation. Preserve polling delays and the lost rotation reply rule.
+
+The separation follows [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
+checked on 21 December 2026. The numerical limit belongs to this trial.
+No proof fields enter the bearer schema or D7.
 
 ## Decision boundary and sources
 

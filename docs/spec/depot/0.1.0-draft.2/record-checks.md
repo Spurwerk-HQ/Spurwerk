@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Fields](fields.md) · [Conformance](checks.md)
 
-Run the [35 structural cases](checks.md#offline-validator) first. Use PowerShell 7.7.1
+Run the [38 structural cases](checks.md#offline-validator) first. Use PowerShell 7.7.1
 from the repository root. This second check works independently of the schema's
 format assertions. It exercises the four opening profiles of the synthetic locomotive
 and calendar rules on the private view. The negative cases change one condition at a
@@ -86,6 +86,7 @@ foreach ($day in '2026-01-01', '2028-02-29') {
 'Passed six positive and six negative semantic cases.'
 ```
 
+Repeat the semantic cases with the [independent Rust trial](record-trial.md).
 These checks take complete, structurally checked sample groups. A consumer still
 has to validate every applicable date and measurement on the resulting record,
 including edits and authorised clears. An omitted or withheld date supplies no

@@ -87,7 +87,7 @@ Validate the exact version, kind, ID and current generation before applying any 
 | Edit | `PATCH records/{record}` accepts `edit` | Change named fields only. Check the whole resulting record atomically. |
 | Stock | `POST records/{record}` accepts `stock` | Check source, destination, available balance and operation-specific permission. Splitting returns the new ID as `created`. Archive preserves history. |
 | Reconcile | `GET operations/{operation}` returns `receipt` | Check current access to the original outcome. An unknown outcome requires reconciliation. |
-| Refresh | `GET changes` returns `page` | Require an authorised cursor. Include archival markers and the originating operation ID where visible. |
+| Refresh | `GET changes` returns `page` | Require an authorised cursor. Include archival markers. Apply [operation visibility](fields.md#operation-visibility) per item and movement. |
 | Upload | `POST files/{category}`, then the upload resource, ends in `upload` | See [file transfer](#file-transfer). |
 | Download | `GET files/{category}/{file}` returns the file | See [file transfer](#file-transfer). |
 
@@ -106,7 +106,9 @@ before allocation. Reject duplicate names, invalid Unicode, non-finite numbers a
 oversized input. Require UTF-8 I-JSON. Never auto-follow a reference in a response. Use
 `Cache-Control: no-store` throughout.
 
-Report errors as `application/problem+json`. Map `urn:spurwerk:depot:` suffixes to
+For inventory and file operations report errors as `application/problem+json`.
+The [authorisation profile](authorisation.md#refusing-new-attempts) defines its own
+errors and empty admission refusals. Map `urn:spurwerk:depot:` suffixes to
 `invalid` or `digest` (400), `authentication` (401), `denied` (403), `unavailable` (404,
 including concealed records), `conflict`, `key-reuse` or `offset` (409), `expired` (410
 for cursors and expired uploads), `stale` (412), `limit` (413), `unsupported` (415),
@@ -173,14 +175,15 @@ complete file before storing it.
   save, permits delivery. Failed saves, autosaves and Project-only saves never qualify.
   Show local durability separately from remote acknowledgement.
 - Depot checks the caller before looking up an operation. Scope outcomes to instance,
-  generation, inventory, actor and operation ID. Compare method, target, preconditions
-  and body. A matching replay returns the original authorised receipt before checking
-  the changed base. Refuse changed requests. Commit outcome, record change, audit and
-  feed entry together. Replay automatically for 24 hours and retain durable operation
-  identity thereafter. Query the outcome with the original `generation` under current
-  authority. On generation change never replay an old operation. Compare the receipt
-  with the fresh snapshot and require a new explicit decision even if the outcome is
-  lost. Never generate a fresh key just because an acknowledgement was lost.
+  generation, inventory, account, installation, grant and operation ID. Compare method,
+  target, preconditions and body. A matching replay returns the original authorised
+  receipt before checking the changed base. Refuse changed requests. Commit outcome,
+  record change, audit and feed entry together. Replay automatically for 24 hours and
+  retain durable operation identity thereafter. Query the outcome under current
+  authority with the original `generation`. On generation change never replay an old
+  operation. Compare the receipt with the fresh snapshot and require a new explicit
+  decision even if the outcome is lost.
+  Never generate a fresh key just because an acknowledgement was lost.
 - Bind snapshot and change cursors to the same authority, filter, generation and snapshot.
   Finish all snapshot pages before reading from the fixed `changesAfter` watermark.
   Follow `next` while present. After the final change page save its `changesAfter`

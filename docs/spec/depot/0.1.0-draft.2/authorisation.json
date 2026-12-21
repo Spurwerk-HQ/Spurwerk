@@ -47,9 +47,9 @@
         "device_code": { "$ref": "#/$defs/opaque" },
         "user_code": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 32,
-          "pattern": "^[A-Z0-9-]+(?![\\s\\S])"
+          "minLength": 11,
+          "maxLength": 11,
+          "pattern": "^[A-Z0-9]{5}-[A-Z0-9]{5}(?![\\s\\S])"
         },
         "verification_uri": {
           "type": "string",
