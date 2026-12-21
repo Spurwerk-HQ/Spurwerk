@@ -130,6 +130,8 @@ the isolated [Rust authorisation trial](authorisation-trial.md) are review
 checks only. The latter checks six decoded shapes and one fixed origin.
 The [device reply tests](wire-check/README.md#device-replies) feed the three
 response shapes from bounded JSON bodies into those same field checks.
+The [delayed poll cases](wire-check/README.md#delayed-poll-replies) discard
+stale successes before decoding and keep the current request available.
 The [record trial](record-trial.md) independently checks decoded section
 arithmetic and warranty dates. The [save trial](save-trial.md)
 checks approval, save outcomes and binding before a send. Check the

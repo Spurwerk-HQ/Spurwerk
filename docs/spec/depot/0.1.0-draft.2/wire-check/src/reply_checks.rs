@@ -3,15 +3,12 @@
 
 //! Synthetic device replies, including the actual wire size and escaped names.
 
+use crate::fixtures::ISSUED;
 use crate::reply::{self, Expected};
 
 const CHALLENGE: &str = concat!(
     r#"{"device_code":"synthetic","user_code":"ABCDE-FGHJK","expires_in":600,"#,
     r#""verification_uri":"https://depot.invalid/v0/oauth/verify"}"#,
-);
-const ISSUED: &str = concat!(
-    r#"{"access_token":"synthetic","refresh_token":"renewal","#,
-    r#""token_type":"Bearer","expires_in":300}"#,
 );
 const FAILURE: &str = r#"{"error":"authorization_pending"}"#;
 

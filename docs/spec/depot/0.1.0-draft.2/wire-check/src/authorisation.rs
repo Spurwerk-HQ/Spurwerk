@@ -18,7 +18,7 @@ pub(crate) const MAX_OPAQUE: usize = 2048;
 const DISPLAY_GROUP: usize = 5;
 const MAX_HINT: usize = 64;
 pub(crate) const MAX_FIELDS: usize = 5;
-const CODE_SECONDS: u64 = 600;
+pub(crate) const CODE_SECONDS: u64 = 600;
 const MAX_POLL: u64 = CODE_SECONDS;
 const MAX_ACCESS: u64 = 300;
 

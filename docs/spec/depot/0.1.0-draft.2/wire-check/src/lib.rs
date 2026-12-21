@@ -9,6 +9,7 @@ mod authorisation;
 mod checks;
 mod fixtures;
 mod grammar;
+mod poll;
 mod reply;
 mod reply_checks;
 mod wire;

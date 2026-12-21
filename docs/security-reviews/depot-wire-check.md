@@ -27,8 +27,12 @@ of deployed readers remain separate.
   temporary decoder buffer from stored text. Verify rejection of a
   duplicate before conversion to a map and the complete fixed address.
   See the [synthetic reply cases](../spec/depot/0.1.0-draft.2/wire-check/src/reply_checks.rs).
-- **Evidence.** The twelve general body checks, six shared shape tests
-  and ten reply tests passed locally. The mutation checks are
+- **Late delivery.** Inspect the [last poll](../spec/depot/0.1.0-draft.2/wire-check/src/poll.rs).
+  Preserve the callback sequence across view changes. Confirm that old
+  events cannot close a new request. Reject a late result before decoding.
+  Check timeout without a response and a second delivery of the same result.
+- **Evidence.** The twelve general body checks, six shared shape tests,
+  ten reply tests and seven delivery tests passed locally. The mutation checks are
   deterministic. There was no coverage-guided fuzz run. Any reader of
   untrusted data still needs its own fuzz target, PR and scheduled runs,
   input limits before allocation, and review of its error paths.
@@ -51,6 +55,11 @@ It confirmed the flat visitor and identified two cases where late rejection
 could mask a missing length guard. The tests distinguish those errors and
 exercise fractional and exponent spellings of whole seconds. The reviewer
 confirmed these changes with no remaining findings in this scope.
+
+The independent reviewer checked the delivery boundary on 21 December
+2026. They flagged sequence reuse on view reconstruction and expiry
+without a reply. They rechecked the queue lifetime and the timer path
+and reported no remaining finding for one live queue per client.
 
 The owner review by @greluc remains pending. The trial grants no approval
 to use external inputs, connect to Depot or publish a contract.

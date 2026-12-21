@@ -145,6 +145,9 @@ Run after the forms above in the same shell. Seconds start at issuance. Each
 simulated reply arrives at the poll time. A local cancellation can occur at
 any time. The decision to wait means no request was sent. These synthetic
 clocks do not require sleeps, operating-system credentials or a service.
+Also run the [delayed response cases](wire-check/README.md#delayed-poll-replies)
+for both builds. They separate sending a poll from consuming its response
+and check a user restart after cancellation.
 
 ```powershell
 $codeSeconds = $profile.'$defs'.challenge.properties.expires_in.const

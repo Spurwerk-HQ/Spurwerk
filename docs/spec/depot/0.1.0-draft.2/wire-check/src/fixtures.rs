@@ -5,6 +5,11 @@
 
 use crate::wire;
 
+pub(super) const ISSUED: &str = concat!(
+    r#"{"access_token":"synthetic","refresh_token":"renewal","#,
+    r#""token_type":"Bearer","expires_in":300}"#,
+);
+
 #[test]
 fn positive_and_negative_records_are_well_formed_messages() {
     let bodies: [&[u8]; 38] = [

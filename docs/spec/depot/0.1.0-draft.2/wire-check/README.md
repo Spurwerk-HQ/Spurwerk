@@ -33,7 +33,7 @@ cargo +1.100.1 deny --locked --offline check
 if ($LASTEXITCODE) { throw 'Dependency policy' }
 ```
 
-All 28 tests passed on Windows x86-64 on 21 December 2026. All
+All 35 tests passed on Windows x86-64 on 21 December 2026. All
 [38 embedded examples](src/fixtures.rs) must pass the byte checks. Each
 `deny-` example must then fail its separate schema test for a structural
 reason. Keep the fixture list in step with the example directory.
@@ -56,6 +56,32 @@ values on the wire, the exact synthetic verification address and both
 sides of the byte and credential limits. Enforce the [seconds rule](../authorisation.md#seconds-in-json-replies)
 before applying the numeric ranges. The schema alone cannot distinguish equivalent
 number spellings.
+
+## Delayed poll replies
+
+Run the [seven delivery tests](src/poll.rs) alongside the
+[polling schedule](../authorisation-checks.md#polling-and-cancellation).
+The scheduler supplies the final due poll. The trial separates its send
+and receipt times. It keeps one local sequence per client callback queue
+across changes of view. A ticket identifies that client and sequence in
+memory only. No ticket enters the protocol.
+
+1. Cancel a poll after sending it. Discard its success. Only a fresh
+   user start permits a new attempt. Deliver an old poll, cancellation,
+   timer and response while the new attempt is waiting.
+2. Send at 599 seconds. Accept the response for further review up to one
+   nanosecond before the 600-second deadline. Discard it at the deadline,
+   after it or before the recorded send time. Expire a silent attempt
+   through the timer.
+3. Rebuild the view and keep the queue. Route both clients' first replies
+   in reverse. A stale event leaves the pending request intact. Consume
+   the matching response once, even if its JSON is invalid. Refuse sequence
+   exhaustion.
+
+These tests assume one outstanding final poll per queue and a monotonic
+clock. The scheduler, live callback routing, independent queue isolation,
+credential checks, storage and server-side revocation need separate
+evidence. Discarding a response cannot confirm remote revocation.
 
 ## Locked test dependencies
 
