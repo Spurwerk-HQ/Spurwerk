@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-20.
+> accepted on 2026-12-20). Last reviewed: 2026-12-21.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -1346,22 +1346,22 @@ read for native code and for connections of its own (privacy gate) before it is 
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95 |
-| UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Keep default features or list them explicitly: `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts`. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
+| Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96 |
+| UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`, `default_fonts`: corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named and its `wayland-csd-adwaita` decided, or GNOME draws a frame without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
-| GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0 |
+| GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows) |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |
-| Curves | `kurbo` | 0.13.1 | Offset curves, Bézier fitting |
+| Curves | `kurbo` | 0.13.2 | Offset curves, Bézier fitting |
 | Math | `glam` (`DVec2`/`DVec3` in the model) | 0.34.3 | |
 | Graphs | `petgraph` | 0.8.3 | Or own adjacency structures in `track` |
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
-| Serialisation | `serde`, `serde_json`, `schemars` | 1.0.229, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.9.0 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends |
-| Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without the `rust-backend` feature, which depends on a pre-release crate |
+| Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
+| Container | `zip` | 9.10.0 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends |
+| Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
-| Async I/O | `tokio` | 1.54.1 | Only in adapters and `app` |
+| Async I/O | `tokio` | 1.55.0 | Only in adapters and `app` |
 | WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend in M0c (ADR-0031); verified at source before it |
 | USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026, ADR-0042); Apache-2.0 OR MIT, pure Rust; in the Flatpak it opens devices through `--device=all`, without the USB portal, and M5 checks enumeration and hot-plugging there; its system bindings checked for §11 in M5 |
 | Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator; verified at source in M4 |
@@ -1387,7 +1387,7 @@ read for native code and for connections of its own (privacy gate) before it is 
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); read for native code and limits before use |
-| Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.0, 0.8.2 | |
+| Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` 0.8 always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
 `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0, whose newest release is 30.0.2; the
@@ -1397,17 +1397,28 @@ Checked 2026-12-18 on crates.io: `eframe`, `egui` and `egui-wgpu` 0.38.1, releas
 keep Rust 1.95, `wgpu` ^30.0 and `winit` ^0.30.13. The plan canvas spike built with them, `wgpu`
 30.0.2, `lyon` 1.0.19 and `rstar` 0.14.0 on Rust 1.100.1.
 
+Corrected 2026-12-21: the Serialisation row named `serde` 1.0.229, which is yanked; `kurbo`, `zip`,
+`tokio` and `egui_kittest` had newer stable releases. Checked on 2026-12-21 against crates.io and
+each crate's source at its release, for the ticket
+[Toolchain and crates for M0 and M1 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/64):
+every other version of the rows M0 and M1 use is the latest stable release; licences, build scripts,
+native code and `unsafe` per crate, and the crates the PDF row leaves open, are recorded on the
+research branch
+[`research/toolchain-crates-m0-m1`](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/toolchain-crates-m0-m1/docs/research/toolchain-crates-m0-m1.md).
+The dependency set, its features and the native-code rows below are decided with it.
+
 ## 11. Native-code exception register
 
 | Crate | Native code | Licence | Why | Approved | Re-check |
 |---|---|---|---|---|---|
-| `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source in M0; again when a stable pure-Rust encoder with comparable levels exists |
-| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0 | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
+| `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source on 2026-12-21: libzstd is upstream tag v1.6.0; upstream offers BSD or GPL-2.0 and Spurwerk takes BSD-3-Clause; on x86-64 Linux and macOS `huf_decompress_amd64.S` is assembled too; the BSD-2-Clause part is the legacy decoders, left out without default features; `ZSTD_SYS_USE_PKG_CONFIG` stays unset in CI, as it switches to a system libzstd. Again when a stable pure-Rust encoder with comparable levels exists |
+| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2`, whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform | Pending; listed per crate with @greluc's approval in M0 | M0, and with every update of these crates |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
 | The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036): `msi-path-guard` 0.1.0 from crates.io (published 2026-12-20, `rust-version` 1.100.1), with `windows-sys` 0.61.2, `winreg` 0.56.0 and `getrandom` 0.4.3 on Windows; built into the helper binaries of a support crate of ours (ADR-0043 rule 1) | Bindings to Windows system libraries, and `unsafe` calls (`EnumWindows`, `SendMessageTimeoutW`) in one adapter file that sends `WM_SETTINGCHANGE`, pinned by SHA-256 in the crate's own checks; the rest of the crate allows no `unsafe`. Embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.1.0`, read 2026-12-20 | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | @greluc, 2026-12-20 (ADR-0043) | With every release of the helper that a build takes in |
-| `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08) | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
+| `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08). Corrected 2026-12-21: the vendored libFuzzer files carry `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`, which crates.io and the README do not name | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 
-Candidates that will need a row, with @greluc's approval, if chosen: the `rustls` crypto provider
+Candidates that will need a row, with @greluc's approval, if chosen: `criterion` 0.8 for benchmarks
+(its dependency `alloca` 0.4.0 compiles `alloca.c`; `criterion` 0.7.0 does not), the `rustls` crypto provider
 (`aws-lc-rs` or `ring`, C and assembler),
 `nusb` (system bindings for USB on each platform, Spurwerk Link, M5), `serialport` (system
 libraries on Linux and macOS, after 1.0), audio output for announcements (`cpal`, system
