@@ -1,6 +1,6 @@
 # Iconography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
 
 The icon set, how icons are sized, coloured and named, the register of meanings, and the railway
 symbols of our own. Sources: R-UI-5, R-UI-14, R-UI-20, ADR-0022 rule 2, ADR-0010, the
@@ -86,6 +86,11 @@ current text colour (checked in the SVG sources at the tag on 2026-12-09).
 | Add, remove, close, confirm | `plus`, `minus`, `x`, `check` | Tabler |
 | Expand, open submenu | `chevron-down`, `chevron-right` | Tabler |
 | More actions | `dots` | Tabler |
+| Camera, all cameras | `video`, `layout-grid` | Tabler |
+| Snapshot | `camera` | Tabler |
+| Record, stop recording | `player-record`, `player-stop` | Tabler |
+| Try again | `refresh` | Tabler |
+| Own window, full screen, leave full screen | `app-window`, `maximize`, `minimize` | Tabler |
 | Virtual layout | A track piece in a dashed outline | Own |
 | Turnout left, right, three-way, double slip; crossing | The track figure | Own |
 | Main, distant and shunting signal | The signal figure | Own |
@@ -94,7 +99,7 @@ current text colour (checked in the SVG sources at the tag on 2026-12-09).
 | Command station, booster | The device outline | Own |
 | Straight, curved and flexible track | The track figure | Own |
 
-Every Tabler name above exists at tag `v3.56.0` (checked on 2026-12-09). The register grows with
+Every Tabler name above exists at tag `v3.56.0` (checked on 2026-12-09; the camera rows on 2026-12-21). The register grows with
 the UI; a new meaning gets its row here before it is used.
 
 ## 6. Symbols of our own

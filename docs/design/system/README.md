@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-21.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -80,7 +80,7 @@ Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand
 | [`12-components-containers.md`](12-components-containers.md) | Window and docked panel, tabs, dialog, inspector, table and list, tree, status bar, tooltip, progress indicator, toast |
 | [`13-patterns.md`](13-patterns.md) | Platform profile, Escape and Enter, keyboard, selection, undo and confirmation, destructive actions, decoder writes, feedback and messages |
 | [`14-plan-canvas.md`](14-plan-canvas.md) | Layers, navigation, tools, selection and snapping, overlays, the accessible alternative with its role table, the 3D view |
-| [`15-control-panel-and-throttle.md`](15-control-panel-and-throttle.md) | The control-panel model, its elements and signal aspects, operating it, and the throttle |
+| [`15-control-panel-and-throttle.md`](15-control-panel-and-throttle.md) | The control-panel model, its elements and signal aspects, operating it, the throttle with its train camera, and the camera panel |
 | [`16-safety-controls.md`](16-safety-controls.md) | Emergency stop and track power: place, look, shortcut, notice band, release, real or virtual hardware |
 | [`17-print-style.md`](17-print-style.md) | Prints and exported files: tokens, lines and type, printing without colour, page furniture |
 | [`18-brand.md`](18-brand.md) | The symbol, the wordmark, the logo, clear space and minimum size, the app icon, the avatar, the social preview and the README heading |

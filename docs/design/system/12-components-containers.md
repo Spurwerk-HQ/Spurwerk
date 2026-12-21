@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -25,7 +25,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses (R-UI-30); how the monitor is chosen is designed here before M0b, knowing that egui 0.38.1 names monitors only by their position in the system's list and gives the app no list of them ([04](../../plan/04-architecture.md) §7.1) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37) |
+| egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37). eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); how panels in their own windows stay accessible is open in [Screen-reader access to floating panel windows (eframe viewports without AccessKit)](https://github.com/Spurwerk-HQ/Spurwerk/issues/191) |
 | Tests | Standard, plus the docking check of ADR-0033 on Windows, X11 and Wayland, under XWayland for the setting of ADR-0040 rule 3, and on macOS once a Mac is available (O-74); under Wayland also on KWin for the drop by the pointer's enter |
 | Sources | R-UI-1, R-UI-2, R-UI-30; part 02 §7 and §8 item 4 |
 

@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -126,6 +126,9 @@ the rest of the app stays operable.
   (O-37, [emilk/egui#8917](https://github.com/emilk/egui/issues/8917)).
 - A live node announces only a change of its text, so `ui-kit` announces a message that repeats
   the one before it again, such as a second "Emergency stop released." (O-37).
+- A live node holds one text per frame, so of several messages set in the same frame only the last
+  reaches the screen reader. `ui-kit` queues them and sets them one after another, each in a frame
+  of its own (found in the camera-panel prototype, [15](15-control-panel-and-throttle.md) §7).
 - An error says what happened and how to fix it, next to its cause ([07](07-writing-style.md)).
 - System notifications are opt-in and only for finished background work while the user is in
   another app; never for safety events (part 02 §8 item 18).

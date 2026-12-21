@@ -1,11 +1,12 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
 
-How the control panel draws and operates the layout, and how a throttle drives one locomotive or
-train. Colours and line styles of the states are in [03](03-colour-and-themes.md) §8; the safety
-controls are in [16](16-safety-controls.md). Sources: R-CTL-1, R-CTL-2, R-CTL-5 to R-CTL-8,
-R-CTL-22, R-CTL-23, R-AUT-2, R-AUT-3, R-UI-6, R-UI-25, the
+How the control panel draws and operates the layout, how a throttle drives one locomotive or
+train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
+the states are in [03](03-colour-and-themes.md) §8; the safety controls are in
+[16](16-safety-controls.md). Sources: R-CTL-1, R-CTL-2, R-CTL-5 to R-CTL-8, R-CTL-22, R-CTL-23,
+R-AUT-2, R-AUT-3, R-HW-26 to R-HW-28, R-UI-6, R-UI-25, the
 [synthesis](../research/05-synthesis.md) §2.3 and parts 03 §3 and §4 and 04 §2 and §4 of the
 research.
 
@@ -19,6 +20,21 @@ research.
 | Speed control of a throttle | A vertical slider; a rotary knob as a form the user can pick in the settings |
 | Changing direction while moving | The locomotive brakes to 0, the direction changes, the speed control stays at 0 |
 | Digit keys in a focused throttle | They switch the functions F0 to F9 |
+
+The camera views rest on @greluc's choices of 2026-12-20 and 2026-12-21, made on the throwaway
+prototype on branch
+[`spike/camera-panel`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/camera-panel/spike/camera-panel)
+(never merged):
+
+| Question | Decision |
+|---|---|
+| Form of the camera panel | A toolbar above the picture and a status line below it, with "All cameras" as a second view of the same panel: every camera in a grid beside a list of their states (§7) |
+| Place of the train camera | A section of the throttle below the functions, closed at first and remembered open or closed per vehicle (§6) |
+| A recording while the picture stalls or the connection is lost | It goes on; the time without a picture is shown and marked as a gap in the file, and after reconnecting the same recording continues |
+| States and their times | Connecting, live, stalled, connection lost and not configured, always as text; the times are settings of each camera, with defaults (§7) |
+| Accessibility | The picture is a focusable `Image` named after its camera with its state as its description; changes are announced politely only, one after another |
+| Safety controls in a camera window | The toolbar with track power and the emergency stop stays in every camera window, also in full screen |
+| The record button | A plain button whose label changes between "Record" and "Stop recording", without a toggled state |
 
 ## 2. The control-panel model
 
@@ -99,7 +115,7 @@ has a shape, which a theme cannot change:
 | Field | Content |
 |---|---|
 | Purpose | Driving one locomotive, consist or train by hand (R-CTL-2, R-AUT-2). Not the emergency stop |
-| Anatomy | Header (name, address, control mode, backend label), speed control, speed readout, direction buttons, stop button, function grid |
+| Anatomy | Header (name, address, control mode, backend label), speed control, speed readout, direction buttons, stop button, function grid, and the train-camera section when the vehicle, or one in its train, has a train camera |
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
@@ -112,7 +128,7 @@ has a shape, which a theme cannot change:
 | Text | The readout shows km/h when the vehicle has a speed profile, otherwise per cent, and the speed step beside it in `type.number-caption`; function names come from the decoder definition or the user |
 | Motion | None; the value follows the input at once. Momentum is the locomotive's (R-CTL-23), not an animation |
 | egui | Widgets of our own in `ui-kit` for both speed forms; styled egui buttons for the rest |
-| Tests | Accessibility-tree test of both forms; key-map test; gallery entries for every state; smallest-window test at 320 dip |
+| Tests | Accessibility-tree test of both forms and of the open train-camera section; key-map test; gallery entries for every state; smallest-window test at 320 dip with the section open |
 | Sources | R-CTL-2, R-CTL-20, R-CTL-23, R-AUT-2, R-AUT-3, R-UI-6; part 03 §3.1; part 04 §2.5 and §6 item 8 |
 
 - **Direction while moving:** a direction input at a speed above 0 brakes the locomotive with its
@@ -122,3 +138,41 @@ has a shape, which a theme cannot change:
   standard button: a red fill belongs to the emergency stop alone ([13](13-patterns.md) §7).
 - **Physical throttles and game controllers** (R-CTL-3, R-CTL-4, R-CTL-20) send the same commands;
   the on-screen throttle shows their changes as its own.
+- **Train camera** (R-HW-27, ADR-0044 rule 5): a section below the functions, opened and closed by
+  a toggle button "Train camera" (`video`), closed at first and remembered per vehicle. Open, it
+  shows the camera's picture (§7) at the throttle's width, its state as text, "Snapshot",
+  "Record" and "Show in camera panel", which opens the camera panel on that camera. The camera
+  never changes the throttle's state: a stalled or lost picture leaves the throttle operable, and
+  its announcements stay polite.
+
+## 7. Camera panel
+
+| Field | Content |
+|---|---|
+| Purpose | Watching the layout through third-party cameras and taking snapshots and recordings (R-HW-26, R-HW-28). Never feedback, occupancy or a safety input (ADR-0044 rule 6) |
+| Anatomy | Toolbar: camera choice, "Snapshot", "Record", then at its trailing end "All cameras", "Own window" or "Dock" and "Full screen". Picture: 16:9, as large as the panel allows. Status line: state, address, codec, size and frame rate, the recording's time, the last snapshot's age |
+| Variants | One camera (default) or "All cameras": every layout camera in a grid, with a list of the cameras and their states beside it, where picking a camera shows its actions; "One camera" returns to the picked camera |
+| Sizes | Toolbar and status line `size.control`; the picture fills the rest, letterboxed in `surface.sunken` |
+| States | Connecting ("Connecting to …"); live; stalled ("No picture for 4 s", the last picture dimmed and kept); connection lost ("Connection lost. Next attempt in 3 s." with "Try again now"); not configured ("Camera not configured. Choose a camera in the settings.", ADR-0044 rule 5). Stalled uses `status.warning`, lost `status.error`, each with its symbol and text (R-UI-5) |
+| Times | Defaults, each a setting of the camera: stalled after 2 s without a frame; the connection closed after 10 s stalled; a new attempt every 5 s after a loss; an attempt given up after 4 s without an answer. Checked against real cameras in M5 |
+| Component tokens | `component.camera.picture-background` → `surface.sunken`; `component.camera.picture-dimmed` → `surface.sunken` as a veil over a stalled picture, its opacity a value of the theme; `component.camera.recording` → `status.error-text` |
+| Keyboard | Tab order: toolbar, picture, status line. Escape leaves full screen ([13](13-patterns.md) §3); Shift+Escape and Pause stop the layout in every camera window ([16](16-safety-controls.md) §5). Shortcuts for "Snapshot" and "Record" are not chosen yet |
+| Pointer and touch | Nothing is drawn over the picture, so controls never cover it |
+| Accessibility | The picture is a focusable `Image` named "Camera Station east", with the state sentence and the recording's time as its description. "Record" is a `Button` whose name changes to "Stop recording" while a recording runs, without a toggled state. The list of "All cameras" is a list of selectable items named camera and state |
+| Announcements | Polite only: a camera stalls, is lost, is live again or is not configured; a snapshot is saved; a recording starts or stops. A camera's stall and its return are announced at most once in 10 s. Announcements made in the same frame are queued ([13](13-patterns.md) §10) |
+| Platform profile | "Full screen" on a chosen monitor as the window of [12](12-components-containers.md) §1 designs it (R-UI-30, ADR-0040) |
+| Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." |
+| Motion | None; a stalled picture is dimmed at once, not faded |
+| egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1 |
+| Tests | Accessibility-tree test of every state and of "All cameras"; announcement test with several changes in one frame; gallery entries for every state; smallest-window test at 320 dip |
+| Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044 |
+
+- **Safety controls:** every window that shows a camera keeps the toolbar with track power and the
+  emergency stop at its trailing end, also in full screen ([16](16-safety-controls.md) §2,
+  R-SAFE-12); a camera picture never covers them.
+- **Recording across a gap:** a recording goes on while the picture stalls or the connection is
+  lost; the status line counts the time without a picture, the file marks the gap, and after
+  reconnecting the same recording continues. How the file marks it follows from the container
+  chosen for recordings ([Video decoding and recording: library, codecs and container](https://github.com/Spurwerk-HQ/Spurwerk/issues/187)).
+- **Snapshot** needs a live picture; with none it is disabled, and its tooltip says why. "Record"
+  needs a connected camera to start.
