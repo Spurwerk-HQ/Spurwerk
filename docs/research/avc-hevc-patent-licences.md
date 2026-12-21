@@ -102,9 +102,11 @@ without an encoder, and possibly HEIC decoding (ADR-0041 rule 1).
   - It does not license the transmission of HEVC content (streaming, download).
   - The overview does not define "Sale" and states that only the Patent Portfolio License is
     definitive; that agreement is sent only on request through a form and was not read.
-- **FAQ:** HEVC software downloaded by users "in general" requires a licence; "there are some
-  situations wherein a license is not needed", and Access Advance asks to be contacted about
-  specific software. Open-source software and individuals are not mentioned.
+- **FAQ:** to the question whether software "free for users to download" needs a licence, it
+  answers that HEVC software downloaded by users "in general" requires a licence; "there are some
+  situations wherein a license is not needed", unnamed, and Access Advance asks to be contacted
+  about specific software. Its VVC section gives the same answer. Open-source software and
+  individuals are not mentioned.
 - **Conclusion from the documents:** the distributor is the intended licensee, and the FAQ treats
   downloaded software as licensable; whether a free download is a "Sale" depends on the agreement's
   definition, which was not read.
