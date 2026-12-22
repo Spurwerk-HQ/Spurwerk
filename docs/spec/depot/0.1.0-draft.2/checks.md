@@ -126,6 +126,48 @@ passed the pinned schema check again. These examples exercise body
 selection. Check actual response status, headers, caller permissions and
 record semantics separately.
 
+## Record retry comparison
+
+Check the [embedded edit and stock examples](wire-check/tests/record_retry.rs)
+against independent request metadata after schema validation. Use the same
+two examples separately for either client. A matching request can proceed
+to permission and journal checks. Only the original committed change can
+return a receipt. A matching base is the one in the saved request, even
+if the record has advanced in the meantime.
+
+Compare with [Depot at `7e8067e`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/7e8067ea3a80a895d2bb13681dfb8f4aee4b6c60c0d70203d049c429ee20967c/docs/i0-trust.md#record-retry-evidence).
+Use a separate inventory for each example, as both reuse the same
+operation number. In order, vary the saved action (edit or stock),
+inventory (same or different), method (PATCH or POST), record
+(same or different), key (same, absent or different) and condition
+(exact quoted base, different quoted base, missing, wildcard, weak
+or a list including the base). The condition changes fastest.
+Only cases 1 and 181 of 288 qualify. Each `C` represents a match
+against the successful fixture, each `X` a refusal before lookup.
+
+In the Spurwerk root set `$base` as in the [offline validator](#offline-validator).
+Use the same PowerShell version with both prepared Cargo caches, the
+absolute Depot checkout path in `$depot` and an empty temporary build
+directory in `$outputRoot`. Load just the `Get-DepotTrace` function from
+the [comparison procedure](comparison-checks.md#run-both-comparisons).
+Run the following offline with the isolated Rust 1.100.1 exception.
+
+```powershell
+$prefix = 'record-retry-v1 '
+$client = Get-DepotTrace (Join-Path $base 'wire-check') record_retry record_retry_matrix $prefix @()
+$server = Get-DepotTrace $depot replay 'requests::record_retry_matrix' $prefix @('-p','spwk-depot-inventory-policy')
+$expected = 'C' + ('X' * 179) + 'C' + ('X' * 107)
+if ($client -cne $expected -or $server -cne $expected) {
+    throw 'Unexpected record retry decisions'
+}
+'Both models matched all 288 record retry cases.'
+```
+
+Both models produced the expected sequence on Windows x86-64 on
+22 December 2026. See the [declaration and fixture checks](wire-check/README.md#record-revisions).
+These are decoded examples with no network or external input.
+Both product adapters still need checks against actual HTTP traffic.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to

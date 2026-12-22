@@ -91,6 +91,37 @@ The original passed before and after the edits. These tests read trusted
 descriptions only. Verify actual requests, responses and cache behaviour
 with both implementations before relying on them.
 
+## Record revisions
+
+The [parameter and response checks](tests/headers.rs) cover the inventory,
+record, operation and generation selectors and the `Idempotency-Key` and
+`If-Match` fields of the [OpenAPI document](../openapi.json). Require each
+at its intended location with its declared schema. Check the strong
+`ETag` on records, receipts, the authorised stale response and full or
+partial downloads. Resolve the common stale definition for both operations.
+Check header names without regard to case and reject duplicate spellings.
+
+The [fixture checks](tests/record_retry.rs) apply after structural
+validation. Compare identifiers and the quoted base exactly. The
+[contract](../README.md#requests-and-responses) restricts `If-Match` to
+one strong tag. A list containing the right revision fails this profile.
+For a preview compare the tag with the nested item revision. For a receipt
+compare with the revision at commit. Use only the four embedded synthetic
+examples. These cases do not parse raw HTTP fields or authorise disclosure.
+Checked [RFC 9110 §§8.8.3.2 and 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1)
+and the [OpenAPI 3.2.1 Parameter Object](https://spec.openapis.org/oas/v3.2.1.html#parameter-object)
+on 22 December 2026.
+
+Run the [package checks](#reproduce) and [joint comparison](../checks.md#record-retry-comparison).
+On 22 December 2026 Windows x86-64 passed 35 body tests, one route
+test, five header tests and three record retry tests. In a separate
+copy, weaken each of the 23 required parameters and remove each of
+the seven directly declared entity tags in turn. Eight further changes
+weakened the shared stale tag, added an unexpected tag, duplicated a
+tag, relaxed a tag pattern, moved or weakened a condition, duplicated
+it with different case or replaced a key schema. The intended test
+rejected all 38 changes. The unchanged description passed again.
+
 ## Device replies
 
 The [reply reader](src/reply.rs) exercises original JSON bytes for the
