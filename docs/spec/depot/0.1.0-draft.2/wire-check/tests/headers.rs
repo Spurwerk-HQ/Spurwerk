@@ -65,6 +65,10 @@ fn offset_schema() -> Value {
     json!({"type":"integer","minimum":0,"maximum":MAX_DOCUMENT})
 }
 
+fn completion_schema() -> Value {
+    json!({"enum":["?0","?1"]})
+}
+
 fn request_rules(name: &str) -> Vec<Value> {
     if matches!(
         name,
@@ -77,7 +81,7 @@ fn request_rules(name: &str) -> Vec<Value> {
         |field, schema: Value| json!({"name":field, "in":"path", "required":true,"schema":schema});
     let query = |field, required, schema: Value| json!({"name":field, "in":"query","required":required,"schema":schema});
     let field = |key, required, schema: Value| json!({"name":key,"in":"header","required":required,"schema":schema});
-    let complete = || field("Upload-Complete", true, json!({"enum":["?0","?1"]}));
+    let complete = || field("Upload-Complete", true, completion_schema());
     let version = || json!({"$ref":REQUEST});
     let key = || field("Idempotency-Key", true, id());
     let mut rules = vec![path("inventory", id())];
@@ -291,35 +295,87 @@ fn only_upload_requests_require_the_draft_version() {
     assert_eq!(rule["schema"], json!({"type":"integer","const":VERSION}));
 }
 
-#[test]
-fn interim_replies_echo_the_version_and_distinguish_announcement_from_progress() {
-    let api = spec();
-    let expected = json!({"required":true,"schema":{"type":"integer","const":VERSION}});
-    let offset = offset_schema();
-    let mut replies = Vec::new();
-    for operation in operations(&api) {
-        let Some(reply) = operation["responses"].get("104") else {
-            continue;
-        };
-        let name = operation["operationId"].as_str().unwrap();
-        let location = header(reply, "Location");
-        let progress = header(reply, "Upload-Offset").expect("progress field");
-        assert_eq!(header(reply, INTEROP), Some(&expected));
-        assert_eq!(progress["schema"], offset);
-        match name {
-            "uploadCreate" => {
-                assert_eq!(location.unwrap()["required"], true);
-                assert_eq!(header(reply, "Upload-Limit").unwrap()["required"], true);
-                assert_eq!(progress["required"], false);
-            }
-            "uploadAppend" => {
-                assert!(location.is_none());
-                assert_eq!(progress["required"], true);
-            }
-            _ => panic!("unexpected interim response for {name}"),
+const MAX_LIMIT_LENGTH: u16 = 200;
+
+fn upload_rules(operation: &str, status: &str) -> Vec<(&'static str, bool, Value)> {
+    let version = || (INTEROP, true, json!({"type":"integer","const":VERSION}));
+    let location = || ("Location", true, json!({"type":"string"}));
+    let limits = || {
+        (
+            "Upload-Limit",
+            true,
+            json!({"type":"string","maxLength":MAX_LIMIT_LENGTH}),
+        )
+    };
+    let offset = |required| ("Upload-Offset", required, offset_schema());
+    let incomplete = || ("Upload-Complete", true, json!({"const":"?0"}));
+    match (operation, status) {
+        ("uploadCreate", "104") => vec![version(), location(), limits(), offset(false)],
+        ("uploadCreate", "201") => vec![
+            location(),
+            limits(),
+            ("Upload-Complete", true, completion_schema()),
+        ],
+        ("uploadOffset", "204") => vec![offset(true), limits()],
+        ("uploadAppend", "104") => vec![version(), offset(true)],
+        ("uploadAppend", "201") => {
+            vec![location(), ("Upload-Complete", true, json!({"const":"?1"}))]
         }
-        replies.push(name);
+        ("uploadAppend", "204") => vec![incomplete(), offset(false)],
+        ("uploadAppend", "409") => vec![incomplete(), offset(true)],
+        (_, "104") => panic!("unexpected interim response for {operation}"),
+        _ => Vec::new(),
     }
-    replies.sort_unstable();
-    assert_eq!(replies, ["uploadAppend", "uploadCreate"]);
+}
+
+#[track_caller]
+fn check_upload_fields(api: &Value, operation: &str, status: &str, reply: &Value) -> usize {
+    let mut rules = upload_rules(operation, status);
+    let count = rules.len();
+    let headers = reply["headers"].as_object().expect("response headers");
+    for (field, entry) in headers {
+        if !field.eq_ignore_ascii_case("Location")
+            && !field
+                .split_once('-')
+                .is_some_and(|(prefix, _)| prefix.eq_ignore_ascii_case("Upload"))
+        {
+            continue;
+        }
+        let index = rules
+            .iter()
+            .position(|(name, ..)| field.eq_ignore_ascii_case(name))
+            .unwrap_or_else(|| panic!("unexpected or duplicate {field} on {operation} {status}"));
+        let (_, required, schema) = rules.swap_remove(index);
+        let definition = resolve(api, entry);
+        assert_eq!(
+            definition["required"], required,
+            "{operation} {status} {field}"
+        );
+        assert_eq!(definition["schema"], schema, "{operation} {status} {field}");
+        assert!(
+            definition
+                .as_object()
+                .unwrap()
+                .keys()
+                .all(|key| { matches!(key.as_str(), "required" | "description" | "schema") })
+        );
+    }
+    assert!(
+        rules.is_empty(),
+        "missing fields on {operation} {status}: {rules:?}"
+    );
+    count
+}
+
+#[test]
+fn upload_fields_match_each_operation_and_response_status() {
+    let api = spec();
+    let mut count = 0;
+    for operation in operations(&api) {
+        let name = operation["operationId"].as_str().unwrap();
+        for (status, reply) in operation["responses"].as_object().unwrap() {
+            count += check_upload_fields(&api, name, status, resolve(&api, reply));
+        }
+    }
+    assert_eq!(count, 17);
 }

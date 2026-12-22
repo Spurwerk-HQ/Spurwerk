@@ -33,7 +33,7 @@ approves a connection under D7.
 ## Check the description
 
 Run the [general schema checks](checks.md) and
-[interim response checks](wire-check/README.md#response-headers) first. Then run this block in
+[upload response field checks](wire-check/README.md#upload-response-fields) first. Then run this block in
 PowerShell 7 from the Spurwerk root. The offset bound is the draft's
 50 MiB document maximum. Individual replies are also bounded by the
 declared length in the client trial.

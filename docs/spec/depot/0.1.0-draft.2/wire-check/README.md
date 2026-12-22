@@ -121,6 +121,42 @@ The original passed before and after the edits. These tests read trusted
 descriptions only. Verify actual requests, responses and cache behaviour
 with both implementations before relying on them.
 
+## Upload response fields
+
+Corrected 2026-12-22. The six Rust header tests and two route tests
+accepted three faulty descriptions. Removing the stored file's location,
+restricting creation to a completed upload or advertising a progress
+offset on a failed query each went undetected. The [expanded header test](tests/headers.rs)
+checks the 17 declarations of `Location` and `Upload-*` across the seven
+responses below. Reject these fields elsewhere in this draft, including
+on shared errors. Match names without regard to case and reject duplicates.
+
+| Operation | Status | Required fields | Optional fields |
+|---|---|---|---|
+| Create | 104 | Interop version, location, limits | Offset |
+| Create | 201 | Location, limits, completion (`?0` or `?1`) | None |
+| Query | 204 | Offset, limits | None |
+| Append | 104 | Interop version, offset | None |
+| Append | 201 | File location, completion (`?1`) | None |
+| Append | 204 | Completion (`?0`) | Offset |
+| Append | 409 | Offset, completion (`?0`) | None |
+
+These are the [draft.2 choices](../README.md#file-transfer). Checked
+[resumable upload draft 16 §§6–8](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-6)
+and [OpenAPI 3.2.1 §4.21](https://spec.openapis.org/oas/v3.2.1.html#header-object)
+on 22 December 2026. The test checks the description only. Check actual
+locations, limits and byte positions with both products before relying
+on a response.
+
+Repeat the [header and route tests](#response-headers) in an isolated
+copy. For each declaration remove it, reverse its required flag, set
+its schema to the null type and add a lower-case duplicate, one change
+at a time. Separately require only `?1` on creation, add an offset to a
+failed query or the shared error, add a location to cancellation or
+add the interop version to a mismatch. All 73 changes failed the targeted
+test on Windows x86-64. All 17 lower-case replacements passed. The
+unchanged draft passed again.
+
 ## Request parameters and file responses
 
 Corrected 2026-12-22. All 52 offline tests still passed after making
