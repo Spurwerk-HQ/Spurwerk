@@ -233,6 +233,17 @@ separately. The joint suite checks each body against the exchange schema
 and the stock definition. The trial assumes a validated quantity and a
 current pairing. It performs no stock movement.
 
+## Technical grants
+
+[Compare the equipment fields](../checks.md#technical-permission-comparison)
+using `cargo +1.100.1 test --locked --offline --test technical`. Check the
+exact names, presence rules and group restrictions against the draft.
+The three [technical tests](tests/technical.rs) use decoded synthetic
+objects with known values. Check the schema and the record kind separately.
+A description of a mobile decoder never permits operating data.
+The test grants no real access and makes no decision about replacing an
+existing group with incomplete visibility.
+
 ## Warranty grants
 
 The [warranty tests](tests/warranty.rs) compare independent sets of

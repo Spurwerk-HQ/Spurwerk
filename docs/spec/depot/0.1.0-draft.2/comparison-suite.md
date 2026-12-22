@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 25 Depot cases, the decoded desktop and headless models and the
+Run the 26 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -229,6 +229,7 @@ function Read-ServiceResults {
     Read-ServiceCase stock-grants inventory-policy stock 'stock_grants' 'A2EF5F06C98A0AD3129B96FC7F33C0F062AC3B152689ABAD8B5B5F657321A96B'
     Read-ServiceCase custom-grants inventory-policy custom 'comparison::custom_grants' '669A1AC535C5249EED334A3B8841E485B63A8FE17948CCABEF6FB33FA789C981'
     Read-ServiceCase basic-fields inventory-policy basic_fields 'basic_fields' '046F9300B361F598C43257B889DDE9E91512E96753C0DE6A1599A7EBF12902F2'
+    Read-ServiceCase technical-grants inventory-policy technical 'technical_grants' '8C439B1733F146D561AFF145A31110A88964B9EBFF0651176B8BDD45A05411AC'
     Read-ServiceCase warranty-grants inventory-policy warranty 'warranty_grants' 'DFFF7C496A3CC67129D77944F3DF142928F97DFFA9BEA45CFD21DC540FCC0D2B'
     Read-ServiceCase snapshot-notes inventory-policy fields 'snapshot_notes' '783FF3EDACE1FABAA957341BCC402F6A05CA11023A62C7542262E555164EF298'
     Read-ServiceCase proof-receipts inventory-policy replay 'challenges::proof_receipts' 'D784CEE6597AF3F81F02F6749025DE4FA861AFE918315B1A1317A452FF6F3943'
@@ -245,7 +246,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 25) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 26) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -267,8 +268,9 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Six model traces and seven wire test traces must agree byte for byte with
-Depot. See the [basic field reference](checks.md#basic-field-comparison).
+Six model traces and eight wire test traces must agree byte for byte with
+Depot. See the [basic field reference](checks.md#basic-field-comparison)
+and [equipment decisions](checks.md#technical-permission-comparison).
 Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. The other eight
 input files, including the [transport cases](transport-comparison.md),
@@ -298,6 +300,7 @@ Compare-ClientCase price-precision wire price_precision price_precision
 Compare-ClientCase stock-grants wire stock_grants stock_grants
 Compare-ClientCase custom-grants wire custom_grants custom_grants
 Compare-ClientCase basic-fields wire basic_fields basic_fields
+Compare-ClientCase technical-grants wire technical technical_grants
 Compare-ClientCase warranty-grants wire warranty warranty_grants
 
 $reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
@@ -312,7 +315,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 70 model and 65 wire tests. Check the counts for each test executable
+Expect 70 model and 68 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -351,7 +354,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
-Test-LocalPackage $wire wire '37,3,3,2,6,2,2,3,2,3,2,0'
+Test-LocalPackage $wire wire '37,3,3,2,6,2,2,3,2,3,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
 $stockBodies = Get-DepotTrace $wire stock_grants stock_examples 'stock-examples-v1 ' @() wire

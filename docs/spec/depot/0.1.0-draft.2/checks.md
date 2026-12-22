@@ -533,6 +533,33 @@ $expected = $reference -join ''
 if ($client -cne $expected -or $server -cne $expected) { throw 'Basic field disagreement' }
 ```
 
+## Technical permission comparison
+
+The [client reference](wire-check/tests/technical.rs) and
+[Depot observation](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/b1c49a26f530548f506d1d3ecff58c298b40b5eb39de872f081b17a9002dbec9/crates/inventory-policy/tests/technical.rs)
+compare 22 [equipment names](fields.md#equipment) followed by 1,981 decisions.
+Use the [joint procedure](comparison-suite.md). The `technical-grants-v1`
+result starts with the names in field order separated by commas, then
+a colon. Each following character means allow (`A`) or deny (`D`).
+
+1. For read, then creation, visit each requested child in order. For each
+   request give the installation just one of the 22 permissions in turn.
+   After each such decision apply the same restriction to the member
+   instead. The other side has all permissions for that operation.
+   Accept only equal field names. The first 1,936 decisions have 88 allows.
+2. With complete visibility remove each edit permission in order, first
+   from the installation and then from the member. All 44 decisions deny
+   the change. End with a single allow under two complete grants.
+   On the client compare every one-child replacement with the explicit
+   clear in each case. Both affect the whole group, even when a decoder
+   is the only supplied value and existing wheelsets would disappear.
+
+Keep classification separate from the decisions. The comparison assumes
+an authorised article or object and independently checked values.
+A missing group leaves the stored values untouched. No withheld field
+can serve as an explicit clear. Check unknown keys, lot restrictions
+and the rest of the message independently.
+
 ## Warranty grant comparison
 
 Use the [isolated warranty tests](wire-check/tests/warranty.rs) and

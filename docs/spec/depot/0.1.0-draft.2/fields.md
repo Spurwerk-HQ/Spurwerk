@@ -100,6 +100,8 @@ schema shape before applying an edit.
 refers to a pantograph drive. A preparation does not imply a fitted function. Treat
 functions and protocols as descriptions only. Map at most one mobile decoder and
 show omitted modules before confirmation. Do not send control values or commands.
+Check the [technical permissions](checks.md#technical-permission-comparison)
+for both the member and the installation.
 
 Each physical measurement is either `unknown`, `inapplicable` or a value with
 `mm`, `source`, `configuration` and `origin`. The last distinguishes an article
