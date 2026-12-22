@@ -156,6 +156,28 @@ Keep independent pairings intact. If unreachable, stop local use, clear local se
 and explain that remote revocation is unconfirmed. Follow the [recovery rules](README.md#saving-delivery-and-recovery).
 A restored generation requires new approval.
 
+### Device revocation
+
+On 22 December 2026 the owner required both desktop and headless to
+prove possession of the original pairing key on every revocation.
+Require a fresh proof for the POST to `/v0/oauth/revoke`, including on
+each [permitted retry](#proof-retries). Reserve the verified proof in
+the shared history before matching the renewal credential. Rotation
+keeps the original signer. Neither a copied credential nor a replacement
+key suffices. Refuse missing, expired, foreign or repeated evidence and
+stop if the history cannot record the proof. Only a matched grant can
+change. Do not disclose whether the credential was known.
+
+After loss of the key, revoke the selected pairing from its owner's
+authenticated Depot session. A lost response leaves remote revocation
+unconfirmed. Never retry as bearer. Compare the [sender decisions](comparison-checks.md#two-pairings-after-renewal)
+and [client challenges](challenge-trial.md) without credentials or network access.
+
+This profile extends [RFC 7009 §2](https://www.rfc-editor.org/rfc/rfc7009.html#section-2)
+using the checks in [RFC 9449 §4.3](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3),
+both reviewed on 22 December 2026. The decision covers the isolated trial.
+The bearer fixtures, actual error mapping and D7 approval remain separate.
+
 ## Proof retries
 
 On 21 December 2026 the owner chose at most **two automatic retries per
@@ -199,8 +221,8 @@ of 18 December proposes binding the device code to the key at the initial
 request, checking that key at every poll and retaining the binding for
 both credentials of a public client. This matches the proposed sequence in
 [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md).
-The draft is work in progress. Its device flow leaves the separate
-revocation extension for review.
+The draft is work in progress. Its device flow does not define the
+[revocation extension](#device-revocation).
 
 Before choosing error responses for both clients, distinguish a proof that
 fails verification from a valid proof made with a different key. The draft

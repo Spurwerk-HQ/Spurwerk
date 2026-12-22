@@ -1,6 +1,6 @@
 # ADR-0050 — Bind Depot credentials to a key per pairing with DPoP
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-22.
 
 - **Status:** Proposed. Requested for review before implementation. No approval of a
   new D7 data category, a cryptographic library, a key store or a connection.
@@ -25,6 +25,9 @@ checks and review at explicit save.
 
 On 21 December 2026 @greluc chose DPoP as the target for both builds.
 Prefer hardware protection and evaluate protected software keys too.
+On 22 December 2026 @greluc required [a fresh proof on revocation](../spec/depot/0.1.0-draft.2/authorisation.md#device-revocation)
+from both builds in the isolated trial. Keep revocation through the
+authenticated Depot page available after key loss.
 This ADR remains proposed pending the implementation and data-flow decisions
 under O-94. The bearer examples are for offline review only. Before publication
 both projects must agree on and verify the same mandatory profile.

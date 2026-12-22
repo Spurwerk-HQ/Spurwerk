@@ -1,6 +1,6 @@
 # Independent Rust trial for repeated proof challenges
 
-> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -12,8 +12,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 For both clients, issue a decision only for the outstanding original
 request. The caller has already checked the response origin, correlated
 it with that request and applied any mandatory delay. A session represents
-one authorised client and binding. A different grant or client cannot
-continue the attempt. The caller retains the attempt across intervening
+one authorised client, binding and signer. A different grant, client or
+signer cannot continue the attempt. The caller retains the attempt across intervening
 token requests and carries forward any delivery retries already spent.
 
 Each `ProveAgain` requires a fresh proof, even for the same nonce. Its
@@ -24,7 +24,13 @@ attempt. Surface `Stop` to the user and require review for `Reconcile`.
 Neither decision schedules another request. A lost reply leaves this
 challenge path. Apply the separate rotation or delivery recovery rules.
 
-The five tests cover both clients, changing and repeated nonces, separate
+Check token, [revocation](authorisation.md#device-revocation) and inventory
+challenges for both clients. Revocation uses the authorisation server's
+nonce and its own retry budget. Every retry still targets revocation.
+After a lost response, stop and report that remote withdrawal remains
+unconfirmed. The authenticated Depot page remains available after key loss.
+
+The five tests cover changing and repeated nonces, separate
 endpoint state, invalid replies, changed identity and the remaining
 delivery budget. A pending edit supplies the same operation, target,
 base and bytes on every retry. The example runs without keys, signing,
@@ -60,7 +66,11 @@ enum Client {
 struct Context {
     client: Client,
     binding: Binding,
+    signer: Signer,
 }
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Signer(u8);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Endpoint {
@@ -108,13 +118,14 @@ impl Session {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Request {
     Token,
+    Revoke,
     Inventory(Change),
 }
 
 impl Request {
     fn endpoint(self) -> Endpoint {
         match self {
-            Self::Token => Endpoint::Authorisation,
+            Self::Token | Self::Revoke => Endpoint::Authorisation,
             Self::Inventory(_) => Endpoint::Resource,
         }
     }
@@ -196,12 +207,14 @@ impl Attempt {
     }
 }
 
+const REQUESTS: [Request; 3] = [Request::Revoke, Request::Token, Request::Inventory(FIRST)];
 const CLIENTS: [Client; 2] = [Client::Desktop, Client::Headless];
 
 fn context(client: Client) -> Context {
     Context {
         client,
         binding: OWNER,
+        signer: Signer(1),
     }
 }
 
@@ -212,7 +225,7 @@ fn challenge(endpoint: Endpoint, value: u8) -> Reply {
 #[test]
 fn third_challenge_stops_each_original_request() {
     for client in CLIENTS {
-        for request in [Request::Token, Request::Inventory(FIRST)] {
+        for request in REQUESTS {
             let origin = context(client);
             let mut session = Session::new(origin);
             let mut attempt = Attempt::new(origin, request);
@@ -286,6 +299,7 @@ fn invalid_challenges_and_lost_replies_do_not_issue_proofs() {
         let origin = context(client);
         for (request, wrong) in [
             (Request::Token, Endpoint::Resource),
+            (Request::Revoke, Endpoint::Resource),
             (Request::Inventory(FIRST), Endpoint::Authorisation),
         ] {
             for reply in [
@@ -320,11 +334,20 @@ fn other_clients_and_pairings_cannot_replace_the_challenge() {
             },
             ..origin
         };
-        for current in [peer, context(Client::Desktop), context(Client::Headless)] {
+        let replacement = Context {
+            signer: Signer(2),
+            ..origin
+        };
+        for current in [
+            peer,
+            replacement,
+            context(Client::Desktop),
+            context(Client::Headless),
+        ] {
             if current == origin {
                 continue;
             }
-            for request in [Request::Token, Request::Inventory(FIRST)] {
+            for request in REQUESTS {
                 let mut session = Session::new(current);
                 let mut attempt = Attempt::new(origin, request);
                 assert_eq!(
