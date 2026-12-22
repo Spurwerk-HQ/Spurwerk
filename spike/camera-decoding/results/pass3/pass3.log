@@ -1,0 +1,19 @@
+2026-12-22 07:52:42 pass 3 started: warm-up 4 s, measured 12 s, 3 runs per cell
+2026-12-22 07:52:56 waiting: mask busy 32,1 %; own processes 0,23 logical processors, foreign 4,33 (java (1487224) 1,04, p4kx (1486872) 1,00, firefox (308728) 0,35) over 5 s
+2026-12-22 07:53:23 run rusty_h264-h264-high-1080p-x1-r1 (attempt 1), before: mask busy 9,2 %; own processes 0,07 logical processors, foreign 2,49 (p4kx (1486872) 0,99, Elgato.WaveLink (44664) 0,37, StreamDeck (44028) 0,16) over 5 s
+2026-12-22 07:53:44 invalid: foreign load 2,41 logical processors (p4kx (1486872) 0,96, Elgato.WaveLink (44664) 0,32, ElgatoAudioControlServerWatcher (38956) 0,11) and other load in the mask 23,0 %
+2026-12-22 07:53:52 waiting: mask busy 11,8 %; own processes 0,07 logical processors, foreign 2,36 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,30, ElgatoAudioControlServerWatcher (38956) 0,12) over 5 s
+2026-12-22 07:54:20 waiting: mask busy 10,2 %; own processes 0,06 logical processors, foreign 2,48 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,29, StreamDeck (44028) 0,14) over 5 s
+2026-12-22 07:54:48 run rusty_h264-h264-high-1080p-x1-r1 (attempt 2), before: mask busy 8,6 %; own processes 0,06 logical processors, foreign 1,91 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,27, Camera Hub (37300) 0,08) over 5 s
+2026-12-22 07:55:08 invalid: foreign load 2,79 logical processors (p4kx (1486872) 0,97, Elgato.WaveLink (44664) 0,43, StreamDeck (44028) 0,19) and other load in the mask 18,0 %
+2026-12-22 07:55:16 waiting: mask busy 10,9 %; own processes 0,06 logical processors, foreign 2,13 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,28, StreamDeck (44028) 0,18) over 5 s
+2026-12-22 07:55:44 waiting: mask busy 27,4 %; own processes 0,13 logical processors, foreign 4,35 (p4kx (1486872) 1,00, claude (1384092) 0,95, StreamDeck (44028) 0,47) over 5 s
+2026-12-22 07:56:12 waiting: mask busy 11,2 %; own processes 0,06 logical processors, foreign 2,28 (p4kx (1486872) 0,99, Elgato.WaveLink (44664) 0,32, ElgatoAudioControlServerWatcher (38956) 0,12) over 5 s
+2026-12-22 07:56:41 waiting: mask busy 12,7 %; own processes 0,06 logical processors, foreign 2,67 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,30, StreamDeck (44028) 0,18) over 5 s
+2026-12-22 07:57:09 waiting: mask busy 13,8 %; own processes 0,33 logical processors, foreign 2,40 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,29, firefox (26516) 0,18) over 5 s
+2026-12-22 07:57:37 waiting: mask busy 15,6 %; own processes 0,06 logical processors, foreign 2,43 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,31, StreamDeck (44028) 0,23) over 5 s
+2026-12-22 07:58:38 waiting: mask busy 15,0 %; own processes 0,15 logical processors, foreign 2,48 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,30, StreamDeck (44028) 0,28) over 5 s
+2026-12-22 07:59:07 waiting: mask busy 33,2 %; own processes 0,08 logical processors, foreign 4,40 (p4kx (1486872) 2,32, thunderbird (14152) 0,36, Elgato.WaveLink (44664) 0,29) over 5 s
+2026-12-22 07:59:35 waiting: mask busy 12,9 %; own processes 0,07 logical processors, foreign 2,95 (p4kx (1486872) 1,00, Elgato.WaveLink (44664) 0,34, firefox (24848) 0,20) over 5 s
+2026-12-22 08:00:03 waiting: mask busy 21,2 %; own processes 0,06 logical processors, foreign 4,02 (p4kx (1486872) 1,74, thunderbird (14152) 0,30, Elgato.WaveLink (44664) 0,28) over 5 s
+2026-12-22 08:00:31 stopped: foreign load stayed above 10 % of the mask for 5 min (mask busy 22,6 %; own processes 0,06 logical processors, foreign 3,91 (p4kx (1486872) 0,99, Elgato.WaveLink (44664) 0,35, StreamDeck (44028) 0,33) over 5 s). Run the script again when it is quiet; it resumes.

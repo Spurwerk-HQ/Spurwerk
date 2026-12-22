@@ -1,0 +1,1 @@
+foreign load 2,79 logical processors (p4kx (1486872) 0,97, Elgato.WaveLink (44664) 0,43, StreamDeck (44028) 0,19) and other load in the mask 18,0 %
