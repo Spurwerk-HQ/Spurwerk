@@ -432,6 +432,36 @@ schema. A structural pass still requires the separate currency check.
 Eight faulty client copies failed the intended tests. The original passed
 again. No external records, service or persistent data were used.
 
+## Basic field comparison
+
+Compare [decoded fields](wire-check/tests/basic_fields.rs) with the
+[Depot permission test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/2e2468ba8e9a5ce83ef17775157a539c189fe0a448ab249df7f29b1852c6234e/crates/inventory-policy/tests/basic_fields.rs)
+on one authorised holding. For read, create and edit in turn, request
+each field in the [matrix](fields.md) order from `name` through `notes`.
+Vary the single permitted field in that same order. First restrict the
+installation, then the member. Expect 48 allows and 336 denials.
+These are field permissions. Check required properties, record visibility
+and the article target separately before accepting a complete object.
+
+Use the [trace reader](comparison-checks.md) and its directory settings
+from the repository root. Compare the two results to an independent reference.
+
+```powershell
+$base = (Resolve-Path 'docs/spec/depot/0.1.0-draft.2').Path
+$prefix = 'basic-fields-v1 '
+$client = Get-DepotTrace (Join-Path $base 'wire-check') basic_fields basic_fields $prefix @() wire
+$server = Get-DepotTrace $depot basic_fields basic_fields $prefix @('-p','spwk-depot-inventory-policy')
+$reference = foreach ($operation in 'read','create','edit') {
+    foreach ($requested in 0..7) {
+        foreach ($granted in 0..7) {
+            if ($requested -eq $granted) { 'AA' } else { 'DD' }
+        }
+    }
+}
+$expected = $reference -join ''
+if ($client -cne $expected -or $server -cne $expected) { throw 'Basic field disagreement' }
+```
+
 ## Warranty grant comparison
 
 Use the [isolated warranty tests](wire-check/tests/warranty.rs) and

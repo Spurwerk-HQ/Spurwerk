@@ -207,6 +207,14 @@ currencies and one code without a minor unit, checked against
 dated 17 September 2026 on 22 December 2026. A complete currency
 catalogue and live imports remain outside this trial.
 
+## Basic field grants
+
+Run `cargo +1.100.1 test --locked --offline --test basic_fields` to check
+the [eight basic fields](tests/basic_fields.rs) on decoded examples.
+Compare the [384 decisions](../checks.md#basic-field-comparison) with Depot.
+An explicit clear requires the field grant. Withhold an unauthorised field
+entirely. Test a combined write with each grant narrowed in turn.
+
 ## Warranty grants
 
 The [warranty tests](tests/warranty.rs) compare independent sets of

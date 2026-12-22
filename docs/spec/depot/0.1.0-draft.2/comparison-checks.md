@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-For all 22 cases, including the [transport checks](transport-comparison.md),
+For all 23 cases, including the [transport checks](transport-comparison.md),
 use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 

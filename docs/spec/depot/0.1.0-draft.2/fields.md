@@ -39,6 +39,9 @@ travel only through the bounded upload and download of the [file transfer](READM
 Receipt and warranty bytes remain read-only. General document access never substitutes
 for those grants.
 
+Check the [eight basic fields](checks.md#basic-field-comparison) individually.
+A grant on the article reference does not grant access to the linked record.
+
 ## Operation visibility
 
 On 21 December 2026 the owner limited each operation ID to its original pairing.
