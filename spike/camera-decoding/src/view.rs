@@ -13,11 +13,12 @@ use eframe::wgpu;
 
 use crate::frame::{Picture, Planes};
 
-/// A picture that reached the GPU, for the run's results.
-pub struct Presented {
+/// A picture whose planes were handed to the GPU queue, for the run's results.
+pub struct Uploaded {
     pub camera: usize,
     pub arrival: Instant,
-    pub presented: Instant,
+    /// When `write_texture` for its planes had returned, in egui's prepare step.
+    pub uploaded: Instant,
     pub decode_us: u32,
     pub convert_us: u32,
 }
@@ -220,7 +221,7 @@ fn upload(queue: &wgpu::Queue, tex: &wgpu::Texture, data: &[u8], stride: u32) {
 pub struct CameraCallback {
     pub camera: usize,
     pub picture: Mutex<Option<Picture>>,
-    pub presented: Sender<Presented>,
+    pub uploaded: Sender<Uploaded>,
 }
 
 impl CallbackTrait for CameraCallback {
@@ -244,10 +245,10 @@ impl CallbackTrait for CameraCallback {
             let mode: [f32; 4] = [if p.full_range { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
             let bytes: Vec<u8> = mode.iter().flat_map(|f| f.to_le_bytes()).collect();
             queue.write_buffer(&slot.params, 0, &bytes);
-            let _ = self.presented.send(Presented {
+            let _ = self.uploaded.send(Uploaded {
                 camera: self.camera,
                 arrival: pic.arrival,
-                presented: Instant::now(),
+                uploaded: Instant::now(),
                 decode_us: pic.decode_us,
                 convert_us: pic.convert_us,
             });

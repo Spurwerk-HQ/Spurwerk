@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--MP4Box dump trace-->
+<IsoMediaFile xmlns="urn:mpeg:isobmff:schema:file:2016" Name="h264-high-1080p-muxide.mp4">
+<FileTypeBox Size="28" Type="ftyp" Specification="p12" Container="file otyp" MajorBrand="iso5" MinorVersion="0">
+<BrandEntry AlternateBrand="iso5"/>
+<BrandEntry AlternateBrand="iso6"/>
+<BrandEntry AlternateBrand="mp41"/>
+</FileTypeBox>
+<MovieBox Size="631" Type="moov" Specification="p12" Container="file" >
+<MovieHeaderBox Size="108" Type="mvhd" Version="0" Flags="0" Specification="p12" Container="moov" CreationTime="0" ModificationTime="0" TimeScale="90000" Duration="0" NextTrackID="2">
+</MovieHeaderBox>
+<TrackBox Size="475" Type="trak" Specification="p12" Container="moov" >
+<TrackHeaderBox Size="92" Type="tkhd" Version="0" Flags="3" Specification="p12" Container="trak extk" CreationTime="0" ModificationTime="0" TrackID="1" Duration="0" Width="1920.00" Height="1080.00">
+<Matrix m11="0x00010000" m12="0x00000000" m13="0x00000000" m21="0x00000000" m22="0x00010000" m23="0x00000000" m31="0x00000000" m32="0x00000000" m33="0x40000000"/>
+</TrackHeaderBox>
+<MediaBox Size="375" Type="mdia" Specification="p12" Container="trak" >
+<MediaHeaderBox Size="32" Type="mdhd" Version="0" Flags="0" Specification="p12" Container="mdia" CreationTime="0" ModificationTime="0" TimeScale="90000" Duration="0" LanguageCode="und">
+</MediaHeaderBox>
+<HandlerBox Size="45" Type="hdlr" Version="0" Flags="0" Specification="p12" Container="mdia meta minf" hdlrType="vide" Name="VideoHandler" reserved1="0" reserved2="data:application/octet-string,000000000000000000000000">
+</HandlerBox>
+<MediaInformationBox Size="290" Type="minf" Specification="p12" Container="mdia" >
+<VideoMediaHeaderBox Size="20" Type="vmhd" Version="0" Flags="1" Specification="p12" Container="minf" >
+</VideoMediaHeaderBox>
+<DataInformationBox Size="36" Type="dinf" Specification="p12" Container="minf meta" >
+<DataReferenceBox Size="28" Type="dref" Version="0" Flags="0" Specification="p12" Container="dinf" >
+<URLDataEntryBox Size="12" Type="url " Version="0" Flags="1" Specification="p12" Container="dref" >
+<!--Data is contained in the movie file-->
+</URLDataEntryBox>
+</DataReferenceBox>
+</DataInformationBox>
+<SampleTableBox Size="226" Type="stbl" Specification="p12" Container="minf" >
+<SampleDescriptionBox Size="150" Type="stsd" Version="0" Flags="0" Specification="p12" Container="stbl" >
+<AVCSampleEntryBox Size="134" Type="avc1" Specification="p15" Container="stsd"  DataReferenceIndex="1" Width="1920" Height="1080" XDPI="72" YDPI="72" BitDepth="24">
+<AVCConfigurationBox Size="48" Type="avcC" Specification="p15" Container="avc1 avc2 avc3 avc4 encv resv ipco dva1 dvav" >
+<AVCDecoderConfigurationRecord configurationVersion="1" AVCProfileIndication="100" profile_compatibility="0" AVCLevelIndication="40" nal_unit_size="4" chroma_format="YUV 4:2:0" luma_bit_depth="8" chroma_bit_depth="8">
+<SequenceParameterSet size="25" content="data:application/octet-string,67640028ACB403C0113F2E0220000003002000000641E30654"/>
+<PictureParameterSet size="4" content="data:application/octet-string,68EF3CB0"/>
+</AVCDecoderConfigurationRecord>
+</AVCConfigurationBox>
+</AVCSampleEntryBox>
+</SampleDescriptionBox>
+<TimeToSampleBox Size="16" Type="stts" Version="0" Flags="0" Specification="p12" Container="stbl" EntryCount="0">
+<!-- counted 0 samples in STTS entries -->
+</TimeToSampleBox>
+<SampleToChunkBox Size="16" Type="stsc" Version="0" Flags="0" Specification="p12" Container="stbl" EntryCount="0">
+<!-- counted 0 samples in STSC entries (could be less than sample count) -->
+</SampleToChunkBox>
+<SampleSizeBox Size="20" Type="stsz" Version="0" Flags="0" Specification="p12" Container="stbl" SampleCount="0">
+<!--WARNING: No Sample Size indications-->
+</SampleSizeBox>
+<ChunkOffsetBox Size="16" Type="stco" Version="0" Flags="0" Specification="p12" Container="stbl" EntryCount="0">
+<!--Warning: No Chunk Offsets indications-->
+</ChunkOffsetBox>
+</SampleTableBox>
+</MediaInformationBox>
+</MediaBox>
+</TrackBox>
+<MovieExtendsBox Size="40" Type="mvex" Specification="p12" Container="moov" >
+<TrackExtendsBox Size="32" Type="trex" Version="0" Flags="0" Specification="p12" Container="mvex" TrackID="1" SampleDescriptionIndex="1" SampleDuration="0" SampleSize="0">
+<DefaultSampleFlags IsLeading="0" SampleDependsOn="0" SampleIsDependedOn="0" SampleHasRedundancy="0" SamplePadding="0" SampleSync="1" SampleDegradationPriority="0"/>
+</TrackExtendsBox>
+</MovieExtendsBox>
+</MovieBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="1">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="0">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="175363" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24390" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22722" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22225" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22442" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22904" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23149" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22970" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22831" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22447" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21965" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23479" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22624" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21598" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24124" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23757" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23988" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25540" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26404" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25491" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27393" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27035" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26802" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26106" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28125" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25540" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25521" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24932" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24771" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23776" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25125" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23971" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="29224" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="29918" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28522" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27463" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28573" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28934" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="30301" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28003" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="29061" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21674" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21145" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20720" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20261" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20038" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20668" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="19625" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="19918" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20903" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1374469" Type="mdat" Specification="p12" Container="file" dataSize="1374461">
+</MediaDataBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="2">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="309600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="185575" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25522" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24054" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28707" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27160" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25302" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26606" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25232" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24405" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26694" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24512" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21990" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21699" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22351" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23128" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24900" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22518" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23387" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23375" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22825" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21637" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24117" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23661" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23844" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23949" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23568" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26225" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25931" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26490" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23756" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26334" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26744" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25038" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26602" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24230" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24668" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24839" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24272" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24604" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25097" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23684" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23555" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22319" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22066" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22161" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20461" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20971" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21486" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20366" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="19060" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1361685" Type="mdat" Specification="p12" Container="file" dataSize="1361677">
+</MediaDataBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="3">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="489600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="194583" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24918" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21449" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21578" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23507" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24245" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27210" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26798" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27469" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27538" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25855" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24889" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22046" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22671" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23747" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23899" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24616" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24945" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23609" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22265" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22328" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24990" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25383" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24512" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23292" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23811" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24353" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23915" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25355" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26564" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24483" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25310" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25613" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26231" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26712" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24690" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25606" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26225" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27216" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27736" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26627" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23390" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24925" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24543" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23297" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22709" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21292" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20439" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20464" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20341" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1390197" Type="mdat" Specification="p12" Container="file" dataSize="1390189">
+</MediaDataBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="4">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="669600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="199920" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26672" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23898" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22283" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22782" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23112" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22638" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23745" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25092" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25612" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26288" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27017" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25521" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23234" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23379" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22639" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22514" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23137" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22827" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23673" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22238" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23711" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24428" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23881" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24386" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26291" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24198" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23734" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25097" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25797" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25286" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27192" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27852" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28034" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27293" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22273" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24255" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25347" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24321" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25307" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25602" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22406" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22734" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22030" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23039" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24342" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23276" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22537" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20633" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22387" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1385898" Type="mdat" Specification="p12" Container="file" dataSize="1385890">
+</MediaDataBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="5">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="849600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="206467" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25035" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23219" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23309" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22117" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23563" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22698" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23300" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23348" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23363" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23592" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23585" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22950" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22812" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23673" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24345" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24427" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24800" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26233" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23405" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23202" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22940" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22746" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22269" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21533" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23830" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23689" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23098" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24887" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24415" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25536" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23629" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24400" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23343" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24806" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26209" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24760" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24865" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26170" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="29834" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24753" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21476" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21513" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21895" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21581" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21859" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21597" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21433" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21467" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21758" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1361742" Type="mdat" Specification="p12" Container="file" dataSize="1361734">
+</MediaDataBox>
+<MovieFragmentBox Size="888" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="6">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="864" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="1029600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="820" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="50" DataOffset="896">
+<TrackRunEntry Duration="3600" Size="209614" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25678" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23022" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24081" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23732" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24555" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27249" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28235" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28148" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26155" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24960" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25257" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="23539" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21834" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="20908" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21465" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21786" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="21312" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22562" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24001" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26592" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22797" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24090" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26091" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24215" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24864" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24506" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27513" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26340" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24598" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24345" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25018" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24604" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27269" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26476" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="24014" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="22719" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25198" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="27273" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25787" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26237" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25871" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25703" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26122" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="26734" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="25500" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="28073" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="30923" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="33495" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+<TrackRunEntry Duration="3600" Size="31785" CTSOffset="0" SamplePadding="0" Sync="0" DegradationPriority="0" IsLeading="0" DependsOn="1" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="1452853" Type="mdat" Specification="p12" Container="file" dataSize="1452845">
+</MediaDataBox>
+<MovieFragmentBox Size="104" Type="moof" Specification="p12" Container="file" TrackFragments="1">
+<MovieFragmentHeaderBox Size="16" Type="mfhd" Version="0" Flags="0" Specification="p12" Container="moof" FragmentSequenceNumber="7">
+</MovieFragmentHeaderBox>
+<TrackFragmentBox Size="80" Type="traf" Specification="p12" Container="moof" >
+<TrackFragmentHeaderBox Size="16" Type="tfhd" Version="0" Flags="131072" Specification="p12" Container="traf" TrackID="1" BaseDataOffset="moof">
+</TrackFragmentHeaderBox>
+<TrackFragmentBaseMediaDecodeTimeBox Size="20" Type="tfdt" Version="1" Flags="0" Specification="p12" Container="traf" baseMediaDecodeTime="1209600">
+</TrackFragmentBaseMediaDecodeTimeBox>
+<TrackRunBox Size="36" Type="trun" Version="1" Flags="3841" Specification="p12" Container="traf" SampleCount="1" DataOffset="112">
+<TrackRunEntry Duration="3000" Size="131528" CTSOffset="0" SamplePadding="0" Sync="1" DegradationPriority="0" IsLeading="0" DependsOn="2" IsDependedOn="0" HasRedundancy="0"/>
+</TrackRunBox>
+</TrackFragmentBox>
+</MovieFragmentBox>
+<MediaDataBox Size="131536" Type="mdat" Specification="p12" Container="file" dataSize="131528">
+</MediaDataBox>
+</IsoMediaFile>

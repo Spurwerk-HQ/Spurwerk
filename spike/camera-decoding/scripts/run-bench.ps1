@@ -10,20 +10,27 @@ Extracts each test stream once as Annex B with an access unit delimiter before e
 (FFmpeg's mp4toannexb and metadata bitstream filters, stream copy), then decodes it on one
 thread, three times over, with affinity 0x00FF0000 and the reference power scheme, restoring the
 previous scheme afterwards, also after an error. The processor time of the process per picture
-does not depend on other load on the machine the way wall time does; both go to
-results\bench.csv.
+does not depend on other load on the machine the way wall time does; both go to -Csv.
+
+.PARAMETER Exe
+The spike's executable.
+
+.PARAMETER Only
+Runs only the cells whose "<stream> <decoder>" matches this regular expression.
 #>
 param(
     [string] $Media = 'D:\Coding\Agents\Temp\claude\camera-decoding-spike\media',
     [string] $Csv = (Join-Path $PSScriptRoot '..\results\bench.csv'),
     [UInt64] $Affinity = 0x00FF0000,
     [string] $Scheme = 'Spurwerk reference profile',
-    [int] $Rounds = 3
+    [int] $Rounds = 3,
+    [string] $Exe = (Join-Path $PSScriptRoot '..\target\release\spwk-spike-camera.exe'),
+    [string] $Only = '.'
 )
 
 $ErrorActionPreference = 'Stop'
 $guidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-$exe = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\target\release\spwk-spike-camera.exe'))
+$exe = [System.IO.Path]::GetFullPath($Exe)
 $culture = [System.Globalization.CultureInfo]::InvariantCulture
 
 $es = Join-Path $Media 'es'
@@ -57,8 +64,8 @@ $rows = [System.Collections.Generic.List[object]]::new()
 try {
     powercfg /setactive $schemeGuid
     Start-Sleep -Seconds 2
-    foreach ($c in $cells) {
-        $out = New-TemporaryFile
+    foreach ($c in $cells | Where-Object { "$($_.stream) $($_.decoder)" -match $Only }) {
+        $out = New-Item -ItemType File -Force (Join-Path $Media 'bench-stdout.txt')
         $p = Start-Process -FilePath $exe -ArgumentList @('bench', '--file', $c.file, '--codec', $c.codec, '--decoder', $c.decoder, '--rounds', "$Rounds") `
             -PassThru -RedirectStandardOutput $out.FullName -RedirectStandardError "$($out.FullName).err"
         $p.ProcessorAffinity = [IntPtr][Int64]$Affinity

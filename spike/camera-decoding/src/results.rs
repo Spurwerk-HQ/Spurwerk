@@ -6,25 +6,32 @@
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::camera::Health;
-use crate::view::Presented;
+use crate::timing::Shown;
 
-/// What the view knows about a camera at the end of a run.
+/// Receiver counts of one camera over the measured seconds and over the whole run.
 pub struct CameraLine {
     pub received: u64,
+    /// Access units skipped while a decoder waited for its first key frame.
+    pub skipped_at_start: u64,
+    /// Access units dropped later because the decoder was behind.
     pub dropped: u64,
+    pub received_measured: u64,
+    pub dropped_measured: u64,
     pub refused: u64,
     pub generations: u32,
     /// Seconds since start and reason of each loss.
     pub lost: Vec<(f64, &'static str)>,
 }
 
-/// One presented picture: camera, latency, decode and convert time in milliseconds.
+/// One picture: camera, its three latencies, decode and convert time, in milliseconds.
 struct Row {
     camera: usize,
-    latency_ms: f64,
+    upload_ms: f64,
+    present_ms: f64,
+    gpu_ms: f64,
     decode_ms: f64,
     convert_ms: f64,
 }
@@ -54,6 +61,21 @@ fn sorted(v: impl Iterator<Item = f64>) -> Vec<f64> {
     v
 }
 
+fn ms(from: Instant, to: Instant) -> f64 {
+    to.saturating_duration_since(from).as_secs_f64() * 1e3
+}
+
+fn latency_line(s: &mut String, what: &str, v: &[f64]) {
+    let _ = writeln!(
+        s,
+        "latency arrival->{what} ms: median {:.2}, p95 {:.2}, p99 {:.2}, max {:.2}",
+        quantile(v, 0.5),
+        quantile(v, 0.95),
+        quantile(v, 0.99),
+        v.last().copied().unwrap_or(f64::NAN)
+    );
+}
+
 impl Run {
     pub fn new(name: &str, adapter: String) -> Self {
         Self {
@@ -66,12 +88,15 @@ impl Run {
         }
     }
 
-    pub fn add(&mut self, p: &Presented) {
+    pub fn add(&mut self, s: &Shown) {
+        let a = s.upload.arrival;
         self.rows.push(Row {
-            camera: p.camera,
-            latency_ms: (p.presented - p.arrival).as_secs_f64() * 1e3,
-            decode_ms: f64::from(p.decode_us) / 1e3,
-            convert_ms: f64::from(p.convert_us) / 1e3,
+            camera: s.upload.camera,
+            upload_ms: ms(a, s.upload.uploaded),
+            present_ms: ms(a, s.present_returned),
+            gpu_ms: ms(a, s.gpu_done),
+            decode_ms: f64::from(s.upload.decode_us) / 1e3,
+            convert_ms: f64::from(s.upload.convert_us) / 1e3,
         });
     }
 
@@ -90,13 +115,16 @@ impl Run {
     ) -> std::io::Result<()> {
         let dir = out.join(&self.name);
         std::fs::create_dir_all(&dir)?;
-        let mut csv = String::from("camera,latency_ms,decode_ms,convert_ms\n");
+        let mut csv =
+            String::from("camera,upload_ms,present_returned_ms,gpu_done_ms,decode_ms,convert_ms\n");
         for r in &self.rows {
             let _ = writeln!(
                 csv,
-                "{},{:.3},{:.3},{:.3}",
+                "{},{:.3},{:.3},{:.3},{:.3},{:.3}",
                 r.camera + 1,
-                r.latency_ms,
+                r.upload_ms,
+                r.present_ms,
+                r.gpu_ms,
                 r.decode_ms,
                 r.convert_ms
             );
@@ -104,23 +132,38 @@ impl Run {
         std::fs::write(dir.join("presented.csv"), csv)?;
 
         let secs = measured.as_secs_f64();
-        let lat = sorted(self.rows.iter().map(|r| r.latency_ms));
         let dec = sorted(self.rows.iter().map(|r| r.decode_ms));
         let conv = sorted(self.rows.iter().map(|r| r.convert_ms));
         let mut s = String::new();
         let _ = writeln!(s, "run: {}\n{}\n{}", self.name, header, self.adapter);
         let _ = writeln!(
             s,
-            "measured: {secs:.1} s after warm-up, {} pictures presented",
-            lat.len()
+            "build: rusty_h265 simd {}",
+            if cfg!(feature = "h265-simd") {
+                "on"
+            } else {
+                "off"
+            }
         );
         let _ = writeln!(
             s,
-            "latency arrival->upload ms: median {:.2}, p95 {:.2}, p99 {:.2}, max {:.2}",
-            quantile(&lat, 0.5),
-            quantile(&lat, 0.95),
-            quantile(&lat, 0.99),
-            lat.last().copied().unwrap_or(f64::NAN)
+            "measured: pictures that arrived in {secs:.1} s after warm-up, {} shown",
+            dec.len()
+        );
+        latency_line(
+            &mut s,
+            "upload",
+            &sorted(self.rows.iter().map(|r| r.upload_ms)),
+        );
+        latency_line(
+            &mut s,
+            "present-returned",
+            &sorted(self.rows.iter().map(|r| r.present_ms)),
+        );
+        latency_line(
+            &mut s,
+            "gpu-done",
+            &sorted(self.rows.iter().map(|r| r.gpu_ms)),
         );
         let _ = writeln!(
             s,
@@ -140,10 +183,13 @@ impl Run {
             let shown = self.rows.iter().filter(|r| r.camera == i).count();
             let _ = writeln!(
                 s,
-                "camera {}: presented {shown} ({:.2} fps), received {} (whole run), dropped before decoder {}, refused {}, generations {}, lost {:?}",
+                "camera {}: presented {shown} ({:.2} fps), measured: received {} dropped {}; whole run: received {} skipped at start {} dropped {}; refused {}, generations {}, lost {:?}",
                 i + 1,
                 shown as f64 / secs,
+                c.received_measured,
+                c.dropped_measured,
                 c.received,
+                c.skipped_at_start,
                 c.dropped,
                 c.refused,
                 c.generations,

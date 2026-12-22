@@ -23,21 +23,36 @@ never merged; `results/` holds what it measured.
   limited range for H.26x, BT.601 full range for JPEG). The eframe 0.38.1 window is
   1920 x 1080 px at UI scale 1 on the integrated Radeon (DX12), without vsync.
 - **Recorder** (`record`): stream copy into fragmented MP4 through `muxide` 0.5.0 or an own
-  writer on `mp4-atom` 0.17.1, starting at the last held key frame (pre-roll) and writing one
-  fragment per key-frame interval of at least 1 s, flushed to the file after each fragment.
+  writer on `mp4-atom` 0.18.0, starting at the last held key frame (pre-roll) and writing one
+  fragment per key-frame interval of at least 1 s, flushed to the file after each fragment. The
+  own writer's track starts its decode time at the first recorded sample. Passes 1 and 2 used
+  `mp4-atom` 0.17.1 (`results/recording`); pass 3 0.18.0 (`results/recording-pass3`).
+- **Builds**: `rusty_h265` without default features in `target/release`, and with its `simd`
+  feature (`--features h265-simd`) in `target/simd/release`; `results/builds-rusty_h265.txt` holds
+  both feature trees.
 
 ## Measured
 
-- **Latency**: from retina (or the HTTP client) handing over the access unit to the upload of the
-  decoded planes in the paint callback of the frame that draws it. Submit, present and the
-  compositor are not included.
+- **Latency** from retina (or the HTTP client) handing over the access unit to three moments of
+  the frame that draws its picture: **upload**, when `write_texture` for the planes returned in
+  egui's prepare step; **present-returned**, the start of the next `ui` call, the first moment after
+  `Queue::submit` and `Queue::present` returned that eframe gives the app (an upper bound: the view
+  asks for that frame at once); **GPU-done**, when a `Queue::on_submitted_work_done` callback
+  registered then fired, on a thread blocked in `Device::poll`. Passes 1 and 2 measured upload
+  only. None of them includes DWM composition, the copy from the Radeon to the display's GPU or
+  scan-out.
 - **Decode**: the decoder call for one access unit; **convert**: copying its output into 8-bit
   planes (0 where the decoder already gives them).
-- **fps**: pictures uploaded per camera per second; **dropped**: access units the receiver dropped
-  because the decoder was behind; **superseded**: decoded pictures replaced before the view took
-  them.
+- **fps**: pictures per camera per second; **dropped**: access units the receiver dropped because
+  the decoder was behind, counted over the measured seconds in pass 3; **skipped at start**: access
+  units before a new decoder's first key frame (up to 2 s), which passes 1 and 2 counted as
+  dropped; **superseded**: decoded pictures replaced before the view took them.
 - **Processor and GPU**: the reference profile of `docs/runbook/reference-profile.md` through
-  `scripts/run-reference.ps1`, which records in `profile.txt` what §4 step 5 asks.
+  `scripts/run-reference.ps1`, which records in `profile.txt` what §4 step 5 asks, the load before
+  the run, own and foreign process load over the measured seconds (`scripts/load.ps1`), and
+  whether the run is valid.
+- **Pass 3** (`scripts/run-pass3.ps1`): three runs per cell, one after another, each started only
+  when the mask is quiet, with only the cell's stream published; invalid runs are repeated.
 
 ## How to run
 
@@ -51,6 +66,12 @@ cargo build --release --locked
 ./scripts/run-matrix.ps1            # every cell in the reference profile, into results/runs
 ./scripts/summarise.ps1             # results/matrix.csv
 ./scripts/record-tests.ps1          # recordings, kills and validation, into results/recording
+./scripts/fake-cameras.ps1 -Stop
+
+# pass 3
+cargo build --release --locked --features h265-simd --target-dir target\simd
+./scripts/fake-cameras.ps1 -MediaMtxOnly
+./scripts/run-pass3.ps1             # resumable; results/pass3 with runs.csv and cells.csv
 ./scripts/fake-cameras.ps1 -Stop
 ```
 

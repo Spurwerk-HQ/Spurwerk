@@ -1,0 +1,47 @@
+file: h264-high-1080p-muxide.mp4, 8464471 bytes
+--- MP4Box -info
+# Movie Info - 1 track - TimeScale 90000
+Duration 00:00:00.000
+Fragmented: yes - duration 00:00:00.000
+7 fragments - 0 SegmentIndexes
+Progressive (moov before mdat)
+Major Brand iso5 - version 0 - compatible brands: iso5 iso6 mp41
+Created: UNKNOWN DATE
+
+# Track 1 Info - ID 1 - TimeScale 90000
+Media Duration 00:00:00.000 
+Track flags: Enabled In Movie
+Media Samples: 0
+Fragmented track: 301 samples - Media Duration 00:00:12.033 - First TFDT 0
+Fragment sample defaults: duration 0 size 0 stsd 1 sync 1 padding 0 degradation_priority 0
+Visual Track layout: x=0 y=0 width=1920 height=1080
+Media Type: vide:avc1
+	Visual Sample Entry Info: width=1920 height=1080 (depth=24 bits)
+	AVC/H264 Video - Visual Size 1920 x 1080
+	AVC Info: 1 SPS - 1 PPS - Profile High @ Level 4
+	NAL Unit length bits: 32
+	Pixel Aspect Ratio 1:1 - Indicated track size 1920 x 1080
+	Chroma format YUV 4:2:0 - Luma bit depth 8 - chroma bit depth 8
+	SPS#1 hash: A234E6E5CC3A265BEACAE737F1D012F67B6A5EBE
+	PPS#1 hash: 1CEE69405C51938108FF94F80D5E07137455F343
+	RFC6381 Codec Parameters: avc1.640028
+
+	All samples are sync
+	Max sample duration: 0 / 90000
+
+exit 0
+--- MP4Box -diso (box tree; errors only on stderr)
+exit 0
+--- ffprobe -show_streams -count_frames
+codec_name=h264
+profile=High
+width=1920
+height=1080
+pix_fmt=yuv420p
+r_frame_rate=25/1
+nb_read_frames=301
+format_name=mov,mp4,m4a,3gp,3g2,mj2
+duration=13.473333
+exit 0
+--- ffmpeg full decode, errors only
+exit 0

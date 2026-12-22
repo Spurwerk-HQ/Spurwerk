@@ -109,6 +109,8 @@ struct Own {
     height: u32,
     samples: Vec<Sample>,
     sequence: u32,
+    /// Decode time of the first recorded sample; the track's decode time starts there.
+    origin: Option<u64>,
 }
 
 impl Own {
@@ -148,6 +150,7 @@ impl Own {
             height,
             samples: Vec::new(),
             sequence: 1,
+            origin: None,
         })
     }
 }
@@ -202,6 +205,7 @@ impl FragmentWriter for Own {
                     },
                     ..Default::default()
                 },
+                elng: None,
             },
             ..Default::default()
         };
@@ -226,6 +230,7 @@ impl FragmentWriter for Own {
     }
 
     fn push(&mut self, s: Sample) -> Result<(), String> {
+        self.origin.get_or_insert(s.dts);
         self.samples.push(s);
         Ok(())
     }
@@ -258,7 +263,7 @@ impl FragmentWriter for Own {
                     ..Default::default()
                 },
                 tfdt: Some(Tfdt {
-                    base_media_decode_time: base,
+                    base_media_decode_time: base - self.origin.unwrap_or(base),
                 }),
                 trun: vec![Trun {
                     data_offset: Some(0),

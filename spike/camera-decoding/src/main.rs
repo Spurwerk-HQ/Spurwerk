@@ -25,6 +25,7 @@ mod mjpeg_server;
 mod record;
 mod results;
 mod source;
+mod timing;
 mod view;
 mod window;
 mod writer;

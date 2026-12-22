@@ -14,10 +14,10 @@ retina = { version = "=0.4.22" }
 rust_h264 = { version = "=0.6.1" }
 rusty_h264-decoder = { version = "=0.19.0", default-features = false, features = ["std"] }
 rust_h265 = { version = "=0.4.1" }
-rusty_h265 = { version = "=1.0.0" }
+rusty_h265 = { version = "=1.0.0", default-features = false }
 zune-jpeg = { version = "=0.5.17" }
 muxide = { version = "=0.5.0", default-features = false }
-mp4-atom = { version = "=0.17.1", features = ["bytes"] }
+mp4-atom = { version = "=0.18.0", features = ["bytes"] }
 eframe = { version = "=0.38.1", default-features = false, features = [
     "default_fonts",
     "wgpu",
@@ -26,6 +26,10 @@ tokio = { version = "1.55.0", features = ["rt", "net", "time", "io-util"] }
 futures-util = "0.3.34"
 bytes = "1.12.2"
 url = "2.5.9"
+
+[features]
+# The rusty_h265 accelerator with its explicit SIMD code; without it, rusty_h265-accel forbids unsafe code.
+h265-simd = ["rusty_h265/simd"]
 
 [profile.release]
 debug = "line-tables-only"

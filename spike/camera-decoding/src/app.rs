@@ -5,6 +5,7 @@
 //! the measurement of a run.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -14,8 +15,14 @@ use eframe::egui_wgpu;
 use crate::camera::{Config, Failure, Generation};
 use crate::results::{CameraLine, Run};
 use crate::source::Counters;
-use crate::view::{CameraCallback, Presented, VideoGpu};
+use crate::timing::FrameTimes;
+use crate::view::{CameraCallback, Uploaded, VideoGpu};
 use crate::window::{apply_reference_window, window_line};
+
+/// Time after the measured seconds for the last measured pictures to reach the screen.
+const DRAIN: Duration = Duration::from_millis(500);
+/// Interval of the view's own repaints when no picture arrives.
+const IDLE_REPAINT: Duration = Duration::from_millis(50);
 
 /// Options of a viewing run.
 pub struct ViewArgs {
@@ -35,6 +42,13 @@ enum State {
     Lost { since: Instant, why: &'static str },
 }
 
+/// Received and dropped counts of a camera at one moment.
+#[derive(Clone, Copy, Default)]
+struct Snapshot {
+    received: u64,
+    dropped: u64,
+}
+
 struct Camera {
     config: Config,
     counters: Arc<Counters>,
@@ -44,13 +58,25 @@ struct Camera {
     latest: Option<crate::frame::Picture>,
     has_picture: bool,
     taken: u64,
+    at_start: Option<Snapshot>,
+    at_end: Option<Snapshot>,
+}
+
+impl Camera {
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            received: self.counters.received.load(Ordering::Relaxed),
+            dropped: self.counters.dropped.load(Ordering::Relaxed),
+        }
+    }
 }
 
 pub struct CameraApp {
     args: ViewArgs,
     cameras: Vec<Camera>,
-    presented_tx: Sender<Presented>,
-    presented_rx: Receiver<Presented>,
+    uploaded_tx: Sender<Uploaded>,
+    uploaded_rx: Receiver<Uploaded>,
+    times: Option<FrameTimes>,
     run: Run,
     start: Instant,
     frame: u32,
@@ -61,6 +87,7 @@ pub struct CameraApp {
 impl CameraApp {
     pub fn new(cc: &eframe::CreationContext<'_>, mut args: ViewArgs) -> Self {
         let mut adapter = String::from("adapter: none");
+        let mut times = None;
         if let Some(rs) = cc.wgpu_render_state.as_ref() {
             VideoGpu::install(rs, args.configs.len());
             adapter = format!(
@@ -68,6 +95,7 @@ impl CameraApp {
                 rs.adapter.get_info(),
                 rs.target_format
             );
+            times = Some(FrameTimes::new(rs.device.clone(), rs.queue.clone()));
         }
         let cameras = std::mem::take(&mut args.configs)
             .into_iter()
@@ -85,16 +113,19 @@ impl CameraApp {
                     latest: None,
                     has_picture: false,
                     taken: 0,
+                    at_start: None,
+                    at_end: None,
                 }
             })
             .collect();
-        let (presented_tx, presented_rx) = channel();
+        let (uploaded_tx, uploaded_rx) = channel();
         let run = Run::new(&args.name, adapter);
         Self {
             args,
             cameras,
-            presented_tx,
-            presented_rx,
+            uploaded_tx,
+            uploaded_rx,
+            times,
             run,
             start: Instant::now(),
             frame: 0,
@@ -137,7 +168,23 @@ impl CameraApp {
         }
     }
 
+    /// Whether a picture that arrived at `arrival` belongs to the measured seconds.
+    fn measured(&self, arrival: Instant) -> bool {
+        let from = self.start + self.args.warmup;
+        arrival >= from && arrival < from + self.args.measure
+    }
+
+    /// Takes new pictures from the decoders and the timings of the frames that drew earlier ones.
     fn take_pictures(&mut self) {
+        let uploads: Vec<Uploaded> = self.uploaded_rx.try_iter().collect();
+        if let Some(times) = self.times.as_mut() {
+            times.frame_started(uploads);
+            for s in times.finished() {
+                if self.measured(s.upload.arrival) {
+                    self.run.add(&s);
+                }
+            }
+        }
         for c in &mut self.cameras {
             if let State::Running(g) = &c.state {
                 while let Ok(p) = g.pictures.try_recv() {
@@ -149,20 +196,24 @@ impl CameraApp {
                 }
             }
         }
-        let measuring = self.measuring();
-        while let Ok(p) = self.presented_rx.try_recv() {
-            if measuring {
-                self.run.add(&p);
+    }
+
+    /// Records the receiver counts when the measured seconds begin and end.
+    fn snapshot_counts(&mut self) {
+        let t = self.start.elapsed();
+        let end = self.args.warmup + self.args.measure;
+        for c in &mut self.cameras {
+            if c.at_start.is_none() && t >= self.args.warmup {
+                c.at_start = Some(c.snapshot());
+            }
+            if c.at_end.is_none() && t >= end {
+                c.at_end = Some(c.snapshot());
             }
         }
     }
 
-    fn measuring(&self) -> bool {
-        let t = self.start.elapsed();
-        t >= self.args.warmup && t < self.args.warmup + self.args.measure
-    }
-
-    fn grid(&mut self, ui: &mut egui::Ui) {
+    /// Lays out the cameras; returns whether a new picture goes to the GPU in this frame.
+    fn grid(&mut self, ui: &mut egui::Ui) -> bool {
         let n = self.cameras.len();
         let cols = (1..).find(|c| c * c >= n).unwrap_or(1);
         let rows = n.div_ceil(cols);
@@ -175,11 +226,13 @@ impl CameraApp {
             egui::vec2(cell.x, cell.x * 9.0 / 16.0)
         };
         let painter = ui.painter().clone();
+        let mut any_new = false;
         for (i, c) in self.cameras.iter_mut().enumerate() {
             let origin =
                 full.min + egui::vec2((i % cols) as f32 * cell.x, (i / cols) as f32 * cell.y);
             let rect = egui::Rect::from_center_size(origin + cell / 2.0, pic);
             let picture = c.latest.take();
+            any_new |= picture.is_some();
             c.has_picture |= picture.is_some();
             if c.has_picture {
                 painter.add(egui_wgpu::Callback::new_paint_callback(
@@ -187,7 +240,7 @@ impl CameraApp {
                     CameraCallback {
                         camera: i,
                         picture: std::sync::Mutex::new(picture),
-                        presented: self.presented_tx.clone(),
+                        uploaded: self.uploaded_tx.clone(),
                     },
                 ));
             }
@@ -203,6 +256,7 @@ impl CameraApp {
                 egui::Color32::WHITE,
             );
         }
+        any_new
     }
 
     fn finish(&mut self, ctx: &egui::Context) {
@@ -210,21 +264,19 @@ impl CameraApp {
         let cameras: Vec<CameraLine> = self
             .cameras
             .iter()
-            .map(|c| CameraLine {
-                received: c
-                    .counters
-                    .received
-                    .load(std::sync::atomic::Ordering::Relaxed),
-                dropped: c
-                    .counters
-                    .dropped
-                    .load(std::sync::atomic::Ordering::Relaxed),
-                refused: c
-                    .counters
-                    .refused
-                    .load(std::sync::atomic::Ordering::Relaxed),
-                generations: c.generations,
-                lost: c.lost.clone(),
+            .map(|c| {
+                let a = c.at_start.unwrap_or_default();
+                let b = c.at_end.unwrap_or_else(|| c.snapshot());
+                CameraLine {
+                    received: c.counters.received.load(Ordering::Relaxed),
+                    skipped_at_start: c.counters.skipped_at_start.load(Ordering::Relaxed),
+                    dropped: c.counters.dropped.load(Ordering::Relaxed),
+                    received_measured: b.received - a.received,
+                    dropped_measured: b.dropped - a.dropped,
+                    refused: c.counters.refused.load(Ordering::Relaxed),
+                    generations: c.generations,
+                    lost: c.lost.clone(),
+                }
             })
             .collect();
         for c in &self.cameras {
@@ -256,14 +308,21 @@ impl eframe::App for CameraApp {
         if self.frame == 30 {
             self.window = window_line(&ctx);
         }
-        self.supervise();
         self.take_pictures();
-        egui::CentralPanel::default()
+        self.supervise();
+        self.snapshot_counts();
+        let any_new = egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(egui::Color32::BLACK))
-            .show(ui, |ui| self.grid(ui));
-        if !self.done && self.start.elapsed() >= self.args.warmup + self.args.measure {
+            .show(ui, |ui| self.grid(ui))
+            .inner;
+        if !self.done && self.start.elapsed() >= self.args.warmup + self.args.measure + DRAIN {
             self.finish(&ctx);
         }
-        ctx.request_repaint_after(Duration::from_millis(50));
+        if any_new {
+            // The next frame's start marks when this frame's present returned.
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(IDLE_REPAINT);
+        }
     }
 }

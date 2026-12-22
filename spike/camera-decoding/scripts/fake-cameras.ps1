@@ -16,10 +16,14 @@ Directory with the streams of make-streams.ps1.
 
 .PARAMETER Stop
 Removes the containers instead.
+
+.PARAMETER MediaMtxOnly
+Starts MediaMTX without publishers; run-pass3.ps1 publishes the stream of each cell itself.
 #>
 param(
     [string] $Media = 'D:\Coding\Agents\Temp\claude\camera-decoding-spike\media',
-    [switch] $Stop
+    [switch] $Stop,
+    [switch] $MediaMtxOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +35,7 @@ if ($Stop) {
 }
 docker run -d --name spwk-mediamtx -p 127.0.0.1:8554:8554 bluenviron/mediamtx:1.22.1 | Out-Null
 Start-Sleep -Seconds 2
+if ($MediaMtxOnly) { $names = @() }
 foreach ($n in $names) {
     docker run -d --name "spwk-pub-$n" --network container:spwk-mediamtx -v "${Media}:/media:ro" `
         linuxserver/ffmpeg:9.0.2 -hide_banner -loglevel error -re -stream_loop -1 -i "/media/$n.mkv" `

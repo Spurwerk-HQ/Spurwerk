@@ -1,0 +1,18 @@
+# cargo tree -e features -i rusty_h265-accel (default build: target\release)
+rusty_h265-accel v1.0.0
+└── rusty_h265 v1.0.0
+    └── spwk-spike-camera v0.0.0 (spike/camera-decoding)
+        └── spwk-spike-camera feature "default" (command-line)
+
+# cargo tree -e features -i rusty_h265-accel --features h265-simd (target\simd\release)
+rusty_h265-accel v1.0.0
+└── rusty_h265 v1.0.0
+    └── spwk-spike-camera v0.0.0 (spike/camera-decoding)
+        ├── spwk-spike-camera feature "default" (command-line)
+        └── spwk-spike-camera feature "h265-simd" (command-line)
+    └── rusty_h265 feature "simd"
+        └── spwk-spike-camera feature "h265-simd" (command-line)
+└── rusty_h265-accel feature "simd"
+    └── rusty_h265 feature "simd" (*)
+
+rusty_h265-accel stays a dependency in both builds; without its simd feature its lib.rs applies forbid(unsafe_code).

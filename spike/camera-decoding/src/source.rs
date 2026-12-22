@@ -21,7 +21,9 @@ use crate::limits;
 #[derive(Default)]
 pub struct Counters {
     pub received: AtomicU64,
-    /// Pictures not handed to the decoder because its queue was full or a key frame was awaited.
+    /// Access units skipped while a new decoder waits for its first key frame.
+    pub skipped_at_start: AtomicU64,
+    /// Access units not handed to the decoder because its queue was full, up to the next key frame.
     pub dropped: AtomicU64,
     pub refused: AtomicU64,
 }
@@ -52,6 +54,8 @@ struct Sink {
     tx: SyncSender<Encoded>,
     counters: Arc<Counters>,
     waiting_for_key: bool,
+    /// Whether the decoder has had its first key frame.
+    started: bool,
 }
 
 /// Whether the receiver should go on.
@@ -64,12 +68,18 @@ impl Sink {
     fn offer(&mut self, e: Encoded) -> Flow {
         self.counters.received.fetch_add(1, Ordering::Relaxed);
         if self.waiting_for_key && !e.key {
-            self.counters.dropped.fetch_add(1, Ordering::Relaxed);
+            let counter = if self.started {
+                &self.counters.dropped
+            } else {
+                &self.counters.skipped_at_start
+            };
+            counter.fetch_add(1, Ordering::Relaxed);
             return Flow::Go;
         }
         match self.tx.try_send(e) {
             Ok(()) => {
                 self.waiting_for_key = false;
+                self.started = true;
                 Flow::Go
             }
             Err(TrySendError::Full(_)) => {
@@ -99,6 +109,7 @@ pub fn run(
         counters,
         // A decoder can start only at a key frame.
         waiting_for_key: true,
+        started: false,
     };
     rt.block_on(async {
         match source {
