@@ -1,0 +1,14 @@
+run: jpeg-over
+args: view --run jpeg-over --out D:\Coding\Agents\Temp\claude\camera-decoding-spike\limits\runs --warmup 2 --seconds 4 --url http://127.0.0.1:8091/video.mjpeg --codec jpeg --decoder zune-jpeg --cameras 1
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+build: rusty_h265 simd on
+measured: pictures that arrived in 4.0 s after warm-up, 0 shown
+latency arrival->upload ms: median NaN, p95 NaN, p99 NaN, max NaN
+latency arrival->present-returned ms: median NaN, p95 NaN, p99 NaN, max NaN
+latency arrival->gpu-done ms: median NaN, p95 NaN, p99 NaN, max NaN
+decode ms: median NaN, p95 NaN, max NaN; convert ms: median NaN, p95 NaN
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 0
+camera 1: presented 0 (0.00 fps), measured: received 0 dropped 0; whole run: received 0 skipped at start 0 dropped 0; refused 4, generations 4, lost [(0.0524992, "source ended"), (2.1077021, "source ended"), (4.2280052, "source ended"), (6.3061416, "source ended")]
+receiver ended: refused: picture 4112 x 2304 too large

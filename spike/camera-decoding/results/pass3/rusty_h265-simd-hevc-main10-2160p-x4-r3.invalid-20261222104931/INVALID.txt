@@ -1,0 +1,1 @@
+foreign load 3,45 logical processors (thunderbird (1451812) 0,66, Elgato.WaveLink (44664) 0,56, claude (1384092) 0,52) and other load in the mask 18,0 %

@@ -1,0 +1,18 @@
+run: rusty_h265-nosimd-hevc-main10-2160p-x4-r2, exit code 0
+executable: target\release\spwk-spike-camera.exe
+before the run: mask busy 11,9 %; own processes 0,03 logical processors, foreign 2,30 (Camera Hub (716536) 0,56, ms-teams (762408) 0,33, Elgato.WaveLink (44664) 0,31) over 5 s
+power scheme: Spurwerk reference profile (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; active during the run: GUID des Energieschemas: acba4247-6240-4b4c-a279-d422ff1191e7  (Spurwerk reference profile)
+previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored: GUID des Energieschemas: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Höchstleistung)
+affinity requested 0x00FF0000, applied 0x00FF0000
+measured seconds: logical processors in the mask mean busy 41,2 %; others mean busy 12,0 % (MediaMTX and FFmpeg run in Docker's WSL VM outside the mask)
+other load in the mask during the measured seconds (mask busy less the spike's share): 20,0 %
+processes over the measured seconds: own 1,95 logical processors (spike, WSL VM, Docker, WMI, harness), foreign 2,61; largest foreign: Camera Hub (716536) 0,69, Elgato.WaveLink (44664) 0,42, ms-teams (762408) 0,37
+in the mask while busy over 20 %: processor performance max 99 %, frequency max 4300 MHz
+process processor time over the measured seconds: 1,71 logical processors, 21,4 % of the 8 in the mask
+GPU engine of the spike: luid 0x00000000_0x0001847F, 3D: mean 1,7 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, 3D: mean 29,8 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, Copy: mean 2,8 %
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 146 MiB, shared 323 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 9.531 MiB, shared 463 MiB
+INVALID: foreign load 2,61 logical processors (Camera Hub (716536) 0,69, Elgato.WaveLink (44664) 0,42, ms-teams (762408) 0,37) and other load in the mask 20,0 %

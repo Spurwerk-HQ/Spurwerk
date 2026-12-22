@@ -1,0 +1,18 @@
+run: rusty_h265-simd-hevc-main10-2160p-x1-r2, exit code 0
+executable: target\simd\release\spwk-spike-camera.exe
+before the run: mask busy 14,5 %; own processes 0,06 logical processors, foreign 1,69 (Camera Hub (716536) 0,53, Elgato.WaveLink (44664) 0,45, ms-teams (762408) 0,28) over 5 s
+power scheme: Spurwerk reference profile (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; active during the run: GUID des Energieschemas: acba4247-6240-4b4c-a279-d422ff1191e7  (Spurwerk reference profile)
+previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored: GUID des Energieschemas: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Höchstleistung)
+affinity requested 0x00FF0000, applied 0x00FF0000
+measured seconds: logical processors in the mask mean busy 27,7 %; others mean busy 11,5 % (MediaMTX and FFmpeg run in Docker's WSL VM outside the mask)
+other load in the mask during the measured seconds (mask busy less the spike's share): 19,0 %
+processes over the measured seconds: own 0,87 logical processors (spike, WSL VM, Docker, WMI, harness), foreign 2,95; largest foreign: Camera Hub (716536) 0,74, Elgato.WaveLink (44664) 0,55, ms-teams (762408) 0,42
+in the mask while busy over 20 %: processor performance max 99 %, frequency max 4300 MHz
+process processor time over the measured seconds: 0,70 logical processors, 8,7 % of the 8 in the mask
+GPU engine of the spike: luid 0x00000000_0x0001847F, 3D: mean 1,7 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, 3D: mean 22,2 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, Copy: mean 3,0 %
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 146 MiB, shared 323 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 9.251 MiB, shared 432 MiB
+INVALID: foreign load 2,95 logical processors (Camera Hub (716536) 0,74, Elgato.WaveLink (44664) 0,55, ms-teams (762408) 0,42) and other load in the mask 19,0 %; one foreign process above 0,70 logical processors (Camera Hub (716536) 0,74, Elgato.WaveLink (44664) 0,55, ms-teams (762408) 0,42)

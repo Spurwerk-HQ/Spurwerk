@@ -1,0 +1,1 @@
+foreign load 3,36 logical processors (Elgato.WaveLink (44664) 0,66, Camera Hub (716536) 0,64, ms-teams (762408) 0,43) and other load in the mask 18,0 %

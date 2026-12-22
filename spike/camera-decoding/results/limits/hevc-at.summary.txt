@@ -1,0 +1,13 @@
+run: hevc-at
+args: view --run hevc-at --out D:\Coding\Agents\Temp\claude\camera-decoding-spike\limits\runs --warmup 2 --seconds 4 --url rtsp://127.0.0.1:8554/hevc-at --codec h265 --decoder rusty_h265 --cameras 1
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+build: rusty_h265 simd on
+measured: pictures that arrived in 4.0 s after warm-up, 99 shown
+latency arrival->upload ms: median 23.88, p95 47.20, p99 50.78, max 50.78
+latency arrival->present-returned ms: median 25.48, p95 49.27, p99 51.85, max 51.85
+latency arrival->gpu-done ms: median 32.73, p95 56.73, p99 60.23, max 60.23
+decode ms: median 18.76, p95 21.06, max 26.87; convert ms: median 3.11, p95 3.71
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 0
+camera 1: presented 99 (24.75 fps), measured: received 99 dropped 0; whole run: received 164 skipped at start 20 dropped 0; refused 0, generations 1, lost []

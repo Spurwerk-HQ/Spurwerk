@@ -1,5 +1,34 @@
 # Results of the camera decoding spike
 
+**Pass 3 (2026-12-22) is the result.** Passes 1 and 2 (2026-12-21, below) ran beside other
+programs' builds and measured only up to the texture upload.
+
+## Pass 3
+
+`pass3/cells.csv` has one row per cell over three runs, `pass3/runs.csv` one row per run. All 75
+runs are valid: reference scheme active, PERFBOOSTMODE 0, affinity 0x00FF0000 applied, processor
+samples present. Folders named `invalid-…` are rejected runs and hold no results.
+
+- **Latency** runs from the moment the RTSP or HTTP client hands over the complete access unit to
+  three moments: the texture upload returned; the next frame started, an upper bound of present returned; the GPU finished
+  the frame's work. Not included: the desktop composition, the copy from the Radeon to the RTX
+  5090 that drives the monitors, and the scan-out.
+- **Load gate**, set for this machine and not a project rule: a run starts and counts only while
+  no foreign process uses more than 0.7 logical processors, and other load in the mask stays at
+  most 15 % or foreign load at most 1.2 logical processors. The first two runs passed a limit of
+  10 %. Other load in the mask during valid runs: 0 to 15 %.
+- **`rusty_h265`** returns a picture only once the next access unit arrives, 40 ms later at 25
+  frames per second. The spike ends each access unit with a cut-off slice;
+  `examples/end_unit_check.rs` found all 500 pictures of each of four streams identical and none
+  late. An end-of-sequence NAL unit does not work: the decoder then skips to the next key frame.
+  `pass3-mistimed-rusty_h265/` holds the runs before this change and is not a result.
+- **Limits** (`limits/`): 4096 x 2304 (H.264, JPEG) and 4096 x 2176 (H.265) are shown; 4112 x 2304
+  and 4096 x 2192 are refused before a decoder sees them.
+- **Not measured:** 60 frames per second, a recording across a lost connection, real cameras,
+  Linux, macOS and arm64.
+
+## Passes 1 and 2
+
 Measured on 2026-12-21 on the reference machine, in the reference profile
 (`docs/runbook/reference-profile.md`): power scheme "Spurwerk reference profile" with
 PERFBOOSTMODE 0, affinity 0x00FF0000 for the spike only, the integrated Radeon on DX12, window
