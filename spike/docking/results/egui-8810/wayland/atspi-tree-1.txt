@@ -1,0 +1,57 @@
+frame "Docking spike" focusable
+  panel ""
+    button "Save layout" focusable
+    button "Log geometry" focusable
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)" text="outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 p"
+  panel ""
+    unknown "" focusable
+    toggle button "Plan" focusable pressed
+    unknown "" focusable
+    label "[   1.232 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)" text="[   5.991 s] window 1 focused widget None, window focused Some(false)"
+    label "[   1.234 s] window 0 focused widget None, window focused Some(true)" text="[   6.724 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native "
+    label "[   4.855 s] Inspector floats in window 1, asked at None" text="[   6.724 s] window 0 focused widget None, window focused Some(false)"
+    label "[   5.991 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="[   6.724 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native "
+    label "[   5.991 s] window 1 focused widget None, window focused Some(false)" text="[   6.724 s] window 1 focused widget None, window focused Some(true)"
+    label "[   6.724 s] window 0 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)" text="[  11.513 s] Throttle floats in window 2, asked at None"
+    label "[   6.724 s] window 0 focused widget None, window focused Some(false)" text="[  12.627 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native "
+    label "[   6.724 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="[  12.627 s] window 2 focused widget None, window focused Some(false)"
+    label "[   6.724 s] window 1 focused widget None, window focused Some(true)" text="[  13.500 s] window 1 geometry: outer unknown inner unknown pt, 1 px/pt (native "
+    label "[  11.513 s] Throttle floats in window 2, asked at None" text="[  13.500 s] window 1 focused widget None, window focused Some(false)"
+    label "[  12.627 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor unknown pt at None Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="[  13.500 s] window 2 geometry: outer unknown inner unknown pt, 1 px/pt (native "
+    label "[  12.627 s] window 2 focused widget None, window focused Some(false)" text="[  13.500 s] window 2 focused widget None, window focused Some(true)"
+frame "Inspector — Docking spike" focusable
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 p"
+  panel ""
+    toggle button "Inspector" focusable pressed
+    label "Selected object" text="Selected object"
+    entry "" focusable text="Turnout W12"
+frame "Throttle — Docking spike" active focusable focused
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="outer unknown inner unknown pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 p"
+  panel ""
+    toggle button "Throttle" focusable pressed
+    slider "Speed step" focusable value=0
+    spin button "Speed step" focusable value=0
+    label "Speed step" text="Speed step"

@@ -28,3 +28,13 @@ x11rb = { version = "=0.13.2", default-features = false }
 
 [profile.release]
 debug = "line-tables-only"
+
+[patch.crates-io]
+ecolor = { path = "../../egui/crates/ecolor" }
+eframe = { path = "../../egui/crates/eframe" }
+egui = { path = "../../egui/crates/egui" }
+egui-wgpu = { path = "../../egui/crates/egui-wgpu" }
+egui-winit = { path = "../../egui/crates/egui-winit" }
+emath = { path = "../../egui/crates/emath" }
+epaint = { path = "../../egui/crates/epaint" }
+epaint_default_fonts = { path = "../../egui/crates/epaint_default_fonts" }

@@ -1,0 +1,8 @@
+197.370 key Tab
+197.408 sleep 2000
+199.410 key Tab
+199.462 sleep 2500
+201.964 key Escape alt
+202.345 sleep 3500
+205.846 key Escape alt
+206.236 sleep 4000

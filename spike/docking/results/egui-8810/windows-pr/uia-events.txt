@@ -1,0 +1,14 @@
+      117 ms  step: focus and invoke Announce in "Throttle — Docking spike"
+      140 ms  focus: Button "Announce" lct=Schaltfläche focusable FOCUSED invoke
+      845 ms  live region changed in "Throttle — Docking spike": Text "Announcement 1 from window 2" lct=Text
+     1781 ms  step: focus and invoke Announce in "Inspector — Docking spike"
+     1843 ms  focus: Window "Inspector — Docking spike" lct=Region window
+     1845 ms  focus: Button "Announce" lct=Schaltfläche focusable FOCUSED invoke
+     2492 ms  live region changed in "Inspector — Docking spike": Text "Announcement 2 from window 1" lct=Text
+     2493 ms  live region changed in "Throttle — Docking spike": Text "No announcement" lct=Text
+     3433 ms  step: focus and invoke Announce in "Docking spike"
+     3471 ms  focus: Window "Docking spike" lct=Region window
+     3473 ms  focus: Button "Announce" lct=Schaltfläche focusable FOCUSED invoke
+     4143 ms  live region changed in "Inspector — Docking spike": Text "No announcement" lct=Text
+     4144 ms  live region changed in "Docking spike": Text "Announcement 3 from window 0" lct=Text
+     4815 ms  live region changed in "Docking spike": Text "Announcement 4 from window 0" lct=Text

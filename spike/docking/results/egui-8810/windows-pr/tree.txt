@@ -1,0 +1,71 @@
+== Throttle — Docking spike
+Window "Throttle — Docking spike" lct=Region focusable FOCUSED window
+  Pane "" lct=Region
+    Button "Announce" lct=Schaltfläche focusable invoke
+    Button "Full screen" lct=Schaltfläche focusable invoke
+    Button "Emergency stop" lct=Schaltfläche focusable invoke
+    Button "Track power: on" lct=Schaltfläche focusable invoke
+  Pane "" lct=Region
+    Text "No announcement" lct=Text invoke text
+    Text "No announcement" lct=Text
+    Text "outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+  Pane "" lct=Region
+    Button "Throttle" lct=Schaltfläche focusable toggle=On
+    Slider "Speed step" lct=Schieberegler focusable range=0 [0..126]
+    Spinner "Speed step" lct=Drehfeld focusable value="0" range=0 [0..126]
+    Text "Speed step" lct=Text invoke text
+
+== Inspector — Docking spike
+Window "Inspector — Docking spike" lct=Region focusable window
+  Pane "" lct=Region
+    Button "Announce" lct=Schaltfläche focusable invoke
+    Button "Full screen" lct=Schaltfläche focusable invoke
+    Button "Emergency stop" lct=Schaltfläche focusable invoke
+    Button "Track power: on" lct=Schaltfläche focusable invoke
+  Pane "" lct=Region
+    Text "No announcement" lct=Text invoke text
+    Text "No announcement" lct=Text
+    Text "outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+  Pane "" lct=Region
+    Button "Inspector" lct=Schaltfläche focusable toggle=On
+    Text "Selected object" lct=Text invoke text
+    Edit "" lct=Bearbeiten focusable value="Turnout W12" text
+
+== Docking spike
+Window "Docking spike" lct=Region focusable window
+  Pane "" lct=Region
+    Button "Save layout" lct=Schaltfläche focusable invoke
+    Button "Log geometry" lct=Schaltfläche focusable invoke
+    Button "Announce" lct=Schaltfläche focusable invoke
+    Button "Full screen" lct=Schaltfläche focusable invoke
+    Button "Emergency stop" lct=Schaltfläche focusable invoke
+    Button "Track power: on" lct=Schaltfläche focusable invoke
+  Pane "" lct=Region
+    Text "No announcement" lct=Text invoke text
+    Text "No announcement" lct=Text
+    Text "outer (101, 101) 1295 x 837 inner (109, 131) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+  Pane "" lct=Region
+    Custom "" lct=Region focusable invoke
+    Button "Plan" lct=Schaltfläche focusable toggle=On
+    Custom "" lct=Region focusable invoke
+    Button "Messages" lct=Schaltfläche focusable toggle=On
+    Text "[   0.659 s] window 0 focused widget None, window focused Some(false)" lct=Text invoke text
+    Text "[   1.043 s] Throttle floats in window 2, asked at Some([149.3 149.3])" lct=Text invoke text
+    Text "[   1.126 s] window 2 geometry: outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+    Text "[   1.126 s] window 2 focused widget None, window focused Some(false)" lct=Text invoke text
+    Text "[   5.080 s] window 2 geometry: outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" lct=Text invoke text
+    Text "[   5.080 s] window 2 focused widget Some(id_7192), window focused Some(true)" lct=Text invoke text
+    Text "[   6.789 s] window 1 geometry: outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" lct=Text invoke text
+    Text "[   6.789 s] window 1 focused widget Some(id_CEEF), window focused Some(true)" lct=Text invoke text
+    Text "[   6.789 s] window 2 geometry: outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+    Text "[   6.789 s] window 2 focused widget Some(id_7192), window focused Some(false)" lct=Text invoke text
+    Text "[   7.626 s] window 1 geometry: outer (149, 149) 435 x 357 inner (157, 179) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" lct=Text invoke text
+    Text "[   7.627 s] window 1 focused widget Some(id_CEEF), window focused Some(false)" lct=Text invoke
+    Custom "" lct=Region focusable invoke
+    Custom "" lct=Region focusable invoke
+    Button "Layers" lct=Schaltfläche focusable toggle=On
+    CheckBox "Track" lct=Kontrollkästchen focusable toggle=On
+    CheckBox "Electrical" lct=Kontrollkästchen focusable toggle=On
+    CheckBox "Scenery" lct=Kontrollkästchen focusable toggle=Off
+    Custom "" lct=Region focusable invoke
+

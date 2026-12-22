@@ -1,0 +1,33 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=None WAYLAND_DISPLAY=None DISPLAY=None
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Win32
+[   0.002 s] window 0 geometry: outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.003 s] window 0 focused widget None, window focused Some(false)
+[   0.083 s] window 0 geometry: outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   0.083 s] window 0 focused widget None, window focused Some(true)
+[   0.098 s] pointer entered window 0 at [518.7 687.3], frame 5
+[   0.516 s] Inspector floats in window 1, asked at Some([352.0 352.0])
+[   0.621 s] window 1 geometry: outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   0.621 s] window 1 focused widget None, window focused Some(true)
+[   0.654 s] window 0 geometry: outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.655 s] window 0 focused widget None, window focused Some(false)
+[   0.785 s] pointer left window 0, frame 82
+[   1.042 s] Throttle floats in window 2, asked at Some([352.0 352.0])
+[   1.157 s] window 2 geometry: outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   1.158 s] window 2 focused widget None, window focused Some(true)
+[   1.206 s] window 1 geometry: outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   1.206 s] window 1 focused widget None, window focused Some(false)
+[   4.766 s] window 2 geometry: outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   4.766 s] window 2 focused widget None, window focused Some(false)
+[   5.347 s] window 0 geometry: outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   5.347 s] window 0 focused widget None, window focused Some(true)
+[   5.446 s] pointer entered window 0 at [138.0 652.7], frame 129
+[   5.446 s] window 0 focused widget Some(id_9894), window focused Some(true)
+[   5.778 s] pointer left window 0, frame 167
+[   6.881 s] window 0 geometry: outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   6.882 s] window 0 focused widget Some(id_9894), window focused Some(false)
+[   6.992 s] window 0 (main): outer (304, 304) 1295 x 837 inner (311, 334) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   6.993 s] window 1 (Inspector — Docking spike): outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   6.993 s] window 2 (Throttle — Docking spike): outer (352, 352) 435 x 357 inner (359, 382) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   6.993 s] layout saved to layout.json
+[   6.993 s] exit

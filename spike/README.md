@@ -6,6 +6,7 @@ into the register row or ADR it answers.
 | Spike | Ticket | Answers |
 |---|---|---|
 | [`docking/`](docking/) | Docking spike and the docking crate (O-16); XWayland, the drop heuristic and full screen on a chosen monitor in the docking spike (O-89) | O-16, R-UI-2 on Windows and Linux; O-89, R-UI-30 |
+| [`docking/`](docking/) with emilk/egui#8810 | Screen-reader test of emilk/egui#8810 on floating panel windows (O-92) | O-92, ADR-0049 |
 
 ## docking
 
@@ -162,3 +163,46 @@ Not checked: full screen of a float, and full screen at a fractional scale.
 | `forbid(unsafe_code)` | yes | yes |
 
 The counts are lines matching that pattern in the published crate source, comments included.
+
+## Floating windows with emilk/egui#8810 (O-92), 2026-12-22
+
+The docking spike built against egui 0.38.1 with the one commit of
+[emilk/egui#8810](https://github.com/emilk/egui/pull/8810) (`e2728d9c`, based on 0.37) cherry-picked
+onto it without conflicts. `Cargo.toml` patches the egui crates to `../../egui`, a checkout beside
+`spike/` that is not committed:
+
+```powershell
+git clone https://github.com/emilk/egui.git egui; git -C egui fetch origin pull/8810/head:pr-8810; git -C egui checkout -b spike-8810 0.38.1; git -C egui cherry-pick pr-8810
+```
+
+The spike gained an "Announce" button (polite live region) in every window, an assertive notice of
+the emergency stop in every window, names for the windows' root nodes, a log of each window's focus,
+`--float <panel>,<panel>` to float panels after the start, and `--stop-live all|focused`.
+
+[`windows/float-tree.ps1`](docking/windows/float-tree.ps1) dumps the UI Automation trees and follows
+how each window is shown, [`windows/float-focus.ps1`](docking/windows/float-focus.ps1) follows the
+foreground window, [`windows/reader-check.ps1`](docking/windows/reader-check.ps1) starts the check by
+hand; [`linux/float-orca.sh`](docking/linux/float-orca.sh) and
+[`linux/float-return.sh`](docking/linux/float-return.sh) run Orca. The logs are in
+[`results/egui-8810/`](docking/results/egui-8810/).
+
+| Check | egui 0.38.1 | with the pull request |
+|---|---|---|
+| UI Automation tree of two floats (Windows 11) | title bar only | complete: names, roles, values, focus, live-region events |
+| Main window's tree | – | the same as without it |
+| Window shown (Windows 11) | visible at a default size and place, then moved and resized, with white frames | hidden until painted; visible once, at its final size and place |
+| New float takes the focus | yes | yes, where no other program took the foreground (3 runs) |
+| NVDA 2026.3.3, by hand | not run | window names, every control, value and text field read; one polite announcement and the assertive one read once each; on return the focused control is read; closing a float hands over to the next window |
+| Narrator, by hand | not run | worked, as reported by @greluc; no log |
+| Orca 48.1, GNOME 48.7 on Wayland, XWayland (`--x11`) and Xorg | not run | three complete trees; window names, every control reached and both announcements read once each |
+| Shift+Escape in a float | – | stops, on every platform |
+
+- The notice is an assertive live region in all three windows. AT-SPI carries three announcements,
+  Orca speaks one; NVDA spoke one as well.
+- Orca names only the window, not its focused control, when a window is activated again, although
+  AT-SPI reports the control's focus. The main window behaves the same, so it is not the pull
+  request's doing.
+- In the first Windows run one announcement was counted twice while the desktop was in use; it did
+  not recur in the check by hand.
+- In the Xorg run the lagging VM repeated Tab, so "Announce" was pressed only in the second float.
+- The wgpu renderer only. Not tested: glow, macOS, deferred viewports, a fractional scale on Linux.

@@ -1,0 +1,19 @@
+[   0.007 s] environment: XDG_SESSION_TYPE=Some("x11") WAYLAND_DISPLAY=None DISPLAY=Some(":0")
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: X11 (Xlib)
+[   0.004 s] window 0 geometry: outer (0, 0) 1280 x 800 inner (0, 0) 1280 x 800 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.004 s] window 0 focused widget None, window focused Some(false)
+[   0.427 s] window 0 geometry: outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[   0.790 s] pointer entered window 0 at [1152.0 651.0], frame 7
+[   0.790 s] window 0 geometry: outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[   0.790 s] window 0 focused widget None, window focused Some(true)
+[  15.030 s] window 0 focused widget Some(id_9FCC), window focused Some(true)
+[  17.068 s] window 0 focused widget Some(id_DB6E), window focused Some(true)
+[  19.665 s] window 0 geometry: outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)
+[  19.665 s] window 0 focused widget Some(id_DB6E), window focused Some(false)
+[  19.756 s] pointer left window 0, frame 42
+[  20.174 s] pointer entered window 0 at [1152.0 651.0], frame 45
+[  23.588 s] pointer left window 0, frame 48
+[  24.009 s] pointer entered window 0 at [1152.0 651.0], frame 51
+[  24.009 s] window 0 geometry: outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(true)
+[  24.009 s] window 0 focused widget Some(id_DB6E), window focused Some(true)

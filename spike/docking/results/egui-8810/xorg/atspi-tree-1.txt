@@ -1,0 +1,65 @@
+frame "Docking spike" focusable
+  panel ""
+    button "Save layout" focusable
+    button "Log geometry" focusable
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)" text="outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0))"
+  panel ""
+    unknown "" focusable
+    toggle button "Plan" focusable pressed
+    unknown "" focusable
+    toggle button "Messages" focusable pressed
+    label "[   7.325 s] window 0 focused widget None, window focused Some(false)" text="[   7.325 s] window 0 focused widget None, window focused Some(false)"
+    label "[   7.325 s] pointer entered window 1 at [1104.0 603.0], frame 62" text="[   7.325 s] pointer entered window 1 at [1104.0 603.0], frame 62"
+    label "[   7.325 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="[   7.325 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 3"
+    label "[   7.325 s] window 1 focused widget None, window focused Some(true)" text="[   7.325 s] window 1 focused widget None, window focused Some(true)"
+    label "[  14.332 s] Throttle floats in window 2, asked at Some([48.0 80.0])" text="[  14.332 s] Throttle floats in window 2, asked at Some([48.0 80.0])"
+    label "[  14.564 s] window 2 geometry: outer (48, 80) 420 x 320 inner (48, 80) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="[  14.564 s] window 2 geometry: outer (48, 80) 420 x 320 inner (48, 80) 420 x 32"
+    label "[  14.564 s] window 2 focused widget None, window focused Some(false)" text="[  14.564 s] window 2 focused widget None, window focused Some(false)"
+    label "[  15.491 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="[  15.491 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 3"
+    label "[  15.491 s] window 1 focused widget None, window focused Some(false)" text="[  15.491 s] window 1 focused widget None, window focused Some(false)"
+    label "[  15.491 s] pointer entered window 2 at [1104.0 603.0], frame 122" text="[  15.491 s] pointer entered window 2 at [1104.0 603.0], frame 122"
+    label "[  15.491 s] window 2 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)"
+    label "[  15.491 s] window 2 focused widget None, window focused Some(true)"
+    unknown "" focusable
+    unknown "" focusable
+    toggle button "Layers" focusable pressed
+    check box "Track" focusable checked
+    check box "Electrical" focusable checked
+    check box "Scenery" focusable
+    unknown "" focusable
+frame "Inspector — Docking spike" focusable
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)"
+  panel ""
+    toggle button "Inspector" focusable pressed
+    label "Selected object" text="Selected object"
+    entry "" focusable text="Turnout W12"
+frame "Throttle — Docking spike" active focusable focused
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop" focusable
+    button "Track power: on" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)"
+  panel ""
+    toggle button "Throttle" focusable pressed
+    slider "Speed step" focusable value=0
+    spin button "Speed step" focusable value=0
+    label "Speed step" text="Speed step"

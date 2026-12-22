@@ -1,0 +1,22 @@
+    355,2 ms  Docking spike (egui_tiles 0.19.0): hidden (152, 152) 2880 x 1537
+    371,4 ms  Docking spike (egui_tiles 0.19.0): hidden (152, 152) 1942 x 1256
+   1155,0 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #141414
+   1170,9 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #171717
+   1183,1 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #181818
+   1196,3 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #191919
+   1222,7 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #1A1A1A
+   1231,4 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #1B1B1B
+   1315,7 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #1A1A1A
+   1328,0 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #171717
+   1334,8 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #141414
+   1341,5 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #131313
+   1349,4 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #111111
+   1356,7 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #101010
+   1364,0 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #0F0F0F
+   1384,3 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #0E0E0E
+   1663,6 ms  Inspector — Docking spike: hidden (266, 266) 2880 x 1537
+   1668,9 ms  Inspector — Docking spike: hidden (224, 224) 652 x 536
+   1703,6 ms  Docking spike (egui_tiles 0.19.0): visible (152, 152) 1942 x 1256 pixel #191919
+   1751,9 ms  Inspector — Docking spike: visible (224, 224) 652 x 536 pixel #7A706E
+   2203,9 ms  Throttle — Docking spike: hidden (224, 224) 652 x 536
+   2274,4 ms  Throttle — Docking spike: visible (224, 224) 652 x 536 pixel #7A706E

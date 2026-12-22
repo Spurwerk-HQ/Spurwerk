@@ -1,0 +1,43 @@
+15:14:08.304913  Screen reader on.
+15:14:09.969715  spwk@spwk-test: ~ frame
+15:14:12.324202  page tab
+15:14:12.348535  blank
+15:14:21.999290  Docking spike frame
+15:14:27.324122  Inspector — Docking spike frame
+15:14:33.709781  Throttle — Docking spike frame
+15:14:36.142986  tab
+15:14:37.378781  tab
+15:14:37.828309  tab
+15:14:37.966505  tab
+15:14:38.112971  tab
+15:14:38.258681  tab
+15:14:38.509842  tab
+15:14:38.976969  tab
+15:14:39.193146  tab
+15:14:39.324019  tab
+15:14:39.452457  tab
+15:14:39.596969  space
+15:14:41.874952  tab
+15:14:42.463831  Track power: on button.
+15:14:43.272402  tab
+15:14:44.095606  Throttle toggle button pressed.
+15:14:45.028804  tab
+15:14:45.844402  Speed step slider 0 0 percent.
+15:14:46.912343  tab
+15:14:48.473242  Speed step spin button 0.0.
+15:14:49.296540  tab
+15:14:51.817953  left shift
+15:14:51.941525  escape
+15:14:52.994724  Throttle — Docking spike
+15:14:53.024487  Announce button.
+15:14:53.545494  Emergency stop. All locomotives stopped.
+15:14:54.966318  left alt
+15:14:55.932040  Inspector — Docking spike frame
+15:14:56.007405  escape
+15:14:58.528305  tab
+15:14:59.567572  space
+15:15:01.104851  Announcement 1 from window 1
+15:15:02.341425  tab
+15:15:02.945308  Full screen button.
+15:15:03.729350  tab
+15:15:04.534795  Emergency stop active button.

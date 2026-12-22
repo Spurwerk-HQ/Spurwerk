@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Pos2, Ui, Vec2, ViewportBuilder, ViewportCommand, ViewportId};
 
 use crate::Args;
+use crate::a11y;
 use crate::backend;
 use crate::chrome::{self, ChromeEvent, Geometry, Safety};
 use crate::dock::{self, Dock, DockCtx, MAIN, Request, Target, WindowKey};
@@ -21,6 +22,9 @@ use crate::watch::Watch;
 
 /// Frames after the start at which the restored geometry is compared with the saved one.
 const RESTORE_CHECK_FRAME: u64 = 30;
+
+/// The frame at which the first panel of `--float` floats, and the frames between two of them.
+const FLOAT_FRAMES: u64 = 60;
 
 /// Offset of a window opened by "Float" from the top-left corner of the window it came from.
 const FLOAT_OFFSET: Vec2 = Vec2::new(48.0, 48.0);
@@ -73,6 +77,7 @@ pub struct SpikeApp {
     frame: u64,
     restore_check: Option<Vec<Expected>>,
     watch: Watch,
+    focus: a11y::FocusLog,
     pending: Option<PendingDrop>,
     /// The monitor each window last asked to be full screen on.
     full_screen_choice: HashMap<WindowKey, usize>,
@@ -102,11 +107,14 @@ impl SpikeApp {
             safety: Safety {
                 stop_active: false,
                 track_power: true,
+                announcement: None,
+                stop_live: args.stop_live,
             },
             log,
             frame: 0,
             restore_check: None,
             watch: Watch::default(),
+            focus: a11y::FocusLog::default(),
             pending: None,
             full_screen_choice: HashMap::new(),
             args,
@@ -471,9 +479,10 @@ fn show_float(
     cx: &mut DockCtx<'_>,
     safety: &mut Safety,
     events: &mut Vec<ChromeEvent>,
-    watch: (&mut Watch, u64, &mut Vec<String>),
+    watch: (&mut Watch, &mut a11y::FocusLog, u64, &mut Vec<String>),
 ) -> bool {
-    let (watch, frame, lines) = watch;
+    let (watch, focus, frame, lines) = watch;
+    let title = float.title();
     let mut builder = ViewportBuilder::default()
         .with_title(float.title())
         .with_inner_size(float.spawn_size)
@@ -487,7 +496,9 @@ fn show_float(
     ctx.show_viewport_immediate(viewport_id(float.key), builder, |ui, _class| {
         let ctx = ui.ctx().clone();
         float.geometry = Geometry::observe(&ctx);
+        a11y::name_window(&ctx, &title);
         lines.extend(watch.observe(&ctx, float.key, frame, &float.geometry));
+        lines.extend(focus.observe(&ctx, float.key));
         chrome::shortcut(&ctx, float.key, events);
         chrome::frame(ui, float.key, safety, &float.geometry, events);
         egui::CentralPanel::default().show(ui, |ui| float.dock.ui(ui, cx));
@@ -510,6 +521,8 @@ impl eframe::App for SpikeApp {
             self.watch
                 .observe(&ctx, MAIN, self.frame, &self.main_geometry),
         );
+        a11y::name_window(&ctx, "Docking spike");
+        lines.extend(self.focus.observe(&ctx, MAIN));
         chrome::shortcut(&ctx, MAIN, &mut events);
         chrome::frame(ui, MAIN, &mut self.safety, &self.main_geometry, &mut events);
         let mut cx = DockCtx {
@@ -523,7 +536,7 @@ impl eframe::App for SpikeApp {
 
         for float in &mut self.floats {
             cx.here = float.key;
-            let watch = (&mut self.watch, self.frame, &mut lines);
+            let watch = (&mut self.watch, &mut self.focus, self.frame, &mut lines);
             if show_float(&ctx, float, &mut cx, &mut self.safety, &mut events, watch) {
                 closing.push(float.key);
             }
@@ -538,6 +551,10 @@ impl eframe::App for SpikeApp {
         }
         for (host, request) in requests {
             self.apply(host, request);
+        }
+        if self.frame.is_multiple_of(FLOAT_FRAMES) && !self.args.float.is_empty() {
+            let panel = self.args.float.remove(0);
+            self.apply(MAIN, Request::Float(panel));
         }
         self.resolve_pending(false);
         for key in closing {
@@ -559,7 +576,10 @@ impl eframe::App for SpikeApp {
         if self.frame == RESTORE_CHECK_FRAME {
             self.check_restore(&ctx);
         }
-        if self.frame < RESTORE_CHECK_FRAME || self.pending.is_some() {
+        if self.frame < RESTORE_CHECK_FRAME
+            || self.pending.is_some()
+            || !self.args.float.is_empty()
+        {
             ctx.request_repaint();
         }
     }

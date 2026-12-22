@@ -1,0 +1,15 @@
+15:16:05.960653  Screen reader on.
+15:16:07.650800  spwk@spwk-test: ~ frame
+15:16:10.647023  page tab
+15:16:10.680005  blank
+15:16:18.589322  Docking spike frame
+15:16:21.439378  Throttle — Docking spike frame
+15:16:28.356696  tab
+15:16:30.365507  tab
+15:16:30.938024  Full screen button.
+15:16:33.139899  left alt
+15:16:33.963866  Docking spike frame
+15:16:33.999563  escape
+15:16:37.992048  Throttle — Docking spike frame
+15:16:38.106368  left alt
+15:16:38.307889  escape

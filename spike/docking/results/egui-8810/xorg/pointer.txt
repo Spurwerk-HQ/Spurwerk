@@ -1,0 +1,26 @@
+126.534 key Tab
+127.360 sleep 1800
+129.164 key space
+129.244 sleep 2500
+131.745 key Tab
+131.810 sleep 1800
+133.611 key Tab
+133.663 sleep 1800
+135.464 key Tab
+135.508 sleep 1800
+137.309 key Tab
+137.380 sleep 1800
+139.181 key Tab
+139.259 sleep 1800
+141.061 key Escape shift
+141.288 sleep 3500
+144.791 key Escape alt
+145.154 sleep 2500
+147.655 key Tab
+147.701 sleep 1800
+149.504 key space
+149.588 sleep 2500
+152.118 key Tab
+152.308 sleep 1800
+154.109 key Tab
+154.157 sleep 1800

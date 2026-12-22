@@ -1,0 +1,99 @@
+[   0.000 s] environment: XDG_SESSION_TYPE=None WAYLAND_DISPLAY=None DISPLAY=None
+[   0.000 s] start: egui_tiles 0.19.0
+[   0.000 s] main window backend: Win32
+[   0.003 s] window 0 geometry: outer (279, 279) 1295 x 837 inner (286, 309) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.003 s] window 0 focused widget None, window focused Some(false)
+[   0.163 s] window 0 geometry: outer (279, 279) 1295 x 837 inner (286, 309) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   0.163 s] window 0 focused widget None, window focused Some(true)
+[   0.631 s] Inspector floats in window 1, asked at Some([326.7 326.7])
+[   0.727 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.727 s] window 1 focused widget None, window focused Some(false)
+[   0.766 s] window 0 geometry: outer (279, 279) 1295 x 837 inner (286, 309) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.766 s] window 0 focused widget None, window focused Some(false)
+[   0.766 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[   0.766 s] window 1 focused widget None, window focused Some(true)
+[   0.794 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   0.794 s] window 1 focused widget None, window focused Some(false)
+[   1.153 s] Throttle floats in window 2, asked at Some([326.7 326.7])
+[   1.325 s] window 2 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[   1.325 s] window 2 focused widget None, window focused Some(false)
+[   2.262 s] pointer entered window 0 at [986.7 136.7], frame 124
+[   3.469 s] pointer left window 0, frame 224
+[  12.081 s] pointer entered window 0 at [970.7 111.3], frame 227
+[  12.571 s] pointer left window 0, frame 256
+[  13.388 s] pointer entered window 0 at [1210.7 426.7], frame 259
+[  13.613 s] pointer left window 0, frame 285
+[  34.400 s] pointer entered window 0 at [534.0 0.7], frame 288
+[  34.765 s] pointer left window 0, frame 327
+[  34.831 s] pointer entered window 0 at [512.0 75.3], frame 330
+[  37.242 s] pointer left window 0, frame 360
+[  43.331 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  43.331 s] window 1 focused widget None, window focused Some(true)
+[  45.474 s] pointer entered window 0 at [750.0 90.0], frame 366
+[  45.535 s] pointer left window 0, frame 371
+[  46.224 s] pointer entered window 0 at [718.7 0.0], frame 374
+[  46.485 s] pointer left window 0, frame 389
+[  46.589 s] window 0 geometry: outer (279, 279) 1295 x 837 inner (286, 309) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  46.589 s] window 0 focused widget None, window focused Some(true)
+[  46.589 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  46.589 s] window 1 focused widget None, window focused Some(false)
+[  47.181 s] pointer entered window 0 at [671.3 7.3], frame 396
+[  47.181 s] window 0 geometry: outer (1101, 167) 1295 x 837 inner (1109, 197) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  47.275 s] pointer left window 0, frame 400
+[  47.351 s] pointer entered window 1 at [373.3 10.7], frame 403
+[  47.594 s] pointer left window 1, frame 425
+[  47.785 s] window 0 geometry: outer (1101, 167) 1295 x 837 inner (1109, 197) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  47.785 s] window 0 focused widget None, window focused Some(false)
+[  47.786 s] window 1 geometry: outer (327, 327) 435 x 357 inner (334, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  47.786 s] window 1 focused widget None, window focused Some(true)
+[  48.399 s] pointer entered window 0 at [392.0 44.0], frame 431
+[  48.399 s] window 1 geometry: outer (1519, 225) 435 x 357 inner (1527, 255) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  48.452 s] pointer left window 0, frame 433
+[  49.033 s] window 1 geometry: outer (1519, 225) 435 x 357 inner (1527, 255) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[  49.033 s] window 1 focused widget None, window focused Some(false)
+[  49.033 s] window 2 geometry: outer (327, 327) 435 x 357 inner (335, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  49.033 s] window 2 focused widget None, window focused Some(true)
+[  49.046 s] window 2 geometry: outer (328, 327) 435 x 357 inner (335, 357) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  49.060 s] window 2 geometry: outer (369, 321) 435 x 357 inner (376, 351) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  50.680 s] pointer entered window 0 at [61.3 381.3], frame 440
+[  50.680 s] window 2 geometry: outer (1224, 565) 435 x 357 inner (1231, 595) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[  50.695 s] pointer left window 0, frame 443
+[  59.631 s] window 2 focused widget Some(id_7192), window focused Some(true)
+[  59.907 s] window 2 focused widget Some(id_2812), window focused Some(true)
+[  62.965 s] window 2 focused widget Some(id_D50F), window focused Some(true)
+[  63.968 s] window 2 focused widget Some(id_0B5D), window focused Some(true)
+[  65.952 s] window 2 focused widget Some(id_EF40), window focused Some(true)
+[  67.756 s] window 2 focused widget Some(id_B425), window focused Some(true)
+[  72.886 s] pointer entered window 0 at [0.0 524.7], frame 655
+[  73.040 s] pointer left window 0, frame 679
+[  73.047 s] pointer entered window 2 at [4.7 105.3], frame 680
+[  73.493 s] window 2 focused widget Some(id_6FCF), window focused Some(true)
+[  73.882 s] window 2 focused widget None, window focused Some(true)
+[  73.884 s] window 2 focused widget Some(id_7192), window focused Some(true)
+[  86.534 s] emergency stop from window 2 by Shift+Escape
+[ 102.293 s] window 2 geometry: outer (1224, 565) 435 x 357 inner (1231, 595) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 102.293 s] window 2 focused widget Some(id_7192), window focused Some(false)
+[ 104.277 s] pointer left window 2, frame 949
+[ 104.325 s] window 1 geometry: outer (1519, 225) 435 x 357 inner (1527, 255) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 104.325 s] window 1 focused widget None, window focused Some(true)
+[ 119.317 s] window 1 focused widget Some(id_CEEF), window focused Some(true)
+[ 119.975 s] window 1 focused widget Some(id_CFE8), window focused Some(true)
+[ 120.622 s] window 1 focused widget Some(id_0B20), window focused Some(true)
+[ 121.588 s] window 1 focused widget Some(id_6504), window focused Some(true)
+[ 122.310 s] window 1 focused widget Some(id_B0B7), window focused Some(true)
+[ 123.625 s] window 1 focused widget Some(id_C33C), window focused Some(true)
+[ 124.897 s] window 1 focused widget Some(id_7693), window focused Some(true)
+[ 131.715 s] window 1 geometry: outer (1519, 225) 435 x 357 inner (1527, 255) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)
+[ 131.715 s] window 1 focused widget Some(id_7693), window focused Some(false)
+[ 132.850 s] window 2 geometry: outer (1224, 565) 435 x 357 inner (1231, 595) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 132.850 s] window 2 focused widget Some(id_7192), window focused Some(true)
+[ 141.868 s] window 2 closed; ["Throttle"] docked back into the main window
+[ 141.910 s] pointer entered window 0 at [213.3 559.3], frame 1132
+[ 141.911 s] window 1 geometry: outer (1519, 225) 435 x 357 inner (1527, 255) 420 x 320 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 141.911 s] window 1 focused widget Some(id_7693), window focused Some(true)
+[ 144.244 s] window 1 closed; ["Inspector"] docked back into the main window
+[ 144.274 s] window 0 geometry: outer (1101, 167) 1295 x 837 inner (1109, 197) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 144.275 s] window 0 focused widget None, window focused Some(true)
+[ 145.906 s] window 0 (main): outer (1101, 167) 1295 x 837 inner (1109, 197) 1280 x 800 pt, 1.5 px/pt (native Some(1.5)), monitor 2560 x 1440 pt at Some(144.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)
+[ 145.906 s] layout saved to layout.json
+[ 145.906 s] exit

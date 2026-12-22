@@ -7,6 +7,9 @@
 
 use eframe::egui::{self, Align, Color32, Key, Layout, Modifiers, Rect, RichText, Ui, Vec2};
 
+use eframe::egui::accesskit::Live;
+
+use crate::a11y::{self, StopLive};
 use crate::dock::WindowKey;
 
 /// What the platform reports about a window.
@@ -84,6 +87,9 @@ const MENU_MONITORS: usize = 3;
 pub struct Safety {
     pub stop_active: bool,
     pub track_power: bool,
+    /// The latest announcement and the window whose button asked for it.
+    pub announcement: Option<(WindowKey, u32)>,
+    pub stop_live: StopLive,
 }
 
 /// What the user did in a window's chrome.
@@ -134,6 +140,10 @@ pub fn frame(
                     events.push(ChromeEvent::LogGeometry);
                 }
             }
+            if ui.button("Announce").clicked() {
+                let count = safety.announcement.map_or(0, |(_, count)| count);
+                safety.announcement = Some((window, count + 1));
+            }
             ui.menu_button("Full screen", |ui| {
                 for index in 0..MENU_MONITORS {
                     if ui.button(format!("On monitor {index}")).clicked() {
@@ -180,7 +190,17 @@ pub fn frame(
     if safety.stop_active {
         egui::Panel::top(("spike-notice", window)).show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.colored_label(STOP_FILL, "Emergency stop. All locomotives stopped.");
+                let live = match safety.stop_live {
+                    StopLive::Focused if geometry.focused != Some(true) => Live::Off,
+                    StopLive::All | StopLive::Focused => Live::Assertive,
+                };
+                a11y::live_label(
+                    ui,
+                    window,
+                    "stop",
+                    "Emergency stop. All locomotives stopped.",
+                    live,
+                );
                 if ui.button("Release emergency stop").clicked() {
                     events.push(ChromeEvent::Release { window });
                 }
@@ -188,6 +208,13 @@ pub fn frame(
         });
     }
     egui::Panel::bottom(("spike-status", window)).show(ui, |ui| {
+        let text = match safety.announcement {
+            Some((from, count)) if from == window => {
+                format!("Announcement {count} from window {window}")
+            }
+            _ => String::from("No announcement"),
+        };
+        a11y::live_label(ui, window, "status", &text, Live::Polite);
         ui.label(RichText::new(geometry.describe()).small());
     });
 }

@@ -10,6 +10,7 @@
 //! Never merged. Usage: `spwk-spike-docking --crate dock|tiles [--layout <file>] [--fresh]
 //! [--log <file>] [--x11 | --x11-unprobed] [--drop-wait-ms <ms>] [--maximized]`.
 
+mod a11y;
 mod app;
 mod backend;
 mod chrome;
@@ -62,6 +63,9 @@ pub struct Args {
     pub drop_wait: Option<Duration>,
     /// Opens the main window maximised, so that its tabs sit at known places on the monitor.
     pub maximized: bool,
+    /// Panels to float into windows of their own shortly after the start, one by one.
+    pub float: Vec<panel::Panel>,
+    pub stop_live: a11y::StopLive,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -72,6 +76,8 @@ fn parse_args() -> Result<Args, String> {
     let mut backend = Backend::Native;
     let mut drop_wait = None;
     let mut maximized = false;
+    let mut float = Vec::new();
+    let mut stop_live = a11y::StopLive::All;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -88,6 +94,19 @@ fn parse_args() -> Result<Args, String> {
             "--x11" => backend = Backend::X11,
             "--x11-unprobed" => backend = Backend::X11Unprobed,
             "--maximized" => maximized = true,
+            "--float" => {
+                for name in args.next().unwrap_or_default().split(',') {
+                    let panel = panel::Panel::ALL.into_iter().find(|p| p.title() == name);
+                    float.push(panel.ok_or_else(|| format!("no panel {name}"))?);
+                }
+            }
+            "--stop-live" => {
+                stop_live = match args.next().as_deref() {
+                    Some("all") => a11y::StopLive::All,
+                    Some("focused") => a11y::StopLive::Focused,
+                    other => return Err(format!("--stop-live takes all or focused, not {other:?}")),
+                };
+            }
             "--drop-wait-ms" => {
                 let ms = args
                     .next()
@@ -111,6 +130,8 @@ fn parse_args() -> Result<Args, String> {
         backend,
         drop_wait,
         maximized,
+        float,
+        stop_live,
     })
 }
 

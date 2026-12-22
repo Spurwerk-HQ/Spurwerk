@@ -1,0 +1,77 @@
+frame "Docking spike" focusable
+  panel ""
+    button "Save layout" focusable
+    button "Log geometry" focusable
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop active" focusable
+    button "Track power: off" focusable
+  panel ""
+    label "Emergency stop. All locomotives stopped." text="Emergency stop. All locomotives stopped."
+    label "Emergency stop. All locomotives stopped."
+    button "Release emergency stop" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(true) focused Some(false)" text="outer (0, 32) 1280 x 768 inner (0, 69) 1280 x 731 pt, 1 px/pt (native Some(1.0))"
+  panel ""
+    unknown "" focusable
+    toggle button "Plan" focusable pressed
+    unknown "" focusable
+    toggle button "Messages" focusable pressed
+    label "[  29.365 s] window 2 focused widget Some(id_B425), window focused Some(true)" text="[  29.365 s] window 2 focused widget Some(id_B425), window focused Some(true)"
+    label "[  31.728 s] window 2 focused widget Some(id_6FCF), window focused Some(true)" text="[  31.728 s] window 2 focused widget Some(id_6FCF), window focused Some(true)"
+    label "[  33.589 s] window 2 focused widget None, window focused Some(true)" text="[  33.589 s] window 2 focused widget None, window focused Some(true)"
+    label "[  33.900 s] window 2 focused widget Some(id_7192), window focused Some(true)" text="[  33.900 s] window 2 focused widget Some(id_7192), window focused Some(true)"
+    label "[  35.044 s] emergency stop from window 2 by Shift+Escape" text="[  35.044 s] emergency stop from window 2 by Shift+Escape"
+    label "[  39.089 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="[  39.089 s] window 1 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 3"
+    label "[  39.089 s] window 1 focused widget None, window focused Some(true)" text="[  39.089 s] window 1 focused widget None, window focused Some(true)"
+    label "[  39.089 s] window 2 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="[  39.089 s] window 2 geometry: outer (48, 80) 420 x 357 inner (48, 117) 420 x 3"
+    label "[  39.089 s] window 2 focused widget Some(id_7192), window focused Some(false)" text="[  39.089 s] window 2 focused widget Some(id_7192), window focused Some(false)"
+    label "[  41.562 s] window 1 focused widget Some(id_CEEF), window focused Some(true)" text="[  41.562 s] window 1 focused widget Some(id_CEEF), window focused Some(true)"
+    label "[  46.223 s] window 1 focused widget Some(id_CFE8), window focused Some(true)"
+    label "[  48.050 s] window 1 focused widget Some(id_0B20), window focused Some(true)"
+    unknown "" focusable
+    unknown "" focusable
+    toggle button "Layers" focusable pressed
+    check box "Track" focusable checked
+    check box "Electrical" focusable checked
+    check box "Scenery" focusable
+    unknown "" focusable
+frame "Inspector — Docking spike" active
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop active" focusable focused
+    button "Track power: off" focusable
+  panel ""
+    label "Emergency stop. All locomotives stopped." text="Emergency stop. All locomotives stopped."
+    label "Emergency stop. All locomotives stopped."
+    button "Release emergency stop" focusable
+  panel ""
+    label "Announcement 1 from window 1" text="Announcement 1 from window 1"
+    label "Announcement 1 from window 1"
+    label "outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(true)" text="outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)"
+  panel ""
+    toggle button "Inspector" focusable pressed
+    label "Selected object" text="Selected object"
+    entry "" focusable text="Turnout W12"
+frame "Throttle — Docking spike"
+  panel ""
+    button "Announce" focusable
+    button "Full screen" focusable
+    button "Emergency stop active" focusable
+    button "Track power: off" focusable
+  panel ""
+    label "Emergency stop. All locomotives stopped." text="Emergency stop. All locomotives stopped."
+    label "Emergency stop. All locomotives stopped."
+    button "Release emergency stop" focusable
+  panel ""
+    label "No announcement" text="No announcement"
+    label "No announcement"
+    label "outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)), monitor 1280 x 800 pt at Some(60.0) Hz, fullscreen Some(false) maximized Some(false) focused Some(false)" text="outer (48, 80) 420 x 357 inner (48, 117) 420 x 320 pt, 1 px/pt (native Some(1.0)"
+  panel ""
+    toggle button "Throttle" focusable pressed
+    slider "Speed step" focusable value=0
+    spin button "Speed step" focusable value=0
+    label "Speed step" text="Speed step"

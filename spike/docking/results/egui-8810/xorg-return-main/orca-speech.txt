@@ -1,0 +1,16 @@
+15:15:24.625652  Screen reader on.
+15:15:26.184090  spwk@spwk-test: ~ frame
+15:15:28.762623  page tab
+15:15:28.788069  blank
+15:15:35.214864  Docking spike frame
+15:15:46.920489  tab
+15:15:47.286084  Save layout button.
+15:15:48.939680  tab
+15:15:49.161314  Log geometry button.
+15:15:51.801059  left alt
+15:15:52.910589  spwk@spwk-test: ~ frame
+15:15:53.022006  escape
+15:15:56.528946  Docking spike frame
+15:15:56.623878  left alt
+15:15:56.772566  escape
+15:15:58.996056  Docking spike frame

@@ -1,0 +1,47 @@
+    4.588s  object:children-changed:add 0 data=<Atspi.Accessible object at 0x7fd9c7c8e500 (AtspiAccessible at 0x239fefc0)>: application "spwk-spike-docking"
+    4.614s  object:state-changed:focused 1: frame "Docking spike" active focusable focused
+    9.598s  object:children-changed:add 1 data=<Atspi.Accessible object at 0x7fd9c7c58940 (AtspiAccessible at 0x23ac4d90)>: application "spwk-spike-docking"
+   10.336s  window:deactivate 0 data='Docking spike': frame "Docking spike" active focusable focused
+   10.338s  object:state-changed:active 0: frame "Docking spike" focusable focused
+   10.343s  object:state-changed:focused 0: frame "Docking spike" focusable
+   10.359s  window:activate 0 data='Inspector — Docking spike': frame "Inspector — Docking spike" active focusable focused
+   10.363s  object:state-changed:active 1: frame "Inspector — Docking spike" active focusable focused
+   10.369s  object:state-changed:focused 1: frame "Inspector — Docking spike" active focusable focused
+   16.307s  object:children-changed:add 2 data=<Atspi.Accessible object at 0x7fd9c7c58fc0 (AtspiAccessible at 0x23acc040)>: application "spwk-spike-docking"
+   17.188s  window:deactivate 0 data='Inspector — Docking spike': frame "Inspector — Docking spike" active focusable focused
+   17.190s  object:state-changed:active 0: frame "Inspector — Docking spike" focusable focused
+   17.191s  object:state-changed:focused 0: frame "Inspector — Docking spike" focusable
+   17.201s  window:activate 0 data='Throttle — Docking spike': frame "Throttle — Docking spike" active focusable focused
+   17.207s  object:state-changed:active 1: frame "Throttle — Docking spike" active focusable focused
+   17.208s  object:state-changed:focused 1: frame "Throttle — Docking spike" active focusable focused
+   17.623s  tree dump 1: 3 windows
+   20.877s  object:state-changed:focused 1: button "Announce" focusable focused
+   20.883s  object:state-changed:focused 0: frame "Throttle — Docking spike" active
+   22.731s  object:announcement 1 data='Announcement 1 from window 2': label "Announcement 1 from window 2"
+   25.237s  object:state-changed:focused 1: button "Full screen" focusable focused
+   25.247s  object:state-changed:focused 0: button "Announce" focusable
+   27.071s  object:state-changed:focused 1: button "Emergency stop" focusable focused
+   27.079s  object:state-changed:focused 0: button "Full screen" focusable
+   28.896s  object:state-changed:focused 1: button "Track power: on" focusable focused
+   28.903s  object:state-changed:focused 0: button "Emergency stop" focusable
+   30.776s  object:state-changed:focused 1: toggle button "Throttle" focusable focused pressed
+   30.783s  object:state-changed:focused 0: button "Track power: on" focusable
+   32.604s  object:state-changed:focused 1: slider "Speed step" focusable focused value=0
+   32.614s  object:state-changed:focused 0: toggle button "Throttle" focusable pressed
+   35.667s  object:announcement 2 data='Emergency stop. All locomotives stopped.': label "Emergency stop. All locomotives stopped."
+   35.672s  object:announcement 2 data='Emergency stop. All locomotives stopped.': label "Emergency stop. All locomotives stopped."
+   35.679s  object:announcement 2 data='Emergency stop. All locomotives stopped.': label "Emergency stop. All locomotives stopped."
+   39.326s  window:deactivate 0 data='Throttle — Docking spike': frame "Throttle — Docking spike" active
+   39.328s  object:state-changed:active 0: frame "Throttle — Docking spike"
+   39.338s  window:activate 0 data='Inspector — Docking spike': frame "Inspector — Docking spike" focusable
+   39.339s  object:state-changed:active 1: frame "Inspector — Docking spike" active focusable
+   39.342s  object:state-changed:focused 1: frame "Inspector — Docking spike" active focusable focused
+   40.718s  object:state-changed:focused 1: button "Announce" focusable focused
+   40.719s  object:state-changed:focused 0: frame "Inspector — Docking spike" active
+   42.670s  object:announcement 1 data='Announcement 2 from window 1': label "Announcement 2 from window 1"
+   42.674s  object:announcement 1 data='No announcement': label "No announcement"
+   45.164s  object:state-changed:focused 1: button "Full screen" focusable focused
+   45.170s  object:state-changed:focused 0: button "Announce" focusable
+   47.004s  object:state-changed:focused 1: button "Emergency stop active" focusable focused
+   47.009s  object:state-changed:focused 0: button "Full screen" focusable
+   50.353s  tree dump 2: 3 windows

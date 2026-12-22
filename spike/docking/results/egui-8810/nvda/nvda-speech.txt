@@ -1,0 +1,50 @@
+15:09:07.728  key tab
+15:09:07.745  'Announce', 'Schalter'
+15:09:08.004  key tab
+15:09:08.020  'Full screen', 'Schalter'
+15:09:11.063  key tab
+15:09:11.076  'Emergency stop', 'Schalter'
+15:09:12.066  key tab
+15:09:12.079  'Track power: on', 'Schalter'
+15:09:14.050  key tab
+15:09:14.066  'Throttle', 'Umschalter', 'gedrückt'
+15:09:15.854  key tab
+15:09:15.868  'Speed step', 'Schieber', '0'
+15:09:21.200  'Speed step 0'
+15:09:21.238  'Throttle'
+15:09:21.578  key tab
+15:09:21.609  'Speed step', 'Drehschalter', '0'
+15:09:21.722  'Speed step 0'
+15:09:21.978  key tab
+15:09:22.000  'Announce', 'Schalter'
+15:09:23.895  key space
+15:09:23.907  'Announcement 1 from window 2'
+15:09:34.633  key shift+escape
+15:09:34.655  'Emergency stop. All locomotives stopped.'
+15:09:50.383  key alt+tab
+15:09:50.587  'Inspector — Docking spike', 'Zeile 1', 'Spalte 2', '2 von 24'
+15:09:52.502  'Inspector — Docking spike', 'Fenster'
+15:10:07.415  key tab
+15:10:07.432  'Announce', 'Schalter'
+15:10:08.073  key tab
+15:10:08.088  'Full screen', 'Schalter'
+15:10:08.720  key tab
+15:10:08.735  'Emergency stop active', 'Schalter'
+15:10:09.686  key tab
+15:10:09.700  'Track power: off', 'Schalter'
+15:10:10.406  key tab
+15:10:10.425  'Release emergency stop', 'Schalter'
+15:10:11.722  key tab
+15:10:11.741  'Inspector', 'Umschalter', 'gedrückt'
+15:10:12.992  key tab
+15:10:13.016  'Eingabefeld', 'Turnout W12'
+15:10:19.808  key alt+tab
+15:10:20.038  'Throttle — Docking spike', 'Zeile 1', 'Spalte 2', '2 von 24'
+15:10:21.012  'Throttle — Docking spike', 'Fenster'
+15:10:21.014  'Announce', 'Schalter'
+15:10:29.969  key alt+f4
+15:10:30.038  'Inspector — Docking spike', 'Fenster'
+15:10:30.041  'Eingabefeld', 'Turnout W12'
+15:10:32.345  key alt+f4
+15:10:32.412  'Docking spike', 'Fenster'
+15:10:34.006  key alt+f4
