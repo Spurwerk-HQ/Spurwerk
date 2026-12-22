@@ -808,6 +808,9 @@ to collect results. The [matrix check](delivery-checks.md#offline-completeness-c
 accepted one complete sample in both orders and rejected 69 faulty variants
 on 21 December 2026. Corrected 2026-12-21. The sample also checks the
 column set, scalar types and exact comparison of result and revision labels.
+On 22 December 2026 the [joint comparison](comparison-suite.md#version-pair-controls)
+added separate platform, build and case checks for M2, M6 and M9.
+The earlier four-row example could only review a single platform.
 Corrected 2026-12-21. [ADR-0046](../../../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md)
 settled O-14 and O-54. Repeat the direct connection with both trust paths.
 Reject a different host name, an expired certificate and a changed pin independently.

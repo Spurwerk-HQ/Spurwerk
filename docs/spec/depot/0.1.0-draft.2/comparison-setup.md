@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 Use this procedure for the [joint comparison](comparison-suite.md#preparation)
 of two reviewed revisions under R-COL-11 to R-COL-13. It collects the same
-23 PowerShell blocks from seven documents for each reviewer. It writes one
+24 PowerShell blocks from eight documents for each reviewer. It writes one
 local file for inspection. Preparing the file runs no extracted commands.
 
 ## Prepare
@@ -55,10 +55,13 @@ $sections = @(
     $trace[5]
     Get-ComparisonBlocks custom-checks 1
     '}'
+    'function Test-DepotMatrices {'
+    @(Get-ComparisonBlocks delivery-checks 2)[1]
+    '}'
     Get-ComparisonBlocks comparison-suite 6
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
-$expected = '0D2D7BB04F11A1BCD6B8CC507357995EFD843EE801B0A081A350B8E99F993C9A'
+$expected = '4736EF803455B3859C7F6F4EB3C8DD9AB830698F80FE5AF62005623F565F2E91'
 $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
 if ($actual -cne $expected) { throw 'Comparison differs from the reviewed procedure' }
 $path = Join-Path $PSScriptRoot 'compare-depot.ps1'
@@ -108,12 +111,13 @@ Keep the [separate input checks](comparison-suite.md#contract-inputs).
 | [Admission checks](admission-checks.md#response-checks) | Both |
 | [Record checks](record-checks.md#record-value-helpers) | 0 for shared helpers, 1 and 2 inside the record check |
 | [Custom fields](custom-checks.md#full-message-check) | The sole block |
+| [Version pairs](delivery-checks.md#offline-completeness-check) | 1 for the three synthetic milestone matrices |
 | [Comparison](comparison-suite.md) | All six |
 
 On 22 December 2026 the prepared file matched the independently assembled
 reference byte for byte on Windows x86-64. In disposable copies add a space
 to each selected block in turn, then remove and duplicate the first block
-in each document separately. All 37 cases stopped before file creation.
+in each document separately. All 40 cases stopped before file creation.
 Changing surrounding prose and using CRLF gave the same prepared bytes.
 [CreateNew](https://learn.microsoft.com/en-us/dotnet/api/system.io.filemode)
 preserved an existing marker file. Repeat these controls when preparation

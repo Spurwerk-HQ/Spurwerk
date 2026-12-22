@@ -372,6 +372,7 @@ function Assert-DepotReport($Name, $Expected, $Actual) {
         (Compare-Object $Expected $Actual -CaseSensitive)) { throw "Incomplete $Name checks" }
     $Actual
 }
+Assert-DepotReport matrix @('Checked 110 M2, 200 M6 and 310 M9 synthetic rows in both orders.') @(Test-DepotMatrices)
 $recordReport = @(Test-DepotRecords $observed.calendar)
 $expectedRecords = @(
     'Passed eleven positive and thirty-six negative semantic cases.'
@@ -408,6 +409,21 @@ if (!([string]::Equals(($inputsBefore -join [char]10), ($inputsAfter -join [char
 $inputsAfter
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
+
+## Version pair controls
+
+Require the [three milestone matrices](delivery-checks.md#offline-completeness-check)
+in both orders. Drop each platform and each build separately. Also drop
+one result, add a duplicate and replace the last result with a duplicate
+without changing the row count. Check that the two console cases require
+headless results and that earlier evidence never qualifies for M9.
+Keep these synthetic rows separate from actual platform observations.
+
+On 22 December 2026 on Windows x86-64 an independent sample listed
+the cases first and then varied build, operating system and CPU. Include
+the two console cases only on headless, omit macOS on x86-64 and combine
+both earlier sets under M9. All three complete sets passed. Removing each
+row separately led to 620 refusals, one for each required observation.
 
 ## Record controls
 

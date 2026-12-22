@@ -144,11 +144,30 @@ No compatible version pair has been established by these offline exercises.
 
 ### Offline completeness check
 
-Use this PowerShell 7.7.1 example to check the review rule with a two-case,
-one-platform matrix. The input labels represent synthetic revisions. The in-memory
-rows are only test data. A real review starts with the required matrix from the
-milestone plan, independently of the rows received. It also checks the underlying
-logs, commits and digests before counting a result.
+Use PowerShell 7.7.1 to check the review procedure with the five desktop
+[OS and CPU combinations](../../../plan/03-requirements.md) of R-NF-4.
+The desktop packages include both clients under ADR-0014. The example
+uses synthetic revision labels, test groups and observations. It runs in
+memory during the [joint comparison](comparison-suite.md#version-pair-controls).
+
+| [Roadmap gate](../../../plan/05-roadmap.md) | Groups per platform | Sample rows |
+|---|---|---|
+| M2 | Ten per build plus the two headless console checks | 110 |
+| M6 | Twenty per build including both directions of creation and editing | 200 |
+| M9 | Repeat both sets with the release candidates | 310 |
+
+Derive the expected set before reading any results. Use one
+[tuple](https://learn.microsoft.com/en-us/dotnet/api/system.tuple-3.equals?view=net-10.0)
+per platform, build and case and [remove](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1.remove?view=net-10.0)
+it once. Both .NET 10 references were checked on 22 December 2026.
+Compare both product versions and both source revisions separately. The
+input label stands for the ordered digest list. A result from M2 or M6
+cannot replace a repeat at M9.
+
+For a real review expand each group into the applicable individual cases
+and platform variants, including package, display and Depot host coverage.
+Check the underlying logs, commits, fixtures and digests before counting a
+result. A complete sample establishes no product compatibility.
 
 Corrected 2026-12-21. PowerShell can compare a list as if it were the
 expected text and ignore some characters in text comparisons. Require
@@ -157,26 +176,37 @@ be one non-blank string. Compare the revision labels and result ordinally.
 These rules apply to this in-memory example. They define no exchange format.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$baseline = @{
-    milestone = 'M6'
-    platform = 'sample-platform'
-    spurwerk = 'sample-client'
-    depot = 'sample-service'
-    contract = '0.1.0-draft.2'
-    inputs = 'sample-digests'
-    fixtures = 'sample-corpus'
+function Get-DepotRequirements($milestone) {
+    if ($milestone -cnotin 'M2','M6','M9') { throw 'Unknown Depot gate' }
+    $targets = 'windows-amd64','windows-arm64','linux-amd64','linux-arm64','macos-arm64'
+    foreach ($target in $targets) {
+        foreach ($build in 'desktop','headless') {
+            $cases = @(
+                if ($milestone -cne 'M6') {
+                    'disabled','pairing','credential-store','portable-refusal','separate-accounts'
+                    'search','private-preview','confirmed-link-restart','stock-unchanged','write-refusal'
+                    if ($build -ceq 'headless') { 'console-owner','console-exclusive' }
+                }
+                if ($milestone -cne 'M2') {
+                    'concurrent-grants','spurwerk-create-depot-edit','depot-create-spurwerk-edit','clearance','restricted-fields'
+                    'save','autosave','retry-after-restart','restore','competing-moves'
+                    'revoke-pending','unlink','upload-resume','upload-integrity','download-resume'
+                    'private-read-only','cursor-expiry','offline-edit','load','emergency-stop'
+                }
+            )
+            foreach ($case in $cases) { @{ platform=$target; build=$build; case=$case } }
+        }
+    }
 }
 
 function Test-DepotPair($expected, $rows) {
-    $missing = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($build in 'desktop', 'headless') {
-        foreach ($case in 'save', 'restore') {
-            if (!$missing.Add("$build/$case")) { throw 'Duplicate requirement' }
-        }
+    $missing = [Collections.Generic.HashSet[tuple[string,string,string]]]::new()
+    foreach ($slot in Get-DepotRequirements $expected.milestone) {
+        $key = [tuple[string,string,string]]::new($slot.platform, $slot.build, $slot.case)
+        if (!$missing.Add($key)) { throw 'Duplicate requirement' }
     }
     $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($key in @($expected.Keys) + @('build','case','result','reviewer','run')) {
+    foreach ($key in @($expected.Keys) + @('platform','build','case','result','reviewer','run')) {
         if (!$names.Add($key)) { throw 'Duplicate column in the review definition' }
     }
     foreach ($row in $rows) {
@@ -193,25 +223,62 @@ function Test-DepotPair($expected, $rows) {
             if (![StringComparer]::Ordinal.Equals($row[$key], $expected[$key])) { return $false }
         }
         if (![StringComparer]::Ordinal.Equals($row.result, 'pass')) { return $false }
-        if (!$missing.Remove("$($row.build)/$($row.case)")) { return $false }
+        $slot = [tuple[string,string,string]]::new($row.platform, $row.build, $row.case)
+        if (!$missing.Remove($slot)) { return $false }
     }
     return $missing.Count -eq 0
 }
 
-$complete = @(
-    $baseline + @{ build='desktop'; case='save';    result='pass'; run='a'; reviewer='test' }
-    $baseline + @{ build='desktop'; case='restore'; result='pass'; run='a'; reviewer='test' }
-    $baseline + @{ build='headless'; case='save';   result='pass'; run='b'; reviewer='test' }
-    $baseline + @{ build='headless'; case='restore'; result='pass'; run='b'; reviewer='test' }
-)
-if (!(Test-DepotPair $baseline $complete)) { throw 'Complete sample rejected' }
-if (Test-DepotPair $baseline $complete[0..1]) { throw 'Missing build accepted' }
-if (Test-DepotPair $baseline $complete[0..2]) { throw 'Missing case accepted' }
-if (Test-DepotPair $baseline ($complete + $complete[0])) { throw 'Duplicate accepted' }
-if (!(Test-DepotPair $baseline $complete[3..0])) { throw 'Order changed the result' }
+$ErrorActionPreference = 'Stop'
+$baseline = @{
+    spurwerk = 'sample-client'
+    depot = 'sample-service'
+    spurwerkCommit = 'sample-client-revision'
+    depotCommit = 'sample-service-revision'
+    contract = '0.1.0-draft.2'
+    inputs = 'sample-digests'
+    fixtures = 'sample-corpus'
+}
+
+$counts = [ordered]@{ M2 = 110; M6 = 200; M9 = 310 }
+foreach ($milestone in $counts.Keys) {
+    $baseline.milestone = $milestone
+    $complete = @(foreach ($slot in Get-DepotRequirements $milestone) {
+        $baseline + $slot + @{ result='pass'; run="sample-$($slot.build)"; reviewer='test' }
+    })
+    $size = $counts[$milestone]
+    if ($complete.Count -ne $size -or !(Test-DepotPair $baseline $complete)) {
+        throw "Expected $size rows for $milestone"
+    }
+    if (!(Test-DepotPair $baseline $complete[($size-1)..0])) { throw 'Order changed the result' }
+    foreach ($missing in 'headless', 'desktop', 'linux-arm64', 'windows-amd64', 'macos-arm64',
+                          'linux-amd64', 'windows-arm64') {
+        $partial = @($complete | Where-Object { $_.platform -cne $missing -and $_.build -cne $missing })
+        if (!$partial.Count -or $partial.Count -eq $size -or (Test-DepotPair $baseline $partial)) {
+            throw "Expected a missing $missing result for $milestone"
+        }
+    }
+    if (Test-DepotPair $baseline $complete[1..($size-1)]) { throw 'Missing case accepted' }
+    if (Test-DepotPair $baseline ($complete + $complete[0])) { throw 'Extra result accepted' }
+    $duplicate = $complete.Clone()
+    $duplicate[-1] = $complete[0]
+    if (Test-DepotPair $baseline $duplicate) { throw 'Duplicate hid a missing result' }
+}
+foreach ($case in 'console-owner', 'console-exclusive') {
+    $index = [array]::IndexOf($complete.case, $case)
+    if ($index -lt 0 -or $complete[$index].build -cne 'headless') { throw 'Console coverage' }
+    $wrongBuild = $complete.Clone()
+    $wrongBuild[$index] = $complete[$index].Clone()
+    $wrongBuild[$index].build = 'desktop'
+    if (Test-DepotPair $baseline $wrongBuild) { throw 'Desktop substituted for console' }
+}
+$earlier = $complete.Clone()
+$earlier[-1] = $complete[-1].Clone()
+$earlier[-1].milestone = 'M6'
+if (Test-DepotPair $baseline $earlier) { throw 'Earlier result counted for M9' }
 
 function Assert-DepotPairRejected($candidate, $label) {
-    if (Test-DepotPair $baseline (@($candidate) + $complete[1..3])) {
+    if (Test-DepotPair $baseline (@($candidate) + $complete[1..($complete.Count-1)])) {
         throw "Accepted an invalid $label"
     }
 }
@@ -242,5 +309,5 @@ $changed.contract += [char]0x00ad
 Assert-DepotPairRejected $changed 'contract'
 Assert-DepotPairRejected ($complete[0] + @{ extra = 'synthetic' }) 'column'
 Assert-DepotPairRejected 'synthetic' 'row'
-'One complete matrix passed and 69 incomplete or inconsistent matrices failed.'
+'Checked 110 M2, 200 M6 and 310 M9 synthetic rows in both orders.'
 ```
