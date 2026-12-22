@@ -9,13 +9,21 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Fields](fields.md) · [Conformance](checks.md)
 
-Use PowerShell 7.7.1 from the repository root. Check dates and section
+Use PowerShell 7.7.1 from the repository root. Check stock, dates and section
 widths independently of schema format assertions. Exercise all four opening
 profiles of the synthetic locomotive and the wagon on a full page. Corrected 2026-12-21: the reference
 check required both warranty bounds and skipped purchase, extension and
 maintenance dates. Check each supplied day independently, including later
 entries in a list. Only complete periods need an ordering check. Change one condition at a
 time in memory. A missing fixture must stop the check.
+
+Corrected 2026-12-22. The check accepted thirteen visible pieces against a
+balance of twelve and mixed pieces with lengths. Compare the sum of visible
+[placements](lot-comparison.md) with the authorised balance on the same record.
+Use whole pieces or micrometres for [lengths](quantity-comparison.md).
+The schema allows up to 100 positions. Even at 999999999.999 m each,
+their sum fits in a signed 64-bit integer. When the balance is absent,
+check only unit compatibility. Exclude past movements from the sum.
 
 ## Record value helpers
 
@@ -76,9 +84,31 @@ function Test-DepotDates($fields) {
     return $true
 }
 
+function Get-DepotStockUnits($quantity) {
+    switch -CaseSensitive ($quantity.unit) {
+        'piece' { return [long]$quantity.amount }
+        'mm'    { return ConvertTo-DepotMicrometres $quantity.amount }
+        'm'     { return (ConvertTo-DepotMicrometres $quantity.amount) * 1000L }
+        default { throw 'Unexpected stock unit' }
+    }
+}
+
+function Test-DepotPlacements($fields) {
+    $reference = $fields.balance
+    $visible = 0L
+    foreach ($placement in $fields.placements) {
+        $quantity = $placement.quantity
+        if ($null -eq $reference) { $reference = $quantity }
+        if (($reference.unit -ceq 'piece') -ne ($quantity.unit -ceq 'piece')) { return $false }
+        $visible += Get-DepotStockUnits $quantity
+    }
+    return $null -eq $fields.balance -or $visible -le (Get-DepotStockUnits $fields.balance)
+}
+
 function Test-DepotFields($fields) {
     if ($null -eq $fields) { return $true }
-    return (Test-DepotSections $fields.dimensions.openings) -and (Test-DepotDates $fields)
+    return (Test-DepotSections $fields.dimensions.openings) -and
+        (Test-DepotDates $fields) -and (Test-DepotPlacements $fields)
 }
 
 function Test-DepotRecordValues($role, $message) {
@@ -200,7 +230,7 @@ function Assert-DepotRecordMessages($messages, $schema, $expected) {
         if (!(Test-Json -Json $json -Schema $schema)) { throw "Invalid $role structure" }
         $decoded = $json | ConvertFrom-Json -AsHashtable -DateKind String
         if ((Test-DepotRecordValues $role $decoded) -ne $expected) {
-            throw "Unexpected dates or opening sections in $role"
+            throw "Unexpected record values in $role"
         }
     }
 }
@@ -240,6 +270,42 @@ Assert-DepotRecordMessages $reads $schema $false
 $values.warranty.Remove('start')
 Assert-DepotRecordMessages $reads $schema $true
 'Checked 24 record messages including the final item on a full page.'
+
+$lot = Get-Content -Raw (Join-Path $examples 'placements.json') |
+    ConvertFrom-Json -AsHashtable -DateKind String
+$messages.page.items[-1] = $lot.item
+$reads = @{ record = $lot; page = $messages.page }
+$stock = $lot.item.fields
+$box, $shelf = $stock.placements
+Assert-DepotRecordMessages $reads $schema $true
+$shelf.quantity.amount = '9'
+Assert-DepotRecordMessages $reads $schema $false
+$stock.placements = @($box)
+Assert-DepotRecordMessages $reads $schema $true
+$stock.placements = @($box, $shelf)
+$shelf.quantity = @{ unit = 'mm'; amount = '0.001' }
+Assert-DepotRecordMessages $reads $schema $false
+$stock.Remove('balance')
+Assert-DepotRecordMessages $reads $schema $false
+$box.quantity = @{ unit = 'mm'; amount = '999.999' }
+Assert-DepotRecordMessages $reads $schema $true
+$stock.balance = @{ unit = 'piece'; amount = '12' }
+Assert-DepotRecordMessages $reads $schema $false
+$stock.balance = @{ unit = 'm'; amount = '1' }
+Assert-DepotRecordMessages $reads $schema $true
+$shelf.quantity.amount = '0.002'
+Assert-DepotRecordMessages $reads $schema $false
+$stock.balance = $null
+Assert-DepotRecordMessages $reads $schema $true
+$stock.balance = @{ unit = 'm'; amount = '999999999.999' }
+$box.quantity = $stock.balance
+Assert-DepotRecordMessages $reads $schema $false
+$stock.placements = @($box)
+Assert-DepotRecordMessages $reads $schema $true
+$stock.placements = $null
+$stock.balance.amount = '0'
+Assert-DepotRecordMessages $reads $schema $true
+'Checked 26 lot messages including the final item on a full page.'
 ```
 
 Repeat the opening and warranty boundary cases with the [independent Rust trial](record-trial.md).

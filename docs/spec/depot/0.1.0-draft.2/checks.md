@@ -22,11 +22,15 @@ message with trailing whitespace and a provider containing a Unicode
 noncharacter. Check the original bytes before trusting any decoded fields.
 
 Use PowerShell 7.7.1 from the Spurwerk root. No running service or signing key is needed.
-Load the [record value helpers](record-checks.md#record-value-helpers) and both
+Load the [record value helpers](record-checks.md#record-value-helpers) and the
 functions below for the [joint comparison](comparison-suite.md#preparation)
 or a standalone run after the body checks. Read each trusted example once.
 Check its JSON syntax before testing the exchange schema and the eight
 [operation-specific definitions](#operation-specific-bodies).
+
+Corrected 2026-12-22. The draft schema accepted zero quantities in movement
+history. Apply the same positive quantity rule as for stock actions. Check
+the second movement against the exchange and page schemas in each unit.
 
 ```powershell
 function Assert-DepotUploadDigest([string]$Payload, [string[]]$Schemas) {
@@ -53,6 +57,25 @@ function Assert-DepotUploadDigest([string]$Payload, [string[]]$Schemas) {
         }
     }
     'Checked eight invalid upload digests against both schemas.'
+}
+
+function Assert-DepotMovementAmounts([string]$Payload, [string[]]$Schemas) {
+    $page = $Payload | ConvertFrom-Json -AsHashtable -DateKind String
+    $quantity = $page.items[0].fields.movements[1].quantity
+    foreach ($unit in 'piece', 'mm', 'm') {
+        $quantity.unit = $unit
+        foreach ($shape in $Schemas) {
+            $quantity.amount = if ($unit -ceq 'piece') { '1' } else { '0.001' }
+            $json = $page | ConvertTo-Json -Depth 10 -Compress
+            if (!(Test-Json -Json $json -Schema $shape)) { throw "Rejected positive movement in $unit" }
+            $quantity.amount = if ($unit -ceq 'piece') { '0' } else { '0.000' }
+            $json = $page | ConvertTo-Json -Depth 10 -Compress
+            if (Test-Json -Json $json -Schema $shape -ErrorAction SilentlyContinue) {
+                throw "Accepted zero movement in $unit"
+            }
+        }
+    }
+    'Checked positive and zero movements in three units against both schemas.'
 }
 
 function Assert-DepotExamples([string]$Directory) {
@@ -87,6 +110,8 @@ function Assert-DepotExamples([string]$Directory) {
         if ($valid -eq $deny) { throw "Unexpected exchange verdict for $($case.Name)" }
         if ($case.BaseName -ceq 'upload') {
             Assert-DepotUploadDigest $payload @($schema, $shapes.upload)
+        } elseif ($case.BaseName -ceq 'mixed-history') {
+            Assert-DepotMovementAmounts $payload @($schema, $shapes.page)
         }
         foreach ($role in $roles.Keys) {
             $matchesRole = Test-Json -Json $payload -Schema $shapes[$role] -ErrorAction SilentlyContinue
@@ -105,7 +130,7 @@ function Assert-DepotExamples([string]$Directory) {
         }
     }
     if ($checks -ne 304 -or $accepted -ne 13 -or $records -ne 9) { throw 'Incomplete exchange role results' }
-    "Checked dates and opening sections in $records record-bearing messages."
+    "Checked stock, dates and opening sections in $records record-bearing messages."
     "Checked $($cases.Count) exchange documents and $checks role combinations with $accepted matches."
 }
 ```

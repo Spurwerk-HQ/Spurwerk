@@ -368,6 +368,7 @@ $recordReport = @(Test-DepotRecords $observed.calendar)
 $expectedRecords = @(
     'Passed eleven positive and thirty-six negative semantic cases.'
     'Checked 24 record messages including the final item on a full page.'
+    'Checked 26 lot messages including the final item on a full page.'
     'Both traces passed 16 ordered characters for warranty.'
     'Checked 51 complete messages for custom values and definition metadata.'
 )

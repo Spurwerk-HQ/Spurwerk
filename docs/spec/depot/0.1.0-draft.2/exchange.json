@@ -796,7 +796,7 @@
                   "from": { "$ref": "#/$defs/id" },
                   "to": { "$ref": "#/$defs/id" },
                   "operation": { "$ref": "#/$defs/id" },
-                  "quantity": { "$ref": "#/$defs/quantity" }
+                  "quantity": { "$ref": "#/$defs/positiveQuantity" }
                 },
                 "required": ["from", "to", "quantity"]
               },
