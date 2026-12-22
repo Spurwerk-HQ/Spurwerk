@@ -27,6 +27,39 @@ For R-COL-11 to R-COL-13 exercise these cases independently in desktop and headl
 | An edit replaces a group containing a concealed inscription. | Check the stored set and the replacement. Reject the entire edit if permission for a removed value is missing. |
 | An edit omits the group. | Preserve stored values. Only an authorised explicit clear can remove the whole group. |
 
+## Permission comparison
+
+Run the [joint suite](comparison-suite.md) to compare the
+[decoded client rules](wire-check/tests/custom_grants.rs) with the
+[Depot permission check](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/89228d6ec1f49ec7a5a37bf209603c703ba649a950fee3d4cc5a4645fcde497a/crates/inventory-policy/tests/custom/comparison.rs).
+Use two classified values, a decimal at `v7` and an inscription at `v1`.
+The grants apply to one operation on one record. Keep their version and
+type when resolving each definition. Do not copy rights to a new version.
+
+Generate `custom-grants-v1` in this order.
+
+1. Use the applicable decimal definition, then only `v8`, both versions,
+   text at `v7`, no decimal definition and finally a decimal restricted
+   as a price. Keep the inscription applicable throughout.
+2. Read the decimal, supply it on creation, replace the inscription with
+   it and clear a group containing just the decimal. An omitted group
+   has its own preservation test. Only a decoded explicit clear supplies
+   an empty replacement here.
+3. For each operation vary the member mask first and the installation
+   mask within it. In ascending order, bits 0 to 3 grant the decimal
+   definition, decimal value, inscription definition and inscription
+   value. Iterate 0 to 15. For the price case include bit 4 for financial
+   access and iterate 0 to 31.
+4. Emit one ASCII `A` for permission or `D` for refusal. In the first
+   set the intersection must include mask 3, 3, 15 or 3 respectively.
+   Refuse all four invalid definition sets. For a price permit only a
+   read with mask 19 included.
+
+On 22 December 2026 both checks matched the independent calculation
+at all 9,216 positions. There were 49 ordinary approvals and 16 price
+reads. A separate regression test caught a grant matched by ID alone.
+It requires both grants for the new version on each side.
+
 ## Full message check
 
 Use PowerShell 7.7.1 from the repository root after the

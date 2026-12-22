@@ -217,6 +217,13 @@ entirely. Test a combined write with each grant narrowed in turn.
 
 ## Warranty grants
 
+Run `cargo +1.100.1 test --locked --offline --test custom_grants` for the
+[custom permission comparison](../custom-checks.md#permission-comparison).
+The [tests](tests/custom_grants.rs) take classified values and grants for
+the requested operation. They check each version and type, including
+concealed values removed by a replacement. They also distinguish omission
+from a clear and reject stale grants on a revised definition.
+
 The [warranty tests](tests/warranty.rs) compare independent sets of
 member and installation rights. Check the [embedded record](../examples/read-private.json)
 after adding terms and an extension. Require the provider and check every

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 23 Depot cases, the decoded desktop and headless models and the
+Run the 24 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -247,6 +247,7 @@ function Read-ServiceResults {
     Read-ServiceCase receipt-targets inventory-policy outcome 'targets::receipt_targets' '558617F86B58238EA52221E37AEEF72280CAE149991735CF908E09F0B18D5FA7'
     Read-ServiceCase record-retry inventory-policy replay 'requests::record_retry_matrix' 'BF6ACD0EB98749A06C321D8D5513EE49E4821131CE9B1322F1E85B94362E4071'
     Read-ServiceCase price-precision purchase exchange_price 'price_precision' '069FDCF95353279CB64FE61F14995389B3357A26213CF7E635A8252C908D9AC2'
+    Read-ServiceCase custom-grants inventory-policy custom 'comparison::custom_grants' '669A1AC535C5249EED334A3B8841E485B63A8FE17948CCABEF6FB33FA789C981'
     Read-ServiceCase basic-fields inventory-policy basic_fields 'basic_fields' '046F9300B361F598C43257B889DDE9E91512E96753C0DE6A1599A7EBF12902F2'
     Read-ServiceCase warranty-grants inventory-policy warranty 'warranty_grants' 'DFFF7C496A3CC67129D77944F3DF142928F97DFFA9BEA45CFD21DC540FCC0D2B'
     Read-ServiceCase snapshot-notes inventory-policy fields 'snapshot_notes' '783FF3EDACE1FABAA957341BCC402F6A05CA11023A62C7542262E555164EF298'
@@ -264,7 +265,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 23) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 24) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -286,7 +287,7 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Six model traces and five wire test traces must agree byte for byte with
+Six model traces and six wire test traces must agree byte for byte with
 Depot. See the [basic field reference](checks.md#basic-field-comparison).
 Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. The other eight
@@ -314,6 +315,7 @@ Compare-ClientCase curve model record 'curve::curve_sections'
 Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
 Compare-ClientCase record-retry wire record_retry record_retry_matrix
 Compare-ClientCase price-precision wire price_precision price_precision
+Compare-ClientCase custom-grants wire custom_grants custom_grants
 Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase warranty-grants wire warranty warranty_grants
 
@@ -329,7 +331,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 70 model and 57 wire tests. Check the counts for each test executable
+Expect 70 model and 60 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -368,7 +370,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
-Test-LocalPackage $wire wire '35,3,2,6,2,2,3,2,2,0'
+Test-LocalPackage $wire wire '35,3,3,2,6,2,2,3,2,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
 function Assert-DepotReport($Name, $Expected, $Actual) {
@@ -424,8 +426,8 @@ examples and check the nine applicable bodies again.
 Require all 47 boundary cases and [24 complete messages](record-checks.md#complete-messages).
 Compare six purchase projections and all 16 warranty periods with Depot.
 Require the 51 [custom field cases](custom-checks.md#full-message-check).
-The sample checks do not resolve field grants or merge partial edits
-with stored data.
+Check the [9,216 permission decisions](custom-checks.md#permission-comparison)
+separately. The examples do not merge partial edits with stored data.
 
 ## Device controls
 
