@@ -215,7 +215,7 @@ Compare the [384 decisions](../checks.md#basic-field-comparison) with Depot.
 An explicit clear requires the field grant. Withhold an unauthorised field
 entirely. Test a combined write with each grant narrowed in turn.
 
-## Warranty grants
+## Custom grants
 
 Run `cargo +1.100.1 test --locked --offline --test custom_grants` for the
 [custom permission comparison](../custom-checks.md#permission-comparison).
@@ -223,6 +223,17 @@ The [tests](tests/custom_grants.rs) take classified values and grants for
 the requested operation. They check each version and type, including
 concealed values removed by a replacement. They also distinguish omission
 from a clear and reject stale grants on a revised definition.
+
+## Stock grants
+
+Run `cargo +1.100.1 test --locked --offline --test stock_grants` for the
+[stock comparison](../checks.md#stock-grant-comparison). The
+[tests](tests/stock_grants.rs) emit the synthetic bodies and grant decisions
+separately. The joint suite checks each body against the exchange schema
+and the stock definition. The trial assumes a validated quantity and a
+current pairing. It performs no stock movement.
+
+## Warranty grants
 
 The [warranty tests](tests/warranty.rs) compare independent sets of
 member and installation rights. Check the [embedded record](../examples/read-private.json)

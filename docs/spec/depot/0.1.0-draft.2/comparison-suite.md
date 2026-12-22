@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 24 Depot cases, the decoded desktop and headless models and the
+Run the 25 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -33,7 +33,8 @@ the two repositories independent. No Cargo package reads the other checkout.
 Copy **Get-DepotTrace** and **Assert-DepotTraces** from the
 [comparison procedure](comparison-checks.md#run-both-comparisons),
 **Assert-DepotUploadDigest** and **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
-and **Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
+**Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
+and **Assert-DepotStockActions** from the [stock checks](checks.md#stock-grant-comparison)
 into one local temporary script. Define `function Test-DepotDevices([string]$service) {`
 in that script. Inside the function place the following reviewed PowerShell
 blocks in order, then close it with `}`.
@@ -247,6 +248,7 @@ function Read-ServiceResults {
     Read-ServiceCase receipt-targets inventory-policy outcome 'targets::receipt_targets' '558617F86B58238EA52221E37AEEF72280CAE149991735CF908E09F0B18D5FA7'
     Read-ServiceCase record-retry inventory-policy replay 'requests::record_retry_matrix' 'BF6ACD0EB98749A06C321D8D5513EE49E4821131CE9B1322F1E85B94362E4071'
     Read-ServiceCase price-precision purchase exchange_price 'price_precision' '069FDCF95353279CB64FE61F14995389B3357A26213CF7E635A8252C908D9AC2'
+    Read-ServiceCase stock-grants inventory-policy stock 'stock_grants' 'A2EF5F06C98A0AD3129B96FC7F33C0F062AC3B152689ABAD8B5B5F657321A96B'
     Read-ServiceCase custom-grants inventory-policy custom 'comparison::custom_grants' '669A1AC535C5249EED334A3B8841E485B63A8FE17948CCABEF6FB33FA789C981'
     Read-ServiceCase basic-fields inventory-policy basic_fields 'basic_fields' '046F9300B361F598C43257B889DDE9E91512E96753C0DE6A1599A7EBF12902F2'
     Read-ServiceCase warranty-grants inventory-policy warranty 'warranty_grants' 'DFFF7C496A3CC67129D77944F3DF142928F97DFFA9BEA45CFD21DC540FCC0D2B'
@@ -265,7 +267,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 24) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 25) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -287,7 +289,7 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Six model traces and six wire test traces must agree byte for byte with
+Six model traces and seven wire test traces must agree byte for byte with
 Depot. See the [basic field reference](checks.md#basic-field-comparison).
 Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. The other eight
@@ -315,6 +317,7 @@ Compare-ClientCase curve model record 'curve::curve_sections'
 Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
 Compare-ClientCase record-retry wire record_retry record_retry_matrix
 Compare-ClientCase price-precision wire price_precision price_precision
+Compare-ClientCase stock-grants wire stock_grants stock_grants
 Compare-ClientCase custom-grants wire custom_grants custom_grants
 Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase warranty-grants wire warranty warranty_grants
@@ -331,7 +334,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 70 model and 60 wire tests. Check the counts for each test executable
+Expect 70 model and 63 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -370,9 +373,11 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
-Test-LocalPackage $wire wire '35,3,3,2,6,2,2,3,2,2,0'
+Test-LocalPackage $wire wire '35,3,3,2,6,2,2,3,2,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
+$stockBodies = Get-DepotTrace $wire stock_grants stock_examples 'stock-examples-v1 ' @() wire
+Assert-DepotStockActions $base $stockBodies
 function Assert-DepotReport($Name, $Expected, $Actual) {
     if ($Actual.Count -ne $Expected.Count -or
         (Compare-Object $Expected $Actual -CaseSensitive)) { throw "Incomplete $Name checks" }

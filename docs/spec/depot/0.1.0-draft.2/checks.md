@@ -330,6 +330,64 @@ In each of the three documents, try an external reference, a missing
 target, a nested identifier and a dynamic reference. Verify the expected
 test fails each time. Use only temporary copies and no network access.
 
+## Stock grant comparison
+
+Compare the [client cases](wire-check/tests/stock_grants.rs) with the
+[Depot permissions](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/0cd8da106124eecedcaec10019b78cc6745441d5f48f8ca54a238184fca0640f/crates/inventory-policy/tests/stock.rs)
+for R-COL-11 to R-COL-13. Each case starts in a fresh inventory with
+the [stock request](examples/stock.json) and independently resolved
+member and installation rights. An allowed action still needs the
+[quantity](quantity-comparison.md), placement, revision and retry checks.
+
+Use `lot17` unless stated otherwise. The order of the twelve requests
+also defines the order of the grants on each side.
+
+1. Move from `box17` to `workshop`, reverse the route, substitute
+   `shelf` for the source alone, then for the destination alone.
+   Repeat the original route with `lot18`.
+2. Allocate to `workshop`, allocate to `shelf`, then allocate
+   `lot18` to `workshop`.
+3. Split each lot in turn, then archive each lot in turn.
+
+For each request, vary the member grant and within that the installation
+grant. Include an empty choice last on each side. The `stock-grants-v1`
+line contains 2,028 decisions. Expect `A` at zero-based indices
+`i × (13 × 13 + 13 + 1)` for `i` from 0 to 11 and `D` everywhere else.
+
+Use this function in the [joint run](comparison-suite.md#preparation).
+The `stock-examples-v1` line carries the actual synthetic bodies checked
+by the Rust trial. Verify their shape independently before relying on
+permission decisions. An authorised move cannot also request an allocation.
+
+```powershell
+function Assert-DepotStockActions([string]$Directory, [string]$Payload) {
+    $cases = $Payload | ConvertFrom-Json -AsHashtable -DateKind String
+    if ($cases.Count -ne 2 -or $cases.valid.Count -ne 12 -or $cases.invalid.Count -ne 10) {
+        throw 'Incomplete stock examples'
+    }
+    $exchange = Get-Content -Raw -LiteralPath (Join-Path $Directory 'exchange.json')
+    $document = $exchange | ConvertFrom-Json -AsHashtable -DateKind String
+    $stock = @{ '$ref' = '#/$defs/stock'; '$defs' = $document.'$defs' } |
+        ConvertTo-Json -Depth 100 -Compress
+    foreach ($group in 'valid','invalid') {
+        foreach ($sample in $cases[$group]) {
+            $body = ConvertTo-Json -InputObject $sample -Depth 12 -Compress
+            foreach ($schema in $exchange, $stock) {
+                $accepted = Test-Json -Json $body -Schema $schema -ErrorAction SilentlyContinue
+                if ($accepted -ne ($group -ceq 'valid')) { throw 'Unexpected stock action verdict' }
+            }
+        }
+    }
+    'Checked twelve stock requests and ten invalid actions against both schemas.'
+}
+```
+
+On 22 December 2026 both schemas accepted twelve requests and refused
+ten malformed actions, including combined moves and allocations.
+Replacing each accepted sample with the first refusal, and each refused
+sample with the first acceptance, stopped the check in all 22 cases.
+All permission decisions matched the independent index calculation.
+
 ## Record retry comparison
 
 Check the [embedded edit and stock examples](wire-check/tests/record_retry.rs)
