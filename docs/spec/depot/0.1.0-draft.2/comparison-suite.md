@@ -30,34 +30,12 @@ two reviewed commits. Use each repository root. If line endings differ,
 repeat in a fresh worktree instead of editing the original files. Keep
 the two repositories independent. No Cargo package reads the other checkout.
 
-Copy **Get-DepotTrace** and **Assert-DepotTraces** from the
-[comparison procedure](comparison-checks.md#run-both-comparisons),
-**Assert-DepotUploadDigest** and **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
-**Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
-and **Assert-DepotStockActions** from the [stock checks](checks.md#stock-grant-comparison)
-into one local temporary script. Define `function Test-DepotDevices([string]$service) {`
-in that script. Inside the function place the following reviewed PowerShell
-blocks in order, then close it with `}`.
-
-1. All five [device blocks](authorisation-checks.md#forms-and-endpoints).
-2. Both [admission blocks](admission-checks.md#response-checks).
-3. The block starting with `function Get-GrantSequence` under
-   [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal).
-
-Copy the [record value helpers](record-checks.md#record-value-helpers)
-outside the function. Define `function Test-DepotRecords([string]$calendar) {`
-with the following blocks in order and close it with `}`.
-
-1. The [boundary cases](record-checks.md#boundary-cases) and
-   [complete messages](record-checks.md#complete-messages).
-2. The [calendar comparison](comparison-checks.md#purchase-precision-and-warranty-dates)
-   starting with `$sample = Read-DepotSample`.
-3. The [custom field checks](custom-checks.md#full-message-check).
-
-Append all six blocks below after the functions. Provide the two path
-variables at the start of the script and run it once. Do not execute
-Markdown as PowerShell. Discard the temporary directory after checking
-the results.
+Use the [preparation procedure](comparison-setup.md) to create the local
+comparison in a fresh temporary directory. Review the result before
+running it. The procedure checks the assembled bytes against the reviewed
+digest before creating the file. The six blocks below are the final part
+of that file. When the blocks or their order change, repeat the
+[preparation controls](comparison-setup.md#reviewing-changes).
 
 ```powershell
 $ErrorActionPreference = 'Stop'

@@ -108,8 +108,6 @@ directories for Depot, the temporary client models and the wire tests.
 Pass `wire` after the empty package argument list for a wire test.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
 function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
                         [string]$Prefix, [string[]]$PackageArgs,
                         [ValidateSet('model','wire')][string]$Client = 'model',
@@ -135,6 +133,26 @@ function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
     }
 }
 
+function Assert-DepotTraces([string]$Case, [string]$Client, [string]$Service, [string]$Expected) {
+    foreach ($trace in $Client, $Service) {
+        if ($trace.Length -ne $Expected.Length) { throw "Wrong result length for $Case" }
+        for ($index = 0; $index -lt $Expected.Length; $index++) {
+            if ($trace[$index] -cne $Expected[$index]) {
+                throw "Unexpected $Case decision at position $($index + 1)"
+            }
+        }
+    }
+    "Both traces passed $($Expected.Length) ordered characters for $Case."
+}
+```
+
+The [joint preparation](comparison-setup.md) uses the complete helper block
+above. For a focused comparison, continue with the block below in the same
+session after setting the three paths.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
 function Write-DepotSample([string]$Name, [string]$Sample, [string]$Expected) {
     if (!$Sample.Equals($Expected, [StringComparison]::Ordinal)) {
         throw "Unexpected sample for $Name"
@@ -147,18 +165,6 @@ function Write-DepotSample([string]$Name, [string]$Sample, [string]$Expected) {
     } finally {
         $stream.Dispose()
     }
-}
-
-function Assert-DepotTraces([string]$Case, [string]$Client, [string]$Service, [string]$Expected) {
-    foreach ($trace in $Client, $Service) {
-        if ($trace.Length -ne $Expected.Length) { throw "Wrong result length for $Case" }
-        for ($index = 0; $index -lt $Expected.Length; $index++) {
-            if ($trace[$index] -cne $Expected[$index]) {
-                throw "Unexpected $Case decision at position $($index + 1)"
-            }
-        }
-    }
-    "Both traces passed $($Expected.Length) ordered characters for $Case."
 }
 
 function Compare-DepotTrace($Case, $Prefix, $ClientTest, $ServiceTest, $Expected) {
