@@ -1,6 +1,6 @@
 # ADR-0049 — Floating panel windows without a screen-reader tree until egui supports it
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-22.
 
 - **Status:** Proposed
 - **Date:** 2026-12-21
@@ -35,6 +35,9 @@ floating window exposes only its title bar to a screen reader. Read at the sourc
   and is shown after its first painted frame. It is open since 2026-11-01 without a review; its
   author tested Windows with Narrator only. Two earlier pull requests for the same fix were closed
   by their authors without a review.
+- Tested on 2026-12-22 in the spike of rule 1, with the pull request's commit on egui 0.38.1: every
+  floating window has a complete tree, read by NVDA, Narrator and Orca (Wayland, XWayland, Xorg),
+  and the main window's tree is unchanged; details in O-92.
 - The supply-chain rules allow neither git dependencies nor vendoring (O-12), so Spurwerk cannot
   ship a patched eframe; an integration of its own on `egui-winit` and `egui-wgpu` could, at the
   cost of replacing eframe's native runner.
