@@ -168,6 +168,39 @@ Both models produced the expected sequence on Windows x86-64 on
 These are decoded examples with no network or external input.
 Both product adapters still need checks against actual HTTP traffic.
 
+## Receipt target comparison
+
+For the isolated [receipt examples](wire-check/tests/receipt_targets.rs)
+start with an authorised pairing, matching operation, original generation
+and checked revision. The client model knows the saved record and whether
+a split was requested. Depot obtains the committed records from its journal.
+A result is available for review only if every target is readable. An
+unrelated restriction must leave a single-record receipt available.
+
+Use the [record retry setup](#record-retry-comparison) and
+[Depot at `b8656f0`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/b8656f0789625abf18b6c8e7cc0835caf1dd48e45799cc3a623e80913a9bc931/docs/i0-trust.md#receipt-access-by-record).
+Check article, object, lot, location, definition and a lot split. For each
+case block neither ID, the first ID and the second ID in turn. Alternate
+member and installation restrictions within each pair. Expect `C` for
+a result available for comparison and `D` for a withheld result.
+
+```powershell
+$prefix = 'receipt-targets-v1 '
+$client = Get-DepotTrace (Join-Path $base 'wire-check') receipt_targets receipt_targets $prefix @()
+$server = Get-DepotTrace $depot outcome 'targets::receipt_targets' $prefix @('-p','spwk-depot-inventory-policy')
+$expected = ('CCDDCC' * 5) + 'CCDDDD'
+if ($client -cne $expected -or $server -cne $expected) {
+    throw 'Unexpected receipt access decisions'
+}
+'Both models matched all 36 receipt access cases.'
+```
+
+On 22 December 2026 both models produced the expected 36 decisions on
+Windows x86-64. Seven faulty copies of the client test missed a target
+or permission check. Each failed and the unchanged example passed again.
+The shared comparison covers decoded examples only. Neither product
+adapter nor persistent storage is exercised.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to

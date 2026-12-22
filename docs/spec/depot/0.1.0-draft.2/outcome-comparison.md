@@ -318,6 +318,8 @@ unchanged, a different installation stopped both dispatch and review. Changing e
 sample position, shortening or extending the result produced 127
 refusals before file creation.
 
-The trial uses one decoded object edit. Response parsing, record kinds,
-creation details, ETags, atomic storage, actual clients and a live
+The trial uses one decoded object edit. Compare [record kinds and a
+split lot](checks.md#receipt-target-comparison) and check [revision
+tags](wire-check/README.md#record-revisions) separately. Response
+parsing, creation and atomic storage in actual clients and a live
 connection remain separate [conformance checks](checks.md).

@@ -97,6 +97,7 @@ revision. Reject a weak, missing or wildcard precondition. Require `Idempotency-
 equal to `operation` on each mutation. Use opaque IDs of 1–64 ASCII letters, digits,
 underscores or hyphens. Keep the same request bytes and key for a retry.
 Check [request and body agreement](checks.md#record-retry-comparison) before journal lookup.
+Check [receipt targets](checks.md#receipt-target-comparison) before reviewing an outcome.
 
 The limits are starting values: 1 MiB per JSON body, depth 16, 100 records per page,
 120 characters per search term, a 15 second deadline per JSON request, and one active

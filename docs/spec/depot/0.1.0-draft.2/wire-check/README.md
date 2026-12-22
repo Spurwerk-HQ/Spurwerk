@@ -122,6 +122,18 @@ tag, relaxed a tag pattern, moved or weakened a condition, duplicated
 it with different case or replaced a key schema. The intended test
 rejected all 38 changes. The unchanged description passed again.
 
+## Receipt targets
+
+The [target checks](tests/receipt_targets.rs) use the embedded
+[receipt](../examples/receipt.json) and the five record kinds in the
+[exchange schema](../exchange.json). Apply them after structural,
+context, operation and revision checks. Match the original kind and
+record. A split lot also needs a distinct new lot ID. Reject a missing
+second ID for a split and an unexpected second ID for a single record.
+Compare the [36 access decisions](../checks.md#receipt-target-comparison)
+with Depot before using any result for review. These examples exercise
+neither transport nor a new input path in the reviewed reader.
+
 ## Device replies
 
 The [reply reader](src/reply.rs) exercises original JSON bytes for the
