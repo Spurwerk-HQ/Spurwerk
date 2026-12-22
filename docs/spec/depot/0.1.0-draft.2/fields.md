@@ -1,7 +1,7 @@
 # Field directions and units
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -74,7 +74,8 @@ A decimal is a non-negative string, at most nine integral and three fractional d
 with a full stop, no sign or exponent. Compare as scaled integers. Reject precision
 loss. A piece count must be integral and a movement strictly positive. Prices and costs
 carry `amount` and an uppercase three-letter `currency`. Preserve the currency's actual
-precision. An unknown precision blocks import. Calendar dates are valid Gregorian
+precision. An unknown precision blocks import. Check [each amount separately](checks.md#price-precision-comparison).
+Calendar dates are valid Gregorian
 `YYYY-MM-DD` dates at day precision, with end no earlier than start. Omit unknown
 purchase or warranty dates rather than inventing a day. Use exact strings
 for text fields. Do not infer identity or permission from spelling.

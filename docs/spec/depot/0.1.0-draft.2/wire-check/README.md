@@ -134,6 +134,21 @@ Compare the [36 access decisions](../checks.md#receipt-target-comparison)
 with Depot before using any result for review. These examples exercise
 neither transport nor a new input path in the reviewed reader.
 
+## Price precision
+
+The [price checks](tests/price_precision.rs) use only embedded synthetic
+amounts after schema validation and a financial read grant. Check the
+price, discount, shipping and every service cost in its own currency.
+Keep the source amount unchanged. Additional fractional digits must be
+zero to represent a whole number of minor units. Block the import for
+an unknown precision even when the amount is zero.
+
+The [comparison](../checks.md#price-precision-comparison) uses four
+currencies and one code without a minor unit, checked against
+[SIX ISO 4217 List One](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)
+dated 17 September 2026 on 22 December 2026. A complete currency
+catalogue and live imports remain outside this trial.
+
 ## Device replies
 
 The [reply reader](src/reply.rs) exercises original JSON bytes for the

@@ -201,6 +201,46 @@ or permission check. Each failed and the unchanged example passed again.
 The shared comparison covers decoded examples only. Neither product
 adapter nor persistent storage is exercised.
 
+## Price precision comparison
+
+After the [private read checks](private-comparison.md) compare authorised
+amounts against [Depot at `2dbb960`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/2dbb9604806724af4afb6ab4943bf1d527f73025aeeca1244b6dfba7e8ea1a76/docs/i0-data.md#price-precision-for-exchange).
+Use the [record retry setup](#record-retry-comparison). Depot checks the
+integer coefficient and recorded scale. The [client example](wire-check/tests/price_precision.rs)
+checks the digits of a structurally valid decimal. Compare both against
+decimal arithmetic, with EUR, CHF, JPY, KWD and XXX in that order. The
+last factor is a test marker for unavailable precision. Expect a minor
+unit count, `X` for a fractional minor unit or `U` for unknown precision.
+Keep this output restricted to synthetic amounts.
+
+```powershell
+$prefix = 'price-precision-v1 '
+$client = Get-DepotTrace (Join-Path $base 'wire-check') price_precision price_precision $prefix @()
+$server = Get-DepotTrace $depot exchange_price price_precision $prefix @('-p','spwk-depot-purchase')
+$expected = foreach ($factor in 100,100,1,1000,0) {
+    foreach ($amount in '0','1','1.0','1.20','1.200','1.201','125.50',
+                         '999999999.999','999999999.990','999999999.000') {
+        if (!$factor) { 'U'; continue }
+        $scaled = [decimal]::Parse($amount, [cultureinfo]::InvariantCulture) * $factor
+        if ($scaled -ne [decimal]::Truncate($scaled)) { 'X'; continue }
+        $scaled.ToString('0', [cultureinfo]::InvariantCulture)
+    }
+}
+$trace = ($expected -join ',') + ','
+if ($expected.Count -ne 50 -or $client -cne $trace -or $server -cne $trace) {
+    throw 'Unexpected price precision decisions'
+}
+'Both models matched all 50 price cases.'
+```
+
+On 22 December 2026 both models matched all 50 results on Windows x86-64.
+The schema accepted all 50 amounts in the [private example](examples/read-private.json)
+with price, discount, shipping and the last of 32 service costs set to the
+test amount. A fourth fractional digit on the last cost alone failed the
+schema. A structural pass still requires the separate currency check.
+Eight faulty client copies failed the intended tests. The original passed
+again. No external records, service or persistent data were used.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to
@@ -221,6 +261,7 @@ desktop and the protected local console. Reset the fixture between independent c
 | [Explicit clear](examples/cleared.json) | Compare [cleared and omitted notes](comparison-checks.md#snapshot-notes) after cursor expiry. | Only an authorised clear proposes removal. An absent field or lost grant never erases a local copy. |
 | Two grants and two identical vehicles | Confirm one read-only link, then mark different changes on separate grants. Save directly and via Project. Revoke one before delivery. | Only the authorised user can deliver. The other queue stops. Neither grant inherits the other's work even if operation IDs coincide. |
 | Restore after a lost reply | Present a previous generation to the outcome query. Change a warranty date. | Reconcile under current rights, never resend across generations and review the changed date locally. |
+| [Prices](#price-precision-comparison) | Check four currencies and unknown precision, including the last service cost. | Preserve source precision and withhold import if any amount requires rounding or has no known minor unit. |
 | [Private dates](comparison-checks.md#purchase-precision-and-warranty-dates) | Compare six purchase dates and sixteen periods with Depot. | Omit incomplete dates. Accept one-sided cover. Reject reversed periods. |
 | Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
 | [Upload](examples/upload.json) of a 50 MiB document | Interrupt after 10 MiB, read the offset with `HEAD`, resume and finish. | One stored file whose SHA-256 matches `Repr-Digest`. Pieces before the offset are not sent again. |
