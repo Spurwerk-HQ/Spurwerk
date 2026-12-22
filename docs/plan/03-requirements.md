@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-22.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -64,7 +64,7 @@ backend (R-HW-3), which stays available afterwards. Full native parity follows a
 | ID | Assumption | Consequence if wrong |
 |---|---|---|
 | A1 | Users are hobbyists, clubs and module groups; a Project is edited by one person at a time | Concurrent editing would need a merge model for the Project format (ADR-0005) |
-| A2 | Performance targets refer to the reference hardware that @greluc decided on 2026-12-08 (O-52): one x86-64 desktop under Windows 11, measured in the reference profile, which approximates a mid-range laptop with an integrated GPU (§4.17). Windows on arm64, Linux and macOS have no reference hardware, and no performance target is measured on them; a native Linux reference added later measures under Wayland and checks X11 for function only. The decision replaces the assumption of a mid-range laptop for each desktop platform and architecture | Targets in R-NF-1, R-NF-3, R-NF-10, R-NF-19 to R-NF-21 and R-SAFE-11 are re-measured on the new reference |
+| A2 | Performance targets refer to the reference hardware that @greluc decided on 2026-12-08 (O-52): one x86-64 desktop under Windows 11, measured in the reference profile, which approximates a mid-range laptop with an integrated GPU (§4.17). Windows on arm64, Linux and macOS have no reference hardware, and no performance target is measured on them; a native Linux reference added later measures under Wayland and checks X11 for function only. The decision replaces the assumption of a mid-range laptop for each desktop platform and architecture | Targets in R-NF-1, R-NF-3, R-NF-10, R-NF-19 to R-NF-21, R-NF-24 and R-SAFE-11 are re-measured on the new reference |
 | A3 | A large layout has about 5,000 track pieces, 300 feedback sections, 150 blocks, 400 routes, 200 signals, 300 feeders in 10 power districts, 500 accessory addresses, 50 trains running and 1,000 vehicles in the Collection, each with up to 20 photos of up to 15 MB and up to 200 maintenance records, with up to 50 CV backups per decoder (added 2026-12-10, O-9) | Benchmarks and limits (R-SEC-2, R-NF-10, R-NF-20) are re-sized |
 | A4 | Users who want XTrackCAD or JMRI data have those tools installed or download the files themselves (O-60) | A package of that data in the project's package index under ADR-0020 rule 2 (O-23); JMRI's with an ADR of its own (O-60) |
 | A5 | Hardware and JMRI hosts sit on a trusted LAN segment; their protocols have no authentication (04 §9.1; cited by R-HW-15 and R-SEC-4). Changed 2026-12-11 (ADR-0026): Spurwerk Link devices are not covered, because over IP they authenticate in a Noise session; the assumption holds for the third-party systems after 1.0 (ADR-0025). Changed 2026-12-18 (@greluc, ADR-0031): it holds for the Z21 and JMRI from M0c. Changed 2026-12-20 (@greluc, ADR-0044): it also holds for third-party cameras without TLS (R-HW-26), whose credentials cross the segment readable with Basic and weakly protected with Digest-MD5 | Additional transport security per backend |
@@ -464,8 +464,8 @@ sizes and metadata rules of the photos and documents of R-COL-1 and R-COL-8.
 ### 4.17 Non-functional (R-NF)
 
 **Measuring the performance targets (O-52).** Decided by @greluc on 2026-12-19. R-NF-1, R-NF-3,
-R-NF-10, R-NF-20 and R-NF-21 are measured on the reference hardware (A2) in the reference profile,
-in three runs, and each run meets its target. A frame rate counts the intervals between presented
+R-NF-10, R-NF-20, R-NF-21 and, since 2026-12-22, R-NF-24 are measured on the reference hardware
+(A2) in the reference profile, in three runs, and each run meets its target. A frame rate counts the intervals between presented
 frames with vertical sync off, at the 95th percentile, as the spikes of M0a did. Each target joins
 the benchmark run that @greluc records per milestone and before every release from the milestone
 that builds its function, where the median of the three runs is compared with the last recorded
@@ -572,8 +572,8 @@ package: 04 §6, §8.1 and ADR-0015.
 | R-NF-17 | Backup and restore of all data and settings: the user saves the whole data root or chosen parts of it (settings, Collection, Catalogue, packages and extensions with their data) and, if they choose, Project files (the recent Projects or chosen folders) as one backup archive, and restores all of it or chosen parts on the same or another computer, between the installed and the portable version and across platforms. Before a restore the app shows what the backup holds, checks its integrity and saves the current state, so a restore can be undone; a damaged backup changes nothing; restored Projects go to a folder the user chooses and never overwrite a file without asking. The archive has a schema version and is migrated like the data root; secrets such as pairing tokens are left out | M | Owner |
 | R-NF-18 | Automatic backups (R-NF-17) that the user switches on and off and configures: when they run (on a schedule or when the app closes), the target folder (for example an external drive), what they include and how many are kept. They stay off until the user chooses a target folder, and a missed or failed backup is reported, never silent. A target inside the data root is refused (amended by @greluc on 2026-12-20, ADR-0015 rule 7) | S | Owner |
 
-**Performance targets and logs (R-NF-19 to R-NF-22).** The targets are measured as stated at the
-start of this section (O-52).
+**Performance targets and logs (R-NF-19 to R-NF-22, R-NF-24).** The targets are measured as
+stated at the start of this section (O-52).
 
 | ID | Requirement | P | Source |
 |---|---|---|---|
@@ -582,6 +582,7 @@ start of this section (O-52).
 | R-NF-21 | The 3D view (R-SCN-1) keeps 60 frames per second on a large layout (A3) with terrain on the reference hardware (A2): with the terrain, 900 structures and 11,250 trees of the 3D view spike (04 §7.3) and 50 running trains of 10 textured vehicles each, every vehicle casting its shadow, 95 % of the frames take at most 16.7 ms over a scripted orbit, fly-over, walk-through and cab ride at 4× multisampling (O-52). Changed 2026-12-19 (@greluc, O-52): the value and its measurement, fixed now instead of before M8 | S | Own |
 | R-NF-22 | Local logs: the app logs into its data root (R-NF-14), as UTF-8 text with one event per line in a line format that 04 describes, rotated and limited in size, free of personal data and secrets, and never sends them anywhere; the user can open and delete them and passes them on only by choice. Amended 2026-12-20 with @greluc's approval: the line format (ADR-0013 rule 2) | M | Own |
 | R-NF-23 | One running instance per data root: a second start with the same data root tells the user that the app is already running with it and exits without changing anything, and a crash leaves no lock behind (ADR-0015 rule 10, O-9). The headless build takes the same lock, and a data root or pre-release folder is deleted only under its lock, so one in use is left untouched and named (amended by @greluc on 2026-12-20) | M | Own |
+| R-NF-24 | Camera view (R-HW-26): on the reference hardware (A2), with emulated cameras that each send 25 frames per second in H.264 High or MJPEG, every camera shows at least 24.5 frames per second and no frame is dropped before its decoder. From the moment the client hands over a complete frame to the end of the GPU work that draws it, 95 % of the frames take at most 50 ms with nine cameras at 1920 × 1080 or one at 3840 × 2160, and at most 120 ms with four at 3840 × 2160. The desktop composition and the monitor are not included. H.265, which no release contains, has no target (ADR-0047 rule 8, O-52). Added 2026-12-22 (@greluc) | S | Owner |
 
 ### 4.18 Security and privacy (R-SEC)
 
