@@ -142,6 +142,68 @@ passed the pinned schema check again. These examples exercise body
 selection. Check actual response status, headers, caller permissions and
 record semantics separately.
 
+## Problem responses
+
+Corrected 2026-12-22. In PowerShell 7.7.1 each of the three named
+inventory and file problem schemas accepted all 16 examples generated
+from the shared problem definition. This included `conflict` and
+`key-reuse` for an upload offset mismatch. All three share HTTP 409.
+
+The [route tests](wire-check/tests/routes.rs) check the 16 type and status
+pairs independently of their order, and the extra type constraint beside
+each schema reference. Run this function on the same reviewed draft.
+Replace only the known external reference with a local one in memory
+so the check can use the embedded definitions without resolving a URL.
+
+```powershell
+function Assert-DepotProblems([string]$Directory) {
+    $ErrorActionPreference = 'Stop'
+    $api = Get-Content -Raw (Join-Path $Directory 'openapi.json') | ConvertFrom-Json -AsHashtable
+    $exchange = Get-Content -Raw (Join-Path $Directory 'exchange.json') | ConvertFrom-Json -AsHashtable
+    $root = '/v0/inventories/{inventory}'
+    $responses = @{
+        offset = $api.paths["$root/uploads/{upload}"].patch.responses['409']
+        stale = $api.components.responses.stale
+        range = $api.paths["$root/files/{category}/{file}"].get.responses['416']
+    }
+    $cases = $exchange.'$defs'.problem.oneOf
+    if ($cases.Count -ne 16) { throw 'Unexpected problem set' }
+    foreach ($name in $responses.Keys) {
+        $rule = $responses[$name].content['application/problem+json'].schema
+        if ($rule.'$ref' -cne './exchange.json#/$defs/problem') { throw "Problem reference for $name" }
+        $rule.'$ref' = '#/$defs/problem'
+        $rule['$defs'] = $exchange.'$defs'
+        $shape = $rule | ConvertTo-Json -Compress -Depth 100
+        $count = 0
+        foreach ($case in $cases) {
+            $type = $case.properties.type.const
+            $status = $case.properties.status.const
+            $json = @{ type = $type; status = $status; title = 'Example' } | ConvertTo-Json -Compress
+            $accepted = Test-Json -Json $json -Schema $shape -ErrorAction SilentlyContinue
+            if ($accepted) { $count++ }
+            if ($accepted -ne ($type -ceq "urn:spurwerk:depot:$name")) {
+                throw "Unexpected $name verdict for $type"
+            }
+        }
+        if ($count -ne 1) { throw "Missing $name match" }
+    }
+    'Checked 48 problem combinations with three matches.'
+}
+```
+
+With `$base` from the [offline validator](#offline-validator), run
+`Assert-DepotProblems $base`. Expect one match per response and 45
+refusals. The default problem response has no fixed HTTP status.
+Check the actual response code separately at the transport boundary.
+A `HEAD` reply carries no problem body. The OAuth errors have their
+own [authorisation profile](authorisation.md).
+
+Rechecked [RFC 9457 §3.1.2](https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.2),
+[OpenAPI 3.2.1 schemas](https://spec.openapis.org/oas/v3.2.1.html#schema-object),
+[JSON Schema 2020-12 §8.2.3.1](https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.3.1)
+and [upload draft 16 §8](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-8)
+on 22 December 2026.
+
 ## Complete HTTP field values
 
 Corrected 2026-12-22. PowerShell 7.7.1 accepted a final line feed after

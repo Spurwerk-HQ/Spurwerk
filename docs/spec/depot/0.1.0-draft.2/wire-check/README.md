@@ -67,6 +67,17 @@ set or overall security requirement. Recompile after each edit and rerun
 the original at the end. Use a fresh target directory when restoring
 older files with their original timestamps.
 
+## Problem type checks
+
+On 22 December 2026 the [route tests](tests/routes.rs) rejected the
+unrestricted stale response. The corrected draft passed both tests on
+Windows x86-64. In a separate copy, change each of the 16 expected
+statuses in `exchange.json` to 599 in turn. Substitute `conflict` or
+`key-reuse` for the offset response in `openapi.json`, then exchange the
+stale and range types one at a time. Each change failed its specific
+test. Both controls passed. Repeat the [48 schema checks](../checks.md#problem-responses)
+to verify how a separate validator applies the constraints.
+
 ## Destinations and references
 
 [Destination tests](tests/destinations.rs) require the single root server

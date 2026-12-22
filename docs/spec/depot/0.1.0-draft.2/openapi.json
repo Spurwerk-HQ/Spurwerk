@@ -742,7 +742,12 @@
             },
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "./exchange.json#/$defs/problem" }
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/problem",
+                  "properties": {
+                    "type": { "const": "urn:spurwerk:depot:offset" }
+                  }
+                }
               }
             }
           },
@@ -902,7 +907,12 @@
             "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } },
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "./exchange.json#/$defs/problem" }
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/problem",
+                  "properties": {
+                    "type": { "const": "urn:spurwerk:depot:range" }
+                  }
+                }
               }
             }
           },
@@ -974,7 +984,12 @@
         },
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "./exchange.json#/$defs/problem" }
+            "schema": {
+              "$ref": "./exchange.json#/$defs/problem",
+              "properties": {
+                "type": { "const": "urn:spurwerk:depot:stale" }
+              }
+            }
           }
         }
       }

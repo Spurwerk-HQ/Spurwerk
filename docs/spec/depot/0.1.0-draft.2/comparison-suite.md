@@ -28,8 +28,9 @@ Use only trusted revisions and an empty disposable environment. Keep the
 two repositories independent. No Cargo package reads the other checkout.
 
 Copy **Get-DepotTrace** from the
-[comparison procedure](comparison-checks.md#run-both-comparisons) and
+[comparison procedure](comparison-checks.md#run-both-comparisons),
 **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
+and **Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
 into one local temporary script. Append all five blocks below. Provide the two
 path variables at its start and run it once. Do not execute Markdown as
 PowerShell. Each code block below continues the same script. Discard its
@@ -241,7 +242,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 70 model and 53 wire tests. Check the counts for each test executable
+Expect 70 model and 54 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -280,8 +281,9 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
-Test-LocalPackage $wire wire '35,2,6,2,2,3,1,2,0'
+Test-LocalPackage $wire wire '35,2,6,2,2,3,2,2,0'
 Assert-DepotExamples $base
+Assert-DepotProblems $base
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
@@ -293,7 +295,8 @@ Corrected 2026-12-22. A local copy of `3e7d962` passed the joint run
 with `create.json` and `problem.json` exchanged. Both bodies were valid
 JSON. Only the separate role check detected the swap. The joint run
 requires the same 38 exchange verdicts and 304 role checks after the
-raw body tests and before reporting a successful pair.
+raw body tests and before reporting a successful pair. Also require
+three matches across the 48 problem combinations.
 
 Repeat the swap in a disposable copy. The role check must fail. Also
 check that replacing a negative fixture with a valid creation, breaking

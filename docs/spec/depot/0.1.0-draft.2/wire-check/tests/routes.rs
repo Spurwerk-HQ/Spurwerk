@@ -31,7 +31,7 @@ enum Body {
     Form(&'static str),
     Authorisation(&'static str),
     Exchange(&'static str),
-    Problem,
+    Problem(Option<&'static str>),
     Shared(&'static str),
     File,
     Piece,
@@ -72,12 +72,16 @@ impl Schemas {
                 name,
             ),
             Body::Exchange(name) => schema(&self.exchange, "exchange", "application/json", name),
-            Body::Problem => schema(
-                &self.exchange,
-                "exchange",
-                "application/problem+json",
-                "problem",
-            ),
+            Body::Problem(kind) => {
+                let media = "application/problem+json";
+                let mut content = schema(&self.exchange, "exchange", media, "problem");
+                if let Some(suffix) = kind {
+                    content[media]["schema"]["properties"] = json!({
+                        "type": {"const": format!("urn:spurwerk:depot:{suffix}")}
+                    });
+                }
+                content
+            }
             Body::Piece => json!({"application/partial-upload": {}}),
             Body::File => self.file_content(),
         };
@@ -138,9 +142,8 @@ impl Routes {
             &shared["authorisationFailure"],
             Body::Authorisation("failure"),
         );
-        for name in ["problem", "stale"] {
-            schemas.check(&shared[name], Body::Problem);
-        }
+        schemas.check(&shared["problem"], Body::Problem(None));
+        schemas.check(&shared["stale"], Body::Problem(Some("stale")));
         assert_eq!(api["security"], json!([{"installation": []}]));
         Self {
             paths: api["paths"].take(),
@@ -191,17 +194,46 @@ impl Routes {
 }
 
 #[test]
-fn every_method_has_its_own_request_and_response_set() {
-    use Body::{Authorisation, Empty, Exchange, File, Form, Piece, Problem, Shared};
+fn problem_types_have_the_documented_status_codes() {
+    let contract: Value = serde_json::from_str(include_str!("../../exchange.json")).unwrap();
+    let problem = &contract["$defs"]["problem"];
+    assert_eq!(problem["additionalProperties"], false);
+    let required = problem["required"].as_array().unwrap();
+    for field in ["type", "status", "title"] {
+        assert!(required.iter().any(|name| name == field), "{field}");
+    }
+    let alternatives = problem["oneOf"].as_array().unwrap();
+    let expected = [
+        ("invalid", 400),
+        ("digest", 400),
+        ("authentication", 401),
+        ("denied", 403),
+        ("unavailable", 404),
+        ("conflict", 409),
+        ("key-reuse", 409),
+        ("offset", 409),
+        ("expired", 410),
+        ("stale", 412),
+        ("limit", 413),
+        ("unsupported", 415),
+        ("range", 416),
+        ("precondition", 428),
+        ("throttled", 429),
+        ("busy", 503),
+    ];
+    assert_eq!(alternatives.len(), expected.len());
+    for (suffix, status) in expected {
+        let rule = json!({"properties": {
+            "type": {"const": format!("urn:spurwerk:depot:{suffix}")},
+            "status": {"const": status}
+        }});
+        assert!(alternatives.contains(&rule), "{suffix} requires {status}");
+    }
+}
 
-    let mut routes = Routes::from_spec();
+fn check_authorisation(routes: &mut Routes) {
+    use Body::{Authorisation, Empty, Form, Shared};
     let failure = ("400", Shared("authorisationFailure"));
-    let problem = ("default", Shared("problem"));
-    let stale = ("412", Shared("stale"));
-    let receipt = ("200", Exchange("receipt"));
-    let page = ("200", Exchange("page"));
-    let stored = ("201", Exchange("upload"));
-    let empty = ("204", Empty);
 
     routes.check(
         DEVICE,
@@ -229,45 +261,66 @@ fn every_method_has_its_own_request_and_response_set() {
         Form("revoke"),
         &[("200", Empty), failure],
     );
+}
 
-    routes.check(RECORDS, "get", "snapshot", Empty, &[page, problem]);
+const DEFAULT_PROBLEM: (&str, Body) = ("default", Body::Shared("problem"));
+
+fn check_records(routes: &mut Routes) {
+    use Body::{Empty, Exchange, Shared};
+    let stale = ("412", Shared("stale"));
+    let receipt = ("200", Exchange("receipt"));
+    let page = ("200", Exchange("page"));
+
+    routes.check(RECORDS, "get", "snapshot", Empty, &[page, DEFAULT_PROBLEM]);
     routes.check(
         RECORDS,
         "post",
         "create",
         Exchange("create"),
-        &[("201", Exchange("receipt")), problem],
+        &[("201", Exchange("receipt")), DEFAULT_PROBLEM],
     );
     routes.check(
         RECORD,
         "get",
         "preview",
         Empty,
-        &[("200", Exchange("record")), problem],
+        &[("200", Exchange("record")), DEFAULT_PROBLEM],
     );
     routes.check(
         RECORD,
         "patch",
         "edit",
         Exchange("edit"),
-        &[receipt, stale, problem],
+        &[receipt, stale, DEFAULT_PROBLEM],
     );
     routes.check(
         RECORD,
         "post",
         "applyStock",
         Exchange("stock"),
-        &[receipt, stale, problem],
+        &[receipt, stale, DEFAULT_PROBLEM],
     );
-    routes.check(CHANGES, "get", "changes", Empty, &[page, problem]);
-    routes.check(OUTCOME, "get", "outcome", Empty, &[receipt, problem]);
+    routes.check(CHANGES, "get", "changes", Empty, &[page, DEFAULT_PROBLEM]);
+    routes.check(
+        OUTCOME,
+        "get",
+        "outcome",
+        Empty,
+        &[receipt, DEFAULT_PROBLEM],
+    );
+}
+
+fn check_files(routes: &mut Routes) {
+    use Body::{Empty, Exchange, File, Piece, Problem};
+    let stored = ("201", Exchange("upload"));
+    let empty = ("204", Empty);
 
     routes.check(
         FILES,
         "post",
         "uploadCreate",
         File,
-        &[("104", Empty), stored, problem],
+        &[("104", Empty), stored, DEFAULT_PROBLEM],
     );
     routes.check(
         UPLOAD,
@@ -281,16 +334,40 @@ fn every_method_has_its_own_request_and_response_set() {
         "patch",
         "uploadAppend",
         Piece,
-        &[("104", Empty), stored, empty, ("409", Problem), problem],
+        &[
+            ("104", Empty),
+            stored,
+            empty,
+            ("409", Problem(Some("offset"))),
+            DEFAULT_PROBLEM,
+        ],
     );
-    routes.check(UPLOAD, "delete", "uploadCancel", Empty, &[empty, problem]);
+    routes.check(
+        UPLOAD,
+        "delete",
+        "uploadCancel",
+        Empty,
+        &[empty, DEFAULT_PROBLEM],
+    );
     routes.check(
         FILE,
         "get",
         "download",
         Empty,
-        &[("200", File), ("206", File), ("416", Problem), problem],
+        &[
+            ("200", File),
+            ("206", File),
+            ("416", Problem(Some("range"))),
+            DEFAULT_PROBLEM,
+        ],
     );
+}
 
+#[test]
+fn every_method_has_its_own_request_and_response_set() {
+    let mut routes = Routes::from_spec();
+    check_authorisation(&mut routes);
+    check_records(&mut routes);
+    check_files(&mut routes);
     assert_eq!(routes.paths, json!({}), "unchecked paths or methods");
 }

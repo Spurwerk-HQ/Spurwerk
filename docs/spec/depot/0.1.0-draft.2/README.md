@@ -131,6 +131,14 @@ fields before merging. Only retry temporary faults within the safe window and re
 `Retry-After`. Bound retries to three, then require review. Never continue on revoked
 rights.
 
+Corrected 2026-12-22. The three explicitly named problem responses
+accepted any problem body in the OpenAPI description. Restrict an
+append offset mismatch (409) to `offset`, a stale edit or stock request
+(412) to `stale` and an unsatisfiable download range (416) to `range`.
+The [problem checks](checks.md#problem-responses) exercise the type
+and its status together. For a default response also compare the body
+status with the actual HTTP status before acting on the problem.
+
 ## File transfer
 
 Photos and documents follow ADR-0041. The category `photo` takes `image/jpeg`, `image/png`,
