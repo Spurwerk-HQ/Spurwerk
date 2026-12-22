@@ -164,7 +164,10 @@ No interim message confirms a stored file.
 
 1. `POST files/{category}` creates the upload (draft §6). It carries the file's media type
    as `Content-Type`, `Upload-Length`, `Upload-Complete`, `Idempotency-Key` and
-   `Repr-Digest` with the SHA-256 of the whole file (RFC 9530 §3). The draft makes
+   `Repr-Digest` with the SHA-256 of the whole file (RFC 9530 §3).
+   Corrected 2026-12-22. The [JSON receipt check](checks.md#offline-validator)
+   accepted a trailing line feed. Require exactly 64 lower-case hexadecimal
+   characters in the upload result's `sha256` field. The draft makes
    `Upload-Length` optional; this contract requires it. Depot may send
    `104 (Upload Resumption Supported)` and answers `201` with the upload resource in
    `Location` and `Upload-Limit` set to `max-size` 20971520 for a photo or 52428800 for a

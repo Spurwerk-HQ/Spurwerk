@@ -29,7 +29,7 @@ two repositories independent. No Cargo package reads the other checkout.
 
 Copy **Get-DepotTrace** from the
 [comparison procedure](comparison-checks.md#run-both-comparisons),
-**Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
+**Assert-DepotUploadDigest** and **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
 and **Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
 into one local temporary script. Append all six blocks below. Provide the two
 path variables at its start and run it once. Do not execute Markdown as
@@ -343,7 +343,8 @@ with `create.json` and `problem.json` exchanged. Both bodies were valid
 JSON. Only the separate role check detected the swap. The joint run
 requires the same 38 exchange verdicts and 304 role checks after the
 raw body tests and before reporting a successful pair. Also require
-three matches across the 48 problem combinations.
+three matches across the 48 problem combinations and rejection of all
+eight altered upload digests under both the exchange and upload rules.
 
 Repeat the swap in a disposable copy. The role check must fail. Also
 check that replacing a negative fixture with a valid creation, breaking

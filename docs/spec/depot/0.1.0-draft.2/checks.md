@@ -22,12 +22,38 @@ message with trailing whitespace and a provider containing a Unicode
 noncharacter. Check the original bytes before trusting any decoded fields.
 
 Use PowerShell 7.7.1 from the Spurwerk root. No running service or signing key is needed.
-Copy the following function into the [joint comparison](comparison-suite.md#preparation)
-or use it on its own after the body checks. Read each trusted example once.
+Copy both functions below into the [joint comparison](comparison-suite.md#preparation)
+or use them together after the body checks. Read each trusted example once.
 Check its JSON syntax before testing the exchange schema and the eight
 [operation-specific definitions](#operation-specific-bodies).
 
 ```powershell
+function Assert-DepotUploadDigest([string]$Payload, [string[]]$Schemas) {
+    $upload = $Payload | ConvertFrom-Json -AsHashtable
+    $digest = $upload.sha256
+    $invalid = @(
+        $digest.Substring(1)
+        $digest + '0'
+        $digest + [char]10
+        $digest + [char]13
+        $digest + [char]0
+        $digest.ToUpperInvariant()
+        'g' + $digest.Substring(1)
+        $digest.Substring(0, 63) + 'g'
+    )
+    foreach ($shape in $Schemas) {
+        if (!(Test-Json -Json $Payload -Schema $shape)) { throw 'Expected a valid upload' }
+        foreach ($candidate in $invalid) {
+            $upload.sha256 = $candidate
+            $json = $upload | ConvertTo-Json -Depth 8 -Compress
+            if (Test-Json -Json $json -Schema $shape -ErrorAction SilentlyContinue) {
+                throw 'Accepted an invalid upload digest'
+            }
+        }
+    }
+    'Checked eight invalid upload digests against both schemas.'
+}
+
 function Assert-DepotExamples([string]$Directory) {
     $ErrorActionPreference = 'Stop'
     $schema = Get-Content -Raw -LiteralPath (Join-Path $Directory 'exchange.json')
@@ -57,6 +83,9 @@ function Assert-DepotExamples([string]$Directory) {
         $deny = $case.Name.StartsWith('deny-', [StringComparison]::Ordinal)
         $valid = Test-Json -Json $payload -Schema $schema -ErrorAction SilentlyContinue
         if ($valid -eq $deny) { throw "Unexpected exchange verdict for $($case.Name)" }
+        if ($case.BaseName -ceq 'upload') {
+            Assert-DepotUploadDigest $payload @($schema, $shapes.upload)
+        }
         foreach ($role in $roles.Keys) {
             $matchesRole = Test-Json -Json $payload -Schema $shapes[$role] -ErrorAction SilentlyContinue
             if ($matchesRole -ne ($roles[$role] -ccontains $case.BaseName)) {
@@ -77,6 +106,16 @@ For the standalone check run the following from the same session.
 $base = 'docs/spec/depot/0.1.0-draft.2'
 Assert-DepotExamples $base
 ```
+
+Corrected 2026-12-22. PowerShell 7.7.1 accepted the
+[upload fixture](examples/upload.json) with a line feed appended to its
+64-character SHA-256 field. Require the exact length and end of the
+lower-case hexadecimal value under [JSON Schema 2020-12 §§6.3.1–3](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.3.1),
+checked on 22 December 2026. Exercise a shortened value, an extra digit,
+three control characters, upper case and a non-hexadecimal character
+at either end. Require the valid control and all eight refusals on
+both the exchange schema and the upload definition. The separate
+whole-file check still needs the actual bytes.
 
 On 20 December 2026 twelve positive examples passed and all twenty-three `deny-` fixtures
 were rejected. They cover forbidden financial and warranty writes, receipts, CVs, assigning
