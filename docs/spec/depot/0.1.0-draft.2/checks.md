@@ -84,6 +84,8 @@ a temporary draft in which a successful edit returned a page instead of
 a receipt. Both names exist. The [route test](wire-check/tests/routes.rs)
 therefore checks which body belongs to each method and response. Run it
 with the [isolated package](wire-check/README.md#operation-map).
+Check [cache protection and interim upload responses](wire-check/README.md#response-headers)
+for the same operations.
 
 Then run the following in the same PowerShell session as the two checks
 above. Every positive example must match its intended definition alone.

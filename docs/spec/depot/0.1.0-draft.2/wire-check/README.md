@@ -42,7 +42,7 @@ reason. Keep the fixture list in step with the example directory.
 
 The [separate integration test](tests/routes.rs) embeds the three local
 draft documents at compile time. It checks all 15 methods by path and
-operation ID, their request requirements and all 39 response entries.
+operation ID, their request requirements and all 40 response entries.
 A shared response must select the expected component, including the
 distinct stale response for edits and stock actions. Empty responses,
 including both outcomes of the offset query, must have no body. Check
@@ -66,6 +66,30 @@ shared stale body, file media or schema, operation ID, response set, method
 set or overall security requirement. Recompile after each edit and rerun
 the original at the end. Use a fresh target directory when restoring
 older files with their original timestamps.
+
+## Response headers
+
+Corrected 2026-12-22. Only nine of the original 39 response entries
+specified the required cache policy. The description also omitted
+the upload draft identifier and the interim append response.
+The [header tests](tests/headers.rs) cover all 40 entries including
+shared errors and bodyless replies. Resolve the local component and
+require `Cache-Control: no-store`. Reject ambiguous case variants.
+The [upload rules](../README.md#file-transfer) distinguish a creation
+announcement from progress during an append. Check the version on
+the four upload requests and both interim replies.
+
+Run `cargo +1.100.1 test --locked --offline --test headers --test routes`
+alongside the [example checks](../checks.md#operation-specific-bodies).
+On 22 December 2026 Windows x86-64 passed 35 body tests, one route
+test and three header tests. In a separate copy remove the cache
+field for each of the 40 responses in turn, then omit each of the four
+request parameters. Fifteen further changes altered the common policy,
+duplicated a field, changed version handling or confused announcement
+and progress metadata. Each of the 59 edits failed the intended test.
+The original passed before and after the edits. These tests read trusted
+descriptions only. Verify actual requests, responses and cache behaviour
+with both implementations before relying on them.
 
 ## Device replies
 

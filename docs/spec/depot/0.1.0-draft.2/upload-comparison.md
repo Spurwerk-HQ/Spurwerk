@@ -32,7 +32,8 @@ approves a connection under D7.
 
 ## Check the description
 
-Run the [general schema checks](checks.md) first. Then run this block in
+Run the [general schema checks](checks.md) and
+[interim response checks](wire-check/README.md#response-headers) first. Then run this block in
 PowerShell 7 from the Spurwerk root. The offset bound is the draft's
 50 MiB document maximum. Individual replies are also bounded by the
 declared length in the client trial.
@@ -55,8 +56,9 @@ function Assert-UploadResponses($api) {
     }
     $headers = $head['204'].headers
     if ($headers['Upload-Limit'].required -isnot [bool] -or !$headers['Upload-Limit'].required -or
-        $headers['Cache-Control'].required -isnot [bool] -or !$headers['Cache-Control'].required -or
-        $headers['Cache-Control'].schema.const -cne 'no-store') {
+        $headers['Cache-Control'].'$ref' -cne '#/components/headers/noStore' -or
+        $api.components.headers.noStore.required -isnot [bool] -or !$api.components.headers.noStore.required -or
+        $api.components.headers.noStore.schema.const -cne 'no-store') {
         throw 'Missing retrieval policy'
     }
     foreach ($reply in $head['204'], $patch['409']) {

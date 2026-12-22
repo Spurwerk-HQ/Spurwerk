@@ -281,7 +281,7 @@ fn every_method_has_its_own_request_and_response_set() {
         "patch",
         "uploadAppend",
         Piece,
-        &[stored, empty, ("409", Problem), problem],
+        &[("104", Empty), stored, empty, ("409", Problem), problem],
     );
     routes.check(UPLOAD, "delete", "uploadCancel", Empty, &[empty, problem]);
     routes.check(

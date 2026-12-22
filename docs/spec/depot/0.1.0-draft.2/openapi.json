@@ -153,6 +153,7 @@
         "responses": {
           "200": {
             "description": "Authorised page",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } },
             "content": {
               "application/json": {
                 "schema": { "$ref": "./exchange.json#/$defs/page" }
@@ -188,6 +189,7 @@
               }
             },
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Quoted revision of the returned record",
@@ -237,6 +239,7 @@
               }
             },
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Quoted revision of the returned record",
@@ -291,6 +294,7 @@
               }
             },
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Quoted revision of the returned record",
@@ -354,6 +358,7 @@
               }
             },
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Quoted revision of the returned record",
@@ -398,6 +403,7 @@
         "responses": {
           "200": {
             "description": "Authorised page",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } },
             "content": {
               "application/json": {
                 "schema": { "$ref": "./exchange.json#/$defs/page" }
@@ -441,6 +447,7 @@
               }
             },
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Quoted revision of the returned record",
@@ -459,8 +466,9 @@
       "post": {
         "operationId": "uploadCreate",
         "summary": "Create a resumable upload of a photo or document (draft-ietf-httpbis-resumable-upload-16 §6)",
-        "description": "The content type is the file's media type: for `photo` one of image/jpeg, image/png, image/webp or image/heic, at most 20971520 bytes; for `document` one of the document types below, at most 52428800 bytes. The response's Location must name an upload resource of this inventory on the confirmed origin.",
+        "description": "The content type is the file's media type: for `photo` one of image/jpeg, image/png, image/webp or image/heic, at most 20971520 bytes; for `document` one of the document types below, at most 52428800 bytes. Location must name the upload resource or, on completion, the stored file in this inventory on the confirmed origin.",
         "parameters": [
+          { "$ref": "#/components/parameters/uploadDraft" },
           {
             "name": "inventory",
             "in": "path",
@@ -526,6 +534,12 @@
           "104": {
             "description": "Upload Resumption Supported (draft-16 §12)",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Upload-Draft-Interop-Version": { "required": true, "schema": { "type": "integer", "const": 11 } },
+              "Upload-Offset": {
+                "required": false,
+                "schema": { "type": "integer", "minimum": 0, "maximum": 52428800 }
+              },
               "Location": {
                 "required": true,
                 "schema": { "type": "string" }
@@ -543,6 +557,7 @@
           "201": {
             "description": "With Upload-Complete ?0 the upload resource was created and Location names it; with ?1 the file was stored after its type, size and SHA-256 passed, Location names the file and the body is an `upload` document",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "Location": {
                 "required": true,
                 "schema": { "type": "string" }
@@ -575,6 +590,7 @@
         "operationId": "uploadOffset",
         "summary": "Read the offset of an unfinished upload (draft-16 §7)",
         "parameters": [
+          { "$ref": "#/components/parameters/uploadDraft" },
           {
             "name": "inventory",
             "in": "path",
@@ -608,14 +624,12 @@
                   "maxLength": 200
                 }
               },
-              "Cache-Control": {
-                "required": true,
-                "schema": { "const": "no-store" }
-              }
+              "Cache-Control": { "$ref": "#/components/headers/noStore" }
             }
           },
           "default": {
-            "description": "Offset retrieval failed. Use the status and headers. HEAD never returns a response body."
+            "description": "Offset retrieval failed. Use the status and headers. HEAD never returns a response body.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } }
           }
         }
       },
@@ -623,6 +637,7 @@
         "operationId": "uploadAppend",
         "summary": "Append the next piece of at most 1 MiB (draft-16 §8)",
         "parameters": [
+          { "$ref": "#/components/parameters/uploadDraft" },
           {
             "name": "inventory",
             "in": "path",
@@ -659,9 +674,21 @@
           }
         },
         "responses": {
+          "104": {
+            "description": "Progress on the current upload (draft-16 §8.2). Location must be absent.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
+              "Upload-Draft-Interop-Version": { "required": true, "schema": { "type": "integer", "const": 11 } },
+              "Upload-Offset": {
+                "required": true,
+                "schema": { "type": "integer", "minimum": 0, "maximum": 52428800 }
+              }
+            }
+          },
           "201": {
             "description": "The last piece: the file is stored after its type, size and SHA-256 passed",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "Location": {
                 "required": true,
                 "description": "The stored file",
@@ -681,6 +708,7 @@
           "204": {
             "description": "Piece received; more follows",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "Upload-Complete": {
                 "required": true,
                 "schema": { "const": "?0" }
@@ -698,6 +726,7 @@
           "409": {
             "description": "Offset mismatch (`offset`). The stored prefix is unchanged, including on a final append.",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "Upload-Complete": {
                 "required": true,
                 "schema": { "const": "?0" }
@@ -724,6 +753,7 @@
         "operationId": "uploadCancel",
         "summary": "Cancel an unfinished upload (draft-16 §9)",
         "parameters": [
+          { "$ref": "#/components/parameters/uploadDraft" },
           {
             "name": "inventory",
             "in": "path",
@@ -739,7 +769,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Upload cancelled"
+            "description": "Upload cancelled",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } }
           },
           "default": { "$ref": "#/components/responses/problem" }
         }
@@ -794,6 +825,7 @@
           "200": {
             "description": "The whole file",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "description": "Strong entity tag of the file",
@@ -830,6 +862,7 @@
           "206": {
             "description": "The requested range (RFC 9110 §15.3.7); Repr-Digest still covers the whole file",
             "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/noStore" },
               "ETag": {
                 "required": true,
                 "schema": {
@@ -866,6 +899,7 @@
           },
           "416": {
             "description": "Range not satisfiable (`range`, RFC 9110 §15.5.17)",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } },
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "./exchange.json#/$defs/problem" }
@@ -878,6 +912,15 @@
     }
   },
   "components": {
+    "parameters": {
+      "uploadDraft": {
+        "name": "Upload-Draft-Interop-Version",
+        "in": "header",
+        "required": true,
+        "description": "Interoperability version of the pinned upload draft (draft-16 Appendix B).",
+        "schema": { "type": "integer", "const": 11 }
+      }
+    },
     "headers": {
       "admissionDelay": {
         "description": "Minimum wait in whole seconds from receipt before a user may request a new challenge.",
@@ -909,6 +952,7 @@
       },
       "problem": {
         "description": "Request refused. Check status and the stable problem type.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/noStore" } },
         "content": {
           "application/problem+json": {
             "schema": { "$ref": "./exchange.json#/$defs/problem" }
@@ -918,6 +962,7 @@
       "stale": {
         "description": "Stale base. Include the current authorised revision only after checking read rights.",
         "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/noStore" },
           "ETag": {
             "required": true,
             "description": "Current authorised record revision",
