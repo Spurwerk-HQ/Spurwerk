@@ -143,7 +143,9 @@ checks approval, save outcomes and binding before a send. Check the
 independently of the server receipt. Run the [challenge trial](challenge-trial.md)
 with both clients and check that proof retries spend the same delivery budget.
 Compare the [permitted rounds with Depot receipts](challenge-comparison.md)
-before expiry, at the deadline and after restoration. The
+before expiry, at the deadline and after restoration. Compare
+[read-only outcomes](outcome-comparison.md) after the third retry and
+at 24 hours, including changed permissions during a read. The
 [delivery trial](delivery-trial.md)
 checks receipt identity, replay expiry, access before lookup and whether a
 visible change confirms a specific local edit. The [page trial](pages-trial.md)

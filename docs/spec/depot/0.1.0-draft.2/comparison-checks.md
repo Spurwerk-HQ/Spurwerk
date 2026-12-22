@@ -152,6 +152,12 @@ missing or duplicate sequence, a missing success line and both projects
 giving the same wrong answer. The trials operate on decoded synthetic values. Run the joint
 product scenarios and the publication checks separately.
 
+## Original outcomes after delivery stops
+
+In the same session [compare read-only outcomes](outcome-comparison.md#reproduction).
+Create the sample before adding the extra save tests. Check all 125
+positions on both clients. A matching receipt permits local review only.
+
 ## Private reads and local imports
 
 [Compare the private example](private-comparison.md#reproduction) in the
