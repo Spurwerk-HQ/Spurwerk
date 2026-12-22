@@ -24,8 +24,11 @@ real records, credentials or hardware are needed.
 Review both local checkouts, including the Rust examples in Markdown, before
 running any command. The script compiles those examples as tests.
 Clean status identifies the inputs but cannot establish their provenance.
-Use only trusted revisions and an empty disposable environment. Keep the
-two repositories independent. No Cargo package reads the other checkout.
+Use only trusted revisions and an empty disposable environment. Prefer
+fresh, detached [worktrees](https://git-scm.com/docs/git-worktree) of the
+two reviewed commits. Use each repository root. If line endings differ,
+repeat in a fresh worktree instead of editing the original files. Keep
+the two repositories independent. No Cargo package reads the other checkout.
 
 Copy **Get-DepotTrace** and **Assert-DepotTraces** from the
 [comparison procedure](comparison-checks.md#run-both-comparisons),
@@ -59,9 +62,11 @@ the results.
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion -ne [version]'7.7.1') { throw 'Expected PowerShell 7.7.1' }
 function Get-ReviewedHead($Root) {
+    $prefix = git -C $Root rev-parse --show-prefix
+    if ($LASTEXITCODE -or $prefix) { throw 'Expected a checkout root' }
     $id = git -C $Root rev-parse --verify HEAD
     if ($LASTEXITCODE -or $id -cnotmatch '^[a-f0-9]{64}\z') { throw 'Expected a SHA-256 revision' }
-    $status = git -C $Root status --porcelain
+    $status = git -C $Root status --porcelain --untracked-files=all
     if ($LASTEXITCODE -or $status) { throw 'Use a clean checkout' }
     return $id
 }
@@ -83,9 +88,11 @@ $env:RUSTDOCFLAGS = '-D warnings'
 
 ## Contract inputs
 
-Check the whole tracked draft tree before assembling the tests and again
-before reporting success. This includes the OpenAPI document, both schemas,
-examples, validator sources, lockfile and Markdown containing the models.
+Check the tracked draft and the entire tracked Depot tree before assembling
+the tests and again before reporting success. This covers the OpenAPI
+document, schemas, examples, validator sources, Markdown models, service
+sources, build configuration and lockfiles. The check expects regular files
+and the portable path characters used by both reviewed trees.
 Use the Spurwerk commit as the fixture revision. Keep both checkouts
 exclusive to the run. The two observations cannot detect a file changed
 and restored between them.
@@ -93,34 +100,49 @@ and restored between them.
 Git for Windows 2.56.1 and PowerShell 7.7.1 were checked on 22 December
 2026. Match [tree entries](https://git-scm.com/docs/git-ls-tree) to
 [unfiltered blob IDs](https://git-scm.com/docs/git-hash-object) to catch
-line-ending conversion. For the [pair review](delivery-checks.md#publishing-evidence-for-a-tested-pair)
+[line-ending conversion](https://git-scm.com/docs/gitattributes).
+Pass absolute names via `--stdin-paths` so the nested draft directory
+resolves correctly and the number of files does not exhaust the command
+line. Check [untracked files](https://git-scm.com/docs/git-status) even
+when hidden by local status preferences. Ignored files and the surrounding
+build environment are outside this comparison.
+
+For the [pair review](delivery-checks.md#publishing-evidence-for-a-tested-pair)
 print the [SHA-256 of each file](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash)
 with its draft-relative name in tree order. A Git blob ID includes an
 object header. The file digest covers only the bytes read from disk.
 
 ```powershell
-function Get-ContractDigests($Directory, $Revision) {
-    $entries = @(git -C $base ls-tree -r $Revision)
-    if ($LASTEXITCODE -or !$entries.Count) { throw 'Missing contract tree' }
+function Get-VerifiedPaths($Directory, $Revision, $Tree = $Directory) {
+    $entries = @(git -C $Tree ls-tree -r $Revision)
+    if ($LASTEXITCODE -or !$entries.Count) { throw 'Missing input tree' }
     $blobs = [ordered]@{}
     foreach ($entry in $entries) {
         if ($entry -cnotmatch '^100644 blob ([0-9a-f]{64})\t([a-z0-9A-Z._/-]+)\z') {
-            throw 'Unexpected contract entry'
+            throw 'Unexpected input entry'
         }
         $blobs.Add($Matches[2], $Matches[1])
     }
-    $paths = @(foreach ($name in $blobs.Keys) { Join-Path $Directory $name })
-    $actual = @(git -C $base hash-object --no-filters -- @paths)
-    if ($LASTEXITCODE -or $actual.Count -ne $blobs.Count) { throw 'Incomplete contract files' }
+    $paths = foreach ($name in $blobs.Keys) { Join-Path $Directory $name }
+    $actual = @($paths | git -C $Tree hash-object --no-filters --stdin-paths)
+    if ($LASTEXITCODE -or $actual.Count -ne $blobs.Count) { throw 'Incomplete input files' }
     $i = 0
     foreach ($name in $blobs.Keys) {
-        if ($actual[$i] -cne $blobs[$name]) { throw "Contract bytes differ for $name" }
-        $hash = (Get-FileHash -LiteralPath $paths[$i] -Algorithm SHA256).Hash
-        "$hash  $name"
+        if ($actual[$i] -cne $blobs[$name]) { throw "Input bytes differ for $name" }
         $i++
+    }
+    $blobs.Keys
+}
+
+function Get-ContractDigests($Directory, $Revision, $Tree = $Directory) {
+    foreach ($name in (Get-VerifiedPaths $Directory $Revision $Tree)) {
+        $path = Join-Path $Directory $name
+        $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        "$hash  $name"
     }
 }
 
+$serviceCount = @(Get-VerifiedPaths $depot $serviceRevision).Count
 $inputsBefore = @(Get-ContractDigests $base $clientRevision)
 ```
 
@@ -378,9 +400,13 @@ $expectedReport = @(
 Assert-DepotReport device $expectedReport $deviceReport
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
+if (@(Get-VerifiedPaths $depot $serviceRevision).Count -ne $serviceCount) {
+    throw 'Depot input count changed'
+}
 $inputsAfter = @(Get-ContractDigests $base $clientRevision)
 if (!([string]::Equals(($inputsBefore -join [char]10), ($inputsAfter -join [char]10),
                        [StringComparison]::Ordinal))) { throw 'Contract inputs changed' }
+"Checked $serviceCount tracked Depot files before and after the run."
 $inputsAfter
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
@@ -437,14 +463,28 @@ it requires a local copy of the external schema.
 
 ## Digest controls
 
+Corrected 2026-12-22. The status check accepted a clean
+[Depot checkout](https://github.com/Spurwerk-HQ/Spurwerk-Depot/tree/2e2468ba8e9a5ce83ef17775157a539c189fe0a448ab249df7f29b1852c6234e)
+with one CRLF line ending in each of `crates/fitment/src/lib.rs`,
+`crates/label-check/Cargo.toml` and `crates/label-check/src/print.css`.
+All three matched after normalisation. The byte check rejected this copy.
+In a fresh detached checkout all 489 tracked files matched. A previous
+successful run alone cannot establish byte identity for the service.
+
+Repeat with a disposable copy of the tracked Depot files. Give
+`Get-VerifiedPaths` the copy's absolute directory, the reviewed revision
+and the original checkout as its third argument. Alter only one line
+ending and require refusal, then repeat with an omitted file. Confirm
+that passing a subdirectory as the checkout root also stops the run.
+
 On 22 December 2026 the input check matched all 94 file digests against
 a separate byte-array calculation on Windows x86-64. Copies under a
 different parent produced the same ordered rows. Appending a space to
 each file in turn stopped the check in all 94 cases. Converting
 `openapi.json` to CRLF, swapping `create.json` with `problem.json`
 and omitting `openapi.json` also stopped it. Repeat in a temporary
-copy by passing its absolute path as `$Directory` and keeping `$base`
-at the reviewed draft.
+copy by passing its absolute path as `$Directory` and the original draft
+directory as the third argument to `Get-ContractDigests`.
 
 ## Evidence
 
