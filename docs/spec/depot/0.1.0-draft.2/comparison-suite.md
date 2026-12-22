@@ -377,6 +377,7 @@ $expectedRecords = @(
     'Passed eleven positive and thirty-six negative semantic cases.'
     'Checked 24 record messages including the final item on a full page.'
     'Checked 26 lot messages including the final item on a full page.'
+    'Checked 152 purchase messages including all 32 service costs.'
     'Both traces passed 16 ordered characters for warranty.'
     'Checked 51 complete messages for custom values and definition metadata.'
 )
@@ -418,8 +419,9 @@ the lot creation to an object. In the private read set the warranty end
 before the start. Each change must now fail independently. Restore the
 examples and check the nine applicable bodies again.
 
-Require all 47 boundary cases, [24 date and section messages and 26 lot
-messages](record-checks.md#complete-messages). Run the [dimension checks](checks.md#dimension-permission-comparison)
+Require all 47 boundary cases, [24 date and section messages, 26 lot
+messages and 152 purchase messages](record-checks.md#complete-messages).
+Run the [dimension checks](checks.md#dimension-permission-comparison)
 on the same schema with both Depot results.
 Compare six purchase projections and all 16 warranty periods with Depot.
 Require the 51 [custom field cases](custom-checks.md#full-message-check).

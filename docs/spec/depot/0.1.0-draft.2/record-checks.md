@@ -25,6 +25,15 @@ The schema allows up to 100 positions. Even at 999999999.999 m each,
 their sum fits in a signed 64-bit integer. When the balance is absent,
 check only unit compatibility. Exclude past movements from the sum.
 
+Corrected 2026-12-22. Complete records accepted `0.001 EUR` even though
+the [separate price check](checks.md#price-precision-comparison) rejected it.
+Use the same four synthetic currency precisions after validating the shape.
+Reject any amount with unknown precision or a fractional minor unit.
+The trial uses [decimal parsing](https://learn.microsoft.com/en-us/dotnet/api/system.decimal.parse)
+and [truncation](https://learn.microsoft.com/en-us/dotnet/api/system.decimal.truncate)
+for an exact comparison, checked on 22 December 2026. Never round the input.
+This fixture covers no other currencies.
+
 ## Record value helpers
 
 Load this block before running the [exchange checks](checks.md#offline-validator).
@@ -80,6 +89,24 @@ function Test-DepotDates($fields) {
     foreach ($entry in $fields.maintenance) {
         if (!(Test-DepotDay $entry.day)) { return $false }
         if ($entry.ContainsKey('due') -and !(Test-DepotDay $entry.due)) { return $false }
+    }
+    return $true
+}
+
+function Test-DepotPurchaseAmounts($purchase) {
+    if ($null -eq $purchase) { return $true }
+    $factors = @{ EUR = 100; CHF = 100; JPY = 1; KWD = 1000 }
+    $amounts = @(
+        foreach ($name in 'price', 'discount', 'shipping') {
+            if ($purchase.ContainsKey($name)) { $purchase[$name] }
+        }
+        foreach ($entry in $purchase.serviceCosts) { $entry.cost }
+    )
+    foreach ($money in $amounts) {
+        $factor = $factors[$money.currency]
+        if ($null -eq $factor) { return $false }
+        $units = [decimal]::Parse($money.amount, [cultureinfo]::InvariantCulture) * $factor
+        if ($units -ne [decimal]::Truncate($units)) { return $false }
     }
     return $true
 }
@@ -166,7 +193,8 @@ function Assert-DepotDimensions($directory, $groups, $grants) {
 function Test-DepotFields($fields) {
     if ($null -eq $fields) { return $true }
     return (Test-DepotSections $fields.dimensions.openings) -and
-        (Test-DepotDates $fields) -and (Test-DepotPlacements $fields)
+        (Test-DepotDates $fields) -and (Test-DepotPlacements $fields) -and
+        (Test-DepotPurchaseAmounts $fields.purchase)
 }
 
 function Test-DepotRecordValues($role, $message) {
@@ -287,6 +315,12 @@ fields. A width error of one micrometre or an impossible due date on
 the second service entry must fail each role. Compare a reversed warranty
 with an open period on the two read paths. No private fields enter writes.
 
+For each read path, check a mixed purchase, then alter each of its 35
+amounts independently. Include every service cost. A thousandth is valid
+in the KWD sample. Reject the same amount in EUR and refuse unknown
+precision. Check the restored purchase, fractional
+yen, fractional Swiss centimes, a dealer alone and an authorised clear.
+
 ```powershell
 function Assert-DepotRecordMessages($messages, $schema, $expected) {
     foreach ($role in $messages.Keys) {
@@ -370,6 +404,41 @@ $stock.placements = $null
 $stock.balance.amount = '0'
 Assert-DepotRecordMessages $reads $schema $true
 'Checked 26 lot messages including the final item on a full page.'
+
+$privateRead = Get-Content -Raw (Join-Path $examples 'read-private.json') |
+    ConvertFrom-Json -AsHashtable -DateKind String
+$messages.page.items[-1] = $privateRead.item
+$reads = @{ record = $privateRead; page = $messages.page }
+$fields = $privateRead.item.fields
+$purchase = $fields.purchase
+$purchase.discount = @{ currency = 'CHF'; amount = '1.200' }
+$purchase.shipping = @{ currency = 'JPY'; amount = '999999999.000' }
+$purchase.serviceCosts = @(foreach ($id in 1..32) {
+    @{ entryId = "entry$id"; cost = @{ currency = 'KWD'; amount = '0.001' } }
+})
+Assert-DepotRecordMessages $reads $schema $true
+$amounts = @($purchase.price, $purchase.discount, $purchase.shipping) + $purchase.serviceCosts.cost
+if ($amounts.Count -ne 35) { throw 'Incomplete purchase fixture' }
+foreach ($money in $amounts) {
+    $original = $money.currency, $money.amount
+    $money.amount = '0.001'
+    foreach ($currency in 'EUR', 'XXX') {
+        $money.currency = $currency
+        Assert-DepotRecordMessages $reads $schema $false
+    }
+    $money.currency, $money.amount = $original
+}
+Assert-DepotRecordMessages $reads $schema $true
+$purchase.shipping.amount = '1.10'
+Assert-DepotRecordMessages $reads $schema $false
+$purchase.shipping.amount = '1'
+$purchase.discount.amount = '1.201'
+Assert-DepotRecordMessages $reads $schema $false
+$fields.purchase = @{ dealer = 'Example' }
+Assert-DepotRecordMessages $reads $schema $true
+$fields.purchase = $null
+Assert-DepotRecordMessages $reads $schema $true
+'Checked 152 purchase messages including all 32 service costs.'
 ```
 
 Repeat the opening and warranty boundary cases with the [independent Rust trial](record-trial.md).
