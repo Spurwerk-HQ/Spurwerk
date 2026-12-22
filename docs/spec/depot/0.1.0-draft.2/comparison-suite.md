@@ -240,7 +240,7 @@ function Read-ServiceResults {
     Read-ServiceCase upload-interim media-study upload 'interim::an_interrupted_append_reports_only_the_accepted_prefix' 'B9149C76E760A4B6CE80B8C31C67CB46BE5097AB6564924DBA557B9880EED86D'
     Read-ServiceCase receipt media-study download 'receipt_responses' 'DD9B4A6F37D807A7640AD8D46FA0F5275296E9AF1E0931192368D3FB375E1724'
     Read-ServiceCase calendar purchase calendar 'private_record_dates' '3A069F73F52539C26CB3487CED5312C504E4EA28A86F2FB9A58B58E829B02ECC'
-    Read-ServiceCase binding inventory-policy sender 'binding::grant_decisions' '11CA0FA3294C7B5C6EB6084A5893C4CE64C97C138813F93D9FABC033A00DE579'
+    Read-ServiceCase binding inventory-policy sender 'binding::grant_decisions' '7D7CDF2F24738D33A003CA6366E94E2961494AB0AAEC00C3504836858342B402'
 }
 
 $observed = @{}
@@ -426,7 +426,9 @@ Require the response headers, all 600 delay values and both clients'
 admission, polling, rotation and sender results. Check that the run
 reaches 100 active attempts, 11,900 pending responses and 100 expiries.
 Compare all 480 positions across two pairings with the Depot result
-already checked in this run. An incomplete report fails the comparison.
+already checked in this run. Require the same empty revocation response
+for a valid proof even on a miss. Reuse fails before lookup. An incomplete
+report fails the comparison.
 The cases use synthetic identifiers after simulated proof verification.
 
 ## Exchange controls

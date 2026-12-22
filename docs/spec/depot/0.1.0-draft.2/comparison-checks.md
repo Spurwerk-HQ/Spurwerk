@@ -367,13 +367,13 @@ Each row starts with the requested action's decision. Then try four reads.
 | Pairing | Proof | Issue | What this checks |
 |---|---|---|---|
 | First | 2 | Latest | Only a matching proof can reserve the number, even if the operation fails. |
-| Second | 2 | Original | Neither reuse nor a failed signer substitution affects this grant. |
+| Second | 2 | Original | Only a revocation with this signer's proof 2 makes this a replay. The grant remains active. |
 | First | 3 | First replacement | A second rotation or retirement prevents access. |
 | First | 4 | Latest | A rotated grant works, a retired grant fails and a full history refuses either. |
 
 **U** means unbound, **D** duplicate, **F** full, **N** denied read,
-**V** visible, **T** rotated and **X** retirement or matched revocation
-request. The later reads reveal the effect of revocation in the fixture.
+**V** visible, **T** rotated, **B** rejected revocation proof (400)
+and **X** retirement or an empty revocation reply (200). The later reads reveal the effect of revocation in the fixture.
 The actual revocation endpoint discloses no such decision.
 
 For a focused run, first obtain the service trace below. The
@@ -393,6 +393,8 @@ function Get-GrantSequence($Client, $Capacity, $Issue, $Action, $Evidence) {
 
     $result = Invoke-DepotBoundStep $worker $first $Client $Evidence.key $Evidence.id $Action $Issue
     $initial = switch -CaseSensitive ($result) {
+        'empty-200' { 'X' }
+        'invalid-400' { 'B' }
         'unbound' { 'U' }
         'repeated' { 'D' }
         'denied' { 'N' }
@@ -437,7 +439,9 @@ $rows = foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
     }
 }
 $available = 'UVVVVUVVVVDVVVV'
-$room = ('NDVVV', 'XDVNN', 'XDVNN', 'VDVVV', 'TDVNV', 'XDVNN' | ForEach-Object { $available + $_ }) -join ''
+$withdrawal = 'BVVVVXVDVVBVVVVXDVNN'
+$room = $available + 'NDVVV' + $available + 'XDVNN' + $withdrawal +
+    $available + 'VDVVV' + $available + 'TDVNV' + $withdrawal
 $full = $room -creplace '(.{4}).', '$1F'
 $expected = ($room + $full) * 2
 if ($rows.Count -ne 96 -or $expected.Length -ne 480) { throw 'Grant case count' }

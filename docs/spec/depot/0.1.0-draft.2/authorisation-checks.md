@@ -420,14 +420,28 @@ Nothing here defines a wire field, handles a key or authorises D7 changes.
 
 ```powershell
 function Invoke-DepotBoundStep($worker, $binding, $client, $key, $proof, $event, $generation) {
-    if ($client -cne $binding.grant.client -or $key -ne $binding.key -or $proof -le 0) {
+    $revoke = $event -ceq 'revoke'
+    if ($proof -le 0) {
+        if ($revoke) { return 'invalid-400' }
+        return 'unbound'
+    }
+    if (!$revoke -and ($client -cne $binding.grant.client -or $key -ne $binding.key)) {
         return 'unbound'
     }
     $entry = "$key/$proof"
     $history = $worker.history
-    if ($history.ContainsKey($entry)) { return 'repeated' }
+    if ($history.ContainsKey($entry)) {
+        if ($revoke) { return 'invalid-400' }
+        return 'repeated'
+    }
     if ($history.Count -ge $worker.capacity) { return 'full' }
     $history.Add($entry, $true)
+    if ($revoke) {
+        if ($binding -and $key -eq $binding.key) {
+            $null = Invoke-DepotGrantStep $binding.grant $client 1 revoke $generation
+        }
+        return 'empty-200'
+    }
     return Invoke-DepotGrantStep $binding.grant $client 1 $event $generation
 }
 
@@ -438,14 +452,25 @@ foreach ($client in $profile.'$defs'.client.enum) {
     $a = @{ key = 11; grant = New-DepotGrant $client }
     $b = @{ key = 12; grant = New-DepotGrant $client }
     Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 0 read 1) unbound
-    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 12 1 revoke 1) unbound
+    Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 12 1 revoke 1) empty-200
     Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 1 renew 1) rotated
     Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 1 renew 1) repeated
     Assert-DepotStep (Invoke-DepotBoundStep $right $a $client 11 2 read 2) visible
     Assert-DepotStep (Invoke-DepotBoundStep $left $a $client 11 3 renew 1) revoked
-    Assert-DepotStep (Invoke-DepotBoundStep $right $b $client 12 1 read 1) visible
+    Assert-DepotStep (Invoke-DepotBoundStep $right $b $client 12 1 read 1) repeated
     Assert-DepotStep (Invoke-DepotBoundStep $left $b $client 12 2 renew 1) full
     Assert-DepotStep $b.grant.current 1
+    $probe = @{ history = @{}; capacity = 3 }
+    $selected = @{ key = 11; grant = New-DepotGrant $client }
+    Assert-DepotStep (Invoke-DepotBoundStep $probe $selected $client 11 0 revoke 1) invalid-400
+    Assert-DepotStep (Invoke-DepotBoundStep $probe $null $client 11 1 revoke 1) empty-200
+    Assert-DepotStep (Invoke-DepotBoundStep $probe $selected $client 11 1 revoke 1) invalid-400
+    if (!$selected.grant.active) { throw 'Unexpected withdrawal' }
+    foreach ($number in 2, 3) {
+        Assert-DepotStep (Invoke-DepotBoundStep $probe $selected $client 11 $number revoke 1) empty-200
+        if ($selected.grant.active) { throw 'Missing withdrawal' }
+        Assert-DepotStep (Invoke-DepotBoundStep $probe $null $client 11 $number revoke 1) invalid-400
+    }
     "$client sender binding decision cases passed"
 }
 ```

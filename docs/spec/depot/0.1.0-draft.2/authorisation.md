@@ -165,8 +165,21 @@ each [permitted retry](#proof-retries). Reserve the verified proof in
 the shared history before matching the renewal credential. Rotation
 keeps the original signer. Neither a copied credential nor a replacement
 key suffices. Refuse missing, expired, foreign or repeated evidence and
-stop if the history cannot record the proof. Only a matched grant can
-change. Do not disclose whether the credential was known.
+stop if the history cannot record the proof. Only a matched grant can change.
+
+On 22 December 2026 the owner chose the following responses for this trial.
+
+| Condition | Response and next step |
+|---|---|
+| Missing, invalid, expired or reused proof | HTTP 400 before looking up the credential. Stop. |
+| Explicit, valid nonce challenge for the outstanding request | Retry within the original [proof limits](#proof-retries) with fresh evidence. |
+| Fresh valid proof | Empty HTTP 200 regardless of the lookup result. Withdraw only for the matching client, original signer and grant. |
+
+An unknown, retired or foreign credential consumes the verified proof
+under its actual signer too. Otherwise a second request could reveal a
+match through replay behaviour. If the history cannot reserve the proof,
+stop before lookup. Never represent an infrastructure failure as a
+successful withdrawal.
 
 After loss of the key, revoke the selected pairing from its owner's
 authenticated Depot session. A lost response leaves remote revocation
@@ -176,7 +189,7 @@ and [client challenges](challenge-trial.md) without credentials or network acces
 This profile extends [RFC 7009 §2](https://www.rfc-editor.org/rfc/rfc7009.html#section-2)
 using the checks in [RFC 9449 §4.3](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3),
 both reviewed on 22 December 2026. The decision covers the isolated trial.
-The bearer fixtures, actual error mapping and D7 approval remain separate.
+The bearer fixtures, detailed error bodies and D7 approval remain separate.
 
 ## Proof retries
 
