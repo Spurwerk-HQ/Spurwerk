@@ -67,6 +67,25 @@ set or overall security requirement. Recompile after each edit and rerun
 the original at the end. Use a fresh target directory when restoring
 older files with their original timestamps.
 
+## Destinations and references
+
+[Destination tests](tests/destinations.rs) require the single root server
+`https://depot.invalid`. A [path item](https://spec.openapis.org/oas/v3.2.1.html#path-item-object)
+or [operation](https://spec.openapis.org/oas/v3.2.1.html#operation-object)
+can override it in OpenAPI 3.2.1. Reject these overrides and require review
+of callbacks, webhooks and other destination fields before use.
+
+Resolve all 104 OpenAPI references within the embedded components or
+the two named schema documents. The 19 authorisation and 181 exchange
+references must each name a definition in their own document. Fix the
+root identifiers and dialect and reject changes to the resolution base
+within a document. See [JSON Schema Core 2020-12, §8.2](https://json-schema.org/draft/2020-12/json-schema-core#section-8.2).
+Both specifications were checked on 22 December 2026.
+
+The tests inspect trusted embedded fixtures. They never fetch a reference
+or open a connection. Keep the [runtime trust checks](../README.md)
+separate.
+
 ## Response headers
 
 Corrected 2026-12-22. Only nine of the original 39 response entries

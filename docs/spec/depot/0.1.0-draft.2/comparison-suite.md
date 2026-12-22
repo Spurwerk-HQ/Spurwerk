@@ -236,7 +236,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 67 model and 50 wire tests. Check the counts for each test executable
+Expect 67 model and 52 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -275,7 +275,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,0'
-Test-LocalPackage $wire wire '35,5,2,2,3,1,2,0'
+Test-LocalPackage $wire wire '35,2,5,2,2,3,1,2,0'
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."

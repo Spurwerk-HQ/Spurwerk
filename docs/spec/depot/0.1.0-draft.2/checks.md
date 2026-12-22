@@ -130,6 +130,23 @@ passed the pinned schema check again. These examples exercise body
 selection. Check actual response status, headers, caller permissions and
 record semantics separately.
 
+## Destination checks
+
+Corrected 2026-12-22. A token operation could select a different server
+while all 50 body, route and header tests passed. Check the [embedded
+destinations](wire-check/README.md#destinations-and-references) before
+using the operation map. The sole synthetic origin applies to all ten
+paths and 15 operations. A real client must still enforce the confirmed
+origin, instance and trust path at run time.
+
+On Windows x86-64, both unmodified controls passed around 43 rejected
+variants. Rebuild the embedded documents for each case. Override the
+server on each path and operation in turn, add or remove a root server
+and introduce each of `$self`, `webhooks`, `callbacks` and `externalDocs`.
+In each of the three documents, try an external reference, a missing
+target, a nested identifier and a dynamic reference. Verify the expected
+test fails each time. Use only temporary copies and no network access.
+
 ## Record retry comparison
 
 Check the [embedded edit and stock examples](wire-check/tests/record_retry.rs)
