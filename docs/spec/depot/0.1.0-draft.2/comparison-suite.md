@@ -404,6 +404,7 @@ Assert-DepotReport matrix @('Checked 110 M2, 200 M6 and 310 M9 synthetic rows in
 $recordReport = @(Test-DepotRecords $observed.calendar)
 $expectedRecords = @(
     'Passed eleven positive and thirty-six negative semantic cases.'
+    'Checked 103 typed custom messages including 32 values on the final record.'
     'Checked 24 record messages including the final item on a full page.'
     'Checked 26 lot messages including the final item on a full page.'
     'Checked 152 purchase messages including all 32 service costs.'
@@ -468,7 +469,8 @@ messages and 152 purchase messages](record-checks.md#complete-messages).
 Run the [dimension checks](checks.md#dimension-permission-comparison)
 on the same schema with both Depot results.
 Compare six purchase projections and all 16 warranty periods with Depot.
-Require the 51 [custom field cases](custom-checks.md#full-message-check).
+Require the 51 [custom field cases](custom-checks.md#full-message-check)
+and all 103 [typed messages](record-checks.md#typed-custom-values).
 Check the [9,216 permission decisions](custom-checks.md#permission-comparison)
 separately. The examples do not merge partial edits with stored data.
 

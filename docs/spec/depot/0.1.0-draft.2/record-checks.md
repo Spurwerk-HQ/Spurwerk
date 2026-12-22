@@ -1,6 +1,6 @@
 # Offline record checks for draft.2
 
-> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -34,6 +34,30 @@ and [truncation](https://learn.microsoft.com/en-us/dotnet/api/system.decimal.tru
 for an exact comparison, checked on 22 December 2026. Never round the input.
 This fixture covers no other currencies.
 
+## Typed custom values
+
+Corrected 2026-12-23. A stale fan diameter, an exponent and an impossible
+service date passed both a single read and a full page. All six messages
+matched the schema. The [field rules](fields.md#presence-and-units) also
+require the value to match its current definition.
+
+Supply the applicable synthetic definitions separately from the message.
+For each value resolve exactly one ID and compare the version using
+[ordinal equality](https://learn.microsoft.com/en-us/dotnet/api/system.string.equals).
+Keep [date strings](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json#-datekind)
+intact during decoding. Both references were checked on 23 December 2026.
+Check calendar days and exact decimal syntax using the shared record helpers.
+Leave text unchanged. Missing definitions block supplied values. A clear
+still needs its separate [permission check](custom-checks.md#permission-comparison).
+
+Run the three blocks in this document in order. The 25 groups of 32 values
+each exercise creation, editing, a single read and item 100 of a full page.
+Three valid groups per role cover text resembling an impossible date, zero,
+the largest decimal and leap days. Change one condition per negative case,
+including a definition in the middle of the list. Also check three explicit
+clears on edit and read. The fixture assumes the same authorised definition
+set for the one populated record in each message.
+
 ## Record value helpers
 
 Load this block before running the [exchange checks](checks.md#offline-validator).
@@ -41,11 +65,17 @@ Each message has already matched its role. An absent field group, an
 authorised clear or an archive marker supplies no measurements or dates.
 
 ```powershell
-function ConvertTo-DepotMicrometres([string]$value) {
+function ConvertTo-DepotThousandths([string]$value) {
     if ($value -cnotmatch '\A(0|[1-9][0-9]{0,8})(?:\.([0-9]{1,3}))?\z') {
-        throw 'Invalid measurement fixture'
+        return $null
     }
     return [long]$Matches[1] * 1000 + [long]([string]$Matches[2]).PadRight(3, '0')
+}
+
+function ConvertTo-DepotMicrometres([string]$value) {
+    $scaled = ConvertTo-DepotThousandths $value
+    if ($null -eq $scaled) { throw 'Invalid measurement fixture' }
+    return $scaled
 }
 
 function Test-DepotSections($profiles) {
@@ -190,21 +220,44 @@ function Assert-DepotDimensions($directory, $groups, $grants) {
     'Checked 768 selections, 1,536 dimension grants and six empty or null groups.'
 }
 
-function Test-DepotFields($fields) {
+function Test-DepotCustomValues($items, $definitions) {
+    if ($null -eq $items) { return $true }
+    if ($null -eq $definitions) { return $false }
+    foreach ($entry in $items) {
+        $matchesById = @($definitions | Where-Object {
+            [string]::Equals($_.record, $entry.definition, [StringComparison]::Ordinal)
+        })
+        if ($matchesById.Count -ne 1) { return $false }
+        $definition = $matchesById[0]
+        if (![string]::Equals($definition.definitionVersion, $entry.version,
+                              [StringComparison]::Ordinal)) { return $false }
+        if ($definition.valueType -isnot [string]) { return $false }
+        switch -CaseSensitive ($definition.valueType) {
+            'text'    { continue }
+            'date'    { if (!(Test-DepotDay $entry.value)) { return $false } }
+            'decimal' { if ($null -eq (ConvertTo-DepotThousandths $entry.value)) { return $false } }
+            default   { return $false }
+        }
+    }
+    return $true
+}
+
+function Test-DepotFields($fields, $definitions) {
     if ($null -eq $fields) { return $true }
     return (Test-DepotSections $fields.dimensions.openings) -and
         (Test-DepotDates $fields) -and (Test-DepotPlacements $fields) -and
-        (Test-DepotPurchaseAmounts $fields.purchase)
+        (Test-DepotPurchaseAmounts $fields.purchase) -and
+        (Test-DepotCustomValues $fields.custom $definitions)
 }
 
-function Test-DepotRecordValues($role, $message) {
+function Test-DepotRecordValues($role, $message, $definitions) {
     switch -CaseSensitive ($role) {
-        'create' { return Test-DepotFields $message.fields }
-        'edit'   { return Test-DepotFields $message.patch }
-        'record' { return Test-DepotFields $message.item.fields }
+        'create' { return Test-DepotFields $message.fields $definitions }
+        'edit'   { return Test-DepotFields $message.patch $definitions }
+        'record' { return Test-DepotFields $message.item.fields $definitions }
         'page'   {
             foreach ($item in $message.items) {
-                if (!(Test-DepotFields $item.fields)) { return $false }
+                if (!(Test-DepotFields $item.fields $definitions)) { return $false }
             }
             return $true
         }
@@ -322,15 +375,72 @@ precision. Check the restored purchase, fractional
 yen, fractional Swiss centimes, a dealer alone and an authorised clear.
 
 ```powershell
-function Assert-DepotRecordMessages($messages, $schema, $expected) {
+function Assert-DepotRecordMessages($messages, $schema, $expected, $definitions) {
     foreach ($role in $messages.Keys) {
         $json = ConvertTo-Json -InputObject $messages[$role] -Depth 50 -Compress
         if (!(Test-Json -Json $json -Schema $schema)) { throw "Invalid $role structure" }
         $decoded = $json | ConvertFrom-Json -AsHashtable -DateKind String
-        if ((Test-DepotRecordValues $role $decoded) -ne $expected) {
+        if ((Test-DepotRecordValues $role $decoded $definitions) -ne $expected) {
             throw "Unexpected record values in $role"
         }
     }
+}
+
+function Assert-DepotCustomValues($messages, $schema, $fields) {
+    $labels = @(foreach ($i in 1..30) {
+        @{ record = "label-$i"; definitionVersion = 'v1'; valueType = 'text' }
+    })
+    $fan = @{ record = 'fan'; definitionVersion = 'v7'; valueType = 'decimal' }
+    $service = @{ record = 'service'; definitionVersion = 'v2'; valueType = 'date' }
+    $definitions = $labels + @($fan, $service)
+    $inscriptions = @(foreach ($label in $labels) {
+        @{ definition = $label.record; version = 'v1'; value = '2026-02-29' }
+    })
+    $diameter = @{ definition = 'fan'; version = 'v7'; value = '0' }
+    $day = @{ definition = 'service'; version = 'v2'; value = '2028-02-29' }
+    $fields.custom = $inscriptions + @($diameter, $day)
+    Assert-DepotRecordMessages $messages $schema $true $definitions
+    Assert-DepotRecordMessages $messages $schema $false
+    Assert-DepotRecordMessages $messages $schema $false ($definitions + @($fan))
+    $inscriptions[0].definition = 'absent'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $inscriptions[0].definition = $labels[0].record
+    $inscriptions[14].version = 'V1'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $inscriptions[14].version = 'v1'
+    $labels[14].valueType = 'date'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $labels[14].valueType = 'text'
+    foreach ($number in '1e3', '-1', '00', '1,2', '1.0001', '1000000000', "1.2`n") {
+        $diameter.value = $number
+        Assert-DepotRecordMessages $messages $schema $false $definitions
+    }
+    $diameter.value = '999999999.999'
+    Assert-DepotRecordMessages $messages $schema $true $definitions
+    foreach ($date in '2026-02-29', '1900-02-29', '2026-11-31', '0000-01-01', '2026-1-01') {
+        $day.value = $date
+        Assert-DepotRecordMessages $messages $schema $false $definitions
+    }
+    $day.value = '2000-02-29'
+    $day.version = 'v1'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $day.version = 'v2'
+    $day.definition = 'Service'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $day.definition = 'service'
+    $service.Remove('valueType')
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $service.valueType = 'decimal'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $service.valueType = 'unknown'
+    Assert-DepotRecordMessages $messages $schema $false $definitions
+    $service.valueType = 'date'
+    Assert-DepotRecordMessages $messages $schema $true $definitions
+    $fields.custom = $null
+    $clear = @{ edit = $messages.edit; record = $messages.record; page = $messages.page }
+    Assert-DepotRecordMessages $clear $schema $true
+    $fields.Remove('custom')
+    'Checked 103 typed custom messages including 32 values on the final record.'
 }
 
 $schema = Get-Content -Raw (Join-Path $examples '../exchange.json')
@@ -361,6 +471,7 @@ $values.maintenance[1].due = '2027-02-29'
 Assert-DepotRecordMessages $messages $schema $false
 $values.maintenance[1].Remove('due')
 Assert-DepotRecordMessages $messages $schema $true
+Assert-DepotCustomValues $messages $schema $values
 $reads = @{ record = $vehicle; page = $messages.page }
 $values.warranty = (Read-DepotSample 'read-private').warranty
 $values.warranty.end = '2025-12-31'

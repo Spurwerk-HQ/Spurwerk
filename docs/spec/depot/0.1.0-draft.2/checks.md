@@ -250,7 +250,9 @@ purchase and warranty dates, extensions and maintenance. All 38 structural and
 
 Run the [custom field checks](custom-checks.md) on creation, edit and read.
 The 51 full messages distinguish schema conformance from permission
-to use a particular definition version.
+to use a particular definition version. Also run the
+[103 typed messages](record-checks.md#typed-custom-values) to check
+the contents under the applicable definitions.
 
 ## Operation-specific bodies
 

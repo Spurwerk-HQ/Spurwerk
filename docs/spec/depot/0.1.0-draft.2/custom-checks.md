@@ -1,6 +1,6 @@
 # Custom values in complete inventory messages
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -14,6 +14,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 Take a fan diameter defined as a decimal at version `v7`. The string
 `10.2` at version `v6` passes the [message schema](exchange.json).
 The schema cannot tell which definition applies to this record.
+Run the [typed record checks](record-checks.md#typed-custom-values)
+before interpreting a value as text, a decimal or a calendar day.
 The [Depot permission tests](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/fd9d663a821367c67e335539ae98be6e4b9442563e18ebf6d780ff514b7c42d1/crates/inventory-policy/tests/custom.rs)
 reject an unrecognised version even with matching grants for that version.
 
