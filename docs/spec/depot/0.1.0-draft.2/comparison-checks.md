@@ -1,6 +1,6 @@
 # Comparing Spurwerk and Depot decisions
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -151,6 +151,13 @@ covered wrong first or last decisions, a longer or shorter sequence, a
 missing or duplicate sequence, a missing success line and both projects
 giving the same wrong answer. The trials operate on decoded synthetic values. Run the joint
 product scenarios and the publication checks separately.
+
+## Mixed movement history
+
+In the same session [compare item and movement origins](history-comparison.md#reproduction).
+Create the sample before adding the extra delivery test. Check both
+subscriptions against 24 projections, including a local change after
+two movements from different pairings with the same operation number.
 
 ## Distributed lot
 
