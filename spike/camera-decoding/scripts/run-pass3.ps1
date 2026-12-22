@@ -36,6 +36,10 @@ Runs only the runs whose name matches this regular expression.
 .PARAMETER MaxBusy
 Highest busy percentage of the mask, or of foreign load relative to the mask, before a run.
 
+.PARAMETER MaxSingle
+Most load, in logical processors, of any single foreign process before and during a run. It keeps
+out builds and other batch work, while the desktop's usual background stays below it.
+
 .PARAMETER MaxWaitMinutes
 How long to wait for a quiet machine before stopping.
 
@@ -46,7 +50,8 @@ param(
     [string] $Media = 'D:\Coding\Agents\Temp\claude\camera-decoding-spike\media',
     [string] $Out = (Join-Path $PSScriptRoot '..\results\pass3'),
     [UInt64] $Affinity = 0x00FF0000,
-    [double] $MaxBusy = 10,
+    [double] $MaxBusy = 15,
+    [double] $MaxSingle = 0.7,
     [int] $MaxWaitMinutes = 5,
     [int] $Repeats = 3,
     [int] $Warmup = 4,
@@ -96,7 +101,7 @@ function Get-Load {
         Start-Sleep -Seconds 1
     }
     $split = Measure-Split $first (Get-ProcessTimes) ((Get-Date) - $start).TotalSeconds $PID
-    [pscustomobject]@{ mask = ($mask | Measure-Object -Average).Average; own = $split.own; foreign = $split.foreign; top = $split.top }
+    [pscustomobject]@{ mask = ($mask | Measure-Object -Average).Average; own = $split.own; foreign = $split.foreign; top = $split.top; largest = $split.largest }
 }
 
 <# .SYNOPSIS Waits until the machine is quiet; returns the line recorded with the run, or stops the pass. #>
@@ -105,9 +110,9 @@ function Wait-Quiet {
     while ($true) {
         $l = Get-Load
         $text = 'mask busy {0:N1} %; own processes {1:N2} logical processors, foreign {2:N2} ({3}) over 5 s' -f $l.mask, $l.own, $l.foreign, $l.top
-        if ($l.mask -le $MaxBusy -or $l.foreign -le $foreignLimit) { return $text }
+        if ($l.largest -le $MaxSingle -and ($l.mask -le $MaxBusy -or $l.foreign -le $foreignLimit)) { return $text }
         if ((Get-Date) -gt $deadline) {
-            Write-Log "stopped: foreign load stayed above $MaxBusy % of the mask for $MaxWaitMinutes min ($text). Run the script again when it is quiet; it resumes."
+            Write-Log "stopped: foreign load stayed above the limits ($MaxBusy % of the mask, $MaxSingle logical processors per process) for $MaxWaitMinutes min ($text). Run the script again when it is quiet; it resumes."
             throw "Machine busy: $($l.top)"
         }
         Write-Log "waiting: $text"
@@ -166,7 +171,7 @@ foreach ($c in $cells) {
                 $before = Wait-Quiet
                 Write-Log "run $name (attempt $attempt), before: $before"
                 & (Join-Path $PSScriptRoot 'run-reference.ps1') -Name $name -Out $Out -Exe $c.exe -Before $before `
-                    -Affinity $Affinity -Warmup $Warmup -Seconds $Seconds -ForeignLimit $foreignLimit -MaxOtherPercent $MaxBusy -NoScheme:$Smoke -SpikeArgs @(
+                    -Affinity $Affinity -Warmup $Warmup -Seconds $Seconds -ForeignLimit $foreignLimit -MaxOtherPercent $MaxBusy -MaxSingle $MaxSingle -NoScheme:$Smoke -SpikeArgs @(
                     '--url', $c.url, '--codec', $c.codec, '--decoder', $c.decoder, '--cameras', "$($c.cameras)") | Out-Null
                 $invalid = Join-Path $dir 'INVALID.txt'
                 if (-not (Test-Path $invalid)) { break }

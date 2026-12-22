@@ -1,0 +1,1 @@
+foreign load 2,48 logical processors (syncthing (40280) 0,96, Elgato.WaveLink (44664) 0,42, StreamDeck (44028) 0,16) and other load in the mask 15,0 %

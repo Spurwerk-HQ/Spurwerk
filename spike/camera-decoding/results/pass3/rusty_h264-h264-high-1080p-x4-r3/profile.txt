@@ -1,0 +1,18 @@
+run: rusty_h264-h264-high-1080p-x4-r3, exit code 0
+executable: target\release\spwk-spike-camera.exe
+before the run: mask busy 4,5 %; own processes 0,05 logical processors, foreign 0,77 (Elgato.WaveLink (44664) 0,25, firefox (26516) 0,12, firefox (25312) 0,05) over 5 s
+power scheme: Spurwerk reference profile (acba4247-6240-4b4c-a279-d422ff1191e7), PERFBOOSTMODE 0x00000000; active during the run: GUID des Energieschemas: acba4247-6240-4b4c-a279-d422ff1191e7  (Spurwerk reference profile)
+previous scheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c restored: GUID des Energieschemas: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Höchstleistung)
+affinity requested 0x00FF0000, applied 0x00FF0000
+measured seconds: logical processors in the mask mean busy 15,9 %; others mean busy 5,1 % (MediaMTX and FFmpeg run in Docker's WSL VM outside the mask)
+other load in the mask during the measured seconds (mask busy less the spike's share): 5,0 %
+processes over the measured seconds: own 1,09 logical processors (spike, WSL VM, Docker, WMI, harness), foreign 0,86; largest foreign: Elgato.WaveLink (44664) 0,28, firefox (24848) 0,10, firefox (25312) 0,10
+in the mask while busy over 20 %: processor performance max 99 %, frequency max 4300 MHz
+process processor time over the measured seconds: 0,90 logical processors, 11,2 % of the 8 in the mask
+GPU engine of the spike: luid 0x00000000_0x0001847F, 3D: mean 2,2 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, 3D: mean 28,0 %
+GPU engine of the spike: luid 0x00000000_0x0001B927, Copy: mean 4,0 %
+adapter memory: luid_0x00000000_0x0001B927_phys_0: dedicated 145 MiB, shared 292 MiB
+adapter memory: luid_0x00000000_0x0001B8AF_phys_0: dedicated 0 MiB, shared 0 MiB
+adapter memory: luid_0x00000000_0x0001847F_phys_0: dedicated 7.326 MiB, shared 264 MiB
+valid

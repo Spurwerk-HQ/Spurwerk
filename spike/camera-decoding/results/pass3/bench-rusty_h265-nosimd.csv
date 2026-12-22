@@ -1,0 +1,5 @@
+"stream","decoder","access_units","pictures","wall_s","wall_median_ms","wall_p95_ms","cpu_s","cpu_ms_per_picture","max_fps_one_thread","machine_busy_percent_after","error"
+"hevc-main-1080p","rusty_h265","1500","1497","15,04","9,75","12,06","15,02","10,03","99,7","10",""
+"hevc-main10-1080p","rusty_h265","1500","1497","15,03","9,79","11,98","15,06","10,06","99,4","14",""
+"hevc-main-2160p","rusty_h265","1500","1497","53,95","35,49","42,23","53,94","36,03","27,8","11",""
+"hevc-main10-2160p","rusty_h265","1500","1497","56,04","36,96","44,3","55,92","37,36","26,8","8",""

@@ -1,0 +1,21 @@
+run: rust_h265-hevc-main10-1080p-x9-r1
+args: view --run rust_h265-hevc-main10-1080p-x9-r1 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\pass3 --warmup 4 --seconds 12 --url rtsp://127.0.0.1:8554/hevc-main10-1080p --codec h265 --decoder rust_h265 --cameras 9
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+build: rusty_h265 simd off
+measured: pictures that arrived in 12.0 s after warm-up, 2698 shown
+latency arrival->upload ms: median 28.32, p95 38.44, p99 50.15, max 70.97
+latency arrival->present-returned ms: median 32.56, p95 48.19, p99 63.18, max 74.81
+latency arrival->gpu-done ms: median 38.68, p95 56.21, p99 65.34, max 92.69
+decode ms: median 23.09, p95 31.05, max 47.33; convert ms: median 1.24, p95 2.34
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 2
+camera 1: presented 299 (24.92 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 2: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 3: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 4: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 5: presented 299 (24.92 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 6: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 7: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 8: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []
+camera 9: presented 300 (25.00 fps), measured: received 300 dropped 0; whole run: received 412 skipped at start 20 dropped 0; refused 0, generations 1, lost []

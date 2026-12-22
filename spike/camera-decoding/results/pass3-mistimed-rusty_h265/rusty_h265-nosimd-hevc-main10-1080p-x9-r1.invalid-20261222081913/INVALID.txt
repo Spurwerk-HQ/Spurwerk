@@ -1,0 +1,1 @@
+one foreign process above 0,70 logical processors (syncthing (40280) 0,99, Elgato.WaveLink (44664) 0,49, firefox (25312) 0,13)

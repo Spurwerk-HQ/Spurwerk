@@ -1,0 +1,1 @@
+foreign load 3,82 logical processors (p4kx (1490016) 2,14, Elgato.WaveLink (44664) 0,34, pwsh (1490432) 0,20) and other load in the mask 17,0 %

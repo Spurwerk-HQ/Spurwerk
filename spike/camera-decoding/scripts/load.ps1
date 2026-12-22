@@ -51,5 +51,5 @@ function Measure-Split($first, $second, [double] $seconds, [int] $HarnessPid) {
     }
     $names = $top.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3 |
         ForEach-Object { '{0} {1:N2}' -f $_.Key, $_.Value }
-    [pscustomobject]@{ own = $own; foreign = $foreign; top = ($names -join ', ') }
+    [pscustomobject]@{ own = $own; foreign = $foreign; top = ($names -join ', '); largest = [double]($top.Values | Measure-Object -Maximum).Maximum }
 }

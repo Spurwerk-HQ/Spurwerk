@@ -1,0 +1,1 @@
+foreign load 2,20 logical processors (Elgato.WaveLink (44664) 0,42, firefox (24848) 0,39, firefox (25312) 0,27) and other load in the mask 19,0 %

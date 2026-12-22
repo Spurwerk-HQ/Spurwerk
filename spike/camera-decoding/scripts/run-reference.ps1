@@ -40,6 +40,9 @@ A line about the machine's load before the run, recorded in profile.txt.
 Most foreign load, in logical processors, during the measured seconds of a valid run, unless
 the other load in the mask stays at most -MaxOtherPercent.
 
+.PARAMETER MaxSingle
+Most load, in logical processors, of any single foreign process during a valid run.
+
 .PARAMETER MinSamples
 Fewest processor-time and processor-counter samples in the measured seconds of a valid run.
 
@@ -58,6 +61,7 @@ param(
     [string] $Before = '',
     [double] $ForeignLimit = 0.8,
     [double] $MaxOtherPercent = 10,
+    [double] $MaxSingle = 0.7,
     [int] $MinSamples = 3,
     [switch] $NoScheme
 )
@@ -198,6 +202,7 @@ if ($null -eq $split) { $reasons += 'no process split of the measured seconds' }
 elseif ($split.foreign -gt $ForeignLimit -and ($null -eq $otherInMask -or $otherInMask -gt $MaxOtherPercent)) {
     $reasons += ('foreign load {0:N2} logical processors ({1}) and other load in the mask {2:N1} %' -f $split.foreign, $split.top, $otherInMask)
 }
+if ($null -ne $split -and $split.largest -gt $MaxSingle) { $reasons += ('one foreign process above {0:N2} logical processors ({1})' -f $MaxSingle, $split.top) }
 if ($window.Count -lt $MinSamples) { $reasons += "$($window.Count) processor-time samples in the measured seconds" }
 $counterTimes = @($measured | Select-Object -ExpandProperty t -Unique).Count
 if ($counterTimes -lt $MinSamples) { $reasons += "$counterTimes processor counter samples in the measured seconds" }

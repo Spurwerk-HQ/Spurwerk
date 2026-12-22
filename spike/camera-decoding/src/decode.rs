@@ -174,13 +174,22 @@ impl VideoDecoder for RustH265 {
     }
 }
 
+/// A slice NAL unit cut off after `first_slice_segment_in_pic_flag`: `rusty_h265` 1.0.0 finishes the
+/// picture in progress on it and then rejects it. Its interface has no other way to end an access
+/// unit without dropping the reference pictures.
+const CUT_SLICE: [u8; 3] = [0x02, 0x01, 0x80];
+
 struct RustyH265(rusty_h265::Decoder);
 
 impl VideoDecoder for RustyH265 {
     fn decode(&mut self, unit: &[u8], tag: u64) -> Result<Option<Output>, String> {
+        let pts = i64::try_from(tag).map_err(|e| e.to_string())?;
         self.0
-            .push_annexb(unit, None)
+            .push_annexb(unit, Some(pts))
             .map_err(|e| format!("{e:?}"))?;
+        if self.0.push_nal(&CUT_SLICE, None).is_ok() {
+            return Err(String::from("the cut slice was accepted"));
+        }
         let mut last = None;
         while let Ok(f) = self.0.next_frame() {
             last = Some(f);

@@ -1,0 +1,16 @@
+run: rust_h265-hevc-main10-2160p-x4-r3
+args: view --run rust_h265-hevc-main10-2160p-x4-r3 --out D:\Coding\Agents\Worktrees\claude\SPWK\camera-decoding-spike\spike\camera-decoding\results\pass3 --warmup 4 --seconds 12 --url rtsp://127.0.0.1:8554/hevc-main10-2160p --codec h265 --decoder rust_h265 --cameras 4
+window: inner 1920 x 1080 px, pixels per point 1, native 1.5
+adapter: AdapterInfo { name: "AMD Radeon(TM) Graphics", vendor: 4098, device: 5056, device_type: IntegratedGpu, device_pci_bus_id: "0000:79:00.0", driver: "32.0.21045.35002", driver_info: "", backend: Dx12, subgroup_min_size: 32, subgroup_max_size: 64, transient_saves_memory: Some(false), limit_bucket: None }
+target format Bgra8Unorm
+build: rusty_h265 simd off
+measured: pictures that arrived in 12.0 s after warm-up, 270 shown
+latency arrival->upload ms: median 191.14, p95 310.08, p99 326.04, max 342.99
+latency arrival->present-returned ms: median 194.21, p95 312.49, p99 327.08, max 345.25
+latency arrival->gpu-done ms: median 201.59, p95 318.41, p99 333.55, max 352.84
+decode ms: median 59.04, p95 72.02, max 102.45; convert ms: median 3.55, p95 4.86
+decode errors 0, decoded but superseded in decoder queue 0, superseded in view 0
+camera 1: presented 67 (5.58 fps), measured: received 300 dropped 233; whole run: received 412 skipped at start 44 dropped 281; refused 0, generations 1, lost []
+camera 2: presented 69 (5.75 fps), measured: received 300 dropped 231; whole run: received 412 skipped at start 44 dropped 276; refused 0, generations 1, lost []
+camera 3: presented 66 (5.50 fps), measured: received 300 dropped 234; whole run: received 412 skipped at start 44 dropped 280; refused 0, generations 1, lost []
+camera 4: presented 68 (5.67 fps), measured: received 300 dropped 232; whole run: received 412 skipped at start 44 dropped 280; refused 0, generations 1, lost []
