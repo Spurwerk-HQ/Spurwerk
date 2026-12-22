@@ -152,6 +152,13 @@ missing or duplicate sequence, a missing success line and both projects
 giving the same wrong answer. The trials operate on decoded synthetic values. Run the joint
 product scenarios and the publication checks separately.
 
+## Private reads and local imports
+
+[Compare the private example](private-comparison.md#reproduction) in the
+same session. Create the sample before adding the extra save tests.
+Exercise each pairing independently. Check omission after withdrawal
+and explicit local removal on disconnection.
+
 ## Mixed movement history
 
 In the same session [compare item and movement origins](history-comparison.md#reproduction).
