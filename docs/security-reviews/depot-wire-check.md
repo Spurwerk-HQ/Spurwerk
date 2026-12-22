@@ -1,6 +1,6 @@
 # Review of the draft.2 JSON body trial
 
-> **Doc type:** Living reference — owner review through 753af29, independent recheck of queue isolation. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated trial. Last reviewed: 2026-12-22.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -86,7 +86,9 @@ Seven altered copies failed. They compared the build alone, ignored the
 sequence, accepted a foreign send, cancellation, timeout or reply, or
 closed the current attempt on a stale reply. The original passed again.
 
-The body reader and dependencies are unchanged. The owner review at
-`753af29` does not cover the added queue cases. Review the [two queue
-scenarios](../spec/depot/0.1.0-draft.2/wire-check/README.md#delayed-poll-replies)
-separately. This evidence excludes live routing and concurrent execution.
+The body reader and dependencies are unchanged. On 22 December 2026
+@greluc reviewed the [two queue scenarios](https://github.com/Spurwerk-HQ/Spurwerk/blob/69ee5cba94ccda17fd88ddd17cc0c7ec9fb020432cce851ca13309b581a9f752/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#delayed-poll-replies)
+at `69ee5cb` without objections. The additional review covers local
+delivery, cancellation and expiry in parallel and replacement queues.
+It excludes live routing, concurrent execution, external inputs and
+connections.
