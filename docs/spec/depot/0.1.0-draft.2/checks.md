@@ -130,6 +130,63 @@ passed the pinned schema check again. These examples exercise body
 selection. Check actual response status, headers, caller permissions and
 record semantics separately.
 
+## Complete HTTP field values
+
+Corrected 2026-12-22. PowerShell 7.7.1 accepted a final line feed after
+a valid value in each of the 16 header patterns. Require the exact end
+of the value using the same assertion as the exchange schema. This
+covers strong tags, representation digests and byte ranges. See
+[RFC 9110 §5.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5),
+[JSON Schema validation §6.3.3](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.3.3)
+and the [OpenAPI Header Object](https://spec.openapis.org/oas/v3.2.1.html#header-object),
+checked on 22 December 2026.
+
+Set `$base` as in the [offline validator](#offline-validator). Check the
+individual schemas in the trusted description. Count the shared stale
+response once. A valid control must pass before any rejection counts.
+
+```powershell
+$api = Get-Content -Raw (Join-Path $base 'openapi.json') | ConvertFrom-Json -AsHashtable
+$samples = @{
+    'If-Match' = '"revision"'
+    'If-Range' = '"revision"'
+    ETag = '"revision"'
+    Range = 'bytes=1-3'
+    'Content-Range' = 'bytes 1-3/7'
+    'Repr-Digest' = 'sha-256=:' + ('A' * 43) + '=:'
+}
+function Test-HeaderShape($Name, $Rule) {
+    if (!$samples.ContainsKey($Name)) { return }
+    $schema = $Rule.schema | ConvertTo-Json -Depth 8 -Compress
+    $value = $samples[$Name]
+    if (!(Test-Json -Json (ConvertTo-Json -InputObject $value) -Schema $schema)) { throw $Name }
+    foreach ($suffix in [char]10, [char]13, [char]0, "`r`n", 'x') {
+        $json = ConvertTo-Json -InputObject ($value + $suffix)
+        if (Test-Json -Json $json -Schema $schema -ErrorAction SilentlyContinue) { throw $Name }
+    }
+    $Name
+}
+$checked = @(
+    foreach ($operation in $api.paths.Values.Values) {
+        foreach ($parameter in $operation.parameters) {
+            if ($parameter.in -eq 'header') { Test-HeaderShape $parameter.name $parameter }
+        }
+        foreach ($response in $operation.responses.Values) {
+            foreach ($key in $response.headers.Keys) { Test-HeaderShape $key $response.headers[$key] }
+        }
+    }
+    $stale = $api.components.responses.stale.headers
+    Test-HeaderShape ETag $stale.ETag
+)
+if ($checked.Count -ne 16) { throw 'Expected 16 field patterns' }
+'All 16 field patterns passed.'
+```
+
+All 16 controls passed and all 80 suffixes failed on Windows x86-64.
+These checks cover decoded values only. Validate the actual HTTP fields,
+the interval against the file length and the digest against the full
+representation separately.
+
 ## Destination checks
 
 Corrected 2026-12-22. A token operation could select a different server

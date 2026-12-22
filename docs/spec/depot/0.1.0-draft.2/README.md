@@ -112,7 +112,9 @@ bodyless responses and interim upload messages. Rechecked
 [RFC 9111 §5.2.2.5](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5)
 and [OpenAPI 3.2.1 response headers](https://spec.openapis.org/oas/v3.2.1.html#response-object)
 on that date. Test [the response policy](wire-check/README.md#response-headers) separately
-from the body.
+from the body. Corrected 2026-12-22. Check [complete HTTP field values](checks.md#complete-http-field-values)
+and the [request parameter sets](wire-check/README.md#request-parameters-and-file-responses).
+The former end assertion accepted a final line feed in the offline validator.
 
 For inventory and file operations report errors as `application/problem+json`
 when the method permits response content. A `HEAD` response has no content,

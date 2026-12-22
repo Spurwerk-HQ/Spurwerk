@@ -47,54 +47,165 @@ fn parameters(operation: &Value) -> impl Iterator<Item = &Value> {
         .flat_map(|parameters| parameters.as_array().unwrap())
 }
 
+const MAX_DOCUMENT: u32 = 50 * 1024 * 1024;
+
+fn pattern(expression: &str) -> Value {
+    json!({"type":"string","pattern":format!(r"^{expression}(?![\s\S])")})
+}
+
 fn revision_schema() -> Value {
-    json!({"type":"string","pattern":r#"^"[A-Za-z0-9_-]{1,64}"$"#})
+    pattern(r#""[A-Za-z0-9_-]{1,64}""#)
+}
+
+fn digest_schema() -> Value {
+    pattern("sha-256=:[A-Za-z0-9+/]{43}=:")
+}
+
+fn offset_schema() -> Value {
+    json!({"type":"integer","minimum":0,"maximum":MAX_DOCUMENT})
+}
+
+fn request_rules(name: &str) -> Vec<Value> {
+    if matches!(
+        name,
+        "requestDeviceCode" | "exchangeDeviceCodeOrRenew" | "revokePairing"
+    ) {
+        return Vec::new();
+    }
+    let id = || json!({"$ref":"./exchange.json#/$defs/id"});
+    let path =
+        |field, schema: Value| json!({"name":field, "in":"path", "required":true,"schema":schema});
+    let query = |field, required, schema: Value| json!({"name":field, "in":"query","required":required,"schema":schema});
+    let field = |key, required, schema: Value| json!({"name":key,"in":"header","required":required,"schema":schema});
+    let complete = || field("Upload-Complete", true, json!({"enum":["?0","?1"]}));
+    let version = || json!({"$ref":REQUEST});
+    let key = || field("Idempotency-Key", true, id());
+    let mut rules = vec![path("inventory", id())];
+    match name {
+        "snapshot" => rules.extend([
+            query(
+                "search",
+                false,
+                json!({"type":"string","minLength":1,"maxLength":120}),
+            ),
+            query("cursor", false, id()),
+        ]),
+        "changes" => rules.push(query("cursor", true, id())),
+        "create" => rules.push(key()),
+        "preview" => rules.push(path("record", id())),
+        "edit" | "applyStock" => rules.extend([
+            path("record", id()),
+            key(),
+            field("If-Match", true, revision_schema()),
+        ]),
+        "outcome" => rules.extend([path("operation", id()), query("generation", true, id())]),
+        "uploadCreate" => rules.extend([
+            version(),
+            path("category", json!({"enum":["photo","document"]})),
+            key(),
+            complete(),
+            field(
+                "Upload-Length",
+                true,
+                json!({"type":"integer","minimum":1,"maximum":MAX_DOCUMENT}),
+            ),
+            field("Repr-Digest", true, digest_schema()),
+        ]),
+        "uploadOffset" | "uploadCancel" => rules.extend([version(), path("upload", id())]),
+        "uploadAppend" => rules.extend([
+            version(),
+            path("upload", id()),
+            field("Upload-Offset", true, offset_schema()),
+            complete(),
+        ]),
+        "download" => rules.extend([
+            path(
+                "category",
+                json!({"enum":["photo","document","receipt","warranty"]}),
+            ),
+            path("file", id()),
+            field("Range", false, pattern("bytes=[0-9]{1,8}-[0-9]{0,8}")),
+            field("If-Range", false, revision_schema()),
+        ]),
+        _ => panic!("unexpected operation {name}"),
+    }
+    rules
+}
+
+fn matches_rule(parameter: &Value, rule: &Value) -> bool {
+    if rule.get("$ref").is_some() {
+        return parameter == rule;
+    }
+    let Some(key) = parameter["name"].as_str() else {
+        return false;
+    };
+    let expected = rule["name"].as_str().expect("expected parameter name");
+    let matches_name = if rule["in"] == "header" {
+        key.eq_ignore_ascii_case(expected)
+    } else {
+        key == expected
+    };
+    matches_name
+        && ["in", "required", "schema"]
+            .iter()
+            .all(|field| parameter[field] == rule[field])
+        && parameter
+            .as_object()
+            .expect("named parameter")
+            .keys()
+            .all(|field| {
+                matches!(
+                    field.as_str(),
+                    "name" | "in" | "required" | "schema" | "description"
+                )
+            })
 }
 
 #[test]
-fn record_targets_and_retry_parameters_are_mandatory_and_unique() {
+fn each_request_has_exactly_its_declared_parameters() {
     let api = spec();
-    let identifier = json!({"$ref":"./exchange.json#/$defs/id"});
-    let revision = revision_schema();
+    let mut count = 0;
     for operation in operations(&api) {
-        let name = operation["operationId"].as_str().unwrap();
-        let change = matches!(name, "edit" | "applyStock");
-        for (field, location, schema, needed) in [
-            (
-                "inventory",
-                "path",
-                &identifier,
-                operation.get("security").is_none(),
-            ),
-            ("record", "path", &identifier, change || name == "preview"),
-            ("operation", "path", &identifier, name == "outcome"),
-            ("generation", "query", &identifier, name == "outcome"),
-            (
-                "Idempotency-Key",
-                "header",
-                &identifier,
-                change || matches!(name, "create" | "uploadCreate"),
-            ),
-            ("If-Match", "header", &revision, change),
-        ] {
-            let mut candidates = parameters(operation)
-                .map(|p| resolve(&api, p))
-                .filter(|rule| {
-                    let key = rule["name"].as_str().unwrap();
-                    if location == "header" {
-                        key.eq_ignore_ascii_case(field)
-                    } else {
-                        key == field
-                    }
-                });
-            let first = candidates.next();
-            assert_eq!(first.is_some(), needed, "{name} {field}");
-            assert!(candidates.next().is_none(), "duplicate {name} {field}");
-            if let Some(rule) = first {
-                assert_eq!(rule["in"], location, "{name} {field}");
-                assert_eq!(rule["required"], true, "{name} {field}");
-                assert_eq!(&rule["schema"], schema, "{name} {field}");
-            }
+        let name = operation["operationId"].as_str().expect("operation ID");
+        let mut rules = request_rules(name);
+        for parameter in parameters(operation) {
+            let index = rules
+                .iter()
+                .position(|rule| matches_rule(parameter, rule))
+                .unwrap_or_else(|| panic!("unexpected or duplicate {name} parameter {parameter}"));
+            rules.swap_remove(index);
+            count += 1;
+        }
+        assert_eq!(rules, Vec::<Value>::new(), "missing {name} parameter");
+    }
+    assert_eq!(count, 43);
+}
+
+#[test]
+fn downloads_bind_the_digest_and_range_to_the_response_status() {
+    let api = spec();
+    let operation = operations(&api)
+        .find(|operation| operation["operationId"] == "download")
+        .expect("download operation");
+    for status in ["200", "206"] {
+        let reply = &operation["responses"][status];
+        let digest = header(reply, "Repr-Digest").expect("whole file digest");
+        assert_eq!(digest["required"], true);
+        assert_eq!(digest["schema"], digest_schema());
+        let range = header(reply, "Content-Range");
+        if status == "206" {
+            let rule = range.expect("partial response interval");
+            assert_eq!(rule["required"], true);
+            assert_eq!(
+                rule["schema"],
+                pattern("bytes [0-9]{1,8}-[0-9]{1,8}/[0-9]{1,8}")
+            );
+        } else {
+            assert!(range.is_none());
+            assert_eq!(
+                header(reply, "Accept-Ranges"),
+                Some(&json!({"required":true,"schema":{"const":"bytes"}}))
+            );
         }
     }
 }
@@ -182,11 +293,9 @@ fn only_upload_requests_require_the_draft_version() {
 
 #[test]
 fn interim_replies_echo_the_version_and_distinguish_announcement_from_progress() {
-    const MAX_DOCUMENT: u32 = 50 * 1024 * 1024;
-
     let api = spec();
     let expected = json!({"required":true,"schema":{"type":"integer","const":VERSION}});
-    let offset = json!({"type":"integer","minimum":0,"maximum":MAX_DOCUMENT});
+    let offset = offset_schema();
     let mut replies = Vec::new();
     for operation in operations(&api) {
         let Some(reply) = operation["responses"].get("104") else {

@@ -110,6 +110,34 @@ The original passed before and after the edits. These tests read trusted
 descriptions only. Verify actual requests, responses and cache behaviour
 with both implementations before relying on them.
 
+## Request parameters and file responses
+
+Corrected 2026-12-22. All 52 offline tests still passed after making
+the cursor on `changes` optional. The [expanded checks](tests/headers.rs)
+match all 43 parameters across the 15 methods. The snapshot cursor
+is optional and the changes cursor is mandatory. A parameter must
+match exactly once in its operation, including its location, required
+flag and schema. Keep the four shared upload version references.
+Match HTTP field names without regard to case. Preserve case for query
+and path names. Check the digest on both download responses, the byte
+range on a partial response and range support on the full response.
+
+Use the [complete value checks](../checks.md#complete-http-field-values)
+as well. The description follows the existing exchange schema's end
+assertion to reject final line feeds. Checked the
+[OpenAPI 3.2.1 parameter rules](https://spec.openapis.org/oas/v3.2.1.html#parameter-object),
+[RFC 9110 §§5 and 14](https://www.rfc-editor.org/rfc/rfc9110.html#section-5)
+and [RFC 9530 §3](https://www.rfc-editor.org/rfc/rfc9530.html#section-3)
+on 22 December 2026.
+
+In an isolated copy remove, duplicate and invert the required flag of
+each parameter separately. For a shared reference invert the flag at
+its definition. Rebuild the [header tests](#reproduce) for every edit.
+All 129 variants failed the intended test. Restoring the previous end
+assertion in each of the 16 patterns individually also failed. The
+original and a control with reversed parameter order and lower-case
+HTTP field names passed on Windows x86-64.
+
 ## Record revisions
 
 The [parameter and response checks](tests/headers.rs) cover the inventory,
