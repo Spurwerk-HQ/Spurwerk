@@ -58,7 +58,7 @@ $sections = @(
     Get-ComparisonBlocks comparison-suite 6
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
-$expected = 'A3073FA4E00986EFF68004815D5252B24C3483DB065BE16E373FF88849E4C366'
+$expected = 'FB21B29CF6CBFEB0C8A3F1E4A12452840B7B4AF9DA167C8027F908C7BF4BFBCD'
 $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
 if ($actual -cne $expected) { throw 'Comparison differs from the reviewed procedure' }
 $path = Join-Path $PSScriptRoot 'compare-depot.ps1'

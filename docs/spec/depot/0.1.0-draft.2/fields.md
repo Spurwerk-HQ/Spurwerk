@@ -107,7 +107,8 @@ Each physical measurement is either `unknown`, `inapplicable` or a value with
 `mm`, `source`, `configuration` and `origin`. The last distinguishes an article
 default from an individual override. Preserve the full group when changing a
 coupling. `endA` and `endB` identify fitting and measuring point. Keep `overBuffers`,
-`overCouplings`, `maximumWidth` and `lowered` separate. `raised` pairs each configuration
+`overCouplings`, `maximumWidth` and `lowered` separate. Check all eight
+[measurement permissions](checks.md#dimension-permission-comparison) together. `raised` pairs each configuration
 with `wire`, `working` and `extended`. Measure heights above the rail head.
 
 In `openings`, `direction` fixes left and right when looking from one end to the other.

@@ -558,6 +558,38 @@ $expected = $reference -join ''
 if ($client -cne $expected -or $server -cne $expected) { throw 'Basic field disagreement' }
 ```
 
+## Dimension permission comparison
+
+Corrected 2026-12-22. The 38 example documents and earlier semantic checks
+still passed with `raised` removed from the required measurement fields.
+The [joint run](comparison-suite.md#record-controls) now compares the
+[complete messages](record-checks.md#record-value-helpers) with two
+[Depot results](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/d433111b82581fc94b9d4eab876bf30a74de036deaa6856c68f787c460f53f12/docs/i0-trust.md#joint-dimension-comparison).
+Only public field names and decisions cross the repository boundary.
+
+Use read, edit and create in that order. In each direction count from 0
+to 255 with `endA`, `endB`, `overBuffers`, `overCouplings`, `maximumWidth`,
+`lowered`, `raised` and `openings` from the least significant bit upwards.
+Use `A` for allow and `D` for deny.
+
+- For `dimension-groups-v1` start with the comma-separated names and a colon.
+  Keep a name on the synthetic object. With full rights omit dimensions at
+  zero and include the selected parts otherwise. Only omission and all
+  eight parts pass. Separately reject an empty object in all three messages.
+  Accept explicit `null` on read and edit only.
+- For `dimension-grants-v1` select the complete group. Restrict the member
+  first, then the installation, using the same mask each time. The other
+  grant is complete. Compare both decisions with the parts required by
+  the schema. Both deny access if any part is missing. In a wider read
+  withhold the group without clearing a local measurement.
+
+For a control, remove each part separately from the required set. Restore
+it and substitute an unrestricted object for the group in each of the
+three message types in turn. Reverse their null rules individually and
+truncate each Depot result separately. On 22 December 2026 PowerShell
+7.7.1 rejected all 16 changes. The unchanged schema and both complete
+references passed before and after the controls.
+
 ## Technical permission comparison
 
 The [client reference](wire-check/tests/technical.rs) and

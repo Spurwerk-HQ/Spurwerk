@@ -105,6 +105,64 @@ function Test-DepotPlacements($fields) {
     return $null -eq $fields.balance -or $visible -le (Get-DepotStockUnits $fields.balance)
 }
 
+function Test-DepotDimensionMessage($message, $schema) {
+    $json = ConvertTo-Json -InputObject $message -Depth 50 -Compress
+    return Test-Json -Json $json -Schema $schema -ErrorAction SilentlyContinue
+}
+
+function Assert-DepotDimensions($directory, $groups, $grants) {
+    $schema = Get-Content -Raw (Join-Path $directory 'exchange.json')
+    $document = $schema | ConvertFrom-Json -AsHashtable -DateKind String
+    $required = $document.'$defs'.dimensions.required
+    $parts = 'endA','endB','overBuffers','overCouplings','maximumWidth','lowered','raised','openings'
+    if ($required.Count -ne $parts.Count -or (Compare-Object $parts $required -CaseSensitive)) {
+        throw 'Changed dimension requirements'
+    }
+    $sample = Get-Content -Raw (Join-Path $directory 'examples/record.json') |
+        ConvertFrom-Json -AsHashtable -DateKind String
+    $item = $sample.item
+    $values = $item.fields.dimensions
+    $fields = @{ name = $item.fields.name }
+    $item.fields = $fields
+    $messages = [ordered]@{
+        record = $sample
+        edit = @{ context = $sample.context; operation = 'change'; kind = $item.kind
+                  record = $item.record; revision = $item.revision; patch = $fields }
+        create = @{ context = $sample.context; operation = 'new'; kind = $item.kind; fields = $fields }
+    }
+    $selection = [Text.StringBuilder]::new(($parts -join ',') + ':')
+    $access = [Text.StringBuilder]::new()
+    $full = (1 -shl $parts.Count) - 1
+    foreach ($role in $messages.Keys) {
+        $message = $messages[$role]
+        foreach ($mask in 0..$full) {
+            $chosen = @{}
+            for ($bit = 0; $bit -lt $parts.Count; $bit++) {
+                if ($mask -band (1 -shl $bit)) {
+                    $name = $parts[$bit]
+                    $chosen[$name] = $values[$name]
+                }
+            }
+            if ($mask) { $fields.dimensions = $chosen } else { $fields.Remove('dimensions') }
+            $valid = Test-DepotDimensionMessage $message $schema
+            if ($valid -ne ($mask -eq 0 -or $mask -eq $full)) { throw "Unexpected $role selection $mask" }
+            $null = $selection.Append(($valid ? 'A' : 'D'))
+            $missing = $required.Where({ !$chosen.ContainsKey($_) })
+            $null = $access.Append(($missing.Count ? 'DD' : 'AA'))
+        }
+        $fields.dimensions = @{}
+        if (Test-DepotDimensionMessage $message $schema) { throw "Empty group in $role" }
+        $fields.dimensions = $null
+        if ((Test-DepotDimensionMessage $message $schema) -ne ($role -cne 'create')) {
+            throw "Unexpected clear in $role"
+        }
+    }
+    if ($selection.ToString() -cne $groups -or $access.ToString() -cne $grants) {
+        throw 'Depot dimension decisions differ'
+    }
+    'Checked 768 selections, 1,536 dimension grants and six empty or null groups.'
+}
+
 function Test-DepotFields($fields) {
     if ($null -eq $fields) { return $true }
     return (Test-DepotSections $fields.dimensions.openings) -and
@@ -126,6 +184,12 @@ function Test-DepotRecordValues($role, $message) {
     }
 }
 ```
+
+The [joint run](comparison-suite.md#record-controls) calls
+`Assert-DepotDimensions` with the draft directory and two checked
+Depot results. Compare every selection against the full exchange
+schema. A failed schema check cannot stand in for permission denial.
+Use the required parts separately to check membership and installation.
 
 ## Boundary cases
 

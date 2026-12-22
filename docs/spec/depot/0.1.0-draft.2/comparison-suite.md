@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 26 Depot cases, the decoded desktop and headless models and the
+Run the 28 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -229,6 +229,8 @@ function Read-ServiceResults {
     Read-ServiceCase stock-grants inventory-policy stock 'stock_grants' 'A2EF5F06C98A0AD3129B96FC7F33C0F062AC3B152689ABAD8B5B5F657321A96B'
     Read-ServiceCase custom-grants inventory-policy custom 'comparison::custom_grants' '669A1AC535C5249EED334A3B8841E485B63A8FE17948CCABEF6FB33FA789C981'
     Read-ServiceCase basic-fields inventory-policy basic_fields 'basic_fields' '046F9300B361F598C43257B889DDE9E91512E96753C0DE6A1599A7EBF12902F2'
+    Read-ServiceCase dimension-groups inventory-policy dimensions 'authorised_name_with_optional_dimensions' '29DDB9EB0275F78B49B86C251D297B36CDB651C46414C6BE286CBF4E98A9EEE3'
+    Read-ServiceCase dimension-grants inventory-policy dimensions 'each_member_and_installation_subset_is_checked_independently' '4FD69E6ECED3CD2734F0C336C3EEED664EBD5993B1DFFDECE6CF2D5C635AB9D1'
     Read-ServiceCase technical-grants inventory-policy technical 'technical_grants' '8C439B1733F146D561AFF145A31110A88964B9EBFF0651176B8BDD45A05411AC'
     Read-ServiceCase warranty-grants inventory-policy warranty 'warranty_grants' 'DFFF7C496A3CC67129D77944F3DF142928F97DFFA9BEA45CFD21DC540FCC0D2B'
     Read-ServiceCase snapshot-notes inventory-policy fields 'snapshot_notes' '783FF3EDACE1FABAA957341BCC402F6A05CA11023A62C7542262E555164EF298'
@@ -246,7 +248,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 26) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 28) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -275,6 +277,7 @@ Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. The other eight
 input files, including the [transport cases](transport-comparison.md),
 are checked by the complete model tests below. The
+[dimension](checks.md#dimension-permission-comparison),
 [calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
 and [sender](#device-controls) comparisons use the checked Depot results
 and independent PowerShell references in this run.
@@ -356,6 +359,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
 Test-LocalPackage $wire wire '37,3,3,2,6,2,2,3,2,3,3,2,0'
 Assert-DepotExamples $base
+Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base
 $stockBodies = Get-DepotTrace $wire stock_grants stock_examples 'stock-examples-v1 ' @() wire
 Assert-DepotStockActions $base $stockBodies
@@ -410,7 +414,9 @@ the lot creation to an object. In the private read set the warranty end
 before the start. Each change must now fail independently. Restore the
 examples and check the nine applicable bodies again.
 
-Require all 47 boundary cases and [24 complete messages](record-checks.md#complete-messages).
+Require all 47 boundary cases, [24 date and section messages and 26 lot
+messages](record-checks.md#complete-messages). Run the [dimension checks](checks.md#dimension-permission-comparison)
+on the same schema with both Depot results.
 Compare six purchase projections and all 16 warranty periods with Depot.
 Require the 51 [custom field cases](custom-checks.md#full-message-check).
 Check the [9,216 permission decisions](custom-checks.md#permission-comparison)
