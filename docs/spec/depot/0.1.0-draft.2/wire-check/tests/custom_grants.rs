@@ -3,6 +3,9 @@
 
 //! Custom permissions for classified values in decoded synthetic records.
 
+#[path = "custom_grants/restricted.rs"]
+mod restricted;
+
 use std::io::{self, Write as _};
 
 use serde_json::{Value, json};
@@ -46,8 +49,25 @@ struct Classified<'a> {
     kind: Kind,
 }
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct LocationId(u32);
+
+#[derive(Clone, Copy)]
+enum Record {
+    Holding,
+    Location(LocationId),
+    Definition(Key),
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Description {
+    Name,
+    Notes,
+}
+
 #[derive(Clone, Copy)]
 enum Request<'a> {
+    Description(Description),
     Read(Classified<'a>),
     Create(&'a [Classified<'a>]),
     Edit {
@@ -58,6 +78,8 @@ enum Request<'a> {
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Grant {
+    Location(LocationId),
+    Description(Description),
     Definition(Key),
     Value(Key),
     Finance,
@@ -104,16 +126,55 @@ fn grant_sets(definitions: &[Definition]) -> Vec<Vec<Grant>> {
     sets
 }
 
-fn permits(definitions: &[Definition], grants: [&[Grant]; 2], request: Request<'_>) -> bool {
+fn declaration<'a>(definitions: &'a [Definition], id: &str) -> Option<&'a Definition> {
+    let mut matching = definitions.iter().filter(|candidate| candidate.id == id);
+    let unique = matching.next()?;
+    matching.next().is_none().then_some(unique)
+}
+
+impl Record {
+    fn accessible(
+        self,
+        definitions: &[Definition],
+        grants: [&[Grant]; 2],
+        request: Request<'_>,
+    ) -> bool {
+        let required = match self {
+            Self::Holding => return true,
+            Self::Location(id) => Grant::Location(id),
+            Self::Definition(key) => {
+                if declaration(definitions, key.id).map(|d| d.key()) != Some(key) {
+                    return false;
+                }
+                Grant::Definition(key)
+            }
+        };
+        match request {
+            Request::Description(_) | Request::Read(_) => {
+                grants.iter().all(|side| side.contains(&required))
+            }
+            Request::Create(_) | Request::Edit { .. } => false,
+        }
+    }
+}
+
+fn permits(
+    record: Record,
+    definitions: &[Definition],
+    grants: [&[Grant]; 2],
+    request: Request<'_>,
+) -> bool {
+    if !record.accessible(definitions, grants, request) {
+        return false;
+    }
     let eligible = |value: &Classified<'_>| {
-        let mut candidates = definitions
-            .iter()
-            .filter(|d| value.item["definition"] == d.id);
-        let Some(current) = candidates.next() else {
+        let Some(id) = value.item["definition"].as_str() else {
             return false;
         };
-        candidates.next().is_none()
-            && value.item["version"] == current.version
+        let Some(current) = declaration(definitions, id) else {
+            return false;
+        };
+        value.item["version"] == current.version
             && value.kind == current.kind
             && grants.iter().all(|side| {
                 side.contains(&Grant::Definition(current.key()))
@@ -127,6 +188,9 @@ fn permits(definitions: &[Definition], grants: [&[Grant]; 2], request: Request<'
             })
     };
     match request {
+        Request::Description(field) => grants
+            .iter()
+            .all(|side| side.contains(&Grant::Description(field))),
         Request::Read(value) => eligible(&value),
         Request::Create(proposed) => !proposed.is_empty() && proposed.iter().all(eligible),
         Request::Edit {
@@ -184,7 +248,12 @@ fn custom_grants() -> io::Result<()> {
             let mut accepted = 0;
             for member in &grants {
                 for installation in &grants {
-                    let allowed = permits(definitions, [member, installation], request);
+                    let allowed = permits(
+                        Record::Holding,
+                        definitions,
+                        [member, installation],
+                        request,
+                    );
                     accepted += usize::from(allowed);
                     trace.push(if allowed { 'A' } else { 'D' });
                 }
@@ -207,7 +276,7 @@ fn omission_preserves_a_hidden_group_while_clear_checks_every_stored_value() {
             replacement,
         };
         assert_eq!(
-            permits(&[INSCRIPTION], [&[], &[]], request),
+            permits(Record::Holding, &[INSCRIPTION], [&[], &[]], request),
             replacement.is_none()
         );
     }
@@ -225,9 +294,24 @@ fn old_grants_cannot_read_the_revised_definition() {
     });
     let old = [Grant::Definition(FAN.key()), Grant::Value(FAN.key())];
     let latest = [Grant::Definition(newer.key()), Grant::Value(newer.key())];
-    assert!(permits(&[newer], [&latest, &latest], request));
+    assert!(permits(
+        Record::Holding,
+        &[newer],
+        [&latest, &latest],
+        request
+    ));
     for mixed in [[old[0], latest[1]], [latest[0], old[1]], old] {
-        assert!(!permits(&[newer], [&mixed, &latest], request));
-        assert!(!permits(&[newer], [&latest, &mixed], request));
+        assert!(!permits(
+            Record::Holding,
+            &[newer],
+            [&mixed, &latest],
+            request
+        ));
+        assert!(!permits(
+            Record::Holding,
+            &[newer],
+            [&latest, &mixed],
+            request
+        ));
     }
 }

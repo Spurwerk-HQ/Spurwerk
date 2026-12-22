@@ -1,6 +1,6 @@
 # Synthetic JSON body checks for draft.2
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -259,6 +259,25 @@ The [tests](tests/custom_grants.rs) take classified values and grants for
 the requested operation. They check each version and type, including
 concealed values removed by a replacement. They also distinguish omission
 from a clear and reject stale grants on a revised definition.
+
+### Protected records
+
+Run the same command with `-- restricted::` to check the
+[three ordered results](../comparison-suite.md#protected-records).
+The [tests](tests/custom_grants/restricted.rs) also substitute the wrong
+location, definition, version or type on either side. Require exactly one
+current declaration when resolving the definition itself. Reject a
+missing, duplicate or mismatched declaration even if both parties present
+matching grants. These checks use decoded synthetic requests for either
+client. They do not change the body reader or implement a connection.
+
+On 23 December 2026 on Windows x86-64 all 72 tests passed. In a
+temporary copy, checking only one party, skipping a location or
+definition grant, accepting an ambiguous or outdated declaration,
+ignoring the host or value permissions, allowing generic writes or
+refusing all writes each failed a targeted test. All eleven variants
+were detected. Restoring the original files passed all seven tests in
+`custom_grants`.
 
 ## Stock grants
 

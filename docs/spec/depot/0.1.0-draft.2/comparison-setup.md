@@ -1,6 +1,6 @@
 # Prepare the joint offline comparison
 
-> **Doc type:** Living reference — isolated checks for draft.2. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — isolated checks for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -61,7 +61,7 @@ $sections = @(
     Get-ComparisonBlocks comparison-suite 6
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
-$expected = '4736EF803455B3859C7F6F4EB3C8DD9AB830698F80FE5AF62005623F565F2E91'
+$expected = '152E46A6E97F3E814089ED8AAFA3426C27E467983F27684CD74B6E358B8BF214'
 $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
 if ($actual -cne $expected) { throw 'Comparison differs from the reviewed procedure' }
 $path = Join-Path $PSScriptRoot 'compare-depot.ps1'

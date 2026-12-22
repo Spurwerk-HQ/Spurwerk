@@ -1,13 +1,13 @@
 # Joint offline comparison for draft.2
 
-> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 29 Depot cases, the decoded desktop and headless models and the
+Run the 32 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -230,6 +230,9 @@ function Read-ServiceResults {
     Read-ServiceCase price-precision purchase exchange_price 'price_precision' '069FDCF95353279CB64FE61F14995389B3357A26213CF7E635A8252C908D9AC2'
     Read-ServiceCase stock-grants inventory-policy stock 'stock_grants' 'A2EF5F06C98A0AD3129B96FC7F33C0F062AC3B152689ABAD8B5B5F657321A96B'
     Read-ServiceCase custom-grants inventory-policy custom 'comparison::custom_grants' '669A1AC535C5249EED334A3B8841E485B63A8FE17948CCABEF6FB33FA789C981'
+    Read-ServiceCase restricted-basic inventory-policy custom 'definition::record_and_field_permissions_must_intersect_before_lookup' 'ADC0D817072CA388E60AAC9841D5C19A42C25994F26CA543516F38D7FF84976A'
+    Read-ServiceCase restricted-custom inventory-policy custom 'definition::custom_value_authority_cannot_substitute_for_access_to_its_host_record' '6A8E0902D3AA86986E35EBB42D6EE86BFAC8F4E7FB9149608152A2C7C47B6DFD'
+    Read-ServiceCase restricted-writes inventory-policy custom 'definition::generic_writes_cannot_change_location_or_definition_values' 'FF63AF985364361A69BC8EC1268443BC5FEC67735FEAA9E843E4914099B54BB1'
     Read-ServiceCase basic-fields inventory-policy basic_fields 'basic_fields' '046F9300B361F598C43257B889DDE9E91512E96753C0DE6A1599A7EBF12902F2'
     Read-ServiceCase dimension-groups inventory-policy dimensions 'authorised_name_with_optional_dimensions' '29DDB9EB0275F78B49B86C251D297B36CDB651C46414C6BE286CBF4E98A9EEE3'
     Read-ServiceCase dimension-grants inventory-policy dimensions 'each_member_and_installation_subset_is_checked_independently' '4FD69E6ECED3CD2734F0C336C3EEED664EBD5993B1DFFDECE6CF2D5C635AB9D1'
@@ -250,7 +253,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 29) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 32) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -272,10 +275,11 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Seven model traces and eight wire test traces must agree byte for byte with
+Seven model traces and eleven wire test traces must agree byte for byte with
 Depot. Compare [name and note proposals](record-trial.md#stale-name-and-note-edits)
 after a stale revision. See the [basic field reference](checks.md#basic-field-comparison)
 and [equipment decisions](checks.md#technical-permission-comparison).
+Compare [protected records](#protected-records) independently of plain field access.
 Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. The other eight
 input files, including the [transport cases](transport-comparison.md),
@@ -306,6 +310,9 @@ Compare-ClientCase record-retry wire record_retry record_retry_matrix
 Compare-ClientCase price-precision wire price_precision price_precision
 Compare-ClientCase stock-grants wire stock_grants stock_grants
 Compare-ClientCase custom-grants wire custom_grants custom_grants
+Compare-ClientCase restricted-basic wire custom_grants 'restricted::basic'
+Compare-ClientCase restricted-custom wire custom_grants 'restricted::custom'
+Compare-ClientCase restricted-writes wire custom_grants 'restricted::writes'
 Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase technical-grants wire technical technical_grants
 Compare-ClientCase warranty-grants wire warranty warranty_grants
@@ -320,9 +327,30 @@ $closed = 'RSSS' * 8
 if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Challenge decisions' }
 ```
 
+## Protected records
+
+The [field matrix](fields.md) requires both parties to hold the additional
+record grant. The [client checks](wire-check/tests/custom_grants/restricted.rs)
+use the same rule for desktop and headless. Compare with the
+[Depot decisions](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/a8f3fbe58c090d7e3a52c3f8b87a195308e8f799dc5a7ee80b0e004966144cb6/docs/i0-trust.md#restricted-record-descriptions)
+using these independent expectations. Read each row in location then
+definition order. For reads vary member rights in the outer loop and
+installation rights in the inner loop.
+
+| Result | Cases in order | Expected decisions |
+|---|---|---|
+| `restricted-basic` | Name then cleared notes on each record. For each party select neither grant, record only, field only or both. | Fifteen denials then one allow, four times. |
+| `restricted-custom` | Read a text value with its own definition. For each party start with all three grants, then omit only the host record, value definition or value grant. | One allow then fifteen denials, twice. |
+| `restricted-writes` | Create, replace and clear the custom value with full field rights. Repeat on an authorised individual object after the two protected kinds. | Six denials then three allows. |
+
+Encode an allow as `A` and a denial as `D`. Check the ordered results even
+when counts agree. The codes describe synthetic access decisions for an
+already scoped request. They never convey a record, a credential or a
+grant to a running client.
+
 ## Check completeness
 
-Expect 71 model and 68 wire tests. Check the counts for each test executable
+Expect 71 model and 72 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -361,7 +389,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,8,32,3,0'
-Test-LocalPackage $wire wire '37,3,3,2,6,2,2,3,2,3,3,2,0'
+Test-LocalPackage $wire wire '37,3,7,2,6,2,2,3,2,3,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base

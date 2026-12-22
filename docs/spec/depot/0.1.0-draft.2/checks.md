@@ -1,7 +1,7 @@
 # Conformance and compatibility
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-22.
+> 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -592,6 +592,8 @@ Vary the single permitted field in that same order. First restrict the
 installation, then the member. Expect 48 allows and 336 denials.
 These are field permissions. Check required properties, record visibility
 and the article target separately before accepting a complete object.
+Run the [protected record comparison](comparison-suite.md#protected-records)
+for names, cleared notes and custom values on locations and definitions.
 
 Use the [trace reader](comparison-checks.md) and its directory settings
 from the repository root. Compare the two results to an independent reference.
