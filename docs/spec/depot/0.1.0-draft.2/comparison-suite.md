@@ -27,14 +27,23 @@ Clean status identifies the inputs but cannot establish their provenance.
 Use only trusted revisions and an empty disposable environment. Keep the
 two repositories independent. No Cargo package reads the other checkout.
 
-Copy **Get-DepotTrace** from the
+Copy **Get-DepotTrace** and **Assert-DepotTraces** from the
 [comparison procedure](comparison-checks.md#run-both-comparisons),
 **Assert-DepotUploadDigest** and **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
 and **Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
-into one local temporary script. Append all six blocks below. Provide the two
-path variables at its start and run it once. Do not execute Markdown as
-PowerShell. Each code block below continues the same script. Discard its
-temporary directory after checking the results.
+into one local temporary script. Define `function Test-DepotDevices([string]$service) {`
+in that script. Inside the function place the following reviewed PowerShell
+blocks in order, then close it with `}`.
+
+1. All five [device blocks](authorisation-checks.md#forms-and-endpoints).
+2. Both [admission blocks](admission-checks.md#response-checks).
+3. The block starting with `function Get-GrantSequence` under
+   [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal).
+
+Append all six blocks below after the function. Provide the two path
+variables at the start of the script and run it once. Do not execute
+Markdown as PowerShell. Discard the temporary directory after checking
+the results.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -252,8 +261,8 @@ Check the client responses to the [note](note-comparison.md) and
 input files, including the [transport cases](transport-comparison.md),
 are checked by the complete model tests below. The
 [calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
-and [sender](comparison-checks.md#two-pairings-after-renewal) snapshots
-use the independent PowerShell references in those sections.
+snapshot has a separate PowerShell reference. The [sender comparison](#device-controls)
+checks the observed trace against its independent reference in this run.
 
 ```powershell
 function Compare-ClientCase($Name, $Project, $Test, $Case) {
@@ -330,6 +339,22 @@ Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
 Test-LocalPackage $wire wire '35,3,2,6,2,2,3,2,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
+$deviceReport = @(Test-DepotDevices $observed.binding)
+$expectedReport = @(
+    'Checked 95 device samples and 855 schema combinations with 56 matches.'
+    'Peak 100, pending 11900, expired 100.'
+    'Admission responses passed'
+    'Both traces passed 480 ordered characters for sender binding.'
+    foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
+        "$client polling passed"
+        "$client grant checks passed"
+        "$client sender binding decision cases passed"
+        "$client admission passed"
+    }
+)
+if ($deviceReport.Count -ne $expectedReport.Count -or
+    (Compare-Object $expectedReport $deviceReport -CaseSensitive)) { throw 'Incomplete device checks' }
+$deviceReport
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
 $inputsAfter = @(Get-ContractDigests $base $clientRevision)
@@ -338,6 +363,23 @@ if (!([string]::Equals(($inputsBefore -join [char]10), ($inputsAfter -join [char
 $inputsAfter
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
+
+## Device controls
+
+Check [each device form](authorisation-checks.md#forms-and-endpoints) after
+the raw reply tests. In a separate temporary directory, change each of
+the six top-level references to another valid target. Remove each of the
+19 mandatory properties from its required list in turn. Allow extra
+properties on each of the seven leaf definitions. Duplicate the renewal
+branch in place of polling and allow an unknown error. All 34 altered
+schemas must fail the device check. Run the unchanged copy again.
+
+Require the response headers, all 600 delay values and both clients'
+admission, polling, rotation and sender results. Check that the run
+reaches 100 active attempts, 11,900 pending responses and 100 expiries.
+Compare all 480 positions across two pairings with the Depot result
+already checked in this run. An incomplete report fails the comparison.
+The cases use synthetic identifiers after simulated proof verification.
 
 ## Exchange controls
 

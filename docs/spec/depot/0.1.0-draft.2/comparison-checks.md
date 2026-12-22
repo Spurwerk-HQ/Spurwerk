@@ -363,6 +363,14 @@ Each row starts with the requested action's decision. Then try four reads.
 request. The later reads reveal the effect of revocation in the fixture.
 The actual revocation endpoint discloses no such decision.
 
+For a focused run, first obtain the service trace below. The
+[joint run](comparison-suite.md#device-controls) supplies the same trace
+from its checked observations. Use the second block in both cases.
+
+```powershell
+$service = Get-DepotTrace $depot sender 'binding::grant_decisions' 'binding-v1 ' @('-p', 'spwk-depot-inventory-policy')
+```
+
 ```powershell
 function Get-GrantSequence($Client, $Capacity, $Issue, $Action, $Evidence) {
     $worker = @{ history = @{}; capacity = $Capacity }
@@ -419,7 +427,6 @@ $available = 'UVVVVUVVVVDVVVV'
 $room = ('NDVVV', 'XDVNN', 'XDVNN', 'VDVVV', 'TDVNV', 'XDVNN' | ForEach-Object { $available + $_ }) -join ''
 $full = $room -creplace '(.{4}).', '$1F'
 $expected = ($room + $full) * 2
-$service = Get-DepotTrace $depot sender 'binding::grant_decisions' 'binding-v1 ' @('-p', 'spwk-depot-inventory-policy')
 if ($rows.Count -ne 96 -or $expected.Length -ne 480) { throw 'Grant case count' }
 Assert-DepotTraces 'sender binding' ($rows -join '') $service $expected
 ```

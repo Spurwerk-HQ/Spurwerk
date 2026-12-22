@@ -1,6 +1,6 @@
 # Offline device authorisation checks
 
-> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -75,19 +75,45 @@ foreach ($response in @($failure) + @($public | ForEach-Object { $api.paths[$_].
     }
 }
 
-$profile = Get-Content -Raw (Join-Path $base 'authorisation.json') | ConvertFrom-Json -AsHashtable
+$schemaText = Get-Content -Raw (Join-Path $base 'authorisation.json')
+$profile = $schemaText | ConvertFrom-Json -AsHashtable
 if (($profile.'$defs'.client.enum | Sort-Object) -join ',' -cne 'spurwerk-desktop,spurwerk-headless') {
     throw 'Unexpected client list'
 }
 $exchange = Get-Content -Raw (Join-Path $base 'exchange.json') | ConvertFrom-Json -AsHashtable
 if (($profile.'$defs'.inventory | ConvertTo-Json -Compress) -cne
     ($exchange.'$defs'.id | ConvertTo-Json -Compress)) { throw 'Inventory ID mismatch' }
-function Assert-DepotForm($shape, $sample, $expected) {
-    $check = @{ '$ref' = ('#/$defs/' + $shape); '$defs' = $profile.'$defs' }
-    $schema = $check | ConvertTo-Json -Depth 20 -Compress
-    $inputJson = $sample | ConvertTo-Json -Depth 10 -Compress
-    $valid = Test-Json -Json $inputJson -Schema $schema -ErrorAction SilentlyContinue
-    if ($valid -ne $expected) { throw "Unexpected validation result for $shape" }
+$forms = @{ profile = $schemaText }
+foreach ($role in 'deviceRequest','challenge','tokenRequest','poll','renew','issued','revoke','failure') {
+    $check = @{ '$ref' = ('#/$defs/' + $role); '$defs' = $profile.'$defs' }
+    $forms[$role] = $check | ConvertTo-Json -Depth 20 -Compress
+}
+$counts = @{ valid = 0; invalid = 0; checks = 0; matches = 0 }
+function Assert-DepotForm($sample, $role) {
+    $json = $sample | ConvertTo-Json -Depth 10 -Compress
+    $expected = if ($role) {
+        $counts.valid++
+        'profile', $role
+        if ($role -cin 'poll','renew') { 'tokenRequest' }
+    } else {
+        $counts.invalid++
+    }
+    foreach ($shape in $forms.Keys) {
+        $valid = Test-Json -Json $json -Schema $forms[$shape] -ErrorAction SilentlyContinue
+        if ($valid -ne ($shape -cin $expected)) { throw "Unexpected $shape result for form $role" }
+        $counts.checks++
+        if ($valid) { $counts.matches++ }
+    }
+}
+
+function Assert-DepotMinimal($sample, $role) {
+    Assert-DepotForm $sample $role
+    foreach ($key in $sample.Keys) {
+        $missing = $sample.Clone()
+        $missing.Remove($key)
+        Assert-DepotForm $missing
+    }
+    Assert-DepotForm ($sample + @{ unexpected = 'extra' })
 }
 
 $marker = 'synthetic'
@@ -96,43 +122,71 @@ foreach ($client in 'spurwerk-desktop', 'spurwerk-headless') {
     $poll = @{ client_id = $client; device_code = $marker
                grant_type = 'urn:ietf:params:oauth:grant-type:device_code' }
     $renew = @{ client_id = $client; grant_type = 'refresh_token'; refresh_token = $marker }
-    Assert-DepotForm deviceRequest $start $true
-    Assert-DepotForm tokenRequest $poll $true
-    Assert-DepotForm tokenRequest $renew $true
-    Assert-DepotForm revoke @{ client_id = $client; token = $marker } $true
-    Assert-DepotForm deviceRequest ($start + @{ installation = 'local' }) $false
-    Assert-DepotForm tokenRequest ($poll + @{ refresh_token = $marker }) $false
-    Assert-DepotForm tokenRequest ($renew + @{ scope = 'extended' }) $false
+    $revoke = @{ client_id = $client; token = $marker }
+    Assert-DepotMinimal $start deviceRequest
+    Assert-DepotMinimal $poll poll
+    Assert-DepotMinimal $renew renew
+    Assert-DepotMinimal $revoke revoke
+    Assert-DepotForm ($revoke + @{ token_type_hint = 'refresh_token' }) revoke
+    Assert-DepotForm ($start + @{ installation = 'local' })
+    Assert-DepotForm ($poll + @{ refresh_token = $marker })
+    Assert-DepotForm ($renew + @{ scope = 'extended' })
     $poll.Remove('device_code')
-    Assert-DepotForm tokenRequest ($poll + @{ user_code = 'ABCDE-FGHJK' }) $false
+    Assert-DepotForm ($poll + @{ user_code = 'ABCDE-FGHJK' })
 }
-Assert-DepotForm deviceRequest @{ client_id = 'other'; inventory = 'example' } $false
+Assert-DepotForm @{ client_id = 'other'; inventory = 'example' }
 $challenge = @{ device_code = $marker; user_code = 'ABCDE-FGHJK'; expires_in = 600
                 verification_uri = 'https://depot.invalid/v0/oauth/verify' }
-Assert-DepotForm challenge $challenge $true
+Assert-DepotMinimal $challenge challenge
 foreach ($value in 'ABCDE-FGHJ', 'ABCDE-FGHJKL', 'ABCDEFGHIJ', 'ABCD-EFGHJK',
                    'ABCDE--FGHJ', 'ABCDE-fghjk', "ABCDE-FGHJ`n", 'ABCDE-FGHJÄ') {
     $invalid = $challenge.Clone()
     $invalid.user_code = $value
-    Assert-DepotForm challenge $invalid $false
+    Assert-DepotForm $invalid
 }
 $insecure = $challenge.Clone()
 $insecure.verification_uri = 'http://depot.invalid/v0/oauth/verify'
-Assert-DepotForm challenge $insecure $false
-Assert-DepotForm revoke @{ client_id = 'spurwerk-desktop'; access_token = $marker } $false
-Assert-DepotForm challenge ($challenge + @{ interval = 0 }) $false
+Assert-DepotForm $insecure
+Assert-DepotForm @{ client_id = 'spurwerk-desktop'; access_token = $marker }
+foreach ($seconds in 1, 600) { Assert-DepotForm ($challenge + @{ interval = $seconds }) challenge }
+foreach ($seconds in 0, 1.5, 601) { Assert-DepotForm ($challenge + @{ interval = $seconds }) }
 $challenge.expires_in++
-Assert-DepotForm challenge $challenge $false
+Assert-DepotForm $challenge
 $issued = @{ access_token = $marker; refresh_token = 'renewal'; expires_in = 300; token_type = 'Bearer' }
-Assert-DepotForm issued $issued $true
-foreach ($seconds in 1, 299, 0, -1, 1.5, 301) {
+Assert-DepotMinimal $issued issued
+foreach ($seconds in 1, 299) {
     $issued.expires_in = $seconds
-    Assert-DepotForm issued $issued ($seconds -in 1, 299)
+    Assert-DepotForm $issued issued
 }
-Assert-DepotForm failure @{ error = 'slow_down' } $true
-Assert-DepotForm failure @{ error = 'access_denied'; detail = 'private' } $false
-'Passed device authorisation forms and route checks.'
+foreach ($seconds in 0, -1, 1.5, 301) {
+    $issued.expires_in = $seconds
+    Assert-DepotForm $issued
+}
+Assert-DepotMinimal @{ error = 'slow_down' } failure
+foreach ($name in 'invalid_request','invalid_client','unauthorized_client','invalid_grant',
+                   'unsupported_grant_type','invalid_scope','authorization_pending','access_denied','expired_token') {
+    Assert-DepotForm @{ error = $name } failure
+}
+Assert-DepotForm @{ error = 'access_denied'; detail = 'private' }
+Assert-DepotForm @{ error = 'unknown' }
+if ($counts.valid -ne 26 -or $counts.invalid -ne 69 -or
+    $counts.checks -ne 855 -or $counts.matches -ne 56) { throw 'Incomplete device cases' }
+'Checked 95 device samples and 855 schema combinations with 56 matches.'
 ```
+
+Corrected 2026-12-22. The individual definitions passed even when a
+temporary copy of the complete schema pointed the issued response to
+the failure definition. A valid issued response then failed the complete
+schema. Test every decoded sample against the complete schema, all six
+top-level roles and the two forms within `tokenRequest`. Each valid poll
+or renewal must match three checks. Every other valid sample must match
+two. An invalid sample must match none.
+
+The [joint run](comparison-suite.md#device-controls) requires 26 valid and
+69 invalid samples. Include all ten error names, both optional fields,
+each omitted mandatory property and an additional property for every
+minimal form. Check the original spelling of seconds separately in the
+[raw reply tests](wire-check/README.md#device-replies).
 
 On 21 December 2026 thirteen positive and 26 negative forms passed,
 including eight rejected display codes.
