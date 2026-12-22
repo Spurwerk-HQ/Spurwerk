@@ -96,6 +96,10 @@ removed or inverted the mismatch flag, made the mismatch position
 optional, inverted either success flag or changed the cancellation
 error reference. The original passed again.
 
+Use the separate [interim comparison](interim-comparison.md) to check
+progress during creation and append. It reuses the position decision
+below after an interruption.
+
 ## Reproduction
 
 Use the [save trial](save-trial.md#reproduction) in a fresh scratch
