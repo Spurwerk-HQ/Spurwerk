@@ -1,6 +1,6 @@
 # Synthetic JSON body checks for draft.2
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -37,6 +37,35 @@ All 35 tests passed on Windows x86-64 on 21 December 2026. All
 [38 embedded examples](src/fixtures.rs) must pass the byte checks. Each
 `deny-` example must then fail its separate schema test for a structural
 reason. Keep the fixture list in step with the example directory.
+
+## Operation map
+
+The [separate integration test](tests/routes.rs) embeds the three local
+draft documents at compile time. It checks all 15 methods by path and
+operation ID, their request requirements and all 39 response entries.
+A shared response must select the expected component, including the
+distinct stale response for edits and stock actions. Empty responses,
+including both outcomes of the offset query, must have no body. Check
+the installation security requirement separately from the public forms.
+Compare the upload, full download and partial download types with the
+four photo and five document formats in the two upload categories.
+
+With the same environment as above, use
+`cargo +1.100.1 test --locked --offline --test routes` to repeat the check.
+Run the [individual example checks](../checks.md#operation-specific-bodies)
+with it. Only repository fixtures enter this test. The [reviewed reader](../../../../security-reviews/depot-wire-check.md)
+is unchanged.
+
+On 22 December 2026 all 35 body tests and the route test passed on
+Windows x86-64. In a separate copy the route test rejected 81 altered
+descriptions. For each method change its request requirement and security
+override separately. For each response remove its body, replace a shared
+reference with an empty response or add a body to an empty response.
+The other twelve cases changed the edit request, receipt, stale reference,
+shared stale body, file media or schema, operation ID, response set, method
+set or overall security requirement. Recompile after each edit and rerun
+the original at the end. Use a fresh target directory when restoring
+older files with their original timestamps.
 
 ## Device replies
 

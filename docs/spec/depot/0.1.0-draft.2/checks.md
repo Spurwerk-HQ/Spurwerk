@@ -77,6 +77,53 @@ Run the [custom field checks](custom-checks.md) on creation, edit and read.
 The 51 full messages distinguish schema conformance from permission
 to use a particular definition version.
 
+## Operation-specific bodies
+
+Corrected 2026-12-22. The general schema and reference checks accepted
+a temporary draft in which a successful edit returned a page instead of
+a receipt. Both names exist. The [route test](wire-check/tests/routes.rs)
+therefore checks which body belongs to each method and response. Run it
+with the [isolated package](wire-check/README.md#operation-map).
+
+Then run the following in the same PowerShell session as the two checks
+above. Every positive example must match its intended definition alone.
+Every negative example must fail all eight definitions. Test each shape
+directly so that an example matching two alternatives cannot pass as a
+negative example merely because the outer `oneOf` rejects it.
+
+```powershell
+$roles = @{
+  create = 'create'
+  edit = 'edit'
+  stock = 'stock'
+  receipt = 'receipt'
+  record = 'cleared','placements','read-private','record','wagon'
+  page = 'mixed-history','page'
+  upload = 'upload'
+  problem = 'problem'
+}
+$checks = 0
+foreach ($role in $roles.Keys) {
+  $definition = @{ '$ref' = "#/`$defs/$role"; '$defs' = $document.'$defs' }
+  $shape = $definition | ConvertTo-Json -Depth 100 -Compress
+  foreach ($case in $cases) {
+    $payload = Get-Content -Raw -LiteralPath $case.FullName
+    $matchesRole = Test-Json -Json $payload -Schema $shape -ErrorAction SilentlyContinue
+    if ($matchesRole -ne ($roles[$role] -ccontains $case.BaseName)) {
+      throw "Unexpected $role verdict for $($case.Name)"
+    }
+    $checks++
+  }
+}
+"Checked $checks combinations of exchange roles and examples."
+```
+
+On 22 December 2026 the 304 combinations gave 13 matches and 291 refusals
+in PowerShell 7.7.1. The [OpenAPI 3.2.1 description](https://spec.openapis.org/oas/v3.2.1.html#operation-object)
+passed the pinned schema check again. These examples exercise body
+selection. Check actual response status, headers, caller permissions and
+record semantics separately.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to
