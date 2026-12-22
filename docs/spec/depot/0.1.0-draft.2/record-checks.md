@@ -1,6 +1,6 @@
 # Offline record checks for draft.2
 
-> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -9,26 +9,21 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Fields](fields.md) · [Conformance](checks.md)
 
-Run the [38 structural cases](checks.md#offline-validator) first. Use PowerShell 7.7.1
-from the repository root. This second check works independently of the schema's
-format assertions. It exercises the four opening profiles of the synthetic locomotive
-and calendar rules on the private view. Corrected 2026-12-21: the reference
+Use PowerShell 7.7.1 from the repository root. Check dates and section
+widths independently of schema format assertions. Exercise all four opening
+profiles of the synthetic locomotive and the wagon on a full page. Corrected 2026-12-21: the reference
 check required both warranty bounds and skipped purchase, extension and
 maintenance dates. Check each supplied day independently, including later
-entries in a list. Only complete periods need an ordering check. The negative cases change one condition at a
-time in memory. A failure to load either fixture must stop the check.
+entries in a list. Only complete periods need an ordering check. Change one condition at a
+time in memory. A missing fixture must stop the check.
+
+## Record value helpers
+
+Load this block before running the [exchange checks](checks.md#offline-validator).
+Each message has already matched its role. An absent field group, an
+authorised clear or an archive marker supplies no measurements or dates.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$examples = 'docs/spec/depot/0.1.0-draft.2/examples'
-function Read-DepotSample([string]$name) {
-    $document = Get-Content -Raw -LiteralPath (Join-Path $examples "$name.json") |
-        ConvertFrom-Json -AsHashtable -DateKind String
-    if ($document.context.version -cne '0.1.0-draft.2' -or
-        $document.item.record -cne 'vehicle-17') { throw "Unexpected fixture $name" }
-    return $document.item.fields
-}
-
 function ConvertTo-DepotMicrometres([string]$value) {
     if ($value -cnotmatch '\A(0|[1-9][0-9]{0,8})(?:\.([0-9]{1,3}))?\z') {
         throw 'Invalid measurement fixture'
@@ -81,6 +76,49 @@ function Test-DepotDates($fields) {
     return $true
 }
 
+function Test-DepotFields($fields) {
+    if ($null -eq $fields) { return $true }
+    return (Test-DepotSections $fields.dimensions.openings) -and (Test-DepotDates $fields)
+}
+
+function Test-DepotRecordValues($role, $message) {
+    switch -CaseSensitive ($role) {
+        'create' { return Test-DepotFields $message.fields }
+        'edit'   { return Test-DepotFields $message.patch }
+        'record' { return Test-DepotFields $message.item.fields }
+        'page'   {
+            foreach ($item in $message.items) {
+                if (!(Test-DepotFields $item.fields)) { return $false }
+            }
+            return $true
+        }
+        default { throw 'Expected a record-bearing message' }
+    }
+}
+```
+
+## Boundary cases
+
+After the structural checks run the next two blocks in the same session.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$examples = 'docs/spec/depot/0.1.0-draft.2/examples'
+function Read-DepotSample([string]$name) {
+    $document = Get-Content -Raw -LiteralPath (Join-Path $examples "$name.json") |
+        ConvertFrom-Json -AsHashtable -DateKind String
+    if ($document.context.version -cne '0.1.0-draft.2' -or
+        $document.item.record -cne 'vehicle-17') { throw "Unexpected fixture $name" }
+    return $document.item.fields
+}
+
+function New-DepotMaintenance {
+    @(
+        @{ entryId = 'm1'; day = '2026-03-01'; work = 'Inspection' }
+        @{ entryId = 'm2'; day = '2026-05-01'; due = '2027-05-01'; work = 'Service' }
+    )
+}
+
 $profiles = (Read-DepotSample 'record').dimensions.openings
 if ($profiles.Count -ne 4 -or !(Test-DepotSections $profiles)) { throw 'Opening fixture' }
 $first = $profiles[0].sections[0]
@@ -119,10 +157,7 @@ $fields.warranty.extensions = @(
     @{ until = '2028-02-29'; terms = 'First' }
     @{ until = '2030-01-01'; terms = 'Second' }
 )
-$fields.maintenance = @(
-    @{ entryId = 'm1'; day = '2026-03-01'; work = 'Inspection' }
-    @{ entryId = 'm2'; day = '2026-05-01'; due = '2027-05-01'; work = 'Service' }
-)
+$fields.maintenance = @(New-DepotMaintenance)
 $fields.purchase.purchased = '2000-02-29'
 if (!(Test-DepotDates $fields)) { throw 'Valid private record rejected' }
 foreach ($field in @(
@@ -147,6 +182,64 @@ foreach ($field in @(
 }
 if (!(Test-DepotDates $fields)) { throw 'Restored record rejected' }
 'Passed eleven positive and thirty-six negative semantic cases.'
+```
+
+## Complete messages
+
+Use the same fields for creation, editing, a single read and the last of
+100 page entries. The first 99 entries are archive markers. Serialise
+each message and check it against the schema before testing the decoded
+fields. A width error of one micrometre or an impossible due date on
+the second service entry must fail each role. Compare a reversed warranty
+with an open period on the two read paths. No private fields enter writes.
+
+```powershell
+function Assert-DepotRecordMessages($messages, $schema, $expected) {
+    foreach ($role in $messages.Keys) {
+        $json = ConvertTo-Json -InputObject $messages[$role] -Depth 50 -Compress
+        if (!(Test-Json -Json $json -Schema $schema)) { throw "Invalid $role structure" }
+        $decoded = $json | ConvertFrom-Json -AsHashtable -DateKind String
+        if ((Test-DepotRecordValues $role $decoded) -ne $expected) {
+            throw "Unexpected dates or opening sections in $role"
+        }
+    }
+}
+
+$schema = Get-Content -Raw (Join-Path $examples '../exchange.json')
+$vehicle = Get-Content -Raw (Join-Path $examples 'wagon.json') |
+    ConvertFrom-Json -AsHashtable -DateKind String
+$values = $vehicle.item.fields
+$values.maintenance = @(New-DepotMaintenance)
+$values.maintenance[1].due = '2028-02-29'
+$context = $vehicle.context
+$items = @(foreach ($i in 1..99) {
+    @{ kind = 'object'; record = "prior-$i"; revision = 'r1'; archived = $true }
+})
+$items += $vehicle.item
+$messages = @{
+    create = @{ context = $context; operation = 'new'; kind = 'object'; fields = $values }
+    edit = @{ context = $context; operation = 'change'; kind = 'object'; record = $vehicle.item.record
+              revision = $vehicle.item.revision; patch = $values }
+    record = $vehicle
+    page = @{ context = $context; items = $items; next = $null; changesAfter = 'cursor9' }
+}
+Assert-DepotRecordMessages $messages $schema $true
+$section = $values.dimensions.openings[0].sections[0]
+$section.widthMm = '40.001'
+Assert-DepotRecordMessages $messages $schema $false
+$section.leftMm = '20.001'
+Assert-DepotRecordMessages $messages $schema $true
+$values.maintenance[1].due = '2027-02-29'
+Assert-DepotRecordMessages $messages $schema $false
+$values.maintenance[1].Remove('due')
+Assert-DepotRecordMessages $messages $schema $true
+$reads = @{ record = $vehicle; page = $messages.page }
+$values.warranty = (Read-DepotSample 'read-private').warranty
+$values.warranty.end = '2025-12-31'
+Assert-DepotRecordMessages $reads $schema $false
+$values.warranty.Remove('start')
+Assert-DepotRecordMessages $reads $schema $true
+'Checked 24 record messages including the final item on a full page.'
 ```
 
 Repeat the opening and warranty boundary cases with the [independent Rust trial](record-trial.md).

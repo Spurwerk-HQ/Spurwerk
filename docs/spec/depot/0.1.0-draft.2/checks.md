@@ -22,8 +22,9 @@ message with trailing whitespace and a provider containing a Unicode
 noncharacter. Check the original bytes before trusting any decoded fields.
 
 Use PowerShell 7.7.1 from the Spurwerk root. No running service or signing key is needed.
-Copy both functions below into the [joint comparison](comparison-suite.md#preparation)
-or use them together after the body checks. Read each trusted example once.
+Load the [record value helpers](record-checks.md#record-value-helpers) and both
+functions below for the [joint comparison](comparison-suite.md#preparation)
+or a standalone run after the body checks. Read each trusted example once.
 Check its JSON syntax before testing the exchange schema and the eight
 [operation-specific definitions](#operation-specific-bodies).
 
@@ -77,6 +78,7 @@ function Assert-DepotExamples([string]$Directory) {
     }
     $checks = 0
     $accepted = 0
+    $records = 0
     foreach ($case in $cases) {
         $payload = Get-Content -LiteralPath $case.FullName -Raw
         if (!(Test-Json -Json $payload)) { throw "Invalid JSON in $($case.Name)" }
@@ -91,11 +93,19 @@ function Assert-DepotExamples([string]$Directory) {
             if ($matchesRole -ne ($roles[$role] -ccontains $case.BaseName)) {
                 throw "Unexpected $role verdict for $($case.Name)"
             }
-            if ($matchesRole) { $accepted++ }
+            if ($matchesRole) {
+                $accepted++
+                if ($role -cin 'create','edit','record','page') {
+                    $body = $payload | ConvertFrom-Json -AsHashtable -DateKind String
+                    if (!(Test-DepotRecordValues $role $body)) { throw "Invalid record values in $($case.Name)" }
+                    $records++
+                }
+            }
             $checks++
         }
     }
-    if ($checks -ne 304 -or $accepted -ne 13) { throw 'Incomplete exchange role results' }
+    if ($checks -ne 304 -or $accepted -ne 13 -or $records -ne 9) { throw 'Incomplete exchange role results' }
+    "Checked dates and opening sections in $records record-bearing messages."
     "Checked $($cases.Count) exchange documents and $checks role combinations with $accepted matches."
 }
 ```
@@ -152,6 +162,9 @@ Run the [authorisation profile checks](authorisation-checks.md) for both public 
 including [admission refusals](admission-checks.md), [polling](authorisation-checks.md#polling-and-cancellation) and
 [rotation](authorisation-checks.md#expiry-renewal-and-revocation).
 
+Corrected 2026-12-22. The role checks accepted incorrect section widths and
+a reversed warranty period. Validate [dates and widths](record-checks.md#complete-messages)
+on all nine applicable fixtures, including every item in a page.
 The [offline record checks](record-checks.md) cover exact widths, profile order,
 purchase and warranty dates, extensions and maintenance. All 38 structural and
 47 semantic cases passed on 21 December 2026 in PowerShell 7.7.1.

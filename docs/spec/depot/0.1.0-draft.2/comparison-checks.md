@@ -305,6 +305,13 @@ over the same four bounds as the start. Only reversed periods fail.
 
 ```powershell
 $calendar = Get-DepotTrace $depot calendar private_record_dates 'calendar-v1 ' @('-p', 'spwk-depot-purchase')
+```
+
+In the [joint comparison](comparison-suite.md#record-controls), use the
+checked calendar observation in place of the command above. Run this
+block after the record boundary cases.
+
+```powershell
 $sample = Read-DepotSample 'read-private'
 $bounds = @($null, '0001-01-01', '2000-02-29', '9999-12-31')
 $expectedDays = @('-', '-', '-') + $bounds[1..3]

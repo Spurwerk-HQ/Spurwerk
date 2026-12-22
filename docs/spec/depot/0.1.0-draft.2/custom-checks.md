@@ -38,6 +38,8 @@ $ErrorActionPreference = 'Stop'
 $base = 'docs/spec/depot/0.1.0-draft.2'
 $schema = Get-Content -Raw -LiteralPath (Join-Path $base 'exchange.json')
 
+$cases = @{ create = 0; edit = 0; record = 0 }
+$matchesByRole = $cases.Clone()
 function Test-DepotCustomGroup([string]$sample, [hashtable]$group, [bool]$expected) {
     $path = Join-Path $base "examples/$sample.json"
     $body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -DateKind String
@@ -59,6 +61,8 @@ function Test-DepotCustomGroup([string]$sample, [hashtable]$group, [bool]$expect
     $json = ConvertTo-Json -InputObject $body -Depth 50 -Compress
     if (!(Test-Json -Json $json)) { throw 'Invalid JSON' }
     $valid = Test-Json -Json $json -Schema $schema -ErrorAction SilentlyContinue
+    $cases[$sample]++
+    if ($valid) { $matchesByRole[$sample]++ }
     if ($valid -ne $expected) { throw "Unexpected $sample result, expected $expected" }
 }
 
@@ -86,9 +90,17 @@ foreach ($sample in 'create', 'edit', 'record') {
         Test-DepotCustomGroup $sample @{ custom = @($item) } ($length -in 1, 512)
     }
 }
+$accepted = @{ create = 5; edit = 6; record = 9 }
+foreach ($role in $accepted.Keys) {
+    if ($cases[$role] -ne 17 -or $matchesByRole[$role] -ne $accepted[$role]) {
+        throw "Incomplete custom cases for $role"
+    }
+}
 'Checked 51 complete messages for custom values and definition metadata.'
 ```
 
+The [joint run](comparison-suite.md#record-controls) requires 17 checks per role,
+including five accepted creations, six edits and nine reads.
 On 22 December 2026 the full message check passed on Windows x86-64.
 The 48 type, presence, size and length cases agreed with
 [Depot's checks of individual groups](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/fd9d663a821367c67e335539ae98be6e4b9442563e18ebf6d780ff514b7c42d1/docs/i0-trust.md#custom-field-permissions).

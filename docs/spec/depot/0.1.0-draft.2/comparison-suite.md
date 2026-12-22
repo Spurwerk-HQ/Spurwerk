@@ -40,7 +40,17 @@ blocks in order, then close it with `}`.
 3. The block starting with `function Get-GrantSequence` under
    [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal).
 
-Append all six blocks below after the function. Provide the two path
+Copy the [record value helpers](record-checks.md#record-value-helpers)
+outside the function. Define `function Test-DepotRecords([string]$calendar) {`
+with the following blocks in order and close it with `}`.
+
+1. The [boundary cases](record-checks.md#boundary-cases) and
+   [complete messages](record-checks.md#complete-messages).
+2. The [calendar comparison](comparison-checks.md#purchase-precision-and-warranty-dates)
+   starting with `$sample = Read-DepotSample`.
+3. The [custom field checks](custom-checks.md#full-message-check).
+
+Append all six blocks below after the functions. Provide the two path
 variables at the start of the script and run it once. Do not execute
 Markdown as PowerShell. Discard the temporary directory after checking
 the results.
@@ -261,8 +271,8 @@ Check the client responses to the [note](note-comparison.md) and
 input files, including the [transport cases](transport-comparison.md),
 are checked by the complete model tests below. The
 [calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
-snapshot has a separate PowerShell reference. The [sender comparison](#device-controls)
-checks the observed trace against its independent reference in this run.
+and [sender](#device-controls) comparisons use the checked Depot results
+and independent PowerShell references in this run.
 
 ```powershell
 function Compare-ClientCase($Name, $Project, $Test, $Case) {
@@ -339,6 +349,19 @@ Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
 Test-LocalPackage $wire wire '35,3,2,6,2,2,3,2,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
+function Assert-DepotReport($Name, $Expected, $Actual) {
+    if ($Actual.Count -ne $Expected.Count -or
+        (Compare-Object $Expected $Actual -CaseSensitive)) { throw "Incomplete $Name checks" }
+    $Actual
+}
+$recordReport = @(Test-DepotRecords $observed.calendar)
+$expectedRecords = @(
+    'Passed eleven positive and thirty-six negative semantic cases.'
+    'Checked 24 record messages including the final item on a full page.'
+    'Both traces passed 16 ordered characters for warranty.'
+    'Checked 51 complete messages for custom values and definition metadata.'
+)
+Assert-DepotReport record $expectedRecords $recordReport
 $deviceReport = @(Test-DepotDevices $observed.binding)
 $expectedReport = @(
     'Checked 95 device samples and 855 schema combinations with 56 matches.'
@@ -352,9 +375,7 @@ $expectedReport = @(
         "$client admission passed"
     }
 )
-if ($deviceReport.Count -ne $expectedReport.Count -or
-    (Compare-Object $expectedReport $deviceReport -CaseSensitive)) { throw 'Incomplete device checks' }
-$deviceReport
+Assert-DepotReport device $expectedReport $deviceReport
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
 $inputsAfter = @(Get-ContractDigests $base $clientRevision)
@@ -363,6 +384,22 @@ if (!([string]::Equals(($inputsBefore -join [char]10), ($inputsAfter -join [char
 $inputsAfter
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
+
+## Record controls
+
+Corrected 2026-12-22. The 304 role checks passed with five altered
+examples. In a disposable copy increase the wagon section width by
+0.001 mm and use those dimensions in an object creation, an edit and
+a page after an archived item. Remove the initial quantity when changing
+the lot creation to an object. In the private read set the warranty end
+before the start. Each change must now fail independently. Restore the
+examples and check the nine applicable bodies again.
+
+Require all 47 boundary cases and [24 complete messages](record-checks.md#complete-messages).
+Compare six purchase projections and all 16 warranty periods with Depot.
+Require the 51 [custom field cases](custom-checks.md#full-message-check).
+The sample checks do not resolve field grants or merge partial edits
+with stored data.
 
 ## Device controls
 
