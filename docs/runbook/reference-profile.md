@@ -1,6 +1,6 @@
 # Reference profile
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-19.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
 
 The performance targets are measured on the reference hardware in the reference profile
 ([03](../plan/03-requirements.md) A2 and §4.17, O-52), which approximates a mid-range laptop. This
@@ -114,3 +114,17 @@ dedicated memory.
   rest lay in the pipe and the peer's emulation of the line, so a real line is measured with the
   serial backends after 1.0. Without `TCP_NODELAY` the stop to the TCP peer took no longer over
   loopback; over a LAN this is untested.
+
+## 8. What the camera decoding spike saw
+
+- The [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200) ran
+  75 valid runs on 2026-12-22 from the branch
+  [`spike/camera-decoding`](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/camera-decoding/spike/camera-decoding);
+  every setting was in effect in each of them.
+- Builds and other batch work of other programs reached the logical processors inside the mask and
+  spoilt two earlier passes. The spike's script therefore samples the processor time of every
+  process and rejects a run during which one foreign process uses more than 0.7 logical processors,
+  or during which other load exceeds both 15 % of the mask and 1.2 logical processors in all. These
+  limits fit this machine's usual background programs and are no part of the profile.
+- Other load in the mask during the valid runs lay between 0 and 15 %.
+- The emulated cameras ran in Docker's virtual machine, outside the mask.

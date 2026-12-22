@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-22.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -100,8 +100,8 @@ of release. The general integration API (O-33) and distribution of the full oper
   schema in `docs/spec/`; a released version is never changed, and the format guard passes
   (ADR-0016).
 - Benchmarks of every performance target built so far (R-NF-3 from M0b, R-NF-1 from M1a, R-NF-10
-  from M3, R-NF-20 from M4, R-NF-21 from M8a) run on the reference hardware (A2, O-52) as three runs
-  each that @greluc records per milestone and before every release, never on a self-hosted runner
+  from M3, R-NF-20 from M4, R-NF-24 from M5, R-NF-21 from M8a) run on the reference
+  hardware (A2, O-52) as three runs each that @greluc records per milestone and before every release, never on a self-hosted runner
   (O-68): every run meets its target, and a median more than 10 % worse than the last recorded
   result fails unless @greluc accepts it with the result (04 §12). R-NF-19 is a deterministic test
   in CI.
@@ -709,8 +709,8 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   recordings (R-HW-28); pure-Rust decoders for H.264, H.265 (Cargo feature `hevc`, in no release,
   O-93) and MJPEG with their size limits and
   fuzz targets, one thread per camera that contains a decoder's panic or hang, and recordings by
-  stream copy into fragmented MP4 (ADR-0047), the decoders and the writer as the camera decoding
-  spike chooses them; camera snapshots as PNG and camera recordings in folders the user chooses,
+  stream copy into fragmented MP4 (ADR-0047); the benchmark of the camera view (R-NF-24); camera
+  snapshots as PNG and camera recordings in folders the user chooses,
   with their metadata, length and free-space limits and the notice about people (ADR-0048); video
   on threads of its own, apart from the stop path and the operation runtime (ADR-0011).
 
@@ -736,7 +736,8 @@ certificate stops the stream until the user pins it again, a camera without TLS 
 configured hosts is refused, and in the fault-injection suite a flooding and a hanging camera
 delay neither the emergency stop nor the runtime (R-HW-26 to R-HW-28, R-SAFE-11); a build
 without the Cargo feature `hevc` shows an H.265 camera's text notice and no picture, CI builds and
-tests with and without it, and no release artefact contains it; before a release whose artefacts
+tests with and without it, and no release artefact contains it; the camera view meets R-NF-24 on
+the reference hardware; before a release whose artefacts
 contain the H.264 decoder, @greluc has the legal advice on the four questions of ADR-0047 rule 7
 (O-93).
 
@@ -999,6 +1000,9 @@ Changed 2026-12-20 (@greluc, O-89): R-UI-30, full screen on a chosen monitor, ad
 Changed 2026-12-20 (@greluc, ADR-0044): R-HW-26 to R-HW-28, third-party cameras, added in M5, and
 R-HW-29, the server's camera relay, after 1.0.
 
+Changed 2026-12-22 (@greluc, O-52, ADR-0047): R-NF-24, the performance target of the camera view,
+added in M5.
+
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
@@ -1017,7 +1021,7 @@ R-HW-29, the server's camera relay, after 1.0.
 | R-IO | | 14 (Project file) | | 1, 5, 7, 12 (first documents, then each with its milestone), 13, 17 | | 2 | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 8a, 9, 10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, packages, Projects) | 17 (Collection store) | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | 2, 3, 6, 8–11, 13 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11, 13 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |

@@ -60,7 +60,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Proposed | – |
 | [0045](0045-index-signatures-with-slh-dsa.md) | The package index is signed with SLH-DSA in Minisign 2's format | Accepted; supersedes part of ADR-0024 rule 5 | O-29 |
 | [0046](0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) | TLS with the `aws-lc-rs` provider and the platform verifier | Accepted | – |
-| [0047](0047-camera-video-decoded-in-rust-and-recorded-by-stream-copy.md) | Camera video decoded in Rust and recorded by stream copy | Proposed | – |
+| [0047](0047-camera-video-decoded-in-rust-and-recorded-by-stream-copy.md) | Camera video decoded in Rust and recorded by stream copy | Accepted | O-93 |
 | [0048](0048-camera-snapshots-and-recordings-in-a-folder-the-user-chooses.md) | Camera snapshots and recordings in a folder the user chooses | Proposed | – |
 | [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Proposed | – |
 | [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Proposed | O-94 |

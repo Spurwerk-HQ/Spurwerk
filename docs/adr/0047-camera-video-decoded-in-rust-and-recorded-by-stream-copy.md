@@ -1,19 +1,21 @@
 # ADR-0047 — Camera video decoded in Rust and recorded by stream copy
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-22.
 
-- **Status:** Proposed. Decided by @greluc on 2026-12-21; accepted once the
-  [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200) has chosen the
-  decoders and the MP4 writer; the
+- **Status:** Accepted. Decided by @greluc on 2026-12-21 and accepted on 2026-12-22, when he
+  chose the decoders, the MP4 writer and the performance target on the results of the
+  [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200); the
   [patent position](https://github.com/Spurwerk-HQ/Spurwerk/issues/207) was decided by @greluc on
   2026-12-21 (O-93, rule 7) on the reading of the
   [patent licence agreements](https://github.com/Spurwerk-HQ/Spurwerk/issues/201)
 - **Date:** 2026-12-21
 - **Deciders:** @greluc
-- **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11 · O-52 · O-93 · ADR-0004 ·
-  ADR-0011 · ADR-0013 · ADR-0041 · ADR-0044 · ADR-0051 · [04](../plan/04-architecture.md) §6.1, §10, §11 ·
+- **Related:** R-HW-26 to R-HW-28, R-SEC-2, R-SEC-12, R-SAFE-11, R-NF-24 · O-52 · O-93 ·
+  ADR-0004 · ADR-0011 · ADR-0013 · ADR-0041 · ADR-0044 · ADR-0051 ·
+  [04](../plan/04-architecture.md) §6.1, §10, §11 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/video-decoding-and-recording/docs/research/video-decoding-and-recording.md) ·
-  [patent research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/avc-hevc-patent-licences/docs/research/avc-hevc-patent-licences.md)
+  [patent research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/avc-hevc-patent-licences/docs/research/avc-hevc-patent-licences.md) ·
+  [spike](https://github.com/Spurwerk-HQ/Spurwerk/tree/spike/camera-decoding/spike/camera-decoding)
 
 ## Context
 
@@ -61,19 +63,62 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
   MP4 (`muxide` 0.5.0 writes fragmented MP4, `mp4-atom` 0.17.1 serialises boxes); Matroska
   writers in Rust are still in development. No encoder is needed.
 
+The camera decoding spike on branch `spike/camera-decoding` (never merged) built the candidates and
+measured them on 2026-12-21 and 2026-12-22 with synthetic streams at 25 frames per second from
+emulated cameras on the same machine. Each cell below is three runs in the reference profile: the
+median of the runs' medians and, in brackets, the highest 95th percentile, in milliseconds from the
+moment the client hands over a complete frame to the end of the GPU work that draws it. The desktop
+composition, the copy to the graphics card that drives the monitors and the scan-out are not
+included.
+
+| Decoder, stream | 1 × 1080p | 4 × 1080p | 9 × 1080p | 1 × 2160p | 4 × 2160p |
+|---|---|---|---|---|---|
+| `rusty_h264-decoder`, H.264 High | 11 (14) | 16 (21) | 26 (31) | 26 (40) | 47 (94) |
+| `zune-jpeg`, MJPEG over HTTP | 7 (8) | 12 (13) | 18 (21) | 16 (17) | 30 (34) |
+| `rusty_h265` with `simd`, Main 10 | 11 (13) | 17 (20) | 28 (33) | 30 (35) | 57 (97) |
+| `rusty_h265` without `simd`, Main 10 | 17 (21) | 23 (28) | 33 (42) | falls behind | falls behind |
+| `rust_h265`, Main 10 | 18 (22) | 26 (30) | 38 (56) | falls behind | falls behind |
+
+- Where a decoder does not fall behind, every camera shows at least 24.8 frames per second and no
+  frame is dropped before the decoder. With four cameras at 2160p the integrated GPU is 65 to 80 %
+  busy.
+- **H.264:** `rust_h264` 0.6.1 needs about twice the processor time per picture (15 against 7.5 ms
+  at 1080p, 41 against 21 ms at 2160p, High profile) and cannot show 2160p at 25 frames per second. The
+  `rusty_h264` facade always brings an encoder; its crate `rusty_h264-decoder` does not. Without
+  default features that crate and `rusty_h264-common` forbid `unsafe` and the `build.rs` of the
+  latter only sets compiler flags.
+  (Corrected 2026-12-22: 0.19.0 holds no NASM kernels any more; `asm` switches on Rust kernels.)
+- **H.265:** `simd` halves the processor time (37 to 19 ms at 2160p, Main 10) with intrinsics in
+  `rusty_h265-accel`, about 740 lines with `unsafe`; without `simd` that crate forbids `unsafe`.
+  `rusty_h265` 1.0.0 returns a picture only once the next frame arrives, one frame interval late,
+  and has no function to end a frame. The figures above come from a cut-off slice sent after each frame,
+  which left all 500 pictures of each of four streams unchanged; an end-of-sequence unit makes the
+  decoder skip to the next key frame.
+- **Writer:** `muxide` 0.5.0 writes no MJPEG, has no fuzz target and always compiles a C interface
+  with `unsafe`. A writer of our own on `mp4-atom` (0.18.0, no `unsafe`, with fuzz targets) wrote
+  H.264, H.265 and MJPEG in under 200 lines. MP4Box (GPAC 26.07) and FFprobe read every recording
+  and FFmpeg decoded it without an error, also after the process was killed during the recording. A
+  recording across a lost connection was not tried.
+- **Isolation and limits:** a panic and a hang injected into one of four cameras were contained at
+  its thread, that camera was retried, and the others stayed at 25 frames per second; a hung thread
+  cannot be ended and lives until its call returns. Pictures at the limits of rule 5 were shown,
+  slightly larger ones refused before a decoder saw them.
+- RTP carries JPEG pictures of at most 2040 pixels in width and height (RFC 2435), so MJPEG at 2160p
+  comes over HTTP only.
+
 ## Decision
 
 1. **Decoding in Rust.** The desktop app decodes camera video with pure-Rust decoders on every
    target, without native code, platform decoders, FFmpeg, GStreamer or a downloaded codec. It
-   decodes H.264, H.265 and MJPEG (ADR-0044 rule 1), MJPEG with `zune-jpeg`. The H.264 and H.265
-   decoders are chosen by the camera decoding spike from `rust_h264` and `rusty_h264` without
-   default features, and from `rust_h265` and `rusty_h265`, each read again at source. H.265
-   decoding sits behind a Cargo feature `hevc` (rule 7).
+   decodes H.264, H.265 and MJPEG (ADR-0044 rule 1): H.264 with `rusty_h264-decoder` without
+   default features but `std`, never through the `rusty_h264` facade; H.265 with `rusty_h265` and
+   its `simd` feature; MJPEG with `zune-jpeg` (chosen by @greluc on 2026-12-22). H.265 decoding sits
+   behind a Cargo feature `hevc` (rule 7).
 2. **Recording by stream copy.** A recording stores the camera's encoded stream unchanged in
    fragmented MP4 (ISO/IEC 14496-12 with 14496-15 for H.264 and H.265; MJPEG as JPEG samples),
    written fragment by fragment so that an interrupted recording stays playable. Spurwerk
-   contains no video encoder. The spike chooses the writer and checks its output with a
-   validator; its row goes into the format register.
+   contains no video encoder. The writer is our own, on `mp4-atom` (chosen by @greluc on
+   2026-12-22); its timeline starts at the first recorded frame.
 3. **Start of a recording.** For every open camera the frames since the last key frame are held
    in memory, bounded by the limits of rule 5, and a recording starts with that key frame.
 4. **Isolation.** Each camera decodes on a thread of its own (ADR-0044 rule 6). A panic of a
@@ -108,16 +153,24 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
    - The release notes and the user guide state which codecs a build contains, that the project
      holds no patent licence for H.264 or HEVC and that HEVC is left out for that reason, without
      judging whether a user needs a licence.
-8. **Performance.** The performance target of a camera view (latency from a frame's arrival to its
-   presentation, frame rate and CPU with several cameras) is set from the spike's measurements in
-   the reference profile, as a requirement measured by the method of O-52.
+8. **Performance.** R-NF-24 is the performance target of the camera view for H.264 and MJPEG, set by
+   @greluc on 2026-12-22 on the spike's measurements and measured by the method of O-52. H.265 has
+   no target, because no release contains it.
 
 ## Consequences
 
 - One decoding path on all five targets, built by Cargo alone, reproducible (R-SEC-12) and
   fuzzable; no new row in 04 §11 and no new data flow.
-- No hardware decoding: several 4K cameras cost CPU, which the spike measures; if the target cannot
-  be met, a new ADR reconsiders platform decoders.
+- No hardware decoding: four H.264 cameras at 2160p cost up to 2.8 logical processors in the
+  reference profile, nine at 1080p up to 2.6. If R-NF-24 cannot be met, a new ADR reconsiders
+  platform decoders.
+- A build with `hevc` hands data from the network to `unsafe` code of a young crate; the reading at
+  every update covers `rusty_h265-accel`, and its fuzz target runs with `simd` on.
+- An H.265 picture is one frame interval late until each frame is ended for `rusty_h265`: by a
+  function of the crate, if a later version has one, or by the spike's cut-off slice in our wrapper,
+  settled when `hevc` is built (M5).
+- The packages of `rusty_h264-decoder`, `rusty_h264-common` and `rusty_h265-accel` hold no licence
+  file; the third-party notices take the text from their repositories.
 - The chosen decoders are young and few hands maintain them; they are read again at every update.
 - A recording plays in common players because it keeps the camera's codec; a recording of an
   H.265 camera needs a player with HEVC.
@@ -145,6 +198,11 @@ The research on branch `research/video-decoding-and-recording` (never merged, ev
   M5, and a request makes the project known to the licensors without settling the question.
 - **Re-encoding recordings** — rejected: it needs an encoder with native code and its own patent
   fees.
+- **`rust_h264` and `rust_h265`** — rejected by @greluc: about half as fast or slower, and too
+  slow for one camera at 2160p.
+- **`rusty_h265` without `simd`** — rejected by @greluc: free of `unsafe` in its kernels, but too
+  slow for one camera at 2160p.
+- **`muxide`** — rejected by @greluc: MJPEG would need a second writer.
 - **Matroska** — rejected: its Rust writers are still in development, and QuickTime does not play
   it.
 - **Starting a recording at the next key frame** — rejected: the recording would begin up to a
