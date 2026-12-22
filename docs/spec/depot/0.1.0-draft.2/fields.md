@@ -80,6 +80,11 @@ Calendar dates are valid Gregorian
 purchase or warranty dates rather than inventing a day. Use exact strings
 for text fields. Do not infer identity or permission from spelling.
 
+A [warranty offer](checks.md#warranty-grant-comparison) needs its provider.
+When the provider is withheld, omit the group. Grants for start, end, terms
+or extensions confer no right to read the provider. Keep warranty
+file access independent.
+
 Check [section arithmetic and warranty dates](record-checks.md) independently of
 schema shape before applying an edit.
 

@@ -149,6 +149,16 @@ currencies and one code without a minor unit, checked against
 dated 17 September 2026 on 22 December 2026. A complete currency
 catalogue and live imports remain outside this trial.
 
+## Warranty grants
+
+The [warranty tests](tests/warranty.rs) compare independent sets of
+member and installation rights. Check the [embedded record](../examples/read-private.json)
+after adding terms and an extension. Require the provider and check every
+present field against the effective permissions. Omission is valid. An
+explicit clear must follow its own authorisation path.
+Compare the [1,024 decisions](../checks.md#warranty-grant-comparison)
+with Depot before testing local import.
+
 ## Device replies
 
 The [reply reader](src/reply.rs) exercises original JSON bytes for the

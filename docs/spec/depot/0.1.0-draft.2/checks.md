@@ -241,6 +241,41 @@ schema. A structural pass still requires the separate currency check.
 Eight faulty client copies failed the intended tests. The original passed
 again. No external records, service or persistent data were used.
 
+## Warranty grant comparison
+
+Use the [isolated warranty tests](wire-check/tests/warranty.rs) and
+[Depot field trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/b85c4fd2d1c6541ec3226c188f63edfed473bb45ea15c3cb04a70e11800007fa/crates/inventory-policy/tests/warranty.rs)
+on the [private example](examples/read-private.json). Assume the same visible
+vehicle and generation. A populated warranty requires a visible provider.
+An omitted group carries no instruction to clear an import. An authorised
+clear is a separate operation. Check dates with the [record cases](record-checks.md).
+
+Run `cargo +1.100.1 test --locked --offline --test warranty` in the
+[isolated project](wire-check/README.md) and
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test warranty`
+in Depot. Match the single `warranty-grants-v1` line. Only the test
+decisions cross the repository boundary.
+
+Number provider, start, end, terms and extensions from bit zero upwards.
+For every member mask 0 to 31, vary the installation mask from 0 to 31.
+Each pair contributes two lower-case hexadecimal digits. Include only fields
+present in both grants. If either side lacks the provider, emit zero for the
+whole group. The trace assumes all source fields are present. A real record
+may lack any optional field. File access is independent.
+
+For the structural check add terms and one complete extension to the example
+and try each of the 32 subsets as the warranty object, keeping the other
+record fields. With PowerShell 7.7.1 use the [offline validator](#offline-validator).
+The 16 subsets containing a provider must pass. Test an empty provider
+separately, then replace the entire group with `null` and finally omit it.
+Only the empty provider fails those three structural cases. Shape alone
+cannot authorise a clear.
+
+On 22 December 2026 both trials agreed on 256 offers and 768 omissions.
+All 35 full messages had the expected schema result. The separate offer
+check compares each subset against every grant set. It rejects a clear in
+place of a withheld offer. No live reader or saved Collection is involved.
+
 ## Behavioural cases for both implementations
 
 Schema validation cannot prove authorisation or transaction behaviour. Apply each case to
