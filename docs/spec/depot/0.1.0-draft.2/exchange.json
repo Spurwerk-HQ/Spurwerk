@@ -898,6 +898,24 @@
         "operation": { "$ref": "#/$defs/id" }
       },
       "required": ["kind", "record", "revision", "archived"],
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "lot" } } },
+          "else": {
+            "properties": {
+              "fields": { "properties": { "placements": false } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "definition" } } },
+          "else": {
+            "properties": {
+              "fields": { "properties": { "definitionVersion": false, "valueType": false } }
+            }
+          }
+        }
+      ],
       "if": {
         "properties": {
           "archived": {

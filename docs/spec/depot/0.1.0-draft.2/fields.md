@@ -62,6 +62,11 @@ a received change as a new local edit.
 
 ## Presence and units
 
+In single reads and on every page, only a lot can carry `placements`.
+Only a definition can carry `definitionVersion` or `valueType`. Apply
+the same restriction to an explicit clear. Check each item against
+its own kind before interpreting these fields or applying a change.
+
 An omitted field in an edit leaves its value unchanged. Explicit `null` clears a
 permitted optional value. Reject an empty patch, unknown write, unsupported unit,
 incomplete replacement of a partly visible group or unsupported definition version.

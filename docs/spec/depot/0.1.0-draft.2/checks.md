@@ -28,6 +28,15 @@ or a standalone run after the body checks. Read each trusted example once.
 Check its JSON syntax before testing the exchange schema and the eight
 [operation-specific definitions](#operation-specific-bodies).
 
+Corrected 2026-12-22. The schema accepted all 140 combinations in the
+[read field check](fields.md#presence-and-units), including 96 with a field
+on the wrong kind of record. Check a value and an explicit clear for each
+of `placements`, `definitionVersion` and `valueType`, plus a name alone,
+on all five kinds. Use both a single record and the last of 100 items.
+Require 44 matches across the exchange and operation schemas. The two
+conditions use [JSON Schema 2020-12 §§4.3.2 and 10.2.2](https://json-schema.org/draft/2020-12/json-schema-core#section-10.2.2),
+checked on 22 December 2026.
+
 Corrected 2026-12-22. The draft schema accepted zero quantities in movement
 history. Apply the same positive quantity rule as for stock actions. Check
 the second movement against the exchange and page schemas in each unit.
@@ -78,6 +87,49 @@ function Assert-DepotMovementAmounts([string]$Payload, [string[]]$Schemas) {
     'Checked positive and zero movements in three units against both schemas.'
 }
 
+function Assert-DepotReadKinds([string]$Payload, [string]$Schema, [hashtable]$Shapes) {
+    $record = $Payload | ConvertFrom-Json -AsHashtable -DateKind String
+    $item = $record.item
+    $positions = $item.fields.placements
+    $markers = @(foreach ($i in 1..99) {
+        @{ kind = 'object'; record = "old-$i"; revision = 'r1'; archived = $true }
+    })
+    $page = @{ context = $record.context; items = $markers + @($item)
+               next = $null; changesAfter = 'after' }
+    $cases = @(
+        @{ fields = @{ name = 'Example' } }
+        @{ fields = @{ placements = $positions }; owner = 'lot' }
+        @{ fields = @{ placements = $null }; owner = 'lot' }
+        @{ fields = @{ definitionVersion = 'v7' }; owner = 'definition' }
+        @{ fields = @{ definitionVersion = $null }; owner = 'definition' }
+        @{ fields = @{ valueType = 'decimal' }; owner = 'definition' }
+        @{ fields = @{ valueType = $null }; owner = 'definition' }
+    )
+    $messages = @{ record = $record; page = $page }
+    $accepted = 0
+    $checked = 0
+    foreach ($kind in 'article','object','lot','location','definition') {
+        $item.kind = $kind
+        foreach ($case in $cases) {
+            $item.fields = $case.fields
+            $expected = !$case.ContainsKey('owner') -or $kind -ceq $case.owner
+            foreach ($role in $messages.Keys) {
+                $json = ConvertTo-Json -InputObject $messages[$role] -Depth 12 -Compress
+                foreach ($shape in $Schema, $Shapes[$role]) {
+                    $valid = Test-Json -Json $json -Schema $shape -ErrorAction SilentlyContinue
+                    if ($valid -ne $expected) {
+                        throw "Unexpected $role verdict for $kind with $($case.fields.Keys)"
+                    }
+                    if ($valid) { $accepted++ }
+                    $checked++
+                }
+            }
+        }
+    }
+    if ($checked -ne 140 -or $accepted -ne 44) { throw 'Incomplete read kind checks' }
+    'Checked 140 record and page field combinations with 44 matches.'
+}
+
 function Assert-DepotExamples([string]$Directory) {
     $ErrorActionPreference = 'Stop'
     $schema = Get-Content -Raw -LiteralPath (Join-Path $Directory 'exchange.json')
@@ -110,6 +162,8 @@ function Assert-DepotExamples([string]$Directory) {
         if ($valid -eq $deny) { throw "Unexpected exchange verdict for $($case.Name)" }
         if ($case.BaseName -ceq 'upload') {
             Assert-DepotUploadDigest $payload @($schema, $shapes.upload)
+        } elseif ($case.BaseName -ceq 'placements') {
+            Assert-DepotReadKinds $payload $schema $shapes
         } elseif ($case.BaseName -ceq 'mixed-history') {
             Assert-DepotMovementAmounts $payload @($schema, $shapes.page)
         }
