@@ -1,9 +1,9 @@
 # ADR-0052 — Automated reading of product pages with the maker's permission
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-22.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-22.
 
-- **Status:** Proposed; once accepted, it supersedes ADR-0028 rule 4 in the point of automated
-  extraction
+- **Status:** Accepted on 2026-12-22 by @greluc; supersedes ADR-0028 rule 4 in the point of
+  automated extraction
 - **Date:** 2026-12-22
 - **Deciders:** @greluc
 - **Related:** O-23, O-27 · R-LIB-2, R-LIB-7, R-LIB-9, R-LIB-11, R-COL-7 · ADR-0028 · ADR-0030 ·
