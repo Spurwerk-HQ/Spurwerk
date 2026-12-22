@@ -22,20 +22,60 @@ message with trailing whitespace and a provider containing a Unicode
 noncharacter. Check the original bytes before trusting any decoded fields.
 
 Use PowerShell 7.7.1 from the Spurwerk root. No running service or signing key is needed.
-First check the JSON syntax of every fixture so broken JSON cannot pass a negative test.
+Copy the following function into the [joint comparison](comparison-suite.md#preparation)
+or use it on its own after the body checks. Read each trusted example once.
+Check its JSON syntax before testing the exchange schema and the eight
+[operation-specific definitions](#operation-specific-bodies).
+
+```powershell
+function Assert-DepotExamples([string]$Directory) {
+    $ErrorActionPreference = 'Stop'
+    $schema = Get-Content -Raw -LiteralPath (Join-Path $Directory 'exchange.json')
+    $document = $schema | ConvertFrom-Json -AsHashtable -DateKind String
+    $cases = @(Get-ChildItem -LiteralPath (Join-Path $Directory 'examples') -File -Filter '*.json' -Force)
+    if ($cases.Count -ne 38) { throw 'Expected 38 exchange documents' }
+    $roles = @{
+        create = 'create'
+        edit = 'edit'
+        stock = 'stock'
+        receipt = 'receipt'
+        record = 'cleared','placements','read-private','record','wagon'
+        page = 'mixed-history','page'
+        upload = 'upload'
+        problem = 'problem'
+    }
+    $shapes = @{}
+    foreach ($role in $roles.Keys) {
+        $definition = @{ '$ref' = "#/`$defs/$role"; '$defs' = $document.'$defs' }
+        $shapes[$role] = $definition | ConvertTo-Json -Depth 100 -Compress
+    }
+    $checks = 0
+    $accepted = 0
+    foreach ($case in $cases) {
+        $payload = Get-Content -LiteralPath $case.FullName -Raw
+        if (!(Test-Json -Json $payload)) { throw "Invalid JSON in $($case.Name)" }
+        $deny = $case.Name.StartsWith('deny-', [StringComparison]::Ordinal)
+        $valid = Test-Json -Json $payload -Schema $schema -ErrorAction SilentlyContinue
+        if ($valid -eq $deny) { throw "Unexpected exchange verdict for $($case.Name)" }
+        foreach ($role in $roles.Keys) {
+            $matchesRole = Test-Json -Json $payload -Schema $shapes[$role] -ErrorAction SilentlyContinue
+            if ($matchesRole -ne ($roles[$role] -ccontains $case.BaseName)) {
+                throw "Unexpected $role verdict for $($case.Name)"
+            }
+            if ($matchesRole) { $accepted++ }
+            $checks++
+        }
+    }
+    if ($checks -ne 304 -or $accepted -ne 13) { throw 'Incomplete exchange role results' }
+    "Checked $($cases.Count) exchange documents and $checks role combinations with $accepted matches."
+}
+```
+
+For the standalone check run the following from the same session.
 
 ```powershell
 $base = 'docs/spec/depot/0.1.0-draft.2'
-$schema=Get-Content -Raw -LiteralPath (Join-Path $base 'exchange.json')
-$cases=Get-ChildItem (Join-Path $base 'examples') -Filter '*.json'
-if ($cases.Count -ne 38){throw 'Expected 38 cases.'}
-foreach ($case in $cases) {
-  $json=Get-Content -LiteralPath $case.FullName -Raw
-  if (!(Test-Json -Json $json)){throw $case.Name}
-  $valid=Test-Json -Json $json -Schema $schema -ErrorAction SilentlyContinue
-  if ($valid -eq $case.Name.StartsWith('deny-')) {throw $case.Name}
-}
-"Checked $($cases.Count) exchange documents."
+Assert-DepotExamples $base
 ```
 
 On 20 December 2026 twelve positive examples passed and all twenty-three `deny-` fixtures
@@ -91,38 +131,10 @@ with the [isolated package](wire-check/README.md#operation-map).
 Check [cache protection and interim upload responses](wire-check/README.md#response-headers)
 for the same operations.
 
-Then run the following in the same PowerShell session as the two checks
-above. Every positive example must match its intended definition alone.
-Every negative example must fail all eight definitions. Test each shape
-directly so that an example matching two alternatives cannot pass as a
-negative example merely because the outer `oneOf` rejects it.
-
-```powershell
-$roles = @{
-  create = 'create'
-  edit = 'edit'
-  stock = 'stock'
-  receipt = 'receipt'
-  record = 'cleared','placements','read-private','record','wagon'
-  page = 'mixed-history','page'
-  upload = 'upload'
-  problem = 'problem'
-}
-$checks = 0
-foreach ($role in $roles.Keys) {
-  $definition = @{ '$ref' = "#/`$defs/$role"; '$defs' = $document.'$defs' }
-  $shape = $definition | ConvertTo-Json -Depth 100 -Compress
-  foreach ($case in $cases) {
-    $payload = Get-Content -Raw -LiteralPath $case.FullName
-    $matchesRole = Test-Json -Json $payload -Schema $shape -ErrorAction SilentlyContinue
-    if ($matchesRole -ne ($roles[$role] -ccontains $case.BaseName)) {
-      throw "Unexpected $role verdict for $($case.Name)"
-    }
-    $checks++
-  }
-}
-"Checked $checks combinations of exchange roles and examples."
-```
+The [offline validator](#offline-validator) requires each positive example
+to match its intended definition alone. Every negative example must fail
+all eight definitions. Testing each shape separately catches a negative
+example matching two alternatives even if the outer `oneOf` rejects it.
 
 On 22 December 2026 the 304 combinations gave 13 matches and 291 refusals
 in PowerShell 7.7.1. The [OpenAPI 3.2.1 description](https://spec.openapis.org/oas/v3.2.1.html#operation-object)

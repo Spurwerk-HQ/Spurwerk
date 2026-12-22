@@ -27,9 +27,10 @@ Clean status identifies the inputs but cannot establish their provenance.
 Use only trusted revisions and an empty disposable environment. Keep the
 two repositories independent. No Cargo package reads the other checkout.
 
-Copy the **Get-DepotTrace** function from the
-[comparison procedure](comparison-checks.md#run-both-comparisons) followed
-by all five blocks below into one local temporary script. Provide the two
+Copy **Get-DepotTrace** from the
+[comparison procedure](comparison-checks.md#run-both-comparisons) and
+**Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
+into one local temporary script. Append all five blocks below. Provide the two
 path variables at its start and run it once. Do not execute Markdown as
 PowerShell. Each code block below continues the same script. Discard its
 temporary directory after checking the results.
@@ -280,10 +281,26 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
 Test-LocalPackage $wire wire '35,2,6,2,2,3,1,2,0'
+Assert-DepotExamples $base
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
+
+## Exchange controls
+
+Corrected 2026-12-22. A local copy of `3e7d962` passed the joint run
+with `create.json` and `problem.json` exchanged. Both bodies were valid
+JSON. Only the separate role check detected the swap. The joint run
+requires the same 38 exchange verdicts and 304 role checks after the
+raw body tests and before reporting a successful pair.
+
+Repeat the swap in a disposable copy. The role check must fail. Also
+check that replacing a negative fixture with a valid creation, breaking
+its JSON syntax or adding an extra example each stops the check.
+All four controls failed as expected in PowerShell 7.7.1. Keep the
+[OpenAPI schema check](checks.md#offline-validator) separate because
+it requires a local copy of the external schema.
 
 ## Evidence
 
