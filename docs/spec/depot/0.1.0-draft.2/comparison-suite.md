@@ -31,7 +31,7 @@ Copy **Get-DepotTrace** from the
 [comparison procedure](comparison-checks.md#run-both-comparisons),
 **Assert-DepotExamples** from the [offline validator](checks.md#offline-validator)
 and **Assert-DepotProblems** from the [problem checks](checks.md#problem-responses)
-into one local temporary script. Append all five blocks below. Provide the two
+into one local temporary script. Append all six blocks below. Provide the two
 path variables at its start and run it once. Do not execute Markdown as
 PowerShell. Each code block below continues the same script. Discard its
 temporary directory after checking the results.
@@ -60,6 +60,49 @@ $trial = (New-Item -ItemType Directory -Path (Join-Path $outputRoot scratch)).Fu
 $env:CARGO_TARGET_DIR = Join-Path $outputRoot wire
 $env:RUSTFLAGS = '-D warnings'
 $env:RUSTDOCFLAGS = '-D warnings'
+```
+
+## Contract inputs
+
+Check the whole tracked draft tree before assembling the tests and again
+before reporting success. This includes the OpenAPI document, both schemas,
+examples, validator sources, lockfile and Markdown containing the models.
+Use the Spurwerk commit as the fixture revision. Keep both checkouts
+exclusive to the run. The two observations cannot detect a file changed
+and restored between them.
+
+Git for Windows 2.56.1 and PowerShell 7.7.1 were checked on 22 December
+2026. Match [tree entries](https://git-scm.com/docs/git-ls-tree) to
+[unfiltered blob IDs](https://git-scm.com/docs/git-hash-object) to catch
+line-ending conversion. For the [pair review](delivery-checks.md#publishing-evidence-for-a-tested-pair)
+print the [SHA-256 of each file](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash)
+with its draft-relative name in tree order. A Git blob ID includes an
+object header. The file digest covers only the bytes read from disk.
+
+```powershell
+function Get-ContractDigests($Directory, $Revision) {
+    $entries = @(git -C $base ls-tree -r $Revision)
+    if ($LASTEXITCODE -or !$entries.Count) { throw 'Missing contract tree' }
+    $blobs = [ordered]@{}
+    foreach ($entry in $entries) {
+        if ($entry -cnotmatch '^100644 blob ([0-9a-f]{64})\t([a-z0-9A-Z._/-]+)\z') {
+            throw 'Unexpected contract entry'
+        }
+        $blobs.Add($Matches[2], $Matches[1])
+    }
+    $paths = @(foreach ($name in $blobs.Keys) { Join-Path $Directory $name })
+    $actual = @(git -C $base hash-object --no-filters -- @paths)
+    if ($LASTEXITCODE -or $actual.Count -ne $blobs.Count) { throw 'Incomplete contract files' }
+    $i = 0
+    foreach ($name in $blobs.Keys) {
+        if ($actual[$i] -cne $blobs[$name]) { throw "Contract bytes differ for $name" }
+        $hash = (Get-FileHash -LiteralPath $paths[$i] -Algorithm SHA256).Hash
+        "$hash  $name"
+        $i++
+    }
+}
+
+$inputsBefore = @(Get-ContractDigests $base $clientRevision)
 ```
 
 ## Assemble the models
@@ -286,6 +329,10 @@ Assert-DepotExamples $base
 Assert-DepotProblems $base
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
+$inputsAfter = @(Get-ContractDigests $base $clientRevision)
+if (!([string]::Equals(($inputsBefore -join [char]10), ($inputsAfter -join [char]10),
+                       [StringComparison]::Ordinal))) { throw 'Contract inputs changed' }
+$inputsAfter
 "Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
 ```
 
@@ -304,6 +351,17 @@ its JSON syntax or adding an extra example each stops the check.
 All four controls failed as expected in PowerShell 7.7.1. Keep the
 [OpenAPI schema check](checks.md#offline-validator) separate because
 it requires a local copy of the external schema.
+
+## Digest controls
+
+On 22 December 2026 the input check matched all 94 file digests against
+a separate byte-array calculation on Windows x86-64. Copies under a
+different parent produced the same ordered rows. Appending a space to
+each file in turn stopped the check in all 94 cases. Converting
+`openapi.json` to CRLF, swapping `create.json` with `problem.json`
+and omitting `openapi.json` also stopped it. Repeat in a temporary
+copy by passing its absolute path as `$Directory` and keeping `$base`
+at the reviewed draft.
 
 ## Evidence
 

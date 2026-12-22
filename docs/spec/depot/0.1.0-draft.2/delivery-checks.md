@@ -1,6 +1,6 @@
 # Delivery and version pairs for draft.2
 
-> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — synthetic review cases. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -136,6 +136,10 @@ Spurwerk collects results from both repositories before publishing compatibility
    the report from both pre-release notes. Preserve earlier evidence. Re-run the
    applicable suite on a new product or contract version and again at M9.
 
+The [joint input check](comparison-suite.md#contract-inputs) prints the
+draft file digests alongside the two source revisions. Compare the ordered
+rows before combining offline observations. The draft includes validator
+source. Verify the actual published validators separately at release.
 No compatible version pair has been established by these offline exercises.
 
 ### Offline completeness check
