@@ -57,6 +57,14 @@ fresh pairing and reconciliation. The Depot test also checks the unchanged
 checkpoint for every refusal. The client example returns a decision without
 mutating its inputs.
 
+## Full queues
+
+Follow the [outcome comparison](outcome-comparison.md#reproduction),
+then the [full queue procedure](queue-comparison.md#reproduction).
+Check local edits at capacity and out-of-order receipts from the two
+installations. The pending limit covers new shared changes. Keep
+reconciliation available while all 100 entries are occupied.
+
 ## Stopped reads
 
 Add the [ordered page module](page-recovery.md#reproduction) alongside

@@ -138,7 +138,9 @@ The [delayed poll cases](wire-check/README.md#delayed-poll-replies) discard
 stale successes before decoding and keep the current request available.
 The [record trial](record-trial.md) independently checks decoded section
 arithmetic and warranty dates. The [save trial](save-trial.md)
-checks approval, save outcomes and binding before a send. Check the
+checks approval, save outcomes and binding before a send. At the limit of
+100 pending operations [test admission and confirmation](queue-comparison.md)
+with both client models and the independent Depot journal. Check the
 [retry budget and waiting period](save-trial.md#retrying-a-saved-change)
 independently of the server receipt. Run the [challenge trial](challenge-trial.md)
 with both clients and check that proof retries spend the same delivery budget.
