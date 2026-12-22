@@ -404,6 +404,9 @@ settled O-14 and O-54. Repeat the direct connection with both trust paths.
 Reject a different host name, an expired certificate and a changed pin independently.
 Check the absence of operating-system verification under a pin. Check D9 separately
 under system trust. Linux performs no certificate revocation check.
+Use the [transport comparison](transport-comparison.md) for all twelve
+synthetic cases across the four client targets. Keep the actual provider
+and platform observations separate.
 Run the [sender binding cases](authorisation-checks.md#sender-binding-decision-cases)
 for both builds. Compare [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal)
 with Depot across both history capacities. Outstanding before publication

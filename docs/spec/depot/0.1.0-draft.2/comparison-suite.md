@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 21 Depot cases, the decoded desktop and headless models and the
+Run the 22 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -105,6 +105,7 @@ Copy-Item -LiteralPath (Join-Path $wire 'src/authorisation.rs') -Destination (Jo
 foreach ($module in 'delivery','pages','receipt','record','save') {
     New-ExampleModule "$module-trial" $module
 }
+New-ExampleModule transport-comparison transport
 New-ExampleModule lot-comparison lot
 New-ExampleModule quantity-comparison quantities
 Add-ExampleModule delivery history history-comparison
@@ -131,7 +132,7 @@ snapshots tied to the [individual cases](comparison-checks.md) and
 review the expected decisions independently before replacing any digest.
 Never regenerate expectations from the implementation alone.
 
-Only nine cases supply the model with synthetic input files. The others
+Only ten cases supply the model with synthetic input files. The others
 have direct comparisons or a separate reference. Create each input once
 after checking the entire set.
 
@@ -143,13 +144,14 @@ function Assert-ServiceResult($Name, $sample, $Expected) {
     if ($hash -cne $Expected) { throw "Unexpected Depot decisions for $Name" }
 }
 
-function Read-ServiceCase($Name, $Package, $Test, $Case, $Expected) {
-    $sample = Get-DepotTrace $depot $Test $Case "$Name-v1 " @('-p',"spwk-depot-$Package")
+function Read-ServiceCase($Name, $Package, $Test, $Case, $Expected, $Kind = '--test') {
+    $sample = Get-DepotTrace $depot $Test $Case "$Name-v1 " @('-p',"spwk-depot-$Package") -TargetKind $Kind
     Assert-ServiceResult $Name $sample $Expected
     $observed.Add($Name, $sample)
 }
 
 function Read-ServiceResults {
+    Read-ServiceCase transport tls-check spwk-depot-tls-check 'scenarios::comparison::transport_cases' '806BC53FA73C92C28AC821511B40C4532B16A00DE3DB5AD4A221041E181B7DAF' '--bin'
     Read-ServiceCase replay inventory-policy replay 'committed_edit_matrix' '74A8999AE5BEE47F8349EBC5E80FCB5E571786B3D453AB4BCE3FFFCEBCAAB3D7'
     Read-ServiceCase pages inventory-policy checkpoint 'page_matrix' 'DF33954A374C8B1EE58AB65996857B4FA10B8C95F263E2BFF99F0849E9BC6B4C'
     Read-ServiceCase stopped-pages inventory-policy checkpoint 'recovery::stopped_pages' '442A0907462572657D65FE902B2D9FA9715A40CF9929ADBBED9D6FCCF28317CB'
@@ -175,8 +177,9 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 21) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 22) { throw 'Incomplete Depot cases' }
 $inputs = @{
+    transport = 'transport'
     notes = 'snapshot-notes'
     challenges = 'proof-receipts'
     outcomes = 'outcome'
@@ -198,8 +201,9 @@ foreach ($key in $inputs.Keys) {
 
 Six model traces and four wire test traces must agree byte for byte with
 Depot. Check the client responses to the [note](note-comparison.md) and
-[challenge](challenge-comparison.md) inputs separately. The other seven
-input files are checked by the complete model tests below. The
+[challenge](challenge-comparison.md) inputs separately. The other eight
+input files, including the [transport cases](transport-comparison.md),
+are checked by the complete model tests below. The
 [calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
 and [sender](comparison-checks.md#two-pairings-after-renewal) snapshots
 use the independent PowerShell references in those sections.
@@ -236,7 +240,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 67 model and 52 wire tests. Check the counts for each test executable
+Expect 70 model and 52 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -274,7 +278,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
         }
     } finally { Pop-Location }
 }
-Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,0'
+Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
 Test-LocalPackage $wire wire '35,2,5,2,2,3,1,2,0'
 if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
     (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
@@ -291,9 +295,20 @@ The [offline validator](checks.md#offline-validator) checked 38 messages
 and 304 message and role combinations. The individual reference checks
 included 47 semantic cases and 480 sender decisions.
 
-Change each of the 16,347 observed positions individually. For each of the
-21 results also remove one character, append one character and append a
-non-ASCII character. All 16,410 alterations failed. The runner also rejected
+The initial controls changed each of the 16,347 observed positions individually.
+For each of the 21 results they also removed one character, appended one
+character and appended a non-ASCII character. All 16,410 alterations failed. The runner also rejected
 a client mismatch, a nonexistent test, a reused directory and five incorrect
 test summaries covering absence, duplication, failure, ignored and filtered
 tests. Repeat these controls when the comparison changes.
+
+## Transport controls on 22 December 2026
+
+The [transport comparison](transport-comparison.md) adds one service
+result, covering all twelve cases in 84 bytes. With
+[Depot d1562fb](https://github.com/Spurwerk-HQ/Spurwerk-Depot/tree/d1562fb51dca151751dfe74b74b936b10c8ee0bc11abe0f5b799d8768dcf6150),
+the 22 results covered 16,431 positions. On Windows x86-64 all 16,497
+single changes, truncations and extensions failed as expected. The
+runner also refused a mismatched client result, an absent binary test,
+a reused directory and the five invalid summaries. The three new model
+tests require no operating-system trust or network access.

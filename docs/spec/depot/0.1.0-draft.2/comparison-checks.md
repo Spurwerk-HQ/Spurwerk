@@ -7,7 +7,8 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-For all 21 cases together use the [joint offline comparison](comparison-suite.md).
+For all 22 cases, including the [transport checks](transport-comparison.md),
+use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 
 Use PowerShell 7.7.1 with the [isolated package](authorisation-trial.md#reproduction) and a separate trusted
@@ -111,13 +112,14 @@ $ErrorActionPreference = 'Stop'
 if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
 function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
                         [string]$Prefix, [string[]]$PackageArgs,
-                        [ValidateSet('model','wire')][string]$Client = 'model') {
+                        [ValidateSet('model','wire')][string]$Client = 'model',
+                        [ValidateSet('--test','--bin')][string]$TargetKind = '--test') {
     Push-Location -LiteralPath $Directory
     try {
         $project = if ($PackageArgs) { 'depot' } else { $Client }
         $target = Join-Path $outputRoot $project
         $log = cargo +1.100.1 test --locked --offline --target-dir $target @PackageArgs `
-            --test $Test -- $Case --exact --quiet
+            $TargetKind $Test -- $Case --exact --quiet
         if ($LASTEXITCODE) { throw "Cargo failed for $Test" }
         $rows = @($log | Where-Object { $_.StartsWith($Prefix, [StringComparison]::Ordinal) })
         if ($rows.Count -ne 1) {
