@@ -150,6 +150,8 @@ at 24 hours, including changed permissions during a read. The
 checks receipt identity, replay expiry, access before lookup and whether a
 visible change confirms a specific local edit. The [page trial](pages-trial.md)
 checks dispatch identity, durability and handover from a snapshot to changes.
+Keep the [same dispatch](page-recovery.md) across delayed replies after expiry,
+withdrawal and restore. A foreign grant cannot retire the current read.
 The [receipt trial](receipt-trial.md) checks version continuity,
 whole-file verification and access before recovery using synthetic
 bodies emitted by Depot. Run the [joint comparisons](comparison-checks.md)

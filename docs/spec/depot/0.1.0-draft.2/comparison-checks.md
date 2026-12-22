@@ -57,6 +57,24 @@ fresh pairing and reconciliation. The Depot test also checks the unchanged
 checkpoint for every refusal. The client example returns a decision without
 mutating its inputs.
 
+## Stopped reads
+
+Add the [ordered page module](page-recovery.md#reproduction) alongside
+the notes module before running the comparisons. A successful response
+after expiry, withdrawal or restore cannot revive a stopped read. Check
+[all 52 decisions](page-recovery.md#cases) separately from the 160
+independent page cases. Both client models must agree before the test
+prints a single trace.
+
+On 22 December 2026 both readers agreed with Depot at `165cdd7` on all
+52 decisions. Simply reusing the single-reply check allowed a late
+success to advance an expired read. Seven altered copies failed at test
+time. Four kept the dispatch after expiry, withdrawal, restore or success.
+Three retired it on a stale reply, a foreign grant or an unsaved page.
+The original passed again. PowerShell 7.7.1 also repeated the 100 replay,
+160 page and 480 note decisions. All 19 tests in the focused package
+passed with Rust 1.100.1 on Windows x86-64.
+
 ## Snapshot notes
 
 Add the [note comparison](note-comparison.md#reproduction) to the pages
@@ -68,6 +86,7 @@ On 21 December 2026 both subscriptions together passed 480 decisions on
 Windows x86-64. The comparison rejected eight faulty copies, including
 an omission treated as a clear, suppressed conflicts and a late reply
 treated as current. All five page tests passed with the original code.
+Include the [sixth page test](page-recovery.md) in the joint run below.
 
 ## Run both comparisons
 
@@ -136,6 +155,8 @@ $pages = ('XHBRNRRR', 'XHBRLRRR', 'XHBZCCRR', 'XHBZLLRR' | ForEach-Object { $_ +
 $notes = Get-DepotTrace $depot fields snapshot_notes 'snapshot-notes-v1 ' @('-p', 'spwk-depot-inventory-policy')
 Write-DepotSample 'notes.bin' $notes ('COR' + ('-' * 9))
 Compare-DepotTrace page_matrix 'pages-v1 ' pages checkpoint $pages
+$stops = ('XRRRR' + ('DRRRR' * 2) + 'GRRRR' + 'DRDDGB') * 2
+Compare-DepotTrace 'recovery::stopped_pages' 'stopped-pages-v1 ' pages checkpoint $stops
 $reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
 $current = 'CXKXKKKKSXXK' + ('K' * 36)
 $reference = ($current + ('D' * 48) + ('G' * 48) + ('R' * 96)) * 2
