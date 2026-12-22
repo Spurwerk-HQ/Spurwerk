@@ -7,6 +7,9 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
+For all 21 cases together use the [joint offline comparison](comparison-suite.md).
+The sections below give the individual references and focused checks.
+
 Use PowerShell 7.7.1 with the [isolated package](authorisation-trial.md#reproduction) and a separate trusted
 Depot checkout containing the [replay and page tests](https://github.com/Spurwerk-HQ/Spurwerk-Depot/pull/1).
 Use reviewed local sources and a prepared Cargo cache. Set three absolute
@@ -98,14 +101,21 @@ Include the [sixth page test](page-recovery.md) in the joint run below.
 
 ## Run both comparisons
 
+Corrected 2026-12-22. Selecting a target directory by test name alone
+could put both warranty checks in the same build directory. Use separate
+directories for Depot, the temporary client models and the wire tests.
+Pass `wire` after the empty package argument list for a wire test.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
 if (!$trial -or !$depot -or !$outputRoot) { throw 'Set all three paths' }
 function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
-                        [string]$Prefix, [string[]]$PackageArgs) {
+                        [string]$Prefix, [string[]]$PackageArgs,
+                        [ValidateSet('model','wire')][string]$Client = 'model') {
     Push-Location -LiteralPath $Directory
     try {
-        $target = Join-Path $outputRoot $Test
+        $project = if ($PackageArgs) { 'depot' } else { $Client }
+        $target = Join-Path $outputRoot $project
         $log = cargo +1.100.1 test --locked --offline --target-dir $target @PackageArgs `
             --test $Test -- $Case --exact --quiet
         if ($LASTEXITCODE) { throw "Cargo failed for $Test" }

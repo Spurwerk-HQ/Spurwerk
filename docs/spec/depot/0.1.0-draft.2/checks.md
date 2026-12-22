@@ -12,6 +12,10 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 ## Offline validator
 
+Run the [joint offline comparison](comparison-suite.md) to compare both
+client models with a particular Depot revision. Use the individual checks
+below to verify the fixtures and diagnose a disagreement.
+
 Start with the [isolated Rust body checks](wire-check/README.md).
 Corrected 2026-12-21: the schema exercise alone accepted an oversized
 message with trailing whitespace and a provider containing a Unicode
@@ -154,7 +158,7 @@ Run the following offline with the isolated Rust 1.100.1 exception.
 
 ```powershell
 $prefix = 'record-retry-v1 '
-$client = Get-DepotTrace (Join-Path $base 'wire-check') record_retry record_retry_matrix $prefix @()
+$client = Get-DepotTrace (Join-Path $base 'wire-check') record_retry record_retry_matrix $prefix @() wire
 $server = Get-DepotTrace $depot replay 'requests::record_retry_matrix' $prefix @('-p','spwk-depot-inventory-policy')
 $expected = 'C' + ('X' * 179) + 'C' + ('X' * 107)
 if ($client -cne $expected -or $server -cne $expected) {
@@ -186,7 +190,7 @@ a result available for comparison and `D` for a withheld result.
 
 ```powershell
 $prefix = 'receipt-targets-v1 '
-$client = Get-DepotTrace (Join-Path $base 'wire-check') receipt_targets receipt_targets $prefix @()
+$client = Get-DepotTrace (Join-Path $base 'wire-check') receipt_targets receipt_targets $prefix @() wire
 $server = Get-DepotTrace $depot outcome 'targets::receipt_targets' $prefix @('-p','spwk-depot-inventory-policy')
 $expected = ('CCDDCC' * 5) + 'CCDDDD'
 if ($client -cne $expected -or $server -cne $expected) {
@@ -215,7 +219,7 @@ Keep this output restricted to synthetic amounts.
 
 ```powershell
 $prefix = 'price-precision-v1 '
-$client = Get-DepotTrace (Join-Path $base 'wire-check') price_precision price_precision $prefix @()
+$client = Get-DepotTrace (Join-Path $base 'wire-check') price_precision price_precision $prefix @() wire
 $server = Get-DepotTrace $depot exchange_price price_precision $prefix @('-p','spwk-depot-purchase')
 $expected = foreach ($factor in 100,100,1,1000,0) {
     foreach ($amount in '0','1','1.0','1.20','1.200','1.201','125.50',

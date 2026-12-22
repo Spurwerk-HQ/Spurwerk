@@ -1,0 +1,299 @@
+# Joint offline comparison for draft.2
+
+> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-22.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+Run the 21 Depot cases, the decoded desktop and headless models and the
+[body checks](wire-check/README.md) together after changes to either side.
+This exercise covers synthetic decisions. It cannot certify two running
+products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
+
+## Preparation
+
+Use the approved Rust 1.100.1 trial, a prepared Cargo cache and the local
+advisory database. Start a fresh PowerShell 7.7.1 process in the Spurwerk
+root. Set `$depot` to the absolute path of the separate Depot checkout and
+`$outputRoot` to a new absolute temporary directory outside both repositories.
+Use an isolated temporary parent for `TEMP` and `TMP`. No listener, registry,
+real records, credentials or hardware are needed.
+
+Review both local checkouts, including the Rust examples in Markdown, before
+running any command. The script compiles those examples as tests.
+Clean status identifies the inputs but cannot establish their provenance.
+Use only trusted revisions and an empty disposable environment. Keep the
+two repositories independent. No Cargo package reads the other checkout.
+
+Copy the **Get-DepotTrace** function from the
+[comparison procedure](comparison-checks.md#run-both-comparisons) followed
+by all five blocks below into one local temporary script. Provide the two
+path variables at its start and run it once. Do not execute Markdown as
+PowerShell. Each code block below continues the same script. Discard its
+temporary directory after checking the results.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion -ne [version]'7.7.1') { throw 'Expected PowerShell 7.7.1' }
+function Get-ReviewedHead($Root) {
+    $id = git -C $Root rev-parse --verify HEAD
+    if ($LASTEXITCODE -or $id -cnotmatch '^[a-f0-9]{64}\z') { throw 'Expected a SHA-256 revision' }
+    $status = git -C $Root status --porcelain
+    if ($LASTEXITCODE -or $status) { throw 'Use a clean checkout' }
+    return $id
+}
+
+if (![IO.Path]::IsPathFullyQualified($depot) -or ![IO.Path]::IsPathFullyQualified($outputRoot)) {
+    throw 'Set absolute paths'
+}
+$base = (Resolve-Path 'docs/spec/depot/0.1.0-draft.2').Path
+$wire = Join-Path $base 'wire-check'
+$spurwerk = $PWD.Path
+$clientRevision = Get-ReviewedHead $spurwerk
+$serviceRevision = Get-ReviewedHead $depot
+$null = New-Item -ItemType Directory -Path $outputRoot
+$trial = (New-Item -ItemType Directory -Path (Join-Path $outputRoot scratch)).FullName
+$env:CARGO_TARGET_DIR = Join-Path $outputRoot wire
+$env:RUSTFLAGS = '-D warnings'
+$env:RUSTDOCFLAGS = '-D warnings'
+```
+
+## Assemble the models
+
+The [temporary manifest and lock](authorisation-trial.md#manifest) use the
+same authorisation source as the wire tests. Select complete Rust modules
+by document and zero-based block number. An earlier block in some documents
+shows only the module declaration. The package has no external dependencies.
+
+```powershell
+function Get-ExampleBlock($Document, $Language, $Number = 0) {
+    $source = Get-Content -LiteralPath (Join-Path $base "$Document.md") -Raw -Encoding utf8
+    $pattern = '(?ms)^\x60{3}' + $Language + '\r?\n(.*?)^\x60{3}\r?$'
+    $blocks = [regex]::Matches($source, $pattern)
+    if ($Number -ge $blocks.Count) { throw "Missing $Language block in $Document" }
+    return $blocks[$Number].Groups[1].Value.Replace([string][char]13, '')
+}
+
+function New-ExampleModule($Document, $Module, $Number = 0) {
+    $body = Get-ExampleBlock $Document rust $Number
+    if (!$body.StartsWith('// SPDX-License-Identifier: MIT OR Apache-2.0', [StringComparison]::Ordinal)) {
+        throw "Unexpected source in $Document"
+    }
+    $path = Join-Path $trial "tests/$Module.rs"
+    if (Test-Path -LiteralPath $path) { throw "Duplicate module $Module" }
+    [IO.File]::WriteAllText($path, $body)
+}
+
+function Add-ExampleModule($Parent, $Child, $Document, $Number = 0) {
+    $folder = $Parent.Split('/')[0]
+    New-ExampleModule $Document "$folder/$Child" $Number
+    $relative = if ($Parent -ceq $folder) { "$folder/$Child" } else { $Child }
+    $path = Join-Path $trial "tests/$Parent.rs"
+    $name = $Child.Split('/')[-1]
+    $lines = @('', ('#[path = "{0}.rs"]' -f $relative), "mod $name;", '')
+    [IO.File]::AppendAllText($path, ($lines -join [char]10))
+}
+
+foreach ($folder in 'src','tests','tests/delivery','tests/pages','tests/record','tests/save','tests/save/upload') {
+    $null = New-Item -ItemType Directory -Path (Join-Path $trial $folder)
+}
+[IO.File]::WriteAllText((Join-Path $trial Cargo.toml), (Get-ExampleBlock authorisation-trial toml))
+[IO.File]::WriteAllText((Join-Path $trial Cargo.lock), (Get-ExampleBlock authorisation-trial toml 1))
+Copy-Item -LiteralPath (Join-Path $wire 'src/authorisation.rs') -Destination (Join-Path $trial 'src/lib.rs')
+foreach ($module in 'delivery','pages','receipt','record','save') {
+    New-ExampleModule "$module-trial" $module
+}
+New-ExampleModule lot-comparison lot
+New-ExampleModule quantity-comparison quantities
+Add-ExampleModule delivery history history-comparison
+Add-ExampleModule pages notes note-comparison
+Add-ExampleModule pages recovery page-recovery
+Add-ExampleModule record curve curve-comparison 1
+Add-ExampleModule save challenge challenge-trial
+Add-ExampleModule save/challenge joint challenge-comparison
+Add-ExampleModule save outcome outcome-comparison
+Add-ExampleModule save/outcome queue queue-comparison
+Add-ExampleModule save private private-comparison
+Add-ExampleModule save upload upload-comparison 1
+Add-ExampleModule save/upload upload/interim interim-comparison 1
+New-ExampleModule interim-comparison save/upload/rejections 2
+```
+
+## Check the service observations
+
+Each digest covers just the ordered printable ASCII bytes after the named
+prefix and one space, without a line ending. Require one passing test and
+a known result even if the client makes the same mistake. Keep these
+snapshots tied to the [individual cases](comparison-checks.md) and
+[record checks](checks.md#record-retry-comparison). On a deliberate change
+review the expected decisions independently before replacing any digest.
+Never regenerate expectations from the implementation alone.
+
+Only nine cases supply the model with synthetic input files. The others
+have direct comparisons or a separate reference. Create each input once
+after checking the entire set.
+
+```powershell
+function Assert-ServiceResult($Name, $sample, $Expected) {
+    if ($sample -cnotmatch '^[!-~]+\z') { throw "Non-ASCII or empty $Name" }
+    $bytes = [Text.Encoding]::ASCII.GetBytes($sample)
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+    if ($hash -cne $Expected) { throw "Unexpected Depot decisions for $Name" }
+}
+
+function Read-ServiceCase($Name, $Package, $Test, $Case, $Expected) {
+    $sample = Get-DepotTrace $depot $Test $Case "$Name-v1 " @('-p',"spwk-depot-$Package")
+    Assert-ServiceResult $Name $sample $Expected
+    $observed.Add($Name, $sample)
+}
+
+function Read-ServiceResults {
+    Read-ServiceCase replay inventory-policy replay 'committed_edit_matrix' '74A8999AE5BEE47F8349EBC5E80FCB5E571786B3D453AB4BCE3FFFCEBCAAB3D7'
+    Read-ServiceCase pages inventory-policy checkpoint 'page_matrix' 'DF33954A374C8B1EE58AB65996857B4FA10B8C95F263E2BFF99F0849E9BC6B4C'
+    Read-ServiceCase stopped-pages inventory-policy checkpoint 'recovery::stopped_pages' '442A0907462572657D65FE902B2D9FA9715A40CF9929ADBBED9D6FCCF28317CB'
+    Read-ServiceCase queue inventory-policy outcome 'full_queue_outcomes' '4074C5B02C6D179245BC409629BFA79EDC133328A023DE0BDEAC2DD9D523EE7E'
+    Read-ServiceCase quantities inventory-policy quantities 'lot_remainders' '7509BF20EFD73437433F4627E7ACFC5B349910FFFF7C3B05F2FAFF8542DC88E8'
+    Read-ServiceCase curve equipment opening 'curve_sections' '0CD80DA8A4073634DDA22EE3350A5BB142A44DF8D2300DD321D72BB27DBEA1D4'
+    Read-ServiceCase receipt-targets inventory-policy outcome 'targets::receipt_targets' '558617F86B58238EA52221E37AEEF72280CAE149991735CF908E09F0B18D5FA7'
+    Read-ServiceCase record-retry inventory-policy replay 'requests::record_retry_matrix' 'BF6ACD0EB98749A06C321D8D5513EE49E4821131CE9B1322F1E85B94362E4071'
+    Read-ServiceCase price-precision purchase exchange_price 'price_precision' '069FDCF95353279CB64FE61F14995389B3357A26213CF7E635A8252C908D9AC2'
+    Read-ServiceCase warranty-grants inventory-policy warranty 'warranty_grants' 'DFFF7C496A3CC67129D77944F3DF142928F97DFFA9BEA45CFD21DC540FCC0D2B'
+    Read-ServiceCase snapshot-notes inventory-policy fields 'snapshot_notes' '783FF3EDACE1FABAA957341BCC402F6A05CA11023A62C7542262E555164EF298'
+    Read-ServiceCase proof-receipts inventory-policy replay 'challenges::proof_receipts' 'D784CEE6597AF3F81F02F6749025DE4FA861AFE918315B1A1317A452FF6F3943'
+    Read-ServiceCase outcome inventory-policy outcome 'outcome_matrix' 'BA9B70EB5640EB91F692684D006FAECF7649D8A5D4229BD9E6B76A5439702BFE'
+    Read-ServiceCase private-reads inventory-policy fields 'private_reads' '9951122285EA9AF0A6D1A78AE1B93197DB9C823F457B41FCFC1C53578ACD18D8'
+    Read-ServiceCase mixed-history inventory-policy operation_visibility 'mixed_history' 'B007ABF96982B54683E4E6537CF7DDE27FA429C71680DF69B253B74A5784798F'
+    Read-ServiceCase lot inventory-policy placements 'distributed_lot' '8A46A4119084586AC8666D9426BA73FCDE0FA3FA815AB6BBA8699F321A94F0F5'
+    Read-ServiceCase upload-recovery media-study upload 'upload_recovery_matrix' 'C07A750DE657F2CC78E9D9EF39F0BED6FF3D562D712B9E2287C5E35DE2030CEA'
+    Read-ServiceCase upload-interim media-study upload 'interim::an_interrupted_append_reports_only_the_accepted_prefix' 'B9149C76E760A4B6CE80B8C31C67CB46BE5097AB6564924DBA557B9880EED86D'
+    Read-ServiceCase receipt media-study download 'receipt_responses' 'DD9B4A6F37D807A7640AD8D46FA0F5275296E9AF1E0931192368D3FB375E1724'
+    Read-ServiceCase calendar purchase calendar 'private_record_dates' '3A069F73F52539C26CB3487CED5312C504E4EA28A86F2FB9A58B58E829B02ECC'
+    Read-ServiceCase binding inventory-policy sender 'binding::grant_decisions' '11CA0FA3294C7B5C6EB6084A5893C4CE64C97C138813F93D9FABC033A00DE579'
+}
+
+$observed = @{}
+Read-ServiceResults
+if ($observed.Count -ne 21) { throw 'Incomplete Depot cases' }
+$inputs = @{
+    notes = 'snapshot-notes'
+    challenges = 'proof-receipts'
+    outcomes = 'outcome'
+    private = 'private-reads'
+    history = 'mixed-history'
+    lot = 'lot'
+    upload = 'upload-recovery'
+    interim = 'upload-interim'
+    responses = 'receipt'
+}
+foreach ($key in $inputs.Keys) {
+    $bytes = [Text.Encoding]::ASCII.GetBytes($observed[$inputs[$key]])
+    $stream = [IO.File]::Open((Join-Path $trial "$key.bin"), 'CreateNew', 'Write')
+    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+}
+```
+
+## Compare the clients
+
+Six model traces and four wire test traces must agree byte for byte with
+Depot. Check the client responses to the [note](note-comparison.md) and
+[challenge](challenge-comparison.md) inputs separately. The other seven
+input files are checked by the complete model tests below. The
+[calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
+and [sender](comparison-checks.md#two-pairings-after-renewal) snapshots
+use the independent PowerShell references in those sections.
+
+```powershell
+function Compare-ClientCase($Name, $Project, $Test, $Case) {
+    $directory = if ($Project -ceq 'wire') { $wire } else { $trial }
+    $actual = Get-DepotTrace $directory $Test $Case "$Name-v1 " @() $Project
+    if (!$actual.Equals($observed[$Name], [StringComparison]::Ordinal)) {
+        throw "Different client decisions for $Name"
+    }
+}
+
+Compare-ClientCase replay model delivery committed_edit_matrix
+Compare-ClientCase pages model pages page_matrix
+Compare-ClientCase stopped-pages model pages 'recovery::stopped_pages'
+Compare-ClientCase queue model save 'outcome::queue::full_queue_outcomes'
+Compare-ClientCase quantities model quantities lot_remainders
+Compare-ClientCase curve model record 'curve::curve_sections'
+Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
+Compare-ClientCase record-retry wire record_retry record_retry_matrix
+Compare-ClientCase price-precision wire price_precision price_precision
+Compare-ClientCase warranty-grants wire warranty warranty_grants
+
+$reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
+$current = 'CXKXKKKKSXXK' + ('K' * 36)
+$reference = ($current + ('D' * 48) + ('G' * 48) + ('R' * 96)) * 2
+if ($reviews -cne $reference) { throw 'Snapshot note decisions' }
+$proofs = Get-DepotTrace $trial save 'challenge::joint::proof_receipts' 'challenges-v1 ' @()
+$live = '12SS12SS1RSSRSSS' * 2
+$closed = 'RSSS' * 8
+if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Challenge decisions' }
+```
+
+## Check completeness
+
+Expect 67 model and 50 wire tests. Check the counts for each test executable
+in Cargo order, including the final empty doctest run. Review any change in
+test discovery. Standalone comparisons rerun some cases and do not increase
+these totals. Record both revisions only if both checkouts stay clean and
+unchanged.
+
+```powershell
+function Assert-SuiteTotals($Project, $Log, $Expected) {
+    $totals = foreach ($line in $Log) {
+        if ($line -cnotmatch '^test result:') { continue }
+        if ($line -cnotmatch '^test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;') {
+            throw "Incomplete run in $Project"
+        }
+        [int]$Matches[1]
+    }
+    if (($totals -join ',') -cne $Expected) { throw "Unexpected test counts for $Project" }
+    "$Project passed $($totals -join ',')"
+}
+
+function Test-LocalPackage($Directory, $Project, $Expected) {
+    Push-Location -LiteralPath $Directory
+    try {
+        $target = Join-Path $outputRoot $Project
+        cargo +1.100.1 fmt --check
+        if ($LASTEXITCODE) { throw "Formatting $Project" }
+        $log = cargo +1.100.1 test --locked --offline --target-dir $target -- --test-threads=1
+        if ($LASTEXITCODE) { throw "Tests $Project" }
+        Assert-SuiteTotals $Project $log $Expected
+        cargo +1.100.1 clippy --locked --offline --target-dir $target --all-targets -- -D warnings
+        if ($LASTEXITCODE) { throw "Clippy $Project" }
+        cargo +1.100.1 doc --locked --offline --target-dir $target --no-deps
+        if ($LASTEXITCODE) { throw "Rustdoc $Project" }
+        if ($Project -ceq 'wire') {
+            cargo +1.100.1 deny --locked --offline check
+            if ($LASTEXITCODE) { throw 'Dependency policy' }
+        }
+    } finally { Pop-Location }
+}
+Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,0'
+Test-LocalPackage $wire wire '35,5,2,2,3,1,2,0'
+if ((Get-ReviewedHead $spurwerk) -cne $clientRevision -or
+    (Get-ReviewedHead $depot) -cne $serviceRevision) { throw 'Checkout changed' }
+"Spurwerk $clientRevision and Depot $serviceRevision passed the isolated comparison."
+```
+
+## Evidence
+
+On 22 December 2026 Windows x86-64 passed the joint run with Spurwerk
+`86b8d4a` and [Depot `b85c4fd`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/tree/b85c4fd2d1c6541ec3226c188f63edfed473bb45ea15c3cb04a70e11800007fa).
+The model and body suites passed separately, including formatting,
+Clippy and rustdoc. The locked wire package also passed dependency checks.
+The [offline validator](checks.md#offline-validator) checked 38 messages
+and 304 message and role combinations. The individual reference checks
+included 47 semantic cases and 480 sender decisions.
+
+Change each of the 16,347 observed positions individually. For each of the
+21 results also remove one character, append one character and append a
+non-ASCII character. All 16,410 alterations failed. The runner also rejected
+a client mismatch, a nonexistent test, a reused directory and five incorrect
+test summaries covering absence, duplication, failure, ignored and filtered
+tests. Repeat these controls when the comparison changes.
