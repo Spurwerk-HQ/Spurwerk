@@ -100,7 +100,7 @@ desktop and the protected local console. Reset the fixture between independent c
 | Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
 | [Upload](examples/upload.json) of a 50 MiB document | Interrupt after 10 MiB, read the offset with `HEAD`, resume and finish. | One stored file whose SHA-256 matches `Repr-Digest`. Pieces before the offset are not sent again. |
 | Upload with a wrong `Repr-Digest` | Send every piece. | `digest` (400). Nothing is stored or referenced. |
-| Unfinished upload | Append at an earlier offset, then wait 24 hours. | `offset` (409) with the current offset, later `expired` (410). |
+| [Unfinished upload](upload-comparison.md) | Append at an incorrect offset, then query progress at 24 hours. | `offset` (409) with the current `Upload-Offset` and `Upload-Complete: ?0`. At expiry a `HEAD` response has status 410 and no body. |
 | Photo with place and time | Import, send to Depot, fetch back. | Only orientation and colour profile remain. The SHA-256 is the same on both sides. |
 | DOCX or ODT holding macros, and a renamed DOCM | Import, upload. | Refused on import and as `unsupported` (415). |
 | Download of a document | Interrupt and resume with `Range` and `If-Range`; change the file between two attempts. | The resumed file has the SHA-256 of `Repr-Digest`. After a change a `200` with the whole new file, never a mix. |

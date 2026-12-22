@@ -614,7 +614,9 @@
               }
             }
           },
-          "default": { "$ref": "#/components/responses/problem" }
+          "default": {
+            "description": "Offset retrieval failed. Use the status and headers. HEAD never returns a response body."
+          }
         }
       },
       "patch": {
@@ -694,8 +696,12 @@
             }
           },
           "409": {
-            "description": "Offset mismatch (`offset`); continue from the offset given",
+            "description": "Offset mismatch (`offset`). The stored prefix is unchanged, including on a final append.",
             "headers": {
+              "Upload-Complete": {
+                "required": true,
+                "schema": { "const": "?0" }
+              },
               "Upload-Offset": {
                 "required": true,
                 "schema": {

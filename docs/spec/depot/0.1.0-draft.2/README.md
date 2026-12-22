@@ -1,7 +1,7 @@
 # Spurwerk Depot inventory exchange 0.1.0-draft.2
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -106,7 +106,9 @@ before allocation. Reject duplicate names, invalid Unicode, non-finite numbers a
 oversized input. Require UTF-8 I-JSON. Never auto-follow a reference in a response. Use
 `Cache-Control: no-store` throughout.
 
-For inventory and file operations report errors as `application/problem+json`.
+For inventory and file operations report errors as `application/problem+json`
+when the method permits response content. A `HEAD` response has no content,
+including on failure. Use the status and headers alone.
 The [authorisation profile](authorisation.md#refusing-new-attempts) defines its own
 errors and empty admission refusals. Map `urn:spurwerk:depot:` suffixes to
 `invalid` or `digest` (400), `authentication` (401), `denied` (403), `unavailable` (404,
@@ -145,9 +147,13 @@ as written; a later revision or RFC is adopted only with a new contract version.
    not follow a redirect on it.
 3. `PATCH` on the upload resource appends a piece of at most 1 MiB as
    `application/partial-upload` with `Upload-Offset` and `Upload-Complete` (draft §8).
-   An offset that does not match gets `offset` (409) with the current `Upload-Offset`.
-4. After an interruption `HEAD` on the upload resource returns `Upload-Offset` (draft §7);
-   continue from there. `DELETE` cancels the upload (draft §9).
+   An authorised request with a mismatched offset gets `offset` (409) with
+   the current `Upload-Offset` and `Upload-Complete: ?0`, even on a final piece.
+   Do not disclose progress before checking access.
+4. After an interruption wait for any active write to end. Query the upload resource
+   using `HEAD` (draft §7). Resume only from a valid `Upload-Offset` in a successful
+   response and only if the matching bytes are available. `DELETE` cancels the
+   upload (draft §9).
 5. With the last piece Depot checks size, type and SHA-256, stores the file and answers
    `201` with `Upload-Complete: ?1`, the file in `Location` and an `upload` document. A
    wrong SHA-256 gives `digest` (400) and stores nothing. An upload not completed within
@@ -159,6 +165,12 @@ as written; a later revision or RFC is adopted only with a new contract version.
 `Repr-Digest` still covers the whole file. A file that changed in between comes back
 whole with `200`. An unsatisfiable range gives `range` (416). Check the SHA-256 over the
 complete file before storing it.
+
+Corrected 2026-12-22. The draft described a problem body on failed offset
+queries and omitted the incomplete flag on an offset mismatch. See the
+[recovery checks](upload-comparison.md), [RFC 9110 §9.3.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.2)
+and [upload draft 16 §§7–8](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-resumable-upload-16#section-7),
+rechecked on that date.
 
 ## Saving, delivery and recovery
 
