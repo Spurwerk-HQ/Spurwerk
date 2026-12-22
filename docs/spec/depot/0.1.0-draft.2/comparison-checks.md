@@ -208,6 +208,12 @@ eight JSON views of the track lot against the schema. Compare the 64
 grant pairs with Depot, then exercise the two client subscriptions with
 the checked sample. Run this before the full package test.
 
+## Curve allowances
+
+Run the [curve comparison](curve-comparison.md#reproduction) in the same
+session for the measurement rules shared by both builds. Validate the
+original profile before deriving the required offsets at each height.
+
 ## Lot arithmetic
 
 Use the [quantity comparison](quantity-comparison.md#reproduction) for
