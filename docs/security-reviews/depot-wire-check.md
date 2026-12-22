@@ -1,6 +1,6 @@
 # Review of the draft.2 JSON body trial
 
-> **Doc type:** Living reference — independent and owner reviews complete for the isolated trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — owner review through 753af29, independent recheck of queue isolation. Last reviewed: 2026-12-22.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -31,8 +31,10 @@ of deployed readers remain separate.
   Preserve the callback sequence across view changes. Confirm that old
   events cannot close a new request. Reject a late result before decoding.
   Check timeout without a response and a second delivery of the same result.
+  Repeat with two queues of the same build and equal local sequences.
+  Replace a queue while an old reply is outstanding.
 - **Evidence.** The twelve general body checks, six shared shape tests,
-  ten reply tests and seven delivery tests passed locally. The mutation checks are
+  ten reply tests and nine delivery tests passed locally. The mutation checks are
   deterministic. There was no coverage-guided fuzz run. Any reader of
   untrusted data still needs its own fuzz target, PR and scheduled runs,
   input limits before allocation, and review of its error paths.
@@ -67,3 +69,24 @@ without objections. The review covers the embedded JSON examples,
 device replies and delayed delivery after cancellation, view reconstruction
 and expiry. It grants no approval to use external inputs, connect to Depot
 or publish a contract.
+
+## Queue isolation
+
+Corrected 2026-12-22. Two queues of one build could share a local sequence.
+One accepted a foreign send and a replacement accepted its predecessor's
+reply. The [local model](../spec/depot/0.1.0-draft.2/wire-check/src/poll.rs)
+now requires both the identity of the queue and the sequence. A pending
+ticket keeps the identity alive. Rebuilding the view keeps the queue.
+
+A separate Codex session without the implementation context reviewed
+the source and tests at Git blob `e5e5e3d` on 22 December 2026. It reported
+no finding for the isolated model. The implementing session reproduced
+both failures and ran all nine delivery tests on Windows x86-64.
+Seven altered copies failed. They compared the build alone, ignored the
+sequence, accepted a foreign send, cancellation, timeout or reply, or
+closed the current attempt on a stale reply. The original passed again.
+
+The body reader and dependencies are unchanged. The owner review at
+`753af29` does not cover the added queue cases. Review the [two queue
+scenarios](../spec/depot/0.1.0-draft.2/wire-check/README.md#delayed-poll-replies)
+separately. This evidence excludes live routing and concurrent execution.

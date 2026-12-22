@@ -312,7 +312,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 
 ## Check completeness
 
-Expect 70 model and 63 wire tests. Check the counts for each test executable
+Expect 70 model and 65 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -351,7 +351,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,7,32,3,0'
-Test-LocalPackage $wire wire '35,3,3,2,6,2,2,3,2,3,2,0'
+Test-LocalPackage $wire wire '37,3,3,2,6,2,2,3,2,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotProblems $base
 $stockBodies = Get-DepotTrace $wire stock_grants stock_examples 'stock-examples-v1 ' @() wire

@@ -264,12 +264,15 @@ number spellings.
 
 ## Delayed poll replies
 
-Run the [seven delivery tests](src/poll.rs) alongside the
+Run the [nine delivery tests](src/poll.rs) alongside the
 [polling schedule](../authorisation-checks.md#polling-and-cancellation).
 The scheduler supplies the final due poll. The trial separates its send
 and receipt times. It keeps one local sequence per client callback queue
-across changes of view. A ticket identifies that client and sequence in
-memory only. No ticket enters the protocol.
+across changes of view. Every queue owns a distinct local identity.
+A ticket holds that identity and its sequence in memory only. Compare
+the allocation identity even if the build and sequence are identical.
+An outstanding ticket keeps the identity alive after its queue closes.
+No ticket enters the protocol.
 
 1. Cancel a poll after sending it. Discard its success. Only a fresh
    user start permits a new attempt. Deliver an old poll, cancellation,
@@ -282,9 +285,17 @@ memory only. No ticket enters the protocol.
    in reverse. A stale event leaves the pending request intact. Consume
    the matching response once, even if its JSON is invalid. Refuse sequence
    exhaustion.
+4. Start two queues of the same build at the same sequence. Reject the
+   other queue's send, cancellation, timer and reply. Both own replies
+   must still reach review once. Replace a closed queue, deliver its
+   previous reply first and accept only the new queue's reply.
+
+Corrected 2026-12-22. The build and sequence alone allowed a second queue
+to send a poll on behalf of the first and a replacement to accept a stale
+reply. Both cases reproduced before the change. See the [recheck](../../../../security-reviews/depot-wire-check.md#queue-isolation).
 
 These tests assume one outstanding final poll per queue and a monotonic
-clock. The scheduler, live callback routing, independent queue isolation,
+clock. The scheduler, live callback routing, concurrent execution,
 credential checks, storage and server-side revocation need separate
 evidence. Discarding a response cannot confirm remote revocation.
 
