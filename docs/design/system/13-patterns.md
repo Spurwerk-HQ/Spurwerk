@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -30,6 +30,7 @@ view code never asks for the operating system:
 | Access keys | Alt plus a letter | None | Alt plus a letter |
 | Dialog button order | Action buttons first, Cancel last | Cancel first, the default last | Cancel first, the action last |
 | Modifier for nudging and placing without snapping | Alt | Option | Alt |
+| Workspaces, in their order | Ctrl+1 to Ctrl+5 | ⌘1 to ⌘5 | Ctrl+1 to Ctrl+5 |
 | Notation of shortcuts | Ctrl+Shift+S | ⇧⌘S | Shift+Ctrl+S |
 
 Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).

@@ -13,6 +13,7 @@ use eframe::egui::Id;
 use eframe::egui::Key;
 use eframe::egui::Margin;
 use eframe::egui::Modal;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
@@ -90,6 +91,8 @@ struct Opened {
     origin: Option<Id>,
     at: f64,
     focus: InitialFocus,
+    /// The height of the margins, the title, the description and the buttons.
+    frame_height: f32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -150,6 +153,7 @@ impl<'a, A> Dialog<'a, A> {
                 origin,
                 at: ui.input(|input| input.time),
                 focus: InitialFocus::Pending,
+                frame_height: 0.0,
             }
         });
         let area = Modal::default_area(self.id)
@@ -223,7 +227,9 @@ impl<'a, A> Dialog<'a, A> {
             frame
                 .show(ui, |ui| {
                     ui.set_width(self.width(ui, kit) - frame.total_margin().sum().x);
-                    self.body(ui, kit, opened, content)
+                    let answer = self.body(ui, kit, opened, content);
+                    opened.frame_height += frame.total_margin().sum().y;
+                    answer
                 })
                 .inner
         })
@@ -263,13 +269,20 @@ impl<'a, A> Dialog<'a, A> {
             let id = self.id.with("description");
             text::paragraph(ui, kit, id, description, style);
         }
-        content(ui);
+        let distance = 2.0 * kit.length(LengthToken::Space2);
+        let free = ui.content_rect().height() - distance - opened.frame_height;
+        let scrolled = ScrollArea::vertical()
+            .auto_shrink([false, true])
+            .max_height(free.max(kit.length(LengthToken::SizeControl)))
+            .show(ui, content);
         let cancel_focus = if self.kind == DialogKind::Confirmation && gives_focus {
             InitialFocus::Pending
         } else {
             InitialFocus::Given
         };
-        self.buttons(ui, kit, cancel_focus)
+        let answer = self.buttons(ui, kit, cancel_focus);
+        opened.frame_height = ui.min_rect().height() - scrolled.inner_rect.height();
+        answer
     }
 
     /// Draws the buttons in the platform's order; Cancel takes the focus where it is pending.

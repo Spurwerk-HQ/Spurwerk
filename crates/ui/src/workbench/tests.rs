@@ -1,0 +1,514 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use eframe::egui::Event;
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::Vec2;
+use eframe::egui::accesskit::Role;
+use eframe::egui::accesskit::Toggled;
+use eframe::egui::os::OperatingSystem;
+use egui_kittest::Harness;
+use egui_kittest::kittest::AccessKitNode;
+use egui_kittest::kittest::NodeT;
+use egui_kittest::kittest::Queryable;
+use spwk_theme::api::MIN_WINDOW_HEIGHT;
+use spwk_theme::api::MIN_WINDOW_WIDTH;
+
+use super::*;
+use crate::preferences::SaveFailure;
+use crate::preferences::SaveState;
+use crate::preferences::UiScale;
+
+const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
+
+#[derive(Debug)]
+struct FakeStore {
+    saved: Rc<RefCell<Vec<Preferences>>>,
+    state: SaveState,
+}
+
+impl PreferenceStore for FakeStore {
+    fn save(&mut self, preferences: &Preferences) {
+        self.saved.borrow_mut().push(preferences.clone());
+    }
+
+    fn state(&mut self) -> SaveState {
+        self.state
+    }
+}
+
+struct Window {
+    harness: Harness<'static, Workbench>,
+    saved: Rc<RefCell<Vec<Preferences>>>,
+}
+
+/// What a test starts the window with.
+struct Start {
+    platform: Platform,
+    preferences: Preferences,
+    notices: Vec<String>,
+    save: SaveState,
+    size: Vec2,
+}
+
+impl Default for Start {
+    fn default() -> Self {
+        Self {
+            platform: Platform::Windows,
+            preferences: Preferences::default(),
+            notices: Vec::new(),
+            save: SaveState::Saved,
+            size: smallest(1.0),
+        }
+    }
+}
+
+fn is_focused(node: &AccessKitNode<'_>) -> bool {
+    node.is_focused()
+}
+
+/// The smallest window at a scale, in points.
+fn smallest(scale: f32) -> Vec2 {
+    Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get()) / scale
+}
+
+fn in_language(tag: &str) -> Preferences {
+    Preferences {
+        language: Some(tag.to_owned()),
+        ..Preferences::default()
+    }
+}
+
+impl Start {
+    fn open(self) -> Window {
+        let saved = Rc::new(RefCell::new(Vec::new()));
+        let [first, others @ ..] = Workspace::ALL;
+        let setup = Setup {
+            languages: spwk_l10n::api::bundled_packs().unwrap(),
+            themes: (spwk_theme::api::default_theme().unwrap(), Vec::new()),
+            workspaces: (first, others.to_vec()),
+            preferences: self.preferences,
+            notices: self.notices,
+            store: Box::new(FakeStore {
+                saved: Rc::clone(&saved),
+                state: self.save,
+            }),
+        };
+        let os = match self.platform {
+            Platform::Windows => OperatingSystem::Windows,
+            Platform::MacOs => OperatingSystem::Mac,
+            Platform::Linux => OperatingSystem::Nix,
+        };
+        let workbench = Workbench::new(setup, self.platform).unwrap();
+        let kit = workbench.kit.clone();
+        let harness = Harness::builder()
+            .with_size(self.size)
+            .with_os(os)
+            .with_context_setup(move |context| kit.install(context))
+            .build_ui_state(
+                |ui, workbench: &mut Workbench| {
+                    CentralPanel::default().show(ui, |ui| workbench.show(ui));
+                },
+                workbench,
+            );
+        Window { harness, saved }
+    }
+}
+
+impl Window {
+    fn press(&mut self, modifiers: Modifiers, key: Key) {
+        self.harness.key_press_modifiers(modifiers, key);
+        self.harness.run();
+    }
+
+    fn focused(&self) -> Option<String> {
+        let node = self.harness.query_by(is_focused)?;
+        node.accesskit_node().label()
+    }
+
+    fn shown_panel(&self) -> Option<String> {
+        let mut panels = self.harness.query_all_by_role(Role::TabPanel);
+        panels.next()?.accesskit_node().label()
+    }
+
+    fn has_dialog(&self) -> bool {
+        self.harness.query_by_role(Role::Dialog).is_some()
+    }
+
+    fn text(&self, id: &'static str) -> String {
+        let translator = &self.harness.state().translator;
+        translator.text(MessageId::new(id)).into_owned()
+    }
+
+    /// Moves the focus with the Tab key until the element called `label` has it.
+    fn tab_to(&mut self, label: &str) {
+        let mut seen = Vec::new();
+        for _ in 0..20 {
+            if self.focused().as_deref() == Some(label) {
+                return;
+            }
+            self.press(Modifiers::NONE, Key::Tab);
+            seen.push(self.focused());
+        }
+        panic!("{label} cannot be reached, only {seen:?}");
+    }
+
+    /// Opens the page with the shortcuts, with the keyboard alone.
+    fn open_shortcuts(&mut self) {
+        self.press(Modifiers::COMMAND, Key::Comma);
+        let general = self.text("settings-general");
+        self.tab_to(&general);
+        self.press(Modifiers::NONE, Key::ArrowRight);
+    }
+}
+
+#[test]
+fn the_tree_names_everything_in_both_languages() {
+    for (language, menus, names) in [
+        (
+            "en-GB",
+            ["File", "View"],
+            ["Plan", "Simulate", "Build", "Manage", "Operate"],
+        ),
+        (
+            "de-DE",
+            ["Datei", "Ansicht"],
+            ["Planen", "Simulieren", "Bauen", "Verwalten", "Betreiben"],
+        ),
+    ] {
+        let preferences = in_language(language);
+        let window = Start {
+            preferences,
+            ..Start::default()
+        };
+        let window = window.open();
+        let harness = &window.harness;
+        assert_eq!(
+            harness.root().accesskit_node().label().as_deref(),
+            Some("Spurwerk")
+        );
+        harness.get_by_role_and_label(Role::MenuBar, &window.text("menu-bar"));
+        harness.get_by_role_and_label(Role::TabList, &window.text("workspaces"));
+        for menu in menus {
+            harness.get_by_role_and_label(Role::MenuItem, menu);
+        }
+        for (index, name) in names.into_iter().enumerate() {
+            let tab = harness.get_by_role_and_label(Role::Tab, name);
+            let selected = tab.accesskit_node().is_selected();
+            assert_eq!(selected, Some(index == 0), "{name}");
+        }
+        assert_eq!(window.shown_panel().as_deref(), names.first().copied());
+        harness.get_by_value(&window.text("workspace-plan-description"));
+    }
+}
+
+#[test]
+fn every_workspace_has_a_shortcut() {
+    for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
+        let window = Start {
+            platform,
+            ..Start::default()
+        };
+        let mut window = window.open();
+        for (key, name) in [
+            (Key::Num2, "Simulate"),
+            (Key::Num3, "Build"),
+            (Key::Num4, "Manage"),
+            (Key::Num5, "Operate"),
+            (Key::Num1, "Plan"),
+        ] {
+            window.press(Modifiers::COMMAND, key);
+            assert_eq!(window.shown_panel().as_deref(), Some(name), "{platform:?}");
+        }
+    }
+}
+
+#[test]
+fn the_menu_bar_leads_to_every_command() {
+    let mut window = Start::default().open();
+    window.press(Modifiers::NONE, Key::F10);
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    let plan = window
+        .harness
+        .get_by_role_and_label(Role::MenuItemRadio, "Plan");
+    assert_eq!(plan.accesskit_node().toggled(), Some(Toggled::True));
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.shown_panel().as_deref(), Some("Simulate"));
+
+    window.press(Modifiers::NONE, Key::F10);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert!(window.has_dialog());
+}
+
+#[test]
+fn a_shortcut_closes_an_open_menu() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::NONE, Key::F10);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.press(Modifiers::COMMAND, Key::Comma);
+    assert!(window.has_dialog());
+    assert!(window.harness.query_by_role(Role::Menu).is_none());
+}
+
+#[test]
+fn only_macos_leaves_the_menus_to_the_platform() {
+    for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
+        let window = Start {
+            platform,
+            ..Start::default()
+        };
+        let window = window.open();
+        let bar = window.harness.query_by_role(Role::MenuBar);
+        assert_eq!(bar.is_none(), platform == Platform::MacOs, "{platform:?}");
+    }
+}
+
+#[test]
+fn quitting_closes_the_window() {
+    let mut window = Start::default().open();
+    let input = window.harness.input_mut();
+    input.events.push(Event::Key {
+        key: Key::F4,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::ALT,
+    });
+    window.harness.step();
+    let output = window.harness.output();
+    let commands = output
+        .viewport_output
+        .values()
+        .flat_map(|one| &one.commands);
+    assert!(
+        commands
+            .into_iter()
+            .any(|one| *one == ViewportCommand::Close)
+    );
+}
+
+#[test]
+fn a_language_takes_effect_at_once_and_is_kept() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.tab_to("Language");
+    window.press(Modifiers::NONE, Key::Space);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.press(Modifiers::NONE, Key::Enter);
+    window
+        .harness
+        .get_by_role_and_label(Role::Dialog, "Einstellungen");
+    let saved = window.saved.borrow();
+    assert_eq!(saved.last(), Some(&in_language("de-DE")));
+}
+
+#[test]
+fn a_scale_takes_effect_at_once_and_is_kept() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.tab_to("Scale");
+    window.press(Modifiers::NONE, Key::Space);
+    window.press(Modifiers::NONE, Key::End);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.harness.ctx.zoom_factor(), 2.0);
+    let saved = window.saved.borrow();
+    let scale = saved.last().map(|saved| saved.scale);
+    assert_eq!(scale, UiScale::from_percent(200));
+}
+
+#[test]
+fn a_shortcut_can_be_changed_and_works_at_once() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.open_shortcuts();
+    window.tab_to("Build");
+    window.press(Modifiers::NONE, Key::Enter);
+    window.press(Modifiers::COMMAND, Key::B);
+    let field = window.harness.get_by_role_and_label(Role::Button, "Build");
+    assert_eq!(field.accesskit_node().value().as_deref(), Some("Ctrl+B"));
+    window.press(Modifiers::NONE, Key::Escape);
+    assert!(!window.has_dialog());
+    window.press(Modifiers::COMMAND, Key::B);
+    assert_eq!(window.shown_panel().as_deref(), Some("Build"));
+    let saved = window.saved.borrow();
+    let changes = &saved.last().unwrap().shortcuts;
+    let keys = "Primary+B".parse().ok();
+    assert_eq!(changes.get("workspace-build"), Some(&keys));
+}
+
+#[test]
+fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
+    for (modifiers, key, reason) in [
+        (
+            Modifiers::COMMAND,
+            Key::Num1,
+            "These keys already start “Plan”",
+        ),
+        (
+            Modifiers::SHIFT,
+            Key::Escape,
+            "These keys belong to the emergency stop",
+        ),
+        (
+            Modifiers::NONE,
+            Key::Pause,
+            "These keys belong to the emergency stop",
+        ),
+        (
+            Modifiers::NONE,
+            Key::F10,
+            "The system or the program needs these keys",
+        ),
+        (Modifiers::NONE, Key::B, "Hold Ctrl together"),
+    ] {
+        let mut window = Start {
+            platform: Platform::Linux,
+            ..Start::default()
+        }
+        .open();
+        window.open_shortcuts();
+        window.tab_to("Build");
+        window.press(Modifiers::NONE, Key::Enter);
+        window.press(modifiers, key);
+        let field = window.harness.get_by_role_and_label(Role::Button, "Build");
+        let description = field.accesskit_node().description().unwrap();
+        assert!(description.starts_with(reason), "{description}");
+        assert!(window.saved.borrow().is_empty(), "{key:?}");
+    }
+}
+
+#[test]
+fn all_shortcuts_can_be_restored() {
+    let mut preferences = Preferences::default();
+    preferences.shortcuts.insert("quit".to_owned(), None);
+    let window = Start {
+        platform: Platform::Linux,
+        preferences,
+        ..Start::default()
+    };
+    let mut window = window.open();
+    window.open_shortcuts();
+    window.tab_to("Restore all shortcuts");
+    window.press(Modifiers::NONE, Key::Enter);
+    let saved = window.saved.borrow();
+    assert_eq!(saved.last(), Some(&Preferences::default()));
+}
+
+#[test]
+fn says_when_changes_are_not_kept() {
+    for (failure, id) in [
+        (SaveFailure::Protected, "settings-protected"),
+        (SaveFailure::NotWritten, "settings-not-saved"),
+    ] {
+        let window = Start {
+            platform: Platform::Linux,
+            save: SaveState::Failed(failure),
+            ..Start::default()
+        };
+        let mut window = window.open();
+        window.press(Modifiers::COMMAND, Key::Comma);
+        window.harness.get_by_value(&window.text(id));
+    }
+}
+
+#[test]
+fn notices_of_the_start_come_first() {
+    let window = Start {
+        notices: vec!["The log cannot be written.".to_owned()],
+        ..Start::default()
+    };
+    let mut window = window.open();
+    window.harness.get_by_value("The log cannot be written.");
+    window.press(Modifiers::COMMAND, Key::Num2);
+    assert_eq!(window.shown_panel().as_deref(), Some("Plan"));
+    window.press(Modifiers::NONE, Key::Escape);
+    assert!(!window.has_dialog());
+    window.press(Modifiers::COMMAND, Key::Num2);
+    assert_eq!(window.shown_panel().as_deref(), Some("Simulate"));
+}
+
+#[test]
+fn everything_fits_the_smallest_window_at_every_scale() {
+    for language in LANGUAGES {
+        for scale in UiScale::STEPS {
+            let mut preferences = in_language(language);
+            preferences.shortcuts.insert(
+                "workspace-plan".to_owned(),
+                "Primary+Shift+Alt+F12".parse().ok(),
+            );
+            let window = Start {
+                platform: Platform::Linux,
+                preferences,
+                size: smallest(scale.factor()),
+                ..Start::default()
+            };
+            let mut window = window.open();
+            let case = format!("{language} at {} %", scale.percent());
+            assert_fits(&window, &case);
+            window.press(Modifiers::COMMAND, Key::Comma);
+            assert_fits(&window, &case);
+            let general = window.text("settings-general");
+            window.tab_to(&general);
+            window.press(Modifiers::NONE, Key::ArrowRight);
+            for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
+                assert_fits(&window, &case);
+                window.press(Modifiers::NONE, Key::Tab);
+            }
+        }
+    }
+}
+
+/// Checks that no text is cut and that the focus is inside the window.
+fn assert_fits(window: &Window, case: &str) {
+    let harness = &window.harness;
+    let content = harness.ctx.content_rect();
+    if let Some(focused) = harness.query_by(is_focused) {
+        assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
+    }
+    let cut = harness.output().shapes.iter().any(
+        |clipped| matches!(&clipped.shape, eframe::egui::Shape::Text(text) if text.galley.elided),
+    );
+    assert!(!cut, "{case}: a text is cut");
+}
+
+/// Compares the settings with reference images, as the tests of `ui-kit` do.
+#[cfg(windows)]
+#[test]
+fn settings_look() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        preferences: in_language("de-DE"),
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.harness.snapshot("settings-general");
+    window.tab_to("Allgemein");
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.tab_to("Bauen");
+    window.press(Modifiers::NONE, Key::Enter);
+    window.press(Modifiers::COMMAND, Key::Num1);
+    window.harness.snapshot("settings-shortcuts");
+}

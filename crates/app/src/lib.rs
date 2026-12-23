@@ -8,5 +8,11 @@ mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
 mod log;
+#[cfg(feature = "desktop")]
+mod preference_map;
 mod session;
+#[cfg(feature = "desktop")]
+mod settings_writer;
 mod start_error;
+#[cfg(feature = "desktop")]
+mod workspaces;

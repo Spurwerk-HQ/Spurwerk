@@ -39,7 +39,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Purpose | Switches between views of the same level inside a panel or dialog |
 | Anatomy | Tab list, tabs with label and optional icon, selection bar, tab panel |
 | Variants | Panel tabs; document tabs with a close button |
-| Sizes | Tabs `size.control` high |
+| Sizes | Tabs `size.control` high, `space.3` on each side of the label; `space.2` when the row is too narrow for that |
 | States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel; unselected: `text.secondary`; hover, focused |
 | Component tokens | `component.tab.label-rest` → `text.secondary`; `component.tab.label-selected` → `text.primary`; `component.tab.bar-selected` → `selection.indicator` |
 | Keyboard | Arrow keys move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
@@ -47,7 +47,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Accessibility | Roles `TabList`, `Tab` with the selected state, `TabPanel` |
 | Announcements | None |
 | Platform profile | None |
-| Text | Short nouns; a long label truncates with an ellipsis and shows in full in the tooltip |
+| Text | Short nouns; when the row is still too narrow, the longest labels truncate with an ellipsis and show in full in the tooltip |
 | Motion | None |
 | egui | A widget of our own in `ui-kit` |
 | Tests | Standard |
@@ -60,7 +60,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
 | Variants | Modal; confirmation ([13](13-patterns.md) §6) |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |

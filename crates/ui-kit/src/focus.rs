@@ -3,6 +3,8 @@
 
 //! Where the keyboard focus is and when it shows (design system 05 §4, 13 §4).
 
+use std::mem;
+
 use eframe::egui::Context;
 use eframe::egui::CornerRadius;
 use eframe::egui::Event;
@@ -35,6 +37,8 @@ pub(crate) const ALL_KEYS: EventFilter = EventFilter {
 struct FocusKeeper {
     visible: bool,
     return_to: Option<Id>,
+    /// The focused element that was brought into view.
+    revealed: Option<Id>,
 }
 
 impl Plugin for FocusKeeper {
@@ -55,6 +59,9 @@ impl Plugin for FocusKeeper {
     /// egui takes the focus from everything below a modal layer until the pass after the layer
     /// was last shown, so the request is made again until the element keeps the focus.
     fn on_end_pass(&mut self, ui: &mut Ui) {
+        if focused(ui).is_none() {
+            self.revealed = None;
+        }
         let Some(id) = self.return_to else {
             return;
         };
@@ -121,12 +128,27 @@ pub(crate) fn hold(ui: &Ui, id: Id, keys: EventFilter) {
     ui.memory_mut(|memory| memory.set_focus_lock_filter(id, keys));
 }
 
-/// Draws the focus indicator around `rect`, over whatever clips the element.
+/// Scrolls to the focused element at `rect` once after it got the focus.
+fn reveal(ui: &Ui, rect: Rect) {
+    let focused = focused(ui);
+    let Some(plugin) = ui.plugin_opt::<FocusKeeper>() else {
+        return;
+    };
+    let before = mem::replace(&mut plugin.lock().revealed, focused);
+    if before != focused {
+        ui.scroll_to_rect(rect, None);
+    }
+}
+
+/// Draws the focus indicator around `rect`, over whatever clips the element, and brings the
+/// element into view.
 pub(crate) fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
     let ring = kit.stroke(LengthToken::StrokeFocus, ColourToken::FocusRing);
     let inner = kit.stroke(LengthToken::StrokeControl, ColourToken::FocusInner);
     let reach = inner.width + ring.width;
-    let painter = ui.painter().with_clip_rect(ui.clip_rect().expand(reach));
+    reveal(ui, rect.expand(reach));
+    let mut painter = ui.painter().clone();
+    painter.set_clip_rect(ui.clip_rect().expand(reach));
     let square = CornerRadius::ZERO;
     painter.rect_stroke(rect, square, inner, StrokeKind::Outside);
     painter.rect_stroke(rect.expand(inner.width), square, ring, StrokeKind::Outside);

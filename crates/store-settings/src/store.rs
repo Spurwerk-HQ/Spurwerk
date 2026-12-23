@@ -140,6 +140,8 @@ fn parse(content: &[u8], migrations: &[Migration]) -> Result<Table, SettingsProb
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use spwk_testkit::api::FakeFileService;
     use toml::Value;
 
@@ -151,6 +153,11 @@ mod tests {
         Settings {
             language: Some("de-DE".to_owned()),
             theme: Some("dark".to_owned()),
+            scale: Some(125),
+            shortcuts: BTreeMap::from([
+                ("settings".to_owned(), Some("Primary+K".parse().unwrap())),
+                ("quit".to_owned(), None),
+            ]),
         }
     }
 
@@ -186,7 +193,8 @@ mod tests {
         let (store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, []);
         assert_eq!(store.settings(), &german());
-        let expected = "language = \"de-DE\"\nschema = 1\ntheme = \"dark\"\n";
+        let expected = "language = \"de-DE\"\nscale = 125\nschema = 1\ntheme = \"dark\"\n\n\
+            [shortcuts]\nquit = \"\"\nsettings = \"Primary+K\"\n";
         assert_eq!(text(&files, FILE), expected);
     }
 
@@ -260,6 +268,17 @@ mod tests {
         let (store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, [SettingsProblem::WrongValue { name: "language" }]);
         assert_eq!(store.settings().theme.as_deref(), Some("dark"));
+
+        write(
+            &files,
+            "schema = 1\nscale = -1\n[shortcuts]\nquit = \"Pause\"\nsettings = \"F5\"\n",
+        );
+        let (store, problems) = SettingsStore::load(&files, folder());
+        let expected = ["scale", "shortcuts"].map(|name| SettingsProblem::WrongValue { name });
+        assert_eq!(problems, expected);
+        let shortcuts = &store.settings().shortcuts;
+        assert_eq!(shortcuts.get("settings"), Some(&"F5".parse().ok()));
+        assert_eq!(shortcuts.len(), 1);
     }
 
     #[test]

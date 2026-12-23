@@ -29,12 +29,21 @@ name = "spurwerk-headless"
 [features]
 default = ["full"]
 # The three sets that CI builds (07 §2.4).
-full = ["desktop"]
+full = [
+    "desktop",
+    "workspace-simulate",
+    "workspace-build",
+    "workspace-manage",
+    "workspace-operate",
+]
 headless = []
 minimal = ["desktop"]
 # One feature per optional component.
 desktop = ["dep:spwk-theme", "dep:spwk-ui"]
-
+workspace-simulate = ["desktop"]
+workspace-build = ["desktop"]
+workspace-manage = ["desktop"]
+workspace-operate = ["desktop"]
 
 [dependencies]
 anyhow.workspace = true

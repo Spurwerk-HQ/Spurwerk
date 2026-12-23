@@ -15,3 +15,23 @@ workspace-manage-description = Fahrzeuge, Decoder und Wartung pflegen
 
 workspace-operate = Betreiben
 workspace-operate-description = Züge, Weichen, Fahrstraßen und Signale steuern
+
+menu-bar = Menüleiste
+
+menu-file = Datei
+
+menu-view = Ansicht
+
+workspaces = Arbeitsbereiche
+
+command-settings = { $platform ->
+    [linux] Einstellungen
+    [macos] Einstellungen …
+   *[windows] Einstellungen
+}
+
+command-quit = Beenden
+
+notices-title = Mit Problemen gestartet
+
+dialog-close = Schließen

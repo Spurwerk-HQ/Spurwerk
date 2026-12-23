@@ -9,6 +9,7 @@ use spwk_data_root::api::DataRoot;
 use spwk_data_root::api::ProgramVersion;
 use spwk_data_root::api::Section;
 use spwk_l10n::api::Pack;
+use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::DataRootPlace;
@@ -24,7 +25,6 @@ use crate::start_error::StartError;
 /// The version of both programs.
 pub(crate) const VERSION_NAME: &str = env!("CARGO_PKG_VERSION");
 const VERSION: ProgramVersion = ProgramVersion::new(VERSION_NAME);
-const DEFAULT_LANGUAGE: &str = "en-GB";
 
 /// The data root in use with everything read from it.
 ///
@@ -33,23 +33,34 @@ const DEFAULT_LANGUAGE: &str = "en-GB";
 pub(crate) struct Session {
     pub(crate) log: Logger,
     pub(crate) translator: Translator,
-    #[cfg(feature = "desktop")]
-    pub(crate) settings: Settings,
     _data_root: DataRoot,
+}
+
+/// What was read at the start and goes to the window.
+#[cfg_attr(
+    not(feature = "desktop"),
+    expect(dead_code, reason = "only a window uses it")
+)]
+#[derive(Debug)]
+pub(crate) struct Started {
+    pub(crate) languages: Vec<Arc<Pack>>,
+    pub(crate) store: SettingsStore,
+    /// The problems of the start, in sentences for the user.
+    pub(crate) notices: Vec<String>,
 }
 
 impl Session {
     /// Opens the data root that `options` and the platform name.
     ///
     /// A problem that leaves the program usable goes to the terminal and into the log.
-    pub(crate) fn open(options: &CommandLine) -> anyhow::Result<Self> {
+    pub(crate) fn open(options: &CommandLine) -> anyhow::Result<(Self, Started)> {
         let place = spwk_platform_native::api::locate_data_root(options.data_root.as_deref())
             .map_err(StartError::Locate)?;
         Self::open_place(&place)
     }
 
-    fn open_place(place: &DataRootPlace) -> anyhow::Result<Self> {
-        let packs = spwk_l10n::api::bundled_packs()?;
+    fn open_place(place: &DataRootPlace) -> anyhow::Result<(Self, Started)> {
+        let languages = spwk_l10n::api::bundled_packs()?;
         let data_root = DataRoot::open(&NativeFileService, &place.folder, VERSION)
             .map_err(StartError::DataRoot)?;
         let mut problems = Vec::new();
@@ -75,25 +86,29 @@ impl Session {
             .map_err(StartError::DataRoot)?;
         let (store, unread) = SettingsStore::load(&NativeFileService, folder);
         problems.extend(unread.into_iter().map(StartError::Settings));
-        let translator = translator(&packs, store.settings(), &mut problems)?;
+        let translator = translator(&languages, store.settings(), &mut problems)?;
         let session = Self {
             log,
             translator,
-            #[cfg(feature = "desktop")]
-            settings: store.settings().clone(),
             _data_root: data_root,
         };
-        for problem in &problems {
-            session.report(problem);
-        }
-        Ok(session)
+        let notices = problems.iter().map(|problem| session.report(problem));
+        let started = Started {
+            languages,
+            store,
+            notices: notices.collect(),
+        };
+        Ok((session, started))
     }
 
-    /// Tells the user and the log about a problem that leaves the program usable.
-    pub(crate) fn report(&self, problem: &StartError) {
-        start_error::tell(&start_error::text(problem, &self.translator));
+    /// Tells the terminal and the log about a problem that leaves the program usable, and returns
+    /// the sentence for the user.
+    pub(crate) fn report(&self, problem: &StartError) -> String {
+        let text = start_error::text(problem, &self.translator);
+        start_error::tell(&text);
         let event = Event::warning("app", "started with a problem");
         self.log.record(event.with_cause(problem));
+        text
     }
 }
 
@@ -109,13 +124,13 @@ fn translator(
         }
         problems.push(StartError::UnknownLanguage(tag.clone()));
     }
-    Ok(Translator::new(packs, DEFAULT_LANGUAGE)?)
+    Ok(Translator::new(packs, SOURCE_LANGUAGE)?)
 }
 
 /// The language of messages before the settings are read.
 pub(crate) fn default_translator() -> anyhow::Result<Translator> {
     let packs = spwk_l10n::api::bundled_packs()?;
-    Ok(Translator::new(&packs, DEFAULT_LANGUAGE)?)
+    Ok(Translator::new(&packs, SOURCE_LANGUAGE)?)
 }
 
 #[cfg(test)]
@@ -135,7 +150,7 @@ mod tests {
     fn the_language_and_the_theme_return_after_a_restart() {
         let folder = TestFolder::new();
         let place = place(&folder);
-        let first = Session::open_place(&place).unwrap();
+        let (first, _) = Session::open_place(&place).unwrap();
         assert_eq!(first.translator.tag(), "en-GB");
         let settings_folder = place
             .folder
@@ -146,10 +161,11 @@ mod tests {
         let settings = Settings {
             language: Some("de-DE".to_owned()),
             theme: Some("dark".to_owned()),
+            ..Settings::default()
         };
         store.save(&NativeFileService, settings.clone()).unwrap();
         drop(first);
-        let second = Session::open_place(&place).unwrap();
+        let (second, _) = Session::open_place(&place).unwrap();
         assert_eq!(second.translator.tag(), "de-DE");
         let (store, problems) = SettingsStore::load(&NativeFileService, settings_folder);
         assert_eq!(problems, []);
@@ -160,7 +176,7 @@ mod tests {
     fn an_unknown_language_is_reported_and_replaced() {
         let settings = Settings {
             language: Some("tlh".to_owned()),
-            theme: None,
+            ..Settings::default()
         };
         let packs = spwk_l10n::api::bundled_packs().unwrap();
         let mut problems = Vec::new();

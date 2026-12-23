@@ -115,12 +115,12 @@ impl<'a> Tabs<'a> {
     /// Draws the tabs and returns the one that was clicked.
     fn row(&self, ui: &mut Ui, kit: &Kit, id: Id, current: usize) -> Option<usize> {
         ui.spacing_mut().item_spacing.x = 0.0;
-        let width = self.max_width(ui, kit);
+        let room = self.room(ui, kit);
         let mut clicked = None;
         let mut focused = None;
         for (index, name) in self.names.iter().enumerate() {
             let is_selected = index == current;
-            let response = tab(ui, kit, (tab_id(id, index), name), width, is_selected);
+            let response = tab(ui, kit, (tab_id(id, index), name), room, is_selected);
             if response.has_focus() {
                 focused = Some(response.rect);
             }
@@ -138,42 +138,74 @@ impl<'a> Tabs<'a> {
         clicked
     }
 
-    /// The width above which a tab is cut, so that all of them fit.
-    fn max_width(&self, ui: &Ui, kit: &Kit) -> f32 {
+    /// The room of each tab, so that all of them fit.
+    fn room(&self, ui: &Ui, kit: &Kit) -> TabRoom {
         let font = kit.font(TextToken::Body);
-        let natural: f32 = self
+        let labels = self
             .names
             .iter()
             .map(|name| text::line(ui, name, font.clone(), f32::INFINITY).size().x)
-            .map(|width| width + 2.0 * padding(kit))
-            .sum();
-        let available = ui.available_width();
-        if natural <= available {
-            return f32::INFINITY;
-        }
-        let count: f32 = self.names.iter().map(|_| 1.0).sum();
-        available / count
+            .collect();
+        let paddings = [LengthToken::Space3, LengthToken::Space2].map(|token| kit.length(token));
+        TabRoom::share(ui.available_width(), labels, paddings)
     }
 }
 
-fn tab_id(tabs: Id, index: usize) -> Id {
-    tabs.with(("tab", index))
+/// The space that the tabs of a row get.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct TabRoom {
+    /// The space on each side of a label.
+    padding: f32,
+    /// The width above which a label is cut.
+    max_label: f32,
 }
 
-fn padding(kit: &Kit) -> f32 {
-    kit.length(LengthToken::Space3)
+impl TabRoom {
+    /// Shares `available` among `labels` with the first of `paddings` at which nothing is cut, or
+    /// else with the last one, where the longest labels are cut to the same width.
+    fn share(available: f32, mut labels: Vec<f32>, paddings: [f32; 2]) -> Self {
+        labels.sort_by(f32::total_cmp);
+        let mut room = Self {
+            padding: 0.0,
+            max_label: f32::INFINITY,
+        };
+        for padding in paddings {
+            let mut rest = labels
+                .iter()
+                .fold(available, |rest, _| rest - 2.0 * padding);
+            room.padding = padding;
+            room.max_label = f32::INFINITY;
+            let mut waiting = labels.iter().fold(0.0, |count, _| count + 1.0);
+            for label in &labels {
+                let share = rest / waiting;
+                if *label > share {
+                    room.max_label = share;
+                    break;
+                }
+                rest -= label;
+                waiting -= 1.0;
+            }
+            if room.max_label.is_infinite() {
+                break;
+            }
+        }
+        room
+    }
+}
+fn tab_id(tabs: Id, index: usize) -> Id {
+    tabs.with(("tab", index))
 }
 
 fn tab(
     ui: &mut Ui,
     kit: &Kit,
     (id, name): (Id, &str),
-    max_width: f32,
+    room: TabRoom,
     is_selected: bool,
 ) -> Response {
-    let padding = padding(kit);
+    let padding = room.padding;
     let font = kit.font(TextToken::Body);
-    let label = text::line(ui, name, font, max_width - 2.0 * padding);
+    let label = text::line(ui, name, font, room.max_label);
     let is_cut = label.elided;
     let height = kit.length(LengthToken::SizeControl);
     let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));

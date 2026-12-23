@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::accesskit::Invalid;
+use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::Node;

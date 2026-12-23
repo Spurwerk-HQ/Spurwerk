@@ -162,3 +162,24 @@ All input components share these rules:
 | egui | A widget of our own in `ui-kit` |
 | Tests | Standard |
 | Sources | Part 03 §3.3 |
+
+## 8. Shortcut field
+
+| Field | Content |
+|---|---|
+| Purpose | Shows the shortcut of a command and records a new one ([13](13-patterns.md) §4) |
+| Anatomy | Label with the command's name, box with the keys, error message |
+| Variants | None |
+| Sizes | As the text field |
+| States | As the text field; recording, in which the box asks for the new keys; without a shortcut the box is empty |
+| Component tokens | The `component.field.*` tokens |
+| Keyboard | Enter or Space starts recording; the next keys become the shortcut; while recording, Escape keeps the old one, Tab leaves the field, and Delete or Backspace removes the shortcut, which they also do outside recording |
+| Pointer and touch | A click starts recording |
+| Accessibility | Role `Button`; name from the label; the keys, or the request for new ones, as its value; an error as its description, with the invalid state |
+| Announcements | An error is announced politely when it appears |
+| Platform profile | The notation of shortcuts ([13](13-patterns.md) §2) |
+| Text | An error says why the keys cannot be taken and names the command that has them |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard, plus the refusal of the emergency-stop keys |
+| Sources | R-UI-3; [16](16-safety-controls.md) §5 |

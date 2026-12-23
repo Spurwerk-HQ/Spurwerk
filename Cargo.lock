@@ -3027,7 +3027,10 @@ name = "spwk-ui"
 version = "0.0.0"
 dependencies = [
  "eframe",
+ "egui_kittest",
+ "spwk-l10n",
  "spwk-ports-component",
+ "spwk-ports-platform",
  "spwk-shared-kernel",
  "spwk-theme",
  "spwk-ui-kit",

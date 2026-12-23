@@ -17,6 +17,7 @@ use crate::desktop;
 use crate::log::event::Event;
 use crate::session;
 use crate::session::Session;
+use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::start_error;
 use crate::start_error::StartError;
@@ -33,19 +34,19 @@ pub fn run_desktop() -> ExitCode {
 ///
 /// A failure is written to the standard error output.
 pub fn run_headless() -> ExitCode {
-    run(|_| Ok(writeln!(io::stdout(), "spurwerk-headless {VERSION_NAME}")?))
+    run(|_, _| Ok(writeln!(io::stdout(), "spurwerk-headless {VERSION_NAME}")?))
 }
 
 /// Opens the session, runs `program` with it and reports what goes wrong.
-fn run(program: impl FnOnce(&Session) -> anyhow::Result<()>) -> ExitCode {
-    let session = match open_session() {
-        Ok(session) => session,
+fn run(program: impl FnOnce(&Session, Started) -> anyhow::Result<()>) -> ExitCode {
+    let (session, started) = match open_session() {
+        Ok(opened) => opened,
         Err(error) => {
             start_error::tell(&failure_text(&error));
             return ExitCode::FAILURE;
         }
     };
-    match program(&session) {
+    match program(&session, started) {
         Ok(()) => {
             session.log.record(Event::info("app", "ended"));
             ExitCode::SUCCESS
@@ -63,7 +64,7 @@ fn run(program: impl FnOnce(&Session) -> anyhow::Result<()>) -> ExitCode {
     }
 }
 
-fn open_session() -> anyhow::Result<Session> {
+fn open_session() -> anyhow::Result<(Session, Started)> {
     let options = CommandLine::parse(env::args_os().skip(1)).map_err(StartError::Usage)?;
     Session::open(&options)
 }

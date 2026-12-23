@@ -12,19 +12,17 @@ use eframe::egui::Modifiers;
 use eframe::egui::Response;
 use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
-use eframe::egui::vec2;
 use spwk_ports_platform::api::Availability;
-use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::container::Container;
+use crate::field;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::floating_list::Row;
@@ -83,13 +81,9 @@ impl<'a> DropDown<'a> {
     pub fn show(self, ui: &mut Ui, kit: &Kit, selected: usize) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
-            let label_id = id.with("label");
-            let style = (TextToken::Body, ColourToken::TextPrimary);
-            text::paragraph(ui, kit, label_id, self.label, style);
-
+            let label_id = field::label(ui, kit, id, self.label);
             let choice = self.options.get(selected).copied().unwrap_or_default();
-            let field = field(ui, kit, id, choice);
+            let field = choice_field(ui, kit, id, choice);
             let list = opened(ui, &field, state::take(ui, id), selected);
             let outcome = list.map_or(Outcome::Closed, |list| {
                 self.list(ui, kit, &field, list, selected)
@@ -284,40 +278,17 @@ fn opened(ui: &Ui, field: &Response, list: Option<OpenList>, selected: usize) ->
     list.or_else(|| opens.then(|| OpenList::new(selected)))
 }
 
-fn field(ui: &mut Ui, kit: &Kit, id: Id, choice: &str) -> Response {
-    let size = vec2(ui.available_width(), kit.length(LengthToken::SizeControl));
-    let (_, rect) = ui.allocate_space(size);
-    let response = ui.interact(rect, id, Sense::click());
-    let (border, content) = if !response.enabled() {
-        (ColourToken::BorderHairline, ColourToken::TextDisabled)
-    } else if response.hovered() {
-        (ColourToken::FieldBorderHover, ColourToken::FieldText)
-    } else {
-        (ColourToken::FieldBorderRest, ColourToken::FieldText)
-    };
-    ui.painter().rect(
-        rect,
-        kit.radius(LengthToken::RadiusControl),
-        kit.colour(ColourToken::FieldFillRest),
-        kit.stroke(LengthToken::StrokeControl, border),
-        StrokeKind::Inside,
-    );
-
-    let padding = kit.length(LengthToken::Space2);
-    let mut chevron = rect.shrink2(vec2(padding, 0.0));
+fn choice_field(ui: &mut Ui, kit: &Kit, id: Id, choice: &str) -> Response {
+    let field = field::field_box(ui, kit, id, None);
+    let mut chevron = field.place;
     chevron.min.x = chevron.max.x - kit.length(LengthToken::SizeIconSmall);
-    let colour = kit.colour(content);
-    mark::paint(ui.painter(), kit, chevron, Mark::Expand, colour);
-    let mut place = rect.shrink2(vec2(padding, 0.0));
+    mark::paint(ui.painter(), kit, chevron, Mark::Expand, field.colour);
+    let mut place = field.place;
     place.max.x = chevron.min.x - kit.length(LengthToken::Space1);
     let choice = text::line(ui, choice, kit.font(TextToken::Body), place.width());
-    text::paint_line(ui, place, choice, colour);
-    if response.has_focus() && focus::is_visible(ui) {
-        focus::paint_ring(ui, kit, rect);
-    }
-    response
+    text::paint_line(ui, place, choice, field.colour);
+    field.response
 }
-
 /// Describes the field to assistive technology.
 fn expose(ui: &mut Ui, kit: &Kit, field: &Response, choice: &str, is_open: bool) {
     let enabled = field.enabled();

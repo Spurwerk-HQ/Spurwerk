@@ -37,7 +37,12 @@ const SOURCE: PackSource<'static> = PackSource {
 ///
 /// Returns [`ThemeError`] when the bundled files are wrong, which the tests of this crate rule out.
 pub fn dark() -> Result<Theme, ThemeError> {
-    Theme::resolve(&Pack::parse(&SOURCE)?)
+    Theme::resolve(&pack()?)
+}
+
+/// The pack of the default theme.
+pub(crate) fn pack() -> Result<Pack, ThemeError> {
+    Pack::parse(&SOURCE)
 }
 
 #[cfg(test)]

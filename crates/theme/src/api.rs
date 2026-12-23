@@ -10,6 +10,8 @@ pub use crate::dark::dark;
 pub use crate::error::ThemeError;
 pub use crate::error::ThemeProblem;
 pub use crate::font::font_file;
+pub use crate::installed::InstalledTheme;
+pub use crate::installed::default_theme;
 pub use crate::pack::Manifest;
 pub use crate::pack::Mode;
 pub use crate::pack::Pack;

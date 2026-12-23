@@ -4,5 +4,13 @@
 //! The workbench: the main window of Spurwerk and what it shows.
 
 pub mod api;
+mod command;
+mod key_map;
+mod menus;
+mod preferences;
+mod reserved_keys;
+mod settings_dialog;
+mod shortcut_page;
+mod shortcut_text;
 mod workbench;
 mod workspace;

@@ -11,6 +11,7 @@ mod contrast;
 mod dark;
 mod error;
 mod font;
+mod installed;
 mod limit;
 mod pack;
 mod setting;

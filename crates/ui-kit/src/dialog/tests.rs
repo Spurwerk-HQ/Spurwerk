@@ -3,18 +3,23 @@
 
 use eframe::egui::Event;
 use eframe::egui::Modifiers;
+use eframe::egui::Shape;
 use egui_kittest::Harness;
+use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 
 use super::*;
 use crate::drop_down::DropDown;
+use crate::tabs::Tabs;
 use crate::test_kit::PLATFORMS;
 use crate::test_kit::focused;
 use crate::test_kit::harness;
+use crate::test_kit::kit;
 use crate::text_field::TextField;
 
 const TITLE: &str = "Export the plan";
+const FIELDS: usize = 12;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Choice {
@@ -123,6 +128,74 @@ fn is_no_wider_than_it_needs_to_be() {
     let harness = window(Platform::Windows, export);
     let dialog = harness.get_by_role(Role::Dialog).rect();
     assert_eq!(dialog.width(), MIN_DIALOG_WIDTH.get());
+}
+
+fn is_focused(node: &AccessKitNode<'_>) -> bool {
+    node.is_focused()
+}
+
+/// A dialog with more fields than the window has room for.
+fn long_dialog() -> Harness<'static, ()> {
+    harness(Platform::Windows, (), |ui, kit, ()| {
+        let dialog = Dialog::new("long", "Long", "Close").action(ActionKind::Default, "Save", ());
+        dialog.show(ui, kit, |ui| {
+            for number in 0..FIELDS {
+                TextField::new(number, &format!("Field {number}")).show(ui, kit, "");
+            }
+        });
+    })
+}
+
+#[test]
+fn a_long_content_scrolls_and_the_buttons_stay() {
+    let harness = long_dialog();
+    let window = harness.ctx.content_rect();
+    let dialog = harness.get_by_role(Role::Dialog).rect();
+    assert!(window.contains_rect(dialog), "{dialog} in {window}");
+    assert!(window.contains_rect(harness.get_by_label("Save").rect()));
+}
+
+#[test]
+fn the_focus_ring_of_the_first_field_is_not_cut() {
+    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
+        Dialog::<()>::new("tabs", "Tabs", "Close").show(ui, kit, |ui| {
+            Tabs::new("tabs", "Pages", &["One"]).show(ui, kit, 0, |_, _| {});
+        });
+    });
+    harness.key_press(Key::Tab);
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert_eq!(focused(&harness).as_deref(), Some("One"));
+    let ring = kit(Platform::Windows).colour(ColourToken::FocusRing);
+    let is_whole = harness.output().shapes.iter().any(|clipped| {
+        let Shape::Rect(rect) = &clipped.shape else {
+            return false;
+        };
+        let outline = rect.rect.expand(rect.stroke.width);
+        rect.stroke.color == ring && clipped.clip_rect.contains_rect(outline)
+    });
+    assert!(is_whole);
+}
+
+#[test]
+fn the_focused_field_scrolls_into_view() {
+    let mut harness = long_dialog();
+    let visible = |harness: &Harness<'_, ()>| {
+        let node = harness.get_by(is_focused);
+        let dialog = harness.get_by_role(Role::Dialog).rect();
+        let save = harness.get_by_label("Save").rect();
+        dialog.contains_rect(node.rect()) && node.rect().bottom() <= save.top()
+    };
+    for number in 1..FIELDS {
+        harness.key_press(Key::Tab);
+        harness.run();
+        assert!(visible(&harness), "field {number}");
+    }
+    for number in 2..=FIELDS {
+        harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+        harness.run();
+        assert!(visible(&harness), "field {number} from the end");
+    }
 }
 
 #[test]

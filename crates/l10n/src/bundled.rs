@@ -10,6 +10,9 @@ use crate::pack::CatalogueFile;
 use crate::pack::Pack;
 use crate::pack::PackSource;
 
+/// The tag of the language in which every text exists.
+pub const SOURCE_LANGUAGE: &str = "en-GB";
+
 const SOURCES: [PackSource<'static>; 2] = [
     PackSource {
         manifest: include_str!("../languages/en-GB/language.toml"),
@@ -17,6 +20,14 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/en-GB/components.ftl"),
+            },
+            CatalogueFile {
+                name: "settings.ftl",
+                text: include_str!("../languages/en-GB/settings.ftl"),
+            },
+            CatalogueFile {
+                name: "shortcuts.ftl",
+                text: include_str!("../languages/en-GB/shortcuts.ftl"),
             },
             CatalogueFile {
                 name: "start.ftl",
@@ -34,6 +45,14 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/de-DE/components.ftl"),
+            },
+            CatalogueFile {
+                name: "settings.ftl",
+                text: include_str!("../languages/de-DE/settings.ftl"),
+            },
+            CatalogueFile {
+                name: "shortcuts.ftl",
+                text: include_str!("../languages/de-DE/shortcuts.ftl"),
             },
             CatalogueFile {
                 name: "start.ftl",

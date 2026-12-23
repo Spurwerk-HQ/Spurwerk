@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::bundled::SOURCE_LANGUAGE;
 pub use crate::bundled::bundled_packs;
 pub use crate::convention::Conventions;
 pub use crate::error::LanguageError;

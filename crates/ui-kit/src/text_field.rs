@@ -16,20 +16,16 @@ use eframe::egui::Stroke;
 use eframe::egui::TextBuffer;
 use eframe::egui::TextEdit;
 use eframe::egui::Ui;
-use eframe::egui::accesskit::Invalid;
-use eframe::egui::accesskit::Live;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
+use crate::field;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
-use crate::mark;
-use crate::mark::Mark;
 use crate::state;
-use crate::text;
 
 /// What the user can do with the value of a field.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -94,17 +90,14 @@ impl<'a> TextField<'a> {
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
-            let label_id = id.with("label");
-            let style = (TextToken::Body, ColourToken::TextPrimary);
-            text::paragraph(ui, kit, label_id, self.label, style);
+            let label_id = field::label(ui, kit, id, self.label);
 
             let committed = self.edit(ui, kit, id, value);
             ui.accesskit_node_builder(id, |node| {
                 node.clear_label();
                 node.push_labelled_by(label_id.accesskit_id());
             });
-            self.explain(ui, kit, id);
+            field::explain(ui, kit, id, self.error, self.hint);
             committed
         })
         .inner
@@ -147,7 +140,8 @@ impl<'a> TextField<'a> {
                 ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
             },
             FieldAccess::Editable => {
-                kit.stroke(LengthToken::StrokeControl, self.border(ui, hovered))
+                let border = field::border(ui, self.error, hovered);
+                kit.stroke(LengthToken::StrokeControl, border)
             }
         };
         let content = if ui.is_enabled() {
@@ -183,44 +177,6 @@ impl<'a> TextField<'a> {
             focus::paint_ring(ui, kit, response.rect);
         }
         response
-    }
-
-    fn border(&self, ui: &Ui, hovered: bool) -> ColourToken {
-        if !ui.is_enabled() {
-            ColourToken::BorderHairline
-        } else if self.error.is_some() {
-            ColourToken::FieldBorderError
-        } else if hovered {
-            ColourToken::FieldBorderHover
-        } else {
-            ColourToken::FieldBorderRest
-        }
-    }
-
-    /// Adds the error and the hint, which also describe the field to assistive technology.
-    fn explain(&self, ui: &mut Ui, kit: &Kit, id: Id) {
-        if let Some(error) = self.error {
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space1);
-                let icon = kit.length(LengthToken::SizeIconSmall);
-                let (_, place) = ui.allocate_space(vec2(icon, icon));
-                let colour = kit.colour(ColourToken::StatusError);
-                mark::paint(ui.painter(), kit, place, Mark::Error, colour);
-                let style = (TextToken::Caption, ColourToken::StatusErrorText);
-                let message = text::paragraph(ui, kit, id.with("error"), error, style);
-                ui.accesskit_node_builder(message.id, |node| node.set_live(Live::Polite));
-            });
-            ui.accesskit_node_builder(id, |node| node.set_invalid(Invalid::True));
-        }
-        if let Some(hint) = self.hint {
-            let style = (TextToken::Caption, ColourToken::FieldHint);
-            text::paragraph(ui, kit, id.with("hint"), hint, style);
-        }
-
-        let parts: Vec<&str> = self.error.into_iter().chain(self.hint).collect();
-        if !parts.is_empty() {
-            ui.accesskit_node_builder(id, |node| node.set_description(parts.join("\n")));
-        }
     }
 }
 
