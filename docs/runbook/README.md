@@ -11,3 +11,6 @@ needs, its steps, and how its result is checked.
 | [Reference profile](reference-profile.md) | Applying and checking the reference profile of [03](../plan/03-requirements.md) §4.17 on the reference hardware before a performance target is measured |
 | [Release checklist](release.md) | Making and checking a pre-release and a release, with every point that the acceptance of M9 names (O-70, R-SEC-6, R-SEC-12) |
 | [Security-review checklist](security-review.md) | Reviewing a new parser or network service, and the record in `docs/security-reviews/` (O-70) |
+| [Screen-reader pass through the user guide](user-guide-screen-reader.md) | Reading the guide with a screen reader per milestone (ADR-0019) |
+| [Screen-reader check of the app](app-screen-reader.md) | Planning, wiring, driving and the emergency stop with NVDA, Narrator and Orca before 1.0 (O-73) |
+| [Check of exported PDFs](pdf-check.md) | A layout book of every document kind, checked by a person (ADR-0013 rule 7) |
