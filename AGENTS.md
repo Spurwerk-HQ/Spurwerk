@@ -302,7 +302,8 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   descriptor, passes the contract suite and is composed explicitly in `app`; nothing else names
   it. Every crate declares its layer and kind in `[package.metadata.spwk]`.
 - **Code from outside the app only as a sandboxed extension or a companion program** (ADR-0008,
-  ADR-0009, 08): capabilities the user granted, edits as command batches the domain checks,
+  ADR-0009, ADR-0057, 08): each extension in a process of its own whose messages the app treats as
+  untrusted input, capabilities the user granted, edits as command batches the domain checks,
   operation only through the runtime and the interlocking, no own UI, never on the UI or runtime
   thread. Emergency stop, interlocking logic, track power, safety limits, the Project format and
   the sandbox stay closed to them. Packages of data hold no code, and a Project never contains

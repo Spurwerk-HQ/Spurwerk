@@ -200,7 +200,8 @@ code.
      ADR-0006, ADR-0010, ADR-0016, ADR-0017 and ADR-0018, whose rules hold with any UI toolkit,
      were accepted on 2026-12-09, and ADR-0004 and ADR-0019 to ADR-0024 on 2026-12-10; the SHA-256
      checks of the tools in M0a (O-63) do not hold up ADR-0016, because a tool that fails them is
-     replaced. ADR-0008 follows before M7 (O-10), ADR-0009 with O-33 after 1.0.
+     replaced. ADR-0008 follows before M7 with version 1 of the extension interface, ADR-0009 with
+     O-33 after 1.0.
   4. Version 1 of the design system with the design-token set and the values of every bundled
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21); written and
      reviewed on 2026-12-09 (ADR-0012 rule 1).
@@ -784,8 +785,8 @@ brakes like the real model.
   profiling and matching.
 - Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 was decided on 2026-12-19
   (O-52).
-- Prepared for the milestones after it: the sandbox technology (O-10) and version 1 of the extension
-  interface (08 §5) designed for their decision before M7.
+- Prepared for the milestones after it: version 1 of the extension interface (08 §5) designed for
+  its decision before M7, on the results of the sandbox spike (ADR-0057 rule 10).
 
 **Acceptance:** importing a JMRI roster and its decoder definitions from a test installation
 (synthetic files under our licence) reproduces every CV; a CV write is never sent to real hardware
@@ -828,8 +829,8 @@ Virtual layout in fast-forward and shows its conflicts.
 - Timetables, train graph, timetable documents, fast clock with hardware clocks, car forwarding,
   session log; turntables and transfer tables.
 - Operating sessions in fast-forward, capacity and conflict analysis, recording and replay.
-- Sandbox technology (O-10) and version 1 of the extension interface (08 §5) decided before this
-  milestone, with ADR-0008 accepted or replaced; the event rules run on the `rules` extension
+- Version 1 of the extension interface (08 §5) decided before this milestone, with ADR-0008 accepted
+  or replaced (the sandbox technology is ADR-0057); the event rules run on the `rules` extension
   point that user scripts implement in M8c (O-32).
 
 **Acceptance:** over a corpus of scenarios and property tests with fault injection, automation
@@ -906,30 +907,32 @@ installs as a theme pack; a language pack with its own font shows its script.
 assistant or a list, from a file or a package index, and runs a script that drives trains and
 switches routes on the Virtual layout through the interlocking.
 
-- The sandbox (O-10) in `extension-host` with version 1 of the extension interface; capabilities
+- The sandbox in `extension-host` with a process per extension (ADR-0057) and version 1 of the
+  extension interface; capabilities
   with their grant dialog, declared UI with origin marks, safe mode and quarantine (R-EXT-7 to
   R-EXT-12, R-EXT-17, R-EXT-18, R-EXT-21, R-SEC-9, R-SEC-10).
 - Stage 1 of 08 §15: extensions for plan-check rules, importers, exporters, assistants and lists,
   and facets on any object (R-EXT-6a, R-EXT-14a).
-- User scripts in the script language shipped with the app, driving and switching only through
-  the runtime and the interlocking while the user has switched them on for the operating session
-  (R-AUT-9, R-EXT-16, R-SEC-7, R-SAFE-7).
+- User scripts in the Python subset shipped with the app (08 §5.5), driving and switching only
+  through the runtime and the interlocking while the user has switched them on for the operating
+  session (R-AUT-9, R-EXT-16, R-SEC-7, R-SAFE-7).
 - Extensions in the project's package index under the policy of 08 §10.2, extensions from indexes
   of third parties marked as such, and revocation when the user refreshes an index (O-30,
   R-EXT-19).
 - The development kit with Rust bindings, templates, harness and developer mode; the developer
   guide "Writing an extension" and the generated API reference (R-EXT-13, R-DOC-7).
 
-**Acceptance:** for every extension kind of stage 1 a sample extension passes its extension
-point's contract suite inside the sandbox; a hostile test extension that tries to reach files or
-the network, exceed its memory or time limits, loop for ever or return an invalid edit is stopped
-without affecting the app, the operation runtime or a running session, and one that fails
-repeatedly is quarantined; over a corpus of scenarios on the Virtual layout a script never drives
-into an occupied block or past a signal at danger, and when it fails or is switched off the
-runtime stops the trains it directed; in the fault-injection suite a stop request from an
-extension reaches the emergency-stop latch within the latency budget while the extension host is
-saturated (R-SAFE-11); a version the index revokes is switched off when the index is refreshed; a
-Project with the facets of a removed extension opens and keeps that part unchanged.
+**Acceptance:** for every extension kind of stage 1 a sample extension passes its extension point's
+contract suite inside the sandbox; a hostile test extension that tries to reach files or the
+network, exceed its memory or time limits, loop for ever, crash its process, make its compilation
+hang or return an invalid edit is stopped without affecting the app, the operation runtime or a
+running session, and one that fails repeatedly is quarantined; the conformance suite of the Python
+subset passes and the checker refuses every feature outside it; over a corpus of scenarios on the
+Virtual layout a script never drives into an occupied block or past a signal at danger, and when it
+fails or is switched off the runtime stops the trains it directed; in the fault-injection suite a
+stop request from an extension reaches the emergency-stop latch within the latency budget while the
+extension host is saturated (R-SAFE-11); a version the index revokes is switched off when the index
+is refreshed; a Project with the facets of a removed extension opens and keeps that part unchanged.
 
 ### M9 — Release 1.0
 

@@ -21,7 +21,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0005](0005-project-file-zip-with-versioned-json.md) | Project file: ZIP container with versioned, Zstandard-compressed JSON parts | Accepted; the identifiers of rule 8 decided in ADR-0038 | – |
 | [0006](0006-ui-languages-as-fluent-language-packs.md) | UI languages as Fluent language packs, loaded at run time and installable by users | Accepted | O-28, O-55 |
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Accepted | – |
-| [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Proposed | O-10, O-29, O-31 |
+| [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Proposed; decided with version 1 of the extension interface, before M7 | – |
 | [0009](0009-integration-api-for-companion-programs.md) | A local integration API for companion programs | Proposed | O-33 (design decided after 1.0) |
 | [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted | O-34, O-55 |
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Accepted; on macOS its rules 1 and 6 superseded while a menu of the menu bar is open, and the question of its rule 11 for a quit from the Dock, by ADR-0056 | O-38, O-45, O-52, O-69 |
@@ -70,11 +70,12 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0054](0054-catalogue-as-json-data-sets-per-manufacturer.md) | The Catalogue as JSON data sets, one per manufacturer, with a source at every value | Accepted; supersedes ADR-0016 rule 5 in one point; the delivery status of its rule 8 dropped by ADR-0055 | – |
 | [0055](0055-article-database-open-to-contributions.md) | The article database open to contributions: sources, review, contents licence and withdrawal | Accepted; drops the delivery status of ADR-0028, ADR-0039, ADR-0052 and ADR-0054; completes ADR-0053 rule 6 | – |
 | [0056](0056-native-menu-bar-on-macos-and-its-limits-for-the-emergency-stop.md) | The native menu bar on macOS with `muda`, and its limits for the emergency stop | Accepted; supersedes ADR-0011 rules 1, 6 and 11 in part, on macOS only | O-74 (checks on a Mac) |
+| [0057](0057-extensions-as-webassembly-components-in-processes-of-their-own.md) | Extensions as WebAssembly components on `wasmtime` LTS, each in a process of its own, with a Python subset as the script language | Accepted; measured in the sandbox spike | – |
 
-Decisions already scheduled for an ADR: sandbox technology for scripts and extensions with the
-extension interface (O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or
-the server variant), protocol drivers as extensions
-(after 1.0, [08](../plan/08-extension-system.md) §9.3).
+Decisions already scheduled for an ADR: version 1 of the extension interface with ADR-0008 (before
+M7), how extensions run in the browser version (after 1.0, ADR-0057 rule 11), web interface
+technology (O-48, after 1.0, before the web control panel or the server variant), protocol drivers
+as extensions (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 
 The column "Open points" lists the points of the register that the ADR's decision still waits
 for; the ADR's own "Related" line names every point it touches, decided ones included.

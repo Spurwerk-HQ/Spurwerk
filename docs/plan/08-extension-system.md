@@ -1,18 +1,20 @@
 # Extension system
 
-> **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted). Last
-> reviewed: 2026-12-20.
+> **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted; what
+> ADR-0057, accepted, decides is binding). Last reviewed: 2026-12-23.
 
-The extension system lets authors and developers outside the project add functions to Spurwerk:
-what other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible
-as possible, so that the app can be extended in every conceivable direction, while IT security,
-privacy and protection against failure and data corruption stay guaranteed. The components and
-extension points it builds on are in [07](07-modularity-and-extensibility.md), the requirements
-are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the decisions are
+The extension system lets authors and developers outside the project add functions to Spurwerk: what
+other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible as
+possible, so that the app can be extended in every conceivable direction, while IT security, privacy
+and protection against failure and data corruption stay guaranteed. The components and extension
+points it builds on are in [07](07-modularity-and-extensibility.md), the requirements are R-EXT-*,
+R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the decisions are
 [ADR-0007](../adr/0007-components-behind-extension-points.md),
-[ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md) and
-[ADR-0009](../adr/0009-integration-api-for-companion-programs.md). Terms are in
-[`GLOSSARY.md`](../../GLOSSARY.md): an **Extension** is what other tools call a plug-in or add-on.
+[ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md),
+[ADR-0009](../adr/0009-integration-api-for-companion-programs.md) and
+[ADR-0057](../adr/0057-extensions-as-webassembly-components-in-processes-of-their-own.md). Terms are
+in [`GLOSSARY.md`](../../GLOSSARY.md): an **Extension** is what other tools call a plug-in or
+add-on.
 
 ## 1. Goals and principles
 
@@ -59,7 +61,7 @@ are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the dec
 | Tier | What it is | Runs | Can | Cannot | From |
 |---|---|---|---|---|---|
 | **Data package** | Data in a package (07 §4) | Read by the app's parsers | Add content: track libraries, signal systems, rule tables, templates, languages | Run code | M8b |
-| **Extension** | Code in a package | In the sandbox, inside the app (§6) | Everything the open extension points (§3) and its capabilities (§7) allow | Reach files, network, processes, other extensions' data, the screen or hardware directly | M8c for stage 1 and user scripts, further kinds after 1.0 (O-32) |
+| **Extension** | Code in a package | In the sandbox, in a process of its own that the app starts (§6) | Everything the open extension points (§3) and its capabilities (§7) allow | Reach files, network, processes, other extensions' data, the screen or hardware directly | M8c for stage 1 and user scripts, further kinds after 1.0 (O-32) |
 | **Companion program** | Any program in any language | In its own process, outside Spurwerk (§12) | Anything on the user's computer; towards Spurwerk only the integration API with its capabilities | Touch Spurwerk's memory, files or hardware directly | After 1.0 (O-33) |
 | **Built-in component** | A Rust crate contributed to the project | Compiled into the app (07 §2) | The full internal ports, after review | – | Any milestone |
 | **Fork** | A changed copy under GPL-3.0-or-later | – | Anything, under the licence | – | Always |
@@ -86,7 +88,7 @@ are R-EXT-*, R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the dec
 | Integration | Services for other extensions (§5.4); companion programs (§12) | None: services are a mechanism of the interface (§5.4), companion programs use the integration API (§12) | A shared library of module standards |
 
 "Not yet" marks an extension kind that is not an extension point yet; its extension point is
-designed with version 1 of the extension interface (O-10, before M7) and then added to 07 §3.1.
+designed with version 1 of the extension interface (before M7) and then added to 07 §3.1.
 
 Closed to extensions, because they carry safety or integrity: the emergency-stop path (R-SAFE-8,
 ADR-0011), the interlocking's conflict and locking logic, track power and the safety limits
@@ -143,7 +145,7 @@ never replaces an existing shortcut; the user decides (R-UI-3).
   or an event it subscribed to occurs (a Project opened, an operating session started), so
   installed extensions cost no start-up time (R-NF-3).
 - **Instances hold no lasting state:** what must survive is written to its Project part or its
-  settings through the app; an idle instance may be unloaded.
+  settings through the app; an idle instance may be unloaded, which ends its process (§6).
 - **Disable, update, remove, quarantine** end all its instances; its contributions disappear
   from the UI, its data stays (§9.2).
 
@@ -165,31 +167,70 @@ never replaces an existing shortcut; the user decides (R-UI-3).
 ### 5.4 Services between extensions
 
 An extension can offer a service: an interface of its own, versioned, declared in its manifest.
-Another extension that declares it as a dependency can call it. Calls go through the app, never
-through shared memory, and run with the capabilities **both** extensions hold, so a call never
-gives the caller more than it was granted. Dependency cycles are refused at install. Services let
-the community build on each other, for example a library of module standards that several check
-and tool extensions use.
+Another extension that declares it as a dependency can call it. Calls go through the app, from one
+extension's process to the other's, never through shared memory, and run with the capabilities
+**both** extensions hold, so a call never gives the caller more than it was granted. Dependency
+cycles are refused at install. Services let the community build on each other, for example a library
+of module standards that several check and tool extensions use.
 
 ### 5.5 Script languages as extensions
 
 An interpreter that compiles for the sandbox is itself an extension of kind "script language". A
 user script is a small package that depends on it and gets its own capability grant; the
 interpreter runs it with the capabilities both hold (§5.4). New script languages therefore need no
-new code in the app, and R-AUT-9 is not tied to one language.
+new code in the app, and R-AUT-9 is not tied to one language. Every user script runs in a process
+of its own together with the interpreter (§6).
+
+**The script language shipped with the app is a documented subset of Python 3** (ADR-0057 rule 9):
+the part that both Monty and CPython run, so that the interpreter can change without breaking
+scripts.
+
+- It includes functions, closures, comprehensions, generators, classes with single inheritance,
+  exceptions, `match`, dataclasses, dictionaries in insertion order, and a listed part of the
+  standard library, such as `math`, `json`, `statistics` and `typing`.
+- It leaves out what one of the two lacks or what breaks determinism, among it exception classes of
+  the script's own, `enum`, `async with` and `async for`, threads, files, the network, `exec` and
+  `eval`. Time, waiting and random numbers come only from the app's own module, not from `time`,
+  `random` or `datetime.now()`.
+- A checker of ours refuses anything outside the subset before the script runs and names the line. A
+  conformance suite runs on both interpreters in CI. Error texts, tracebacks and the `repr` of an
+  object are not part of the promise.
+- The exact list belongs to version 1 of the extension interface. Generators need a stable release
+  of Monty 1.8, which did not exist on 2026-12-23.
+- Scripts written for JMRI do not run unchanged, because they call JMRI's Java classes; the user
+  guide says so.
 
 ### 5.6 Interface description and programming languages
 
-The interface is written once in a language-neutral interface description (for example WIT of
-the WebAssembly Component Model), chosen and verified at source with O-10. The development kit
-generates bindings from it: Rust first, further languages as the sandbox's toolchains allow. The
-API reference is generated from the same description.
+The interface is written once in **WIT**, the interface description of the WebAssembly Component
+Model, and an extension is a component (ADR-0057 rule 7). The app's side is generated from it by
+`wasmtime`, and an author's side by the tools of their language: Rust first, further languages as
+their tools make components. The API reference is generated from the same description, with the
+capability, the limits and the first minor version of every function.
+
+- Calls are synchronous in both directions; WIT's asynchronous types are not used.
+- An extension imports only the extension interface and the services it declared. The install check
+  reads its imports and refuses any other, `wasi:` imports among them, by name.
+- Read on 2026-12-23, the tools for Rust, JavaScript, Python and MoonBit can make components
+  without `wasi:` imports; Go and C# cannot yet, and with C and C++ it depends on the parts of the C
+  library used. Nobody has tried this with our interface.
 
 ### 5.7 Versioning
 
 - The extension interface has a version `MAJOR.MINOR`. A minor version only adds: new extension
-  points, functions an extension may ignore, enum variants with a defined fallback. A major version
-  may change or remove.
+  points, functions an extension may ignore, cases of enums and variants with a declared fallback,
+  and record fields with a declared default. A major version may change or remove.
+- Each released version is a WIT package of its own that never changes again. The app offers an
+  extension exactly the minor version it was built against and applies the fallbacks and defaults
+  itself, so an extension never sees a case its version does not know (ADR-0057 rule 8).
+- A case without a harmless fallback, such as a signal aspect an extension must not mistake for
+  another, comes as a new function, not as a new case.
+- An extension built against a newer minor version than the app's is accepted only if every type it
+  uses is unchanged; otherwise it is refused at install, and the message names the app version it
+  needs. Authors therefore build against the oldest minor version that has what they need.
+- Fallbacks and defaults are part of the interface description and of the API reference. CI compares
+  every new minor version with the one before it and fails if anything was removed or changed, or if
+  a new case or field has neither.
 - An app supports the current major version and, for one release after a new major version, the
   previous one, with deprecation warnings in developer mode. An extension for an unsupported major
   version is refused at install with a clear message, never loaded in part.
@@ -198,24 +239,38 @@ API reference is generated from the same description.
 
 ## 6. The sandbox
 
-The technology is O-10. The ADR that decides it must meet these requirements:
+Extensions run on `wasmtime`, on a long-term release and with its Pulley interpreter, and every
+active extension has a process of its own (ADR-0057). It meets these requirements:
 
 - **Isolation:** no file system, network, processes, environment, threads or wall-clock time; the
-  only way out is the interface of §5, gated by capabilities.
-- **Limits:** memory per instance, operations and time per call, a share of the worker pool per
-  extension; reaching a limit stops the call with a refusal, never the app.
+  only way out is the interface of §5, gated by capabilities. The capability checks, the validation
+  of results and the rate limits run in the app, never in the extension's process.
+- **A process per extension:** the process parses, compiles and runs the code of one extension, or
+  of one user script with its interpreter. A crash, a hang or a compilation that takes too long
+  ends that process, never the app. The app gives it the code and the data the capabilities cover,
+  reads its answers as untrusted input, and ends it with the app.
+- **No wall behind the sandbox:** the operating system does not restrict the process further. Code
+  that breaks out of the WebAssembly sandbox has the rights of the user's account (ADR-0057 rule 5,
+  §10.1).
+- **Limits:** the file size before anything is parsed; memory, tables and handles per instance;
+  operations and time per call; the bytes passed per call; a share of the worker pool per
+  extension. Operations are counted deterministically; real time is a second limit beside them.
+  Reaching a limit stops the call with a refusal, never the app. The values are set after the
+  sandbox spike.
 - **Determinism:** the same inputs give the same outputs, including floating-point results, as
-  verified for the chosen engine; time from the `Clock`, randomness seeded by the app.
+  verified for the engine; time from the `Clock`, randomness seeded by the app. An update of
+  the engine may change how operations are counted, so authors are promised no number.
 - **Language neutrality:** extensions in more than one programming language through the interface
-  description of §5.6. This follows from the flexibility goal and leaves WebAssembly (an
-  interpreter or a runtime); Rhai and other script languages stay possible as script-language
-  extensions (§5.5).
-- **Browser:** the same extensions run in a browser build (R-NF-11), there possibly on the
-  browser's own WebAssembly engine, with the same limits and determinism.
-- **Native code:** pure Rust, or a row in the native-code register with @greluc's approval
-  (04 §11).
-- **Assurance:** a fuzz target for the host interface; an update of the engine that fixes a
-  security flaw is a security release.
+  description of §5.6; script languages are extensions (§5.5).
+- **Browser:** open. How extensions run in the browser version (R-NF-11, after 1.0) is decided with
+  that version in an ADR of its own (ADR-0057 rule 11). Read on 2026-12-23: `wasmtime` has no
+  supported browser build; the ways are that engine compiled to WebAssembly, the browser's own
+  engine, which cannot count operations, or extensions that run on a server.
+- **Native code:** a row in the native-code register with @greluc's approval (04 §11), also for
+  native code inside an interpreter that the project ships. Extensions of other people need none.
+- **Assurance:** a fuzz target for the host interface and for the messages of the extension's
+  process; an update of the engine that fixes a security flaw in a part the app builds is a security
+  release.
 
 ## 7. Capabilities and consent
 
@@ -273,7 +328,9 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
   worker pool (04 §5.1) and are cancelled when a newer edit overtakes them; operation calls run on
   an operation worker of their own per extension (§9.3, 04 §5.4).
 - A trap, a limit reached or a hang ends the call, never the app; a watchdog ends a call that
-  exceeds its time.
+  exceeds its time, and ends the extension's process when the call does not return.
+- A process that ends on its own or is ended by the watchdog counts as a failure of its extension
+  (§9.4). The app starts it again when the extension is next used.
 - Everything an extension returns is validated before use: finite coordinates, sizes and counts
   within limits, existing message IDs, references to existing objects, data matching its declared
   schema.
@@ -334,14 +391,20 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 
 | Threat | Measures |
 |---|---|
-| A malicious extension steals, damages or encrypts data | Sandbox without files and network (§6); capabilities (§7); edits only as undoable commands; the version before a migration kept (§9.2); signatures, review and revocation (§10.2) |
+| A malicious extension steals, damages or encrypts data | Sandbox without files and network (§6); no second wall if it breaks out of the sandbox (last paragraph of this section); capabilities (§7); edits only as undoable commands; the version before a migration kept (§9.2); signatures, review and revocation (§10.2) |
 | A vulnerable extension is exploited through a crafted Project from someone else | Limits per call; extension data checked against its schema; the exploit stays inside the sandbox and its capabilities |
 | One extension uses another to exceed its own rights (confused deputy) | Calls between extensions run with the capabilities both hold (§5.4) |
 | Exhausting memory, time or the event stream | Limits per call and instance, back-pressure, quarantine (§9) |
 | Disguising a safety control or another extension | Declared UI only; reserved controls; origin marks (§8) |
 | A compromised index or package | The index's signature checked against the key the user added with it, and its version never lower than the last one accepted; every package checked against its SHA-256 and size in the index; publisher shown; revocation; keys handled as in ADR-0024 |
-| A flaw in the sandbox engine | The engine under the supply-chain rules and `cargo-deny` advisories; fuzz target for the host interface; security releases |
+| A flaw in the sandbox engine | The engine on a long-term release, under the supply-chain rules and `cargo-deny` advisories; a process per extension, so a crash stays there; size limits before parsing; fuzz targets for the host interface and the process's messages; security releases |
 | A companion program misuses the integration API | Off by default, loopback, pairing per program, capabilities per program, rate limits, TLS for the LAN (§12) |
+
+What stays (ADR-0057 rule 5, decided by @greluc on 2026-12-23): a flaw in the engine that lets code
+out of the sandbox gives it the rights of the user's account, because the operating system does not
+restrict the extension's process. Such flaws are found: `wasmtime` 48.0.11 fixed two critical flaws
+of its compiler on 2026-12-04 (GHSA-grwg-pjfq-cww7 and GHSA-wpp4-fx5c-2pjv). The user guide says so
+and advises to install extensions only from publishers the user trusts.
 
 ### 10.2 Distribution and trust
 
@@ -404,7 +467,8 @@ memory, files, hardware and the interlocking from it, but not the rest of the us
 
 With the first extensions (R-EXT-13):
 
-- the interface description and generated bindings, Rust first;
+- the interface description and generated bindings, Rust first, with the versions of the author
+  tools whose components the app's engine loads;
 - a template per extension kind and sample extensions in the repository;
 - a local harness: the contract suites of 07 §3, synthetic test layouts, the virtual layout in
   fast-forward;
@@ -446,7 +510,7 @@ Decided by @greluc on 2026-12-09 (O-31):
 
 | Stage | Content |
 |---|---|
-| Before M7 | Sandbox technology (O-10); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
+| Before M7 | Sandbox technology decided (ADR-0057, 2026-12-23) and measured in the sandbox spike; interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
 | M8b | Packages and the project's index with data packages (07 §4, ADR-0024, O-30) |
 | M8c, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit; user scripts and script languages, with one script language shipped with the app; extensions in package indexes (O-30) |
 | After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |
@@ -457,6 +521,6 @@ Stage 1 and user scripts are part of release 1.0, decided by @greluc on 2026-12-
 
 ## 16. Open points
 
-See the [register](../open-points.md) for O-10. O-29 to O-32 are decided.
+O-10 and O-29 to O-32 are decided ([register](../open-points.md)).
 Corrected 2026-12-17: O-33 fixes the general integration API after 1.0. Its design remains
 subject to review. O-86 fixes the earlier deadline for the separate Depot inventory interface.
