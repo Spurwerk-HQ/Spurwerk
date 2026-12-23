@@ -123,6 +123,23 @@ operations, treated 503 as revocation success, accepted hidden fields,
 allowed signs, replaced invalid durations, confused units, ignored
 repeated delays or retried on a body. The restored version passed again.
 
+### Inventory refusal bodies
+
+On 23 December 2026 a separate Codex session without implementation
+context reviewed the [six body checks](../spec/depot/0.1.0-draft.3/raw-inventory.md)
+at Git blob `d5b7641`, the shared reader at `d563d61` and both comparison
+modes. It found no blocking issue for the synthetic trial. The trial
+instructions clarify its finding on allocation limits. The bounded
+first pass rejects duplicate names before a second pass builds a complete
+value. An external reader must enforce the field limits before allocation.
+
+The implementing session reproduced five failures with the envelope
+alone. All 89 fixture tests passed on Windows x86-64. Nine altered
+copies failed the focused checks. They allowed whitespace on HEAD,
+extra fields, wrong title bounds or units, missing type or status
+agreement, ambiguous numeric handling or skipped envelope checks.
+The restored version passed again.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -134,6 +151,10 @@ repeated delays or retried on a body. The restored version passed again.
 - Check empty 429 replies only for device starts and empty 503 replies
   for all four operations. Require one positive whole-second delay.
   Neither a delay nor a nonce alone can trigger another request.
+- Check inventory 401 and 503 separately from OAuth. HEAD requires
+  zero bytes. Other operations require a matching problem, HTTP status
+  and title of one to 120 Unicode scalar values. Unsupported numeric
+  forms cannot authorise an action.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

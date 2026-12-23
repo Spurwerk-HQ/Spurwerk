@@ -181,13 +181,15 @@ function New-InventoryTrial {
     $modules = [ordered]@{
         lib = Get-ExampleBlock state-checks rust
         raw_replies = Get-ExampleBlock raw-replies rust
+        refusal = Get-ExampleBlock raw-inventory rust
         response_cases = Get-ExampleBlock reply-cases rust
         responses = (Get-ExampleBlock reply-checks rust) + [char]10 + '#[path = "raw_replies.rs"]' + [char]10 + 'mod raw_replies;' + [char]10
         authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
     }
     $expected = @{
-        lib = 'C27B4438D0BFA472A9DD5B4520CE14BFDBF6607B85B285666684C5C8774DA88C'
+        lib = 'E1CE0C60316FD37749BE37FD8249C2D7A4A123C6E5F31AB38E46C7B9DA0D124F'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
+        refusal = '1D21FE15E1688A417D626877BF5CC869C15B6E3FB20721DF7F0ACD3F44C9474B'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
         responses = '5E5D4049D0B1C94F4091DC68B8A88A5621701870158723EC45FBB2EF7E199264'
         authorisation = 'F8639B48BC558208AE057BD14438407AF05C9A60B5BE4B9D1749CE2F963ED176'
@@ -232,9 +234,10 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 34 library tests before
+and its grammar, limit and fixture tests. Require 40 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
-[raw reply cases](raw-replies.md) and the twelve decoded cases shared
+[OAuth body checks](raw-replies.md), six [inventory refusal checks](raw-inventory.md)
+and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
 Keep the three draft.3 messages separate so the article example cannot
@@ -254,6 +257,7 @@ mod checks;
 mod fixtures;
 mod flat;
 mod grammar;
+mod refusal;
 mod wire;
 
 #[test]
