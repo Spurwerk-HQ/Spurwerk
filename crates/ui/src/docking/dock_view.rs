@@ -43,6 +43,7 @@ use crate::docking::area::Direction;
 use crate::docking::area::Group;
 use crate::docking::dock_tree::DockTree;
 use crate::docking::dock_tree::Gap;
+use crate::docking::full_screen::ScreenState;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu;
 use crate::docking::panel_menu::PanelCommand;
@@ -59,6 +60,8 @@ pub(crate) struct DockView<'a> {
     pub(crate) current: Option<Panel>,
     /// Whether a panel can get a window of its own.
     pub(crate) float: Availability,
+    /// Whether the floating window fills a monitor; `None` in the main window.
+    pub(crate) screen: Option<ScreenState>,
 }
 
 /// What the user did with the panels of a window in this frame.
@@ -169,7 +172,7 @@ impl DockView<'_> {
             .map(|(panel, title)| PanelTab::new(panel.id(), title))
             .collect();
         let label = translator.text(MessageId::new("panel-titles"));
-        let menu = panel_menu::describe(translator, active, self.float);
+        let menu = panel_menu::describe(translator, active, self.float, self.screen);
         let state = if self.current == Some(active) {
             PanelState::Current
         } else {

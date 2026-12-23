@@ -5,11 +5,13 @@
 
 use spwk_store_settings::api::StoredArea;
 use spwk_store_settings::api::StoredArrangement;
+use spwk_store_settings::api::StoredMonitor;
 use spwk_store_settings::api::StoredPart;
 use spwk_store_settings::api::StoredPlace;
 use spwk_store_settings::api::StoredWindow;
 use spwk_ui::api::Area;
 use spwk_ui::api::Arrangement;
+use spwk_ui::api::ChosenMonitor;
 use spwk_ui::api::Direction;
 use spwk_ui::api::FloatingWindow;
 use spwk_ui::api::Panel;
@@ -21,14 +23,15 @@ use spwk_ui::api::WindowPlace;
 pub(crate) fn to_arrangement(stored: &StoredArrangement) -> Arrangement {
     let floating = stored.floating.iter().filter_map(|window| {
         let area = to_area(&window.area)?;
-        Some((area, to_place(window.place)))
+        Some((area, window))
     });
     let floating = (0..)
         .zip(floating)
-        .map(|(key, (area, place))| FloatingWindow {
+        .map(|(key, (area, window))| FloatingWindow {
             key: WindowKey(key),
             area,
-            place,
+            place: to_place(window.place),
+            full_screen: window.full_screen.map(to_monitor),
         });
     Arrangement {
         main: stored.main.as_ref().and_then(to_area),
@@ -41,6 +44,7 @@ pub(crate) fn from_arrangement(arrangement: &Arrangement) -> StoredArrangement {
     let floating = arrangement.floating.iter().map(|window| StoredWindow {
         area: from_area(&window.area),
         place: from_place(window.place),
+        full_screen: window.full_screen.map(from_monitor),
     });
     StoredArrangement {
         main: arrangement.main.as_ref().map(from_area),
@@ -61,6 +65,22 @@ pub(crate) const fn from_place(place: WindowPlace) -> StoredPlace {
         position: place.position,
         size: place.size,
         scale: place.scale,
+    }
+}
+
+pub(crate) const fn to_monitor(stored: StoredMonitor) -> ChosenMonitor {
+    ChosenMonitor {
+        index: stored.index,
+        size: stored.size,
+        refresh_rate: stored.refresh_rate,
+    }
+}
+
+pub(crate) const fn from_monitor(monitor: ChosenMonitor) -> StoredMonitor {
+    StoredMonitor {
+        index: monitor.index,
+        size: monitor.size,
+        refresh_rate: monitor.refresh_rate,
     }
 }
 
@@ -143,6 +163,11 @@ mod tests {
             floating: vec![StoredWindow {
                 area: group(&["inspector"], "inspector"),
                 place: PLACE,
+                full_screen: Some(StoredMonitor {
+                    index: 1,
+                    size: [1920.0, 1080.0],
+                    refresh_rate: Some(60.0),
+                }),
             }],
         };
         assert_eq!(from_arrangement(&to_arrangement(&stored)), stored);
@@ -155,6 +180,7 @@ mod tests {
             floating: vec![StoredWindow {
                 area: group(&["future"], "future"),
                 place: PLACE,
+                full_screen: None,
             }],
         };
         let arrangement = to_arrangement(&stored);

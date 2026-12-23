@@ -24,7 +24,9 @@ use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 
+mod desktop;
 mod docking;
+mod full_screen;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -56,6 +58,7 @@ struct Start {
     notices: Vec<String>,
     save: SaveState,
     size: Vec2,
+    monitors: Vec<Monitor>,
 }
 
 impl Default for Start {
@@ -66,6 +69,7 @@ impl Default for Start {
             notices: Vec::new(),
             save: SaveState::Saved,
             size: smallest(1.0),
+            monitors: Vec::new(),
         }
     }
 }
@@ -108,13 +112,19 @@ impl Start {
         };
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
+        let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
             .with_os(os)
-            .with_context_setup(move |context| kit.install(context))
+            .with_context_setup(move |context| {
+                kit.install(context);
+                context.set_embed_viewports(false);
+                context.add_plugin(desktop::Screens::default());
+            })
             .build_ui_state(
-                |ui, workbench: &mut Workbench| {
-                    CentralPanel::default().show(ui, |ui| workbench.show(ui, &Vec::new));
+                move |ui, workbench: &mut Workbench| {
+                    let monitors = || monitors.clone();
+                    CentralPanel::default().show(ui, |ui| workbench.show(ui, &monitors));
                 },
                 workbench,
             );

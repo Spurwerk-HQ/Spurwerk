@@ -806,8 +806,8 @@ share the control panel and throttles; only the active backend differs.
   builds the trees from it in every frame and reads a drop back, and the crate's serialised form is
   never stored. Every workspace has an arrangement of its own, whose floating windows are open while
   the workspace is shown. A window whose title bar would be on no monitor opens where the platform
-  puts it, and its stored place stays until the user moves it. The model will also hold per window
-  its full-screen monitor and, under Wayland, the compositor's session ID (ADR-0040).
+  puts it, and its stored place stays until the user moves it. The model also holds per window its
+  full-screen monitor and will hold, under Wayland, the compositor's session ID (ADR-0040).
 - **Full screen on a chosen monitor** (R-UI-30, ADR-0040): every window, through egui's
   `ViewportBuilder::with_monitor` and `ViewportCommand::SetMonitor`. egui 0.38.1 names a monitor
   only by its position in winit's `available_monitors()` order and gives the app no list of
@@ -816,7 +816,12 @@ share the control panel and throttles; only the active backend differs.
   refresh rate from `ViewportInfo`. A restore that finds no monitor there, or one whose size
   differs by more than 0.5 dip or refresh rate by more than 0.5 Hz, leaves full screen as soon as
   the window reports its monitor and opens a normal window; Xwayland reports refresh rates up to
-  0.23 Hz off.
+  0.23 Hz off. Corrected 2026-12-23: because winit's list is within reach, the app compares the
+  stored monitor with that list before it asks for full screen. A window whose monitor is not
+  recognised opens as a normal window at once, never for a moment on the wrong monitor. Position,
+  size and refresh rate come from winit's list; the stored choice stays until the user enters or
+  leaves full screen. Checked on Windows the same day with several monitors at 150 %, for the
+  workbench and a floating window.
 - **Wayland** (O-89, ADR-0040): each window keeps its panels and size, the compositor places it,
   and "Move to…" moves panels between windows. A header released outside its window docks into
   the first group of the app's window that reports the pointer's enter within 250 ms of the

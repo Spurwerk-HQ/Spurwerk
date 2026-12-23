@@ -5,6 +5,7 @@
 
 pub mod api;
 mod docking;
+mod full_screen;
 mod migration;
 mod problem;
 mod settings;

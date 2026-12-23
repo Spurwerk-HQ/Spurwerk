@@ -260,7 +260,7 @@ proptest! {
     #[test]
     fn any_arrangement_is_completed(main in area(), others in prop::collection::vec(area(), 0..3)) {
         let floating = (0..).map(WindowKey).zip(others).filter_map(|(key, area)| {
-            Some(FloatingWindow { key, area: area?, place: PLACE })
+            Some(FloatingWindow { key, area: area?, place: PLACE, full_screen: None })
         });
         let arrangement = Arrangement { main, floating: floating.collect() };
         check(&arrangement.complete(&PLAN));

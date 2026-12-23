@@ -8,12 +8,16 @@ use winit::dpi::PhysicalPosition;
 use winit::window::Window;
 
 use crate::docking::arrangement::WindowPlace;
-use crate::docking::window_place::Monitor;
+use crate::docking::monitor::Monitor;
 
-/// The monitors that `window` can be on.
+/// The millihertz of a hertz.
+const MILLIHERTZ: f32 = 1000.0;
+
+/// The monitors that `window` can be on, in the order of the platform.
 #[expect(
     clippy::cast_precision_loss,
-    reason = "desktops are far smaller than the largest whole number of an f32"
+    clippy::cast_possible_truncation,
+    reason = "desktops, scales and refresh rates lie far within what an f32 holds"
 )]
 pub(crate) fn monitors(window: &Window) -> Vec<Monitor> {
     let monitors = window.available_monitors().map(|monitor| {
@@ -22,6 +26,10 @@ pub(crate) fn monitors(window: &Window) -> Vec<Monitor> {
         Monitor {
             position: [position.x as f32, position.y as f32],
             size: [size.width as f32, size.height as f32],
+            scale: monitor.scale_factor() as f32,
+            refresh_rate: monitor
+                .refresh_rate_millihertz()
+                .map(|rate| rate as f32 / MILLIHERTZ),
         }
     });
     monitors.collect()

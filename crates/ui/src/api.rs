@@ -26,6 +26,7 @@ pub use crate::docking::arrangement::Arrangements;
 pub use crate::docking::arrangement::FloatingWindow;
 pub use crate::docking::arrangement::WindowKey;
 pub use crate::docking::arrangement::WindowPlace;
+pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;

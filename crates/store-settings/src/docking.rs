@@ -6,6 +6,9 @@
 use toml::Table;
 use toml::Value;
 
+use crate::full_screen::FULL_SCREEN;
+use crate::full_screen::StoredMonitor;
+
 const MAIN: &str = "main";
 const FLOATING: &str = "floating";
 const PANELS: &str = "panels";
@@ -34,8 +37,10 @@ pub struct StoredArrangement {
 pub struct StoredWindow {
     /// The panels.
     pub area: StoredArea,
-    /// Where the window is.
+    /// Where the window is while it does not fill a monitor.
     pub place: StoredPlace,
+    /// The monitor that the window fills.
+    pub full_screen: Option<StoredMonitor>,
 }
 
 /// How panels share a window.
@@ -102,6 +107,9 @@ impl StoredArrangement {
             let windows = self.floating.iter().map(|window| {
                 let mut table = window.area.write();
                 table.extend(window.place.write());
+                if let Some(monitor) = window.full_screen {
+                    table.insert(FULL_SCREEN.to_owned(), monitor.write());
+                }
                 Value::Table(table)
             });
             table.insert(FLOATING.to_owned(), Value::Array(windows.collect()));
@@ -112,9 +120,14 @@ impl StoredArrangement {
 
 impl StoredWindow {
     fn read(value: &Value) -> Option<Self> {
+        let full_screen = match value.get(FULL_SCREEN) {
+            Some(monitor) => Some(StoredMonitor::read(monitor)?),
+            None => None,
+        };
         Some(Self {
             area: StoredArea::read(value, 0)?,
             place: StoredPlace::read(value)?,
+            full_screen,
         })
     }
 }
@@ -216,7 +229,7 @@ impl StoredPlace {
     }
 }
 
-fn pair(value: &Value, read: impl Fn(&Value) -> Option<f32>) -> Option<[f32; 2]> {
+pub(crate) fn pair(value: &Value, read: impl Fn(&Value) -> Option<f32>) -> Option<[f32; 2]> {
     match value.as_array()?.as_slice() {
         [first, second] => Some([read(first)?, read(second)?]),
         _ => None,
@@ -238,7 +251,7 @@ fn number(value: &Value) -> Option<f32> {
     number.is_finite().then_some(number)
 }
 
-fn positive(value: &Value) -> Option<f32> {
+pub(crate) fn positive(value: &Value) -> Option<f32> {
     number(value).filter(|number| *number > 0.0)
 }
 
@@ -262,14 +275,21 @@ mod tests {
                     { share = 2, panels = ["inspector"] },
                 ] },
             ] }
-            floating = [{ panels = ["parts"], position = [-10, 20], size = [640, 480], scale = 2 }]
+            floating = [
+                { panels = ["parts"], position = [-10, 20], size = [640, 480], scale = 2,
+                  full-screen = { index = 1, size = [1920, 1080] } },
+            ]
         "#;
         let arrangement = StoredArrangement::read(&value(text)).unwrap();
         let Some(StoredArea::Row(parts)) = &arrangement.main else {
             panic!("{arrangement:?}");
         };
         assert_eq!(parts.len(), 2);
-        assert_eq!(arrangement.floating[0].place.position, Some([-10.0, 20.0]));
+        let [window] = &arrangement.floating[..] else {
+            panic!("{arrangement:?}");
+        };
+        assert_eq!(window.place.position, Some([-10.0, 20.0]));
+        assert_eq!(window.full_screen.map(|monitor| monitor.index), Some(1));
         let again = StoredArrangement::read(&arrangement.write());
         assert_eq!(again, Some(arrangement));
     }
@@ -287,6 +307,7 @@ mod tests {
             "main = { row = [{ share = nan, panels = [\"a\"] }] }",
             "floating = 1",
             "floating = [{ panels = [\"a\"] }]",
+            "floating = [{ panels = [\"a\"], size = [9, 9], scale = 1, full-screen = 1 }]",
         ] {
             assert_eq!(StoredArrangement::read(&value(text)), None, "{text}");
         }

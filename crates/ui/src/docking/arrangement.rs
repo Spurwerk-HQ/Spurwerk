@@ -10,6 +10,7 @@ use crate::docking::area::Area;
 use crate::docking::area::Direction;
 use crate::docking::area::Part;
 use crate::docking::area::Side;
+use crate::docking::monitor::ChosenMonitor;
 use crate::docking::panel::Panel;
 use crate::workspace::Workspace;
 
@@ -32,8 +33,10 @@ pub struct FloatingWindow {
     pub key: WindowKey,
     /// The panels.
     pub area: Area,
-    /// Where the window is.
+    /// Where the window is while it does not fill a monitor.
     pub place: WindowPlace,
+    /// The monitor that the window fills.
+    pub full_screen: Option<ChosenMonitor>,
 }
 
 /// Tells the floating windows of an arrangement apart.
@@ -155,7 +158,12 @@ impl Arrangement {
         let highest = self.floating.iter().map(|window| window.key.0).max();
         self.take(panel);
         let key = WindowKey(highest.map_or(0, |key| key.wrapping_add(1)));
-        self.floating.push(FloatingWindow { key, area, place });
+        self.floating.push(FloatingWindow {
+            key,
+            area,
+            place,
+            full_screen: None,
+        });
     }
 
     /// Moves `panel`; a floating window that it leaves empty closes.

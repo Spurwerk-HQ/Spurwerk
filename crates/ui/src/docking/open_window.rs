@@ -11,8 +11,10 @@ use eframe::egui::ViewportCommand;
 use spwk_theme::api::Dip;
 use spwk_theme::api::MIN_PANEL_WINDOW;
 
+use crate::docking::arrangement::FloatingWindow;
 use crate::docking::arrangement::WindowPlace;
-use crate::docking::window_place::Monitor;
+use crate::docking::full_screen::FullScreen;
+use crate::docking::monitor::Monitor;
 
 /// The seconds in which the desktop puts a new window where it wants it.
 const SETTLING: f64 = 1.0;
@@ -57,11 +59,13 @@ pub(crate) struct OpenWindow {
     /// The wanted corner in pixels, until the window is there.
     corner: Option<Pos2>,
     watch: PlaceWatch,
+    screen: FullScreen,
 }
 
 impl OpenWindow {
-    /// Opens a window at `place`, or where the desktop puts it when nobody would see it there.
-    pub(crate) fn new(place: &WindowPlace, monitors: &[Monitor], context: &Context) -> Self {
+    /// Opens `window` at its place, or where the desktop puts it when nobody would see it there.
+    pub(crate) fn new(window: &FloatingWindow, monitors: &[Monitor], context: &Context) -> Self {
+        let place = &window.place;
         let corner = place.visible_corner(monitors).map(Pos2::from);
         let scale = context.pixels_per_point();
         Self {
@@ -69,7 +73,13 @@ impl OpenWindow {
             size: Vec2::from(place.fitting_size(monitors, place.scale)),
             corner,
             watch: PlaceWatch::new(context.input(|input| input.time)),
+            screen: FullScreen::new(window.full_screen),
         }
+    }
+
+    /// Brings the window into full screen and out of it.
+    pub(crate) const fn screen(&mut self) -> &mut FullScreen {
+        &mut self.screen
     }
 
     /// What the window is asked to be.

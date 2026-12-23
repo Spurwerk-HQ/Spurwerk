@@ -30,6 +30,10 @@ command-settings = { $platform ->
    *[windows] Einstellungen
 }
 
+command-full-screen = { $state ->
+    [full] Vollbild verlassen
+   *[normal] Vollbild …
+}
 command-quit = Beenden
 
 panel-track-plan = Gleisplan
@@ -108,3 +112,9 @@ notices-title = Mit Problemen gestartet
 dialog-close = Schließen
 
 dialog-cancel = Abbrechen
+
+full-screen-title = Vollbild
+full-screen-monitor = Monitor
+full-screen-order = Die Monitore sind von links nach rechts gezählt.
+monitor-name = Monitor { $number } ({ $width } × { $height })
+monitor-name-here = Monitor { $number } ({ $width } × { $height }), hier

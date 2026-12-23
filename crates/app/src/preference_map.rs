@@ -30,6 +30,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
         window: settings.window.map(arrangement_map::to_place),
+        full_screen: settings.full_screen.map(arrangement_map::to_monitor),
         arrangements: arrangements.collect(),
         floating_notice: match settings.floating_notice {
             Some(false) => FloatingNotice::Unwanted,
@@ -53,6 +54,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
         window: preferences.window.map(arrangement_map::from_place),
+        full_screen: preferences.full_screen.map(arrangement_map::from_monitor),
         arrangements: arrangements.collect(),
         floating_notice: match preferences.floating_notice {
             FloatingNotice::Wanted => None,
@@ -64,6 +66,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
 #[cfg(test)]
 mod tests {
     use spwk_store_settings::api::StoredArrangement;
+    use spwk_store_settings::api::StoredMonitor;
     use spwk_store_settings::api::StoredPlace;
 
     use super::*;
@@ -83,6 +86,11 @@ mod tests {
                 position: Some([10.0, 20.0]),
                 size: [1000.0, 700.0],
                 scale: 1.0,
+            }),
+            full_screen: Some(StoredMonitor {
+                index: 0,
+                size: [2560.0, 1440.0],
+                refresh_rate: None,
             }),
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),

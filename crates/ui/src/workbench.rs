@@ -35,8 +35,11 @@ use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
 use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
+use crate::docking::full_screen::FullScreen;
+use crate::docking::full_screen::ScreenChange;
+use crate::docking::full_screen::ScreenState;
+use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
-use crate::docking::window_place::Monitor;
 use crate::key_map::KeyMap;
 use crate::menus;
 use crate::preferences::FloatingNotice;
@@ -86,6 +89,7 @@ pub(crate) struct Workbench {
     docks: Docks,
     /// Follows the place of the main window.
     place: PlaceWatch,
+    screen: FullScreen,
     /// Whether the notice about floating windows is open.
     floating_notice: NoticeState,
     /// When the user last changed something that is not saved yet.
@@ -118,6 +122,7 @@ impl Workbench {
         let commands = Command::all(&workspaces);
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
+        let screen = FullScreen::new(preferences.full_screen);
         let mut workbench = Self {
             languages: setup.languages,
             themes,
@@ -132,6 +137,7 @@ impl Workbench {
             settings: None,
             docks,
             place: PlaceWatch::new(0.0),
+            screen,
             floating_notice: NoticeState::Closed,
             changed_at: None,
         };
@@ -164,8 +170,7 @@ impl Workbench {
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         spwk_ui_kit::api::name_window(ui, TITLE);
         let mut command = None;
-        let is_modal = self.settings.is_some() || !self.notices.is_empty();
-        if !is_modal && !self.docks.has_dialog() {
+        if !self.has_dialog() && !self.docks.has_dialog() {
             let key_map = &self.key_map;
             command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys));
         }
@@ -175,7 +180,7 @@ impl Workbench {
         self.floating_notice(ui);
         let started = self.workspace_tabs(ui, monitors);
         if let Some(command) = command.or(started) {
-            self.run(ui, command);
+            self.run(ui, command, monitors);
         }
 
         if !self.notices.is_empty() {
@@ -184,11 +189,25 @@ impl Workbench {
             self.settings = self.settings_dialog(ui, dialog);
         }
 
+        let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
+        self.note_screen(ui, change);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
             self.note_change(ui);
         }
         self.save_when_quiet(ui);
+    }
+
+    /// Whether a dialog of the workbench itself is open.
+    const fn has_dialog(&self) -> bool {
+        self.settings.is_some() || !self.notices.is_empty() || self.screen.has_dialog()
+    }
+
+    fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
+        if let Some(change) = change {
+            self.preferences.full_screen = change.monitor();
+            self.note_change(context);
+        }
     }
 
     fn chosen_theme(&self) -> Option<&Theme> {
@@ -199,7 +218,13 @@ impl Workbench {
 
     fn menu_bar(&self, ui: &mut Ui) -> Option<Command> {
         let platform = self.kit.platform();
-        let menus = menus::describe(&self.translator, platform, &self.key_map, self.shown);
+        let menus = menus::describe(
+            &self.translator,
+            platform,
+            &self.key_map,
+            self.shown,
+            ScreenState::of(ui),
+        );
         let label = self.translator.text(MessageId::new("menu-bar"));
         let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
         let mut commands = self.key_map.commands().iter().copied();
@@ -226,7 +251,7 @@ impl Workbench {
         let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
         let label = translator.text(MessageId::new("workspaces"));
-        let is_modal = self.settings.is_some() || !self.notices.is_empty();
+        let is_modal = self.has_dialog();
         let context = DockContext {
             kit: &self.kit,
             translator,
@@ -312,8 +337,12 @@ impl Workbench {
         self.store.save(&self.preferences);
     }
 
-    fn run(&mut self, ui: &Ui, command: Command) {
+    fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
         match command {
+            Command::FullScreen => {
+                let change = self.screen.toggle(ui, &monitors());
+                self.note_screen(ui, change);
+            }
             Command::Show(workspace) => {
                 self.shown = workspace;
                 ui.request_repaint();

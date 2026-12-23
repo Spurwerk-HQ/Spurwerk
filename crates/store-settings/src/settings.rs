@@ -12,6 +12,8 @@ use toml::Value;
 
 use crate::docking::StoredArrangement;
 use crate::docking::StoredPlace;
+use crate::full_screen::FULL_SCREEN;
+use crate::full_screen::StoredMonitor;
 use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
@@ -36,8 +38,10 @@ pub struct Settings {
     /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
     /// command.
     pub shortcuts: BTreeMap<String, Option<Shortcut>>,
-    /// Where the main window is.
+    /// Where the main window is while it does not fill a monitor.
     pub window: Option<StoredPlace>,
+    /// The monitor that the main window fills.
+    pub full_screen: Option<StoredMonitor>,
     /// The panels of the workspaces, by the ID of the workspace.
     pub arrangements: BTreeMap<String, StoredArrangement>,
     /// Whether a floating window comes with the notice for screen-reader users.
@@ -54,6 +58,7 @@ impl Settings {
             scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
+            full_screen: reader.value(FULL_SCREEN, StoredMonitor::read),
             arrangements: reader.entries(ARRANGEMENTS, StoredArrangement::read),
             floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
         }
@@ -80,6 +85,7 @@ impl Settings {
             (SCALE, self.scale.map(|scale| Value::Integer(scale.into()))),
             (SHORTCUTS, unless_empty(shortcuts)),
             (WINDOW, self.window.map(|place| Value::Table(place.write()))),
+            (FULL_SCREEN, self.full_screen.map(StoredMonitor::write)),
             (ARRANGEMENTS, unless_empty(arrangements)),
             (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
         ];

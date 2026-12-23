@@ -18,11 +18,11 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Sizes | Main window at least 800 × 600 dip ([05](05-layout-and-density.md) §7); floating panel window at least 400 × 300 dip, 480 × 360 dip when a panel begins to float; panel headers `size.control`; a separator is drawn `stroke.hairline` wide and is grabbed within `space.1` on both sides; moving it leaves each panel at least 96 dip |
 | States | Panel focused (its header title in `type.body-strong`), unfocused, collapsed |
 | Component tokens | `component.panel.fill` → `surface.panel`; `component.panel.header-fill` → `surface.window`; `component.panel.separator` → `border.hairline` |
-| Keyboard | F6 and Shift+F6 cycle the panels of the window; a panel's menu offers "Move to…", a dialog that asks for the window, the panel there and the position beside it, and "Float", the keyboard way to docking; a separator is a Tab stop after the panels, and the arrow keys across it move it by `space.4` |
+| Keyboard | F6 and Shift+F6 cycle the panels of the window; a panel's menu offers "Move to…", a dialog that asks for the window, the panel there and the position beside it, and "Float", the keyboard way to docking; a separator is a Tab stop after the panels, and the arrow keys across it move it by `space.4`. "Full screen…" and its shortcut ([13](13-patterns.md) §2) act on the window that has the focus |
 | Pointer and touch | Drag a header to dock it within its window; release it outside the window to float it there, or over another of the app's windows to dock it into that window's first group (no preview across windows); drag a separator to resize |
 | Accessibility | The window is `Window` and each panel a `Group`, each named by its title; the title of a floating window lists its panels. The titles of panels in one place are a `TabList`. A separator is a `Splitter` named after the panel before it, with its orientation and that panel's share in per cent as its value |
 | Announcements | None |
-| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses (R-UI-30); how the monitor is chosen is designed here before M0b, knowing that egui 0.38.1 names monitors only by their position in the system's list, which the app reads from winit ([04](../../plan/04-architecture.md) §7.1) |
+| Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses, as the paragraphs below this table say (R-UI-30) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
 | egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator without a name, so `ui-kit` gives the window and every panel the role and name above (O-37) and draws separators of its own. eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
@@ -31,6 +31,18 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 
 Floating panel windows and throttle windows that show operation carry the safety controls
 ([16](16-safety-controls.md) §2).
+
+**Full screen on a chosen monitor** (R-UI-30, ADR-0040 rule 4). "Full screen…" is in the View menu
+of the main window and in the menu of every panel in a floating window. With one monitor the window
+fills it at once. With several a dialog asks which one, in a drop-down list with the monitor of the
+window chosen; its default button "Full screen" follows the list in the Tab order. The list numbers
+the monitors from left to right and from top to bottom, gives each its size in pixels and marks the
+one that shows the window: "Monitor 2 (2560 × 1440), here". The names that the systems give their
+monitors are left out, because on Windows they mean nothing to the user. In full screen the item reads "Leave full screen". Escape
+does not leave full screen, as it cancels only what is transient ([13](13-patterns.md) §3). The
+window keeps its menu bar, its panel headers and its safety controls. Each window returns to its
+full screen after a restart. When the monitor is not recognised again, the window opens as a normal
+window, and the choice stays until the user goes into or leaves full screen.
 
 ## 2. Tabs
 

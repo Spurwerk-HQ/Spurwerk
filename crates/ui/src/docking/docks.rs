@@ -36,12 +36,14 @@ use crate::docking::arrangement::WindowKey;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::dock_view::DockInput;
 use crate::docking::dock_view::DockView;
+use crate::docking::full_screen::ScreenChange;
+use crate::docking::full_screen::ScreenState;
+use crate::docking::monitor::Monitor;
 use crate::docking::move_dialog;
 use crate::docking::move_dialog::MoveDialog;
 use crate::docking::open_window::OpenWindow;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu::PanelCommand;
-use crate::docking::window_place::Monitor;
 use crate::key_map::KeyMap;
 use crate::workspace::Workspace;
 
@@ -155,9 +157,17 @@ impl Docks {
         let Some(floating) = self.arrangement.floating_mut(key) else {
             return;
         };
-        let place = floating.place;
         let open = self.windows.entry(key);
-        let open = open.or_insert_with(|| OpenWindow::new(&place, &(context.monitors)(), ui));
+        let open = open.or_insert_with(|| OpenWindow::new(floating, &(context.monitors)(), ui));
+        let has_dialog = self.dialog.is_some() || open.screen().has_dialog();
+        let context = DockContext {
+            keys: if has_dialog {
+                DockKeys::Held
+            } else {
+                context.keys
+            },
+            ..context
+        };
         let names = move_dialog::window_name(context.translator, &self.arrangement, window);
         let names = Arguments::new().text("panels", &names);
         let title = MessageId::new("panel-window-title");
@@ -167,18 +177,44 @@ impl Docks {
         ui.show_viewport_immediate(id, builder, |ui, _class| {
             spwk_ui_kit::api::name_window(ui, &title);
             CentralPanel::default().show(ui, |ui| {
-                if let DockKeys::Commands(key_map) = context.keys
-                    && self.dialog.is_none()
-                {
+                if let DockKeys::Commands(key_map) = context.keys {
                     let command = spwk_ui_kit::api::take_shortcut(ui, context.kit, |keys| {
                         key_map.command(keys)
                     });
-                    self.events.command = self.events.command.or(command);
+                    if command == Some(Command::FullScreen) {
+                        self.toggle_full_screen(ui, context, key);
+                    } else {
+                        self.events.command = self.events.command.or(command);
+                    }
                 }
                 self.show_window(ui, context, window);
+                self.show_full_screen(ui, context, key);
             });
             self.follow_floating(ui, key);
         });
+    }
+
+    fn toggle_full_screen(&mut self, ui: &Ui, context: DockContext<'_>, key: WindowKey) {
+        if let Some(open) = self.windows.get_mut(&key) {
+            let change = open.screen().toggle(ui, &(context.monitors)());
+            self.note_screen(key, change);
+        }
+    }
+
+    /// Shows the dialog about the monitor and follows whether the window fills one.
+    fn show_full_screen(&mut self, ui: &Ui, context: DockContext<'_>, key: WindowKey) {
+        if let Some(open) = self.windows.get_mut(&key) {
+            let screen = open.screen();
+            let change = screen.show(ui, context.kit, context.translator, context.monitors);
+            self.note_screen(key, change);
+        }
+    }
+
+    fn note_screen(&mut self, key: WindowKey, change: Option<ScreenChange>) {
+        if let Some((change, window)) = change.zip(self.arrangement.floating_mut(key)) {
+            window.full_screen = change.monitor();
+            self.events.is_changed = true;
+        }
     }
 
     /// Notes where the user put a floating window, and docks its panels when the user closed it.
@@ -224,8 +260,17 @@ impl Docks {
             } else {
                 Availability::Available
             },
+            screen: match window {
+                DockWindow::Main => None,
+                DockWindow::Floating(_) => Some(ScreenState::of(ui)),
+            },
         };
         let input = view.show(ui);
+        if let (Some((_, PanelCommand::FullScreen)), DockWindow::Floating(key)) =
+            (input.command, window)
+        {
+            self.toggle_full_screen(ui, context, key);
+        }
         self.follow_input(ui, context.kit, window, input);
         self.show_dialog(ui, context, window);
     }
@@ -250,7 +295,7 @@ impl Docks {
                 let corner = frame.map(|frame| frame.min + offset * ui.pixels_per_point());
                 self.float(ui, panel, corner);
             }
-            None => {}
+            Some((_, PanelCommand::FullScreen)) | None => {}
         }
     }
 

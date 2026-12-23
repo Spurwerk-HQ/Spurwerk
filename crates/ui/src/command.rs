@@ -12,6 +12,7 @@ use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
+use crate::docking::full_screen::ScreenState;
 use crate::workspace::Workspace;
 
 /// Something the user can tell the workbench to do.
@@ -19,6 +20,8 @@ use crate::workspace::Workspace;
 pub(crate) enum Command {
     /// Shows a workspace.
     Show(Workspace),
+    /// Lets the window fill a monitor, or ends that.
+    FullScreen,
     /// Opens the settings.
     Settings,
     /// Ends the program.
@@ -40,7 +43,9 @@ impl Command {
     /// Every command of a workbench with these workspaces.
     pub(crate) fn all(workspaces: &[Workspace]) -> Vec<Self> {
         let shown = workspaces.iter().copied().map(Self::Show);
-        shown.chain([Self::Settings, Self::Quit]).collect()
+        shown
+            .chain([Self::FullScreen, Self::Settings, Self::Quit])
+            .collect()
     }
 
     /// The ID under which menus and settings know the command.
@@ -51,6 +56,7 @@ impl Command {
             Self::Show(Workspace::Build) => "workspace-build",
             Self::Show(Workspace::Manage) => "workspace-manage",
             Self::Show(Workspace::Operate) => "workspace-operate",
+            Self::FullScreen => "full-screen",
             Self::Settings => "settings",
             Self::Quit => "quit",
         })
@@ -60,6 +66,7 @@ impl Command {
     pub(crate) fn label(self, translator: &Translator, platform: Platform) -> String {
         match self {
             Self::Show(workspace) => translator.text(workspace.descriptor().name).into_owned(),
+            Self::FullScreen => ScreenState::Normal.command_label(translator),
             Self::Settings => {
                 let platform = Arguments::new().text("platform", platform_name(platform));
                 translator.text_with(MessageId::new("command-settings"), &platform)
@@ -72,7 +79,12 @@ impl Command {
     pub(crate) fn default_shortcut(self, platform: Platform) -> Option<Shortcut> {
         let (modifiers, key) = match (self, platform) {
             (Self::Show(workspace), _) => (PRIMARY, digit(workspace)),
-            (Self::Settings, Platform::Windows) => return None,
+            (Self::FullScreen, Platform::Windows | Platform::Linux) => {
+                (Modifiers::default(), Key::F11)
+            }
+            (Self::FullScreen, Platform::MacOs) | (Self::Settings, Platform::Windows) => {
+                return None;
+            }
             (Self::Settings, Platform::MacOs | Platform::Linux) => (PRIMARY, Key::Comma),
             (Self::Quit, Platform::Windows) => (ALT, Key::F4),
             (Self::Quit, Platform::MacOs | Platform::Linux) => (PRIMARY, Key::Q),

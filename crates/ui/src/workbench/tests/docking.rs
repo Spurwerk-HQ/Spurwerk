@@ -3,107 +3,19 @@
 
 //! Arranging panels with the pointer and the keyboard, in the main window and beside it.
 
-use std::collections::BTreeMap;
-
-use eframe::egui::Context;
-use eframe::egui::Event;
-use eframe::egui::ImmediateViewport;
 use eframe::egui::PointerButton;
 use eframe::egui::Pos2;
-use eframe::egui::RawInput;
-use eframe::egui::Rect;
-use eframe::egui::ViewportEvent;
-use eframe::egui::ViewportInfo;
-use eframe::egui::accesskit::TreeUpdate;
 use eframe::egui::pos2;
 use eframe::egui::vec2;
 
+use super::desktop::open;
 use super::*;
 use crate::docking::area::Area;
 use crate::docking::arrangement::Arrangement;
 use crate::docking::panel::Panel;
 
-/// The corner of the main window on the desktop.
-const CORNER: Pos2 = pos2(100.0, 100.0);
-
-/// A floating window as the test's desktop keeps it.
-#[derive(Default)]
-struct Child {
-    tree: Option<TreeUpdate>,
-    outer: Option<Rect>,
-    events: Vec<Event>,
-    is_closing: bool,
-}
-
-/// The floating windows by their titles.
-type Children = Rc<RefCell<BTreeMap<String, Child>>>;
-
-/// Draws floating windows without a desktop and keeps what assistive technology reads.
-fn draw_child(children: &Children, context: &Context, mut viewport: ImmediateViewport<'_>) {
-    let id = viewport.ids.this;
-    let title = viewport.builder.title.clone().unwrap_or_default();
-    let size = viewport.builder.inner_size.unwrap();
-    let position = viewport.builder.position.unwrap_or(pos2(20.0, 20.0));
-    let mut input = RawInput {
-        viewport_id: id,
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
-        time: Some(context.input(|input| input.time)),
-        ..RawInput::default()
-    };
-    {
-        let mut children = children.borrow_mut();
-        let child = children.entry(title.clone()).or_default();
-        let outer = *child
-            .outer
-            .get_or_insert(Rect::from_min_size(position, size));
-        input.events = std::mem::take(&mut child.events);
-        let mut info = ViewportInfo {
-            parent: Some(viewport.ids.parent),
-            native_pixels_per_point: Some(1.0),
-            inner_rect: Some(outer),
-            outer_rect: Some(outer),
-            focused: Some(true),
-            ..ViewportInfo::default()
-        };
-        if child.is_closing {
-            info.events.push(ViewportEvent::Close);
-        }
-        input.viewports = [(id, info)].into_iter().collect();
-    }
-    let mut output = context.run_ui(input, |ui| (viewport.viewport_ui_cb)(ui));
-    output.textures_delta.clear();
-    let mut children = children.borrow_mut();
-    if let Some(child) = children.get_mut(&title) {
-        child.tree = output.platform_output.accesskit_update;
-    }
-}
-
-/// The main window with a desktop for floating windows.
-fn open(preferences: Preferences) -> (Window, Children) {
-    let children = Children::default();
-    let desktop = Rc::clone(&children);
-    Context::set_immediate_viewport_renderer(move |context, viewport| {
-        draw_child(&desktop, context, viewport);
-    });
-    let mut window = Start {
-        preferences,
-        ..Start::default()
-    }
-    .open();
-    window.harness.ctx.set_embed_viewports(false);
-    let size = window.harness.ctx.content_rect().size();
-    let input = window.harness.input_mut();
-    let main = input.viewports.get_mut(&input.viewport_id).unwrap();
-    let frame = Rect::from_min_size(CORNER, size);
-    main.inner_rect = Some(frame);
-    main.outer_rect = Some(frame);
-    children.borrow_mut().clear();
-    window.harness.run();
-    (window, children)
-}
-
 /// The preferences with the objects panel in a window of its own.
-fn objects_float() -> Preferences {
+pub(super) fn objects_float() -> Preferences {
     let mut arrangement = Arrangement::initial(Workspace::Plan);
     arrangement.float(
         Panel::Objects,
@@ -128,7 +40,7 @@ impl Window {
     }
 
     /// The panels in windows of their own.
-    fn floating(&self) -> Vec<Vec<Panel>> {
+    pub(super) fn floating(&self) -> Vec<Vec<Panel>> {
         let arrangement = self.harness.state().docks.arrangement();
         let windows = arrangement.floating.iter();
         windows.map(|window| window.area.panels()).collect()
@@ -170,7 +82,7 @@ impl Window {
     }
 
     /// Chooses the item at `index` in the menu of the panel with this menu button.
-    fn choose(&mut self, menu: &str, index: usize) {
+    pub(super) fn choose(&mut self, menu: &str, index: usize) {
         let button = self.harness.get_by_role_and_label(Role::Button, menu);
         button.focus();
         self.harness.run();

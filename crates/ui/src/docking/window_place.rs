@@ -4,20 +4,13 @@
 //! Where a window opens, so that the user can see and move it (R-UI-2).
 
 use crate::docking::arrangement::WindowPlace;
+use crate::docking::monitor::Monitor;
 
 /// The height of the strip at the top of a window that the pointer can move it by, in points.
 const TITLE_HEIGHT: f32 = 24.0;
 /// How much of that strip has to be on a monitor, in points.
 const VISIBLE_WIDTH: f32 = 96.0;
 const VISIBLE_HEIGHT: f32 = 12.0;
-
-/// A monitor of the desktop, in pixels.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Monitor {
-    /// The corner at the top left.
-    pub(crate) position: [f32; 2],
-    pub(crate) size: [f32; 2],
-}
 
 impl WindowPlace {
     /// The outer corner at the top left, in pixels of the desktop.
@@ -72,10 +65,14 @@ mod tests {
     const LEFT: Monitor = Monitor {
         position: [-1920.0, 0.0],
         size: [1920.0, 1080.0],
+        scale: 1.0,
+        refresh_rate: None,
     };
     const MAIN: Monitor = Monitor {
         position: [0.0, 0.0],
         size: [3840.0, 2160.0],
+        scale: 1.0,
+        refresh_rate: None,
     };
 
     fn at(x: f32, y: f32, scale: f32) -> WindowPlace {

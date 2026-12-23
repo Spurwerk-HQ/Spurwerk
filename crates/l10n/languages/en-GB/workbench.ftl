@@ -49,6 +49,12 @@ command-settings = { $platform ->
    *[windows] Settings
 }
 
+# Command in the menu "View" and in the menu of a panel. It opens a dialog when there are several monitors. $state is "full" while the window fills a monitor and "normal" otherwise.
+command-full-screen = { $state ->
+    [full] Leave full screen
+   *[normal] Full screen…
+}
+
 # Command that ends the program.
 command-quit = Quit
 
@@ -175,3 +181,20 @@ dialog-close = Close
 
 # Button that closes a dialog without doing what the dialog is for.
 dialog-cancel = Cancel
+
+## Full screen: a window that fills a monitor
+
+# Title of the dialog that asks which monitor the window fills, and its button that does it.
+full-screen-title = Full screen
+
+# Label of the list of monitors in the dialog "Full screen".
+full-screen-monitor = Monitor
+
+# Says below the list of monitors how they are numbered.
+full-screen-order = Monitors are counted from left to right.
+
+# A monitor in the list of the dialog "Full screen". $number counts from 1, $width and $height are its size in pixels.
+monitor-name = Monitor { $number } ({ $width } × { $height })
+
+# The monitor in the list of the dialog "Full screen" that shows the window now. $number counts from 1, $width and $height are its size in pixels.
+monitor-name-here = Monitor { $number } ({ $width } × { $height }), here

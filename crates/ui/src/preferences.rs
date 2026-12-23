@@ -10,6 +10,7 @@ use spwk_ports_platform::api::Shortcut;
 
 use crate::docking::arrangement::Arrangements;
 use crate::docking::arrangement::WindowPlace;
+use crate::docking::monitor::ChosenMonitor;
 
 /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
 /// command.
@@ -26,8 +27,10 @@ pub struct Preferences {
     pub scale: UiScale,
     /// The changed shortcuts.
     pub shortcuts: ShortcutChanges,
-    /// Where the main window was last.
+    /// Where the main window was last while it did not fill a monitor.
     pub window: Option<WindowPlace>,
+    /// The monitor that the main window fills.
+    pub full_screen: Option<ChosenMonitor>,
     /// The panels of the workspaces that the user arranged.
     pub arrangements: Arrangements,
     /// Whether the notice about floating windows comes up.
