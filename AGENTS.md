@@ -417,6 +417,9 @@ comments; both short and precise, describing only the current state.
   in the range, such as `origin/main..HEAD`.
 - `cargo xtask fuzz run <target> <seconds>` runs a fuzz target on Linux on x86-64, and
   `cargo xtask fuzz list` names them ([`fuzz/README.md`](fuzz/README.md)).
+- `cargo xtask package portable` builds the portable version for Windows, and
+  `cargo xtask package try <file>` starts its programs and checks what they write.
+- `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.
 

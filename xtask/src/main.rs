@@ -10,6 +10,8 @@ mod contribution;
 mod finding;
 mod fuzz;
 mod markdown;
+mod package;
+mod release_tag;
 mod repository;
 mod verdict;
 mod workspace;
@@ -22,6 +24,7 @@ use std::process::ExitCode;
 
 use crate::contribution::ContributionError;
 use crate::fuzz::FuzzError;
+use crate::package::PackageError;
 use crate::repository::Repository;
 use crate::verdict::Verdict;
 
@@ -32,6 +35,8 @@ enum CommandError {
     Contribution(#[from] ContributionError),
     #[error(transparent)]
     Fuzz(#[from] FuzzError),
+    #[error(transparent)]
+    Package(#[from] PackageError),
     #[error("the result could not be written: {0}")]
     Output(#[from] io::Error),
 }
@@ -44,7 +49,11 @@ const USAGE: &str = "usage: cargo xtask <command>
   fuzz list [range]      name the fuzz targets, or those that the commits of the range, such as
                          origin/main...HEAD, can break
   fuzz run <target> <seconds>
-                         run a fuzz target; needs Linux on x86-64 and cargo-fuzz";
+                         run a fuzz target; needs Linux on x86-64 and cargo-fuzz
+  package portable       build the portable version for the architecture of this computer; needs
+                         Windows
+  package try <file>     unpack a portable version, start its programs and check what they write
+  release-tag <tag>      check that the tag matches the version of the workspace";
 
 fn main() -> io::Result<ExitCode> {
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -67,6 +76,9 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["fuzz", "list"] => Ok(fuzz::list(&repository, None, out)?),
         ["fuzz", "list", range] => Ok(fuzz::list(&repository, Some(range), out)?),
         ["fuzz", "run", target, seconds] => Ok(fuzz::run(&repository, target, seconds)?),
+        ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
+        ["package", "try", file] => Ok(package::try_portable(file, out)?),
+        ["release-tag", tag] => Ok(release_tag::check(tag, out)?),
         _ => {
             writeln!(out, "{USAGE}")?;
             Ok(Verdict::Failed)

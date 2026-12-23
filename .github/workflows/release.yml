@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  # A dry run that builds and checks the packages, without signing or publishing.
+  pull_request:
+    paths:
+      - .cargo/**
+      - .github/workflows/release.yml
+      - Cargo.lock
+      - Cargo.toml
+      - crates/app/**
+      - crates/theme/fonts/OFL.txt
+      - LICENSE.md
+      - rust-toolchain.toml
+      - xtask/**
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tag:
+    name: Tag and version
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: cargo xtask release-tag "$TAG"
+
+  windows-portable:
+    name: Portable version on ${{ matrix.runner }}
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            architecture: x86_64
+          - runner: windows-11-arm
+            architecture: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ARCHITECTURE: ${{ matrix.architecture }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Build the package and check what its programs import
+        run: cargo xtask package portable
+      - name: Start the programs of the package and check what they write
+        shell: bash
+        run: cargo xtask package try out/package/Spurwerk-*-"$ARCHITECTURE"-portable.zip
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-windows-portable-${{ matrix.architecture }}
+          path: out/package/*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    name: Assemble the release
+    needs: windows-portable
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch every package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: release
+          merge-multiple: true
+      - name: Check that no package is missing
+        run: |
+          ls -l release
+          for architecture in x86_64 aarch64; do
+            ls release/Spurwerk-*-"$architecture"-portable.zip
+          done

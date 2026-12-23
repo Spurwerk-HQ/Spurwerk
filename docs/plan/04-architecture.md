@@ -1448,7 +1448,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.0 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1 |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |
@@ -1666,7 +1666,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
-  every MSI with `wix msi validate`.
+  every MSI with `wix msi validate`. Built so far: `cargo xtask package portable` builds both
+  Windows programs, refuses one that imports a C runtime, and packs them with the marker, the
+  licences and the notices of every linked crate; every file in it carries the same time.
+  `cargo xtask package try <file>` unpacks it, starts both programs with the user's folders
+  redirected and fails when they write anything but `spurwerk-data`. It accepts the shader caches of
+  graphics drivers, which no program can prevent (ADR-0015, consequences).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
   made with `cargo-cyclonedx` for its program and completed by `cargo xtask sbom` with the parts of

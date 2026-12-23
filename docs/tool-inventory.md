@@ -27,7 +27,8 @@ the program itself.
 | zizmor | 1.33.1 | 1.33.1 | [Usage](https://github.com/zizmorcore/zizmor/blob/main/docs/usage.md) | Runs offline with the persona `pedantic`, stricter than the default |
 | `cargo-fuzz` with `libfuzzer-sys` | 0.13.2 with 0.4.13 | 0.13.2 with 0.4.13 | [README](https://github.com/rust-fuzz/cargo-fuzz) | Asks for a nightly compiler because of the sanitizers; ADR-0018 runs it on the pinned toolchain with `--sanitizer none` |
 | `actions/cache` | 6.1.0, pinned by commit | 6.1.0 | [Releases](https://github.com/actions/cache/releases) | Keeps the inputs of the fuzz targets; restoring and saving are separate steps |
-| `actions/upload-artifact` | 7.0.2, pinned by commit | 7.0.2 | [Releases](https://github.com/actions/upload-artifact/releases) | Uploads only the encrypted report of a crash |
+| `actions/upload-artifact` | 7.0.2, pinned by commit | 7.0.2 | [Releases](https://github.com/actions/upload-artifact/releases) | Uploads the encrypted report of a crash, and hands packages from one job of `release.yml` to the next |
+| `actions/download-artifact` | 8.0.2, pinned by commit | 8.0.2 (read 2026-12-23) | [Releases](https://github.com/actions/download-artifact/releases) | Fetches those packages; checks their digest itself |
 | Rocky Linux 10 container | Digest in `check.yml` | – | [Image](https://hub.docker.com/r/rockylinux/rockylinux) | Pinned by digest; the digest needs renewing by hand. See proposal P2 |
 | Git | 2.56.1 on the owner's machine | 2.56.1 | [Git for Windows](https://github.com/git-for-windows/git/releases) | SHA-256 repositories need 2.30 or later (O-63) |
 | GitHub CLI | 2.108.0 | 2.108.0 | [cli/cli](https://github.com/cli/cli/releases) | – |
