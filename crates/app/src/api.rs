@@ -21,12 +21,18 @@ use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::start_error;
 use crate::start_error::StartError;
+#[cfg(all(feature = "desktop", target_os = "linux"))]
+use crate::x11_check;
 
 /// Opens the main window and runs it until the user closes it.
 ///
 /// Must be called on the main thread. A failure is written to the standard error output.
 #[cfg(feature = "desktop")]
 pub fn run_desktop() -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if let Some(code) = x11_check::answer() {
+        return code;
+    }
     run(desktop::run)
 }
 

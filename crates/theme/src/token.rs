@@ -213,6 +213,12 @@ tokens! {
         FieldText field_text = "component.field.text",
         /// The hint below a field.
         FieldHint field_hint = "component.field.hint",
+        /// The outline of a check box.
+        CheckBoxRest check_box_rest = "component.check.box-rest",
+        /// The inside of a check box that is on.
+        CheckFillChecked check_fill_checked = "component.check.fill-checked",
+        /// The mark in a check box that is on.
+        CheckMark check_mark = "component.check.mark",
         /// The label of a tab.
         TabLabelRest tab_label_rest = "component.tab.label-rest",
         /// The label of the selected tab.

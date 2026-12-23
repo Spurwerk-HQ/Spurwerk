@@ -5,6 +5,7 @@
 
 pub mod api;
 mod button;
+mod check_box;
 mod container;
 mod dialog;
 mod drop_down;

@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+use eframe::EventLoopBuilderHook;
 use eframe::NativeOptions;
 use eframe::Renderer;
 use eframe::egui::Vec2;
@@ -12,6 +13,8 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_ui_kit::api::Platform;
 
+#[cfg(target_os = "linux")]
+use crate::display::Display;
 use crate::docking::desktop;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
@@ -28,6 +31,7 @@ pub use crate::docking::arrangement::WindowKey;
 pub use crate::docking::arrangement::WindowPlace;
 pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
+pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;
 pub use crate::preferences::Preferences;
@@ -59,7 +63,9 @@ pub enum WindowError {
 /// Returns [`WindowError`] when the platform gives no window or no graphics device, or when the
 /// source language is not among the languages.
 pub fn run(setup: Setup) -> Result<(), WindowError> {
-    let workbench = Workbench::new(setup, Platform::current())?;
+    let has_x11 = setup.has_x11;
+    let mut workbench = Workbench::new(setup, Platform::current())?;
+    let event_loop_builder = event_loop_builder(&mut workbench, has_x11);
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let mut viewport = ViewportBuilder::default()
         .with_title(TITLE)
@@ -71,6 +77,7 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
         viewport,
         renderer: Renderer::Wgpu,
         system_font_fallback: false,
+        event_loop_builder,
         ..NativeOptions::default()
     };
     eframe::run_native(
@@ -85,4 +92,38 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
         }),
     )?;
     Ok(())
+}
+
+/// Checks whether a window can be opened as an X11 client.
+///
+/// Must be called on the main thread of a process that opens no window afterwards, because the
+/// platform allows only one attempt. A missing library ends the process.
+///
+/// # Errors
+///
+/// Returns [`WindowError`] when no X server answers.
+#[cfg(target_os = "linux")]
+pub fn try_x11() -> Result<(), WindowError> {
+    crate::display::try_x11().map_err(|error| eframe::Error::WinitEventLoop(error).into())
+}
+
+/// Follows the choice of the user between Wayland and X11, as far as there is one.
+#[cfg(target_os = "linux")]
+fn event_loop_builder(
+    workbench: &mut Workbench,
+    has_x11: fn() -> bool,
+) -> Option<EventLoopBuilderHook> {
+    let display = Display::for_process(workbench.display_path(), has_x11);
+    if display == Display::NoX11 {
+        workbench.note_missing_x11();
+    }
+    display.event_loop_builder()
+}
+
+#[cfg(not(target_os = "linux"))]
+const fn event_loop_builder(
+    _workbench: &mut Workbench,
+    _has_x11: fn() -> bool,
+) -> Option<EventLoopBuilderHook> {
+    None
 }

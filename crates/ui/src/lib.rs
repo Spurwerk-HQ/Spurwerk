@@ -5,6 +5,8 @@
 
 pub mod api;
 mod command;
+#[cfg(any(target_os = "linux", test))]
+mod display;
 pub(crate) mod docking;
 mod floating_notice;
 mod key_map;

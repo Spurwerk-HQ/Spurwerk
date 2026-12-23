@@ -9,7 +9,6 @@ use eframe::egui::CentralPanel;
 use eframe::egui::Context;
 use eframe::egui::Id;
 use eframe::egui::Pos2;
-use eframe::egui::Rect;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::ViewportCommand;
@@ -43,6 +42,8 @@ use crate::docking::move_dialog::MoveDialog;
 use crate::docking::open_window::OpenWindow;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu::PanelCommand;
+use crate::docking::released_panel::ReleasedPanel;
+use crate::docking::window_frames::WindowFrames;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::workspace::Workspace;
@@ -87,8 +88,9 @@ pub(crate) struct Docks {
     workspace: Workspace,
     arrangement: Arrangement,
     windows: BTreeMap<WindowKey, OpenWindow>,
-    /// The frame of each window in pixels of the desktop, where the platform reports it.
-    frames: BTreeMap<DockWindow, Rect>,
+    frames: WindowFrames,
+    /// A panel that was released outside its window at a place that is not known yet.
+    released: Option<ReleasedPanel>,
     /// Where the user last worked.
     current: Option<Stop>,
     /// The panel that gets the focus when its window is drawn next.
@@ -109,7 +111,8 @@ impl Docks {
             workspace,
             arrangement,
             windows: BTreeMap::new(),
-            frames: BTreeMap::new(),
+            frames: WindowFrames::default(),
+            released: None,
             current: panels.first().copied().map(Stop::Panel),
             awaited: None,
             dialog: None,
@@ -145,6 +148,9 @@ impl Docks {
         self.windows.retain(|key, _| keys.contains(key));
         for key in keys {
             self.show_floating(ui, context, key);
+        }
+        if let Some(lost) = self.released.take_if(|released| released.is_lost(ui)) {
+            self.float(ui, lost.panel(), None);
         }
         self.events
     }
@@ -224,14 +230,14 @@ impl Docks {
         }
         if context.input(|input| input.viewport().close_requested()) {
             self.arrangement.dock_back(key);
-            self.frames.remove(&DockWindow::Floating(key));
+            self.frames.forget(DockWindow::Floating(key));
             self.events.is_changed = true;
         }
     }
 
     /// Fills `ui` with the panels of `window` and does what the user asks of them.
     fn show_window(&mut self, ui: &mut Ui, context: DockContext<'_>, window: DockWindow) {
-        self.follow_frame(ui, window);
+        self.frames.follow(ui, window);
         if self.dialog.is_none()
             && matches!(context.keys, DockKeys::Commands(_))
             && let Some(cycle) = Cycle::take(ui, context.kit)
@@ -272,6 +278,9 @@ impl Docks {
             self.toggle_full_screen(ui, context, key);
         }
         self.follow_input(ui, context.kit, window, input);
+        if let Some(released) = self.released.filter(|one| one.is_over(ui, window)) {
+            self.move_to(ui, released.panel(), Destination::Window(window));
+        }
         self.show_dialog(ui, context, window);
     }
 
@@ -291,8 +300,8 @@ impl Docks {
             }
             Some((panel, PanelCommand::Float)) => {
                 let offset = Vec2::splat(kit.length(LengthToken::Space8));
-                let frame = self.frames.get(&window);
-                let corner = frame.map(|frame| frame.min + offset * ui.pixels_per_point());
+                let corner = self.frames.corner(window);
+                let corner = corner.map(|corner| corner + offset * ui.pixels_per_point());
                 self.float(ui, panel, corner);
             }
             Some((_, PanelCommand::FullScreen)) | None => {}
@@ -313,22 +322,18 @@ impl Docks {
     }
 
     /// Docks a panel that was released outside `host` into the window at that place, or gives it
-    /// a window there.
+    /// a window there. Without a known place, the window that reports the pointer next gets it.
     fn drop_outside(&mut self, ui: &Ui, host: DockWindow, panel: Panel, position: Pos2) {
         let inner = ui.input(|input| input.viewport().inner_rect);
         let place = inner.map(|inner| inner.min + position.to_vec2());
-        let place = place.map(|place| place * ui.pixels_per_point());
-        match place.and_then(|place| self.window_at(place, host)) {
+        let Some(place) = place.map(|place| place * ui.pixels_per_point()) else {
+            self.released = Some(ReleasedPanel::new(ui, panel, host));
+            return;
+        };
+        match self.frames.window_at(place, host) {
             Some(window) => self.move_to(ui, panel, Destination::Window(window)),
-            None => self.float(ui, panel, place),
+            None => self.float(ui, panel, Some(place)),
         }
-    }
-
-    /// The window other than `host` that has `place` in its frame; floating ones lie in front.
-    fn window_at(&self, place: Pos2, host: DockWindow) -> Option<DockWindow> {
-        let mut frames = self.frames.iter().rev();
-        let hit = frames.find(|(window, frame)| **window != host && frame.contains(place));
-        hit.map(|(window, _)| *window)
     }
 
     fn move_to(&mut self, context: &Context, panel: Panel, destination: Destination) {
@@ -350,24 +355,11 @@ impl Docks {
     }
 
     fn moved(&mut self, context: &Context, panel: Panel) {
+        self.released = None;
         self.current = Some(Stop::Panel(panel));
         self.awaited = Some(panel);
         self.events.is_changed = true;
         context.request_repaint_of(ViewportId::ROOT);
-    }
-
-    /// Notes the frame of `window`, over which a panel of another window can be released.
-    fn follow_frame(&mut self, context: &Context, window: DockWindow) {
-        let outer = context.input(|input| input.viewport().outer_rect);
-        match outer {
-            Some(outer) => {
-                let frame = outer * context.pixels_per_point();
-                self.frames.insert(window, frame);
-            }
-            None => {
-                self.frames.remove(&window);
-            }
-        }
     }
 
     /// Moves the focus to the awaited panel once it is in `window`.

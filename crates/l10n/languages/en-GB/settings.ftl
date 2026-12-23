@@ -42,6 +42,15 @@ settings-scale = Scale
 # One size in the list of scales. $percent is a whole number, such as 125.
 settings-scale-percent = { $percent } %
 
+# Check box in the settings, on Linux only. XWayland is the X server that runs inside a Wayland session.
+settings-xwayland = Run through XWayland
+
+# Below that check box. Wayland, XWayland and GNOME are names.
+settings-xwayland-hint = Takes effect at the next start of Spurwerk in a Wayland session. Windows then return to their places. On GNOME with a fractional scale, text can look blurred.
+
+# Shown at the start, in the list of what the program runs without. The user chose to run through XWayland.
+display-no-x11 = XWayland cannot be used here, so Spurwerk runs through Wayland.
+
 # Shown in the dialog when a change cannot be written because the disk or the folder refuses it.
 settings-not-saved = The settings could not be saved. They apply until you quit. Check that the data folder can be written.
 

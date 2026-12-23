@@ -35,6 +35,8 @@ pub struct Preferences {
     pub arrangements: Arrangements,
     /// Whether the notice about floating windows comes up.
     pub floating_notice: FloatingNotice,
+    /// How the program reaches the desktop in a Wayland session.
+    pub display: DisplayPath,
 }
 
 /// Whether a new floating window comes with the notice that docked panels are the accessible way.
@@ -45,6 +47,16 @@ pub enum FloatingNotice {
     Wanted,
     /// The user does not want to see it again.
     Unwanted,
+}
+
+/// How the program reaches the desktop in a Wayland session, from its next start (ADR-0040).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DisplayPath {
+    /// Through Wayland itself.
+    #[default]
+    Native,
+    /// As an X11 client, if an X server answers.
+    XWayland,
 }
 
 /// The size of everything the program shows, in per cent of the normal size (R-UI-4).

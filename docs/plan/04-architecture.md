@@ -830,7 +830,11 @@ share the control panel and throttles; only the active backend differs.
   egui update. A setting runs the app as an X11 client under XWayland from the next start: `ui`
   opens a probe connection to the X server and, if it succeeds, builds eframe's event loop for
   X11 through `NativeOptions::event_loop_builder`; otherwise it builds it for Wayland and says
-  so, as winit 0.30.13 creates only one event loop per process.
+  so, as winit 0.30.13 creates only one event loop per process. Corrected 2026-12-23:
+  a connection alone proves too little. winit loads its X11 libraries itself, and without
+  `libxkbcommon-x11` it panicked although the X server answered (seen in WSLg). So the probe is a
+  second process of the program with the only argument `--check-x11`, which builds the event loop
+  for X11 and ends; only when it succeeds within 3 seconds does the program build its own.
 - Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
   2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
   on a second monitor and returns there after a restart; Wayland reports no window positions, and

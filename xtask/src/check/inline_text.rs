@@ -13,7 +13,7 @@ const PROPER_NAMES: [&str; 1] = ["Spurwerk"];
 const DEVELOPER_TEXT: [&str; 3] = ["#[error(", "#[must_use = ", "reason = "];
 
 /// Finds the string literals of a Rust file that look like words for the user: those with a capital
-/// letter or a space. IDs and other technical names have neither.
+/// letter or a space. IDs and other technical names have neither, except environment variables.
 pub(crate) fn check(file: &str, text: &str) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (line, code) in code::lines(text) {
@@ -40,7 +40,15 @@ fn literals(code: &str) -> impl Iterator<Item = &str> {
 
 fn is_text(literal: &str) -> bool {
     let has_words = literal.contains(|c: char| c.is_uppercase() || c == ' ');
-    has_words && literal.contains(char::is_alphabetic) && !PROPER_NAMES.contains(&literal)
+    has_words
+        && literal.contains(char::is_alphabetic)
+        && !PROPER_NAMES.contains(&literal)
+        && !is_variable_name(literal)
+}
+
+/// Whether `literal` has the form of an environment variable such as `XDG_DATA_HOME`.
+fn is_variable_name(literal: &str) -> bool {
+    literal.contains('_') && literal.chars().all(|c| c.is_ascii_uppercase() || c == '_')
 }
 
 #[cfg(test)]
@@ -53,6 +61,8 @@ mod tests {
             "ui.button(\"Save\");",
             "ui.label(format!(\"{count} tracks\"));",
             "let title = \"open project\";",
+            "ui.button(\"SAVE\");",
+            "ui.button(\"SAVE_AS now\");",
         ] {
             assert_eq!(check("a.rs", code).len(), 1, "{code}");
         }
@@ -67,6 +77,7 @@ mod tests {
             "#[must_use = \"It does nothing until it is shown.\"]",
             "#[expect(clippy::x, reason = \"The lint is wrong here.\")]",
             "// Shows \"Save\".",
+            "env::var(\"WAYLAND_DISPLAY\")",
             "\", \"",
         ] {
             assert_eq!(check("a.rs", code), [], "{code}");

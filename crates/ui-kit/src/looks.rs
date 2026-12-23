@@ -19,6 +19,7 @@ use spwk_ports_platform::api::MenuItem;
 
 use crate::button::Button;
 use crate::button::ButtonVariant;
+use crate::check_box::CheckBox;
 use crate::dialog::ActionKind;
 use crate::dialog::Dialog;
 use crate::drop_down::DropDown;
@@ -64,6 +65,7 @@ fn controls() {
             read_only.show(ui, kit, "24611");
             let sides = ["24611 left", "24612 right"];
             DropDown::new("side", "Turnout", &sides).show(ui, kit, 0);
+            CheckBox::new("grid", "Show grid").show(ui, kit, Marked::Yes);
         });
     });
     for _ in 0..2 {

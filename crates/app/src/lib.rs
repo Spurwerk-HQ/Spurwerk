@@ -19,3 +19,5 @@ mod start_error;
 mod user_packs;
 #[cfg(feature = "desktop")]
 mod workspaces;
+#[cfg(all(feature = "desktop", target_os = "linux"))]
+mod x11_check;

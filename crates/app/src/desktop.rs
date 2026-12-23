@@ -16,6 +16,8 @@ use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
 use crate::user_packs;
 use crate::workspaces;
+#[cfg(target_os = "linux")]
+use crate::x11_check::has_x11;
 
 /// Opens the main window as the user set it up and runs it until the user closes it.
 pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
@@ -41,8 +43,14 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             preferences,
             notices,
             store: Box::new(writer),
+            has_x11,
         })?)
     })
+}
+
+#[cfg(not(target_os = "linux"))]
+const fn has_x11() -> bool {
+    false
 }
 
 /// Whether the theme of the settings is missing, so that the default one takes its place.

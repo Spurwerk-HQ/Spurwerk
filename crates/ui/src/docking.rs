@@ -17,4 +17,6 @@ pub(crate) mod move_dialog;
 pub(crate) mod open_window;
 pub(crate) mod panel;
 pub(crate) mod panel_menu;
+pub(crate) mod released_panel;
+pub(crate) mod window_frames;
 pub(crate) mod window_place;

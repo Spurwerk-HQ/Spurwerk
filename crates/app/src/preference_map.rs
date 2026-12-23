@@ -5,6 +5,7 @@
 
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
+use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
@@ -36,6 +37,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
             Some(false) => FloatingNotice::Unwanted,
             Some(true) | None => FloatingNotice::Wanted,
         },
+        display: match settings.xwayland {
+            Some(true) => DisplayPath::XWayland,
+            Some(false) | None => DisplayPath::Native,
+        },
     };
     (preferences, problem)
 }
@@ -59,6 +64,10 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         floating_notice: match preferences.floating_notice {
             FloatingNotice::Wanted => None,
             FloatingNotice::Unwanted => Some(false),
+        },
+        xwayland: match preferences.display {
+            DisplayPath::Native => None,
+            DisplayPath::XWayland => Some(true),
         },
     }
 }
@@ -94,6 +103,7 @@ mod tests {
             }),
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),
+            xwayland: Some(true),
         };
         let (preferences, problem) = to_preferences(&settings);
         assert_eq!(problem, None);

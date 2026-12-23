@@ -9,6 +9,7 @@ use eframe::egui::pos2;
 use eframe::egui::vec2;
 
 use super::desktop::open;
+use super::desktop::open_without_places;
 use super::*;
 use crate::docking::area::Area;
 use crate::docking::arrangement::Arrangement;
@@ -28,6 +29,15 @@ pub(super) fn objects_float() -> Preferences {
     Preferences {
         arrangements: [(Workspace::Plan, arrangement)].into_iter().collect(),
         ..Preferences::default()
+    }
+}
+
+fn primary(position: Pos2, pressed: bool) -> Event {
+    Event::PointerButton {
+        pos: position,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
     }
 }
 
@@ -57,12 +67,7 @@ impl Window {
     }
 
     fn button(&mut self, position: Pos2, pressed: bool) {
-        self.harness.event(Event::PointerButton {
-            pos: position,
-            button: PointerButton::Primary,
-            pressed,
-            modifiers: Modifiers::NONE,
-        });
+        self.harness.event(primary(position, pressed));
         self.harness.run();
     }
 
@@ -164,6 +169,29 @@ fn a_title_released_over_another_window_goes_into_it() {
     window.drag("Inspector", pos2(950.0, 150.0));
     assert_eq!(window.floating(), [[Panel::Objects, Panel::Inspector]]);
     assert_eq!(window.groups(), [[Panel::TrackPlan]]);
+}
+
+#[test]
+fn without_places_a_panel_goes_into_the_window_that_gets_the_pointer() {
+    let (mut window, children) = open_without_places(objects_float());
+    window.carry("Inspector", pos2(950.0, 150.0));
+    for child in children.borrow_mut().values_mut() {
+        child.events.push(Event::PointerMoved(pos2(50.0, 50.0)));
+    }
+    window.button(pos2(950.0, 150.0), false);
+    assert_eq!(window.floating(), [[Panel::Objects, Panel::Inspector]]);
+}
+
+#[test]
+fn without_places_a_panel_that_no_window_gets_floats_after_a_moment() {
+    let (mut window, _) = open_without_places(objects_float());
+    let outside = pos2(950.0, 150.0);
+    window.carry("Inspector", outside);
+    window.harness.event(primary(outside, false));
+    window.harness.step();
+    assert_eq!(window.floating(), [[Panel::Objects]]);
+    window.harness.run_steps(3);
+    assert_eq!(window.floating(), [[Panel::Objects], [Panel::Inspector]]);
 }
 
 #[test]

@@ -26,6 +26,11 @@ settings-scale = Skalierung
 
 settings-scale-percent = { $percent } %
 
+settings-xwayland = Über XWayland ausführen
+settings-xwayland-hint = Gilt ab dem nächsten Start von Spurwerk in einer Wayland-Sitzung. Die Fenster kehren dann an ihre Plätze zurück. Unter GNOME mit gebrochener Skalierung kann Text unscharf wirken.
+
+display-no-x11 = XWayland ist hier nicht nutzbar, deshalb läuft Spurwerk über Wayland.
+
 settings-not-saved = Die Einstellungen konnten nicht gespeichert werden. Sie gelten bis zum Beenden. Prüfe, ob der Datenordner beschreibbar ist.
 
 settings-protected = Diese Version kann die Einstellungsdatei nicht lesen und ersetzt sie nicht. Änderungen gelten bis zum Beenden.

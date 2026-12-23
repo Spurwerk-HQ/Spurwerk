@@ -66,11 +66,13 @@ impl Plugin for Screens {
     }
 }
 
+/// Draws a floating window, whose place is only told when that of the main window is.
 fn draw_child(children: &Children, context: &Context, mut viewport: ImmediateViewport<'_>) {
     let id = viewport.ids.this;
     let title = viewport.builder.title.clone().unwrap_or_default();
     let size = viewport.builder.inner_size.unwrap();
     let position = viewport.builder.position.unwrap_or(pos2(20.0, 20.0));
+    let is_placed = context.input(|input| input.viewport().outer_rect.is_some());
     let mut input = RawInput {
         viewport_id: id,
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
@@ -87,8 +89,8 @@ fn draw_child(children: &Children, context: &Context, mut viewport: ImmediateVie
         let mut info = ViewportInfo {
             parent: Some(viewport.ids.parent),
             native_pixels_per_point: Some(1.0),
-            inner_rect: Some(outer),
-            outer_rect: Some(outer),
+            inner_rect: is_placed.then_some(outer),
+            outer_rect: is_placed.then_some(outer),
             focused: Some(true),
             ..ViewportInfo::default()
         };
@@ -130,6 +132,17 @@ pub(super) fn open_on(preferences: Preferences, monitors: Vec<Monitor>) -> (Wind
     main.inner_rect = Some(frame);
     main.outer_rect = Some(frame);
     children.borrow_mut().clear();
+    window.harness.run();
+    (window, children)
+}
+
+/// A desktop that, as Wayland does, tells no window where it is.
+pub(super) fn open_without_places(preferences: Preferences) -> (Window, Children) {
+    let (mut window, children) = open(preferences);
+    let input = window.harness.input_mut();
+    let main = input.viewports.get_mut(&input.viewport_id).unwrap();
+    main.inner_rect = None;
+    main.outer_rect = None;
     window.harness.run();
     (window, children)
 }

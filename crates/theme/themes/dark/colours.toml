@@ -192,6 +192,14 @@ text = "text.primary"
 # The hint below a field.
 hint = "text.secondary"
 
+[component.check]
+# The outline of a check box.
+box-rest = "border.control"
+# The inside of a check box that is on.
+fill-checked = "accent.fill"
+# The mark in a check box that is on.
+mark = "accent.on-fill"
+
 [component.tab]
 # The label of a tab that is not selected.
 label-rest = "text.secondary"

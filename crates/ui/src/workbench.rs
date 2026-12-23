@@ -41,6 +41,8 @@ use crate::docking::open_window::PlaceWatch;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::menus;
+#[cfg(target_os = "linux")]
+use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
@@ -70,6 +72,8 @@ pub struct Setup {
     pub notices: Vec<String>,
     /// Keeps what the user changes.
     pub store: Box<dyn PreferenceStore>,
+    /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
+    pub has_x11: fn() -> bool,
 }
 
 /// The workspaces with their menus and the dialogs over them.
@@ -150,6 +154,19 @@ impl Workbench {
     /// Where the main window was last.
     pub(crate) const fn window_place(&self) -> Option<&WindowPlace> {
         self.preferences.window.as_ref()
+    }
+
+    /// How the user wants the program to reach the desktop.
+    #[cfg(target_os = "linux")]
+    pub(crate) const fn display_path(&self) -> DisplayPath {
+        self.preferences.display
+    }
+
+    /// Tells the user that the program runs through Wayland although X11 is chosen.
+    #[cfg(any(target_os = "linux", test))]
+    pub(crate) fn note_missing_x11(&mut self) {
+        let text = self.translator.text(MessageId::new("display-no-x11"));
+        self.notices.push(text.into_owned());
     }
 
     /// The factor by which everything in the windows is larger than normal.
@@ -356,6 +373,7 @@ impl Workbench {
             themes: &self.themes,
             theme: self.preferences.theme.as_deref(),
             scale: self.preferences.scale,
+            display: self.preferences.display,
             key_map: &self.key_map,
             save: self.store.state(),
         };
@@ -386,6 +404,7 @@ impl Workbench {
                 self.preferences.scale = scale;
                 ui.set_zoom_factor(scale.factor());
             }
+            Change::Display(path) => self.preferences.display = path,
             Change::Shortcut(command, keys) => self.key_map.set(command, keys),
             Change::RestoreShortcuts => self.key_map.restore(),
         }

@@ -156,6 +156,8 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::FieldBorderRest], PANEL_OR_DIALOG),
     non_text(&[C::FieldBorderHover], PANEL_OR_DIALOG),
     non_text(&[C::FieldBorderError], PANEL_OR_DIALOG),
+    non_text(&[C::CheckBoxRest], PANEL_OR_DIALOG),
+    non_text(&[C::CheckMark], &[C::CheckFillChecked]),
     text(&[C::TabLabelRest], PANEL_OR_DIALOG),
     text(&[C::TabLabelSelected], PANEL_OR_DIALOG),
     non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),

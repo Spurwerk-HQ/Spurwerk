@@ -11,20 +11,24 @@ use spwk_l10n::api::Language;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
+use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
+use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
 
 use crate::command;
 use crate::command::Command;
 use crate::key_map::KeyMap;
+use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
@@ -57,6 +61,7 @@ pub(crate) struct SettingsView<'a> {
     /// The ID of the theme that the user chose.
     pub(crate) theme: Option<&'a str>,
     pub(crate) scale: UiScale,
+    pub(crate) display: DisplayPath,
     pub(crate) key_map: &'a KeyMap,
     pub(crate) save: SaveState,
 }
@@ -70,6 +75,8 @@ pub(crate) enum Change {
     Theme(String),
     /// Another size.
     Scale(UiScale),
+    /// Another way to the desktop from the next start.
+    Display(DisplayPath),
     /// Other keys for a command, or none.
     Shortcut(Command, Option<Shortcut>),
     /// The default keys for every command.
@@ -131,7 +138,7 @@ fn show_save_state(ui: &mut Ui, view: &SettingsView<'_>) {
     problem.show(ui, view.kit);
 }
 
-/// Language, theme and scale.
+/// Language, theme and scale, and on Linux the way to the desktop.
 fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let translator = view.translator;
 
@@ -175,10 +182,34 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
 
+    let mut display = None;
+    if view.kit.platform() == Platform::Linux {
+        display = display_choice(ui, view);
+    }
+
     language
         .map(|one| Change::Language(one.tag().to_owned()))
         .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
         .or_else(|| scale.map(|one| Change::Scale(*one)))
+        .or(display)
+}
+
+/// Whether the program runs through `XWayland` in a Wayland session.
+fn display_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let label = view.translator.text(MessageId::new("settings-xwayland"));
+    let hint = view
+        .translator
+        .text(MessageId::new("settings-xwayland-hint"));
+    let marked = match view.display {
+        DisplayPath::Native => Marked::No,
+        DisplayPath::XWayland => Marked::Yes,
+    };
+    let field = CheckBox::new("xwayland", &label).hint(&hint);
+    let path = match field.show(ui, view.kit, marked)? {
+        Marked::Yes => DisplayPath::XWayland,
+        Marked::No => DisplayPath::Native,
+    };
+    Some(Change::Display(path))
 }
 
 /// The scales on offer, with `current` among them.

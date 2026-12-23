@@ -7,6 +7,7 @@
 
 pub use crate::button::Button;
 pub use crate::button::ButtonVariant;
+pub use crate::check_box::CheckBox;
 pub use crate::dialog::ActionKind;
 pub use crate::dialog::Dialog;
 pub use crate::dialog::DialogKind;

@@ -24,6 +24,7 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
+use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
@@ -112,6 +113,7 @@ impl Start {
                 saved: Rc::clone(&saved),
                 state: self.save,
             }),
+            has_x11: || false,
         };
         let os = match self.platform {
             Platform::Windows => OperatingSystem::Windows,
@@ -376,6 +378,42 @@ fn user_theme(tokens: &str) -> InstalledTheme {
     let dark = spwk_theme::api::default_theme().unwrap();
     let (mut themes, _) = spwk_theme::api::install(&dark, vec![pack]);
     themes.pop().unwrap()
+}
+
+#[test]
+fn xwayland_can_be_chosen_on_linux_only() {
+    for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
+        let mut window = Start {
+            platform,
+            size: smallest(1.0) * 1.5,
+            ..Start::default()
+        }
+        .open();
+        window.harness.state_mut().settings = Some(SettingsDialog::default());
+        window.harness.run();
+        let field = window
+            .harness
+            .query_by_role_and_label(Role::CheckBox, "Run through XWayland");
+        let Some(field) = field else {
+            assert_ne!(platform, Platform::Linux);
+            continue;
+        };
+        assert_eq!(platform, Platform::Linux);
+        field.click();
+        window.harness.run();
+        let saved = window.saved.borrow();
+        let path = saved.last().map(|saved| saved.display);
+        assert_eq!(path, Some(DisplayPath::XWayland));
+    }
+}
+
+#[test]
+fn missing_x11_is_said_at_the_start() {
+    let mut window = Start::default().open();
+    window.harness.state_mut().note_missing_x11();
+    window.harness.run();
+    let text = window.text("display-no-x11");
+    window.harness.get_by_value(&text);
 }
 
 #[test]

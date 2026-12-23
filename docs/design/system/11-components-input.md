@@ -63,7 +63,7 @@ All input components share these rules:
 | Field | Content |
 |---|---|
 | Purpose | An option that is on or off and takes effect when its form is saved or at once in settings. Not for an immediate action (toggle button) |
-| Anatomy | Box, check mark, label |
+| Anatomy | Box, check mark, label, hint below |
 | Variants | Two states; mixed for a parent of several boxes |
 | Sizes | Box `size.icon-small` inside a target of `size.target-min`; the label is part of the target |
 | States | Unchecked, checked (`accent.fill` with the `check` symbol in `accent.on-fill`), mixed (a bar), hover, focused, disabled |
@@ -75,7 +75,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | The label states the option positively ("Show grid", not "Hide grid") |
 | Motion | None |
-| egui | A styled egui check box |
+| egui | A widget of our own in `ui-kit`: the outline stays when the box is on, so that the state does not rest on the fill alone |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 

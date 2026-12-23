@@ -23,6 +23,7 @@ const SHORTCUTS: &str = "shortcuts";
 const WINDOW: &str = "window";
 const ARRANGEMENTS: &str = "arrangements";
 const FLOATING_NOTICE: &str = "floating-notice";
+const XWAYLAND: &str = "xwayland";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
@@ -46,6 +47,8 @@ pub struct Settings {
     pub arrangements: BTreeMap<String, StoredArrangement>,
     /// Whether a floating window comes with the notice for screen-reader users.
     pub floating_notice: Option<bool>,
+    /// Whether the program runs as an X11 client in a Wayland session.
+    pub xwayland: Option<bool>,
 }
 
 impl Settings {
@@ -61,6 +64,7 @@ impl Settings {
             full_screen: reader.value(FULL_SCREEN, StoredMonitor::read),
             arrangements: reader.entries(ARRANGEMENTS, StoredArrangement::read),
             floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
+            xwayland: reader.value(XWAYLAND, Value::as_bool),
         }
     }
 
@@ -88,6 +92,7 @@ impl Settings {
             (FULL_SCREEN, self.full_screen.map(StoredMonitor::write)),
             (ARRANGEMENTS, unless_empty(arrangements)),
             (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
+            (XWAYLAND, self.xwayland.map(Value::Boolean)),
         ];
         for (name, value) in values {
             match value {
