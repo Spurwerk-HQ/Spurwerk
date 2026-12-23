@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 35 Depot cases, the decoded desktop and headless models and the
+Run the 36 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -183,6 +183,8 @@ Add-ExampleModule save/challenge joint challenge-comparison
 Add-ExampleModule save outcome outcome-comparison
 Add-ExampleModule save/outcome queue queue-comparison
 Add-ExampleModule save private private-comparison
+Add-ExampleModule save/outcome restored restore-comparison
+Add-ExampleModule save/private end_date restore-comparison 1
 Add-ExampleModule save upload upload-comparison 1
 Add-ExampleModule save/upload upload/interim interim-comparison 1
 New-ExampleModule interim-comparison save/upload/rejections 2
@@ -198,7 +200,7 @@ snapshots tied to the [individual cases](comparison-checks.md) and
 review the expected decisions independently before replacing any digest.
 Never regenerate expectations from the implementation alone.
 
-Only ten cases supply the model with synthetic input files. The others
+Only eleven cases supply the model with synthetic input files. The others
 have direct comparisons or a separate reference. Create each input once
 after checking the entire set.
 
@@ -242,6 +244,7 @@ function Read-ServiceResults {
     Read-ServiceCase snapshot-notes inventory-policy fields 'snapshot_notes' '783FF3EDACE1FABAA957341BCC402F6A05CA11023A62C7542262E555164EF298'
     Read-ServiceCase proof-receipts inventory-policy replay 'challenges::proof_receipts' 'D784CEE6597AF3F81F02F6749025DE4FA861AFE918315B1A1317A452FF6F3943'
     Read-ServiceCase outcome inventory-policy outcome 'outcome_matrix' 'BA9B70EB5640EB91F692684D006FAECF7649D8A5D4229BD9E6B76A5439702BFE'
+    Read-ServiceCase restored-warranty inventory-policy outcome 'restored::restored_warranty' '2870032FB6D46CC02C08B23EFE6F3E46D436375F27ED795020223FD357AA2030'
     Read-ServiceCase private-reads inventory-policy fields 'private_reads' '9951122285EA9AF0A6D1A78AE1B93197DB9C823F457B41FCFC1C53578ACD18D8'
     Read-ServiceCase mixed-history inventory-policy operation_visibility 'mixed_history' 'B007ABF96982B54683E4E6537CF7DDE27FA429C71680DF69B253B74A5784798F'
     Read-ServiceCase lot inventory-policy placements 'distributed_lot' '8A46A4119084586AC8666D9426BA73FCDE0FA3FA815AB6BBA8699F321A94F0F5'
@@ -256,13 +259,14 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 35) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 36) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
     challenges = 'proof-receipts'
     outcomes = 'outcome'
     private = 'private-reads'
+    restored = 'restored-warranty'
     history = 'mixed-history'
     lot = 'lot'
     upload = 'upload-recovery'
@@ -286,8 +290,8 @@ Compare [protected records](#protected-records) independently of plain field acc
 Check the client responses to the [note](note-comparison.md) and
 [challenge](challenge-comparison.md) inputs separately. Compare the three
 [recovered receipts](receipt-trial.md#whole-file-digests-after-interruption)
-with the whole-file SHA-256 values from the separate two-read test. The other seven
-input files, including the [transport cases](transport-comparison.md),
+with the whole-file SHA-256 values from the separate two-read test. Compare [six lost-reply decisions and 48 warranty offers](restore-comparison.md)
+after a restore. The other seven input files, including the [transport cases](transport-comparison.md),
 are checked by the complete model tests below. The
 [dimension](checks.md#dimension-permission-comparison),
 [calendar](comparison-checks.md#purchase-precision-and-warranty-dates)
@@ -429,7 +433,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 72 model and 79 wire tests. Check the counts for each test executable
+Expect 74 model and 79 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -467,7 +471,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
         }
     } finally { Pop-Location }
 }
-Test-LocalPackage $trial model '6,8,3,6,1,4,8,33,3,0'
+Test-LocalPackage $trial model '6,8,3,6,1,4,8,35,3,0'
 Test-LocalPackage $wire wire '37,3,7,2,6,2,2,10,2,3,3,2,0'
 Assert-DepotExamples $base -MaximumDocument $maximumDocument
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
