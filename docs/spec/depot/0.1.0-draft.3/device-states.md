@@ -25,6 +25,9 @@ one second before each scheduled poll. A timely pending result is
 must then be refused (**D** or **H**). Compare the ordered decisions
 with the [Depot case](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/3797f46f2db5492bde9f02fd68cdf2c34cd759e78039041ee49ca7a2c4fb227f/docs/i0-trust.md#ordered-polling-decisions) over 168 ticks, including all
 11,900 pending results and 100 deadlines. No actual request is sent.
+Corrected 2026-12-23. This timeline and the five-second checks
+inherited from draft.2 exercise the server boundary. They exclude
+the shared unpaired budget and the new client minimum. The [bound runs](polling-capacity.md) check both limits together.
 
 ```powershell
 function Get-PollSchedule {
@@ -160,6 +163,8 @@ $expectedReports = @(
     }
     'Both traces passed 480 ordered characters for sender binding.'
     'Matched 12000 ordered polling decisions.'
+    'Checked 1200 advertised intervals and both omitted intervals.'
+    'Matched 40040 polls with proof reservations.'
     'Matched 84 bound inactivity decisions.'
 )
 Assert-DepotReport grants $expectedReports @(Test-GrantStates $authorisation)

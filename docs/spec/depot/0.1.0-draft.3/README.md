@@ -32,6 +32,12 @@ on the original bytes. Use this directory's schemas, version, security
 requirements, errors and migration rules in place of their predecessors.
 The old bearer examples and approval boundary do not apply.
 
+On 23 December 2026 @greluc set the [Spurwerk polling minimum](polling-capacity.md#client-minimum).
+Depot starts at five seconds. Desktop and headless wait at least six
+seconds before the first and each subsequent poll. Respect longer
+server intervals and apply backoff to the effective wait. The code
+expires at the original deadline. A busy reply stops polling.
+
 Use only the confirmed origin, with no redirects or proxy. Keep the existing
 header, body and file checks, including access checks on every retry.
 A proof does not cover the query or body. Retain the approved operation

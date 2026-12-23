@@ -111,6 +111,7 @@ $sections = @(
     $device[3]
     $device[4]
     $states[0]
+    Get-Sections $contract polling-capacity 1
     $states[1]
     $traces[6]
     $traces[7]
@@ -152,7 +153,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '987634E1AB1341FB788A9297087F0FC2454C9D842FF0B4861D0EC4E9429038C2'
+$expected = '15347C6B95C359C12132000ACF03830E0F89AD4C3869EBEA36D9EF49F35A3D6F'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -179,7 +180,7 @@ joint comparison. Neither mode accepts external messages.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '987634E1AB1341FB788A9297087F0FC2454C9D842FF0B4861D0EC4E9429038C2') { throw 'Comparison changed' }
+    '15347C6B95C359C12132000ACF03830E0F89AD4C3869EBEA36D9EF49F35A3D6F') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
