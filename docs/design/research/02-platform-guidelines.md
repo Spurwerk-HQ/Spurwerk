@@ -1,6 +1,6 @@
 # Platform guidelines
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 Part 02 of the research for R-UI-22 (ADR-0012 rule 2): Microsoft's "Design Windows apps" with
 Fluent 2, Apple's Human Interface Guidelines for macOS, the GNOME Human Interface Guidelines and,
@@ -418,7 +418,8 @@ Chrome opens its task manager on Shift+Esc (S85), which matters for the web inte
 3. **Text scale above 200 % (for @greluc; R-UI-4, R-UI-26).** Windows allows 225 % and GNOME 300 %,
    while R-UI-4 stops at 200 %: raise the range, or clamp it and say so.
 4. **Native macOS menu bar.** Which crate an egui app uses for it, and whether that crate needs a
-   row in the native-code register (04 §11); checked in M0.
+   row in the native-code register (04 §11); checked in M0. Answered 2026-12-23: `muda`, under the
+   register's system-bindings row (ADR-0056).
 5. **Access keys in egui.** Whether underlined access keys and Alt activation can be built in
    `ui-kit`; checked in M0.
 6. **Canvas navigation.** Wheel zoom or wheel scroll, drag pan or a pan tool, on mouse and

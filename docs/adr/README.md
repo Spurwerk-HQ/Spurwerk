@@ -24,7 +24,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Proposed | O-10, O-29, O-31 |
 | [0009](0009-integration-api-for-companion-programs.md) | A local integration API for companion programs | Proposed | O-33 (design decided after 1.0) |
 | [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted | O-34, O-55 |
-| [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Accepted | O-38, O-45, O-52, O-69 |
+| [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Accepted; on macOS its rules 1 and 6 superseded while a menu of the menu bar is open, and the question of its rule 11 for a quit from the Dock, by ADR-0056 | O-38, O-45, O-52, O-69 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Accepted | O-34, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Accepted | – |
 | [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Accepted; "X11 as fallback" in rule 3 superseded by ADR-0040, the USB portal in rule 3 by ADR-0042 | O-75 (after 1.0), O-89 |
@@ -69,6 +69,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0053](0053-track-makers-that-do-not-consent.md) | Track makers that do not consent: sources after silence, conditions and later refusal | Accepted; its rule 6 completed by ADR-0055 | – |
 | [0054](0054-catalogue-as-json-data-sets-per-manufacturer.md) | The Catalogue as JSON data sets, one per manufacturer, with a source at every value | Accepted; supersedes ADR-0016 rule 5 in one point; the delivery status of its rule 8 dropped by ADR-0055 | – |
 | [0055](0055-article-database-open-to-contributions.md) | The article database open to contributions: sources, review, contents licence and withdrawal | Accepted; drops the delivery status of ADR-0028, ADR-0039, ADR-0052 and ADR-0054; completes ADR-0053 rule 6 | – |
+| [0056](0056-native-menu-bar-on-macos-and-its-limits-for-the-emergency-stop.md) | The native menu bar on macOS with `muda`, and its limits for the emergency stop | Accepted; supersedes ADR-0011 rules 1, 6 and 11 in part, on macOS only | O-74 (checks on a Mac) |
 
 Decisions already scheduled for an ADR: sandbox technology for scripts and extensions with the
 extension interface (O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or

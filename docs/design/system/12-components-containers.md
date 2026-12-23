@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -107,12 +107,12 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
 | Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row |
 | Pointer and touch | A click selects; a click on a header sorts |
-| Accessibility | Roles `Table`, `Row`, `Cell`, `ColumnHeader` with the sort direction; or `List` and `ListItem`; the full row count even when rows are drawn on demand |
+| Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. The full row count even when rows are drawn on demand: as row count and row index, and as size of the set and position in it, which is all that Windows and Linux pass on today; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
 | Announcements | None |
 | Platform profile | The modifier for adding to the selection |
 | Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip |
 | Motion | None |
-| egui | A table crate chosen in M0, styled in `ui-kit`, or a widget of our own; egui_extras 0.38.0's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)), so `ui-kit` sets these roles itself (O-37) |
+| egui | A widget of our own in `ui-kit`, chosen by @greluc on 2026-12-23 (04 §10), which shares rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). No crate fits: egui_extras 0.38.1's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
 | Tests | Standard, plus 100 000 rows for speed and the row count |
 | Sources | [04](04-typography.md) §4; [05](05-layout-and-density.md) §2 |
 
