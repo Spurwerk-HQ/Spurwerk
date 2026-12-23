@@ -1,7 +1,6 @@
 # Modularity and extensibility
 
-> **Doc type:** Living spec — §2 and §3 binding (ADR-0007, accepted); the rest proposed until
-> ADR-0008 is accepted. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — binding (ADR-0007 and ADR-0008, accepted). Last reviewed: 2026-12-23.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -199,7 +198,7 @@ flowchart LR
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
 | Plan-check rule | `plan-check` (L2) | Radius and unconnected endpoints (M1a), grades per gauge, clearance and other plan checks (M2), dual-gauge grades and building checks (R-CHK-1a, R-CHK-14, M8a) | Synthetic layouts with known faults and boundary values for each gauge. Find every fault and no false positives. | Yes, including electrical analyses and timetable checks that report findings (08 §3) |
 | Assistant | `ports-interchange` (L1); built-in ones in `assistant-*` (L2) | Helix, automatic connection, benchwork outline, pier ramps (M2); turnout designer, benchwork (M8) | The generated commands apply, and undo restores the state before | Yes, including timetable generators (08 §3) |
-| Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout | Yes: scripts (R-AUT-9) |
+| Event-rule condition and action | `rules` (L2) | Built-in conditions, actions and timers (M7) | Rule scenarios on the virtual layout; a condition that answers late, fails or never answers (08 §9.3) | Yes: scripts (R-AUT-9), as actions and as conditions |
 | Simulation model | `vehicle-dynamics` (L2) | Vehicle and decoder models in `vehicle-dynamics`, fault models in `virtual-layout` (M4) | Deterministic over replay for a seed and time step; within the deadline of the virtual layout's step; a missed deadline puts in the fallback model, which stops the train (04 §5.3) | Yes: vehicle, decoder, component and fault models (08 §4) |
 | Client protocol | `server` (L3) | WiThrottle, Z21 app and WLANmaus, the web panel and the integration API (O-33), all after 1.0 (ADR-0025) | Recorded client sessions; pairing and rate limits; a stop message reaches the latch while the client floods the listener (04 §5.2) | No |
 | Storage | `ports-storage` (L1) | Project format (M0), Collection store (M2, ADR-0023); the other stores of 04 §3.5 with the functions they serve | Round trip; migrations from every earlier version | No |
@@ -213,8 +212,9 @@ Corrected 2026-12-17: the grade check starts with track heights in M2, as schedu
 Every extension kind of 08 §3 names its extension point there. Object kinds and facets extend the
 model (04 §4.6), services between extensions and script languages are mechanisms of the extension
 interface (08 §5.4, §5.5), and companion programs use the integration API; none of them is an
-extension point. The kinds marked there as "not an extension point yet" get one designed with
-version 1 of the extension interface (before M7).
+extension point. The kinds marked there as "not yet" get one designed with the minor version of the
+extension interface that brings them; version 1.0 holds stage 1 and user scripts only
+([ADR-0059](../adr/0059-version-1-of-the-extension-interface.md) rule 1, corrected 2026-12-23).
 
 ### 3.2 Rules for every extension point
 
@@ -356,7 +356,7 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 | M2 | Depot search, read and link with an explicit switch on desktop and headless, using the provider and verifier of ADR-0046 (R-COL-11, ADR-0029) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | M6 | Accept creation, editing and recovery in both directions with Depot on the desktop and an installable headless build (R-COL-12, R-COL-13) |
-| Before M7 | The sandbox spike (done, ADR-0058) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
+| Before M7 | The sandbox spike (done, ADR-0058) and version 1 of the extension interface as a draft (done, ADR-0059); the event rules of M7 on the `rules` extension point |
 | M8b | Package envelope, signed index and hashes (ADR-0024, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
 | M8c | The sandbox, stage 1 of the extension system and user scripts; extensions in package indexes (08 §15, O-30, O-32) |
 | M9 | Repeat the Depot acceptance tests on both builds. A failure blocks 1.0 (R-COL-13). |

@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// Geometry of track and drawings.
+interface shapes {
+  use types.{point};
+
+  record line {
+    start: point,
+    end: point,
+  }
+
+  record arc {
+    centre: point,
+    radius-mm: f64,
+    start-deg: f64,
+    /// Positive counter-clockwise.
+    sweep-deg: f64,
+  }
+
+  /// A cubic Bézier curve.
+  record bezier {
+    start: point,
+    start-control: point,
+    end-control: point,
+    end: point,
+  }
+
+  /// One stretch of a curve. The app converts a transition curve to arcs or Bézier curves.
+  variant segment {
+    line(line),
+    arc(arc),
+    bezier(bezier),
+  }
+}
+
+/// Reads the open Project. Every call within one call of the extension sees the same state.
+///
+/// capability: project.read
+interface project {
+  use types.{object-id, article-id, point, area, named-value, refusal};
+  use shapes.{segment};
+
+  record project-info {
+    /// The Project itself as an object that can hold a facet.
+    id: object-id,
+    title: string,
+    /// The model scale as its denominator, such as 87.
+    scale: f64,
+    smallest-radius-mm: option<f64>,
+    steepest-grade-percent: option<f64>,
+  }
+
+  /// One end of a track piece.
+  record end-ref {
+    piece: object-id,
+    end: u8,
+  }
+
+  record track-end {
+    number: u8,
+    position: point,
+    height-mm: option<f64>,
+    /// The direction in which a train leaves the piece here.
+    direction-deg: f64,
+    joined-to: option<end-ref>,
+  }
+
+  /// One way through a track piece.
+  record track-path {
+    number: u8,
+    from-end: u8,
+    to-end: u8,
+    length-mm: f64,
+    /// The turnout position that opens this path; none where it is always open.
+    position: option<string>,
+    /// None on a path that is straight throughout.
+    smallest-radius-mm: option<f64>,
+    /// None while a height is missing.
+    steepest-grade-percent: option<f64>,
+  }
+
+  /// fallback: other
+  enum track-kind {
+    plain,
+    turnout,
+    crossing,
+    /// Any other piece; its ends and paths still describe it.
+    other,
+  }
+
+  record track-piece {
+    id: object-id,
+    name: option<string>,
+    kind: track-kind,
+    /// None for track without an article.
+    article: option<article-id>,
+    gauges-mm: list<f64>,
+    layer: object-id,
+    ends: list<track-end>,
+    paths: list<track-path>,
+  }
+
+  /// Every condition that is given must hold.
+  record track-filter {
+    layers: option<list<object-id>>,
+    area: option<area>,
+    /// Only what the user has selected.
+    selected: bool,
+  }
+
+  record track-page {
+    pieces: list<track-piece>,
+    /// How many pieces match in all.
+    total: u32,
+  }
+
+  record turnout-position {
+    piece: object-id,
+    position: string,
+  }
+
+  record path-ref {
+    piece: object-id,
+    path: u8,
+  }
+
+  /// A place on a path, measured from the end the path starts at.
+  record track-place {
+    path: path-ref,
+    distance-mm: f64,
+    /// Whether it faces trains that run towards the end of the path.
+    forwards: bool,
+  }
+
+  record layer {
+    id: object-id,
+    name: string,
+    visible: bool,
+    locked: bool,
+  }
+
+  record drawing {
+    id: object-id,
+    layer: object-id,
+    segments: list<segment>,
+  }
+
+  record label {
+    id: object-id,
+    layer: object-id,
+    position: point,
+    content: string,
+  }
+
+  info: func() -> result<project-info, refusal>;
+
+  /// The pieces from number `first` on, at most `count`, in an order that stays the same.
+  track: func(filter: track-filter, first: u32, count: u32) -> result<track-page, refusal>;
+
+  track-piece-by-id: func(id: object-id) -> result<track-piece, refusal>;
+
+  path-curve: func(path: path-ref) -> result<list<segment>, refusal>;
+
+  /// The paths a train takes when it enters the piece at `start`, until `limit-mm`, an open end or
+  /// a turnout whose position is not in `positions`.
+  follow: func(
+    start: end-ref,
+    limit-mm: f64,
+    positions: list<turnout-position>,
+  ) -> result<list<path-ref>, refusal>;
+
+  selection: func() -> result<list<object-id>, refusal>;
+
+  layers: func() -> result<list<layer>, refusal>;
+  drawings: func(first: u32, count: u32) -> result<list<drawing>, refusal>;
+  labels: func(first: u32, count: u32) -> result<list<label>, refusal>;
+}
+
+/// Reads the control configuration of the open Project.
+///
+/// capability: project.read
+interface control-plan {
+  use types.{object-id, refusal};
+  use project.{path-ref, track-place, turnout-position};
+
+  record block {
+    id: object-id,
+    name: string,
+    track: list<path-ref>,
+    length-mm: f64,
+  }
+
+  record signal {
+    id: object-id,
+    name: string,
+    /// The signal system and the kind of signal in it, by the IDs of the Catalogue.
+    system: string,
+    kind: string,
+    place: track-place,
+  }
+
+  record route {
+    id: object-id,
+    name: string,
+    /// The signal or block where the route starts and where it ends.
+    entry: object-id,
+    exit: object-id,
+    track: list<path-ref>,
+    positions: list<turnout-position>,
+  }
+
+  /// fallback: other
+  enum address-use {
+    /// Switches a turnout, a signal or another accessory.
+    accessory,
+    /// Reports whether a block is occupied.
+    feedback,
+    /// Any other use; the app refuses an edit with it.
+    other,
+  }
+
+  /// The connection an address belongs to stays with the app.
+  record address {
+    object: object-id,
+    purpose: address-use,
+    number: u32,
+    /// The output or contact, where one address has several.
+    contact: option<u8>,
+  }
+
+  blocks: func(first: u32, count: u32) -> result<list<block>, refusal>;
+  signals: func(first: u32, count: u32) -> result<list<signal>, refusal>;
+  routes: func(first: u32, count: u32) -> result<list<route>, refusal>;
+  addresses: func(first: u32, count: u32) -> result<list<address>, refusal>;
+}
+
+/// Reads the extension's own facets. The manifest declares their fields.
+///
+/// capability: project.edit.own
+interface facets {
+  use types.{object-id, named-value, refusal};
+
+  record facet {
+    object: object-id,
+    fields: list<named-value>,
+  }
+
+  facet-of: func(object: object-id) -> result<option<facet>, refusal>;
+  all-facets: func(first: u32, count: u32) -> result<list<facet>, refusal>;
+}

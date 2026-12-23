@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// A document the app shows, prints and writes as PDF or, for its tables, as CSV.
+interface document {
+  use types.{point, text};
+  use shapes.{segment};
+
+  record heading {
+    /// From 1, the highest, to 4.
+    level: u8,
+    content: text,
+  }
+
+  record column {
+    title: text,
+    /// Written into the header.
+    unit: option<string>,
+  }
+
+  variant cell {
+    /// A message of the extension.
+    text(text),
+    /// Data as it is, such as an article number.
+    plain(string),
+    number(f64),
+    empty,
+  }
+
+  record table {
+    caption: text,
+    columns: list<column>,
+    rows: list<list<cell>>,
+  }
+
+  record stroke {
+    segments: list<segment>,
+    /// The name of a design token for lines.
+    token: string,
+  }
+
+  record inscription {
+    position: point,
+    content: string,
+  }
+
+  record figure {
+    /// What the figure shows, for readers who cannot see it.
+    alternative: text,
+    width-mm: f64,
+    height-mm: f64,
+    strokes: list<stroke>,
+    inscriptions: list<inscription>,
+  }
+
+  variant part {
+    heading(heading),
+    paragraph(text),
+    bullets(list<text>),
+    table(table),
+    figure(figure),
+  }
+
+  record document {
+    title: text,
+    /// The language of the document as a BCP 47 tag.
+    language: string,
+    parts: list<part>,
+  }
+}
+
+/// Extension point: plan-check rule.
+interface check-rules {
+  use types.{object-id, point, named-value, text, failure};
+  use edits.{edit};
+
+  enum severity {
+    error,
+    warning,
+    note,
+  }
+
+  record fix {
+    label: text,
+    edits: list<edit>,
+  }
+
+  record finding {
+    severity: severity,
+    /// One of the reason codes the manifest declares for the rule.
+    reason: string,
+    explanation: text,
+    objects: list<object-id>,
+    /// Where to show it, if the objects alone do not say it.
+    place: option<point>,
+    fix: option<fix>,
+  }
+
+  /// Runs one rule the manifest declares over the whole Project.
+  check: func(rule: string, parameters: list<named-value>) -> result<list<finding>, failure>;
+}
+
+/// Extension point: importer.
+interface importer {
+  use types.{named-value, text, failure};
+  use edits.{edit};
+
+  record import-plan {
+    /// What the file holds, for the preview.
+    recognised: list<text>,
+    /// What could not be matched, one entry per piece.
+    unmatched: list<text>,
+    edits: list<edit>,
+  }
+
+  /// Reads the chosen file as one of the formats the manifest declares.
+  read-file: func(format: string, parameters: list<named-value>) -> result<import-plan, failure>;
+}
+
+/// Extension point: exporter, for lists and other documents.
+interface document-source {
+  use types.{named-value, failure};
+  use document.{document};
+
+  /// Builds one of the documents the manifest declares.
+  build-document: func(
+    name: string,
+    parameters: list<named-value>,
+  ) -> result<document, failure>;
+}
+
+/// Extension point: exporter, for files in a format of the extension's own.
+interface exporter {
+  use types.{named-value, failure};
+
+  /// Writes one of the file formats the manifest declares through `target-file`.
+  write-file: func(format: string, parameters: list<named-value>) -> result<_, failure>;
+}
+
+/// Extension point: assistant.
+interface assistant {
+  use types.{named-value, text, failure};
+  use edits.{edit};
+
+  record proposal {
+    /// What the user should know before applying it.
+    notes: list<text>,
+    edits: list<edit>,
+  }
+
+  /// Called again whenever the user changes a parameter.
+  propose: func(assistant: string, parameters: list<named-value>) -> result<proposal, failure>;
+}
+
+/// Brings the extension's facets to the fields of the installed version.
+interface facet-migration {
+  use types.{failure};
+  use facets.{facet};
+
+  /// Returns the same facets in the same order.
+  migrate: func(from-version: u32, facets: list<facet>) -> result<list<facet>, failure>;
+}
+
+/// Runs user scripts of one language. The script's own capabilities apply as well.
+interface script-language {
+  use types.{named-value};
+
+  record problem {
+    line: u32,
+    column: u32,
+    /// In English, or in the user's language where the interpreter has it.
+    explanation: string,
+  }
+
+  record script-failure {
+    line: option<u32>,
+    kind: string,
+    explanation: string,
+  }
+
+  /// Everything in the script that the language does not allow; the script runs only if the list is
+  /// empty.
+  check-script: func(source: string) -> list<problem>;
+
+  /// Runs a procedure to its end.
+  run: func(
+    source: string,
+    parameters: list<named-value>,
+    memory-bytes: u64,
+  ) -> result<_, script-failure>;
+
+  /// Answers a condition of an event rule. Commands and waiting are refused meanwhile.
+  answer: func(
+    source: string,
+    parameters: list<named-value>,
+    memory-bytes: u64,
+  ) -> result<bool, script-failure>;
+}
+
+world check-extension {
+  import support;
+  import project;
+  import control-plan;
+  import facets;
+  import catalogue;
+  import edits;
+  export check-rules;
+}
+
+world import-extension {
+  import support;
+  import project;
+  import catalogue;
+  import source-file;
+  import edits;
+  export importer;
+}
+
+world document-extension {
+  import support;
+  import project;
+  import control-plan;
+  import facets;
+  import catalogue;
+  import collection;
+  export document-source;
+}
+
+world export-extension {
+  import support;
+  import project;
+  import control-plan;
+  import facets;
+  import catalogue;
+  import collection;
+  import target-file;
+  export exporter;
+}
+
+world assistant-extension {
+  import support;
+  import project;
+  import control-plan;
+  import facets;
+  import catalogue;
+  import edits;
+  export assistant;
+}
+
+world facet-extension {
+  import support;
+  export facet-migration;
+}
+
+world script-language-extension {
+  import support;
+  import operation-state;
+  import operation-commands;
+  import emergency-stop;
+  export script-language;
+}
