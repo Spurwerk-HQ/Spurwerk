@@ -57,12 +57,12 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0041](0041-photos-and-documents-of-the-collection.md) | Photos and documents of the Collection: formats, sizes and metadata | Accepted; supersedes part of ADR-0023 rule 2; part of rule 1 superseded by ADR-0051 | – |
 | [0042](0042-usb-identifiers-of-spurwerk-link-devices.md) | USB identifiers of Spurwerk Link devices: pid.codes once published, test IDs behind a setting, no USB portal in the Flatpak | Accepted | – |
 | [0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md) | The Windows MSI with msi-path-guard 0.1.0, after p4kx's installer | Accepted | O-25, O-51 |
-| [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Proposed | – |
+| [0044](0044-third-party-cameras-over-rtsp-and-mjpeg-on-the-trusted-lan.md) | Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN | Accepted | – |
 | [0045](0045-index-signatures-with-slh-dsa.md) | The package index is signed with SLH-DSA in Minisign 2's format | Accepted; supersedes part of ADR-0024 rule 5 | O-29 |
 | [0046](0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) | TLS with the `aws-lc-rs` provider and the platform verifier | Accepted | – |
 | [0047](0047-camera-video-decoded-in-rust-and-recorded-by-stream-copy.md) | Camera video decoded in Rust and recorded by stream copy | Accepted | O-93 |
-| [0048](0048-camera-snapshots-and-recordings-in-a-folder-the-user-chooses.md) | Camera snapshots and recordings in a folder the user chooses | Proposed | – |
-| [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Proposed | – |
+| [0048](0048-camera-snapshots-and-recordings-in-a-folder-the-user-chooses.md) | Camera snapshots and recordings in a folder the user chooses | Accepted | – |
+| [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Accepted | – |
 | [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Proposed | O-94 |
 | [0051](0051-heic-photos-kept-without-a-decoder-in-releases.md) | HEIC photos kept without a decoder in releases | Accepted; supersedes part of ADR-0041 rule 1 | O-93 |
 | [0052](0052-automated-reading-of-product-pages-with-the-makers-permission.md) | Automated reading of product pages with the maker's permission | Accepted; its rule 1 superseded in one point by ADR-0053 | O-27 |
