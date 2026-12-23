@@ -205,3 +205,11 @@ bar-selected = "selection.indicator"
 fill = "surface.raised"
 # The outline of a dialog.
 border = "border.control"
+
+[component.panel]
+# The ground of a docked panel.
+fill = "surface.panel"
+# The header of a docked panel, with its title and its menu.
+header-fill = "surface.window"
+# The line between two docked panels.
+separator = "border.hairline"

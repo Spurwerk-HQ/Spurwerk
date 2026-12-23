@@ -3,6 +3,11 @@
 
 //! The interface of this crate.
 
+pub use crate::docking::StoredArea;
+pub use crate::docking::StoredArrangement;
+pub use crate::docking::StoredPart;
+pub use crate::docking::StoredPlace;
+pub use crate::docking::StoredWindow;
 pub use crate::problem::SaveError;
 pub use crate::problem::SettingsProblem;
 pub use crate::settings::Settings;

@@ -158,6 +158,7 @@ mod tests {
                 ("settings".to_owned(), Some("Primary+K".parse().unwrap())),
                 ("quit".to_owned(), None),
             ]),
+            ..Settings::default()
         }
     }
 
@@ -279,6 +280,15 @@ mod tests {
         let shortcuts = &store.settings().shortcuts;
         assert_eq!(shortcuts.get("settings"), Some(&"F5".parse().ok()));
         assert_eq!(shortcuts.len(), 1);
+
+        write(
+            &files,
+            "schema = 1\nwindow = 1\n[arrangements]\na = { main = 1 }\nb = {}\n",
+        );
+        let (store, problems) = SettingsStore::load(&files, folder());
+        let expected = ["window", "arrangements"].map(|name| SettingsProblem::WrongValue { name });
+        assert_eq!(problems, expected);
+        assert!(store.settings().arrangements.keys().eq(["b"]));
     }
 
     #[test]

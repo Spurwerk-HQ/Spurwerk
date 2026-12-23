@@ -10,7 +10,7 @@ use spwk_ports_component::api::Origin;
 use spwk_shared_kernel::api::MessageId;
 
 /// One of the activities the workbench is divided into.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Workspace {
     /// Track plan, heights, wiring and scenery.
     Plan,

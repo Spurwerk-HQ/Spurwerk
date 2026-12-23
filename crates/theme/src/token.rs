@@ -223,6 +223,12 @@ tokens! {
         DialogFill dialog_fill = "component.dialog.fill",
         /// The outline of a dialog.
         DialogBorder dialog_border = "component.dialog.border",
+        /// A docked panel.
+        PanelFill panel_fill = "component.panel.fill",
+        /// The header of a docked panel.
+        PanelHeaderFill panel_header_fill = "component.panel.header-fill",
+        /// The line between two docked panels.
+        PanelSeparator panel_separator = "component.panel.separator",
     }
 }
 

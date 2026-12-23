@@ -30,6 +30,8 @@ pub(crate) enum Mark {
     Expand,
     /// The value is wrong.
     Error,
+    /// A menu with more actions opens.
+    More,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
@@ -53,6 +55,11 @@ pub(crate) fn paint(painter: &Painter, kit: &Kit, rect: Rect, mark: Mark, colour
             painter.circle_stroke(at(12.0, 12.0), radius * scale, stroke);
             line(vec![at(12.0, 7.5), at(12.0, 12.5)]);
             painter.circle_filled(at(12.0, 16.0), stroke.width / 2.0, colour);
+        }
+        Mark::More => {
+            for y in [5.0, 12.0, 19.0] {
+                painter.circle_filled(at(12.0, y), stroke.width, colour);
+            }
         }
     }
 }

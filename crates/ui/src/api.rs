@@ -12,9 +12,22 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_ui_kit::api::Platform;
 
+use crate::docking::desktop;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
 
+pub use crate::docking::area::Area;
+pub use crate::docking::area::Direction;
+pub use crate::docking::area::Group;
+pub use crate::docking::area::Part;
+pub use crate::docking::area::Split;
+pub use crate::docking::arrangement::Arrangement;
+pub use crate::docking::arrangement::Arrangements;
+pub use crate::docking::arrangement::FloatingWindow;
+pub use crate::docking::arrangement::WindowKey;
+pub use crate::docking::arrangement::WindowPlace;
+pub use crate::docking::panel::Panel;
+pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;
 pub use crate::preferences::Preferences;
 pub use crate::preferences::SaveFailure;
@@ -47,9 +60,12 @@ pub enum WindowError {
 pub fn run(setup: Setup) -> Result<(), WindowError> {
     let workbench = Workbench::new(setup, Platform::current())?;
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
-    let viewport = ViewportBuilder::default()
+    let mut viewport = ViewportBuilder::default()
         .with_title(TITLE)
         .with_min_inner_size(min_size);
+    if let Some(place) = workbench.window_place() {
+        viewport = viewport.with_inner_size(Vec2::from(place.size) * workbench.zoom());
+    }
     let options = NativeOptions {
         viewport,
         renderer: Renderer::Wgpu,
@@ -61,6 +77,9 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
         options,
         Box::new(move |creation| {
             workbench.install(&creation.egui_ctx);
+            if let Some((window, place)) = creation.winit_window().zip(workbench.window_place()) {
+                desktop::restore(window, place, workbench.zoom());
+            }
             Ok(Box::new(workbench))
         }),
     )?;

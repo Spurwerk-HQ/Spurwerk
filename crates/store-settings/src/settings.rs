@@ -10,17 +10,22 @@ use spwk_ports_platform::api::ShortcutError;
 use toml::Table;
 use toml::Value;
 
+use crate::docking::StoredArrangement;
+use crate::docking::StoredPlace;
 use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
 const SCALE: &str = "scale";
 const SHORTCUTS: &str = "shortcuts";
+const WINDOW: &str = "window";
+const ARRANGEMENTS: &str = "arrangements";
+const FLOATING_NOTICE: &str = "floating-notice";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
 /// What the user set; `None` leaves the choice to the program.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
@@ -31,6 +36,12 @@ pub struct Settings {
     /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
     /// command.
     pub shortcuts: BTreeMap<String, Option<Shortcut>>,
+    /// Where the main window is.
+    pub window: Option<StoredPlace>,
+    /// The panels of the workspaces, by the ID of the workspace.
+    pub arrangements: BTreeMap<String, StoredArrangement>,
+    /// Whether a floating window comes with the notice for screen-reader users.
+    pub floating_notice: Option<bool>,
 }
 
 impl Settings {
@@ -41,7 +52,10 @@ impl Settings {
             language: reader.value(LANGUAGE, text),
             theme: reader.value(THEME, text),
             scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
-            shortcuts: reader.shortcuts(),
+            shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
+            window: reader.value(WINDOW, StoredPlace::read),
+            arrangements: reader.entries(ARRANGEMENTS, StoredArrangement::read),
+            floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
         }
     }
 
@@ -55,14 +69,19 @@ impl Settings {
                 (command.clone(), Value::String(keys))
             })
             .collect();
+        let arrangements = self.arrangements.iter();
+        let arrangements: Table = arrangements
+            .map(|(workspace, arrangement)| (workspace.clone(), arrangement.write()))
+            .collect();
+        let unless_empty = |table: Table| (!table.is_empty()).then_some(Value::Table(table));
         let values = [
             (LANGUAGE, self.language.clone().map(Value::String)),
             (THEME, self.theme.clone().map(Value::String)),
             (SCALE, self.scale.map(|scale| Value::Integer(scale.into()))),
-            (
-                SHORTCUTS,
-                (!shortcuts.is_empty()).then_some(Value::Table(shortcuts)),
-            ),
+            (SHORTCUTS, unless_empty(shortcuts)),
+            (WINDOW, self.window.map(|place| Value::Table(place.write()))),
+            (ARRANGEMENTS, unless_empty(arrangements)),
+            (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
         ];
         for (name, value) in values {
             match value {
@@ -92,21 +111,25 @@ impl Reader<'_> {
         value
     }
 
-    /// Every shortcut that can be used, and one problem for those that cannot.
-    fn shortcuts(&mut self) -> BTreeMap<String, Option<Shortcut>> {
-        let Some(entries) = self.value(SHORTCUTS, |value| value.as_table().cloned()) else {
+    /// Every entry of the table called `name` that `convert` can use, and one problem for those
+    /// that it cannot.
+    fn entries<T>(
+        &mut self,
+        name: &'static str,
+        convert: impl Fn(&Value) -> Option<T>,
+    ) -> BTreeMap<String, T> {
+        let Some(entries) = self.value(name, |value| value.as_table().cloned()) else {
             return BTreeMap::new();
         };
         let count = entries.len();
-        let shortcuts: BTreeMap<_, _> = entries
+        let usable: BTreeMap<_, _> = entries
             .into_iter()
-            .filter_map(|(command, keys)| Some((command, shortcut(&keys).ok()?)))
+            .filter_map(|(key, value)| Some((key, convert(&value)?)))
             .collect();
-        if shortcuts.len() < count {
-            let name = SHORTCUTS;
+        if usable.len() < count {
             self.problems.push(SettingsProblem::WrongValue { name });
         }
-        shortcuts
+        usable
     }
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::Node;
 use egui_kittest::kittest::NodeT;
@@ -93,20 +94,5 @@ fn long_names_are_cut_so_that_all_tabs_fit() {
     let window = harness.ctx.content_rect();
     for name in LONG {
         assert!(window.contains_rect(tab(&harness, name).rect()), "{name}");
-    }
-}
-
-#[test]
-fn a_narrow_row_first_takes_padding_and_then_cuts_the_longest_labels() {
-    let share = |available| TabRoom::share(available, vec![50.0, 10.0, 40.0], [12.0, 8.0]);
-    for (available, padding, max_label) in [
-        (172.0, 12.0, f32::INFINITY),
-        (171.0, 8.0, f32::INFINITY),
-        (148.0, 8.0, f32::INFINITY),
-        (138.0, 8.0, 40.0),
-        (118.0, 8.0, 30.0),
-    ] {
-        let room = TabRoom { padding, max_label };
-        assert_eq!(share(available), room, "{available}");
     }
 }

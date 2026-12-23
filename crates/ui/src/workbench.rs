@@ -4,6 +4,7 @@
 //! The content of the main window (design system 12 §1).
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use eframe::App;
 use eframe::Frame;
@@ -22,13 +23,23 @@ use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::MenuBar;
+use spwk_ui_kit::api::NoticeBand;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
 
 use crate::command::Command;
+use crate::docking::arrangement::WindowPlace;
+use crate::docking::desktop;
+use crate::docking::docks::DockContext;
+use crate::docking::docks::DockEvents;
+use crate::docking::docks::DockKeys;
+use crate::docking::docks::Docks;
+use crate::docking::open_window::PlaceWatch;
+use crate::docking::window_place::Monitor;
 use crate::key_map::KeyMap;
 use crate::menus;
+use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::settings_dialog::Change;
@@ -38,6 +49,9 @@ use crate::workspace::Workspace;
 
 /// The title of the main window, which is also its name for assistive technology.
 pub(crate) const TITLE: &str = "Spurwerk";
+
+/// How long nothing changes before the arrangement of the windows is saved.
+const SAVE_PAUSE: Duration = Duration::from_millis(500);
 
 /// What the main window is given at the start.
 #[derive(Debug)]
@@ -69,6 +83,19 @@ pub(crate) struct Workbench {
     shown: Workspace,
     notices: Vec<String>,
     settings: Option<SettingsDialog>,
+    docks: Docks,
+    /// Follows the place of the main window.
+    place: PlaceWatch,
+    /// Whether the notice about floating windows is open.
+    floating_notice: NoticeState,
+    /// When the user last changed something that is not saved yet.
+    changed_at: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NoticeState {
+    Open,
+    Closed,
 }
 
 impl Workbench {
@@ -90,6 +117,7 @@ impl Workbench {
         };
         let commands = Command::all(&workspaces);
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
+        let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let mut workbench = Self {
             languages: setup.languages,
             themes,
@@ -102,6 +130,10 @@ impl Workbench {
             shown,
             notices: setup.notices,
             settings: None,
+            docks,
+            place: PlaceWatch::new(0.0),
+            floating_notice: NoticeState::Closed,
+            changed_at: None,
         };
         if let Some(theme) = workbench.chosen_theme() {
             workbench.kit = Kit::new(theme.clone(), platform);
@@ -113,22 +145,36 @@ impl Workbench {
     pub(crate) fn install(&self, context: &Context) {
         self.kit.install(context);
         context.options_mut(|options| options.zoom_with_keyboard = false);
-        context.set_zoom_factor(self.preferences.scale.factor());
+        context.set_zoom_factor(self.zoom());
+    }
+
+    /// Where the main window was last.
+    pub(crate) const fn window_place(&self) -> Option<&WindowPlace> {
+        self.preferences.window.as_ref()
+    }
+
+    /// The factor by which everything in the windows is larger than normal.
+    pub(crate) fn zoom(&self) -> f32 {
+        self.preferences.scale.factor()
     }
 
     /// Draws the window's content and follows what the user does with it.
-    pub(crate) fn show(&mut self, ui: &mut Ui) {
+    ///
+    /// `monitors` lists the monitors of the desktop, as far as it tells them.
+    pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         spwk_ui_kit::api::name_window(ui, TITLE);
         let mut command = None;
-        if self.settings.is_none() && self.notices.is_empty() {
+        let is_modal = self.settings.is_some() || !self.notices.is_empty();
+        if !is_modal && !self.docks.has_dialog() {
             let key_map = &self.key_map;
             command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys));
         }
         if self.kit.platform() != Platform::MacOs {
             command = self.menu_bar(ui).or(command);
         }
-        self.workspace_tabs(ui);
-        if let Some(command) = command {
+        self.floating_notice(ui);
+        let started = self.workspace_tabs(ui, monitors);
+        if let Some(command) = command.or(started) {
             self.run(ui, command);
         }
 
@@ -137,6 +183,12 @@ impl Workbench {
         } else if let Some(dialog) = self.settings.take() {
             self.settings = self.settings_dialog(ui, dialog);
         }
+
+        if let Some(place) = self.place.follow_window(ui) {
+            self.preferences.window = Some(place);
+            self.note_change(ui);
+        }
+        self.save_when_quiet(ui);
     }
 
     fn chosen_theme(&self) -> Option<&Theme> {
@@ -154,8 +206,17 @@ impl Workbench {
         commands.find(|command| command.id() == chosen)
     }
 
-    /// The workspaces as tabs; an empty one says what belongs there.
-    fn workspace_tabs(&mut self, ui: &mut Ui) {
+    /// The workspaces as tabs with the panels of the one that is shown; returns the command that
+    /// the user started in a floating window.
+    fn workspace_tabs(
+        &mut self,
+        ui: &mut Ui,
+        monitors: &dyn Fn() -> Vec<Monitor>,
+    ) -> Option<Command> {
+        if self.docks.workspace() != self.shown {
+            let arranged = self.preferences.arrangements.get(&self.shown);
+            self.docks = Docks::new(self.shown, arranged);
+        }
         let translator = &self.translator;
         let names: Vec<_> = self
             .workspaces
@@ -165,20 +226,90 @@ impl Workbench {
         let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
         let label = translator.text(MessageId::new("workspaces"));
+        let is_modal = self.settings.is_some() || !self.notices.is_empty();
+        let context = DockContext {
+            kit: &self.kit,
+            translator,
+            keys: if is_modal {
+                DockKeys::Held
+            } else {
+                DockKeys::Commands(&self.key_map)
+            },
+            monitors,
+        };
+        let docks = &mut self.docks;
+        let mut events = DockEvents::default();
         let chosen = Tabs::new("workspaces", &label, &names).show(
             ui,
             &self.kit,
             shown.unwrap_or_default(),
-            |ui, index| {
-                if let Some(workspace) = self.workspaces.get(index) {
-                    let text = translator.text(workspace.descriptor().description);
-                    Paragraph::new("empty", &text).show(ui, &self.kit);
-                }
-            },
+            |ui, _| events = docks.show(ui, context),
         );
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;
         }
+        self.follow_docks(ui, events);
+        events.command
+    }
+
+    fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
+        if events.is_changed {
+            let arrangement = self.docks.arrangement().clone();
+            let arrangements = &mut self.preferences.arrangements;
+            arrangements.insert(self.docks.workspace(), arrangement);
+            self.note_change(ui);
+        }
+        if events.has_floated
+            && self.preferences.floating_notice == FloatingNotice::Wanted
+            && spwk_ui_kit::api::has_assistive_technology(ui)
+        {
+            self.floating_notice = NoticeState::Open;
+            ui.request_repaint();
+        }
+    }
+
+    /// Says that a floating window cannot be read yet (ADR-0049 rule 3).
+    fn floating_notice(&mut self, ui: &mut Ui) {
+        if self.floating_notice == NoticeState::Closed {
+            return;
+        }
+        let label = self.translator.text(MessageId::new("floating-notice"));
+        let text = self.translator.text(MessageId::new("floating-notice-text"));
+        let close = self.translator.text(MessageId::new("dialog-close"));
+        let never = self.translator.text(MessageId::new("notice-never-again"));
+        let actions = [close.as_ref(), never.as_ref()];
+        let band = NoticeBand::new("floating-notice", &label, &text, &actions);
+        let Some(action) = band.show(ui, &self.kit) else {
+            return;
+        };
+        self.floating_notice = NoticeState::Closed;
+        if action > 0 {
+            self.preferences.floating_notice = FloatingNotice::Unwanted;
+            self.note_change(ui);
+        }
+    }
+
+    fn note_change(&mut self, context: &Context) {
+        self.changed_at = Some(context.input(|input| input.time));
+    }
+
+    /// Saves once nothing has changed for a moment, or when the window closes.
+    fn save_when_quiet(&mut self, context: &Context) {
+        let Some(changed_at) = self.changed_at else {
+            return;
+        };
+        let (now, is_closing) =
+            context.input(|input| (input.time, input.viewport().close_requested()));
+        if is_closing || now - changed_at >= SAVE_PAUSE.as_secs_f64() {
+            self.save();
+        } else {
+            context.request_repaint_after(SAVE_PAUSE);
+        }
+    }
+
+    fn save(&mut self) {
+        self.changed_at = None;
+        self.store.save(&self.preferences);
     }
 
     fn run(&mut self, ui: &Ui, command: Command) {
@@ -251,14 +382,22 @@ impl Workbench {
         self.preferences
             .shortcuts
             .clone_from(self.key_map.changes());
-        self.store.save(&self.preferences);
+        self.save();
         ui.request_repaint();
     }
 }
 
 impl App for Workbench {
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
-        CentralPanel::default().show(ui, |ui| self.show(ui));
+    fn ui(&mut self, ui: &mut Ui, frame: &mut Frame) {
+        let window = frame.winit_window();
+        let monitors = || window.map_or_else(Vec::new, |window| desktop::monitors(window));
+        CentralPanel::default().show(ui, |ui| self.show(ui, &monitors));
+    }
+
+    fn on_exit(&mut self) {
+        if self.changed_at.is_some() {
+            self.save();
+        }
     }
 }
 

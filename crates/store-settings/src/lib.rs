@@ -4,6 +4,7 @@
 //! The settings of the user as a TOML file in the data root (04 §2).
 
 pub mod api;
+mod docking;
 mod migration;
 mod problem;
 mod settings;

@@ -11,6 +11,13 @@ pub fn name_window(context: &Context, title: &str) {
     context.accesskit_node_builder(window, |node| node.set_label(title));
 }
 
+/// Whether a screen reader or another assistive technology reads the window in this pass.
+#[must_use]
+pub fn has_assistive_technology(context: &Context) -> bool {
+    let window = eframe::egui::accesskit_root_id();
+    context.accesskit_node_builder(window, |_| ()).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use eframe::egui::accesskit::Role;
@@ -29,5 +36,13 @@ mod tests {
         let window = window.accesskit_node();
         assert_eq!(window.role(), Role::Window);
         assert_eq!(window.label().as_deref(), Some("Spurwerk"));
+    }
+
+    #[test]
+    fn a_window_that_is_read_has_assistive_technology() {
+        let harness = harness(Platform::Windows, false, |ui, _, is_read| {
+            *is_read = has_assistive_technology(ui);
+        });
+        assert!(harness.state());
     }
 }

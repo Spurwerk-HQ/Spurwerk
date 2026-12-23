@@ -19,13 +19,18 @@ mod kit;
 mod looks;
 mod mark;
 mod menu_bar;
+mod menu_button;
 mod menu_list;
+mod notice_band;
+mod panel_group;
 mod paragraph;
 mod platform;
+mod separator;
 mod shortcut_field;
 mod shortcut_input;
 mod state;
 mod style;
+mod tab_strip;
 mod tabs;
 #[cfg(test)]
 mod test_kit;

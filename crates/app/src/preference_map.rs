@@ -5,8 +5,12 @@
 
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
+use spwk_ui::api::FloatingNotice;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
+use spwk_ui::api::Workspace;
+
+use crate::arrangement_map;
 
 const SCALE: &str = "scale";
 
@@ -14,11 +18,23 @@ const SCALE: &str = "scale";
 pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<SettingsProblem>) {
     let scale = settings.scale.map(UiScale::from_percent);
     let problem = (scale == Some(None)).then_some(SettingsProblem::WrongValue { name: SCALE });
+    let arrangements = Workspace::ALL.into_iter().filter_map(|workspace| {
+        let stored = settings
+            .arrangements
+            .get(workspace.descriptor().id.as_str())?;
+        Some((workspace, arrangement_map::to_arrangement(stored)))
+    });
     let preferences = Preferences {
         language: settings.language.clone(),
         theme: settings.theme.clone(),
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
+        window: settings.window.map(arrangement_map::to_place),
+        arrangements: arrangements.collect(),
+        floating_notice: match settings.floating_notice {
+            Some(false) => FloatingNotice::Unwanted,
+            Some(true) | None => FloatingNotice::Wanted,
+        },
     };
     (preferences, problem)
 }
@@ -26,16 +42,30 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
 /// The settings that keep `preferences`; the normal size is left to the program.
 pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     let scale = Some(preferences.scale).filter(|scale| *scale != UiScale::default());
+    let arrangements = preferences.arrangements.iter();
+    let arrangements = arrangements.map(|(workspace, arrangement)| {
+        let id = workspace.descriptor().id.as_str().to_owned();
+        (id, arrangement_map::from_arrangement(arrangement))
+    });
     Settings {
         language: preferences.language.clone(),
         theme: preferences.theme.clone(),
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
+        window: preferences.window.map(arrangement_map::from_place),
+        arrangements: arrangements.collect(),
+        floating_notice: match preferences.floating_notice {
+            FloatingNotice::Wanted => None,
+            FloatingNotice::Unwanted => Some(false),
+        },
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use spwk_store_settings::api::StoredArrangement;
+    use spwk_store_settings::api::StoredPlace;
+
     use super::*;
 
     #[test]
@@ -49,6 +79,13 @@ mod tests {
             theme: Some("dark".to_owned()),
             scale: Some(125),
             shortcuts: shortcuts.into(),
+            window: Some(StoredPlace {
+                position: Some([10.0, 20.0]),
+                size: [1000.0, 700.0],
+                scale: 1.0,
+            }),
+            arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
+            floating_notice: Some(false),
         };
         let (preferences, problem) = to_preferences(&settings);
         assert_eq!(problem, None);

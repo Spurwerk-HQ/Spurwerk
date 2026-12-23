@@ -1,0 +1,369 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The panels of the workspace that is shown, in the main window and in floating ones (ADR-0033).
+
+use std::collections::BTreeMap;
+
+use eframe::egui::CentralPanel;
+use eframe::egui::Context;
+use eframe::egui::Id;
+use eframe::egui::Pos2;
+use eframe::egui::Rect;
+use eframe::egui::Ui;
+use eframe::egui::Vec2;
+use eframe::egui::ViewportCommand;
+use eframe::egui::ViewportId;
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::Availability;
+use spwk_ports_platform::api::Key;
+use spwk_ports_platform::api::Modifiers;
+use spwk_ports_platform::api::Shortcut;
+use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::Dip;
+use spwk_theme::api::LengthToken;
+use spwk_theme::api::NEW_PANEL_WINDOW;
+use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Paragraph;
+
+use crate::command::Command;
+use crate::docking::arrangement::Arrangement;
+use crate::docking::arrangement::Destination;
+use crate::docking::arrangement::DockWindow;
+use crate::docking::arrangement::WindowKey;
+use crate::docking::arrangement::WindowPlace;
+use crate::docking::dock_view::DockInput;
+use crate::docking::dock_view::DockView;
+use crate::docking::move_dialog;
+use crate::docking::move_dialog::MoveDialog;
+use crate::docking::open_window::OpenWindow;
+use crate::docking::panel::Panel;
+use crate::docking::panel_menu::PanelCommand;
+use crate::docking::window_place::Monitor;
+use crate::key_map::KeyMap;
+use crate::workspace::Workspace;
+
+/// What the panels are shown with.
+#[derive(Clone, Copy)]
+pub(crate) struct DockContext<'a> {
+    pub(crate) kit: &'a Kit,
+    pub(crate) translator: &'a Translator,
+    pub(crate) keys: DockKeys<'a>,
+    /// Lists the monitors of the desktop, as far as it tells them.
+    pub(crate) monitors: &'a dyn Fn() -> Vec<Monitor>,
+}
+
+/// Whether keys start commands.
+#[derive(Clone, Copy)]
+pub(crate) enum DockKeys<'a> {
+    /// They start the commands of this map.
+    Commands(&'a KeyMap),
+    /// A dialog over the main window keeps them.
+    Held,
+}
+
+/// What came of the panels in this frame, beyond the panels themselves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DockEvents {
+    /// A command that the user started in a floating window.
+    pub(crate) command: Option<Command>,
+    /// Whether the arrangement differs from the one before.
+    pub(crate) is_changed: bool,
+    /// Whether a panel began to float.
+    pub(crate) has_floated: bool,
+}
+
+/// Which way F6 goes through the panels.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Cycle {
+    Forwards,
+    Backwards,
+}
+
+/// The panels of one workspace and the windows they are in.
+#[derive(Debug)]
+pub(crate) struct Docks {
+    workspace: Workspace,
+    arrangement: Arrangement,
+    windows: BTreeMap<WindowKey, OpenWindow>,
+    /// The frame of each window in pixels of the desktop, where the platform reports it.
+    frames: BTreeMap<DockWindow, Rect>,
+    /// The panel that the user last worked in.
+    current: Option<Panel>,
+    /// The panel that gets the focus when its window is drawn next.
+    awaited: Option<Panel>,
+    dialog: Option<MoveDialog>,
+    events: DockEvents,
+}
+
+impl Docks {
+    /// Shows `workspace` as the user arranged it, or in its first arrangement.
+    pub(crate) fn new(workspace: Workspace, arranged: Option<&Arrangement>) -> Self {
+        let panels = Panel::of(workspace);
+        let arrangement = arranged.map_or_else(
+            || Arrangement::initial(workspace),
+            |arranged| arranged.clone().complete(panels),
+        );
+        Self {
+            workspace,
+            arrangement,
+            windows: BTreeMap::new(),
+            frames: BTreeMap::new(),
+            current: panels.first().copied(),
+            awaited: None,
+            dialog: None,
+            events: DockEvents::default(),
+        }
+    }
+
+    pub(crate) const fn workspace(&self) -> Workspace {
+        self.workspace
+    }
+
+    pub(crate) const fn arrangement(&self) -> &Arrangement {
+        &self.arrangement
+    }
+
+    /// Whether a dialog about a panel is open over the main window.
+    pub(crate) fn has_dialog(&self) -> bool {
+        let dialog = self.dialog.as_ref();
+        dialog.is_some_and(|dialog| dialog.host() == DockWindow::Main)
+    }
+
+    /// Fills `ui` with the panels of the main window and shows every floating window.
+    pub(crate) fn show(&mut self, ui: &mut Ui, context: DockContext<'_>) -> DockEvents {
+        self.events = DockEvents::default();
+        self.show_window(ui, context, DockWindow::Main);
+
+        let keys: Vec<_> = self
+            .arrangement
+            .floating
+            .iter()
+            .map(|one| one.key)
+            .collect();
+        self.windows.retain(|key, _| keys.contains(key));
+        for key in keys {
+            self.show_floating(ui, context, key);
+        }
+        self.events
+    }
+
+    fn show_floating(&mut self, ui: &Ui, context: DockContext<'_>, key: WindowKey) {
+        let window = DockWindow::Floating(key);
+        let Some(floating) = self.arrangement.floating_mut(key) else {
+            return;
+        };
+        let place = floating.place;
+        let open = self.windows.entry(key);
+        let open = open.or_insert_with(|| OpenWindow::new(&place, &(context.monitors)(), ui));
+        let names = move_dialog::window_name(context.translator, &self.arrangement, window);
+        let names = Arguments::new().text("panels", &names);
+        let title = MessageId::new("panel-window-title");
+        let title = context.translator.text_with(title, &names);
+        let builder = open.builder(ui, &title);
+        let id = ViewportId::from_hash_of(("panel-window", self.workspace, key));
+        ui.show_viewport_immediate(id, builder, |ui, _class| {
+            spwk_ui_kit::api::name_window(ui, &title);
+            CentralPanel::default().show(ui, |ui| {
+                if let DockKeys::Commands(key_map) = context.keys
+                    && self.dialog.is_none()
+                {
+                    let command = spwk_ui_kit::api::take_shortcut(ui, context.kit, |keys| {
+                        key_map.command(keys)
+                    });
+                    self.events.command = self.events.command.or(command);
+                }
+                self.show_window(ui, context, window);
+            });
+            self.follow_floating(ui, key);
+        });
+    }
+
+    /// Notes where the user put a floating window, and docks its panels when the user closed it.
+    fn follow_floating(&mut self, context: &Context, key: WindowKey) {
+        let open = self.windows.get_mut(&key);
+        let place = open.and_then(|open| open.follow(context));
+        if let Some((place, window)) = place.zip(self.arrangement.floating_mut(key)) {
+            window.place = place;
+            self.events.is_changed = true;
+        }
+        if context.input(|input| input.viewport().close_requested()) {
+            self.arrangement.dock_back(key);
+            self.frames.remove(&DockWindow::Floating(key));
+            self.events.is_changed = true;
+        }
+    }
+
+    /// Fills `ui` with the panels of `window` and does what the user asks of them.
+    fn show_window(&mut self, ui: &mut Ui, context: DockContext<'_>, window: DockWindow) {
+        self.follow_frame(ui, window);
+        if self.dialog.is_none()
+            && matches!(context.keys, DockKeys::Commands(_))
+            && let Some(cycle) = take_cycle(ui, context.kit)
+        {
+            self.awaited = self.next_panel(window, cycle);
+        }
+        self.give_focus(ui, window);
+
+        let Some(area) = self.arrangement.area(window) else {
+            let text = context.translator.text(MessageId::new("panels-all-float"));
+            Paragraph::new("all-float", &text).show(ui, context.kit);
+            return;
+        };
+        let is_alone = window != DockWindow::Main && area.panels().len() == 1;
+        let view = DockView {
+            id: Id::unique(("dock", self.workspace, window)),
+            kit: context.kit,
+            translator: context.translator,
+            area,
+            current: self.current,
+            float: if is_alone {
+                Availability::Unavailable
+            } else {
+                Availability::Available
+            },
+        };
+        let input = view.show(ui);
+        self.follow_input(ui, context.kit, window, input);
+        self.show_dialog(ui, context, window);
+    }
+
+    fn follow_input(&mut self, ui: &Ui, kit: &Kit, window: DockWindow, input: DockInput) {
+        if self.arrangement.area(window) != Some(&input.area) {
+            self.arrangement.set_area(window, input.area);
+            self.events.is_changed = true;
+        }
+        self.current = input.entered.or(self.current);
+        if let Some((panel, position)) = input.dropped {
+            self.drop_outside(ui, window, panel, position);
+        }
+        match input.command {
+            Some((panel, PanelCommand::Move)) => {
+                self.dialog = Some(MoveDialog::new(panel, window));
+                ui.request_repaint();
+            }
+            Some((panel, PanelCommand::Float)) => {
+                let offset = Vec2::splat(kit.length(LengthToken::Space8));
+                let frame = self.frames.get(&window);
+                let corner = frame.map(|frame| frame.min + offset * ui.pixels_per_point());
+                self.float(ui, panel, corner);
+            }
+            None => {}
+        }
+    }
+
+    /// Shows the dialog about a panel when it belongs to `window`.
+    fn show_dialog(&mut self, ui: &Ui, context: DockContext<'_>, window: DockWindow) {
+        let Some(mut dialog) = self.dialog.take_if(|dialog| dialog.host() == window) else {
+            return;
+        };
+        let outcome = dialog.show(ui, context.kit, context.translator, &self.arrangement);
+        match outcome {
+            DialogOutcome::Open => self.dialog = Some(dialog),
+            DialogOutcome::Cancelled => {}
+            DialogOutcome::Chosen(destination) => self.move_to(ui, dialog.panel(), destination),
+        }
+    }
+
+    /// Docks a panel that was released outside `host` into the window at that place, or gives it
+    /// a window there.
+    fn drop_outside(&mut self, ui: &Ui, host: DockWindow, panel: Panel, position: Pos2) {
+        let inner = ui.input(|input| input.viewport().inner_rect);
+        let place = inner.map(|inner| inner.min + position.to_vec2());
+        let place = place.map(|place| place * ui.pixels_per_point());
+        match place.and_then(|place| self.window_at(place, host)) {
+            Some(window) => self.move_to(ui, panel, Destination::Window(window)),
+            None => self.float(ui, panel, place),
+        }
+    }
+
+    /// The window other than `host` that has `place` in its frame; floating ones lie in front.
+    fn window_at(&self, place: Pos2, host: DockWindow) -> Option<DockWindow> {
+        let mut frames = self.frames.iter().rev();
+        let hit = frames.find(|(window, frame)| **window != host && frame.contains(place));
+        hit.map(|(window, _)| *window)
+    }
+
+    fn move_to(&mut self, context: &Context, panel: Panel, destination: Destination) {
+        self.arrangement.move_to(panel, destination);
+        self.moved(context, panel);
+    }
+
+    /// Gives `panel` a window with its corner at `corner`, in pixels of the desktop.
+    fn float(&mut self, context: &Context, panel: Panel, corner: Option<Pos2>) {
+        let scale = context.pixels_per_point();
+        let place = WindowPlace {
+            position: corner.map(|corner| (corner / scale).into()),
+            size: NEW_PANEL_WINDOW.map(Dip::get),
+            scale,
+        };
+        self.arrangement.float(panel, place);
+        self.moved(context, panel);
+        self.events.has_floated = true;
+    }
+
+    fn moved(&mut self, context: &Context, panel: Panel) {
+        self.current = Some(panel);
+        self.awaited = Some(panel);
+        self.events.is_changed = true;
+        context.request_repaint_of(ViewportId::ROOT);
+    }
+
+    /// Notes the frame of `window`, over which a panel of another window can be released.
+    fn follow_frame(&mut self, context: &Context, window: DockWindow) {
+        let outer = context.input(|input| input.viewport().outer_rect);
+        match outer {
+            Some(outer) => {
+                let frame = outer * context.pixels_per_point();
+                self.frames.insert(window, frame);
+            }
+            None => {
+                self.frames.remove(&window);
+            }
+        }
+    }
+
+    /// Moves the focus to the awaited panel once it is in `window`.
+    fn give_focus(&mut self, context: &Context, window: DockWindow) {
+        let is_here = |panel: &mut Panel| self.arrangement.window_of(*panel) == Some(window);
+        let Some(panel) = self.awaited.take_if(is_here) else {
+            return;
+        };
+        spwk_ui_kit::api::focus_panel(context, panel.id());
+        if context.input(|input| input.viewport().focused) == Some(false) {
+            context.send_viewport_cmd(ViewportCommand::Focus);
+        }
+    }
+
+    /// The active panel of the group in `window` that follows the one with the current panel.
+    fn next_panel(&self, window: DockWindow, cycle: Cycle) -> Option<Panel> {
+        let groups = self.arrangement.area(window)?.groups();
+        let panels: Vec<_> = groups.iter().filter_map(|group| group.active()).collect();
+        let current = panels.iter().position(|panel| Some(*panel) == self.current);
+        let next = match (current, cycle) {
+            (None, _) => 0,
+            (Some(current), Cycle::Forwards) => (current + 1) % panels.len(),
+            (Some(current), Cycle::Backwards) => (current + panels.len() - 1) % panels.len(),
+        };
+        panels.get(next).copied()
+    }
+}
+
+/// Takes the keys that go through the panels.
+fn take_cycle(ui: &Ui, kit: &Kit) -> Option<Cycle> {
+    let shift = Modifiers {
+        shift: true,
+        ..Modifiers::default()
+    };
+    let forwards = Shortcut::new(Modifiers::default(), Key::F6).ok();
+    let backwards = Shortcut::new(shift, Key::F6).ok();
+    spwk_ui_kit::api::take_shortcut(ui, kit, |keys| {
+        if Some(keys) == forwards {
+            Some(Cycle::Forwards)
+        } else {
+            (Some(keys) == backwards).then_some(Cycle::Backwards)
+        }
+    })
+}

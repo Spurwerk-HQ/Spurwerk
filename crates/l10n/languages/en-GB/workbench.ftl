@@ -52,6 +52,119 @@ command-settings = { $platform ->
 # Command that ends the program.
 command-quit = Quit
 
+## Panels: the views and tools that the user arranges in the window
+
+# Title of the panel with the plan of the layout.
+panel-track-plan = Track plan
+# What belongs in the panel "Track plan". Shown in the panel while it is empty.
+panel-track-plan-description = The plan of the layout is drawn here
+
+# Title of the panel with the objects of the plan as a table.
+panel-objects = Objects
+# What belongs in the panel "Objects". Shown in the panel while it is empty.
+panel-objects-description = Lists everything in the plan
+
+# Title of the panel with the values of what is selected.
+panel-inspector = Inspector
+# What belongs in the panel "Inspector". Shown in the panel while it is empty.
+panel-inspector-description = Shows the values of the selection
+
+# Title of the panel with the diagram on which turnouts, routes and signals are operated.
+panel-control-panel = Control panel
+# What belongs in the panel "Control panel". Shown in the panel while it is empty.
+panel-control-panel-description = Turnouts, routes and signals are operated here
+
+# Title of the panel with the controls for driving trains.
+panel-throttles = Throttles
+# What belongs in the panel "Throttles". Shown in the panel while it is empty.
+panel-throttles-description = Trains are driven here
+
+# Title of the panel with the parts that the layout needs.
+panel-parts = Parts
+# What belongs in the panel "Parts". Shown in the panel while it is empty.
+panel-parts-description = Lists what the layout needs
+
+# Title of the panel with the documents for building the layout.
+panel-documents = Documents
+# What belongs in the panel "Documents". Shown in the panel while it is empty.
+panel-documents-description = Holds templates and plans for building
+
+# Title of the panel with the vehicles of the collection.
+panel-rolling-stock = Rolling stock
+# What belongs in the panel "Rolling stock". Shown in the panel while it is empty.
+panel-rolling-stock-description = Lists every vehicle
+
+# Title of the panel with the decoders in the vehicles and their settings.
+panel-decoders = Decoders
+# What belongs in the panel "Decoders". Shown in the panel while it is empty.
+panel-decoders-description = Shows the decoders and their settings
+
+# Name of a row of panel titles, of which one panel is shown at a time, for screen readers.
+panel-titles = Panels
+
+# Name of the button that opens the menu of a panel. $panel is the title of the panel.
+panel-menu = Menu of { $panel }
+
+# Name of the line between two panels, which the user moves to change their sizes, for screen readers. $panel is the title of the panel before the line.
+panel-separator = Size of { $panel }
+
+# Item in the menu of a panel that opens a dialog in which the user says where the panel goes.
+panel-move = Move to…
+
+# Item in the menu of a panel that gives the panel a window of its own.
+panel-float = Float
+
+# Title of the dialog that moves a panel. $panel is the title of the panel.
+panel-move-title = Move { $panel }
+
+# Label of a list in the dialog that moves a panel: the window it goes to.
+panel-move-window = Window
+
+# Label of a list in the dialog that moves a panel: the panel it goes next to.
+panel-move-beside = Panel there
+
+# Label of a list in the dialog that moves a panel: how it lies to the panel chosen above.
+panel-move-side = Position
+
+# Choice in the list "Position": in the same place as the other panel, one shown at a time.
+panel-side-same = In the same group
+
+# Choice in the list "Position": to the left of the other panel.
+panel-side-left = Left of it
+
+# Choice in the list "Position": to the right of the other panel.
+panel-side-right = Right of it
+
+# Choice in the list "Position": above the other panel.
+panel-side-above = Above it
+
+# Choice in the list "Position": below the other panel.
+panel-side-below = Below it
+
+# Button that moves the panel to the chosen place.
+panel-move-confirm = Move
+
+# Name of the main window in the list of windows that a panel can go to.
+main-window = Main window
+
+# Adds another panel to a list of panel titles, which names a floating window. $panels is the list so far, $panel is the title of the next panel.
+panel-list = { $panels }, { $panel }
+
+# Title of a floating window. $panels lists the titles of its panels. Spurwerk is the name of the program.
+panel-window-title = { $panels } – Spurwerk
+
+# Shown in the main window when every panel is in a window of its own.
+panels-all-float = Every panel is in a window of its own. Close such a window to bring its panels back.
+
+# Name of the notice that comes up when a panel gets a window of its own while a screen reader is in use, for screen readers.
+floating-notice = Floating window
+
+# The notice that comes up when a panel gets a window of its own while a screen reader is in use. "Move to…" is the item of the panel's menu.
+floating-notice-text = Screen readers cannot read the new window yet. Close it, or use “Move to…” in the panel’s menu, to bring the panel back into the main window.
+
+# Button of a notice that keeps it from coming up again.
+notice-never-again = Don’t show again
+
 ## Notices
 
 # Title of a dialog at the start that lists what the program runs without, such as a damaged settings file.
@@ -59,3 +172,6 @@ notices-title = Started with problems
 
 # Button that closes a dialog and has no other effect.
 dialog-close = Close
+
+# Button that closes a dialog without doing what the dialog is for.
+dialog-cancel = Cancel

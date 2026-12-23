@@ -3,6 +3,7 @@
 
 //! Where the keyboard focus is and when it shows (design system 05 §4, 13 §4).
 
+use std::collections::HashMap;
 use std::mem;
 
 use eframe::egui::Context;
@@ -17,6 +18,7 @@ use eframe::egui::RawInput;
 use eframe::egui::Rect;
 use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
+use eframe::egui::ViewportId;
 use eframe::egui::accesskit::Action;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -36,6 +38,12 @@ pub(crate) const ALL_KEYS: EventFilter = EventFilter {
 #[derive(Debug, Default)]
 struct FocusKeeper {
     visible: bool,
+    windows: HashMap<ViewportId, WindowFocus>,
+}
+
+/// What each window has to know about its focus.
+#[derive(Debug, Default)]
+struct WindowFocus {
     return_to: Option<Id>,
     /// The focused element that was brought into view.
     revealed: Option<Id>,
@@ -59,14 +67,15 @@ impl Plugin for FocusKeeper {
     /// egui takes the focus from everything below a modal layer until the pass after the layer
     /// was last shown, so the request is made again until the element keeps the focus.
     fn on_end_pass(&mut self, ui: &mut Ui) {
+        let window = self.windows.entry(ui.viewport_id()).or_default();
         if focused(ui).is_none() {
-            self.revealed = None;
+            window.revealed = None;
         }
-        let Some(id) = self.return_to else {
+        let Some(id) = window.return_to else {
             return;
         };
         if focused(ui).is_some() {
-            self.return_to = None;
+            window.return_to = None;
         } else {
             ui.memory_mut(|memory| memory.request_focus(id));
             ui.request_repaint();
@@ -102,7 +111,12 @@ pub(crate) fn is_visible(context: &Context) -> bool {
 /// Gives the focus back to the element that had it before a dialog or a menu opened.
 pub(crate) fn return_to(context: &Context, id: Option<Id>) {
     if let Some(plugin) = context.plugin_opt::<FocusKeeper>() {
-        plugin.lock().return_to = id;
+        let mut keeper = plugin.lock();
+        keeper
+            .windows
+            .entry(context.viewport_id())
+            .or_default()
+            .return_to = id;
     }
 }
 
@@ -123,6 +137,15 @@ pub(crate) fn move_to(ui: &Ui, id: Id) {
     });
 }
 
+/// Moves the focus to the element `id` and shows it there, as if the keyboard had led to it.
+pub(crate) fn go_to(context: &Context, id: Id) {
+    return_to(context, Some(id));
+    if let Some(plugin) = context.plugin_opt::<FocusKeeper>() {
+        plugin.lock().visible = true;
+    }
+    context.memory_mut(|memory| memory.request_focus(id));
+}
+
 /// Keeps `keys` for the focused element `id` instead of letting egui move the focus with them.
 pub(crate) fn hold(ui: &Ui, id: Id, keys: EventFilter) {
     ui.memory_mut(|memory| memory.set_focus_lock_filter(id, keys));
@@ -134,7 +157,10 @@ fn reveal(ui: &Ui, rect: Rect) {
     let Some(plugin) = ui.plugin_opt::<FocusKeeper>() else {
         return;
     };
-    let before = mem::replace(&mut plugin.lock().revealed, focused);
+    let mut keeper = plugin.lock();
+    let window = keeper.windows.entry(ui.viewport_id()).or_default();
+    let before = mem::replace(&mut window.revealed, focused);
+    drop(keeper);
     if before != focused {
         ui.scroll_to_rect(rect, None);
     }
@@ -152,4 +178,34 @@ pub(crate) fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
     let square = CornerRadius::ZERO;
     painter.rect_stroke(rect, square, inner, StrokeKind::Outside);
     painter.rect_stroke(rect.expand(inner.width), square, ring, StrokeKind::Outside);
+}
+
+#[cfg(test)]
+mod tests {
+    use eframe::egui::Key;
+    use eframe::egui::Sense;
+    use eframe::egui::Vec2;
+    use egui_kittest::Harness;
+
+    use super::*;
+
+    #[test]
+    fn a_focus_whose_element_is_gone_is_given_up() {
+        let mut harness = Harness::builder().build_ui(|ui| {
+            install(ui);
+            let first = ui.allocate_response(Vec2::splat(20.0), Sense::click());
+            if ui.input(|input| input.key_pressed(Key::A)) {
+                return_to(ui, Some(Id::unique("gone")));
+            }
+            if ui.input(|input| input.key_pressed(Key::B)) {
+                return_to(ui, Some(first.id));
+            }
+        });
+        harness.key_press(Key::A);
+        harness.run();
+        assert_eq!(harness.ctx.memory(Memory::focused), None);
+        harness.key_press(Key::B);
+        harness.run();
+        assert!(harness.ctx.memory(Memory::focused).is_some());
+    }
 }

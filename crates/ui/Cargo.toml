@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 eframe.workspace = true
+egui_tiles.workspace = true
 spwk-l10n.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-platform.workspace = true
@@ -24,9 +25,11 @@ spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 spwk-ui-kit.workspace = true
 thiserror.workspace = true
+winit.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true
+proptest.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 winit = { workspace = true, features = ["wayland-csd-adwaita", "wayland-dlopen"] }

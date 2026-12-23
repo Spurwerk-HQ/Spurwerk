@@ -7,6 +7,7 @@ use std::rc::Rc;
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
@@ -22,6 +23,8 @@ use super::*;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
+
+mod docking;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -111,7 +114,7 @@ impl Start {
             .with_context_setup(move |context| kit.install(context))
             .build_ui_state(
                 |ui, workbench: &mut Workbench| {
-                    CentralPanel::default().show(ui, |ui| workbench.show(ui));
+                    CentralPanel::default().show(ui, |ui| workbench.show(ui, &Vec::new));
                 },
                 workbench,
             );
@@ -202,7 +205,7 @@ fn the_tree_names_everything_in_both_languages() {
             assert_eq!(selected, Some(index == 0), "{name}");
         }
         assert_eq!(window.shown_panel().as_deref(), names.first().copied());
-        harness.get_by_value(&window.text("workspace-plan-description"));
+        harness.get_by_value(&window.text("panel-track-plan-description"));
     }
 }
 
@@ -480,17 +483,25 @@ fn everything_fits_the_smallest_window_at_every_scale() {
     }
 }
 
-/// Checks that no text is cut and that the focus is inside the window.
+/// Checks that the focus is inside the window and that no text is cut but the title of a tab,
+/// which shows in full in its tooltip.
 fn assert_fits(window: &Window, case: &str) {
     let harness = &window.harness;
     let content = harness.ctx.content_rect();
     if let Some(focused) = harness.query_by(is_focused) {
         assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
     }
-    let cut = harness.output().shapes.iter().any(
-        |clipped| matches!(&clipped.shape, eframe::egui::Shape::Text(text) if text.galley.elided),
-    );
-    assert!(!cut, "{case}: a text is cut");
+    let shapes = harness.output().shapes.iter();
+    let cut: Vec<_> = shapes
+        .filter_map(|clipped| {
+            let Shape::Text(text) = &clipped.shape else {
+                return None;
+            };
+            text.galley.elided.then(|| text.galley.text().to_owned())
+        })
+        .filter(|text| harness.query_by_role_and_label(Role::Tab, text).is_none())
+        .collect();
+    assert!(cut.is_empty(), "{case}: cut are {cut:?}");
 }
 
 /// Compares the settings with reference images, as the tests of `ui-kit` do.

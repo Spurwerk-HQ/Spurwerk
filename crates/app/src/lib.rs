@@ -4,6 +4,8 @@
 //! The Spurwerk programs and the composition of their components (07 §2.3).
 
 pub mod api;
+#[cfg(feature = "desktop")]
+mod arrangement_map;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;

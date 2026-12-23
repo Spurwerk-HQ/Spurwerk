@@ -32,6 +32,79 @@ command-settings = { $platform ->
 
 command-quit = Beenden
 
+panel-track-plan = Gleisplan
+panel-track-plan-description = Hier wird der Plan der Anlage gezeichnet
+
+panel-objects = Objekte
+panel-objects-description = Listet alles im Plan auf
+
+panel-inspector = Eigenschaften
+panel-inspector-description = Zeigt die Werte der Auswahl
+
+panel-control-panel = Stellpult
+panel-control-panel-description = Hier werden Weichen, Fahrstraßen und Signale gestellt
+
+panel-throttles = Fahrregler
+panel-throttles-description = Hier werden Züge gefahren
+
+panel-parts = Teile
+panel-parts-description = Listet auf, was die Anlage braucht
+
+panel-documents = Unterlagen
+panel-documents-description = Enthält Schablonen und Pläne für den Bau
+
+panel-rolling-stock = Fahrzeuge
+panel-rolling-stock-description = Listet alle Fahrzeuge auf
+
+panel-decoders = Decoder
+panel-decoders-description = Zeigt die Decoder und ihre Einstellungen
+
+panel-titles = Panels
+
+panel-menu = Menü von { $panel }
+
+panel-separator = Größe von { $panel }
+
+panel-move = Verschieben nach …
+
+panel-float = Eigenes Fenster
+
+panel-move-title = { $panel } verschieben
+
+panel-move-window = Fenster
+
+panel-move-beside = Panel dort
+
+panel-move-side = Lage
+
+panel-side-same = In derselben Gruppe
+
+panel-side-left = Links davon
+
+panel-side-right = Rechts davon
+
+panel-side-above = Darüber
+
+panel-side-below = Darunter
+
+panel-move-confirm = Verschieben
+
+main-window = Hauptfenster
+
+panel-list = { $panels }, { $panel }
+
+panel-window-title = { $panels } – Spurwerk
+
+panels-all-float = Alle Panels haben eigene Fenster. Wird ein solches Fenster geschlossen, kommen seine Panels zurück.
+
+floating-notice = Eigenes Fenster
+
+floating-notice-text = Screenreader können das neue Fenster noch nicht vorlesen. Wird es geschlossen oder im Menü des Panels „Verschieben nach …“ gewählt, kommt das Panel ins Hauptfenster zurück.
+
+notice-never-again = Nicht mehr anzeigen
+
 notices-title = Mit Problemen gestartet
 
 dialog-close = Schließen
+
+dialog-cancel = Abbrechen

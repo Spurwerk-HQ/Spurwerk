@@ -8,12 +8,15 @@ use std::fmt::Debug;
 
 use spwk_ports_platform::api::Shortcut;
 
+use crate::docking::arrangement::Arrangements;
+use crate::docking::arrangement::WindowPlace;
+
 /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
 /// command.
 pub type ShortcutChanges = BTreeMap<String, Option<Shortcut>>;
 
 /// What the user chose; `None` leaves the choice to the program.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Preferences {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
@@ -23,6 +26,22 @@ pub struct Preferences {
     pub scale: UiScale,
     /// The changed shortcuts.
     pub shortcuts: ShortcutChanges,
+    /// Where the main window was last.
+    pub window: Option<WindowPlace>,
+    /// The panels of the workspaces that the user arranged.
+    pub arrangements: Arrangements,
+    /// Whether the notice about floating windows comes up.
+    pub floating_notice: FloatingNotice,
+}
+
+/// Whether a new floating window comes with the notice that docked panels are the accessible way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FloatingNotice {
+    /// It comes up while a screen reader or the like is in use.
+    #[default]
+    Wanted,
+    /// The user does not want to see it again.
+    Unwanted,
 }
 
 /// The size of everything the program shows, in per cent of the normal size (R-UI-4).
