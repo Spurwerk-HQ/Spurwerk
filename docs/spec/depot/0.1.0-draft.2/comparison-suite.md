@@ -350,7 +350,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 71 model and 72 wire tests. Check the counts for each test executable
+Expect 71 model and 77 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -389,7 +389,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,8,32,3,0'
-Test-LocalPackage $wire wire '37,3,7,2,6,2,2,3,2,3,3,2,0'
+Test-LocalPackage $wire wire '37,3,7,2,6,2,2,8,2,3,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base
@@ -464,6 +464,9 @@ the lot creation to an object. In the private read set the warranty end
 before the start. Each change must now fail independently. Restore the
 examples and check the nine applicable bodies again.
 
+Require the [inventory selection and identity checks](wire-check/README.md#inventory-selection-and-record-identity)
+for context-bearing messages and the complete read page before interpreting
+the results of the [288 retry cases](checks.md#record-retry-comparison).
 Require all 47 boundary cases, [24 date and section messages, 26 lot
 messages and 152 purchase messages](record-checks.md#complete-messages).
 Run the [dimension checks](checks.md#dimension-permission-comparison)

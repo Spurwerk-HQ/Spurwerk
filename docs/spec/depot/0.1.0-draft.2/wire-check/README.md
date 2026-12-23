@@ -185,6 +185,34 @@ assertion in each of the 16 patterns individually also failed. The
 original and a control with reversed parameter order and lower-case
 HTTP field names passed on Windows x86-64.
 
+## Inventory selection and record identity
+
+Corrected 2026-12-23. The [retry check](tests/record_retry.rs) accepted
+an edit from another instance when the path, operation and strong tag
+matched. Check the [confirmed selection](tests/record_retry/selection.rs)
+independently of the request path. Even a matching change to the inventory
+in both the path and the body cannot change the confirmed selection.
+
+Run `cargo +1.100.1 test --locked --offline --test record_retry` with
+the [isolated settings](#reproduce). Use the twelve embedded examples
+with a context. Alter the contract version, instance, inventory and
+restore generation separately. Each of the 48 changes must fail. Keep
+the error example outside this check because it has no context.
+
+For one confirmed selection, check the exact preview target and require
+each record ID to retain its kind across a preview, intervening pages
+and archive markers. A new revision can retain the same kind. Exercise
+all 25 ordered pairs of kinds across two pages. A fresh generation has
+a separate namespace. The old selection must reject every restored page.
+These checks assume the caller has already confirmed the new generation.
+
+Stage the associations for each page until all its items agree. An
+inconsistent final item on a 100-item page must leave no earlier
+association from that page. Distinct case-sensitive IDs may have
+different kinds. The model stores only borrowed synthetic IDs and kinds.
+[Durable progress](../pages-trial.md) and [authority](../page-recovery.md)
+remain separate decisions. The reviewed byte reader is unchanged.
+
 ## Record revisions
 
 The [parameter and response checks](tests/headers.rs) cover the inventory,

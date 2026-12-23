@@ -254,6 +254,11 @@ to use a particular definition version. Also run the
 [103 typed messages](record-checks.md#typed-custom-values) to check
 the contents under the applicable definitions.
 
+Run the [selection and identity checks](wire-check/README.md#inventory-selection-and-record-identity)
+with the role checks. A structurally valid context can belong to another
+service or to the generation before a restore. Check the whole selection
+before using a record or comparing a retry with a saved operation.
+
 ## Operation-specific bodies
 
 Corrected 2026-12-22. The general schema and reference checks accepted

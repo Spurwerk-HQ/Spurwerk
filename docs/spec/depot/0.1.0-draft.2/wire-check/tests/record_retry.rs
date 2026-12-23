@@ -3,9 +3,14 @@
 
 //! Compare decoded record requests with the embedded edit and stock examples.
 
+#[path = "record_retry/selection.rs"]
+mod selection;
+
 use std::io::{self, Write as _};
 
 use serde_json::Value;
+
+use selection::{SELECTED, Selection};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Method {
@@ -15,6 +20,7 @@ enum Method {
 
 #[derive(Clone, Copy)]
 struct Request<'a> {
+    selected: Selection<'a>,
     inventory: &'a str,
     method: Method,
     record: &'a str,
@@ -38,7 +44,8 @@ fn agrees(request: Request<'_>, body: &Value) -> bool {
     let Some(operation) = request.operation else {
         return false;
     };
-    request.method == action
+    request.selected.matches(body)
+        && request.method == action
         && body["context"]["inventory"] == request.inventory
         && body["record"] == request.record
         && body["operation"] == operation
@@ -79,6 +86,7 @@ fn record_retry_matrix() -> io::Result<()> {
                 for record in [selected, "other"] {
                     for operation in [Some("op17"), None, Some("op18")] {
                         let request = Request {
+                            selected: SELECTED,
                             inventory,
                             method,
                             record,
@@ -116,9 +124,59 @@ fn preview_and_receipt_tags_must_identify_the_returned_revision() {
 }
 
 #[test]
+fn a_matching_target_cannot_override_the_confirmed_context() {
+    for (sample, method, record, tag) in [
+        (
+            include_str!("../../examples/edit.json"),
+            Method::Patch,
+            "vehicle-17",
+            "\"r3\"",
+        ),
+        (
+            include_str!("../../examples/stock.json"),
+            Method::Post,
+            "lot17",
+            "\"r4\"",
+        ),
+    ] {
+        let request = Request {
+            selected: SELECTED,
+            inventory: "sample-ho",
+            method,
+            record,
+            operation: Some("op17"),
+            condition: Some(tag),
+        };
+        let mut body: Value = serde_json::from_str(sample).unwrap();
+        assert!(agrees(request, &body));
+        for (name, value) in [
+            ("instance", "test-Site"),
+            ("generation", "g2"),
+            ("inventory", "sample-HO"),
+            ("version", "0.1.0-draft.1"),
+        ] {
+            let field = &mut body["context"][name];
+            let original = core::mem::replace(field, Value::from(value));
+            assert!(!agrees(request, &body), "accepted changed {name}");
+            if name == "inventory" {
+                assert!(!agrees(
+                    Request {
+                        inventory: value,
+                        ..request
+                    },
+                    &body
+                ));
+            }
+            body["context"][name] = original;
+        }
+    }
+}
+
+#[test]
 fn identifiers_and_tags_are_case_sensitive() {
     let body: Value = serde_json::from_str(include_str!("../../examples/edit.json")).unwrap();
     let request = Request {
+        selected: SELECTED,
         inventory: "sample-ho",
         method: Method::Patch,
         record: "vehicle-17",
