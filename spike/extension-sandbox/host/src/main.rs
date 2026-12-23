@@ -8,6 +8,7 @@ mod bindings;
 mod faults;
 #[cfg(feature = "incremental")]
 mod incremental;
+mod link;
 mod measure;
 mod model;
 mod process;
@@ -33,8 +34,11 @@ fn main() -> Result<()> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     if let ["--role", role, rest @ ..] = &args[..] {
         return Ok(match (*role, rest) {
-            ("extension", []) => process::run(false)?,
-            ("extension-direct", []) => process::run(true)?,
+            ("extension", []) => process::run(link::Link::Pipes)?,
+            ("extension-direct", []) => process::run(link::Link::PipesDirect)?,
+            ("extension-socket", []) => process::run(link::Link::Socket)?,
+            ("intruder", [name]) => faults::intrude(name)?,
+            ("abandon", [link]) => faults::abandon(link)?,
             ("echo", []) => process::echo_pipes()?,
             ("echo-socket", [name]) => measure::echo_socket(name)?,
             ("nothing", []) => {}
@@ -50,11 +54,13 @@ fn main() -> Result<()> {
         ["compile", name, variant] => measure::compile(name, variant),
         #[cfg(feature = "incremental")]
         ["incremental", name] => incremental::compare(name),
+        ["write-bytecode", name, file] => measure::write_bytecode(name, file),
         ["calls"] => measure::calls(),
         ["versions"] => faults::versions(),
         ["limits"] => faults::limits(),
         ["compile-bomb"] => faults::compile_bomb(),
         ["stop"] => faults::stop(),
+        ["connection"] => faults::connection(),
         ["scripts"] => scripts::same_results(),
         ["script-speed"] => scripts::speed(),
         ["script-limits"] => scripts::limits(),

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The extension's process: standard input carries what the app sends, standard output what the
-//! extension sends, and standard error only stop requests.
+//! The extension's process: it reads calls and answers, runs the extension and sends stop requests
+//! on a channel of their own.
 
 use std::fs::File;
 use std::io::{self, Write};
 use std::sync::mpsc::{self, Receiver, SyncSender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Instant;
 
+use crate::link::{self, Link, Reader, Writer};
 use crate::sandbox::{Loaded, Outside};
 use crate::wire::{self, Answer, FromProcess, Request, ToProcess};
 
@@ -28,34 +30,28 @@ fn raw(stream: impl std::os::fd::AsFd) -> io::Result<File> {
     Ok(File::from(stream.as_fd().try_clone_to_owned()?))
 }
 
-/// How messages reach standard output.
+/// How messages reach the app.
+#[derive(Clone)]
 enum Output {
     /// Through a bounded queue and a thread of its own.
     Queue(SyncSender<FromProcess>),
     /// Straight from the guest's thread, which then blocks when the app does not read.
-    Direct(File),
+    Direct(Arc<Mutex<Writer>>),
 }
 
 impl Output {
     fn send(&mut self, message: FromProcess) -> io::Result<()> {
         match self {
             Self::Queue(queue) => queue.send(message).map_err(io::Error::other),
-            Self::Direct(file) => wire::send(file, &message),
+            Self::Direct(to) => wire::send(&mut *to.lock().unwrap_or_else(PoisonError::into_inner), &message),
         }
-    }
-
-    fn try_clone(&self) -> io::Result<Self> {
-        Ok(match self {
-            Self::Queue(queue) => Self::Queue(queue.clone()),
-            Self::Direct(file) => Self::Direct(file.try_clone()?),
-        })
     }
 }
 
 struct App {
     output: Output,
     answers: Receiver<Answer>,
-    stop: File,
+    stop: Writer,
 }
 
 impl Outside for App {
@@ -69,8 +65,8 @@ impl Outside for App {
             Output::Queue(queue) => {
                 let _dropped = queue.try_send(FromProcess::Log(text));
             }
-            Output::Direct(file) => {
-                let _closed = wire::send(file, &FromProcess::Log(text));
+            direct @ Output::Direct(_) => {
+                let _closed = direct.send(FromProcess::Log(text));
             }
         }
     }
@@ -81,10 +77,15 @@ impl Outside for App {
     }
 }
 
-fn guest(calls: &Receiver<ToProcess>, answers: Receiver<Answer>, mut output: Output) -> io::Result<()> {
+fn guest(
+    calls: &Receiver<ToProcess>,
+    answers: Receiver<Answer>,
+    mut output: Output,
+    stop: Writer,
+) -> io::Result<()> {
     output.send(FromProcess::Ready)?;
     let Ok(ToProcess::Load { code, settings }) = calls.recv() else { return Ok(()) };
-    let app = App { output: output.try_clone()?, answers, stop: raw(io::stderr())? };
+    let app = App { output: output.clone(), answers, stop };
     let loaded = Loaded::new(&code, settings, app);
     drop(code);
     let mut extension = match loaded {
@@ -114,18 +115,21 @@ fn guest(calls: &Receiver<ToProcess>, answers: Receiver<Answer>, mut output: Out
 }
 
 /// Runs until the app closes the connection.
-pub fn run(direct: bool) -> io::Result<()> {
-    // Standard error belongs to stop requests alone.
+pub fn run(link: Link) -> io::Result<()> {
+    // Standard error may belong to stop requests alone.
     std::panic::set_hook(Box::new(|_| {}));
-    let mut input = raw(io::stdin())?;
-    let mut file = raw(io::stdout())?;
-    let output = if direct {
-        Output::Direct(file)
+    let (mut input, mut to_app, stop): (Reader, Writer, Writer) = if link == Link::Socket {
+        link::join()?
+    } else {
+        (Box::new(raw(io::stdin())?), Box::new(raw(io::stdout())?), Box::new(raw(io::stderr())?))
+    };
+    let output = if link == Link::PipesDirect {
+        Output::Direct(Arc::new(Mutex::new(to_app)))
     } else {
         let (queue, waiting) = mpsc::sync_channel(QUEUE);
         thread::spawn(move || {
             for message in waiting {
-                if wire::send(&mut file, &message).is_err() {
+                if wire::send(&mut to_app, &message).is_err() {
                     std::process::exit(0);
                 }
             }
@@ -135,7 +139,7 @@ pub fn run(direct: bool) -> io::Result<()> {
     let (calls, waiting_calls) = mpsc::channel();
     let (answers, waiting_answers) = mpsc::channel();
     thread::Builder::new().stack_size(GUEST_STACK).spawn(move || {
-        if guest(&waiting_calls, waiting_answers, output).is_err() {
+        if guest(&waiting_calls, waiting_answers, output, stop).is_err() {
             std::process::exit(1);
         }
     })?;

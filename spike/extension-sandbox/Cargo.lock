@@ -2137,6 +2137,7 @@ dependencies = [
  "sysinfo",
  "wasmparser 0.254.2",
  "wasmtime",
+ "widestring",
 ]
 
 [[package]]

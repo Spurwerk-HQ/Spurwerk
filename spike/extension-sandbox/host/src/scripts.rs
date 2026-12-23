@@ -11,7 +11,7 @@ use crate::app::{self, Extension, Failure, Returned, World};
 use crate::wire::{Budget, Call, Outcome, Settings};
 use crate::{Result, component, measure};
 
-const INTERPRETERS: [(&str, &str); 2] = [("Monty", "monty.wasm"), ("CPython", "cpython.wasm")];
+const INTERPRETERS: [(&str, &str); 2] = [("Monty", "monty-nosimd.wasm"), ("CPython", "cpython.wasm")];
 const MEMORY_LIMIT: u32 = 64 << 20;
 
 fn read(folder: &str) -> Result<Vec<(String, String)>> {

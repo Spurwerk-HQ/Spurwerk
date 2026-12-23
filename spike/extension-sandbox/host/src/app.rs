@@ -5,13 +5,14 @@
 //! requests on their own channel and ends it.
 
 use std::io::{self, BufReader};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::Child;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::link::{self, Ends, Link, Writer};
 use crate::model::{Piece, Refusal};
 use crate::wire::{
     self, Answer, Budget, Call, FromProcess, Outcome, Request, Settings, ToProcess, now_ns,
@@ -72,14 +73,14 @@ pub struct Start {
 
 pub struct Extension {
     pub child: Child,
-    input: Arc<Mutex<ChildStdin>>,
+    input: Arc<Mutex<Writer>>,
     messages: Receiver<FromProcess>,
     /// Vehicle and nanoseconds from sending to receiving.
     pub stops: Receiver<(u32, u64)>,
     started: Instant,
 }
 
-fn send(input: &Mutex<ChildStdin>, message: &ToProcess) -> io::Result<()> {
+fn send(input: &Mutex<Writer>, message: &ToProcess) -> io::Result<()> {
     wire::send(&mut *input.lock().unwrap_or_else(PoisonError::into_inner), message)
 }
 
@@ -133,21 +134,14 @@ impl Desk {
 
 impl Extension {
     /// Starts a process and waits for its first message.
-    pub fn spawn(world: World, direct: bool) -> io::Result<Self> {
+    pub fn spawn(world: World, link: Link) -> io::Result<Self> {
+        Self::spawn_announced(world, link, |_| {})
+    }
+
+    /// Like [`Self::spawn`]; `announce` hears the socket's name before the process starts.
+    pub fn spawn_announced(world: World, link: Link, announce: impl FnOnce(&str)) -> io::Result<Self> {
         let started = Instant::now();
-        let role = if direct { "extension-direct" } else { "extension" };
-        let mut child = Command::new(std::env::current_exe()?)
-            .args(["--role", role])
-            .env_clear()
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let (Some(input), Some(output), Some(stop)) =
-            (child.stdin.take(), child.stdout.take(), child.stderr.take())
-        else {
-            return Err(io::Error::other("no pipes"));
-        };
+        let (child, Ends { input, output, stop }) = link::spawn(link, announce)?;
         let input = Arc::new(Mutex::new(input));
         let (sender, messages) = mpsc::channel();
         let answers = Arc::clone(&input);
@@ -250,7 +244,7 @@ impl Drop for Extension {
 
 /// Starts a process and loads `code` into it.
 pub fn start(code: &[u8], settings: Settings, world: World) -> Result<(Extension, Start), Failure> {
-    let mut extension = Extension::spawn(world, false).map_err(|e| Failure::Ended(e.to_string()))?;
+    let mut extension = Extension::spawn(world, Link::chosen()).map_err(|e| Failure::Ended(e.to_string()))?;
     let start = extension.load(code.to_vec(), settings, Duration::from_secs(120))?;
     Ok((extension, start))
 }

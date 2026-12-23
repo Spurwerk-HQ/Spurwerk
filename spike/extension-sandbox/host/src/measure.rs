@@ -269,3 +269,10 @@ pub fn calls() -> Result<()> {
     }
     Ok(())
 }
+
+/// Writes the bytecode of a component, to compare what separate runs produce.
+pub fn write_bytecode(name: &str, file: &str) -> Result<()> {
+    let code = bytecode(&component(name)?, &settings_for(name))?;
+    println!("{} bytes", code.len());
+    Ok(std::fs::write(file, code)?)
+}

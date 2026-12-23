@@ -28,3 +28,6 @@ wasmtime = { version = "=48.0.12", default-features = false, features = [
     "component-model",
 ] }
 wasmparser = { version = "=0.254.2", default-features = false, features = ["std", "validate", "component-model", "features"] }
+
+[target."cfg(windows)".dependencies]
+widestring = "=1.2.1"

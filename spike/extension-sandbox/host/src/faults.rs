@@ -3,12 +3,14 @@
 
 //! Interface versions, the limits and the stop request under load.
 
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::app::{self, Extension, Failure, Returned, Start, World};
+use crate::link::{self, Link};
 use crate::model::{Refusal, layout};
 use crate::stats::summary;
 use crate::wire::{Budget, Call, Settings};
@@ -163,7 +165,7 @@ pub fn compile_bomb() -> Result<()> {
     for (functions, rounds) in [(1, 1_000), (1, 10_000), (1, 50_000), (1, 500_000), (100, 5_000)] {
         let code = bomb(functions, rounds);
         let bytes = code.len();
-        let mut extension = Extension::spawn(World::default(), false)?;
+        let mut extension = Extension::spawn(World::default(), Link::chosen())?;
         let id = extension.child.id();
         let watch = thread::spawn(move || {
             let mut highest = (0.0_f64, 0.0_f64);
@@ -189,7 +191,7 @@ pub fn compile_bomb() -> Result<()> {
 /// How long the app waits for a stop request before it counts as lost.
 const STOP_WAIT: Duration = Duration::from_secs(2);
 
-fn stop_case(label: &str, code: &[u8], call: &Call, rounds: usize, direct: bool, hung: bool, crowd: usize) -> Result<()> {
+fn stop_case(label: &str, code: &[u8], call: &Call, rounds: usize, link: Link, hung: bool, crowd: usize) -> Result<()> {
     let mut others = Vec::new();
     for _ in 0..crowd {
         let (other, _) = start(code, World::default())?;
@@ -200,7 +202,7 @@ fn stop_case(label: &str, code: &[u8], call: &Call, rounds: usize, direct: bool,
     let mut lost = 0;
     let fresh = || -> Result<(Extension, World)> {
         let world = World::default();
-        let mut extension = Extension::spawn(world.clone(), direct)?;
+        let mut extension = Extension::spawn(world.clone(), link)?;
         extension
             .load(code.to_vec(), Settings::default(), Duration::from_secs(60))
             .map_err(|failure| format!("{failure:?}"))?;
@@ -220,7 +222,8 @@ fn stop_case(label: &str, code: &[u8], call: &Call, rounds: usize, direct: bool,
         } else {
             pair.0.finish(Duration::from_secs(30)).map_err(|failure| format!("{failure:?}"))?;
         }
-    }    println!("| {label} | {} | {lost} | {} |", times.len(), summary(times));
+    }
+    println!("| {label} | {} | {lost} | {} |", times.len(), summary(times));
     Ok(())
 }
 
@@ -229,13 +232,83 @@ pub fn stop() -> Result<()> {
     println!("| case | stops received | lost | median us | p99 us | max us |\n|---|---|---|---|---|---|");
     let logs = ask("log-flood-then-stop", 5_000);
     let drives = ask("drive-flood-then-stop", 500);
-    stop_case("idle", &code, &ask("stop", 1), 1_000, false, false, 0)?;
-    stop_case("after 5,000 log lines", &code, &logs, 200, false, false, 0)?;
-    stop_case("after 500 drive commands", &code, &drives, 100, false, false, 0)?;
-    stop_case("after 5,000 log lines, the app does not read", &code, &logs, 10, false, true, 0)?;
-    stop_case("after a question the app does not answer", &code, &ask("drive-flood-then-stop", 1), 3, false, true, 0)?;
-    stop_case("same, log lines written by the guest's own thread", &code, &logs, 3, true, true, 0)?;
-    stop_case("19 other extensions flood without end", &code, &logs, 100, false, false, 19)?;
+    stop_case("idle", &code, &ask("stop", 1), 1_000, Link::chosen(), false, 0)?;
+    stop_case("after 5,000 log lines", &code, &logs, 200, Link::chosen(), false, 0)?;
+    stop_case("after 500 drive commands", &code, &drives, 100, Link::chosen(), false, 0)?;
+    stop_case("after 5,000 log lines, the app does not read", &code, &logs, 10, Link::chosen(), true, 0)?;
+    stop_case("after a question the app does not answer", &code, &ask("drive-flood-then-stop", 1), 3, Link::chosen(), true, 0)?;
+    stop_case("same, log lines written by the guest's own thread", &code, &logs, 3, Link::PipesDirect, true, 0)?;
+    stop_case("19 other extensions flood without end", &code, &logs, 100, Link::chosen(), false, 19)?;
     Ok(())
 }
 
+
+/// Connects to the app's socket again and again without the key, holding each connection open.
+pub fn intrude(name: &str) -> Result<()> {
+    let mut held = Vec::new();
+    loop {
+        if let Ok(stream) = link::connect(name) {
+            held.push(stream);
+        }
+    }
+}
+
+/// An app that starts an extension with an endless loop, prints its process id and dies.
+pub fn abandon(link: &str) -> Result<()> {
+    let link = if link == "pipes" { Link::Pipes } else { Link::Socket };
+    let mut extension = Extension::spawn(World::default(), link)?;
+    extension
+        .load(component("ext-1_1.wasm")?, Settings::default(), Duration::from_secs(60))
+        .map_err(|failure| format!("{failure:?}"))?;
+    extension.begin(ask("spin", 1), Budget::LARGE)?;
+    println!("{}", extension.child.id());
+    std::process::abort();
+}
+
+/// How the connection behaves when others interfere and when the app dies.
+pub fn connection() -> Result<()> {
+    let program = std::env::current_exe()?;
+    println!("| case | extensions started | failed | foreign connections refused | median ms to connect |\n|---|---|---|---|---|");
+    for (case, intruders) in [("undisturbed", 0), ("4 processes connect to the same name", 4)] {
+        let (mut started, mut failed, mut times) = (0, 0, Vec::new());
+        let before = link::REFUSED.load(Ordering::Relaxed);
+        for _ in 0..20 {
+            let mut others = Vec::new();
+            let begin = Instant::now();
+            let extension = Extension::spawn_announced(World::default(), Link::Socket, |name| {
+                for _ in 0..intruders {
+                    others.extend(Command::new(&program).args(["--role", "intruder", name]).spawn());
+                }
+                if intruders > 0 {
+                    thread::sleep(Duration::from_millis(200));
+                }
+            });
+            times.push(begin.elapsed().as_secs_f64() * 1e3);
+            match extension {
+                Ok(_) => started += 1,
+                Err(error) => {
+                    failed += 1;
+                    println!("{error}");
+                }
+            }
+            for mut other in others {
+                other.kill()?;
+                other.wait()?;
+            }
+        }
+        times.sort_by(f64::total_cmp);
+        let refused = link::REFUSED.load(Ordering::Relaxed) - before;
+        println!("| {case} | {started} | {failed} | {refused} | {:.1} |", times[times.len() / 2]);
+    }
+    println!("\n| the app dies while its extension loops | the process is gone after ms |\n|---|---|");
+    for link in ["socket", "pipes"] {
+        let output = Command::new(&program).args(["--role", "abandon", link]).output()?;
+        let begin = Instant::now();
+        let id: u32 = String::from_utf8(output.stdout)?.trim().parse()?;
+        while measure::memory(id).0 > 0.0 && begin.elapsed() < Duration::from_secs(10) {
+            thread::sleep(Duration::from_millis(1));
+        }
+        println!("| {link} | {:.1}{} |", begin.elapsed().as_secs_f64() * 1e3, if measure::memory(id).0 > 0.0 { ", still running" } else { "" });
+    }
+    Ok(())
+}
