@@ -95,6 +95,9 @@ Measure the starting limits in M2. A change requires another version.
 
 ## Responses and retries
 
+Check [OAuth replies](reply-checks.md) against the original request before
+acting on the status, error or replacement nonce.
+
 | Condition | Result |
 |---|---|
 | Missing or stale nonce on an otherwise valid proof | OAuth 400 with `use_dpop_nonce`, or inventory 401 with that error in the DPoP challenge. Require the replacement nonce. |

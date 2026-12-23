@@ -30,6 +30,10 @@ Corrected 2026-12-23. The check accepted an inventory 503 without
 Require the busy problem for inventory requests except HEAD, which
 has no body. Require the no-store directive and a delay on both paths.
 
+Corrected 2026-12-23. OAuth 200 and 400 replies could lose either cache
+directive. A token issue could replace the initial device challenge.
+Run the [reply checks](reply-checks.md) after both blocks below.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
 $root = 'docs/spec/depot'
@@ -71,6 +75,11 @@ foreach ($match in [regex]::Matches($source, '"\$ref"\s*:\s*"([^"]+)"')) {
     }
 }
 function Assert-DepotProtection($Document, $Baseline) {
+    $roles = @{
+        requestDeviceCode = @{'200'='challenge'; '400'='deviceFailure'}
+        exchangeDeviceCodeOrRenew = @{'200'='issued'; '400'='failure'}
+        revokePairing = @{'400'='revokeFailure'}
+    }
     $headers = $Document.components.headers
     foreach ($name in 'admissionDelay','busyDelay') {
         $delay = $headers[$name]
@@ -130,12 +139,18 @@ function Assert-DepotProtection($Document, $Baseline) {
                             }
                         }
                     }
-                    if ($authority -and ($reply.Contains('content') -or
-                        $fields.'Cache-Control'.'$ref' -cne '#/components/headers/noStore' -or
-                        $fields.Pragma.'$ref' -cne '#/components/headers/noCache')) { throw 'Admission reply' }
                 }
-                if (($method.Key -ceq 'head' -or ($op.operationId -ceq 'revokePairing' -and $code -ceq '200')) -and
-                    $reply.Contains('content')) { throw 'Unexpected body' }
+                if ($authority) {
+                    if ($fields.'Cache-Control'.'$ref' -cne '#/components/headers/noStore' -or
+                        $fields.Pragma.'$ref' -cne '#/components/headers/noCache') { throw 'OAuth cache' }
+                    $role = $roles[$op.operationId][$code]
+                    if (!$role) {
+                        if ($reply.Contains('content')) { throw 'Unexpected body' }
+                    } elseif ($reply.content.Count -ne 1 -or
+                        $reply.content.'application/json'.schema.'$ref' -cne ('./authorisation.json#/$defs/' + $role)) {
+                        throw 'OAuth body'
+                    }
+                } elseif ($method.Key -ceq 'head' -and $reply.Contains('content')) { throw 'Unexpected body' }
             }
             $count++
         }
@@ -150,8 +165,6 @@ if ($parts.headers.nextNonce.schema.'$ref' -cne './proof.json#/$defs/nonce') { t
 'Checked 15 operations and all local OpenAPI references.'
 $nonceErrors = @('DPoP','DPoP error="invalid_token"','DPoP error="invalid_dpop_proof"','DPoP error="use_dpop_nonce"')
 if (Compare-Object $nonceErrors $parts.headers.authenticate.schema.enum -CaseSensitive) { throw 'Challenge values' }
-$issuedShape = $api.paths['/v0/oauth/token'].post.responses['200'].content.'application/json'.schema
-if ($issuedShape.'$ref' -cne './authorisation.json#/$defs/issued') { throw 'Issued credential' }
 $rejected = 0
 foreach ($route in $api.paths.Values) {
     foreach ($op in $route.Values) {
@@ -173,14 +186,14 @@ Assert-DepotProtection $api $old
 if ($rejected -ne 15) { throw 'Protection coverage' }
 'Rejected all 15 weakened security declarations.'
 
-function Assert-DepotRefusalControl($Document, $Baseline, $Change) {
+function Assert-DepotResponseControl($Document, $Baseline, $Change) {
     $object, $field, $value, $expectedError = $Change
     $hadField = $object.Contains($field)
     $saved = $object[$field]
     if ($null -eq $value) { $object.Remove($field) } else { $object[$field] = $value }
     try {
         Assert-DepotProtection $Document $Baseline
-        throw 'Weakened refusal accepted'
+        throw 'Weakened response accepted'
     } catch {
         if ($_.Exception.Message -cne $expectedError) { throw }
     } finally {
@@ -195,14 +208,14 @@ foreach ($item in @(@{reply=$rate; delay=$parts.headers.admissionDelay},
     $reply = $item.reply
     foreach ($change in @(
         @($reply.headers,'Retry-After',$null,'Capacity'),
-        @($reply.headers,'Cache-Control',$null,'Admission reply'),
-        @($reply.headers,'Pragma',$null,'Admission reply'),
-        @($reply,'content',@{},'Admission reply'),
+        @($reply.headers,'Cache-Control',$null,'OAuth cache'),
+        @($reply.headers,'Pragma',$null,'OAuth cache'),
+        @($reply,'content',@{},'Unexpected body'),
         @($item.delay,'required',$false,'Delay definition'),
         @($item.delay.schema,'type','number','Delay definition'),
         @($item.delay.schema,'minimum',0,'Delay definition')
     )) {
-        Assert-DepotRefusalControl $api $old $change
+        Assert-DepotResponseControl $api $old $change
         $refusals++
     }
 }
@@ -225,7 +238,7 @@ $controls = @(
     @($offset,'content',$inventory.content,'Unexpected body')
 )
 foreach ($change in $controls) {
-    Assert-DepotRefusalControl $api $old $change
+    Assert-DepotResponseControl $api $old $change
 }
 Assert-DepotProtection $api $old
 if ($controls.Count -ne 9) { throw 'Inventory refusal coverage' }
@@ -291,9 +304,6 @@ $errors = @{
     revoke = 'revokeFailure'
 }
 foreach ($name in $errors.Keys) {
-    $reply = $api.paths["/v0/oauth/$name"].post.responses['400']
-    $ref = $reply.content.'application/json'.schema.'$ref'
-    if ($ref -cne ('./authorisation.json#/$defs/' + $errors[$name])) { throw 'Error role' }
     $failure = Get-DepotRole $errors[$name]
     foreach ($errorCode in 'invalid_dpop_proof','use_dpop_nonce','invalid_grant','slow_down','unexpected') {
         $allowed = $errorCode -cin 'invalid_dpop_proof','use_dpop_nonce' -or
