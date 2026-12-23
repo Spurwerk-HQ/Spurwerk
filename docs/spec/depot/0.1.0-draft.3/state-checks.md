@@ -158,7 +158,26 @@ function New-InventoryTrial {
     foreach ($name in 'custom_grants','record_retry','record_values') {
         Copy-Item -LiteralPath (Join-Path $source "tests/$name") -Destination $tests -Recurse
     }
-    Copy-Item -LiteralPath (Join-Path $contract 'exchange.json') -Destination $inventoryRoot
+    $documents = @{
+        '9FD872190D880F482D22DF5F712F2380D1192ED59A0A0218031CB535A9DA586C' = 'previous.json'
+        '69A6DB5F529DE95A01CBD2845557C44CD4D6E86B8B2A4B30FEEE06943DD665E8' = 'openapi.json'
+        '6D5E6B5C4F4E5E7F650A4EB5D582FD1169226E3F443A98718A3940B307FDFC00' = 'exchange.json'
+        '6550C4CE1859ECB6DC6633B03D71EEF1E0149BA47FC557EDD7332A1DC4CDBB8E' = 'proof.json'
+        'CEC06D3ADAE7CC3C588F9082C252D95722CA1F7D72A05128A86E68600882C6AB' = 'authorisation.json'
+    }
+    foreach ($entry in $documents.GetEnumerator()) {
+        $name = $entry.Value
+        $inputPath = if ($name -ceq 'previous.json') {
+            Join-Path $legacy 'openapi.json'
+        } else {
+            Join-Path $contract $name
+        }
+        $copy = Join-Path $inventoryRoot $name
+        Copy-Item -LiteralPath $inputPath -Destination $copy
+        if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -cne $entry.Key) {
+            throw "Review document $name"
+        }
+    }
     $examples = New-Item -ItemType Directory -Path (Join-Path $inventoryRoot 'examples')
     $prior = Split-Path $legacy -Leaf
     $version = Split-Path $contract -Leaf
@@ -182,12 +201,14 @@ function New-InventoryTrial {
         lib = Get-ExampleBlock state-checks rust
         raw_replies = Get-ExampleBlock raw-replies rust
         refusal = Get-ExampleBlock raw-inventory rust
+        surface = Get-ExampleBlock surface rust
         response_cases = Get-ExampleBlock reply-cases rust
         responses = (Get-ExampleBlock reply-checks rust) + [char]10 + '#[path = "raw_replies.rs"]' + [char]10 + 'mod raw_replies;' + [char]10
         authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
     }
     $expected = @{
-        lib = 'E1CE0C60316FD37749BE37FD8249C2D7A4A123C6E5F31AB38E46C7B9DA0D124F'
+        lib = 'C0F58A0F4B5BBECF126CC3403DE755D07AB574A5CBAF9B330379089ACE932FAD'
+        surface = '62E00E84A80B77EF751CCCB46727EB23EC4406DDEC1610CCD9A9A54D23F09E06'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
@@ -234,10 +255,10 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 43 library tests before
+and its grammar, limit and fixture tests. Require 47 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
-[OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md)
-and the twelve decoded cases shared
+[OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
+four [OpenAPI checks](surface.md) and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
 Keep the three draft.3 messages separate so the article example cannot
@@ -258,6 +279,7 @@ mod fixtures;
 mod flat;
 mod grammar;
 mod refusal;
+mod surface;
 mod wire;
 
 #[test]

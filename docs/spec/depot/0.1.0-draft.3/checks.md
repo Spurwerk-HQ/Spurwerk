@@ -21,6 +21,10 @@ No signed JWS, actual credentials, private keys or HTTP requests are needed.
 
 ## Operations
 
+Corrected 2026-12-23: the checks below allow an optional cursor and an
+incorrect success payload on `changes`. Run the [operation comparison](surface.md)
+in fixture or joint mode to check every parameter and response binding.
+
 Compare all methods with draft.2. Require proof alone on three OAuth
 operations and both requirements on the other twelve. A second security
 alternative would permit either credential alone. Test exactly that

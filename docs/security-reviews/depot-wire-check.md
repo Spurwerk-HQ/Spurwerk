@@ -158,6 +158,20 @@ rejected 12 changes to named responses and one change to the default.
 The independent reviewer repeated all 13 controls and verified both
 procedure digests. The follow-up found no remaining blocker.
 
+### Embedded OpenAPI documents
+
+On 23 December 2026 a separate Codex session without implementation
+context reviewed the [operation comparison](../spec/depot/0.1.0-draft.3/surface.md)
+at Git blob `9b9edaf`. The static review checked all five document hashes,
+unique keys, 385 local references, both changed module hashes and the
+assembled procedure in both modes. It found no blocking issue for the
+compiled synthetic documents.
+
+The implementing session separately checked duplicate names and verified
+that changing any one of the five files stopped assembly of the test
+project. The Rust assertions detected all 15 changes made after copying.
+Neither check authorises reading external messages.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
