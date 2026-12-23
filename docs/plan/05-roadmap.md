@@ -427,7 +427,10 @@ installation, prints it and gets a parts list.
 - Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its data sets (ADR-0054)
   with their specification, validator and geometry tool, every entry with its origin and licence
   (R-LIB-1); the satellite repository `Spurwerk-Articles`, created by @greluc before the first
-  capture, whose pinned release the package build takes (ADR-0054 rule 11); the starter set
+  capture, whose pinned release the package build takes (ADR-0054 rule 11), with its source register,
+  its deny list, the notices of the ODbL and the DbCL, and the removal of a data set from the history
+  tried on a scratch SHA-256 repository and written into the runbook, all before that capture
+  (ADR-0055 rules 4, 5, 11 and 14); the starter set
   with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
   answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
@@ -544,9 +547,10 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   security review of the service and its peer check (ADR-0029 rule 13, O-70).
 - XTrackCAD layout import; Project templates.
 - The open article database (R-LIB-9): `Spurwerk-Articles`, which holds the starter set since M1a with
-  one data set per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions once its
-  process, entry licences and deny list are decided (O-27), with its first release for the
-  community under the ODbL.
+  one data set per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions under
+  ADR-0055: the pull request template with its declaration, the form for value reports and the CI
+  checks of its rule 8; with its first release for the community under the ODbL, its contents under
+  the DbCL.
 
 **Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
 fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence import with every

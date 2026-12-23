@@ -41,9 +41,9 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0025](0025-no-third-party-programs-or-command-stations-before-1-0.md) | No third-party programs or command stations before 1.0 | Accepted; rules 1 and 4 superseded for the Z21 and JMRI backends by ADR-0031, rule 5 in part by ADR-0032 | O-17, O-19, O-20, O-21, O-26, O-50, O-53 |
 | [0026](0026-spurwerk-link-for-our-own-devices.md) | Spurwerk Link, the protocol of the devices built for Spurwerk | Accepted; the last sentence of rule 1 superseded by ADR-0031, the bullets of rule 16 on the packages, the USB portal and O-84 by ADR-0042 | O-45, O-50, O-85 |
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted; the sentence of rule 4 on the test ID superseded by ADR-0042 | O-12, O-85 |
-| [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039; its rule 4 superseded in one point each by ADR-0052 and ADR-0053 | O-27 |
+| [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039; its rule 4 superseded in one point each by ADR-0052 and ADR-0053; the delivery status of its rule 5 dropped by ADR-0055 | – |
 | [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Accepted | – |
-| [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted; its rule 5 superseded in one point and its rule 6 made specific by ADR-0053 | O-23, O-27 |
+| [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted; its rule 5 superseded in one point and its rule 6 made specific by ADR-0053 | O-23 |
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
@@ -52,7 +52,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |
 | [0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md) | The RPM package and Fedora's Packaging Guidelines | Accepted | – |
 | [0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md) | Media types and the platforms' file-type identifiers of the Project file and packages | Accepted | – |
-| [0039](0039-vehicle-articles-of-the-starter-set.md) | Vehicle articles of the starter set: own layouts and the track makers' starter packs | Accepted | O-27 |
+| [0039](0039-vehicle-articles-of-the-starter-set.md) | Vehicle articles of the starter set: own layouts and the track makers' starter packs | Accepted; the delivery status of its rule 8 dropped by ADR-0055 | – |
 | [0040](0040-wayland-panel-windows-xwayland-and-full-screen-on-a-monitor.md) | Floating panel windows under Wayland, an XWayland setting and full screen on a chosen monitor | Accepted | O-89 |
 | [0041](0041-photos-and-documents-of-the-collection.md) | Photos and documents of the Collection: formats, sizes and metadata | Accepted; supersedes part of ADR-0023 rule 2; part of rule 1 superseded by ADR-0051 | – |
 | [0042](0042-usb-identifiers-of-spurwerk-link-devices.md) | USB identifiers of Spurwerk Link devices: pid.codes once published, test IDs behind a setting, no USB portal in the Flatpak | Accepted | – |
@@ -65,13 +65,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Accepted | – |
 | [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Accepted | – |
 | [0051](0051-heic-photos-kept-without-a-decoder-in-releases.md) | HEIC photos kept without a decoder in releases | Accepted; supersedes part of ADR-0041 rule 1 | O-93 |
-| [0052](0052-automated-reading-of-product-pages-with-the-makers-permission.md) | Automated reading of product pages with the maker's permission | Accepted; its rule 1 superseded in one point by ADR-0053 | O-27 |
-| [0053](0053-track-makers-that-do-not-consent.md) | Track makers that do not consent: sources after silence, conditions and later refusal | Accepted | O-27 |
-| [0054](0054-catalogue-as-json-data-sets-per-manufacturer.md) | The Catalogue as JSON data sets, one per manufacturer, with a source at every value | Accepted; supersedes ADR-0016 rule 5 in one point | – |
+| [0052](0052-automated-reading-of-product-pages-with-the-makers-permission.md) | Automated reading of product pages with the maker's permission | Accepted; its rule 1 superseded in one point by ADR-0053; the delivery status of its rule 4 dropped by ADR-0055 | – |
+| [0053](0053-track-makers-that-do-not-consent.md) | Track makers that do not consent: sources after silence, conditions and later refusal | Accepted; its rule 6 completed by ADR-0055 | – |
+| [0054](0054-catalogue-as-json-data-sets-per-manufacturer.md) | The Catalogue as JSON data sets, one per manufacturer, with a source at every value | Accepted; supersedes ADR-0016 rule 5 in one point; the delivery status of its rule 8 dropped by ADR-0055 | – |
+| [0055](0055-article-database-open-to-contributions.md) | The article database open to contributions: sources, review, contents licence and withdrawal | Accepted; drops the delivery status of ADR-0028, ADR-0039, ADR-0052 and ADR-0054; completes ADR-0053 rule 6 | – |
 
-Decisions already scheduled for an ADR: opening the article database to contributions (O-27, M2),
-sandbox technology for scripts and extensions with the extension interface
-(O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or
+Decisions already scheduled for an ADR: sandbox technology for scripts and extensions with the
+extension interface (O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or
 the server variant), protocol drivers as extensions
 (after 1.0, [08](../plan/08-extension-system.md) §9.3).
 

@@ -37,6 +37,16 @@ The Catalogue entries that are kept and left out together: those of one company 
 brands, the user's own, or those of one imported source.
 _Avoid_: library, record (alone)
 
+**Source register** [Quellenregister]:
+The public list of the sources released for each company's articles, and of whether its data set
+takes contributions.
+_Avoid_: manufacturer list, whitelist
+
+**Value report** [Wertmeldung]:
+A hint that a value of the article database is wrong or missing. It is not a contribution: the
+maintainer reads the value at a source before it changes.
+_Avoid_: correction, contribution
+
 **Collection** [Bestand]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.

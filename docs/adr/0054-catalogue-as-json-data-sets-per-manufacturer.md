@@ -3,7 +3,8 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
 - **Status:** Accepted on 2026-12-23 by @greluc; supersedes ADR-0016 rule 5 in one point: the
-  repository of the article database comes in M1a, not in M2
+  repository of the article database comes in M1a, not in M2; the delivery status of its rule 8
+  dropped by ADR-0055
 - **Date:** 2026-12-23
 - **Deciders:** @greluc
 - **Related:** O-22, O-23, O-27 · R-LIB-1, R-LIB-2, R-LIB-6 to R-LIB-9, R-LIB-11, R-DEC-9, R-IO-2 ·
