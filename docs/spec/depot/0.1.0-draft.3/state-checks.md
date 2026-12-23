@@ -20,9 +20,10 @@ again after the final test. Keep the recovered queue journal separate.
 
 The synthetic transport decisions use fixed results. They open no
 connections. The authorisation module supplies the existing decoded
-fixtures. Check newly issued credentials under draft.3 only. The
-older JSON reader and the thirteen comparisons that require it are
-outside this run. A service digest alone cannot establish client agreement.
+fixtures. Check newly issued credentials under draft.3 only. The thirteen
+inventory comparisons use a separate locked Cargo project
+with the current inventory schema and the [projected examples](exchange-checks.md).
+A service digest alone cannot establish client agreement.
 
 ```powershell
 function Assert-Samples {
@@ -124,6 +125,78 @@ function Test-UploadDeclaration {
 Test-UploadDeclaration
 'Checked the 50 MiB declaration, both 40-piece suffixes and ten rejections.'
 ```
+
+## Inventory comparisons
+
+The assembler runs this fourth block after the ten model comparisons.
+Use only seven integration targets from the [reviewed tests](../0.1.0-draft.2/wire-check/README.md).
+Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
+On 23 December 2026 all eleven registry packages matched the stable
+sparse index and archive hashes. The manifests, licences and Rust sources
+of serde_core 1.0.230, serde_json 1.0.157 and zmij 1.0.23 matched their
+[registered revisions](../0.1.0-draft.2/wire-check/README.md).
+Keep the manifest, lock and test logic in the temporary directory.
+Select the twelve inventory examples with a versioned context. The
+[projection](exchange-checks.md#scope-of-the-version-change) preserves the
+lot creation and every note. In the temporary selection check require
+draft.3 and reject draft.2. Leave the prior checkout unchanged.
+
+```powershell
+function New-InventoryTrial {
+    $inventoryRoot = Join-Path $outputRoot 'inventory'
+    $wire = Join-Path $inventoryRoot 'wire-check'
+    $tests = Join-Path $wire 'tests'
+    $source = Join-Path $legacy 'wire-check'
+    $null = New-Item -ItemType Directory -Path $tests
+    foreach ($file in 'Cargo.toml','Cargo.lock','clippy.toml','deny.toml') {
+        Copy-Item -LiteralPath (Join-Path $source $file) -Destination $wire
+    }
+    foreach ($name in 'basic_fields','receipt_targets','record_retry','record_values','stock_grants','technical','warranty') {
+        Copy-Item -LiteralPath (Join-Path $source "tests/$name.rs") -Destination $tests
+    }
+    foreach ($name in 'custom_grants','record_retry','record_values') {
+        Copy-Item -LiteralPath (Join-Path $source "tests/$name") -Destination $tests -Recurse
+    }
+    Copy-Item -LiteralPath (Join-Path $contract 'exchange.json') -Destination $inventoryRoot
+    $examples = New-Item -ItemType Directory -Path (Join-Path $inventoryRoot 'examples')
+    $prior = Split-Path $legacy -Leaf
+    $version = Split-Path $contract -Leaf
+    foreach ($name in 'create','edit','stock','receipt','upload','record','cleared','placements','wagon','read-private','page','mixed-history') {
+        $payload = [IO.File]::ReadAllText((Join-Path $legacy "examples/$name.json"))
+        $current = Get-ExchangeExample $name $payload
+        $path = Join-Path $examples.FullName "$name.json"
+        [IO.File]::WriteAllText($path, $current)
+        if ([IO.File]::ReadAllText($path) -cne $current) { throw "Changed fixture $name" }
+    }
+    $selection = Join-Path $tests 'record_retry/selection.rs'
+    $original = [IO.File]::ReadAllText($selection)
+    $match = 'context["version"] == "0.1.0-draft.2"'
+    $refusal = '("version", "0.1.0-draft.1")'
+    foreach ($expression in $match, $refusal) {
+        if ($original.Split($expression, [StringSplitOptions]::None).Count -ne 2) {
+            throw 'Review the inventory version checks'
+        }
+    }
+    $current = $original.Replace($match, 'context["version"] == "0.1.0-draft.3"').Replace(
+        $refusal, '("version", "0.1.0-draft.2")')
+    [IO.File]::WriteAllText($selection, $current)
+    if ([IO.File]::ReadAllText($selection) -cne $current) { throw 'Inventory version mismatch' }
+    $wire
+}
+$wire = New-InventoryTrial
+Test-LocalPackage $wire wire '3,2,10,26,3,3,2'
+```
+
+Compare [all thirteen traces](../0.1.0-draft.2/comparison-suite.md#compare-the-clients)
+with the checked Depot outputs in order. Cover receipt targets, two retry
+matrices, price precision, calendar days, stock, custom fields, three
+restricted access decisions, basic fields, equipment and warranties.
+Keep raw body validation, authorisation and proof verification separate.
+
+The 23 December 2026 Windows x86-64 trial failed the selection check
+with the old version and passed all 49 tests with the projected cases.
+For each trace omit the call, assign it to the model project and supply
+a changed service result in separate runs. All 39 controls failed as expected.
 
 ## Negative controls
 

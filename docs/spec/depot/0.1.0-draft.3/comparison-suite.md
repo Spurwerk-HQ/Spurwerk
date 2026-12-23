@@ -72,8 +72,8 @@ function Get-PairEvidence {
 ## Assemble the models
 
 The [earlier authorisation module](../0.1.0-draft.2/authorisation-trial.md#reproduction)
-supplies decoded fields and six base tests. No Cargo invocation builds
-the draft.2 wire package. Add the [draft.3 replies](reply-checks.md),
+supplies decoded fields and six base tests. Use the [seven inventory test targets](state-checks.md#inventory-comparisons)
+in a separate temporary workspace. Add the [draft.3 replies](reply-checks.md),
 [signing limit](signing-checks.md) and [fresh pairing cases](recovery-checks.md).
 Separate the Depot and client target directories. The two checkouts
 exchange only checked synthetic observations.
@@ -94,7 +94,8 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 ## Require all cases
 
 Check 11 library tests and 94 integration tests with no ignored or
-filtered tests. The 11 include the six base tests. The two
+filtered tests. Also require 49 inventory tests across seven targets.
+The 11 include the six base tests. The two
 [Collection tests](checks.md#local-purchase-data) check extension
 visibility before and after editing a retained value. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,

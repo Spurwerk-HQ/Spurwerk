@@ -32,7 +32,7 @@ The hashes identify inputs. Trust in their origin requires separate review.
 ## Assemble for inspection
 
 Save this block alone as `prepare.ps1` in `$work`. It selects the complete
-checks, ten model calls and named functions from the [previous comparison](../0.1.0-draft.2/comparison-suite.md)
+checks, ten model and thirteen inventory calls and named functions from the [previous comparison](../0.1.0-draft.2/comparison-suite.md)
 and the [current procedure](comparison-suite.md). It checks the assembled
 UTF-8 bytes before creating a new file. No extracted command runs during
 preparation. Keep the two scripts outside the project.
@@ -68,11 +68,12 @@ function Get-Helpers([string]$Source, [string[]]$Names) {
     }
 }
 
-function Get-ModelComparisons([string]$Source) {
+function Get-ClientComparisons([string]$Source, [ValidateSet('model','wire')][string]$Project) {
     $cases = @(Get-Statements $Source | Where-Object {
-        $_.Extent.Text -cmatch '^Compare-ClientCase [a-z-]+ model '
+        $_.Extent.Text -cmatch "^Compare-ClientCase [a-z-]+ $Project "
     })
-    if ($cases.Count -ne 10) { throw 'Expected ten model comparisons' }
+    $expected = if ($Project -ceq 'model') { 10 } else { 13 }
+    if ($cases.Count -ne $expected) { throw "Incomplete $Project comparisons" }
     foreach ($case in $cases) { $case.Extent.Text }
 }
 
@@ -80,7 +81,7 @@ $common = @(Get-Sections $legacy comparison-suite 6)
 $traces = @(Get-Sections $legacy comparison-checks 8)
 $device = @(Get-Sections $legacy authorisation-checks 5)
 $states = @(Get-Sections $contract device-states 3)
-$checks = @(Get-Sections $contract state-checks 3)
+$checks = @(Get-Sections $contract state-checks 4)
 $delivery = @(Get-Sections $legacy delivery-checks 2)
 $matrix = @(Get-Sections $contract delivery-checks 2)
 $run = @(Get-Sections $contract comparison-suite 4)
@@ -130,14 +131,17 @@ $sections = @(
     Get-Sections $legacy queue-comparison 1
     Get-Sections $contract collection-cases 1
     Get-Sections $contract restart-checks 1
-    Get-ModelComparisons $common[4]
+    Get-ClientComparisons $common[4] model
+    Get-Helpers (Get-Sections $contract exchange-checks 1) Get-ExchangeExample
+    $checks[3]
+    Get-ClientComparisons $common[4] wire
     $checks[1]
     $run[2]
     $run[3]
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '662358E04FDAA60104707795684CEFEF7850B42875E5B665EA0CA2A3874617E2'
+$expected = '26DF66F8EC946E06BCE827004F98762C830987E79B442CAA524128B6BA073B44'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -157,7 +161,7 @@ worktrees after recording the results.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '662358E04FDAA60104707795684CEFEF7850B42875E5B665EA0CA2A3874617E2') { throw 'Comparison changed' }
+    '26DF66F8EC946E06BCE827004F98762C830987E79B442CAA524128B6BA073B44') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
@@ -169,7 +173,8 @@ digest. Inspect both the order and the full commands. Repeat the
 negative controls in a disposable copy. Remove a block, add one,
 substitute another, swap adjacent blocks and reduce an expected test
 count. Also remove the Collection module and then restore it with one
-expected test instead of two. Each change must fail before creating an
+expected test instead of two. Remove each inventory call or change its
+project and verify that preparation stops. Each change must fail before creating an
 executable comparison.
 Restore the original text and reproduce the reviewed digest. Keep
 the expected hash in both blocks in step.
