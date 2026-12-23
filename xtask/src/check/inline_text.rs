@@ -10,7 +10,7 @@ use crate::finding::Finding;
 const PROPER_NAMES: [&str; 1] = ["Spurwerk"];
 
 /// Attributes and errors whose text is for developers.
-const DEVELOPER_TEXT: [&str; 2] = ["#[error(", "reason = "];
+const DEVELOPER_TEXT: [&str; 3] = ["#[error(", "#[must_use = ", "reason = "];
 
 /// Finds the string literals of a Rust file that look like words for the user: those with a capital
 /// letter or a space. IDs and other technical names have neither.
@@ -64,6 +64,7 @@ mod tests {
             "MessageId::new(\"workspace-plan\")",
             "const TITLE: &str = \"Spurwerk\";",
             "#[error(\"The window could not run\")]",
+            "#[must_use = \"It does nothing until it is shown.\"]",
             "#[expect(clippy::x, reason = \"The lint is wrong here.\")]",
             "// Shows \"Save\".",
             "\", \"",

@@ -3,6 +3,7 @@
 
 //! Which files the checks of view code read: looks from tokens, texts from catalogues.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::inline_text;
@@ -10,6 +11,7 @@ use super::look_literal;
 use super::message;
 use super::message::SourceFile;
 use super::message::Sources;
+use crate::code;
 use crate::finding::Finding;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
@@ -29,7 +31,7 @@ struct LoadedFile {
 
 /// Checks that every crate but `theme` leaves its look to the design tokens.
 pub(crate) fn check_looks(repository: &Repository) -> Result<Vec<Finding>, RepositoryError> {
-    let files = load(repository, CRATE_FOLDER, "rs")?;
+    let files = load_program(repository)?;
     let outside = files
         .iter()
         .filter(|file| !file.path.starts_with(THEME_FOLDER));
@@ -39,7 +41,7 @@ pub(crate) fn check_looks(repository: &Repository) -> Result<Vec<Finding>, Repos
 
 /// Checks that texts come from the catalogues and that code and catalogues fit together.
 pub(crate) fn check_texts(repository: &Repository) -> Result<Vec<Finding>, RepositoryError> {
-    let code = load(repository, CRATE_FOLDER, "rs")?;
+    let code = load_program(repository)?;
     let source = load(repository, SOURCE_CATALOGUE, "ftl")?;
     let german = load(repository, GERMAN_CATALOGUE, "ftl")?;
     let mut findings = message::check(&Sources {
@@ -61,6 +63,17 @@ fn borrow(files: &[LoadedFile]) -> Vec<SourceFile<'_>> {
             text: &file.text,
         })
         .collect()
+}
+
+/// Reads the Rust files of the crates that are not for tests only.
+fn load_program(repository: &Repository) -> Result<Vec<LoadedFile>, RepositoryError> {
+    let mut files = load(repository, CRATE_FOLDER, "rs")?;
+    let tests: BTreeSet<String> = files
+        .iter()
+        .flat_map(|file| code::test_files(&file.path, &file.text))
+        .collect();
+    files.retain(|file| !tests.contains(&file.path));
+    Ok(files)
 }
 
 fn load(
