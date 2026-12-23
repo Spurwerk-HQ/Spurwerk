@@ -3,8 +3,8 @@
 
 //! Reads a theme pack that anyone could have written, up to the check of its contrasts.
 //!
-//! The input holds the files of the pack, separated by [`SEPARATOR`]. An empty file stands for that
-//! of the Dark theme, so that a change of one file still gives a theme with every token.
+//! The input holds the files of the pack, separated by [`SEPARATOR`], the manifest first. An empty
+//! manifest stands for [`MANIFEST`]. The theme gets what it does not set from the default theme.
 
 #![no_main]
 
@@ -14,17 +14,10 @@ use std::str;
 use libfuzzer_sys::fuzz_target;
 use spwk_theme::api::Pack;
 use spwk_theme::api::PackSource;
-use spwk_theme::api::Theme;
 use spwk_theme::api::TokenFile;
 
 const SEPARATOR: &str = "---\n";
-const MANIFEST: &str = include_str!("../../crates/theme/themes/dark/theme.toml");
-const TOKEN_FILES: [&str; 4] = [
-    include_str!("../../crates/theme/themes/dark/colours.toml"),
-    include_str!("../../crates/theme/themes/dark/layout.toml"),
-    include_str!("../../crates/theme/themes/dark/motion.toml"),
-    include_str!("../../crates/theme/themes/dark/typography.toml"),
-];
+const MANIFEST: &str = include_str!("../corpus/theme/manifest.txt");
 
 fuzz_target!(|input: &[u8]| {
     if let Ok(text) = str::from_utf8(input) {
@@ -34,32 +27,36 @@ fuzz_target!(|input: &[u8]| {
 
 fn read(text: &str) {
     let mut files = text.split(SEPARATOR);
-    let mut next_or = |bundled| {
-        files
-            .next()
-            .filter(|file| !file.is_empty())
-            .unwrap_or(bundled)
-    };
-    let manifest = next_or(MANIFEST);
-    let mut texts = TOKEN_FILES.map(next_or).to_vec();
-    texts.extend(files);
-    let token_files: Vec<TokenFile<'_>> = texts
-        .into_iter()
+    let manifest = files.next().filter(|file| !file.is_empty());
+    let token_files: Vec<TokenFile<'_>> = files
         .map(|text| TokenFile {
             name: "tokens.toml",
             text,
         })
         .collect();
     let source = PackSource {
-        manifest,
+        manifest: manifest.unwrap_or(MANIFEST),
         token_files: &token_files,
     };
-    match Pack::parse(&source).and_then(|pack| Theme::resolve(&pack)) {
-        Ok(theme) => {
-            hint::black_box(spwk_theme::api::check_contrast(&theme));
-        }
+    match Pack::parse(&source) {
+        Ok(pack) => install(pack),
         Err(error) => {
             hint::black_box(error.to_string());
         }
+    }
+}
+
+fn install(pack: Pack) {
+    let default = spwk_theme::api::default_theme().expect("the default theme is valid");
+    let (themes, refused) = spwk_theme::api::install(&default, vec![pack]);
+    assert_eq!(themes.len() + refused.len(), 1, "a theme was lost");
+    for theme in &themes {
+        // Taking the values of the base themes once has to be enough.
+        assert!(theme.is_safe(), "a safety colour is unreadable");
+        hint::black_box(theme.contrast_problems());
+        hint::black_box(theme.name("de-DE"));
+    }
+    for one in &refused {
+        hint::black_box(one.error.to_string());
     }
 }

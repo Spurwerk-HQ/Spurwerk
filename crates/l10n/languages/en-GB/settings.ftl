@@ -27,6 +27,15 @@ settings-language-choice = { $name }, { $percent } %
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
 
+# Below the list of themes, for a theme that the user added. Its colours for the emergency stop, errors or occupied track are too hard to see, so those of the theme it is based on are used. $tokens lists the technical names, such as safety.stop-fill.
+settings-theme-safety-colours = Some safety colours of this theme are too hard to see. Spurwerk uses those of its base theme instead: { $tokens }
+
+# Below the list of themes, for a theme that the user added. $count is the number of combinations of a colour and its background that are hard to tell apart.
+settings-theme-low-contrast = { $count ->
+    [one] { $count } combination of colours in this theme has too little contrast.
+   *[other] { $count } combinations of colours in this theme have too little contrast.
+}
+
 # Label of the list of sizes for everything the program shows, from 80 to 200 per cent.
 settings-scale = Scale
 

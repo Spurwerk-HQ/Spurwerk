@@ -42,6 +42,14 @@ pub(crate) enum StartError {
         name: String,
         refusal: PackRefusal,
     },
+    /// A theme of the user cannot be used.
+    #[cfg(feature = "desktop")]
+    #[error("a theme of the user cannot be used")]
+    ThemePack {
+        /// The name of its folder.
+        name: String,
+        refusal: PackRefusal,
+    },
     /// A language pack of the user has text that runs from right to left.
     #[error("a language pack of the user has text that runs from right to left")]
     RightToLeft(String),
@@ -90,9 +98,13 @@ pub(crate) fn text(error: &StartError, translator: &Translator) -> String {
         }
         StartError::Settings(problem) => settings_text(*problem, translator),
         StartError::LanguagePack { name, refusal } => {
-            let cause = refusal.to_string();
-            let arguments = Arguments::new().text("name", name).text("cause", &cause);
-            translator.text_with(MessageId::new("start-language-pack-refused"), &arguments)
+            let id = MessageId::new("start-language-pack-refused");
+            pack_text(id, name, refusal, translator)
+        }
+        #[cfg(feature = "desktop")]
+        StartError::ThemePack { name, refusal } => {
+            let id = MessageId::new("start-theme-refused");
+            pack_text(id, name, refusal, translator)
         }
         StartError::RightToLeft(tag) => {
             with_name(MessageId::new("start-language-pack-right-to-left"), tag)
@@ -106,6 +118,12 @@ pub(crate) fn text(error: &StartError, translator: &Translator) -> String {
         }
         StartError::NoLog => translator.text(MessageId::new("start-no-log")).into_owned(),
     }
+}
+
+fn pack_text(id: MessageId, name: &str, refusal: &PackRefusal, translator: &Translator) -> String {
+    let cause = refusal.to_string();
+    let arguments = Arguments::new().text("name", name).text("cause", &cause);
+    translator.text_with(id, &arguments)
 }
 
 fn data_root_id(problem: Problem) -> MessageId {

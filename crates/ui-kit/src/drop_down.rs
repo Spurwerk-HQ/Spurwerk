@@ -47,6 +47,7 @@ pub struct DropDown<'a> {
     key: IdSalt,
     label: &'a str,
     options: &'a [&'a str],
+    hint: Option<&'a str>,
 }
 
 /// The state of the list while it is open.
@@ -72,7 +73,14 @@ impl<'a> DropDown<'a> {
             key: IdSalt::new(key),
             label,
             options,
+            hint: None,
         }
+    }
+
+    /// Sets a text below the field that describes it.
+    pub const fn hint(mut self, hint: &'a str) -> Self {
+        self.hint = Some(hint);
+        self
     }
 
     /// Adds the field to `ui` over its whole width, showing the option at `selected`.
@@ -97,6 +105,7 @@ impl<'a> DropDown<'a> {
             ui.accesskit_node_builder(id, |node| {
                 node.push_labelled_by(label_id.accesskit_id());
             });
+            field::explain(ui, kit, id, None, self.hint);
             if let Some(list) = kept {
                 state::keep(ui, id, list);
             }

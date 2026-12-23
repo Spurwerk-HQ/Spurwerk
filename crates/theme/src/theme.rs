@@ -7,8 +7,7 @@ use std::time::Duration;
 
 use crate::colour::Colour;
 use crate::error::ThemeError;
-use crate::pack::Mode;
-use crate::pack::Pack;
+use crate::manifest::Mode;
 use crate::token::ColourToken;
 use crate::token::Colours;
 use crate::token::DurationToken;
@@ -21,6 +20,7 @@ use crate::token::PatternToken;
 use crate::token::Patterns;
 use crate::token::TextStyles;
 use crate::token::TextToken;
+use crate::token_settings::TokenSettings;
 use crate::value::DashPattern;
 use crate::value::Dip;
 use crate::value::Easing;
@@ -39,20 +39,20 @@ pub struct Theme {
 }
 
 impl Theme {
-    /// Gives every token the value that `pack` sets.
+    /// Gives every token the value that `settings` lead to.
     ///
     /// # Errors
     ///
     /// Returns [`ThemeError`] when a token has no value or its references do not end.
-    pub fn resolve(pack: &Pack) -> Result<Self, ThemeError> {
+    pub(crate) fn resolve(mode: Mode, settings: &TokenSettings) -> Result<Self, ThemeError> {
         Ok(Self {
-            mode: pack.manifest().mode,
-            colours: Colours::try_from_fn(|token| pack.colours.resolve(token))?,
-            lengths: Lengths::try_from_fn(|token| pack.lengths.resolve(token))?,
-            text_styles: TextStyles::try_from_fn(|token| pack.text_styles.resolve(token))?,
-            patterns: Patterns::try_from_fn(|token| pack.patterns.resolve(token))?,
-            durations: Durations::try_from_fn(|token| pack.durations.resolve(token))?,
-            easings: Easings::try_from_fn(|token| pack.easings.resolve(token))?,
+            mode,
+            colours: Colours::try_from_fn(|token| settings.colours.resolve(token))?,
+            lengths: Lengths::try_from_fn(|token| settings.lengths.resolve(token))?,
+            text_styles: TextStyles::try_from_fn(|token| settings.text_styles.resolve(token))?,
+            patterns: Patterns::try_from_fn(|token| settings.patterns.resolve(token))?,
+            durations: Durations::try_from_fn(|token| settings.durations.resolve(token))?,
+            easings: Easings::try_from_fn(|token| settings.easings.resolve(token))?,
         })
     }
 

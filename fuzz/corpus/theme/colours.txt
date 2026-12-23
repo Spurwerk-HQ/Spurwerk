@@ -6,3 +6,12 @@ window = "palette.grey"
 panel = "surface.window"
 [text]
 primary = "#E8E9EB80"
+[safety]
+stop-fill = "#5A0A12"
+[canvas]
+background = "#FFFFFF"
+---
+[control-panel]
+occupied = "#000000"
+short-circuit = "#B00000"
+signal-stop = "#B00000"

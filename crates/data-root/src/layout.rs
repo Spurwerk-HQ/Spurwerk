@@ -35,6 +35,8 @@ pub enum Section {
     Logs,
     /// The language packs of the user, each in a folder of its own.
     Languages,
+    /// The themes of the user, each in a folder of its own.
+    Themes,
 }
 
 impl Section {
@@ -43,6 +45,7 @@ impl Section {
             Self::Settings => "settings",
             Self::Logs => "logs",
             Self::Languages => "languages",
+            Self::Themes => "themes",
         }
     }
 }

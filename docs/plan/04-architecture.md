@@ -984,7 +984,14 @@ themes/
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
   safety tokens fall back to the base values when a theme makes them unreadable; state patterns,
   symbols and labels and the emergency-stop and track-power symbols cannot be changed by a theme
-  (R-UI-5, R-UI-16).
+  (R-UI-5, R-UI-16). A translucent colour is measured as it looks on its surface.
+- **User themes:** the program reads the folders in `themes/` of the data root at its start, each
+  named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
+  files of 256 KiB, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
+  a surface where the value of no base theme can be read either; its author then has to set that
+  token as well. The settings name the safety tokens that a base theme gives, and otherwise count
+  the pairs with too little contrast.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18).
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in

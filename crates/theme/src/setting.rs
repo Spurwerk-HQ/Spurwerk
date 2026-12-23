@@ -56,6 +56,18 @@ impl<T: Token, V: Copy> Settings<T, V> {
         }
     }
 
+    /// Sets `token` to `value`, whatever it was set to.
+    pub(crate) fn replace(&mut self, token: T, value: V) {
+        self.0.insert(token, Setting::Value(value));
+    }
+
+    /// Takes every token that is not set from `base`.
+    pub(crate) fn fill_from(&mut self, base: &Self) {
+        for (token, setting) in &base.0 {
+            self.0.entry(*token).or_insert(*setting);
+        }
+    }
+
     /// The value of `token` at the end of its references.
     pub(crate) fn resolve(&self, token: T) -> Result<V, ThemeError> {
         let mut current = token;

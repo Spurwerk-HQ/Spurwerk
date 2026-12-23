@@ -112,7 +112,10 @@ and tests 1, 2 and 4 come with M0b.*
 A theme sets values for role tokens and, where a component needs it, for component tokens; every
 token it does not set resolves along its base chain to the default theme (ADR-0010 rule 4). The
 bundled themes of [03](03-colour-and-themes.md) §1 set every colour role. A user theme may set any
-token; a safety token below its minimum falls back as ADR-0010 rule 7 says.
+token; a safety token below its minimum falls back as ADR-0010 rule 7 says. The safety tokens are
+`safety.stop-fill`, `safety.stop-on-fill`, `status.warning`, `status.error`, `status.error-text`,
+`control-panel.occupied`, `control-panel.short-circuit` and `control-panel.signal-stop`. A theme
+whose surfaces make one of them unreadable with the value of every base theme too is refused.
 
 ## 7. What a theme cannot change
 

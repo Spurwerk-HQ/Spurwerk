@@ -60,11 +60,31 @@ impl Colour {
         })
     }
 
-    /// The contrast ratio of two opaque colours after WCAG 2.2, from 1 to 21.
+    /// The contrast ratio after WCAG 2.2, from 1 to 21, of this colour drawn on `ground`.
+    ///
+    /// The ratio is 1 on a ground that is not opaque, because what lies below it is not known.
     #[must_use]
-    pub fn contrast(self, other: Self) -> f64 {
-        let (first, second) = (self.luminance(), other.luminance());
+    pub fn contrast_on(self, ground: Self) -> f64 {
+        if ground.alpha != u8::MAX {
+            return 1.0;
+        }
+        let (first, second) = (self.over(ground).luminance(), ground.luminance());
         (first.max(second) + FLARE) / (first.min(second) + FLARE)
+    }
+
+    /// The colour that shows where this one is drawn on an opaque `ground`.
+    fn over(self, ground: Self) -> Self {
+        let blend = |above: u8, below: u8| {
+            let [above, below, alpha] = [above, below, self.alpha].map(u16::from);
+            let full = u16::from(u8::MAX);
+            let sum = above * alpha + below * (full - alpha);
+            u8::try_from((sum + full / 2) / full).unwrap_or(u8::MAX)
+        };
+        Self::opaque(
+            blend(self.red, ground.red),
+            blend(self.green, ground.green),
+            blend(self.blue, ground.blue),
+        )
     }
 
     /// The relative luminance after WCAG 2.2, from 0 to 1, without regard to alpha.
@@ -125,9 +145,31 @@ mod tests {
     fn measures_contrast_as_wcag_defines_it() {
         let black = Colour::opaque(0, 0, 0);
         let white = Colour::opaque(255, 255, 255);
-        assert!((black.contrast(white) - 21.0).abs() < 1e-9);
-        assert!((white.contrast(white) - 1.0).abs() < 1e-9);
+        assert!((black.contrast_on(white) - 21.0).abs() < 1e-9);
+        assert!((white.contrast_on(white) - 1.0).abs() < 1e-9);
         let grey = Colour::opaque(0x77, 0x77, 0x77);
-        assert!((grey.contrast(white) - 4.478).abs() < 1e-3);
+        assert!((grey.contrast_on(white) - 4.478).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_translucent_colour_contrasts_less() {
+        let black = Colour::opaque(0, 0, 0);
+        let white = Colour::opaque(255, 255, 255);
+        let half = Colour {
+            alpha: 128,
+            ..black
+        };
+        let mixed = Colour::opaque(127, 127, 127);
+        assert!((half.contrast_on(white) - mixed.contrast_on(white)).abs() < 1e-9);
+        let none = Colour { alpha: 0, ..black };
+        assert!((none.contrast_on(white) - 1.0).abs() < 1e-9);
+        assert!(
+            (black.contrast_on(Colour {
+                alpha: 254,
+                ..white
+            }) - 1.0)
+                .abs()
+                < 1e-9
+        );
     }
 }

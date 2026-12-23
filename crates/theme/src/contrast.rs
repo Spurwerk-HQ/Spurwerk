@@ -7,7 +7,8 @@ use std::fmt;
 use std::fmt::Display;
 use std::fmt::Formatter;
 
-use crate::pack::Mode;
+use crate::colour::Colour;
+use crate::manifest::Mode;
 use crate::theme::Theme;
 use crate::token::ColourToken;
 use crate::token::ColourToken as C;
@@ -20,12 +21,28 @@ enum PairKind {
 }
 
 impl PairKind {
-    /// The smallest ratio, after WCAG 2.2 level AA and level AAA for text under high contrast.
-    fn minimum(self, mode: Mode) -> f64 {
-        match (self, mode) {
-            (Self::Text, Mode::HighContrast) => 7.0,
-            (Self::Text, Mode::Light | Mode::Dark) => 4.5,
+    /// The smallest ratio (WCAG 2.2, success criteria 1.4.3, 1.4.6 and 1.4.11).
+    const fn minimum(self, level: Level) -> f64 {
+        match (self, level) {
+            (Self::Text, Level::Aaa) => 7.0,
+            (Self::Text, Level::Aa) => 4.5,
             (Self::NonText, _) => 3.0,
+        }
+    }
+}
+
+/// A conformance level of WCAG 2.2.
+#[derive(Clone, Copy, Debug)]
+enum Level {
+    Aa,
+    Aaa,
+}
+
+impl Level {
+    const fn of(mode: Mode) -> Self {
+        match mode {
+            Mode::HighContrast => Self::Aaa,
+            Mode::Light | Mode::Dark => Self::Aa,
         }
     }
 }
@@ -146,6 +163,31 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::DialogBorder], PANEL),
 ];
 
+/// The colours of the emergency stop, track power, errors, occupied track, short circuits and
+/// signals at stop, which a theme cannot make unreadable (design system 03 §7).
+///
+/// A colour comes after those that it is drawn on.
+pub(crate) const SAFETY_TOKENS: [ColourToken; 8] = [
+    C::SafetyStopFill,
+    C::SafetyStopOnFill,
+    C::StatusWarning,
+    C::StatusError,
+    C::StatusErrorText,
+    C::ControlPanelOccupied,
+    C::ControlPanelShortCircuit,
+    C::ControlPanelSignalStop,
+];
+
+/// Whether `colour` could stand for `token` in `theme`, by level AA.
+pub(crate) fn is_readable(theme: &Theme, token: ColourToken, colour: Colour) -> bool {
+    let mut pairs = PAIRS.iter().filter(|one| one.foreground.contains(&token));
+    pairs.all(|pairs| {
+        let minimum = pairs.kind.minimum(Level::Aa);
+        let mut grounds = pairs.backgrounds.iter().map(|ground| theme.colour(*ground));
+        grounds.all(|ground| colour.contrast_on(ground) >= minimum)
+    })
+}
+
 /// A pair of colours that is too hard to tell apart.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContrastProblem {
@@ -178,13 +220,13 @@ impl Display for ContrastProblem {
 pub fn check_contrast(theme: &Theme) -> Vec<ContrastProblem> {
     let mut problems = Vec::new();
     for pairs in PAIRS {
-        let minimum = pairs.kind.minimum(theme.mode());
+        let minimum = pairs.kind.minimum(Level::of(theme.mode()));
         for background in pairs.backgrounds {
             let ground = theme.colour(*background);
             let ratios = pairs
                 .foreground
                 .iter()
-                .map(|token| theme.colour(*token).contrast(ground));
+                .map(|token| theme.colour(*token).contrast_on(ground));
             let ratio = ratios.fold(0.0, f64::max);
             if ratio < minimum {
                 problems.push(ContrastProblem {

@@ -57,6 +57,9 @@ start-language-pack-refused = The language pack { $name } is not used: { $cause 
 # A language pack of the user is written in a script that runs from right to left, such as Hebrew. $name is the name of its folder, such as he-IL.
 start-language-pack-right-to-left = The language pack { $name } has text that runs from right to left. Spurwerk cannot show it in the right order yet.
 
+# A theme that the user put into the data folder cannot be used. $name is the name of its folder, $cause a technical description in English.
+start-theme-refused = The theme { $name } is not used: { $cause }
+
 # The settings name a theme that is not there. $name is its identifier, such as dark.
 start-settings-unknown-theme = The theme { $name } is not installed. Spurwerk uses the theme Dark.
 

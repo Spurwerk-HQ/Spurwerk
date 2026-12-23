@@ -19,6 +19,7 @@ start-settings-unreadable = Die Einstellungsdatei kann nicht gelesen werden. Spu
 start-settings-unknown-language = Die Sprache { $name } ist nicht installiert. Spurwerk verwendet Englisch.
 start-language-pack-refused = Das Sprachpaket { $name } wird nicht verwendet: { $cause }
 start-language-pack-right-to-left = Das Sprachpaket { $name } enthält Text, der von rechts nach links läuft. Spurwerk kann ihn noch nicht in der richtigen Reihenfolge anzeigen.
+start-theme-refused = Das Theme { $name } wird nicht verwendet: { $cause }
 start-settings-unknown-theme = Das Theme { $name } ist nicht installiert. Spurwerk verwendet das Theme Dunkel.
 start-no-log = Das Protokoll kann nicht geschrieben werden. Spurwerk läuft ohne es weiter.
 start-ended-with-failure = Spurwerk musste beendet werden: { $cause }

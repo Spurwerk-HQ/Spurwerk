@@ -13,8 +13,12 @@ mod error;
 mod font;
 mod installed;
 mod limit;
+mod manifest;
 mod pack;
 mod setting;
+#[cfg(test)]
+mod test_pack;
 mod theme;
 mod token;
+mod token_settings;
 mod value;

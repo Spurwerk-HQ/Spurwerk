@@ -37,7 +37,12 @@ const SOURCE: PackSource<'static> = PackSource {
 ///
 /// Returns [`ThemeError`] when the bundled files are wrong, which the tests of this crate rule out.
 pub fn dark() -> Result<Theme, ThemeError> {
-    Theme::resolve(&pack()?)
+    resolve(pack()?)
+}
+
+fn resolve(pack: Pack) -> Result<Theme, ThemeError> {
+    let (manifest, settings) = pack.into_parts();
+    Theme::resolve(manifest.mode, &settings)
 }
 
 /// The pack of the default theme.
@@ -62,7 +67,7 @@ mod tests {
             manifest: SOURCE.manifest,
             token_files: &token_files,
         };
-        Theme::resolve(&Pack::parse(&source)?)
+        resolve(Pack::parse(&source)?)
     }
 
     #[test]

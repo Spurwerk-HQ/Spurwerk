@@ -32,7 +32,12 @@ const VERSION: ProgramVersion = ProgramVersion::new(VERSION_NAME);
 pub(crate) struct Session {
     pub(crate) log: Logger,
     pub(crate) translator: Translator,
-    _data_root: DataRoot,
+    /// Keeps the data root locked for this process.
+    #[cfg_attr(
+        not(feature = "desktop"),
+        expect(dead_code, reason = "only a window reads more from it")
+    )]
+    pub(crate) data_root: DataRoot,
 }
 
 /// What was read at the start and goes to the window.
@@ -90,7 +95,7 @@ impl Session {
         let session = Self {
             log,
             translator,
-            _data_root: data_root,
+            data_root,
         };
         let notices = problems.iter().map(|problem| session.report(problem));
         let started = Started {
@@ -214,7 +219,7 @@ mod tests {
         let dutch = Translator::new(&started.languages, "nl-NL").unwrap();
         assert_eq!(dutch.text(MessageId::new("menu-file")), "Bestand");
         assert_eq!(dutch.text(MessageId::new("dialog-close")), "Close");
-        let [name, direction, content] = &started.notices[..] else {
+        let [name, content, direction] = &started.notices[..] else {
             panic!("{:?}", started.notices);
         };
         assert!(name.contains("dutch") && name.contains("must be called nl-NL"));

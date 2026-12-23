@@ -16,6 +16,11 @@ settings-language = Sprache
 settings-language-choice = { $name }, { $percent } %
 
 settings-theme = Theme
+settings-theme-safety-colours = Einige Sicherheitsfarben dieses Themes sind zu schlecht zu sehen. Spurwerk verwendet stattdessen die seines Basis-Themes: { $tokens }
+settings-theme-low-contrast = { $count ->
+    [one] { $count } Farbkombination dieses Themes hat zu wenig Kontrast.
+   *[other] { $count } Farbkombinationen dieses Themes haben zu wenig Kontrast.
+}
 
 settings-scale = Skalierung
 

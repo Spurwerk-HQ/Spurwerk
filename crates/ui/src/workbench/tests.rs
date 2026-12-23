@@ -19,6 +19,7 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
@@ -59,6 +60,7 @@ struct Start {
     platform: Platform,
     preferences: Preferences,
     user_packs: Vec<Pack>,
+    user_themes: Vec<InstalledTheme>,
     notices: Vec<String>,
     save: SaveState,
     size: Vec2,
@@ -71,6 +73,7 @@ impl Default for Start {
             platform: Platform::Windows,
             preferences: Preferences::default(),
             user_packs: Vec::new(),
+            user_themes: Vec::new(),
             notices: Vec::new(),
             save: SaveState::Saved,
             size: smallest(1.0),
@@ -101,7 +104,7 @@ impl Start {
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
-            themes: (spwk_theme::api::default_theme().unwrap(), Vec::new()),
+            themes: (spwk_theme::api::default_theme().unwrap(), self.user_themes),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
             notices: self.notices,
@@ -357,6 +360,84 @@ fn a_pack_of_the_user_is_offered_with_its_completeness() {
     let bar = &window.harness;
     bar.get_by_role_and_label(Role::MenuItem, "Bestand");
     bar.get_by_role_and_label(Role::MenuItem, "View");
+}
+
+/// A theme based on Dark that sets what `tokens` says.
+fn user_theme(tokens: &str) -> InstalledTheme {
+    let source = spwk_theme::api::PackSource {
+        manifest: "schema = 1\nid = \"own\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
+                   author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"My own\"\n",
+        token_files: &[spwk_theme::api::TokenFile {
+            name: "a.toml",
+            text: tokens,
+        }],
+    };
+    let pack = spwk_theme::api::Pack::parse(&source).unwrap();
+    let dark = spwk_theme::api::default_theme().unwrap();
+    let (mut themes, _) = spwk_theme::api::install(&dark, vec![pack]);
+    themes.pop().unwrap()
+}
+
+#[test]
+fn a_theme_of_the_user_changes_the_look_at_once() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        user_themes: vec![user_theme("[surface]\nwindow = \"#010203\"\n")],
+        ..Start::default()
+    }
+    .open();
+    let window_colour = |window: &Window| {
+        let kit = &window.harness.state().kit;
+        kit.colour(ColourToken::SurfaceWindow)
+    };
+    let before = window_colour(&window);
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.tab_to("Theme");
+    window.press(Modifiers::NONE, Key::Space);
+    window
+        .harness
+        .get_by_role_and_label(Role::ListBoxOption, "Dark");
+    window.press(Modifiers::NONE, Key::End);
+    window.press(Modifiers::NONE, Key::Enter);
+    let after = window_colour(&window);
+    assert_ne!(after, before);
+    assert_eq!([after.r(), after.g(), after.b()], [1, 2, 3]);
+    let saved = window.saved.borrow();
+    let theme = saved.last().and_then(|saved| saved.theme.as_deref());
+    assert_eq!(theme, Some("own"));
+}
+
+#[test]
+fn the_settings_warn_of_colours_that_are_hard_to_see() {
+    for (tokens, expected) in [
+        (
+            "[safety]\nstop-fill = \"#1A1B1E\"\n",
+            "Some safety colours of this theme are too hard to see. Spurwerk uses those of its \
+             base theme instead: safety.stop-fill",
+        ),
+        (
+            "[selection]\non-fill = \"#808080\"\n",
+            "1 combination of colours in this theme has too little contrast.",
+        ),
+    ] {
+        let mut window = Start {
+            platform: Platform::Linux,
+            user_themes: vec![user_theme(tokens)],
+            preferences: Preferences {
+                theme: Some("own".to_owned()),
+                ..Preferences::default()
+            },
+            ..Start::default()
+        }
+        .open();
+        window.press(Modifiers::COMMAND, Key::Comma);
+        window.harness.get_by_value(expected);
+        let field = window
+            .harness
+            .get_by_role_and_label(Role::ComboBox, "Theme");
+        let description = field.accesskit_node().description();
+        assert_eq!(description.as_deref(), Some(expected));
+    }
 }
 
 #[test]

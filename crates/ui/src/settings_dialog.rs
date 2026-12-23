@@ -154,7 +154,12 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let names: Vec<_> = themes.map(|theme| theme.name(translator.tag())).collect();
     let mut themes = view.themes.iter();
     let current = themes.position(|theme| Some(theme.id()) == view.theme);
-    let field = DropDown::new("theme", &label, &names);
+    let shown = current.and_then(|index| view.themes.get(index));
+    let warning = shown.and_then(|theme| theme_warning(theme, translator));
+    let mut field = DropDown::new("theme", &label, &names);
+    if let Some(warning) = &warning {
+        field = field.hint(warning);
+    }
     let theme = field.show(ui, view.kit, current.unwrap_or_default());
     let theme = theme.and_then(|index| view.themes.get(index));
 
@@ -191,6 +196,25 @@ fn language_text(language: &Language, translator: &Translator) -> String {
         .text("name", language.native_name())
         .number("percent", percent(language.completeness().into()));
     translator.text_with(MessageId::new("settings-language-choice"), &arguments)
+}
+
+/// Says which colours of a theme are hard to see, once some are.
+fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
+    let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
+    if !replaced.is_empty() {
+        let tokens = replaced.join(", ");
+        let arguments = Arguments::new().text("tokens", &tokens);
+        let id = MessageId::new("settings-theme-safety-colours");
+        return Some(translator.text_with(id, &arguments));
+    }
+    let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);
+    let number = Number {
+        value: count.into(),
+        decimals: 0,
+    };
+    let arguments = Arguments::new().number("count", number);
+    let id = MessageId::new("settings-theme-low-contrast");
+    (count > 0).then(|| translator.text_with(id, &arguments))
 }
 
 const fn percent(value: f64) -> Number {

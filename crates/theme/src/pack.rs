@@ -3,40 +3,22 @@
 
 //! Reading a theme pack: its manifest and its token files.
 
-use std::collections::BTreeMap;
 use std::ops::Range;
-use std::time::Duration;
 
-use serde::Deserialize;
-use toml::Spanned;
 use toml::de::DeTable;
 use toml::de::DeValue;
 
-use crate::colour::Colour;
+use crate::error;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
-use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
+use crate::manifest;
+use crate::manifest::Manifest;
 use crate::setting;
 use crate::setting::Palette;
-use crate::setting::Settings;
-use crate::token::ColourToken;
-use crate::token::DurationToken;
-use crate::token::EasingToken;
-use crate::token::LengthToken;
-use crate::token::PatternToken;
-use crate::token::TextToken;
-use crate::token::Token;
-use crate::value::DashPattern;
-use crate::value::Dip;
-use crate::value::Easing;
-use crate::value::TextStyle;
+use crate::token_settings::TokenSettings;
 
-/// The version of the token set that this program knows.
-const SCHEMA: u32 = 1;
-
-const MANIFEST_NAME: &str = "theme.toml";
 const PALETTE: &str = "palette";
 const COMPONENT: &str = "component";
 
@@ -58,50 +40,11 @@ pub struct TokenFile<'a> {
     pub text: &'a str,
 }
 
-/// What `theme.toml` says about a theme.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Manifest {
-    /// Version of the token set the theme was written for.
-    pub schema: u32,
-    /// The theme's ID.
-    pub id: String,
-    /// The theme's own version.
-    pub version: String,
-    /// Names by language tag.
-    pub name: BTreeMap<String, String>,
-    /// ID of the theme that gives every value this one does not set.
-    pub base: Option<String>,
-    /// What the theme is made for.
-    pub mode: Mode,
-    /// Who made the theme.
-    pub author: String,
-    /// The licence as an SPDX expression.
-    pub licence: String,
-}
-
-/// What a theme is made for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Mode {
-    /// Light surfaces.
-    Light,
-    /// Dark surfaces.
-    Dark,
-    /// Text with a contrast of at least 7:1.
-    HighContrast,
-}
-
 /// A theme pack that was read: well formed, though not yet complete.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pack {
     manifest: Manifest,
-    pub(crate) colours: Settings<ColourToken, Colour>,
-    pub(crate) lengths: Settings<LengthToken, Dip>,
-    pub(crate) text_styles: Settings<TextToken, TextStyle>,
-    pub(crate) patterns: Settings<PatternToken, DashPattern>,
-    pub(crate) durations: Settings<DurationToken, Duration>,
-    pub(crate) easings: Settings<EasingToken, Easing>,
+    settings: TokenSettings,
 }
 
 impl Pack {
@@ -111,7 +54,7 @@ impl Pack {
     ///
     /// Returns [`ThemeError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, ThemeError> {
-        let manifest = parse_manifest(source.manifest)?;
+        let manifest = manifest::parse(source.manifest)?;
         if source.token_files.len() > MAX_TOKEN_FILES {
             return Err(ThemeError::TooManyFiles);
         }
@@ -124,12 +67,7 @@ impl Pack {
         let palette = read_palette(&documents)?;
         let mut pack = Self {
             manifest,
-            colours: Settings::default(),
-            lengths: Settings::default(),
-            text_styles: Settings::default(),
-            patterns: Settings::default(),
-            durations: Settings::default(),
-            easings: Settings::default(),
+            settings: TokenSettings::default(),
         };
 
         for document in &documents {
@@ -138,7 +76,8 @@ impl Pack {
                     continue;
                 }
 
-                pack.set(&entry, &palette)
+                pack.settings
+                    .set(entry.name(), entry.value, &palette)
                     .map_err(|problem| document.error(entry.span, problem))?;
             }
         }
@@ -151,33 +90,8 @@ impl Pack {
         &self.manifest
     }
 
-    fn set(&mut self, entry: &Entry<'_>, palette: &Palette) -> Result<(), ThemeProblem> {
-        let name = entry.name();
-        let value = entry.value;
-        if let Some(token) = ColourToken::from_name(&name) {
-            return self.colours.insert(token, setting::colour(value, palette)?);
-        }
-        if let Some(token) = LengthToken::from_name(&name) {
-            let length = setting::reference_or(value, setting::length)?;
-            return self.lengths.insert(token, length);
-        }
-        if let Some(token) = TextToken::from_name(&name) {
-            let style = setting::reference_or(value, setting::text_style)?;
-            return self.text_styles.insert(token, style);
-        }
-        if let Some(token) = PatternToken::from_name(&name) {
-            let pattern = setting::reference_or(value, setting::dash_pattern)?;
-            return self.patterns.insert(token, pattern);
-        }
-        if let Some(token) = DurationToken::from_name(&name) {
-            let duration = setting::reference_or(value, setting::duration)?;
-            return self.durations.insert(token, duration);
-        }
-        if let Some(token) = EasingToken::from_name(&name) {
-            let easing = setting::reference_or(value, setting::easing)?;
-            return self.easings.insert(token, easing);
-        }
-        Err(ThemeProblem::UnknownToken(name))
+    pub(crate) fn into_parts(self) -> (Manifest, TokenSettings) {
+        (self.manifest, self.settings)
     }
 }
 
@@ -209,15 +123,15 @@ struct Document<'a> {
 
 impl<'a> Document<'a> {
     fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
-        check_size(file.name, file.text)?;
+        error::check_size(file.name, file.text)?;
         let table = DeTable::parse(file.text)
-            .map_err(|error| syntax_error(file.name, file.text, &error))?
+            .map_err(|error| error::syntax(file.name, file.text, &error))?
             .into_inner();
         Ok(Self { file, table })
     }
 
     fn error(&self, span: Range<usize>, problem: ThemeProblem) -> ThemeError {
-        error_at(self.file.name, self.file.text, span.start, problem)
+        error::at(self.file.name, self.file.text, span.start, problem)
     }
 
     /// Every value of the file with its group, or an error for a value outside a group.
@@ -265,19 +179,6 @@ fn group_entries<'a>(
     })
 }
 
-fn parse_manifest(text: &str) -> Result<Manifest, ThemeError> {
-    check_size(MANIFEST_NAME, text)?;
-    let manifest: Spanned<Manifest> =
-        toml::from_str(text).map_err(|error| syntax_error(MANIFEST_NAME, text, &error))?;
-    let manifest = manifest.into_inner();
-    if manifest.schema == SCHEMA {
-        Ok(manifest)
-    } else {
-        let problem = ThemeProblem::Value("a token set of schema 1");
-        Err(error_at(MANIFEST_NAME, text, 0, problem))
-    }
-}
-
 fn check_count(documents: &[Document<'_>]) -> Result<(), ThemeError> {
     let mut count = 0;
     for document in documents {
@@ -308,40 +209,19 @@ fn read_palette(documents: &[Document<'_>]) -> Result<Palette, ThemeError> {
     Ok(palette)
 }
 
-fn check_size(file: &str, text: &str) -> Result<(), ThemeError> {
-    if text.len() <= MAX_FILE_BYTES {
-        return Ok(());
-    }
-    Err(ThemeError::At {
-        file: file.to_owned(),
-        line: 1,
-        problem: ThemeProblem::FileTooLarge,
-    })
-}
-
-fn syntax_error(file: &str, text: &str, error: &toml::de::Error) -> ThemeError {
-    let offset = error.span().map_or(0, |span| span.start);
-    let problem = ThemeProblem::Syntax(error.message().to_owned());
-    error_at(file, text, offset, problem)
-}
-
-fn error_at(file: &str, text: &str, offset: usize, problem: ThemeProblem) -> ThemeError {
-    let before = text.bytes().take(offset);
-    ThemeError::At {
-        file: file.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
-        problem,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::fmt::Write;
 
     use super::*;
-
-    const MANIFEST: &str = "schema = 1\nid = \"test\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
-        author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"Test\"\n";
+    use crate::colour::Colour;
+    use crate::limit::MAX_FILE_BYTES;
+    use crate::test_pack::MANIFEST;
+    use crate::token::ColourToken;
+    use crate::token::LengthToken;
+    use crate::token::PatternToken;
+    use crate::token::TextToken;
+    use crate::value::Dip;
 
     fn parse(text: &str) -> Result<Pack, ThemeError> {
         Pack::parse(&PackSource {
@@ -366,7 +246,7 @@ mod tests {
             "[text]\nlink = \"text.primary\"\nprimary = \"palette.ink\"\n[palette]\nink = \"#010203\"",
         )
         .unwrap();
-        let link = pack.colours.resolve(ColourToken::TextLink);
+        let link = pack.settings.colours.resolve(ColourToken::TextLink);
         assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
     }
 
@@ -375,7 +255,7 @@ mod tests {
         let pack =
             parse("[component.menu]\nfill = \"surface.raised\"\n[surface]\nraised = \"#010203\"")
                 .unwrap();
-        let fill = pack.colours.resolve(ColourToken::MenuFill);
+        let fill = pack.settings.colours.resolve(ColourToken::MenuFill);
         assert_eq!(fill, Ok(Colour::opaque(1, 2, 3)));
         assert_eq!(
             problem("[component.menu]\nfil = \"#010203\""),
@@ -394,7 +274,7 @@ mod tests {
     fn stops_at_a_circle_of_references() {
         let pack = parse("[text]\nlink = \"text.primary\"\nprimary = \"text.link\"").unwrap();
         assert_eq!(
-            pack.colours.resolve(ColourToken::TextLink),
+            pack.settings.colours.resolve(ColourToken::TextLink),
             Err(ThemeError::ReferenceDepth { token: "text.link" })
         );
     }
@@ -406,14 +286,17 @@ mod tests {
              body = { face = \"sans\", weight = 400, size = 14, line-height = 20 }",
         )
         .unwrap();
-        assert_eq!(pack.lengths.resolve(LengthToken::Space1), Ok(Dip::new(4.0)));
         assert_eq!(
-            pack.lengths.resolve(LengthToken::StrokeIcon),
+            pack.settings.lengths.resolve(LengthToken::Space1),
+            Ok(Dip::new(4.0))
+        );
+        assert_eq!(
+            pack.settings.lengths.resolve(LengthToken::StrokeIcon),
             Ok(Dip::new(1.5))
         );
-        let pattern = pack.patterns.resolve(PatternToken::Dash).unwrap();
+        let pattern = pack.settings.patterns.resolve(PatternToken::Dash).unwrap();
         assert_eq!((pattern.dash, pattern.gap), (Dip::new(9.0), Dip::new(6.0)));
-        let body = pack.text_styles.resolve(TextToken::Body).unwrap();
+        let body = pack.settings.text_styles.resolve(TextToken::Body).unwrap();
         assert_eq!(
             (body.size, body.line_height),
             (Dip::new(14.0), Dip::new(20.0))
@@ -517,21 +400,5 @@ mod tests {
             token_files: &files,
         };
         assert_eq!(Pack::parse(&source), Err(ThemeError::TooManyFiles));
-    }
-
-    #[test]
-    fn refuses_a_manifest_it_does_not_know() {
-        let manifests = [
-            MANIFEST.replace("schema = 1", "schema = 2"),
-            MANIFEST.replace("id = \"test\"\n", ""),
-            MANIFEST.replace("[name]", "script = \"x\"\n[name]"),
-        ];
-        for manifest in &manifests {
-            let source = PackSource {
-                manifest,
-                token_files: &[],
-            };
-            assert!(Pack::parse(&source).is_err(), "{manifest}");
-        }
     }
 }

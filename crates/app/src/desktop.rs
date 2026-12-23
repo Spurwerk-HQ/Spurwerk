@@ -14,6 +14,7 @@ use crate::session::Session;
 use crate::session::Started;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
+use crate::user_packs;
 use crate::workspaces;
 
 /// Opens the main window as the user set it up and runs it until the user closes it.
@@ -25,15 +26,17 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     } = started;
     let theme = spwk_theme::api::default_theme()?;
     let (preferences, problem) = preference_map::to_preferences(store.settings());
-    let unknown = unknown_theme(preferences.theme.as_deref(), &theme);
-    let problems = problem.map(StartError::Settings).into_iter().chain(unknown);
-    notices.extend(problems.map(|problem| session.report(&problem)));
+    let mut problems: Vec<_> = problem.map(StartError::Settings).into_iter().collect();
+    let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
+    let mut themes = std::iter::once(&theme).chain(&user_themes);
+    problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
+    notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         Ok(spwk_ui::api::run(Setup {
             languages,
-            themes: (theme, Vec::new()),
+            themes: (theme, user_themes),
             workspaces: (workspaces::FIRST, workspaces::others()),
             preferences,
             notices,
@@ -43,21 +46,72 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
 }
 
 /// Whether the theme of the settings is missing, so that the default one takes its place.
-fn unknown_theme(id: Option<&str>, default: &InstalledTheme) -> Option<StartError> {
-    let unknown = id.filter(|id| *id != default.id())?;
-    Some(StartError::UnknownTheme(unknown.to_owned()))
+fn unknown_theme<'a>(
+    id: Option<&str>,
+    themes: &mut impl Iterator<Item = &'a InstalledTheme>,
+) -> Option<StartError> {
+    let id = id?;
+    let is_there = themes.any(|theme| theme.id() == id);
+    (!is_there).then(|| StartError::UnknownTheme(id.to_owned()))
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
+    use spwk_data_root::api::DataRoot;
+    use spwk_data_root::api::ProgramVersion;
+    use spwk_data_root::api::Section;
+    use spwk_testkit::api::TestFolder;
+
     use super::*;
+    use crate::session;
+    use crate::start_error;
 
     #[test]
     fn a_theme_that_is_not_there_is_reported() {
         let dark = spwk_theme::api::default_theme().unwrap();
-        assert_eq!(unknown_theme(None, &dark), None);
-        assert_eq!(unknown_theme(Some("dark"), &dark), None);
-        let unknown = StartError::UnknownTheme("neon".to_owned());
-        assert_eq!(unknown_theme(Some("neon"), &dark), Some(unknown));
+        let unknown = |id| unknown_theme(id, &mut [&dark].into_iter());
+        assert_eq!(unknown(None), None);
+        assert_eq!(unknown(Some("dark")), None);
+        let neon = StartError::UnknownTheme("neon".to_owned());
+        assert_eq!(unknown(Some("neon")), Some(neon));
+    }
+
+    #[test]
+    fn themes_of_the_user_are_offered_or_refused_with_their_reason() {
+        let folder = TestFolder::new();
+        let version = ProgramVersion::new("1.0.0");
+        let data_root = DataRoot::open(&NativeFileService, &folder.location(""), version).unwrap();
+        let place = data_root.section(Section::Themes).unwrap();
+        for (name, id, tokens) in [
+            ("night", "night", "[surface]\nwindow = \"#000000\"\n"),
+            ("typo", "typo", "[surface]\nwindos = \"#000000\"\n"),
+            ("other", "night", ""),
+        ] {
+            let manifest = format!(
+                "schema = 1\nid = \"{id}\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
+                 author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"Night\"\n"
+            );
+            let theme = place.join(name);
+            fs::create_dir(theme.as_path()).unwrap();
+            fs::write(theme.join("theme.toml").as_path(), manifest).unwrap();
+            fs::write(theme.join("colours.toml").as_path(), tokens).unwrap();
+        }
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let mut problems = Vec::new();
+        let themes = user_packs::themes(&data_root, &dark, &mut problems);
+        let ids: Vec<_> = themes.iter().map(InstalledTheme::id).collect();
+        assert_eq!(ids, ["night"]);
+        let translator = session::default_translator().unwrap();
+        let texts = problems
+            .iter()
+            .map(|one| start_error::text(one, &translator));
+        let texts: Vec<_> = texts.collect();
+        let expected = [
+            "The theme other is not used: the folder must be called night",
+            "The theme typo is not used: colours.toml:2: there is no token `surface.windos`",
+        ];
+        assert_eq!(texts, expected);
     }
 }
