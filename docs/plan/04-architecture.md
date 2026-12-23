@@ -1570,7 +1570,7 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
   itself since v6.0.3. CI uses v7.0.1, pinned by full commit SHA; a test workflow confirmed on
   2026-12-20 the checkout on every runner label of O-68 and in the Rocky Linux 10 container,
-  gitleaks and signed tags, and the DCO and CLA check is confirmed when it is built in M0b (O-63).
+  gitleaks and signed tags, and the DCO and CLA check read this repository on 2026-12-23 (O-63).
   A job in a container adds the workspace to Git's `safe.directory` before its first Git command,
   because the container runs as root and the workspace belongs to the runner user. Corrected
   2026-12-08: this item said that `actions/checkout` v7.0.1 has no object-format input and
@@ -1651,7 +1651,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   GitHub's attestation service, Sigstore and VirusTotal are destinations of CI, not of the app
   (§9.3).
 - Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
-  (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
+  (O-56) through `cargo xtask contributions`, which uses only the `git` program (O-71); secret
+  scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
   with push protection; workflow linting with actionlint and zizmor. The gitleaks Action is not
   used, because it needs a licence key for organisations. GitHub's secret scanning and push

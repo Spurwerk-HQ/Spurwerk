@@ -15,12 +15,12 @@ use std::string::FromUtf8Error;
 /// Why the repository could not be read.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum RepositoryError {
-    #[error("`git ls-files` could not run: {0}")]
-    ListFiles(#[source] io::Error),
-    #[error("`git ls-files` failed: {0}")]
-    GitFailed(String),
-    #[error("a file name is not UTF-8: {0}")]
-    FileName(#[source] FromUtf8Error),
+    #[error("`git` could not run: {0}")]
+    StartGit(#[source] io::Error),
+    #[error("`git {command}` failed: {message}")]
+    Git { command: String, message: String },
+    #[error("the output of `git` is not UTF-8: {0}")]
+    GitOutput(#[source] FromUtf8Error),
     #[error("{file} could not be read: {source}")]
     ReadFile { file: String, source: io::Error },
 }
@@ -55,22 +55,13 @@ impl Repository {
 
     /// Paths of the tracked files and of new files that are not ignored, with `/` as separator.
     pub(crate) fn files(&self) -> Result<Vec<String>, RepositoryError> {
-        let output = Command::new("git")
-            .args([
-                "ls-files",
-                "-z",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-            ])
-            .current_dir(&self.root)
-            .output()
-            .map_err(RepositoryError::ListFiles)?;
-        if !output.status.success() {
-            let message = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-            return Err(RepositoryError::GitFailed(message));
-        }
-        let names = String::from_utf8(output.stdout).map_err(RepositoryError::FileName)?;
+        let names = self.git(&[
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ])?;
         // A tracked file that was deleted but not committed is still listed.
         let exists = |name: &&str| !name.is_empty() && self.root.join(name).is_file();
         Ok(names
@@ -78,6 +69,22 @@ impl Repository {
             .filter(exists)
             .map(str::to_owned)
             .collect())
+    }
+
+    /// What `git` prints when called with `arguments` in the root.
+    pub(crate) fn git(&self, arguments: &[&str]) -> Result<String, RepositoryError> {
+        let output = Command::new("git")
+            .args(arguments)
+            .current_dir(&self.root)
+            .output()
+            .map_err(RepositoryError::StartGit)?;
+        if !output.status.success() {
+            return Err(RepositoryError::Git {
+                command: arguments.join(" "),
+                message: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            });
+        }
+        String::from_utf8(output.stdout).map_err(RepositoryError::GitOutput)
     }
 
     /// The text of the file at `path`, relative to the root.

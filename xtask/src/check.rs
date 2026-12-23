@@ -21,6 +21,7 @@ use crate::finding::Finding;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
 use crate::repository::cargo_command;
+use crate::verdict::Verdict;
 use crate::workspace;
 use crate::workspace::Crate;
 use crate::workspace::Kind;
@@ -70,13 +71,6 @@ enum StepError {
     Workspace(#[from] WorkspaceError),
     #[error("{}", .0.join("\n"))]
     Architecture(Vec<String>),
-}
-
-/// Whether every check passed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Verdict {
-    Passed,
-    Failed,
 }
 
 /// Runs every check, reports each failure to `out` and goes on after one.

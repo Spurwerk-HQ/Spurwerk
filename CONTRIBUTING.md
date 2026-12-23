@@ -224,7 +224,8 @@ tool is reviewed by you before you submit it, and its commit names the tool in a
 Every commit carries a `Signed-off-by:` trailer matching the commit author, certifying the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/). Create it with
 `git commit -s`; never type it by hand. A check in CI verifies the trailer on every commit of a
-pull request.
+pull request, merge commits included; `cargo xtask contributions origin/main..HEAD` runs the same
+check, and the comparison with the CLA roster, before you push.
 
 ## Commit messages
 

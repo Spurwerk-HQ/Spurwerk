@@ -412,6 +412,8 @@ comments; both short and precise, describing only the current state.
   the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
+- `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit
+  in the range, such as `origin/main..HEAD`.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.
 
