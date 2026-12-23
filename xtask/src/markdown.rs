@@ -161,7 +161,7 @@ fn push_blank(prose: &mut String, code: &str) {
     }
 }
 
-/// The anchors that GitHub gives the headings of `text`.
+/// The anchors that GitHub gives the headings of `text`, and the IDs that headings name for mdBook.
 pub(crate) fn anchors(text: &str) -> BTreeSet<String> {
     let mut anchors = BTreeSet::new();
     let mut uses: BTreeMap<String, usize> = BTreeMap::new();
@@ -172,7 +172,12 @@ pub(crate) fn anchors(text: &str) -> BTreeSet<String> {
         let Some(heading) = heading(line) else {
             continue;
         };
-        let name = anchor(&heading);
+        let (heading, id) = split_id(&heading);
+        if let Some(id) = id {
+            anchors.insert(id.to_owned());
+            continue;
+        }
+        let name = anchor(heading);
         let count = uses.entry(name.clone()).or_default();
         let unique = match *count {
             0 => name,
@@ -200,6 +205,14 @@ fn heading(line: &str) -> Option<String> {
     }
     visible.push_str(rest);
     Some(visible)
+}
+
+/// Splits an ID such as `{#name}` from the end of a heading.
+fn split_id(heading: &str) -> (&str, Option<&str>) {
+    let id = heading
+        .strip_suffix('}')
+        .and_then(|heading| heading.rsplit_once(" {#"));
+    id.map_or((heading, None), |(text, id)| (text, Some(id)))
 }
 
 /// Lower case, without punctuation and with `-` for each space.
@@ -277,6 +290,11 @@ mod tests {
     fn names_anchors_as_github_does() {
         let text = "# 1. A `b_c` – D & E\n## [Link](x.md) (O-1)\n#no heading\n```\n# code\n```\n";
         assert_eq!(anchors(text), sorted(&["1-a-b_c--d--e", "link-o-1"]));
+    }
+
+    #[test]
+    fn takes_the_id_that_a_heading_names() {
+        assert_eq!(anchors("## Your data {#data}\n"), sorted(&["data"]));
     }
 
     #[test]

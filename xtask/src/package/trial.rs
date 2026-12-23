@@ -19,6 +19,9 @@ use std::time::Instant;
 use zip::ZipArchive;
 use zip::result::ZipError;
 
+use crate::guide;
+
+use super::GUIDE;
 use super::HEADLESS_PROGRAM;
 use super::PROGRAM_FOLDER;
 use super::WINDOW_PROGRAM;
@@ -97,6 +100,11 @@ pub(super) fn run(package: &Path) -> Result<Vec<String>, TrialError> {
     let was_installed = installed.as_deref().is_some_and(Path::exists);
 
     let mut problems = Vec::new();
+    for language in guide::LANGUAGES {
+        if !trial.programs().join(GUIDE).join(language).is_dir() {
+            problems.push(format!("the user guide is missing in {language}"));
+        }
+    }
     let output = trial.command(HEADLESS_PROGRAM).output()?;
     if !output.status.success() {
         let text = String::from_utf8_lossy(&output.stderr);

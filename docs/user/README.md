@@ -1,0 +1,44 @@
+# User guide
+
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+
+The source of the guide that ships with Spurwerk (ADR-0019, ADR-0060). This note is for people who
+write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
+because everything in them is shown to the reader: they are a living reference as well.
+
+| Path | What belongs there |
+|---|---|
+| `book.toml` | The settings of mdBook, and the pages that the help command opens |
+| `src/` | The chapters in English, listed in `SUMMARY.md` |
+| `po/de.po` | The German translation |
+| `theme/` | The templates of a page and of a page that only leads on |
+| `assets/` | The style sheet and the script. Colours, sizes and fonts come from the default theme of the app (`tokens.css`, written by the build) |
+
+## Building
+
+Install the two tools once, in the versions that `.github/workflows/check.yml` names:
+
+```powershell
+cargo install --locked mdbook@0.5.4
+```
+
+```powershell
+cargo install --locked mdbook-i18n-helpers@0.4.0
+```
+
+- `cargo xtask guide build` writes the guide in both languages to `out/guide`. It fails when a German
+  text is missing, fuzzy or no longer used, when a link or an anchor leads nowhere, when an ID stands
+  twice in a page, and when a page would load anything from the network.
+- `cargo xtask guide update` brings `po/de.po` in line with the pages. New texts are empty there,
+  changed ones count as new. Translate them in the same commit.
+- `cargo xtask guide check <axe-core> <browser>` checks the built pages with axe-core, once with
+  their own colours and once with forced ones. CI runs it, after the Nu Html Checker.
+
+## Writing
+
+- Follow the [writing style](../design/system/07-writing-style.md) and use the words of the user
+  interface exactly as the message catalogues have them, in both languages.
+- Every section has an ID of its own, such as `## Workspaces {#workspaces}`, so that its address is
+  the same in every language and stays when the heading changes.
+- A new topic of the help command is a page in `[output.html.redirect]` of `book.toml` and a
+  variant of `GuideTopic` in `crates/ui/src/help.rs`.

@@ -15,6 +15,8 @@ use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 
+use crate::guide;
+use crate::guide::GuideError;
 use crate::package::archive::Archive;
 use crate::package::archive::ArchiveError;
 use crate::package::import_table::ImportError;
@@ -41,6 +43,8 @@ const RESOURCES: [(&str, &str); 2] = [
     ("LICENSE.md", "LICENSE.md"),
     ("crates/theme/fonts/OFL.txt", "licences/noto-fonts.txt"),
 ];
+/// The user guide in the archive, where the program looks for it.
+const GUIDE: &str = "guide";
 const NOTICES: &str = "licences/crates.txt";
 const RUST_NOTICES: &str = "licences/rust-standard-library.html";
 
@@ -66,6 +70,8 @@ pub(crate) enum PackageError {
         libraries: String,
     },
     #[error(transparent)]
+    Guide(#[from] GuideError),
+    #[error(transparent)]
     Notices(#[from] NoticeError),
     #[error(transparent)]
     Archive(#[from] ArchiveError),
@@ -75,13 +81,17 @@ pub(crate) enum PackageError {
     Output(#[source] io::Error),
 }
 
-/// Builds both programs for this computer's architecture and packs them, then names the file.
+/// Builds the user guide and both programs for this computer's architecture and packs them, then
+/// names the file.
 pub(crate) fn build_portable(
     repository: &Repository,
     out: &mut impl Write,
 ) -> Result<Verdict, PackageError> {
     if !cfg!(windows) {
         return Err(PackageError::NotWindows);
+    }
+    if guide::build(repository, out)? == Verdict::Failed {
+        return Ok(Verdict::Failed);
     }
     let dependencies = Dependencies::load(repository)?;
     build(repository, WINDOW_PROGRAM, &["--bin", "spurwerk"])?;
@@ -98,6 +108,9 @@ pub(crate) fn build_portable(
     archive.add(MARKER, Vec::new());
     for (file, name) in RESOURCES {
         archive.add(name, read(&repository.root().join(file))?);
+    }
+    for (name, path) in guide::files(&repository.root().join(guide::GUIDE_FOLDER))? {
+        archive.add(format!("{GUIDE}/{name}"), read(&path)?);
     }
     archive.add(NOTICES, dependencies.notices()?.into_bytes());
     archive.add(RUST_NOTICES, notices::of_rust(repository)?);

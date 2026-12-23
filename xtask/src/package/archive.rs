@@ -27,7 +27,7 @@ pub(crate) enum ArchiveError {
 #[derive(Debug)]
 pub(crate) struct Archive {
     folder: &'static str,
-    files: Vec<(&'static str, Vec<u8>)>,
+    files: Vec<(String, Vec<u8>)>,
 }
 
 impl Archive {
@@ -39,8 +39,8 @@ impl Archive {
     }
 
     /// Adds a file under `name`, with `/` between folders.
-    pub(crate) fn add(&mut self, name: &'static str, content: Vec<u8>) {
-        self.files.push((name, content));
+    pub(crate) fn add(&mut self, name: impl Into<String>, content: Vec<u8>) {
+        self.files.push((name.into(), content));
     }
 
     /// Writes the archive to `path`, with the same time for every file and none of this computer.

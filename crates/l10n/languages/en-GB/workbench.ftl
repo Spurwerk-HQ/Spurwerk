@@ -55,6 +55,18 @@ command-full-screen = { $state ->
    *[normal] Full screen…
 }
 
+# Title of the last menu, with the command that opens the user guide.
+menu-help = Help
+
+# Command that opens the user guide in the web browser, and title of the dialog that says why it does not open.
+command-guide = User guide
+
+# Shown when the user guide is not where the program was installed.
+guide-missing = The user guide is missing in this installation. Install Spurwerk again to get it back.
+
+# Shown when no web browser opened the user guide. $file is the path of the page.
+guide-not-opened = No program opened the user guide. Open this file in a web browser: { $file }
+
 # Command that ends the program.
 command-quit = Quit
 

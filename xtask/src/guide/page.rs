@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the built pages of the guide refer to: links, anchors and everything a browser loads.
+
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::path::Path;
+
+/// The text files of the built guide by their path, with `/` between folders.
+pub(crate) type Files = BTreeMap<String, String>;
+
+/// Whether a browser follows a reference on its own or only when the reader asks for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Use {
+    Loaded,
+    Followed,
+}
+
+/// Finds every reference of a page or a style sheet that leads nowhere, every ID that is not unique
+/// and everything that would be loaded from the network. `binaries` are the paths of the files without text.
+pub(crate) fn problems(files: &Files, binaries: &BTreeSet<String>) -> Vec<String> {
+    let ids: BTreeMap<&str, BTreeSet<&str>> = files
+        .iter()
+        .filter(|(path, _)| is_page(path))
+        .map(|(path, text)| (path.as_str(), ids(text)))
+        .collect();
+    let leads_somewhere = |source: &str, target: &str| {
+        let (path, anchor) = match target.split_once('#') {
+            Some((path, anchor)) => (path, Some(anchor)),
+            None => (target, None),
+        };
+        let path = if path.is_empty() {
+            source.to_owned()
+        } else {
+            resolve(source, path)
+        };
+        let is_there = files.contains_key(&path) || binaries.contains(&path);
+        let has_anchor = |anchor| {
+            ids.get(path.as_str())
+                .is_some_and(|ids| ids.contains(anchor))
+        };
+        is_there && anchor.is_none_or(has_anchor)
+    };
+    let mut problems = Vec::new();
+    for (path, text) in files {
+        if is_page(path) {
+            let twice = repeated_ids(text).into_iter();
+            problems.extend(twice.map(|id| format!("{path} has the id `{id}` twice")));
+        }
+        let references = if is_page(path) {
+            page_references(text)
+        } else {
+            style_references(text)
+        };
+        for (use_, target) in references {
+            if target.contains("://") || target.starts_with("//") {
+                if use_ == Use::Loaded {
+                    problems.push(format!("{path} loads {target} from the network"));
+                }
+            } else if !leads_somewhere(path, target) {
+                problems.push(format!("{path}: {target} leads nowhere"));
+            }
+        }
+    }
+    problems
+}
+
+pub(crate) fn is_page(path: &str) -> bool {
+    has_extension(path, "html")
+}
+
+pub(crate) fn has_extension(path: &str, extension: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|one| one == extension)
+}
+
+/// The values of `id` in a page.
+fn ids(page: &str) -> BTreeSet<&str> {
+    all_ids(page).collect()
+}
+
+fn all_ids(page: &str) -> impl Iterator<Item = &str> {
+    let attributes = tags(page).flat_map(attributes);
+    attributes
+        .filter(|(name, _)| *name == "id")
+        .map(|(_, value)| value)
+}
+
+/// The values of `id` that a page uses for a second element.
+fn repeated_ids(page: &str) -> BTreeSet<&str> {
+    let mut seen = BTreeSet::new();
+    all_ids(page).filter(|id| !seen.insert(*id)).collect()
+}
+
+fn page_references(page: &str) -> Vec<(Use, &str)> {
+    let mut references = Vec::new();
+    for tag in tags(page) {
+        let is_link = tag.starts_with("a ");
+        let is_refresh = tag.starts_with("meta http-equiv=\"refresh\"");
+        for (name, value) in attributes(tag) {
+            match name {
+                "href" if is_link => references.push((Use::Followed, value)),
+                "href" | "src" | "srcset" | "poster" | "data" | "action" => {
+                    references.push((Use::Loaded, value));
+                }
+                "content" if is_refresh => {
+                    let target = value.split_once("url=").map_or(value, |(_, target)| target);
+                    references.push((Use::Loaded, target));
+                }
+                _ => {}
+            }
+        }
+    }
+    references
+}
+
+/// The targets of `url("…")` and `@import "…"` in a style sheet.
+fn style_references(style: &str) -> Vec<(Use, &str)> {
+    ["url(\"", "@import \""]
+        .into_iter()
+        .flat_map(|opening| style.split(opening).skip(1))
+        .filter_map(|rest| rest.split_once('"'))
+        .map(|(target, _)| (Use::Loaded, target))
+        .collect()
+}
+
+/// The inside of every opening tag. In a built page a `<` outside a tag is always escaped.
+fn tags(page: &str) -> impl Iterator<Item = &str> {
+    page.split('<').skip(1).filter_map(|rest| {
+        let is_opening = rest.starts_with(|letter: char| letter.is_ascii_alphabetic());
+        let (tag, _) = rest.split_once('>')?;
+        is_opening.then_some(tag)
+    })
+}
+
+/// The attributes with a quoted value.
+fn attributes(tag: &str) -> impl Iterator<Item = (&str, &str)> {
+    let mut rest = tag;
+    std::iter::from_fn(move || {
+        let (before, behind) = rest.split_once("=\"")?;
+        let (value, behind) = behind.split_once('"')?;
+        rest = behind;
+        let name = before.rsplit(char::is_whitespace).next()?;
+        Some((name, value))
+    })
+}
+
+/// The path that `target` means in the file at `source`.
+fn resolve(source: &str, target: &str) -> String {
+    let mut parts: Vec<&str> = source.split('/').collect();
+    parts.pop();
+    for part in target.split('/') {
+        if part == ".." {
+            parts.pop();
+        } else if part != "." {
+            parts.push(part);
+        }
+    }
+    parts.join("/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(files: &[(&str, &str)]) -> Vec<String> {
+        let files = files.iter();
+        let files = files.map(|(path, text)| ((*path).to_owned(), (*text).to_owned()));
+        problems(&files.collect(), &["assets/a.ttf".to_owned()].into())
+    }
+
+    #[test]
+    fn accepts_a_guide_that_holds_together() {
+        let page = "<link rel=\"stylesheet\" href=\"../assets/a.css\"><h2 id=\"x\">X</h2>\
+            <a href=\"#x\">x</a> <a class=\"b\" href=\"b.html#y\">y</a>\
+            <a href=\"https://example.org/\">outside</a> 1 &lt; 2";
+        let target = "<meta http-equiv=\"refresh\" content=\"0; url=a.html#x\"><p id=\"y\">";
+        let style = "@font-face { src: url(\"a.ttf\") }";
+        let files = [
+            ("en/a.html", page),
+            ("en/b.html", target),
+            ("assets/a.css", style),
+        ];
+        assert_eq!(found(&files), Vec::<String>::new());
+    }
+
+    #[test]
+    fn names_links_and_anchors_that_lead_nowhere() {
+        let page = "<a href=\"b.html\"> <a href=\"#z\"> <img src=\"c.png\">";
+        let redirect = "<meta http-equiv=\"refresh\" content=\"0; url=a.html#gone\">";
+        let expected = [
+            "a.html: b.html leads nowhere",
+            "a.html: #z leads nowhere",
+            "a.html: c.png leads nowhere",
+            "help.html: a.html#gone leads nowhere",
+        ];
+        assert_eq!(
+            found(&[("a.html", page), ("help.html", redirect)]),
+            expected
+        );
+    }
+
+    #[test]
+    fn names_an_id_that_two_elements_have() {
+        let page = "<main id=\"x\"><h2 id=\"x\">X</h2><h2 id=\"y\">Y</h2>";
+        assert_eq!(found(&[("a.html", page)]), ["a.html has the id `x` twice"]);
+    }
+
+    #[test]
+    fn names_what_a_browser_would_load_from_the_network() {
+        let page = "<script src=\"https://example.org/x.js\"></script>";
+        let style = "@import \"//example.org/y.css\"; a { background: url(\"http://z/\") }";
+        let expected = [
+            "a.css loads http://z/ from the network",
+            "a.css loads //example.org/y.css from the network",
+            "a.html loads https://example.org/x.js from the network",
+        ];
+        assert_eq!(found(&[("a.html", page), ("a.css", style)]), expected);
+    }
+}

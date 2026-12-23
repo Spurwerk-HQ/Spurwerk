@@ -5,10 +5,12 @@
 
 use std::thread;
 
+use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::Setup;
 
+use crate::guide_opener::GuideOpener;
 use crate::preference_map;
 use crate::session::Session;
 use crate::session::Started;
@@ -34,6 +36,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
+    let guide = spwk_platform_native::api::locate_guide();
+    let guide = GuideOpener::new(guide, &NativeFileOpener);
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         Ok(spwk_ui::api::run(Setup {
@@ -43,6 +47,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             preferences,
             notices,
             store: Box::new(writer),
+            guide: Box::new(guide),
             has_x11,
         })?)
     })

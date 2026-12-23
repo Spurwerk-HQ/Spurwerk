@@ -31,6 +31,10 @@ pub use crate::docking::arrangement::WindowKey;
 pub use crate::docking::arrangement::WindowPlace;
 pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
+pub use crate::help::Guide;
+pub use crate::help::GuideFailure;
+pub use crate::help::GuideState;
+pub use crate::help::GuideTopic;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;
@@ -39,7 +43,7 @@ pub use crate::preferences::SaveFailure;
 pub use crate::preferences::SaveState;
 pub use crate::preferences::ShortcutChanges;
 pub use crate::preferences::UiScale;
-pub use crate::workbench::Setup;
+pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
 
 /// Why the main window could not run.

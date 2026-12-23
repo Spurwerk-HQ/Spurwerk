@@ -32,12 +32,17 @@ view code never asks for the operating system:
 | Modifier for nudging and placing without snapping | Alt | Option | Alt |
 | Workspaces, in their order | Ctrl+1 to Ctrl+5 | ⌘1 to ⌘5 | Ctrl+1 to Ctrl+5 |
 | Full screen | F11 | None yet | F11 |
+| User guide, last in the menu bar under "Help" | F1 | None yet | F1 |
 | Notation of shortcuts | Ctrl+Shift+S | ⇧⌘S | Shift+Ctrl+S |
 
 Full screen, checked on 2026-12-23: Microsoft lists F11 for the size of the active window, and
 GNOME's guidelines name no key, so F11 on Linux is our own choice. Apple lists Control-Command-F,
 which the key map cannot hold, as it knows one primary modifier; until it knows Control as well,
 macOS has the menu item and a shortcut the user sets.
+
+User guide, checked on 2026-12-23: GNOME's guidelines and Microsoft's Win32 guide give F1 to help.
+Apple's list of shortcuts has Shift-Command-? for the Help menu, which waits for the native menu bar.
+F1 works in an open dialog too and opens the chapter for what is on the screen (ADR-0060).
 
 Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).
 

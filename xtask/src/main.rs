@@ -9,6 +9,7 @@ mod code;
 mod contribution;
 mod finding;
 mod fuzz;
+mod guide;
 mod markdown;
 mod package;
 mod release_tag;
@@ -24,6 +25,7 @@ use std::process::ExitCode;
 
 use crate::contribution::ContributionError;
 use crate::fuzz::FuzzError;
+use crate::guide::GuideError;
 use crate::package::PackageError;
 use crate::repository::Repository;
 use crate::verdict::Verdict;
@@ -35,6 +37,8 @@ enum CommandError {
     Contribution(#[from] ContributionError),
     #[error(transparent)]
     Fuzz(#[from] FuzzError),
+    #[error(transparent)]
+    Guide(#[from] GuideError),
     #[error(transparent)]
     Package(#[from] PackageError),
     #[error("the result could not be written: {0}")]
@@ -50,8 +54,13 @@ const USAGE: &str = "usage: cargo xtask <command>
                          origin/main...HEAD, can break
   fuzz run <target> <seconds>
                          run a fuzz target; needs Linux on x86-64 and cargo-fuzz
+  guide build            build the user guide in every language and check it; needs mdbook and
+                         mdbook-i18n-helpers
+  guide check <axe-core> <browser>
+                         check the built guide with the given script of axe-core in a Chromium
+  guide update           bring the texts in the German PO file in line with the pages
   package portable       build the portable version for the architecture of this computer; needs
-                         Windows
+                         Windows and what `guide build` needs
   package try <file>     unpack a portable version, start its programs and check what they write
   release-tag <tag>      check that the tag matches the version of the workspace";
 
@@ -76,6 +85,11 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["fuzz", "list"] => Ok(fuzz::list(&repository, None, out)?),
         ["fuzz", "list", range] => Ok(fuzz::list(&repository, Some(range), out)?),
         ["fuzz", "run", target, seconds] => Ok(fuzz::run(&repository, target, seconds)?),
+        ["guide", "build"] => Ok(guide::build(&repository, out)?),
+        ["guide", "check", axe, browser] => {
+            Ok(guide::check_accessibility(&repository, axe, browser, out)?)
+        }
+        ["guide", "update"] => Ok(guide::update(&repository)?),
         ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
         ["package", "try", file] => Ok(package::try_portable(file, out)?),
         ["release-tag", tag] => Ok(release_tag::check(tag, out)?),

@@ -33,14 +33,16 @@ pub(crate) fn describe(
         let mark = match command {
             Command::Show(workspace) if workspace == shown => ItemMark::Radio(Marked::Yes),
             Command::Show(_) => ItemMark::Radio(Marked::No),
-            Command::FullScreen | Command::Settings | Command::Quit => ItemMark::None,
+            Command::FullScreen | Command::Settings | Command::Guide | Command::Quit => {
+                ItemMark::None
+            }
         };
         let keys = key_map.shortcut(command);
         MenuEntry::Item(MenuItem {
             command: command.id(),
             label: match command {
                 Command::FullScreen => screen.command_label(translator),
-                Command::Show(_) | Command::Settings | Command::Quit => {
+                Command::Show(_) | Command::Settings | Command::Guide | Command::Quit => {
                     command.label(translator, platform)
                 }
             },
@@ -69,6 +71,10 @@ pub(crate) fn describe(
                 .map(item)
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
+        },
+        Menu {
+            title: translator.text(MessageId::new("menu-help")).into_owned(),
+            entries: vec![item(Command::Guide)],
         },
     ]
 }

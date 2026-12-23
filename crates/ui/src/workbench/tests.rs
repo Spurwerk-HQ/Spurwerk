@@ -24,6 +24,9 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
+use crate::help::Guide;
+use crate::help::GuideState;
+use crate::help::GuideTopic;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
@@ -32,6 +35,7 @@ use crate::preferences::UiScale;
 mod desktop;
 mod docking;
 mod full_screen;
+mod help;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -51,9 +55,28 @@ impl PreferenceStore for FakeStore {
     }
 }
 
+type Opened = Rc<RefCell<Vec<(GuideTopic, String)>>>;
+
+#[derive(Debug)]
+struct FakeGuide {
+    opened: Opened,
+    state: GuideState,
+}
+
+impl Guide for FakeGuide {
+    fn open(&mut self, topic: GuideTopic, language: &str) {
+        self.opened.borrow_mut().push((topic, language.to_owned()));
+    }
+
+    fn state(&mut self) -> GuideState {
+        self.state.clone()
+    }
+}
+
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
+    opened: Opened,
 }
 
 /// What a test starts the window with.
@@ -64,6 +87,7 @@ struct Start {
     user_themes: Vec<InstalledTheme>,
     notices: Vec<String>,
     save: SaveState,
+    guide: GuideState,
     size: Vec2,
     monitors: Vec<Monitor>,
 }
@@ -77,6 +101,7 @@ impl Default for Start {
             user_themes: Vec::new(),
             notices: Vec::new(),
             save: SaveState::Saved,
+            guide: GuideState::Opened,
             size: smallest(1.0),
             monitors: Vec::new(),
         }
@@ -102,6 +127,7 @@ fn in_language(tag: &str) -> Preferences {
 impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
+        let opened = Opened::default();
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
@@ -112,6 +138,10 @@ impl Start {
             store: Box::new(FakeStore {
                 saved: Rc::clone(&saved),
                 state: self.save,
+            }),
+            guide: Box::new(FakeGuide {
+                opened: Rc::clone(&opened),
+                state: self.guide,
             }),
             has_x11: || false,
         };
@@ -138,7 +168,11 @@ impl Start {
                 },
                 workbench,
             );
-        Window { harness, saved }
+        Window {
+            harness,
+            saved,
+            opened,
+        }
     }
 }
 
@@ -194,12 +228,12 @@ fn the_tree_names_everything_in_both_languages() {
     for (language, menus, names) in [
         (
             "en-GB",
-            ["File", "View"],
+            ["File", "View", "Help"],
             ["Plan", "Simulate", "Build", "Manage", "Operate"],
         ),
         (
             "de-DE",
-            ["Datei", "Ansicht"],
+            ["Datei", "Ansicht", "Hilfe"],
             ["Planen", "Simulieren", "Bauen", "Verwalten", "Betreiben"],
         ),
     ] {

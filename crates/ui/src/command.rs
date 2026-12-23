@@ -24,6 +24,8 @@ pub(crate) enum Command {
     FullScreen,
     /// Opens the settings.
     Settings,
+    /// Opens the user guide.
+    Guide,
     /// Ends the program.
     Quit,
 }
@@ -44,7 +46,7 @@ impl Command {
     pub(crate) fn all(workspaces: &[Workspace]) -> Vec<Self> {
         let shown = workspaces.iter().copied().map(Self::Show);
         shown
-            .chain([Self::FullScreen, Self::Settings, Self::Quit])
+            .chain([Self::FullScreen, Self::Settings, Self::Guide, Self::Quit])
             .collect()
     }
 
@@ -58,6 +60,7 @@ impl Command {
             Self::Show(Workspace::Operate) => "workspace-operate",
             Self::FullScreen => "full-screen",
             Self::Settings => "settings",
+            Self::Guide => "guide",
             Self::Quit => "quit",
         })
     }
@@ -71,6 +74,9 @@ impl Command {
                 let platform = Arguments::new().text("platform", platform_name(platform));
                 translator.text_with(MessageId::new("command-settings"), &platform)
             }
+            Self::Guide => translator
+                .text(MessageId::new("command-guide"))
+                .into_owned(),
             Self::Quit => translator.text(MessageId::new("command-quit")).into_owned(),
         }
     }
@@ -82,7 +88,9 @@ impl Command {
             (Self::FullScreen, Platform::Windows | Platform::Linux) => {
                 (Modifiers::default(), Key::F11)
             }
-            (Self::FullScreen, Platform::MacOs) | (Self::Settings, Platform::Windows) => {
+            (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
+            (Self::FullScreen | Self::Guide, Platform::MacOs)
+            | (Self::Settings, Platform::Windows) => {
                 return None;
             }
             (Self::Settings, Platform::MacOs | Platform::Linux) => (PRIMARY, Key::Comma),

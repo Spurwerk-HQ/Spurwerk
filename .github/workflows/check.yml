@@ -16,6 +16,8 @@ concurrency:
 env:
   CARGO_DENY_VERSION: 0.22.3
   CARGO_TERM_COLOR: always
+  MDBOOK_I18N_HELPERS_VERSION: 0.4.0
+  MDBOOK_VERSION: 0.5.4
 
 jobs:
   check:
@@ -95,6 +97,47 @@ jobs:
           --no-default-features --features headless
       - name: Test
         run: cargo test --workspace --locked
+
+  guide:
+    name: User guide
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      AXE_VERSION: 4.14.1
+      AXE_SHA512: 1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5
+      VNU_VERSION: 26.12.22
+      VNU_SHA512: db0403776289bb1e62b6f83087e7f5b8d0fc9702c71617ce80b2fc4eb5f380ac6be1ead29d3bc9a228e9f93c969b6a6371dd73a1f8f8bc76859a3404716db9e9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install mdBook and its translation helpers
+        run: |
+          cargo install --locked "mdbook@${MDBOOK_VERSION}"
+          cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
+      - name: Build the guide and check its translation, links and what it loads
+        run: cargo xtask guide build
+      - name: Fetch the Nu Html Checker and axe-core, checked against their checksums
+        run: |
+          fetch_package() {
+            local name="$1" version="$2" sha512="$3"
+            local archive="$RUNNER_TEMP/$name.tgz"
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+              --output "$archive" "https://registry.npmjs.org/$name/-/$name-$version.tgz"
+            echo "$sha512  $archive" | sha512sum --check --strict
+            mkdir "$RUNNER_TEMP/$name"
+            tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/$name"
+          }
+          fetch_package vnu-jar "$VNU_VERSION" "$VNU_SHA512"
+          fetch_package axe-core "$AXE_VERSION" "$AXE_SHA512"
+      - name: Check the pages and style sheets with the Nu Html Checker
+        run: >-
+          java -jar "$RUNNER_TEMP/vnu-jar/package/build/dist/vnu.jar"
+          --also-check-css --skip-non-html out/guide
+      - name: Check the pages with axe-core
+        run: cargo xtask guide check "$RUNNER_TEMP/axe-core/package/axe.js" google-chrome
 
   contributions:
     name: Sign-off and licence agreement

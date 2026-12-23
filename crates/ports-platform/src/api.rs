@@ -18,6 +18,8 @@ pub use crate::menu::Marked;
 pub use crate::menu::Menu;
 pub use crate::menu::MenuEntry;
 pub use crate::menu::MenuItem;
+pub use crate::open::FileOpener;
+pub use crate::open::OpenError;
 pub use crate::shortcut::Key;
 pub use crate::shortcut::Modifiers;
 pub use crate::shortcut::Shortcut;

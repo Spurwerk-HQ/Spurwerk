@@ -43,7 +43,11 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 thiserror = "2.0.21"
 toml = "1.2.3"
-windows = { version = "0.62.2", features = ["Storage"] }
+windows = { version = "0.62.2", features = [
+    "Storage",
+    "Storage_Streams",
+    "System",
+] }
 zip = { version = "9.10.1", default-features = false, features = [
     "deflate-flate2-zlib-rs",
 ] }

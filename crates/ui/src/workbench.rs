@@ -39,6 +39,8 @@ use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
 use crate::floating_notice::NoticeState;
+use crate::help::GuideTopic;
+use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::menus;
 #[cfg(target_os = "linux")]
@@ -49,6 +51,7 @@ use crate::preferences::Preferences;
 use crate::settings_dialog::Change;
 use crate::settings_dialog::SettingsDialog;
 use crate::settings_dialog::SettingsView;
+use crate::setup::Setup;
 use crate::workspace::Workspace;
 
 /// The title of the main window, which is also its name for assistive technology.
@@ -56,25 +59,6 @@ pub(crate) const TITLE: &str = "Spurwerk";
 
 /// How long nothing changes before the arrangement of the windows is saved.
 const SAVE_PAUSE: Duration = Duration::from_millis(500);
-
-/// What the main window is given at the start.
-#[derive(Debug)]
-pub struct Setup {
-    /// The languages that can be chosen; English is among them.
-    pub languages: Languages,
-    /// The default theme and the others that can be chosen.
-    pub themes: (InstalledTheme, Vec<InstalledTheme>),
-    /// The first workspace and the others of this build.
-    pub workspaces: (Workspace, Vec<Workspace>),
-    /// What the user chose.
-    pub preferences: Preferences,
-    /// What the program runs without, in sentences for the user.
-    pub notices: Vec<String>,
-    /// Keeps what the user changes.
-    pub store: Box<dyn PreferenceStore>,
-    /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
-    pub has_x11: fn() -> bool,
-}
 
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
@@ -89,6 +73,7 @@ pub(crate) struct Workbench {
     shown: Workspace,
     notices: Vec<String>,
     settings: Option<SettingsDialog>,
+    help: Help,
     docks: Docks,
     /// Follows the place of the main window.
     place: PlaceWatch,
@@ -132,6 +117,7 @@ impl Workbench {
             shown,
             notices: setup.notices,
             settings: None,
+            help: Help::new(setup.guide),
             docks,
             place: PlaceWatch::new(0.0),
             screen,
@@ -180,7 +166,8 @@ impl Workbench {
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         spwk_ui_kit::api::name_window(ui, TITLE);
         let mut command = None;
-        if !self.has_dialog() && !self.docks.has_dialog() {
+        let is_modal = self.has_dialog() || self.docks.has_dialog();
+        if !is_modal {
             let key_map = &self.key_map;
             command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys));
         }
@@ -203,8 +190,13 @@ impl Workbench {
             self.settings = self.settings_dialog(ui, dialog);
         }
 
+        if is_modal {
+            self.help_in_dialog(ui);
+        }
+
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
+        self.help.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
             self.note_change(ui);
@@ -214,7 +206,31 @@ impl Workbench {
 
     /// Whether a dialog of the workbench itself is open.
     const fn has_dialog(&self) -> bool {
-        self.settings.is_some() || !self.notices.is_empty() || self.screen.has_dialog()
+        self.settings.is_some()
+            || !self.notices.is_empty()
+            || self.screen.has_dialog()
+            || self.help.has_dialog()
+    }
+
+    /// Opens the guide from an open dialog, unless the dialog used the keys itself.
+    fn help_in_dialog(&mut self, ui: &Ui) {
+        let key_map = &self.key_map;
+        let is_help = |keys| key_map.command(keys).filter(|one| *one == Command::Guide);
+        if spwk_ui_kit::api::take_shortcut(ui, &self.kit, is_help).is_some() {
+            self.open_guide(ui);
+        }
+    }
+
+    /// Opens the guide at the chapter for what is on the screen.
+    fn open_guide(&mut self, context: &Context) {
+        let topic = if !self.notices.is_empty() {
+            GuideTopic::Data
+        } else if self.settings.is_some() {
+            GuideTopic::Settings
+        } else {
+            GuideTopic::Workbench
+        };
+        self.help.open(context, topic, &self.translator);
     }
 
     fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
@@ -346,6 +362,7 @@ impl Workbench {
                 ui.request_repaint();
             }
             Command::Settings => self.settings = Some(SettingsDialog::default()),
+            Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
         }
     }

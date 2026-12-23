@@ -30,6 +30,9 @@ the program itself.
 | `actions/upload-artifact` | 7.0.2, pinned by commit | 7.0.2 | [Releases](https://github.com/actions/upload-artifact/releases) | Uploads the encrypted report of a crash, and hands packages from one job of `release.yml` to the next |
 | `actions/download-artifact` | 8.0.2, pinned by commit | 8.0.2 (read 2026-12-23) | [Releases](https://github.com/actions/download-artifact/releases) | Fetches those packages; checks their digest itself |
 | Rocky Linux 10 container | Digest in `check.yml` | – | [Image](https://hub.docker.com/r/rockylinux/rockylinux) | Pinned by digest; the digest needs renewing by hand. See proposal P2 |
+| mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | 0.5.4 with 0.4.0 | [mdBook](https://github.com/rust-lang/mdBook), [helpers](https://github.com/google/mdbook-i18n-helpers) | Installed with `--locked` at exact versions. We use a template of our own, so an update of mdBook is read for changes to its default template |
+| Nu Html Checker | 26.12.22, npm package `vnu-jar`, pinned by checksum | 26.12.22 | [validator](https://github.com/validator/validator) | Its GitHub release `latest` moves, so CI takes the npm package, whose versions stay. In CI only |
+| axe-core | 4.14.1, pinned by checksum | 4.14.1 | [axe-core](https://github.com/dequelabs/axe-core) | Runs in the Chrome of the runner over the built guide, without a test framework. In CI only |
 | Git | 2.56.1 on the owner's machine | 2.56.1 | [Git for Windows](https://github.com/git-for-windows/git/releases) | SHA-256 repositories need 2.30 or later (O-63) |
 | GitHub CLI | 2.108.0 | 2.108.0 | [cli/cli](https://github.com/cli/cli/releases) | – |
 | PowerShell | 7.7.1 | 7.7.1 | [PowerShell](https://github.com/PowerShell/PowerShell/releases) | The exit code of each native program is checked at once (`development.md`) |
@@ -47,7 +50,6 @@ They enter with the slice that needs them, and their version is read again on th
 | `proptest` | 1.12.0 | Property tests | Its README says that it "sees passive maintenance"; it still released in October 2026 |
 | `insta` | 1.49.0 | Snapshot tests | – |
 | `criterion` | 0.8.2 | Benchmarks | – |
-| mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | User guide (ADR-0019) | – |
 | `cargo-cyclonedx` | 0.5.10 | SBOM (O-46) | – |
 | Cosign | 3.1.7 | Signatures (O-46) | 04 §10 names 3.1.6 of 2026-12-09 |
 | `actions/attest` | 4.2.2 | Attestations (ADR-0035) | – |
