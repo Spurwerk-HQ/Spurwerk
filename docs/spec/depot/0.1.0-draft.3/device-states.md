@@ -70,6 +70,74 @@ try {
 'Matched 12000 ordered polling decisions.'
 ```
 
+## Inactivity after bound collection
+
+Compare the existing [client activity model](../0.1.0-draft.2/authorisation-checks.md)
+with the [Depot trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/921aeac8ae96a69234057d3c7777cf5e14e9b0d78cb5f3d894c8dae8d68141b0/docs/i0-trust.md#inactivity-after-bound-collection).
+The client model starts at collection. Depot starts ten minutes into the service
+timeline, then approves and collects five seconds later.
+
+Two seconds before 30 days of inactivity, rotate twice. One second
+later test a manual read, a scheduled empty read, a storage failure,
+suspended access, the superseded issue, a repeated proof and renewal
+alone. Only successful reads record activity. The client model applies
+no successful event in the failure, suspension, replay and renewal-only
+cases. Depot additionally checks the reason and the storage boundary.
+
+Use independent grants to probe renewal one second before, at and one
+second after both the original and the extended deadline. **I** denotes
+a replacement and **R** retirement. Compare 42 decisions per client in
+order. The service also tries to read through the resulting grant.
+
+```powershell
+function Get-InactivityTrace {
+    $observations = foreach ($client in 'spurwerk-desktop','spurwerk-headless') {
+        $readAt = $idleSeconds - 1
+        $rotateAt = $readAt - 1
+        foreach ($action in 'read','automatic','failed','suspended','superseded','replay','none') {
+            foreach ($end in $idleSeconds,($readAt + $idleSeconds)) {
+                foreach ($offset in -1,0,1) {
+                    $grant = New-DepotGrant $client
+                    foreach ($issue in 1,2) {
+                        Assert-DepotStep (Invoke-DepotGrantStep $grant $client $rotateAt renew $issue) rotated
+                    }
+                    switch -CaseSensitive ($action) {
+                        { $_ -cin 'read','automatic' } {
+                            Assert-DepotStep (Invoke-DepotGrantStep $grant $client $readAt $action 3) visible
+                        }
+                        superseded {
+                            Assert-DepotStep (Invoke-DepotGrantStep $grant $client $readAt read 2) denied
+                        }
+                        { $_ -cin 'failed','suspended','replay','none' } {
+                            Assert-DepotStep $grant.lastUse 0
+                        }
+                        default { throw 'Unknown activity' }
+                    }
+                    $probe = Invoke-DepotGrantStep $grant $client ($end + $offset) renew 3
+                    switch -CaseSensitive ($probe) {
+                        rotated { 'I' }
+                        idle { 'R' }
+                        default { throw 'Unexpected expiry result' }
+                    }
+                }
+            }
+        }
+    }
+    $trace = $observations -join ''
+    if ($trace -cne (('IIIIRR' * 2 + 'IRRRRR' * 5) * 2)) { throw 'Inactivity coverage' }
+    $trace
+}
+
+$expectedActivity = Get-InactivityTrace
+Push-Location -LiteralPath $depot
+try {
+    Compare-DepotCase inactivity bound_pairing 'activity::bound_inactivity' $expectedActivity
+} finally {
+    Pop-Location
+}
+'Matched 84 bound inactivity decisions.'
+```
+
 ## Two grants after renewal
 
 Run the [two-pairing sequences](../0.1.0-draft.2/comparison-checks.md#two-pairings-after-renewal)
@@ -92,6 +160,7 @@ $expectedReports = @(
     }
     'Both traces passed 480 ordered characters for sender binding.'
     'Matched 12000 ordered polling decisions.'
+    'Matched 84 bound inactivity decisions.'
 )
 Assert-DepotReport grants $expectedReports @(Test-GrantStates $authorisation)
 ```
@@ -101,7 +170,7 @@ Assert-DepotReport grants $expectedReports @(Test-GrantStates $authorisation)
 In a disposable copy interchange two adjacent client decisions and
 move one expiry a tick earlier while preserving the totals. Change
 the version, shorten, extend, duplicate and omit the poll output.
-Alter each of the 480 grant positions in turn. Remove each report
+Alter each of the 84 inactivity and 480 grant positions in turn. Remove each report
 and repeat another in its place. Every change must fail. Verify the
 original pair again. Keep live polling, concurrent transactions,
 signature verification and platform storage outside this trial.

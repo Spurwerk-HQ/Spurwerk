@@ -99,7 +99,7 @@ writer exits and the damaged fixture. Compare the inventory responses,
 [proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all
-[12,000 polling and 480 grant decisions](device-states.md) from the
+[12,000 polling, 84 inactivity and 480 grant decisions](device-states.md) from the
 same pair of revisions. Check the [version-pair matrices](delivery-checks.md)
 against this draft and both source revisions.
 
