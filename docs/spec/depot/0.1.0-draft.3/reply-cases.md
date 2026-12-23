@@ -23,8 +23,8 @@ x86-64 with Rust 1.100.1, alongside formatting, Clippy and rustdoc.
 
 use std::io;
 
+use super::super::{MAX_BODY_BYTES, MAX_OPAQUE, VERIFY, Value};
 use super::{Decision, Request, Response, Status};
-use crate::{MAX_BODY_BYTES, MAX_OPAQUE, VERIFY, Value};
 use Decision::{Challenge, Display, Empty, Issued, Pending, SlowDown, Stop};
 use Request::{Device, Poll, Renew, Revoke};
 use Status::{BadRequest, Success};

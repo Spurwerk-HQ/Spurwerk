@@ -8,6 +8,7 @@
 mod authorisation;
 mod checks;
 mod fixtures;
+mod flat;
 mod grammar;
 mod poll;
 mod reply;

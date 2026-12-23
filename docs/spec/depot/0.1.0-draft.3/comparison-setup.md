@@ -12,15 +12,19 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 ## Inputs
 
 Use a fresh PowerShell 7.7.1 process on Windows x86-64 at the root of
-the reviewed Spurwerk checkout. Use a second reviewed checkout for Depot.
+the reviewed Spurwerk checkout. For a joint run use a second reviewed checkout for Depot.
 Prefer detached worktrees of both commits. Do not mix line endings or
-replace local work to make a run pass. Prepare the Rust 1.100.1 toolchain
-and the locked Cargo cache in advance. No dependency is installed here.
+replace local work to make a run pass. Both modes require Rust 1.100.1 with rustfmt and Clippy,
+the locked Cargo cache, cargo-deny and a local advisory database.
+Prepare them [before the run](../0.1.0-draft.2/wire-check/README.md#reproduce).
+The [I0 exception](../../../plan/04-architecture.md#11-native-code-exception-register)
+ends at stable Rust 1.101 or I0 completion, whichever comes first.
+No dependency is installed here.
 
 Keep the checkouts, compiler, build configuration and private scratch
 area under the control of the reviewer throughout. Set `$work` to an
 empty absolute temporary directory outside both checkouts. Point
-`TEMP` and `TMP` there. Place the [pinned schema](checks.md) there
+`TEMP` and `TMP` there. For a joint run place the [pinned schema](checks.md) there
 as `oas.json`. Set `$depot` to the absolute Depot root. Record the two
 reviewed 64-digit revision IDs as `$spurwerkCommit` and `$depotCommit`.
 
@@ -124,7 +128,14 @@ $sections = @(
     $matrix[0]
     $matrix[1]
     '}'
+    Get-Helpers (Get-Sections $contract exchange-checks 1) Get-ExchangeExample
+    'function New-InventoryWorkspace {'
+    Get-Helpers $common[2] Get-ExampleBlock
+    '$base = $contract'
+    $checks[3]
+    '}'
     $run[1]
+    'if (!$FixturesOnly) {'
     $common[2]
     $common[3]
     $checks[0]
@@ -132,16 +143,16 @@ $sections = @(
     Get-Sections $contract collection-cases 1
     Get-Sections $contract restart-checks 1
     Get-ClientComparisons $common[4] model
-    Get-Helpers (Get-Sections $contract exchange-checks 1) Get-ExchangeExample
-    $checks[3]
+    '$wire = $inventoryTrial'
     Get-ClientComparisons $common[4] wire
     $checks[1]
     $run[2]
+    '}'
     $run[3]
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = 'F550274514C7E2FFB3B1661A1DD3B7FBD905314BC845122D57C1121F7A50936C'
+$expected = '987634E1AB1341FB788A9297087F0FC2454C9D842FF0B4861D0EC4E9429038C2'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -157,11 +168,18 @@ the resulting script. Run the next block only after review. Use a fresh
 scratch directory for every run. Remove the disposable outputs and
 worktrees after recording the results.
 
+For a standalone check, prepare only the Spurwerk checkout and its
+revision. Omit Depot and the OpenAPI schema. In the block below keep
+the hash check and replace only the invocation with
+`& $file -FixturesOnly -spurwerkCommit $spurwerkCommit`. This runs
+the fixed JSON and inventory fixtures. The result cannot count as a
+joint comparison. Neither mode accepts external messages.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    'F550274514C7E2FFB3B1661A1DD3B7FBD905314BC845122D57C1121F7A50936C') { throw 'Comparison changed' }
+    '987634E1AB1341FB788A9297087F0FC2454C9D842FF0B4861D0EC4E9429038C2') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

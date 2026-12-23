@@ -128,7 +128,7 @@ Test-UploadDeclaration
 
 ## Inventory comparisons
 
-The assembler runs this fourth block after the ten model comparisons.
+The assembler runs this fourth block in both comparison modes.
 Use only seven integration targets from the [reviewed tests](../0.1.0-draft.2/wire-check/README.md).
 Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
 On 23 December 2026 all eleven registry packages matched the stable
@@ -173,16 +173,33 @@ function New-InventoryTrial {
         if ([IO.File]::ReadAllText($path) -cne $current) { throw "Changed fixture $name" }
     }
     $src = New-Item -ItemType Directory -Path (Join-Path $wire 'src')
-    foreach ($module in 'checks','fixtures','grammar','wire') {
+    foreach ($module in 'checks','fixtures','flat','grammar','wire') {
         Copy-Item -LiteralPath (Join-Path $source "src/$module.rs") -Destination $src.FullName
     }
     Copy-Item -LiteralPath (Join-Path $contract 'examples') -Destination (Join-Path $inventoryRoot 'current') -Recurse
-    $library = Join-Path $src.FullName 'lib.rs'
-    $rust = Get-ExampleBlock state-checks rust
-    [IO.File]::WriteAllText($library, $rust)
-    if ([IO.File]::ReadAllText($library) -cne $rust) { throw 'Changed envelope tests' }
-    if ((Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash -cne
-        'C900056DCAFCEB74C94DC0A24AFE62C7D788B3806ED560608AA1E47355ECA4F9') { throw 'Review envelope tests' }
+    $authorisation = [IO.File]::ReadAllText((Join-Path $source 'src/authorisation.rs'))
+    $modules = [ordered]@{
+        lib = Get-ExampleBlock state-checks rust
+        raw_replies = Get-ExampleBlock raw-replies rust
+        response_cases = Get-ExampleBlock reply-cases rust
+        responses = (Get-ExampleBlock reply-checks rust) + [char]10 + '#[path = "raw_replies.rs"]' + [char]10 + 'mod raw_replies;' + [char]10
+        authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
+    }
+    $expected = @{
+        lib = 'C27B4438D0BFA472A9DD5B4520CE14BFDBF6607B85B285666684C5C8774DA88C'
+        raw_replies = 'E54D652B03EDB35C147919381394D07474B3F09E51F8080A77EB9AD14B298E80'
+        response_cases = '6365818ADE856091451A6838491D57DA61CF26715B6C727B4002892FC216D982'
+        responses = '36685558D34E0AC5F3ECA34EBEA22B742A3986C3C0A642AA74F907F0408751B8'
+        authorisation = 'F8639B48BC558208AE057BD14438407AF05C9A60B5BE4B9D1749CE2F963ED176'
+    }
+    if ($modules.Count -ne $expected.Count) { throw 'Incomplete module list' }
+    foreach ($module in $modules.Keys) {
+        $path = Join-Path $src.FullName "$module.rs"
+        [IO.File]::WriteAllText($path, $modules[$module])
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $expected[$module]) {
+            throw "Review module $module"
+        }
+    }
     $selection = Join-Path $tests 'record_retry/selection.rs'
     $original = [IO.File]::ReadAllText($selection)
     $match = 'context["version"] == "0.1.0-draft.2"'
@@ -198,8 +215,7 @@ function New-InventoryTrial {
     if ([IO.File]::ReadAllText($selection) -cne $current) { throw 'Inventory version mismatch' }
     $wire
 }
-$wire = New-InventoryTrial
-Test-LocalPackage $wire wire '14,3,2,10,26,3,3,2,0'
+New-InventoryTrial
 ```
 
 Compare [all thirteen traces](../0.1.0-draft.2/comparison-suite.md#compare-the-clients)
@@ -216,8 +232,10 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 14 library tests before
-comparing inventory decisions. The 25 negative examples still contain
+and its grammar, limit and fixture tests. Require 31 library tests before
+comparing inventory decisions. These cover 14 envelope checks, six
+[raw reply cases](raw-replies.md) and the eleven decoded cases shared
+with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
 Keep the three draft.3 messages separate so the article example cannot
 replace the inherited lot. The earlier bearer example supplies only a
@@ -231,8 +249,10 @@ syntactically valid second JSON value. Never treat it as a valid grant.
 
 #![cfg(test)]
 
+mod authorisation;
 mod checks;
 mod fixtures;
+mod flat;
 mod grammar;
 mod wire;
 

@@ -1,6 +1,6 @@
-# Review of the draft.2 JSON body trial
+# Review of the Depot JSON body trials
 
-> **Doc type:** Living reference — independent and owner reviews complete for the isolated trial. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — draft.2 reviewed, draft.3 owner review pending. Last reviewed: 2026-12-23.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -92,3 +92,29 @@ at `69ee5cb` without objections. The additional review covers local
 delivery, cancellation and expiry in parallel and replacement queues.
 It excludes live routing, concurrent execution, external inputs and
 connections.
+
+## Draft.3 reply bytes
+
+On 23 December 2026 a separate Codex session without implementation
+context reviewed the [shared reader](../spec/depot/0.1.0-draft.2/wire-check/src/flat.rs)
+at Git blob `b1c88a1`, the draft.2 policy at `5aa4546`, the
+[draft.3 cases](../spec/depot/0.1.0-draft.3/raw-replies.md) at `b76a5f3`,
+response decisions and the two comparison modes. It found no blocking
+issue in the isolated model. The [instructions](../spec/depot/0.1.0-draft.3/comparison-setup.md)
+now list the offline advisory database, cargo-deny, rustfmt and Clippy
+required by both modes. The implementing session ran the 96 draft.2
+tests and the 80 draft.3 fixture tests on Windows x86-64.
+
+### Owner checklist for draft.3
+
+- Verify that the 16 KiB check precedes decoding and uses the actual
+  byte count. Check escaped duplicate names and trailing content.
+- Check that seconds written with a decimal point or exponent fail.
+  A draft.2 bearer reply must fail the draft.3 issuance check.
+- Confirm that one nonce and the original request select the action.
+  Only successful revocation allows zero bytes.
+- Keep the trial limited to synthetic inputs. Fixture mode alone gives
+  no client agreement, external input approval or permission to connect.
+
+Owner review of this addition is pending. The separate fuzz and review
+requirements for external messages still apply.

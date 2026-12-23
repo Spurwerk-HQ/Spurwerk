@@ -79,6 +79,7 @@ helpers. Append a blank line and `mod responses;` to the temporary copy of
 [test cases](reply-cases.md) next to it before running the four Cargo checks.
 Keep the target directory inside the temporary area.
 
+The [raw cases](raw-replies.md) exercise the same policy with the flat reader.
 These examples use inert pairs and an independently supplied byte count.
 Keep all field names and all nonce occurrences. Only the device challenge
 uses the earlier shape check. Issuance and failure decisions use draft.3.

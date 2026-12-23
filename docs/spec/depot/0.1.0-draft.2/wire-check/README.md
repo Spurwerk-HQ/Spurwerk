@@ -403,7 +403,9 @@ with Depot before testing local import.
 
 ## Device replies
 
-The [reply reader](src/reply.rs) exercises original JSON bytes for the
+The [draft.2 policy](src/reply.rs) uses the [flat reader](src/flat.rs)
+shared with the [draft.3 cases](../../0.1.0-draft.3/raw-replies.md).
+The reader checks original JSON bytes for the
 device challenge, issued credentials and error responses. It checks the
 16 KiB limit including whitespace before parsing and consumes one flat
 object. A sixth field, duplicate decoded name, nested value or trailing

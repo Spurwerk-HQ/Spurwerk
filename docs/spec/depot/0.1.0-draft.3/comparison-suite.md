@@ -16,7 +16,9 @@ pair or establish agreement between running products.
 
 ## Check the inputs
 
-Require two clean checkout roots and a fresh output directory. Compare
+Use a fresh output directory. The standalone fixture run checks the
+Spurwerk revision and both draft directories. For the joint run
+require two clean checkout roots. Compare
 the unfiltered bytes of both draft directories and the complete tracked
 Depot tree with the named Git revisions before building and before
 reporting success. This includes the [inherited helpers](../0.1.0-draft.2/comparison-suite.md#contract-inputs).
@@ -26,21 +28,27 @@ between observations is outside this check.
 
 ```powershell
 param(
-    [Parameter(Mandatory)][string]$depot,
     [Parameter(Mandatory)][string]$spurwerkCommit,
-    [Parameter(Mandatory)][string]$depotCommit
+    [Parameter(Mandatory, ParameterSetName='Pair')][string]$depot,
+    [Parameter(Mandatory, ParameterSetName='Pair')][string]$depotCommit,
+    [Parameter(Mandatory, ParameterSetName='Fixtures')][switch]$FixturesOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion -ne [version]'7.7.1') { throw 'Expected PowerShell 7.7.1' }
-if (![IO.Path]::IsPathFullyQualified($depot)) { throw 'Absolute Depot root required' }
+if ($PSCmdlet.ParameterSetName -eq 'Fixtures' -and !$FixturesOnly) { throw 'Expected fixture mode' }
 $work = $PSScriptRoot
 $spurwerk = $PWD.Path
-$depot = (Resolve-Path -LiteralPath $depot).Path
+$roots = @($spurwerk)
+if (!$FixturesOnly) {
+    if (![IO.Path]::IsPathFullyQualified($depot)) { throw 'Absolute Depot root required' }
+    $depot = (Resolve-Path -LiteralPath $depot).Path
+    $roots += $depot
+}
 $contract = Join-Path $spurwerk 'docs/spec/depot/0.1.0-draft.3'
 $legacy = Join-Path $spurwerk 'docs/spec/depot/0.1.0-draft.2'
 $outputRoot = Join-Path $work 'draft3-results'
 $trial = Join-Path $outputRoot 'scratch'
-foreach ($repo in $depot, $spurwerk) {
+foreach ($repo in $roots) {
     $relative = [IO.Path]::GetRelativePath($repo, $work)
     if ($relative -eq '.' -or (![IO.Path]::IsPathRooted($relative) -and
         !$relative.StartsWith('..' + [IO.Path]::DirectorySeparatorChar, [StringComparison]::Ordinal))) {
@@ -54,16 +62,21 @@ $env:RUSTDOCFLAGS = '-D warnings'
 $env:CARGO_TARGET_DIR = Join-Path $outputRoot 'model'
 
 function Get-PairEvidence {
-    if ((Get-ReviewedHead $spurwerk) -cne $spurwerkCommit -or
-        (Get-ReviewedHead $depot) -cne $depotCommit) { throw 'Unexpected revision' }
-    $service = @(Get-VerifiedPaths $depot $depotCommit)
+    if ((Get-ReviewedHead $spurwerk) -cne $spurwerkCommit) { throw 'Unexpected revision' }
     $prior = @(Get-VerifiedPaths $legacy $spurwerkCommit)
     $current = @(Get-ContractDigests $contract $spurwerkCommit)
-    $schema = (Get-FileHash -LiteralPath (Join-Path $work 'oas.json') -Algorithm SHA256).Hash
     $procedure = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
-    "Spurwerk $spurwerkCommit Depot $depotCommit"
-    "Tracked files: $($service.Count) Depot, $($prior.Count) inherited, $($current.Count) draft.3"
-    "OpenAPI schema $schema"
+    if ($FixturesOnly) {
+        "Spurwerk $spurwerkCommit"
+        "Tracked files: $($prior.Count) inherited, $($current.Count) draft.3"
+    } else {
+        if ((Get-ReviewedHead $depot) -cne $depotCommit) { throw 'Unexpected revision' }
+        $service = @(Get-VerifiedPaths $depot $depotCommit)
+        $schema = (Get-FileHash -LiteralPath (Join-Path $work 'oas.json') -Algorithm SHA256).Hash
+        "Spurwerk $spurwerkCommit Depot $depotCommit"
+        "Tracked files: $($service.Count) Depot, $($prior.Count) inherited, $($current.Count) draft.3"
+        "OpenAPI schema $schema"
+    }
     "Procedure $procedure"
     $current
 }
@@ -81,6 +94,8 @@ exchange only checked synthetic observations.
 ```powershell
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
+$inventoryTrial = New-InventoryWorkspace
+Test-LocalPackage $inventoryTrial wire '31,3,2,10,26,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -95,7 +110,10 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 Check 11 library tests and 94 integration tests with no ignored or
 filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
-and 49 inventory tests across seven targets.
+and 49 inventory tests across seven targets. The fixture run also checks
+six [raw replies](raw-replies.md) and repeats the eleven library tests
+alongside them. Only the joint run checks the integration model and
+service agreement.
 The 11 include the six base tests. The two
 [Collection tests](checks.md#local-purchase-data) check extension
 visibility before and after editing a retained value. Require all sixteen
@@ -137,7 +155,11 @@ if (![string]::Equals(($before -join [char]10), ($after -join [char]10), [String
     throw 'Input or revision drift'
 }
 $after
-'Completed the isolated 0.1.0-draft.3 comparison.'
+if ($FixturesOnly) {
+    'Completed the isolated 0.1.0-draft.3 fixtures only.'
+} else {
+    'Completed the isolated 0.1.0-draft.3 comparison.'
+}
 ```
 
 ## Trial evidence
