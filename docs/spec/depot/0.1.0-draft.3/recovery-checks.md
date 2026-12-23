@@ -45,8 +45,8 @@ queue exclusively, so an edit or a second pairing cannot intervene
 between comparison and confirmation. Apply each decision from the
 approved list to its own record. No decision approves a neighbour.
 A missing review never deletes the local value. Test concurrent updates,
-group persistence, crash recovery, key disposal and real revocation
-separately. Never infer the outcome of an uncertain
+group persistence, [process interruption](restart-checks.md), key disposal
+and real revocation separately. Never infer the outcome of an uncertain
 stock movement from equal field values.
 
 ## Reproduction

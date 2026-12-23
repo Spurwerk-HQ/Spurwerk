@@ -28,7 +28,8 @@ approval encounters the queue limit. Check each receipt against both
 the current pairing and a retired one. The final local record count
 stays at 101. The tests use static synthetic descriptions and serial
 events in memory. They cover neither atomic saving of the entire list
-nor recovery of stored data after a crash.
+nor recovery of stored data after a crash. See the [separate interruption
+trial](restart-checks.md) for a writer exiting during a save.
 
 ## Test module
 
