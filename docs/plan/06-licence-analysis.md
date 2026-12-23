@@ -1,6 +1,6 @@
 # Licence analysis: freedom to offer what other tools offer
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest freedom
 to offer the ideas and functions of other model railway tools? This document is the analysis behind
@@ -277,7 +277,7 @@ CLA keeps a later relicensing possible for the code it covers; code adopted from
 product stays distributable under any later GPL version (ADR-0004 rule 1).
 
 Working rules that follow (binding through `AGENTS.md`, ADR-0004, ADR-0020 to ADR-0022, ADR-0028,
-ADR-0030, ADR-0039 and ADR-0052, rule 6 through ADR-0008):
+ADR-0030, ADR-0039, ADR-0052 and ADR-0053, rule 6 through ADR-0008):
 
 1. Code from another project only after its source has a row in §7, never from a GPL-3.0-only
    source; adopted code keeps its authors' copyright notices; no UI text, icons, manuals or
@@ -290,7 +290,7 @@ ADR-0030, ADR-0039 and ADR-0052, rule 6 through ADR-0008):
    checked: from the product, its packaging and instructions, a manufacturer's product page per
    article only for the articles of @greluc's own layouts, our own measurements, and a
    manufacturer's whole range only with its consent; by automated extraction only under
-   ADR-0052, never from a source whose terms forbid reuse, never by extracting another tool's
+   ADR-0052 and ADR-0053, never from a source whose terms forbid reuse, never by extracting another tool's
    library wholesale, and without prices (database right, O-23, ADR-0028); publish it as the open article database under
    the ODbL (O-22). Whether the CLA must cover contributions under the ODbL is O-56. Rule tables,
    signal systems and standard values come from standards and regulations only as our own data,
@@ -305,7 +305,12 @@ ADR-0030, ADR-0039 and ADR-0052, rule 6 through ADR-0008):
    to serve once the maker has consented or left the follow-up unanswered, never after a refusal.
    Updated 2026-12-22: ADR-0052 allows reading the product pages of a manufacturer that consented
    and knows of it automatically, by @greluc's decision per manufacturer; Märklin with Trix and LGB
-   is the first.
+   is the first. Updated 2026-12-23: under ADR-0053 the track articles of a track maker of the
+   starter set that left the follow-up unanswered for eight weeks, or whose conditions the ODbL
+   cannot carry, come from its range overviews, instructions and product pages, these read
+   automatically only without a machine-readable reservation; after a refusal its data leaves with
+   the next release. The ODbL stays: ADR-0053 compares it with non-commercial, revocable and
+   permissive licences and gives each manufacturer a data set of its own.
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
    installation or from a download the user starts at the original source; never in the program or a
    release of the project, only referenced by a Project, and offered only as a package in the

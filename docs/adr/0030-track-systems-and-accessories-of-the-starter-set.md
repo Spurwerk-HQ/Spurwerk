@@ -1,8 +1,10 @@
 # ADR-0030 — Track systems and accessories of the starter set
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-18.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Accepted on 2026-12-18 by @greluc; supersedes ADR-0028 rule 2 in the point of rule 5
+- **Status:** Accepted on 2026-12-18 by @greluc; supersedes ADR-0028 rule 2 in the point of rule 5; its
+  rule 5 superseded by ADR-0053 in the point of answers with conditions, its rule 6 made specific
+  by ADR-0053
 - **Date:** 2026-12-18
 - **Deciders:** @greluc
 - **Related:** O-23, O-27 · R-LIB-1, R-LIB-2, R-LIB-3, R-LIB-7, R-LIB-9, R-LIB-11, R-TRK-16,
