@@ -373,6 +373,12 @@ admission responses. Thirteen exchange inputs passed and 25 failed as intended. 
 passed. Recheck the original bytes, signature verification, reservation
 limits across workers and platform behaviour independently before release.
 
+## Recovery after a pairing ends
+
+Run the [client recovery trial](recovery-checks.md#reproduction) and its
+[late reply cases](recovery-cases.md). Check a fresh review after each
+transition and isolate the new queue even if all query fields coincide.
+
 ## Request binding
 
 After checking the decoded shapes, [compare each proof to every

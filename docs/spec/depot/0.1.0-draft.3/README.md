@@ -121,6 +121,7 @@ a version change from draft.2, key loss, disconnection, restore or move.
 After key loss revoke in the authenticated Depot UI. Retain deliberate
 local work and reconcile it against the current identity and revision
 before another confirmed save. Never replay a previous queue automatically.
+Check the [new pairing and late replies](recovery-checks.md) on both builds.
 
 Use distinct synthetic roots and reset the fixtures for every trial.
 No product has consumed a release. Record both commits and the exact
