@@ -98,4 +98,5 @@ mutex_integer = "warn"
 mod_module_files = "warn"
 
 [profile.release]
+strip = "symbols"
 trim-paths = "all"

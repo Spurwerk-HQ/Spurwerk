@@ -18,6 +18,12 @@ use crate::repository::Repository;
 use crate::repository::cargo_command;
 
 const PROGRAM_CRATE: &str = "spwk-app";
+/// What follows the architecture in the target of the packages that this platform builds.
+const SYSTEM: &str = if cfg!(windows) {
+    "pc-windows-msvc"
+} else {
+    "unknown-linux-gnu"
+};
 /// How the names of files with a licence or a notice start.
 const NOTICE_FILES: [&str; 5] = ["licen", "copying", "copyright", "notice", "unlicense"];
 /// The notices of the standard library, below the folder of the toolchain.
@@ -99,7 +105,7 @@ pub(crate) struct Dependencies {
 
 impl Dependencies {
     pub(crate) fn load(repository: &Repository) -> Result<Self, NoticeError> {
-        let target = format!("{}-pc-windows-msvc", consts::ARCH);
+        let target = format!("{}-{SYSTEM}", consts::ARCH);
         let mut command = cargo_command(repository);
         command
             .args(["metadata", "--locked", "--format-version", "1"])

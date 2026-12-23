@@ -1,0 +1,26 @@
+.TH SPURWERK 1 "" "Spurwerk" "User Commands"
+.SH NAME
+spurwerk \- plan, simulate, build and operate a model railway
+.SH SYNOPSIS
+.B spurwerk
+.RB [ \-\-data\-root
+.IR folder ]
+.SH DESCRIPTION
+.B spurwerk
+opens the window of Spurwerk. The user guide is in the menu
+.B Help
+and opens with F1.
+.SH OPTIONS
+.TP
+.BI \-\-data\-root " folder"
+Keep the settings and all other data in
+.I folder
+instead of the usual place.
+.SH FILES
+.TP
+.I $XDG_DATA_HOME/spurwerk
+The settings and all other data of the user, by default
+.IR ~/.local/share/spurwerk .
+Removing the package leaves this folder.
+.SH SEE ALSO
+.BR spurwerk\-headless (1)

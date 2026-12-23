@@ -1,0 +1,13 @@
+# Packaging
+
+What the packages of the desktop variant hold besides the programs, the user guide and the licences.
+`cargo xtask package` puts it into the packages; the release workflow calls it.
+
+| Path | What belongs there |
+|---|---|
+| `linux/org.spurwerk.spurwerk.desktop` | The launcher entry of the DEB package, in English and German |
+| `linux/spurwerk.1`, `linux/spurwerk-headless.1` | The manual pages of the programs |
+| `linux/copyright` | Who holds which rights in the DEB package, in Debian's machine-readable form |
+
+The icons come from [`branding/`](../branding/README.md), the guide from
+[`docs/user/`](../docs/user/README.md).

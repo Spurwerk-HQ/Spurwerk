@@ -1126,8 +1126,11 @@ spikes.
     for those product IDs. They declare as hard dependencies only what both programs need; the
     libraries that only the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are
     recommended dependencies (`Recommends`), so that a computer without a desktop installs them
-    without these for `spurwerk-headless` (ADR-0014 rule 3). M0b checks which libraries the
-    programs link and which they load at run time.
+    without these for `spurwerk-headless` (ADR-0014 rule 3). Checked 2026-12-24: both programs link
+    only the C library (2.39) and `libgcc_s`; the window loads the eleven libraries that
+    `xtask/src/package/shared_library.rs` lists with their packages, and the build of a package
+    fails when a program names another library or no longer names one of them. The DEB package also
+    recommends a Vulkan driver, and `xdg-utils`, which opens the user guide (ADR-0060).
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1673,7 +1676,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   marker, the licences and the notices of every linked crate; every file in it carries the same time.
   `cargo xtask package try <file>` unpacks it, starts both programs with the user's folders
   redirected and fails when they write anything but `spurwerk-data`. It accepts the shader caches of
-  graphics drivers, which no program can prevent (ADR-0015, consequences).
+  graphics drivers, which no program can prevent (ADR-0015, consequences). `cargo xtask package deb`
+  builds both Linux programs and lays out the DEB package with fixed permissions; `dpkg-deb` packs
+  it with `SOURCE_DATE_EPOCH` and one thread. The release workflow then installs, starts, updates
+  and removes it on Debian 13 and Ubuntu 26.04. What the packages hold besides the programs lies in
+  `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
   made with `cargo-cyclonedx` for its program and completed by `cargo xtask sbom` with the parts of

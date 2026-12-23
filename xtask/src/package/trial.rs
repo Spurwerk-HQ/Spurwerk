@@ -21,10 +21,10 @@ use zip::result::ZipError;
 
 use crate::guide;
 
-use super::GUIDE;
-use super::HEADLESS_PROGRAM;
-use super::PROGRAM_FOLDER;
-use super::WINDOW_PROGRAM;
+use super::portable::GUIDE;
+use super::portable::HEADLESS_PROGRAM;
+use super::portable::PROGRAM_FOLDER;
+use super::portable::WINDOW_PROGRAM;
 
 /// How long the window has to stay open to count as started.
 const WINDOW_TIME: Duration = Duration::from_secs(15);
