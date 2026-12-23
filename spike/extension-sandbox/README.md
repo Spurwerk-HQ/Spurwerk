@@ -50,6 +50,10 @@ Monty's module holds vector instructions, which ADR-0057 switches off, because i
 on. `monty-nosimd.wasm` was built with a local change to `bytecount`, which uses them only with the
 target feature `simd128`; it runs with them switched off, and `results/nosimd-*.md` holds its runs.
 The scenarios with scripts use it, and `build-guests.ps1` does not build it.
+To build it, take the sources of `bytecount` 0.6.9 through `[patch.crates-io]` and replace the
+condition `target_arch = "wasm32"` with `all(target_arch = "wasm32", target_feature = "simd128")` in its four
+places: at `mod simd`, in `count` and in `num_chars` of `src/lib.rs`, and at `mod wasm` of
+`src/simd/mod.rs`.
 
 Compiled three times, twice on several threads and once on one, `monty-nosimd.wasm` gave the same
 21,775,264 bytes of bytecode.
