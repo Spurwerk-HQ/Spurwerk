@@ -928,6 +928,15 @@ languages/
   (R-LIB-8). A user pack overrides a bundled pack of the same tag message by message.
 - **Resolution:** user pack, bundled pack of the same tag, fallback tags, `en-GB`; per message,
   never a raw ID; the language changes at run time (R-L10N-6).
+- **Completeness:** the settings show for each language how many percent of the messages of `en-GB`
+  come from its own packs or its fallback languages, without `en-GB` itself, rounded down.
+- **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
+  its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
+  terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
+  of 512 KiB each, 20,000 messages of 8 KiB each, placeables and calls 16 levels deep, a formatted
+  text of 64 KiB. Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
+  that ends within a character, `l10n` looks through a file before that parser reads it. A message
+  whose text is blank, too long or cannot be formatted falls back like a missing one.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request

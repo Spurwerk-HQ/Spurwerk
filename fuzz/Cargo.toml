@@ -13,10 +13,13 @@ cargo-fuzz = true
 
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
+language = ["crates/l10n/"]
 theme = ["crates/theme/"]
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
+spwk-l10n = { path = "../crates/l10n" }
+spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-theme = { path = "../crates/theme" }
 
 [lints.rust]
@@ -24,6 +27,13 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+
+[[bin]]
+name = "language"
+path = "fuzz_targets/language.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "theme"

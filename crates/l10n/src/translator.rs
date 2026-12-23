@@ -10,12 +10,11 @@ use spwk_shared_kernel::api::MessageId;
 
 use crate::convention::Conventions;
 use crate::error::LanguageError;
+use crate::languages::Languages;
+use crate::limit::MAX_TEXT_BYTES;
 use crate::number_mark;
 use crate::pack::Pack;
 use crate::value::Arguments;
-
-/// The language that holds every message.
-const SOURCE_LANGUAGE: &str = "en-GB";
 
 /// Stands for a message that no language has, which `cargo xtask check` rules out.
 const NO_MESSAGE: &str = "\u{2026}";
@@ -28,27 +27,19 @@ pub struct Translator {
 }
 
 impl Translator {
-    /// Chooses the language `tag` among `packs`.
+    /// Chooses the language `tag` among `languages`.
     ///
     /// # Errors
     ///
-    /// Returns [`LanguageError::UnknownLanguage`] when no pack has the tag. A fallback language
-    /// without a pack is skipped.
-    pub fn new(packs: &[Arc<Pack>], tag: &str) -> Result<Self, LanguageError> {
-        let find = |tag: &str| packs.iter().find(|pack| pack.manifest().tag == tag);
-        let Some(selected) = find(tag) else {
+    /// Returns [`LanguageError::UnknownLanguage`] when none has the tag. A fallback language that
+    /// is not there is skipped.
+    pub fn new(languages: &Languages, tag: &str) -> Result<Self, LanguageError> {
+        let Some(language) = languages.find(tag) else {
             return Err(LanguageError::UnknownLanguage(tag.to_owned()));
         };
-        let chain = selected.manifest().fallback.iter().map(String::as_str);
-        let mut fallbacks: Vec<Arc<Pack>> = Vec::new();
-        for tag in chain.chain([SOURCE_LANGUAGE]) {
-            if let Some(pack) = find(tag) {
-                fallbacks.push(Arc::clone(pack));
-            }
-        }
         Ok(Self {
-            selected: Arc::clone(selected),
-            fallbacks,
+            selected: Arc::clone(language.first()),
+            fallbacks: languages.chain(language).skip(1).cloned().collect(),
         })
     }
 
@@ -86,7 +77,8 @@ impl Translator {
     }
 }
 
-/// The message in the language of `pack`, or `None` when it is missing or needs another variable.
+/// The message in the language of `pack`, or `None` when it is missing, needs another variable, is
+/// blank or grows too long.
 fn format<'a>(
     pack: &'a Pack,
     id: MessageId,
@@ -98,7 +90,7 @@ fn format<'a>(
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
     let mut errors = Vec::new();
     let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() {
+    if !errors.is_empty() || text.trim().is_empty() || text.len() > MAX_TEXT_BYTES {
         return None;
     }
     if arguments.is_some() {
@@ -111,8 +103,8 @@ fn format<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pack::CatalogueFile;
-    use crate::pack::PackSource;
+    use crate::test_pack::pack;
+    use crate::test_pack::pack_with;
     use crate::value::Date;
     use crate::value::Number;
 
@@ -121,48 +113,26 @@ mod tests {
     const ONLY_ENGLISH: MessageId = MessageId::new("only-english");
     const CHANGED: MessageId = MessageId::new("changed");
 
-    fn pack(tag: &str, fallback: &str, separators: [&str; 2], catalogue: &str) -> Arc<Pack> {
-        let [decimal, group] = separators;
-        let manifest = format!(
-            "tag = \"{tag}\"\nnative-name = \"n\"\nenglish-name = \"e\"\nversion = \"1.0.0\"\n\
-             licence = \"MIT\"\nfallback = [{fallback}]\n[formats]\n\
-             decimal-separator = \"{decimal}\"\ngroup-separator = \"{group}\"\n\
-             date = \"dd{decimal}MM{decimal}yyyy\"\n"
-        );
-        let source = PackSource {
-            manifest: &manifest,
-            catalogue: &[CatalogueFile {
-                name: "a.ftl",
-                text: catalogue,
-            }],
-        };
-        Arc::new(Pack::parse(&source).unwrap())
-    }
-
-    fn packs() -> Vec<Arc<Pack>> {
+    fn languages() -> Languages {
         let english = "tracks = { $count ->\n    [one] { $count } track\n   *[other] { $count } \
                        tracks\n }\nlength = { $value } mm\nonly-english = Yard\n\
                        changed = Changed { $date }\n";
         let german = "tracks = { $count ->\n    [one] { $count } Gleis\n   *[other] { $count } \
                       Gleise\n }\nlength = { $value } mm\nchanged = Geändert { $date }\n";
-        vec![
-            pack("en-GB", "", [".", ","], english),
-            pack("de-DE", "", [",", "."], german),
-            pack(
-                "de-AT",
-                "\"de-DE\"",
-                [",", " "],
-                "length = { $value } Millimeter\n",
-            ),
-        ]
+        let austrian = "length = { $value } Millimeter\n";
+        Languages::new([
+            pack("en-GB", &[], english),
+            pack_with("de-DE", &[], [",", "."], german),
+            pack_with("de-AT", &["de-DE"], [",", " "], austrian),
+        ])
     }
 
     #[test]
     fn selects_plural_forms_and_writes_numbers_as_the_language_does() {
         let count = |value| Arguments::new().number("count", Number { value, decimals: 0 });
-        let packs = packs();
-        let english = Translator::new(&packs, "en-GB").unwrap();
-        let german = Translator::new(&packs, "de-DE").unwrap();
+        let languages = languages();
+        let english = Translator::new(&languages, "en-GB").unwrap();
+        let german = Translator::new(&languages, "de-DE").unwrap();
         assert_eq!(english.text_with(TRACKS, &count(1.0)), "1 track");
         assert_eq!(english.text_with(TRACKS, &count(1200.0)), "1,200 tracks");
         assert_eq!(german.text_with(TRACKS, &count(1200.0)), "1.200 Gleise");
@@ -182,14 +152,14 @@ mod tests {
             month: 12,
             day: 5,
         };
-        let german = Translator::new(&packs(), "de-DE").unwrap();
+        let german = Translator::new(&languages(), "de-DE").unwrap();
         let text = german.text_with(CHANGED, &Arguments::new().date("date", date));
         assert_eq!(text, "Geändert 05,12,2026");
     }
 
     #[test]
     fn fills_gaps_from_the_fallback_languages() {
-        let austrian = Translator::new(&packs(), "de-AT").unwrap();
+        let austrian = Translator::new(&languages(), "de-AT").unwrap();
         let one = Number {
             value: 1.0,
             decimals: 0,
@@ -201,17 +171,53 @@ mod tests {
 
     #[test]
     fn never_shows_an_id() {
-        let english = Translator::new(&packs(), "en-GB").unwrap();
+        let english = Translator::new(&languages(), "en-GB").unwrap();
         assert_eq!(english.text(MessageId::new("no-such-message")), NO_MESSAGE);
         assert_eq!(english.text(LENGTH), NO_MESSAGE, "its variable is missing");
     }
 
     #[test]
     fn refuses_a_language_without_a_pack() {
-        let result = Translator::new(&packs(), "fr-FR");
+        let result = Translator::new(&languages(), "fr-FR");
         assert_eq!(
             result.err(),
             Some(LanguageError::UnknownLanguage("fr-FR".to_owned()))
         );
+    }
+
+    #[test]
+    fn a_user_pack_overrides_single_messages() {
+        let packs = [
+            pack("en-GB", &[], "a = English\nb = English\nc = English\n"),
+            pack("de-DE", &[], "a = Deutsch\nb = Deutsch\n"),
+            pack("de-DE", &[], "a = Eigen\n"),
+            pack("de-AT", &["de-DE"], "x = X\n"),
+        ];
+        let languages = Languages::new(packs);
+        for tag in ["de-DE", "de-AT"] {
+            let translator = Translator::new(&languages, tag).unwrap();
+            let texts = ["a", "b", "c"]
+                .map(MessageId::new)
+                .map(|id| translator.text(id));
+            assert_eq!(texts, ["Eigen", "Deutsch", "English"], "{tag}");
+        }
+    }
+
+    /// A pack cannot take away the text of a control.
+    #[test]
+    fn a_message_without_a_usable_text_falls_back() {
+        let grown = format!("-t = {}\na = {}\n", "x".repeat(4096), "{ -t }".repeat(50));
+        for text in [
+            "a = { \"  \" }\n",
+            "a = { missing }\n",
+            "a = { $unknown }\n",
+            "a = { NUMBER(1) }\n",
+            "a = { a }\n",
+            grown.as_str(),
+        ] {
+            let packs = [pack("en-GB", &[], "a = Stop\n"), pack("fr-FR", &[], text)];
+            let french = Translator::new(&Languages::new(packs), "fr-FR").unwrap();
+            assert_eq!(french.text(MessageId::new("a")), "Stop", "{text}");
+        }
     }
 }

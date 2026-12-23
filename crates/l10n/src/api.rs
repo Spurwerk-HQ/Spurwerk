@@ -4,11 +4,16 @@
 //! The interface of this crate.
 
 pub use crate::bundled::SOURCE_LANGUAGE;
-pub use crate::bundled::bundled_packs;
 pub use crate::convention::Conventions;
 pub use crate::error::LanguageError;
+pub use crate::error::LanguageProblem;
+pub use crate::languages::Language;
+pub use crate::languages::Languages;
+pub use crate::limit::MAX_CATALOGUE_FILES;
+pub use crate::limit::MAX_FILE_BYTES;
+pub use crate::manifest::MANIFEST_NAME;
+pub use crate::manifest::Manifest;
 pub use crate::pack::CatalogueFile;
-pub use crate::pack::Manifest;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;
 pub use crate::translator::Translator;

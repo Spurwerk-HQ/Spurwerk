@@ -3,8 +3,6 @@
 
 //! The language packs that ship with the program.
 
-use std::sync::Arc;
-
 use crate::error::LanguageError;
 use crate::pack::CatalogueFile;
 use crate::pack::Pack;
@@ -71,9 +69,8 @@ const SOURCES: [PackSource<'static>; 2] = [
 /// # Errors
 ///
 /// Returns [`LanguageError`] when a bundled file is wrong, which the tests of this crate rule out.
-pub fn bundled_packs() -> Result<Vec<Arc<Pack>>, LanguageError> {
-    let packs = SOURCES.iter().map(Pack::parse);
-    packs.map(|pack| pack.map(Arc::new)).collect()
+pub(crate) fn packs() -> Result<Vec<Pack>, LanguageError> {
+    SOURCES.iter().map(Pack::parse).collect()
 }
 
 #[cfg(test)]
@@ -107,7 +104,7 @@ mod tests {
 
     #[test]
     fn every_pack_can_be_read() {
-        let packs = bundled_packs().unwrap();
+        let packs = packs().unwrap();
         let tags: Vec<_> = packs
             .iter()
             .map(|pack| pack.manifest().tag.as_str())

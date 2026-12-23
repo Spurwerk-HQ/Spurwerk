@@ -16,6 +16,9 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
+use spwk_l10n::api::CatalogueFile;
+use spwk_l10n::api::Pack;
+use spwk_l10n::api::PackSource;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
@@ -55,6 +58,7 @@ struct Window {
 struct Start {
     platform: Platform,
     preferences: Preferences,
+    user_packs: Vec<Pack>,
     notices: Vec<String>,
     save: SaveState,
     size: Vec2,
@@ -66,6 +70,7 @@ impl Default for Start {
         Self {
             platform: Platform::Windows,
             preferences: Preferences::default(),
+            user_packs: Vec::new(),
             notices: Vec::new(),
             save: SaveState::Saved,
             size: smallest(1.0),
@@ -95,7 +100,7 @@ impl Start {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
-            languages: spwk_l10n::api::bundled_packs().unwrap(),
+            languages: Languages::with_user_packs(self.user_packs).unwrap(),
             themes: (spwk_theme::api::default_theme().unwrap(), Vec::new()),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
@@ -309,6 +314,49 @@ fn quitting_closes_the_window() {
             .into_iter()
             .any(|one| *one == ViewportCommand::Close)
     );
+}
+
+/// A Dutch pack that translates one message.
+fn dutch_pack() -> Pack {
+    let source = PackSource {
+        manifest: "tag = \"nl-NL\"\nnative-name = \"Nederlands\"\nenglish-name = \"Dutch\"\n\
+                   version = \"1.0.0\"\nlicence = \"GPL-3.0-or-later\"\n[formats]\n\
+                   decimal-separator = \",\"\ngroup-separator = \".\"\ndate = \"dd-MM-yyyy\"\n",
+        catalogue: &[CatalogueFile {
+            name: "workbench.ftl",
+            text: "menu-file = Bestand\n",
+        }],
+    };
+    Pack::parse(&source).unwrap()
+}
+
+#[test]
+fn a_pack_of_the_user_is_offered_with_its_completeness() {
+    let mut window = Start {
+        platform: Platform::Linux,
+        user_packs: vec![dutch_pack()],
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.tab_to("Language");
+    window.press(Modifiers::NONE, Key::Space);
+    let options = window.harness.query_all_by_role(Role::ListBoxOption);
+    let options: Vec<_> = options
+        .filter_map(|option| option.accesskit_node().label())
+        .collect();
+    let expected = [
+        "English (United Kingdom), 100 %",
+        "Deutsch (Deutschland), 100 %",
+        "Nederlands, 0 %",
+    ];
+    assert_eq!(options, expected);
+    window.press(Modifiers::NONE, Key::End);
+    window.press(Modifiers::NONE, Key::Enter);
+    window.press(Modifiers::NONE, Key::Escape);
+    let bar = &window.harness;
+    bar.get_by_role_and_label(Role::MenuItem, "Bestand");
+    bar.get_by_role_and_label(Role::MenuItem, "View");
 }
 
 #[test]

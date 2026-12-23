@@ -3,13 +3,13 @@
 
 //! The dialog in which the user adapts the program (design system 13 §2).
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Language;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Number;
-use spwk_l10n::api::Pack;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
@@ -51,7 +51,7 @@ enum Page {
 pub(crate) struct SettingsView<'a> {
     pub(crate) kit: &'a Kit,
     pub(crate) translator: &'a Translator,
-    pub(crate) languages: &'a [Arc<Pack>],
+    pub(crate) languages: &'a Languages,
     /// The default theme comes first.
     pub(crate) themes: &'a [InstalledTheme],
     /// The ID of the theme that the user chose.
@@ -136,14 +136,15 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let translator = view.translator;
 
     let label = translator.text(MessageId::new("settings-language"));
-    let languages = view.languages.iter().map(|pack| pack.manifest());
+    let languages = view.languages.iter();
     let names: Vec<_> = languages
         .clone()
-        .map(|one| one.native_name.as_str())
+        .map(|one| language_text(one, translator))
         .collect();
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
     let current = languages
         .clone()
-        .position(|one| one.tag == translator.tag());
+        .position(|one| one.tag() == translator.tag());
     let field = DropDown::new("language", &label, &names);
     let language = field.show(ui, view.kit, current.unwrap_or_default());
     let language = language.and_then(|index| languages.clone().nth(index));
@@ -170,7 +171,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let scale = scale.and_then(|index| scales.get(index));
 
     language
-        .map(|one| Change::Language(one.tag.clone()))
+        .map(|one| Change::Language(one.tag().to_owned()))
         .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
         .or_else(|| scale.map(|one| Change::Scale(*one)))
 }
@@ -184,12 +185,20 @@ fn scales(current: UiScale) -> Vec<UiScale> {
     scales
 }
 
+/// The name of a language in itself, with how much of the texts it has.
+fn language_text(language: &Language, translator: &Translator) -> String {
+    let arguments = Arguments::new()
+        .text("name", language.native_name())
+        .number("percent", percent(language.completeness().into()));
+    translator.text_with(MessageId::new("settings-language-choice"), &arguments)
+}
+
+const fn percent(value: f64) -> Number {
+    Number { value, decimals: 0 }
+}
+
 fn scale_text(scale: UiScale, translator: &Translator) -> String {
-    let percent = Number {
-        value: scale.percent().into(),
-        decimals: 0,
-    };
-    let arguments = Arguments::new().number("percent", percent);
+    let arguments = Arguments::new().number("percent", percent(scale.percent().into()));
     translator.text_with(MessageId::new("settings-scale-percent"), &arguments)
 }
 

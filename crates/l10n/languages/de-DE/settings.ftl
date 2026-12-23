@@ -13,6 +13,7 @@ settings-general = Allgemein
 settings-shortcuts = Tastenkürzel
 
 settings-language = Sprache
+settings-language-choice = { $name }, { $percent } %
 
 settings-theme = Theme
 

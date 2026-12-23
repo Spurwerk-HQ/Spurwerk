@@ -3,7 +3,6 @@
 
 //! The content of the main window (design system 12 §1).
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::App;
@@ -13,7 +12,7 @@ use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_l10n::api::LanguageError;
-use spwk_l10n::api::Pack;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
@@ -60,7 +59,7 @@ const SAVE_PAUSE: Duration = Duration::from_millis(500);
 #[derive(Debug)]
 pub struct Setup {
     /// The languages that can be chosen; English is among them.
-    pub languages: Vec<Arc<Pack>>,
+    pub languages: Languages,
     /// The default theme and the others that can be chosen.
     pub themes: (InstalledTheme, Vec<InstalledTheme>),
     /// The first workspace and the others of this build.
@@ -75,7 +74,7 @@ pub struct Setup {
 
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
-    languages: Vec<Arc<Pack>>,
+    languages: Languages,
     themes: Vec<InstalledTheme>,
     workspaces: Vec<Workspace>,
     preferences: Preferences,

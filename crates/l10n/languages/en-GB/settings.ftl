@@ -21,6 +21,9 @@ settings-shortcuts = Shortcuts
 # Label of the list of languages. Each language is written in itself.
 settings-language = Language
 
+# One language in the list of languages. $name is its name in itself, $percent a whole number from 0 to 100: how many of the texts it has; the others show in English.
+settings-language-choice = { $name }, { $percent } %
+
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
 

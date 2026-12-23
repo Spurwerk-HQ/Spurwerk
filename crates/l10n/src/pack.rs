@@ -9,13 +9,18 @@ use std::fmt::Formatter;
 
 use fluent_bundle::FluentResource;
 use fluent_bundle::concurrent::FluentBundle;
-use serde::Deserialize;
 
-use crate::convention::Conventions;
+use crate::direction;
+use crate::error;
 use crate::error::LanguageError;
+use crate::error::LanguageProblem;
+use crate::limit::MAX_CATALOGUE_FILES;
+use crate::limit::MAX_FILE_BYTES;
+use crate::limit::MAX_MESSAGES;
+use crate::manifest;
+use crate::manifest::Manifest;
 use crate::number_mark;
-
-const MANIFEST_NAME: &str = "language.toml";
+use crate::outline;
 
 /// The texts of a language pack.
 #[derive(Clone, Copy, Debug)]
@@ -35,56 +40,92 @@ pub struct CatalogueFile<'a> {
     pub text: &'a str,
 }
 
-/// What `language.toml` says about a language.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Manifest {
-    /// The BCP 47 tag.
-    pub tag: String,
-    /// The language's name in itself.
-    pub native_name: String,
-    /// The language's name in English.
-    pub english_name: String,
-    /// Tags of the languages that give the messages this one lacks, first the nearest.
-    #[serde(default)]
-    pub fallback: Vec<String>,
-    /// The pack's own version.
-    pub version: String,
-    /// The licence as an SPDX expression.
-    pub licence: String,
-    /// How the language writes numbers and dates.
-    pub formats: Conventions,
-}
-
 /// A language pack that was read.
 pub struct Pack {
     manifest: Manifest,
     bundle: FluentBundle<FluentResource>,
+    /// The IDs of the messages, without the terms.
+    ids: Vec<String>,
+    has_right_to_left_text: bool,
 }
 
 impl Pack {
-    /// Reads a pack.
+    /// Reads a pack within fixed limits for size, count and depth.
     ///
     /// # Errors
     ///
     /// Returns [`LanguageError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, LanguageError> {
-        let manifest: Manifest = toml::from_str(source.manifest).map_err(|error| {
-            let offset = error.span().map_or(0, |span| span.start);
-            error_at(MANIFEST_NAME, source.manifest, offset, error.message())
-        })?;
-        let Ok(tag) = manifest.tag.parse() else {
-            let problem = "the tag is no BCP 47 language tag";
-            return Err(error_at(MANIFEST_NAME, source.manifest, 0, problem));
+        let manifest = manifest::parse(source.manifest)?;
+        if source.catalogue.len() > MAX_CATALOGUE_FILES {
+            return Err(LanguageError::TooManyFiles);
+        }
+        let mut bundle = match manifest.tag.parse() {
+            Ok(tag) => FluentBundle::new_concurrent(vec![tag]),
+            Err(_) => return Err(manifest::wrong_tag(source.manifest)),
         };
-        let mut bundle = FluentBundle::new_concurrent(vec![tag]);
+        let mut tags = bundle.locales.iter().map(ToString::to_string);
+        if !tags.any(|tag| tag == manifest.tag) {
+            return Err(manifest::wrong_tag(source.manifest));
+        }
         // egui has no bidirectional algorithm and would draw the isolation characters as boxes.
         bundle.set_use_isolating(false);
         bundle.set_formatter(Some(number_mark::mark));
+        let mut pack = Self {
+            has_right_to_left_text: direction::has_right_to_left(&manifest.native_name),
+            manifest,
+            bundle,
+            ids: Vec::new(),
+        };
+        let mut count = 0;
         for file in source.catalogue {
-            add_file(&mut bundle, file)?;
+            count += pack.add(file)?;
+            if count > MAX_MESSAGES {
+                return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
+            }
         }
-        Ok(Self { manifest, bundle })
+        Ok(pack)
+    }
+
+    /// Adds the messages of `file` and returns how many entries it has.
+    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<usize, LanguageError> {
+        if file.text.len() > MAX_FILE_BYTES {
+            return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
+        }
+        let entries = outline::read(file.text)
+            .map_err(|(offset, problem)| error::at(file, offset, problem))?;
+        let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
+            let first = errors.first();
+            let offset = first.map_or(0, |error| error.pos.start);
+            let problem = first.map_or_else(String::new, ToString::to_string);
+            error::at(file, offset, LanguageProblem::Syntax(problem))
+        })?;
+        self.bundle.add_resource(resource).map_err(|errors| {
+            let problem = errors.first().map_or_else(String::new, ToString::to_string);
+            error::at(file, 0, LanguageProblem::Syntax(problem))
+        })?;
+        let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
+        self.has_right_to_left_text |= lines.any(direction::has_right_to_left);
+        let messages = entries.iter().filter(|id| !id.starts_with('-'));
+        self.ids.extend(messages.map(|id| (*id).to_owned()));
+        Ok(entries.len())
+    }
+
+    /// Whether a text runs from right to left, which the program cannot show in the right order.
+    #[must_use]
+    pub const fn has_right_to_left_text(&self) -> bool {
+        self.has_right_to_left_text
+    }
+
+    /// The IDs of the messages.
+    pub(crate) fn ids(&self) -> &[String] {
+        &self.ids
+    }
+
+    /// Whether the pack has a text for the message `id`.
+    pub(crate) fn has_text(&self, id: &str) -> bool {
+        let message = self.bundle.get_message(id);
+        message.is_some_and(|message| message.value().is_some())
     }
 
     /// What the pack says about itself.
@@ -107,27 +148,91 @@ impl Debug for Pack {
     }
 }
 
-fn add_file(
-    bundle: &mut FluentBundle<FluentResource>,
-    file: &CatalogueFile<'_>,
-) -> Result<(), LanguageError> {
-    let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
-        let first = errors.first();
-        let offset = first.map_or(0, |error| error.pos.start);
-        let problem = first.map_or_else(String::new, ToString::to_string);
-        error_at(file.name, file.text, offset, &problem)
-    })?;
-    bundle.add_resource(resource).map_err(|errors| {
-        let problem = errors.first().map_or_else(String::new, ToString::to_string);
-        error_at(file.name, file.text, 0, &problem)
-    })
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_pack;
 
-fn error_at(file: &str, text: &str, offset: usize, problem: &str) -> LanguageError {
-    let before = text.bytes().take(offset);
-    LanguageError::At {
-        file: file.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
-        problem: problem.to_owned(),
+    const MANIFEST: &str = "tag = \"de-AT\"\nnative-name = \"Deutsch\"\nenglish-name = \"German\"\n\
+                            version = \"1.0.0\"\nlicence = \"MIT\"\n[formats]\n\
+                            decimal-separator = \",\"\ngroup-separator = \" \"\n\
+                            date = \"dd.MM.yyyy\"\n";
+
+    fn refused(manifest: &str, texts: &[&str]) -> String {
+        let file = |text| CatalogueFile {
+            name: "a.ftl",
+            text,
+        };
+        let catalogue: Vec<_> = texts.iter().copied().map(file).collect();
+        let source = PackSource {
+            manifest,
+            catalogue: &catalogue,
+        };
+        Pack::parse(&source).unwrap_err().to_string()
+    }
+
+    #[test]
+    fn knows_text_that_runs_from_right_to_left() {
+        for (text, expected) in [
+            ("# \u{5d0}\na = b\n", false),
+            ("a = \u{5d0}\n", true),
+            ("a =\n    \u{645}\n", true),
+        ] {
+            let pack = test_pack::pack("he-IL", &[], text);
+            assert_eq!(pack.has_right_to_left_text(), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_wrong_pack_is_refused_with_file_line_and_reason() {
+        let large = "#".repeat(MAX_FILE_BYTES + 1);
+        for (texts, expected) in [
+            (&["a = b\nc = { $x"][..], "a.ftl:2: a brace"),
+            (&["a = b\nc d\n"], "a.ftl:2: "),
+            (&["a = b\n", "a = c\n"], "a.ftl:1: "),
+            (&[large.as_str()], "a.ftl:1: the file is larger"),
+            (&[""; MAX_CATALOGUE_FILES + 1], "the pack has more than 64"),
+        ] {
+            let text = refused(MANIFEST, texts);
+            assert!(text.starts_with(expected), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_pack_has_a_largest_number_of_messages() {
+        let file = |name| {
+            let line = |index| format!("{name}{index} = x\n");
+            (0..=MAX_MESSAGES / 2).map(line).collect::<String>()
+        };
+        let text = refused(MANIFEST, &[&file("a"), &file("b")]);
+        assert_eq!(text, "a.ftl:1: the pack has more than 20000 messages");
+    }
+
+    #[test]
+    fn a_wrong_manifest_is_refused_with_its_line() {
+        let long = format!("\"{}\"", "x".repeat(65));
+        for (old, new, expected) in [
+            (
+                "\"de-AT\"",
+                "\"no tag\"",
+                "language.toml:1: expected a BCP 47",
+            ),
+            (
+                "\"de-AT\"",
+                "\"DE-at\"",
+                "language.toml:1: expected a BCP 47",
+            ),
+            ("\"Deutsch\"", "\"\"", "language.toml:1: expected names"),
+            ("\"Deutsch\"", &long, "language.toml:1: expected names"),
+            (
+                "\"dd.MM.yyyy\"",
+                &long,
+                "language.toml:1: expected separators",
+            ),
+            ("[formats]", "", "language.toml:"),
+        ] {
+            let text = refused(&MANIFEST.replace(old, new), &[]);
+            assert!(text.starts_with(expected), "{text}");
+        }
     }
 }

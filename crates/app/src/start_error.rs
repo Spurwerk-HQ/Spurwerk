@@ -18,6 +18,7 @@ use spwk_store_settings::api::SettingsProblem;
 
 use crate::command_line::UsageError;
 use crate::log::event::Loggable;
+use crate::user_packs::PackRefusal;
 
 /// A problem of the start; its text repeats nothing the user wrote and names no path.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -34,6 +35,16 @@ pub(crate) enum StartError {
     /// Not all settings can be used.
     #[error(transparent)]
     Settings(#[from] SettingsProblem),
+    /// A language pack of the user cannot be used.
+    #[error("a language pack of the user cannot be used")]
+    LanguagePack {
+        /// The name of its folder.
+        name: String,
+        refusal: PackRefusal,
+    },
+    /// A language pack of the user has text that runs from right to left.
+    #[error("a language pack of the user has text that runs from right to left")]
+    RightToLeft(String),
     /// The settings name a language that is not there.
     #[error("the language of the settings is not installed")]
     UnknownLanguage(String),
@@ -78,6 +89,14 @@ pub(crate) fn text(error: &StartError, translator: &Translator) -> String {
             translator.text_with(data_root_id(error.problem), &arguments)
         }
         StartError::Settings(problem) => settings_text(*problem, translator),
+        StartError::LanguagePack { name, refusal } => {
+            let cause = refusal.to_string();
+            let arguments = Arguments::new().text("name", name).text("cause", &cause);
+            translator.text_with(MessageId::new("start-language-pack-refused"), &arguments)
+        }
+        StartError::RightToLeft(tag) => {
+            with_name(MessageId::new("start-language-pack-right-to-left"), tag)
+        }
         StartError::UnknownLanguage(tag) => {
             with_name(MessageId::new("start-settings-unknown-language"), tag)
         }

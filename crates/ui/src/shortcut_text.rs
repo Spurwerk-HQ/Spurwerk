@@ -73,8 +73,8 @@ mod tests {
     use super::*;
 
     fn written(keys: &str, platform: Platform, language: &str) -> String {
-        let packs = spwk_l10n::api::bundled_packs().unwrap();
-        let translator = Translator::new(&packs, language).unwrap();
+        let languages = spwk_l10n::api::Languages::bundled().unwrap();
+        let translator = Translator::new(&languages, language).unwrap();
         text(keys.parse().unwrap(), platform, &translator)
     }
 

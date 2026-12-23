@@ -16,5 +16,6 @@ mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;
 mod start_error;
+mod user_packs;
 #[cfg(feature = "desktop")]
 mod workspaces;

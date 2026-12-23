@@ -82,8 +82,8 @@ mod tests {
 
     #[test]
     fn every_command_of_the_key_map_is_in_a_menu() {
-        let packs = spwk_l10n::api::bundled_packs().unwrap();
-        let translator = Translator::new(&packs, "de-DE").unwrap();
+        let languages = spwk_l10n::api::Languages::bundled().unwrap();
+        let translator = Translator::new(&languages, "de-DE").unwrap();
         for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
             let commands = Command::all(&Workspace::ALL);
             let expected: BTreeSet<_> = commands.iter().map(|command| command.id()).collect();
