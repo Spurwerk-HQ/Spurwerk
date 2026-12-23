@@ -177,7 +177,7 @@ pub fn bytecode(code: &[u8], settings: &Settings) -> Result<Vec<u8>> {
 
 /// Monty's component holds vector instructions, so it needs them switched on.
 pub fn settings_for(name: &str) -> Settings {
-    Settings { simd: name.starts_with("monty"), ..Settings::default() }
+    Settings { simd: name == "monty.wasm", ..Settings::default() }
 }
 /// The check rule of the test extension as native code.
 fn native_check(pieces: &[Piece]) -> Vec<Finding> {

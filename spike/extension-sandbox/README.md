@@ -37,6 +37,19 @@ the interpreters as bytecode compiled beforehand. A third build with `--features
 `scripts/run-reference.ps1` runs scenarios in the reference profile
 (`docs/runbook/reference-profile.md`), waits for a quiet machine and rejects disturbed runs.
 
+The results are **provisional**: the machine was busy with other programs throughout, so every run
+used `-Loaded`, which keeps the active power scheme, limits the spike to the eight logical
+processors of the profile and records the load. Times that decide something are repeated in the
+reference profile.
+
+Monty's module holds vector instructions, which ADR-0057 switches off, because its dependency
+`bytecount` 0.6.9 uses them on `wasm32` without a condition. `monty.wasm` therefore runs with them
+switched on. A build with `bytecount` changed to use them only with the target feature `simd128`
+compiled and started with them switched off; its times were not measured in the series.
+
+CPython runs with its cycle collector switched off, because a collection asks for the time and the
+stubs of `componentize-py --stub-wasi` answer every WASI call with a trap.
+
 ## The process
 
 The app starts its own program in another role. Standard input carries what the app sends, standard

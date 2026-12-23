@@ -18,12 +18,17 @@ A list of runs, each a name, a program (plain or variant) and the scenario's arg
 .PARAMETER Repeat
 Runs to keep of each.
 
+.PARAMETER Loaded
+Measures at once on a busy machine: keeps the active power scheme, rejects nothing and marks the
+results as provisional.
+
 .PARAMETER WaitMinutes
 How long to wait in total for a quiet machine.
 #>
 param(
     [Parameter(Mandatory)] [string[]] $Runs,
     [int] $Repeat = 3,
+    [switch] $Loaded,
     [double] $WaitMinutes = 120
 )
 
@@ -68,13 +73,13 @@ foreach ($run in $Runs) {
     $exe = Join-Path $root "$folder\spwk-spike-sandbox.exe"
     $kept = 0
     while ($kept -lt $Repeat) {
-        Wait-Quiet
+        if (-not $Loaded) { Wait-Quiet }
         $null = (powercfg /getactivescheme) -match '([0-9a-f]{8}-[0-9a-f-]{27})'
         $previous = $Matches[1]
         $out = [IO.Path]::GetTempFileName()
         $frequency = 0
         try {
-            powercfg /setactive $scheme
+            if (-not $Loaded) { powercfg /setactive $scheme }
             Start-Sleep 1
             $p = Start-Process $exe $arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $out
             $p.ProcessorAffinity = $affinity
@@ -89,13 +94,13 @@ foreach ($run in $Runs) {
                 $last = $next
             }
             $seconds = ((Get-Date) - $start).TotalSeconds
-            $foreign = if ($shares.Count) { ($shares | Measure-Object -Average).Average } else { 0 }        } finally { powercfg /setactive $previous }
-        $good = $foreign -le $allowed -and $frequency -le 4300
-        $line = '{0:N1} s, other programs used {1:P0} of the eight logical processors, highest frequency {2} MHz' -f $seconds, $foreign, $frequency
+            $foreign = if ($shares.Count) { ($shares | Measure-Object -Average).Average } else { 0 }        } finally { if (-not $Loaded) { powercfg /setactive $previous } }
+        $good = $Loaded -or $foreign -le $allowed -and $frequency -le 4300
+        $line = '{0:N1} s, other programs used {1:P0} of the eight logical processors, highest frequency {2} MHz, processor time of the app {3:N1} s' -f $seconds, $foreign, $frequency, $p.TotalProcessorTime.TotalSeconds
         if ($good) {
             $kept++
             Get-Content $out | Set-Content (Join-Path $results "$name-$kept.md")
-            Add-Content (Join-Path $results "$name-$kept.md") "`nRun $kept in the reference profile: $line; exit code $($p.ExitCode)."
+            Add-Content (Join-Path $results "$name-$kept.md") "`n$(if ($Loaded) { "Provisional run $kept on a busy machine, not in the reference profile" } else { "Run $kept in the reference profile" }): $line; exit code $($p.ExitCode)."
         }
         "$(Get-Date -Format HH:mm:ss) $name $(if ($good) { "kept $kept" } else { 'rejected' }): $line"
         Remove-Item $out
