@@ -4,7 +4,7 @@
 
 - **Status:** Accepted on 2026-12-23 by @greluc; supersedes ADR-0052 rule 1 and ADR-0028 rule 4 in
   the point of rule 3, and ADR-0030 rule 5 in the point of rule 5; makes ADR-0030 rule 6 specific
-  through rule 7
+  through rule 7; its rule 6 completed by ADR-0055 for the history of `Spurwerk-Articles`
 - **Date:** 2026-12-23
 - **Deciders:** @greluc
 - **Related:** O-22, O-23, O-27 · R-LIB-2, R-LIB-8, R-LIB-9 · ADR-0020 · ADR-0024 · ADR-0028 ·

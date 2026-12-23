@@ -310,7 +310,10 @@ ADR-0030, ADR-0039, ADR-0052 and ADR-0053, rule 6 through ADR-0008):
    cannot carry, come from its range overviews, instructions and product pages, these read
    automatically only without a machine-readable reservation; after a refusal its data leaves with
    the next release. The ODbL stays: ADR-0053 compares it with non-commercial, revocable and
-   permissive licences and gives each manufacturer a data set of its own.
+   permissive licences and gives each manufacturer a data set of its own. Also on 2026-12-23:
+   ADR-0055 puts the contents of the database under the DbCL 1.0, which the ODbL does not cover,
+   opens it to contributions under a source register and a deny list, and says how a
+   manufacturer's data leaves the history.
 4. GPL-2.0-only code only at arm's length (§5). Data files of other tools only from the user's
    installation or from a download the user starts at the original source; never in the program or a
    release of the project, only referenced by a Project, and offered only as a package in the

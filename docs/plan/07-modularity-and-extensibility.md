@@ -240,7 +240,8 @@ holding a manifest `manifest.json` and its content (ADR-0024). The manifest hold
 
 - a stable package ID and a version (semantic versioning);
 - the kinds of content it contains (§4.2);
-- its licence as an SPDX expression, with the licence text in the package;
+- its licence as an SPDX expression, with the licence text in the package; a licence without an SPDX
+  identifier, such as the DbCL of the article database, as a `LicenseRef` (ADR-0055 rule 11);
 - its authors and a description;
 - for third-party data, the origin, the copyright holders, every change with its date and where the
   source is offered (ADR-0020 rule 2);
