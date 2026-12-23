@@ -580,6 +580,11 @@ or object kinds, and runs in a sandbox with the capabilities the user granted; w
 call a plug-in or add-on.
 _Avoid_: plugin, add-on, script (alone; a user script is one kind of extension)
 
+**Extension process** [Erweiterungsprozess]:
+The separate process in which the app runs one active extension, or one user script with its
+interpreter, inside the sandbox; when it crashes or hangs, only that extension ends (ADR-0057).
+_Avoid_: companion program (that is the user's own program), helper, plugin host
+
 **Companion program** [Begleitprogramm]:
 A separate program in any language that connects to a running Spurwerk through the integration API
 with the capabilities the user granted; it runs outside the app's sandbox.
