@@ -314,6 +314,12 @@ admission responses. Thirteen exchange inputs passed and 25 failed as intended. 
 passed. Recheck the original bytes, signature verification, reservation
 limits across workers and platform behaviour independently before release.
 
+## Client signing limit
+
+Run the [rolling window trial](signing-checks.md) for desktop and
+headless. Check the last nanosecond before expiry and the first
+available place across both endpoint roles.
+
 ## Joint renewal check
 
 Run the [bound pairing and renewal comparison](pairing-checks.md) on

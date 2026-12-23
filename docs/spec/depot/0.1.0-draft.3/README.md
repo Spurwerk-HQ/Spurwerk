@@ -88,7 +88,7 @@ and `jti` across workers until nonce expiry before acting.
 | Limit | Behaviour |
 |---|---|
 | 1,000 live proofs per key, 10,000 overall, including at most 1,000 across all unpaired keys | On exhaustion return 503 with positive whole seconds in `Retry-After`. Do nothing. |
-| 1,000 signatures per pairing in any 60 seconds | The client waits before signing again. Count retries too. |
+| 1,000 signatures per pairing in any 60 seconds | [Wait before signing again](signing-checks.md). Count retries too. |
 | 20 accepted starts per rolling minute, 100 pending attempts per server | Apply the [admission rules](../0.1.0-draft.2/authorisation.md#refusing-new-attempts). A refused start reserves no proof. |
 
 Measure the starting limits in M2. A change requires another version.
