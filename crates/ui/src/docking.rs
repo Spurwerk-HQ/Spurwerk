@@ -9,6 +9,7 @@ pub(crate) mod desktop;
 pub(crate) mod dock_tree;
 pub(crate) mod dock_view;
 pub(crate) mod docks;
+pub(crate) mod focus_cycle;
 pub(crate) mod full_screen;
 pub(crate) mod monitor;
 pub(crate) mod monitor_dialog;

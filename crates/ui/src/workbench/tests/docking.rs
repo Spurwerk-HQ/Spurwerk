@@ -282,6 +282,27 @@ fn f6_goes_through_the_panels() {
 }
 
 #[test]
+fn f6_reaches_the_notice_band_too() {
+    let (mut window, _) = open(Preferences::default());
+    window.choose("Menu of Objects", 1);
+    let mut seen = Vec::new();
+    for modifiers in [
+        Modifiers::NONE,
+        Modifiers::NONE,
+        Modifiers::NONE,
+        Modifiers::NONE,
+        Modifiers::SHIFT,
+        Modifiers::SHIFT,
+    ] {
+        window.press(modifiers, Key::F6);
+        seen.extend(window.focused());
+    }
+    let round = ["Track plan", "Inspector", "Close", "Track plan"];
+    assert_eq!(seen[..4], round);
+    assert_eq!(seen[4..], ["Close", "Inspector"]);
+}
+
+#[test]
 fn a_line_moves_with_the_keyboard_and_is_kept() {
     let (mut window, _) = open(Preferences::default());
     let width = |window: &Window| {

@@ -6,6 +6,7 @@
 pub mod api;
 mod command;
 pub(crate) mod docking;
+mod floating_notice;
 mod key_map;
 mod menus;
 mod preferences;

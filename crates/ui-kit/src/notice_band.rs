@@ -16,6 +16,7 @@ use spwk_theme::api::TextToken;
 
 use crate::button::Button;
 use crate::container::Container;
+use crate::focus;
 use crate::kit::Kit;
 use crate::text;
 
@@ -27,6 +28,14 @@ pub struct NoticeBand<'a> {
     label: &'a str,
     text: &'a str,
     actions: &'a [&'a str],
+    focus: BandFocus,
+}
+
+/// Whether the band takes the focus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BandFocus {
+    Left,
+    Taken,
 }
 
 impl<'a> NoticeBand<'a> {
@@ -38,7 +47,14 @@ impl<'a> NoticeBand<'a> {
             label,
             text,
             actions,
+            focus: BandFocus::Left,
         }
+    }
+
+    /// Puts the focus on the first action.
+    pub const fn focused(mut self) -> Self {
+        self.focus = BandFocus::Taken;
+        self
     }
 
     /// Adds the band to `ui` over its whole width and returns the action that the user chose.
@@ -67,6 +83,11 @@ impl<'a> NoticeBand<'a> {
                         ui.spacing_mut().item_spacing.x = gap;
                         let buttons = self.actions.iter().enumerate();
                         let buttons = buttons.map(|(index, label)| Button::new(index, label));
+                        if self.focus == BandFocus::Taken
+                            && let Some(first) = buttons.clone().next()
+                        {
+                            focus::move_to(ui, first.id(ui));
+                        }
                         let clicked: Vec<_> = buttons
                             .map(|button| button.show(ui, kit).clicked())
                             .collect();
@@ -92,11 +113,17 @@ mod tests {
     fn announces_its_text_and_answers_its_buttons() {
         let mut harness = harness(Platform::Windows, None, |ui, kit, chosen| {
             let band = NoticeBand::new("band", "Notice", "Read me", &["Close", "Never again"]);
+            let band = if chosen.is_none() {
+                band.focused()
+            } else {
+                band
+            };
             *chosen = band.show(ui, kit).or(*chosen);
         });
         harness.get_by_role_and_label(Role::Group, "Notice");
         let text = harness.get_by_value("Read me");
         assert_eq!(text.accesskit_node().live(), Live::Polite);
+        assert!(harness.get_by_label("Close").is_focused());
         harness.get_by_label("Never again").click();
         harness.run();
         assert_eq!(*harness.state(), Some(1));

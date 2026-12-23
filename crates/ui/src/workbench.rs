@@ -23,7 +23,6 @@ use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::MenuBar;
-use spwk_ui_kit::api::NoticeBand;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
@@ -40,6 +39,7 @@ use crate::docking::full_screen::ScreenChange;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
+use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::menus;
 use crate::preferences::FloatingNotice;
@@ -94,12 +94,6 @@ pub(crate) struct Workbench {
     floating_notice: NoticeState,
     /// When the user last changed something that is not saved yet.
     changed_at: Option<f64>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum NoticeState {
-    Open,
-    Closed,
 }
 
 impl Workbench {
@@ -177,7 +171,11 @@ impl Workbench {
         if self.kit.platform() != Platform::MacOs {
             command = self.menu_bar(ui).or(command);
         }
-        self.floating_notice(ui);
+        let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
+        if answer == Some(FloatingNotice::Unwanted) {
+            self.preferences.floating_notice = FloatingNotice::Unwanted;
+            self.note_change(ui);
+        }
         let started = self.workspace_tabs(ui, monitors);
         if let Some(command) = command.or(started) {
             self.run(ui, command, monitors);
@@ -260,6 +258,7 @@ impl Workbench {
             } else {
                 DockKeys::Commands(&self.key_map)
             },
+            notice: self.floating_notice,
             monitors,
         };
         let docks = &mut self.docks;
@@ -291,26 +290,9 @@ impl Workbench {
             self.floating_notice = NoticeState::Open;
             ui.request_repaint();
         }
-    }
-
-    /// Says that a floating window cannot be read yet (ADR-0049 rule 3).
-    fn floating_notice(&mut self, ui: &mut Ui) {
-        if self.floating_notice == NoticeState::Closed {
-            return;
-        }
-        let label = self.translator.text(MessageId::new("floating-notice"));
-        let text = self.translator.text(MessageId::new("floating-notice-text"));
-        let close = self.translator.text(MessageId::new("dialog-close"));
-        let never = self.translator.text(MessageId::new("notice-never-again"));
-        let actions = [close.as_ref(), never.as_ref()];
-        let band = NoticeBand::new("floating-notice", &label, &text, &actions);
-        let Some(action) = band.show(ui, &self.kit) else {
-            return;
-        };
-        self.floating_notice = NoticeState::Closed;
-        if action > 0 {
-            self.preferences.floating_notice = FloatingNotice::Unwanted;
-            self.note_change(ui);
+        if events.awaits_notice {
+            self.floating_notice = NoticeState::Awaited;
+            ui.request_repaint();
         }
     }
 

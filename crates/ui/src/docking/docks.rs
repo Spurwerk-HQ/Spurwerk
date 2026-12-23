@@ -17,9 +17,6 @@ use eframe::egui::ViewportId;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Availability;
-use spwk_ports_platform::api::Key;
-use spwk_ports_platform::api::Modifiers;
-use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Dip;
 use spwk_theme::api::LengthToken;
@@ -36,6 +33,8 @@ use crate::docking::arrangement::WindowKey;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::dock_view::DockInput;
 use crate::docking::dock_view::DockView;
+use crate::docking::focus_cycle::Cycle;
+use crate::docking::focus_cycle::Stop;
 use crate::docking::full_screen::ScreenChange;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
@@ -44,6 +43,7 @@ use crate::docking::move_dialog::MoveDialog;
 use crate::docking::open_window::OpenWindow;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu::PanelCommand;
+use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::workspace::Workspace;
 
@@ -53,6 +53,8 @@ pub(crate) struct DockContext<'a> {
     pub(crate) kit: &'a Kit,
     pub(crate) translator: &'a Translator,
     pub(crate) keys: DockKeys<'a>,
+    /// The notice above the panels of the main window.
+    pub(crate) notice: NoticeState,
     /// Lists the monitors of the desktop, as far as it tells them.
     pub(crate) monitors: &'a dyn Fn() -> Vec<Monitor>,
 }
@@ -75,13 +77,8 @@ pub(crate) struct DockEvents {
     pub(crate) is_changed: bool,
     /// Whether a panel began to float.
     pub(crate) has_floated: bool,
-}
-
-/// Which way F6 goes through the panels.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Cycle {
-    Forwards,
-    Backwards,
+    /// Whether the notice band is to take the focus.
+    pub(crate) awaits_notice: bool,
 }
 
 /// The panels of one workspace and the windows they are in.
@@ -92,8 +89,8 @@ pub(crate) struct Docks {
     windows: BTreeMap<WindowKey, OpenWindow>,
     /// The frame of each window in pixels of the desktop, where the platform reports it.
     frames: BTreeMap<DockWindow, Rect>,
-    /// The panel that the user last worked in.
-    current: Option<Panel>,
+    /// Where the user last worked.
+    current: Option<Stop>,
     /// The panel that gets the focus when its window is drawn next.
     awaited: Option<Panel>,
     dialog: Option<MoveDialog>,
@@ -113,7 +110,7 @@ impl Docks {
             arrangement,
             windows: BTreeMap::new(),
             frames: BTreeMap::new(),
-            current: panels.first().copied(),
+            current: panels.first().copied().map(Stop::Panel),
             awaited: None,
             dialog: None,
             events: DockEvents::default(),
@@ -237,9 +234,12 @@ impl Docks {
         self.follow_frame(ui, window);
         if self.dialog.is_none()
             && matches!(context.keys, DockKeys::Commands(_))
-            && let Some(cycle) = take_cycle(ui, context.kit)
+            && let Some(cycle) = Cycle::take(ui, context.kit)
+            && let Some(next) = cycle.next(&self.stops(window, context.notice), self.current)
         {
-            self.awaited = self.next_panel(window, cycle);
+            self.current = Some(next);
+            self.awaited = next.panel();
+            self.events.awaits_notice = next == Stop::NoticeBand;
         }
         self.give_focus(ui, window);
 
@@ -254,7 +254,7 @@ impl Docks {
             kit: context.kit,
             translator: context.translator,
             area,
-            current: self.current,
+            current: self.current.and_then(Stop::panel),
             float: if is_alone {
                 Availability::Unavailable
             } else {
@@ -280,7 +280,7 @@ impl Docks {
             self.arrangement.set_area(window, input.area);
             self.events.is_changed = true;
         }
-        self.current = input.entered.or(self.current);
+        self.current = input.entered.map(Stop::Panel).or(self.current);
         if let Some((panel, position)) = input.dropped {
             self.drop_outside(ui, window, panel, position);
         }
@@ -350,7 +350,7 @@ impl Docks {
     }
 
     fn moved(&mut self, context: &Context, panel: Panel) {
-        self.current = Some(panel);
+        self.current = Some(Stop::Panel(panel));
         self.awaited = Some(panel);
         self.events.is_changed = true;
         context.request_repaint_of(ViewportId::ROOT);
@@ -382,33 +382,15 @@ impl Docks {
         }
     }
 
-    /// The active panel of the group in `window` that follows the one with the current panel.
-    fn next_panel(&self, window: DockWindow, cycle: Cycle) -> Option<Panel> {
-        let groups = self.arrangement.area(window)?.groups();
-        let panels: Vec<_> = groups.iter().filter_map(|group| group.active()).collect();
-        let current = panels.iter().position(|panel| Some(*panel) == self.current);
-        let next = match (current, cycle) {
-            (None, _) => 0,
-            (Some(current), Cycle::Forwards) => (current + 1) % panels.len(),
-            (Some(current), Cycle::Backwards) => (current + panels.len() - 1) % panels.len(),
-        };
-        panels.get(next).copied()
+    /// The parts of `window` that F6 goes through: the active panel of each group and the notice.
+    fn stops(&self, window: DockWindow, notice: NoticeState) -> Vec<Stop> {
+        let area = self.arrangement.area(window);
+        let groups = area.map_or_else(Vec::new, |area| area.groups());
+        let panels = groups.iter().filter_map(|group| group.active());
+        let has_band = window == DockWindow::Main && notice != NoticeState::Closed;
+        panels
+            .map(Stop::Panel)
+            .chain(has_band.then_some(Stop::NoticeBand))
+            .collect()
     }
-}
-
-/// Takes the keys that go through the panels.
-fn take_cycle(ui: &Ui, kit: &Kit) -> Option<Cycle> {
-    let shift = Modifiers {
-        shift: true,
-        ..Modifiers::default()
-    };
-    let forwards = Shortcut::new(Modifiers::default(), Key::F6).ok();
-    let backwards = Shortcut::new(shift, Key::F6).ok();
-    spwk_ui_kit::api::take_shortcut(ui, kit, |keys| {
-        if Some(keys) == forwards {
-            Some(Cycle::Forwards)
-        } else {
-            (Some(keys) == backwards).then_some(Cycle::Backwards)
-        }
-    })
 }
