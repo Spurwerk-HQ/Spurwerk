@@ -842,7 +842,8 @@ Keep the [same dispatch](page-recovery.md) across delayed replies after expiry,
 withdrawal and restore. A foreign grant cannot retire the current read.
 The [receipt trial](receipt-trial.md) checks version continuity,
 whole-file verification and access before recovery using synthetic
-bodies emitted by Depot. Run the [joint comparisons](comparison-checks.md)
+bodies emitted by Depot. Compare [whole-file digests](receipt-trial.md#whole-file-digests-after-interruption)
+after an interruption and both kinds of replacement. Run the [joint comparisons](comparison-checks.md)
 against both readers.
 
 - M2 requires off-by-default, device-code pairing on both builds, credential storage per

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 34 Depot cases, the decoded desktop and headless models and the
+Run the 35 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -249,13 +249,14 @@ function Read-ServiceResults {
     Read-ServiceCase upload-interim media-study upload 'interim::an_interrupted_append_reports_only_the_accepted_prefix' 'B9149C76E760A4B6CE80B8C31C67CB46BE5097AB6564924DBA557B9880EED86D'
     Read-ServiceCase document media-study upload 'document::resume_after_ten_mebibytes_only_sends_the_missing_suffix' 'A854E86FAE726A1FFF8AA3DC8C04897731B92746266D773372233B5EFAF88732'
     Read-ServiceCase receipt media-study download 'receipt_responses' 'DD9B4A6F37D807A7640AD8D46FA0F5275296E9AF1E0931192368D3FB375E1724'
+    Read-ServiceCase recovery media-study download 'recovery::interrupted_reads' 'EC4991AA582620C13A4D2FA0CDA65BCF758B0E11DDE5D8FA82E58FD7D7D4B68F'
     Read-ServiceCase calendar purchase calendar 'private_record_dates' '3A069F73F52539C26CB3487CED5312C504E4EA28A86F2FB9A58B58E829B02ECC'
     Read-ServiceCase binding inventory-policy sender 'binding::grant_decisions' '7D7CDF2F24738D33A003CA6366E94E2961494AB0AAEC00C3504836858342B402'
 }
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 34) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 35) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -283,7 +284,9 @@ after a stale revision. See the [basic field reference](checks.md#basic-field-co
 and [equipment decisions](checks.md#technical-permission-comparison).
 Compare [protected records](#protected-records) independently of plain field access.
 Check the client responses to the [note](note-comparison.md) and
-[challenge](challenge-comparison.md) inputs separately. The other eight
+[challenge](challenge-comparison.md) inputs separately. Compare the three
+[recovered receipts](receipt-trial.md#whole-file-digests-after-interruption)
+with the whole-file SHA-256 values from the separate two-read test. The other seven
 input files, including the [transport cases](transport-comparison.md),
 are checked by the complete model tests below. The
 [dimension](checks.md#dimension-permission-comparison),
@@ -319,6 +322,38 @@ Compare-ClientCase restricted-writes wire custom_grants 'restricted::writes'
 Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase technical-grants wire technical technical_grants
 Compare-ClientCase warranty-grants wire warranty warranty_grants
+
+function Get-ReceiptHash([string]$Body) {
+    $bytes = [Text.Encoding]::ASCII.GetBytes($Body)
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+}
+
+function Assert-ReceiptRecovery([string]$Sample, [string]$Recovered) {
+    $current = Get-ReceiptHash 'abcdef'
+    $same = Get-ReceiptHash 'ABCDEF'
+    $longer = Get-ReceiptHash 'ABCDEFGH'
+    $expected = @(
+        "abcdef:${current}:def:${current}"
+        "ABCDEF:${same}:abcdef:${current}"
+        "ABCDEFGH:${longer}:abcdef:${current}"
+    )
+    if (!$Sample.Equals(($expected -join '|'), [StringComparison]::Ordinal)) {
+        throw 'Unexpected receipt versions, bodies or representation digests'
+    }
+    $files = $Recovered.Split('|')
+    if ($files.Count -ne 3) { throw 'Missing recovered receipts' }
+    $records = $Sample.Split('|')
+    for ($i = 0; $i -lt $files.Count; $i++) {
+        $digest = $records[$i].Split(':')[-1]
+        if ($files[$i] -cnotmatch '^[a-z]{6}\z' -or (Get-ReceiptHash $files[$i]) -cne $digest) {
+            throw "Wrong recovered representation at index $i"
+        }
+    }
+}
+
+$recovered = Get-DepotTrace $trial receipt recover_depot_receipts 'recovered-v1 ' @()
+Assert-ReceiptRecovery $observed.recovery $recovered
+'Checked three recovered receipts against whole-file SHA-256.'
 
 function Get-DocumentDeclaration([string]$Sample, [string]$Suffix) {
     if ($Sample -cnotmatch '^10485760:([0-9a-f]{100}):([0-9a-f]{64})\z') {

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Corrected 2026-12-23. For all 34 cases, including the [transport checks](transport-comparison.md),
+Corrected 2026-12-23. For all 35 cases, including the [transport checks](transport-comparison.md),
 use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 
@@ -249,7 +249,8 @@ through five with the current tag. Then request a previous version at
 offsets one through seven. Each of those requests returns the complete
 current representation. Compare the 63 bytes with the expected sequence
 before passing them to the independent reader. The temporary file contains
-only these synthetic bytes.
+only these synthetic bytes. The [complete comparison](comparison-suite.md#compare-the-clients)
+also checks three recovered files against [independent SHA-256 values](receipt-trial.md#whole-file-digests-after-interruption).
 
 ```powershell
 $sample = Get-DepotTrace $depot download receipt_responses 'receipt-v1 ' @('-p', 'spwk-depot-media-study')
