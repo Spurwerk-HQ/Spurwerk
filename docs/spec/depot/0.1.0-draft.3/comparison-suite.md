@@ -81,39 +81,19 @@ exchange only checked synthetic observations.
 ```powershell
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
-foreach ($folder in 'src','tests/save') {
-    $null = New-Item -ItemType Directory -Path (Join-Path $trial $folder)
-}
 $base = $legacy
-[IO.File]::WriteAllText((Join-Path $trial Cargo.toml), (Get-ExampleBlock authorisation-trial toml))
-[IO.File]::WriteAllText((Join-Path $trial Cargo.lock), (Get-ExampleBlock authorisation-trial toml 1))
-$source = [IO.File]::ReadAllText((Join-Path $legacy 'wire-check/src/authorisation.rs'))
-$library = $source.TrimEnd() + [char]10 + [char]10 + 'mod responses;' + [char]10
-[IO.File]::WriteAllText((Join-Path $trial 'src/lib.rs'), $library)
-New-ExampleModule save-trial save
-Add-ExampleModule save outcome outcome-comparison
-Add-ExampleModule save/outcome queue queue-comparison
-Add-ExampleModule save challenge challenge-trial
-Add-ExampleModule save/challenge joint challenge-comparison
-
-$base = $contract
-Add-ExampleModule save/challenge signing signing-checks
-Add-ExampleModule save/challenge inventory inventory-replies
-Add-ExampleModule save/queue recovery recovery-checks
-New-ExampleModule recovery-cases save/recovery_cases
-New-ExampleModule collection-cases save/collection_cases
-[IO.File]::WriteAllText((Join-Path $trial 'src/responses.rs'), (Get-ExampleBlock reply-checks rust))
-[IO.File]::WriteAllText((Join-Path $trial 'src/response_cases.rs'), (Get-ExampleBlock reply-cases rust))
+$wire = Join-Path $legacy 'wire-check'
 ```
 
-The assembled procedure next verifies [outcome access](../0.1.0-draft.2/outcome-comparison.md),
+Use the [model and service checks](state-checks.md) for all 39 service
+results. The assembled procedure next verifies [outcome access](../0.1.0-draft.2/outcome-comparison.md),
 [proof retries](../0.1.0-draft.2/challenge-comparison.md) and the original
 and [recovered queues](collection-cases.md#journal-comparison). Only
 the checked journal can supply the [interruption trial](restart-checks.md).
 
 ## Require all cases
 
-Check 11 library tests and 41 integration tests with no ignored or
+Check 11 library tests and 92 integration tests with no ignored or
 filtered tests. The 11 include the six base tests. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
 [proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
@@ -125,13 +105,14 @@ same pair of revisions. The grant checks use the current device profile.
 ```powershell
 Add-ExampleModule save/queue restart restart-checks
 New-ExampleModule checkpoint-cases save/checkpoint
-Test-LocalPackage $trial model '11,41,0'
+Test-LocalPackage $trial model '11,8,3,7,1,4,8,58,3,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'
 Test-Profile
 $env:CARGO_TARGET_DIR = Join-Path $outputRoot 'depot'
 Test-Pairing
+Assert-Samples
 ```
 
 ## Record the result

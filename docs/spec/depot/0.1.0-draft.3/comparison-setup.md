@@ -32,7 +32,7 @@ The hashes identify inputs. Trust in their origin requires separate review.
 ## Assemble for inspection
 
 Save this block alone as `prepare.ps1` in `$work`. It selects the complete
-checks and named top-level functions from the [previous comparison](../0.1.0-draft.2/comparison-suite.md)
+checks, ten model calls and named functions from the [previous comparison](../0.1.0-draft.2/comparison-suite.md)
 and the [current procedure](comparison-suite.md). It checks the assembled
 UTF-8 bytes before creating a new file. No extracted command runs during
 preparation. Keep the two scripts outside the project.
@@ -50,12 +50,17 @@ function Get-Sections($Folder, $Document, $Count) {
     foreach ($block in $blocks) { $block.Groups[1].Value }
 }
 
-function Get-Helpers([string]$Source, [string[]]$Names) {
+function Get-Statements([string]$Source) {
     $errors = $null
     $ast = [Management.Automation.Language.Parser]::ParseInput($Source, [ref]$null, [ref]$errors)
     if ($errors.Count) { throw 'Invalid source' }
+    $ast.EndBlock.Statements
+}
+
+function Get-Helpers([string]$Source, [string[]]$Names) {
+    $statements = @(Get-Statements $Source)
     foreach ($name in $Names) {
-        $items = @($ast.EndBlock.Statements | Where-Object {
+        $items = @($statements | Where-Object {
             $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -ceq $name
         })
         if ($items.Count -ne 1) { throw "Expected one helper $name" }
@@ -63,21 +68,31 @@ function Get-Helpers([string]$Source, [string[]]$Names) {
     }
 }
 
+function Get-ModelComparisons([string]$Source) {
+    $cases = @(Get-Statements $Source | Where-Object {
+        $_.Extent.Text -cmatch '^Compare-ClientCase [a-z-]+ model '
+    })
+    if ($cases.Count -ne 10) { throw 'Expected ten model comparisons' }
+    foreach ($case in $cases) { $case.Extent.Text }
+}
+
 $common = @(Get-Sections $legacy comparison-suite 6)
 $traces = @(Get-Sections $legacy comparison-checks 8)
 $device = @(Get-Sections $legacy authorisation-checks 5)
 $states = @(Get-Sections $contract device-states 2)
+$checks = @(Get-Sections $contract state-checks 3)
 $run = @(Get-Sections $contract comparison-suite 4)
 $sections = @(
     $run[0]
     Get-Helpers $common[0] Get-ReviewedHead
     Get-Helpers $common[1] Get-VerifiedPaths,Get-ContractDigests
-    Get-Helpers $common[2] Get-ExampleBlock,New-ExampleModule,Add-ExampleModule
+    Get-Helpers $common[4] Compare-ClientCase,Get-ReceiptHash,Assert-ReceiptRecovery,Get-DocumentDeclaration
     Get-Helpers $common[5] Assert-SuiteTotals,Test-LocalPackage,Assert-DepotReport
     Get-Helpers $traces[1] Write-DepotSample
     $traces[0]
     'function Test-Profile {'
     Get-Sections $contract checks 2
+    $checks[2]
     Get-Sections $contract inventory-controls 2
     Get-Sections $contract request-checks 1
     Get-Sections $contract reply-checks 1
@@ -96,17 +111,20 @@ $sections = @(
     $states[1]
     '}'
     $run[1]
-    Get-Sections $legacy outcome-comparison 1
-    $traces[3]
+    $common[2]
+    $common[3]
+    $checks[0]
     Get-Sections $legacy queue-comparison 1
     Get-Sections $contract collection-cases 1
     Get-Sections $contract restart-checks 1
+    Get-ModelComparisons $common[4]
+    $checks[1]
     $run[2]
     $run[3]
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '1ED32C345AA5CEC4BA72215CFA04CA8675805C63F6A67E8E7E009915F758E93A'
+$expected = '77E9B749984D1896421ED97FB4D864A4E822A3CB632C28E768721D81AE34D345'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -126,7 +144,7 @@ worktrees after recording the results.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '1ED32C345AA5CEC4BA72215CFA04CA8675805C63F6A67E8E7E009915F758E93A') { throw 'Comparison changed' }
+    '77E9B749984D1896421ED97FB4D864A4E822A3CB632C28E768721D81AE34D345') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
