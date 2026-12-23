@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Track pieces and their connections.
+
+use std::sync::Arc;
+
+use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_shared_kernel::api::ObjectId;
+
+/// What a track piece is made of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// An article in its fixed shape.
+    Article(ArticleId),
+    /// Flex track of this article, bent and cut on the layout.
+    Flex(ArticleId),
+    /// Track of no article.
+    Free,
+}
+
+impl Source {
+    /// The article, unless the track is free.
+    #[must_use]
+    pub const fn article(self) -> Option<ArticleId> {
+        match self {
+            Self::Article(article) | Self::Flex(article) => Some(article),
+            Self::Free => None,
+        }
+    }
+}
+
+/// One placed piece of track.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Piece {
+    /// The ID of the piece.
+    pub id: ObjectId,
+    /// What it is made of.
+    pub source: Source,
+    /// Its shape about its own origin, or `None` while its article is missing.
+    pub geometry: Option<Arc<TrackGeometry>>,
+    /// Where it lies.
+    pub placement: Placement,
+    /// The layer it lies on.
+    pub layer: ObjectId,
+    /// Whether the piece is locked against changes.
+    pub is_locked: bool,
+}
+
+impl Piece {
+    /// The endpoints on the layout, looking away from the piece.
+    pub fn endpoints(&self) -> impl Iterator<Item = (EndpointIndex, Pose)> {
+        let endpoints = self
+            .geometry
+            .as_deref()
+            .map_or(&[][..], TrackGeometry::endpoints);
+        endpoints
+            .iter()
+            .enumerate()
+            .map(|(index, pose)| (EndpointIndex(index), self.placement.pose(*pose)))
+    }
+
+    /// An endpoint on the layout.
+    #[must_use]
+    pub fn endpoint(&self, index: EndpointIndex) -> Option<Pose> {
+        self.geometry
+            .as_deref()?
+            .endpoint(index)
+            .map(|pose| self.placement.pose(pose))
+    }
+
+    /// Every curve of the piece on the layout.
+    #[must_use]
+    pub fn curves(&self) -> Vec<Curve> {
+        self.geometry.as_deref().map_or_else(Vec::new, |geometry| {
+            geometry
+                .curves()
+                .iter()
+                .map(|curve| curve.placed(self.placement))
+                .collect()
+        })
+    }
+}
+
+/// An endpoint of a piece of the plan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct EndpointRef {
+    /// The piece.
+    pub piece: ObjectId,
+    /// The endpoint of the piece.
+    pub index: EndpointIndex,
+}
+
+/// Two endpoints that are joined.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Connection {
+    first: EndpointRef,
+    second: EndpointRef,
+}
+
+impl Connection {
+    /// The connection of two endpoints, whichever comes first.
+    #[must_use]
+    pub fn new(one: EndpointRef, other: EndpointRef) -> Self {
+        Self {
+            first: one.min(other),
+            second: one.max(other),
+        }
+    }
+
+    /// Both endpoints.
+    #[must_use]
+    pub const fn ends(self) -> [EndpointRef; 2] {
+        [self.first, self.second]
+    }
+}

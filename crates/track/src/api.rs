@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The interface of this crate.
+
+pub use crate::connecting::Tolerance;
+pub use crate::edit::Change;
+pub use crate::edit::Edit;
+pub use crate::layer::Colour;
+pub use crate::layer::Layer;
+pub use crate::piece::Connection;
+pub use crate::piece::EndpointRef;
+pub use crate::piece::Piece;
+pub use crate::piece::Source;
+pub use crate::placing::NewPiece;
+pub use crate::plan::TrackPlan;
+pub use crate::refusal::Refusal;
+pub use crate::snapping::Snap;
+pub use crate::topology::Journey;
