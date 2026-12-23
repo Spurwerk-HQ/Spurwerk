@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The interface of this crate.
+
+pub use crate::colour::Colour;
+pub use crate::contrast::ContrastProblem;
+pub use crate::contrast::check_contrast;
+pub use crate::dark::dark;
+pub use crate::error::ThemeError;
+pub use crate::error::ThemeProblem;
+pub use crate::pack::Manifest;
+pub use crate::pack::Mode;
+pub use crate::pack::Pack;
+pub use crate::pack::PackSource;
+pub use crate::pack::TokenFile;
+pub use crate::theme::Theme;
+pub use crate::token::ColourToken;
+pub use crate::token::DurationToken;
+pub use crate::token::EasingToken;
+pub use crate::token::LengthToken;
+pub use crate::token::PatternToken;
+pub use crate::token::TextToken;
+pub use crate::value::ControlPoint;
+pub use crate::value::DashPattern;
+pub use crate::value::Dip;
+pub use crate::value::Easing;
+pub use crate::value::TextStyle;
+pub use crate::value::Typeface;
+pub use crate::value::Weight;
+
+/// Smallest inner width of the main window (design system 05 §7), which no theme changes.
+pub const MIN_WINDOW_WIDTH: Dip = Dip::new(800.0);
+
+/// Smallest inner height of the main window (design system 05 §7), which no theme changes.
+pub const MIN_WINDOW_HEIGHT: Dip = Dip::new(600.0);
