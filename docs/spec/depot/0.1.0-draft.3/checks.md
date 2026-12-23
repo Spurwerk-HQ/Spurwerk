@@ -25,6 +25,11 @@ Corrected 2026-12-23. The check accepted a 429 response without a wait.
 Exercise the required positive whole-second delays, cache restrictions and
 empty bodies for both device admission refusals.
 
+Corrected 2026-12-23. The check accepted an inventory 503 without
+`Cache-Control`, without a body or with a different problem type.
+Require the busy problem for inventory requests except HEAD, which
+has no body. Require the no-store directive and a delay on both paths.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
 $root = 'docs/spec/depot'
@@ -112,6 +117,19 @@ function Assert-DepotProtection($Document, $Baseline) {
                 if ($code -cin '429','503') {
                     $delay = if ($code -ceq '429') { 'admissionDelay' } else { 'busyDelay' }
                     if ($fields.'Retry-After'.'$ref' -cne "#/components/headers/$delay") { throw 'Capacity' }
+                    if (!$authority) {
+                        if ($fields.'Cache-Control'.'$ref' -cne '#/components/headers/noStore') {
+                            throw 'Inventory cache'
+                        }
+                        if ($method.Key -cne 'head') {
+                            $problem = $reply.content.'application/problem+json'.schema
+                            if ($reply.content.Count -ne 1 -or
+                                $problem.'$ref' -cne './exchange.json#/$defs/problem' -or
+                                $problem.properties.type.const -cne 'urn:spurwerk:depot:busy') {
+                                throw 'Busy problem'
+                            }
+                        }
+                    }
                     if ($authority -and ($reply.Contains('content') -or
                         $fields.'Cache-Control'.'$ref' -cne '#/components/headers/noStore' -or
                         $fields.Pragma.'$ref' -cne '#/components/headers/noCache')) { throw 'Admission reply' }
@@ -155,6 +173,20 @@ Assert-DepotProtection $api $old
 if ($rejected -ne 15) { throw 'Protection coverage' }
 'Rejected all 15 weakened security declarations.'
 
+function Assert-DepotRefusalControl($Document, $Baseline, $Change) {
+    $object, $field, $value, $expectedError = $Change
+    $hadField = $object.Contains($field)
+    $saved = $object[$field]
+    if ($null -eq $value) { $object.Remove($field) } else { $object[$field] = $value }
+    try {
+        Assert-DepotProtection $Document $Baseline
+        throw 'Weakened refusal accepted'
+    } catch {
+        if ($_.Exception.Message -cne $expectedError) { throw }
+    } finally {
+        if ($hadField) { $object[$field] = $saved } else { $object.Remove($field) }
+    }
+}
 $rate = $api.paths['/v0/oauth/device'].post.responses['429']
 $busy = $parts.responses.oauthBusy
 $refusals = 0
@@ -170,24 +202,34 @@ foreach ($item in @(@{reply=$rate; delay=$parts.headers.admissionDelay},
         @($item.delay.schema,'type','number','Delay definition'),
         @($item.delay.schema,'minimum',0,'Delay definition')
     )) {
-        $object, $field, $value, $expectedError = $change
-        $hadField = $object.Contains($field)
-        $saved = $object[$field]
-        if ($null -eq $value) { $object.Remove($field) } else { $object[$field] = $value }
-        try {
-            Assert-DepotProtection $api $old
-            throw 'Weakened refusal accepted'
-        } catch {
-            if ($_.Exception.Message -cne $expectedError) { throw }
-            $refusals++
-        } finally {
-            if ($hadField) { $object[$field] = $saved } else { $object.Remove($field) }
-        }
+        Assert-DepotRefusalControl $api $old $change
+        $refusals++
     }
 }
 Assert-DepotProtection $api $old
 if ($refusals -ne 14) { throw 'Refusal coverage' }
 'Rejected all 14 weakened admission responses.'
+
+$inventory = $parts.responses.busy
+$offset = $parts.responses.offsetBusy
+$problem = $inventory.content['application/problem+json'].schema
+$controls = @(
+    @($inventory.headers,'Cache-Control',$null,'Inventory cache'),
+    @($inventory.headers,'Retry-After',$null,'Capacity'),
+    @($inventory,'content',$null,'Busy problem'),
+    @($inventory.content,'application/json',@{},'Busy problem'),
+    @($problem,'$ref','./exchange.json#/$defs/create','Busy problem'),
+    @($problem.properties.type,'const','urn:spurwerk:depot:denied','Busy problem'),
+    @($offset.headers,'Cache-Control',$null,'Inventory cache'),
+    @($offset.headers,'Retry-After',$null,'Capacity'),
+    @($offset,'content',$inventory.content,'Unexpected body')
+)
+foreach ($change in $controls) {
+    Assert-DepotRefusalControl $api $old $change
+}
+Assert-DepotProtection $api $old
+if ($controls.Count -ne 9) { throw 'Inventory refusal coverage' }
+'Rejected all nine weakened inventory refusals.'
 ```
 
 ## Bodies and migration
@@ -209,6 +251,23 @@ function Get-DepotRole([string]$Name) {
     $role = @{ '$ref' = '#/$defs/' + $Name; '$defs' = $definitions }
     return ConvertTo-Json $role -Depth 32 -Compress
 }
+# Resolve the local problem reference alongside its operation-specific type.
+$busyShape = @{
+    '$defs' = $schemas['exchange.json'].'$defs'
+    '$ref' = '#/$defs/problem'
+    properties = $problem.properties
+} | ConvertTo-Json -Depth 100 -Compress
+$sample = @{ type='urn:spurwerk:depot:busy'; status=503; title='Busy' }
+Assert-DepotShape $sample $busyShape $true
+foreach ($status in 400..599) {
+    if ($status -eq 503) { continue }
+    $sample.status = $status
+    Assert-DepotShape $sample $busyShape $false
+}
+$sample.type = 'urn:spurwerk:depot:denied'
+$sample.status = 403
+Assert-DepotShape $sample $busyShape $false
+'Checked the busy problem against all 200 error statuses and a different valid problem.'
 $device = Get-Content "$base/examples/device.json" -Raw | ConvertFrom-Json -AsHashtable
 $nonceReply = Get-Content "$base/examples/nonce.json" -Raw | ConvertFrom-Json -AsHashtable
 Assert-DepotShape $device (Get-DepotRole deviceRequest) $true
