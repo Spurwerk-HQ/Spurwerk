@@ -117,6 +117,28 @@ Preserve the inventory problem type and HTTP status together. An unknown
 renewal outcome requires reconciliation. Never retry a spent credential.
 The device and revocation extensions are contract choices under ADR-0050.
 
+## Purchase data in the local Collection
+
+On desktop and headless, never expose purchase data taken from Depot to
+extensions (R-SEC-10, R-COL-13). This applies even when the user saved
+the data locally and gave the extension `collection.read`. Filter before
+creating any extension snapshot, including document and export inputs.
+There is no opt-in. The built-in view keeps its existing permissions.
+
+In the [vehicle record](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/spec/extension/1.0.0-draft.1/wit/data.wit)
+omit an imported `price` as a whole, including its currency. Omit an
+imported `bought-on` independently. Neither field may disclose why it is
+absent. Never forward the remaining `purchase` details through other
+fields, derived totals or cached results.
+
+Keep the origin of each value with any retained copy through saving,
+unlinking, revocation, re-pairing, backup and restore. Editing a retained
+import must not strip its protection. Only independently local values
+are eligible. If the origin is uncertain, omit the value. Do not infer
+origin from an active link, a matching amount or a date. See the
+[local disclosure checks](checks.md#local-purchase-data). This rule
+changes no D7 field, network permission or Depot credential.
+
 ## Migration
 
 Require exact version agreement before processing data. Reject old context

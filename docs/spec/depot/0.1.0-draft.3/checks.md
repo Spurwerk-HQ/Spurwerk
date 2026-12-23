@@ -348,6 +348,121 @@ transition and isolate the new queue even if all query fields coincide.
 Depot's receipts for both installations. Check [process interruption](restart-checks.md)
 with the original pairing separately.
 
+## Local purchase data
+
+Apply the [Collection rule](README.md#purchase-data-in-the-local-collection)
+to document and export extensions on both builds. Check a local vehicle,
+a preview, a linked vehicle and a saved copy. A preview never creates a
+Collection record. Repeat after unlinking, revocation, re-pairing and
+restore, with and without a retained import. Check that removing an
+import leaves no stale value in a cached snapshot. Verify that changing
+an imported amount does not make it local. Compare each hidden value
+with an absent one, including exports and totals. Check the built-in
+view separately.
+
+This standalone synthetic example exercises the two optional purchase
+fields. It takes no pairing or link as input. Use a disposable copy of
+the [dependency-free trial](../0.1.0-draft.2/authorisation-trial.md#reproduction)
+outside the checkout. Create its `tests` directory.
+Save this block as `tests/disclosure.rs` in the assembled trial and run
+`cargo +1.100.1 test --locked --offline --test disclosure` there. Run
+separately from the joint comparison to preserve its exact test counts.
+The matrix covers 64 decisions across two amounts, four states per
+field and two access states. It does not exercise storage, the extension
+runtime or either installed build.
+
+```rust
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Local Collection visibility for document and export extensions.
+
+#[derive(Clone, Copy)]
+enum Field<T> {
+    Local(T),
+    Depot(T),
+    Unverified(T),
+    Missing,
+}
+
+impl<T> Field<T> {
+    fn visible(self) -> Option<T> {
+        match self {
+            Self::Local(value) => Some(value),
+            Self::Depot(_) | Self::Unverified(_) | Self::Missing => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Price {
+    amount: &'static str,
+    currency: &'static str,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+struct Vehicle {
+    name: &'static str,
+    price: Option<Price>,
+    bought_on: Option<&'static str>,
+}
+
+#[derive(Clone, Copy)]
+enum Access {
+    Denied,
+    CollectionRead,
+}
+
+fn snapshot(
+    access: Access,
+    name: &'static str,
+    price: Field<Price>,
+    bought_on: Field<&'static str>,
+) -> Option<Vehicle> {
+    match access {
+        Access::Denied => None,
+        Access::CollectionRead => Some(Vehicle {
+            name,
+            price: price.visible(),
+            bought_on: bought_on.visible(),
+        }),
+    }
+}
+
+fn cases<T: Copy>(value: T) -> [(Field<T>, Option<T>); 4] {
+    [
+        (Field::Local(value), Some(value)),
+        (Field::Depot(value), None),
+        (Field::Unverified(value), None),
+        (Field::Missing, None),
+    ]
+}
+
+#[test]
+fn filter_each_purchase_value_before_disclosure() {
+    let name = "Coach 007";
+    for amount in ["0.00", "249.90"] {
+        let cost = Price {
+            amount,
+            currency: "EUR",
+        };
+        for (price, expected_price) in cases(cost) {
+            for (day, expected_day) in cases("2026-03-19") {
+                assert_eq!(snapshot(Access::Denied, name, price, day), None);
+                assert_eq!(
+                    snapshot(Access::CollectionRead, name, price, day),
+                    Some(Vehicle {
+                        name,
+                        price: expected_price,
+                        bought_on: expected_day,
+                    })
+                );
+            }
+        }
+    }
+}
+```
+
 ## Request binding
 
 After checking the decoded shapes, [compare each proof to every
