@@ -13,7 +13,7 @@ const FIRST: &str = "0001-01-01";
 const LEAP: &str = "2000-02-29";
 const LAST: &str = "9999-12-31";
 
-fn civil_day(value: &str) -> bool {
+pub(super) fn civil_day(value: &str) -> bool {
     let mut parts = value.split('-');
     let (Some(year), Some(month), Some(day), None) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -47,7 +47,7 @@ fn optional_day(group: &Value, key: &str) -> bool {
         .is_none_or(|value| value.as_str().is_some_and(civil_day))
 }
 
-fn dates_in_fields(fields: &Value) -> bool {
+pub(super) fn dates_in_fields(fields: &Value) -> bool {
     let warranty = &fields["warranty"];
     if !optional_day(&fields["purchase"], "purchased")
         || !optional_day(warranty, "start")
@@ -76,19 +76,39 @@ fn dates_in_fields(fields: &Value) -> bool {
 }
 
 fn accepts(body: &Value) -> bool {
-    if let Some(items) = body["items"].as_array() {
-        return items.iter().all(|item| dates_in_fields(&item["fields"]));
+    super::review::accepts(body, &[])
+}
+
+#[test]
+fn one_bad_field_refuses_the_whole_page() {
+    let mut page = full_page();
+    let mut lot: Value =
+        serde_json::from_str(include_str!("../../../examples/placements.json")).expect("lot");
+    let mut vehicle: Value =
+        serde_json::from_str(include_str!("../../../examples/record.json")).expect("vehicle");
+    vehicle["item"]["record"] = json!("vehicle-29");
+    page["items"][0] = vehicle["item"].take();
+    page["items"][MAX_PAGE / 2] = lot["item"].take();
+    assert!(accepts(&page));
+    for (path, replacement) in [
+        ("/items/99/fields/purchase/price/amount", "0.001"),
+        (
+            "/items/0/fields/dimensions/openings/0/sections/0/widthMm",
+            "1.001",
+        ),
+        ("/items/50/fields/placements/1/quantity/amount", "9"),
+    ] {
+        let field = page.pointer_mut(path).expect("fixture path");
+        let saved = field.take();
+        *field = json!(replacement);
+        assert!(!accepts(&page), "{path}");
+        *page.pointer_mut(path).expect("fixture path") = saved;
     }
-    if let Some(item) = body.get("item") {
-        return dates_in_fields(&item["fields"]);
-    }
-    body.get("fields")
-        .or_else(|| body.get("patch"))
-        .is_some_and(dates_in_fields)
+    assert!(accepts(&page));
 }
 
 fn private_record() -> Value {
-    serde_json::from_str(include_str!("../../examples/read-private.json")).expect("private read")
+    serde_json::from_str(include_str!("../../../examples/read-private.json")).expect("private read")
 }
 
 fn populated_record() -> Value {
@@ -107,17 +127,7 @@ fn populated_record() -> Value {
 }
 
 fn full_page() -> Value {
-    let mut page: Value = serde_json::from_str(include_str!("../../examples/page.json"))
-        .expect("page with archive marker");
-    let items = page["items"].as_array_mut().expect("items");
-    let marker = items.pop().expect("archived vehicle");
-    for number in 1..MAX_PAGE {
-        let mut archived = marker.clone();
-        archived["record"] = json!(format!("old-{number}"));
-        items.push(archived);
-    }
-    items.push(populated_record()["item"].take());
-    page
+    super::review::full_page(populated_record()["item"].take())
 }
 
 #[test]

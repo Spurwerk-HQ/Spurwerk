@@ -32,7 +32,7 @@ For R-COL-11 to R-COL-13 exercise these cases independently in desktop and headl
 ## Permission comparison
 
 Run the [joint suite](comparison-suite.md) to compare the
-[decoded client rules](wire-check/tests/custom_grants.rs) with the
+[decoded client rules](wire-check/tests/record_values/custom_grants.rs) with the
 [Depot permission check](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/89228d6ec1f49ec7a5a37bf209603c703ba649a950fee3d4cc5a4645fcde497a/crates/inventory-policy/tests/custom/comparison.rs).
 Use two classified values, a decimal at `v7` and an inscription at `v1`.
 The grants apply to one operation on one record. Keep their version and

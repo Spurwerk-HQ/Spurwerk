@@ -328,13 +328,13 @@ Compare-ClientCase curve model record 'curve::curve_sections'
 Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
 Compare-ClientCase creation-retry wire record_retry creation_retry_matrix
 Compare-ClientCase record-retry wire record_retry record_retry_matrix
-Compare-ClientCase price-precision wire price_precision price_precision
-Compare-ClientCase calendar wire calendar private_record_dates
+Compare-ClientCase price-precision wire record_values 'price_precision::price_precision'
+Compare-ClientCase calendar wire record_values 'calendar::private_record_dates'
 Compare-ClientCase stock-grants wire stock_grants stock_grants
-Compare-ClientCase custom-grants wire custom_grants custom_grants
-Compare-ClientCase restricted-basic wire custom_grants 'restricted::basic'
-Compare-ClientCase restricted-custom wire custom_grants 'restricted::custom'
-Compare-ClientCase restricted-writes wire custom_grants 'restricted::writes'
+Compare-ClientCase custom-grants wire record_values 'custom_grants::custom_grants'
+Compare-ClientCase restricted-basic wire record_values 'custom_grants::restricted::basic'
+Compare-ClientCase restricted-custom wire record_values 'custom_grants::restricted::custom'
+Compare-ClientCase restricted-writes wire record_values 'custom_grants::restricted::writes'
 Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase technical-grants wire technical technical_grants
 Compare-ClientCase warranty-grants wire warranty warranty_grants
@@ -425,7 +425,7 @@ if ($proofs -cne (($live + $closed + $live + ($closed * 3)) * 2)) { throw 'Chall
 ## Protected records
 
 The [field matrix](fields.md) requires both parties to hold the additional
-record grant. The [client checks](wire-check/tests/custom_grants/restricted.rs)
+record grant. The [client checks](wire-check/tests/record_values/custom_grants/restricted.rs)
 use the same rule for desktop and headless. Compare with the
 [Depot decisions](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/a8f3fbe58c090d7e3a52c3f8b87a195308e8f799dc5a7ee80b0e004966144cb6/docs/i0-trust.md#restricted-record-descriptions)
 using these independent expectations. Read each row in location then
@@ -445,7 +445,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 77 model and 87 wire tests. Check the counts for each test executable
+Expect 77 model and 96 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -484,7 +484,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,7,1,4,8,37,3,0'
-Test-LocalPackage $wire wire '37,3,8,7,2,6,2,2,10,2,3,3,2,0'
+Test-LocalPackage $wire wire '37,3,2,6,2,10,26,2,3,3,2,0'
 Assert-DepotExamples $base -MaximumDocument $maximumDocument
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base

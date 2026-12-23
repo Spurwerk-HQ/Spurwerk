@@ -267,9 +267,40 @@ Compare the [36 access decisions](../checks.md#receipt-target-comparison)
 with Depot before using any result for review. These examples exercise
 neither transport nor a new input path in the reviewed reader.
 
+## Combined record checks
+
+Run `cargo +1.100.1 test --locked --offline --test record_values`. The
+[review](tests/record_values/review.rs) assumes an embedded message that
+has passed its role schema. Check the fields of each read, every page item,
+the fields of a creation and the patch of an edit. One invalid value
+rejects the entire message. Check the [calendar](#calendar-days) and
+[financial amounts](#price-precision) alongside these rules.
+
+- [Opening sections](tests/record_values/measurements.rs) start a new
+  height sequence per opening. Compare both offsets with the recorded
+  span in whole micrometres before applying any curve allowances.
+- [Visible placements](tests/record_values/placements.rs) must agree
+  with the unit of the balance, or with each other when it is hidden.
+  Convert lengths to micrometres. Permit a partial sum below the balance.
+  A single 0.001 mm position is incompatible with a balance of twelve pieces.
+- [Custom values](tests/record_values/custom_grants/values.rs) require a
+  unique current definition at the supplied version. Validate a date or
+  [decimal](tests/record_values/exact.rs) only when that type applies.
+  Preserve text even when it resembles an invalid date. The separate
+  [permission checks](#custom-grants) still govern replacements and clears.
+
+On 23 December 2026 a temporary copy passed each synthetic message and
+its fixture definitions to the [independent PowerShell checks](../record-checks.md#record-value-helpers).
+All 495 calls matched the exchange schema. Both implementations accepted
+73 and refused 422 on value checks. The calls included 236 single reads,
+215 pages, 21 creations and 23 edits. Repeated inputs are counted per call.
+The tests detected all 16 altered implementations and the restored suite
+passed again. This exercise covers the supplied fields. Checking a resulting
+record against stored state and processing external input remain separate.
+
 ## Price precision
 
-The [price checks](tests/price_precision.rs) use only embedded synthetic
+The [price checks](tests/record_values/price_precision.rs) use only embedded synthetic
 amounts after schema validation and a financial read grant. Check the
 price, discount, shipping and every service cost in its own currency.
 Keep the source amount unchanged. Additional fractional digits must be
@@ -284,7 +315,7 @@ catalogue and live imports remain outside this trial.
 
 ## Calendar days
 
-The [calendar checks](tests/calendar.rs) apply after structural validation.
+The [calendar checks](tests/record_values/calendar.rs) apply after structural validation.
 They use only the embedded synthetic [private read](../examples/read-private.json)
 and [page](../examples/page.json) plus in-memory changes. Check every
 supplied purchase and warranty day, all 32 extensions and both dates
@@ -297,7 +328,7 @@ Require full days. For two warranty bounds accept equality and reject
 a reversed period. Check a single boundary on its own. An invalid day in
 any item stops the page, including a final item after 99 archive markers.
 
-Run `cargo +1.100.1 test --locked --offline --test calendar` in this
+Run `cargo +1.100.1 test --locked --offline --test record_values calendar::` in this
 directory. The [joint comparison](../comparison-checks.md#purchase-precision-and-warranty-dates)
 checks the ordered purchase and warranty results against Depot. Keep the
 [separate definition checks](../record-checks.md#typed-custom-values)
@@ -314,18 +345,18 @@ entirely. Test a combined write with each grant narrowed in turn.
 
 ## Custom grants
 
-Run `cargo +1.100.1 test --locked --offline --test custom_grants` for the
+Run `cargo +1.100.1 test --locked --offline --test record_values custom_grants::` for the
 [custom permission comparison](../custom-checks.md#permission-comparison).
-The [tests](tests/custom_grants.rs) take classified values and grants for
+The [tests](tests/record_values/custom_grants.rs) take classified values and grants for
 the requested operation. They check each version and type, including
 concealed values removed by a replacement. They also distinguish omission
 from a clear and reject stale grants on a revised definition.
 
 ### Protected records
 
-Run the same command with `-- restricted::` to check the
+Use the filter `custom_grants::restricted::` to check the
 [three ordered results](../comparison-suite.md#protected-records).
-The [tests](tests/custom_grants/restricted.rs) also substitute the wrong
+The [tests](tests/record_values/custom_grants/restricted.rs) also substitute the wrong
 location, definition, version or type on either side. Require exactly one
 current declaration when resolving the definition itself. Reject a
 missing, duplicate or mismatched declaration even if both parties present

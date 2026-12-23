@@ -61,6 +61,8 @@ set for the one populated record in each message.
 ## Record value helpers
 
 Load this block before running the [exchange checks](checks.md#offline-validator).
+The [Rust value checks](wire-check/README.md#combined-record-checks)
+apply the same rules to the four record-bearing roles.
 Each message has already matched its role. An absent field group, an
 authorised clear or an archive marker supplies no measurements or dates.
 

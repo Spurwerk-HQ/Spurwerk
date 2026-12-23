@@ -599,7 +599,7 @@ adapter nor persistent storage is exercised.
 After the [private read checks](private-comparison.md) compare authorised
 amounts against [Depot at `2dbb960`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/2dbb9604806724af4afb6ab4943bf1d527f73025aeeca1244b6dfba7e8ea1a76/docs/i0-data.md#price-precision-for-exchange).
 Use the [record retry setup](#record-retry-comparison). Depot checks the
-integer coefficient and recorded scale. The [client example](wire-check/tests/price_precision.rs)
+integer coefficient and recorded scale. The [client example](wire-check/tests/record_values/price_precision.rs)
 checks the digits of a structurally valid decimal. Compare both against
 decimal arithmetic, with EUR, CHF, JPY, KWD and XXX in that order. The
 last factor is a test marker for unavailable precision. Expect a minor
@@ -608,7 +608,7 @@ Keep this output restricted to synthetic amounts.
 
 ```powershell
 $prefix = 'price-precision-v1 '
-$client = Get-DepotTrace (Join-Path $base 'wire-check') price_precision price_precision $prefix @() wire
+$client = Get-DepotTrace (Join-Path $base 'wire-check') record_values 'price_precision::price_precision' $prefix @() wire
 $server = Get-DepotTrace $depot exchange_price price_precision $prefix @('-p','spwk-depot-purchase')
 $expected = foreach ($factor in 100,100,1,1000,0) {
     foreach ($amount in '0','1','1.0','1.20','1.200','1.201','125.50',

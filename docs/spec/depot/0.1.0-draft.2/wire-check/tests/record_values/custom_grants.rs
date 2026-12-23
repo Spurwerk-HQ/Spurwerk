@@ -5,6 +5,8 @@
 
 #[path = "custom_grants/restricted.rs"]
 mod restricted;
+#[path = "custom_grants/values.rs"]
+pub(super) mod values;
 
 use std::io::{self, Write as _};
 
@@ -25,6 +27,7 @@ const INSCRIPTION: Definition = Definition {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Kind {
+    Date,
     Decimal,
     Text,
 }
@@ -36,7 +39,7 @@ enum Restriction {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Definition {
+pub(super) struct Definition {
     id: &'static str,
     version: &'static str,
     kind: Kind,
