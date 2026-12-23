@@ -2795,7 +2795,25 @@ name = "spwk-app"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "spwk-data-root",
+ "spwk-l10n",
+ "spwk-platform-native",
+ "spwk-ports-platform",
+ "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-ui",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-data-root"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "spwk-ports-platform",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "toml",
 ]
 
 [[package]]
@@ -2817,6 +2835,7 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-shared-kernel",
  "spwk-testkit",
+ "windows",
 ]
 
 [[package]]

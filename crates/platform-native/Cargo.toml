@@ -20,5 +20,8 @@ spwk-ports-component.workspace = true
 spwk-ports-platform.workspace = true
 spwk-shared-kernel.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
 [dev-dependencies]
 spwk-testkit.workspace = true

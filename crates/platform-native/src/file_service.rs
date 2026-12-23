@@ -155,10 +155,9 @@ mod tests {
     use std::env;
     use std::io::Write;
     use std::process::Command;
-    use std::sync::atomic::AtomicU32;
-    use std::sync::atomic::Ordering;
 
     use spwk_testkit::api::FileServiceFixture;
+    use spwk_testkit::api::TestFolder;
     use spwk_testkit::api::check_file_service;
 
     use super::*;
@@ -166,54 +165,26 @@ mod tests {
     /// Tells the child process of the crash test which file to save.
     const CRASH_FILE: &str = "SPWK_TEST_CRASH_FILE";
 
-    static NEXT_FOLDER: AtomicU32 = AtomicU32::new(0);
+    /// The native service in a folder of its own.
+    struct Fixture(TestFolder);
 
-    /// A folder of its own for one test, removed at the end.
-    struct Folder(PathBuf);
-
-    impl Folder {
-        fn new() -> Self {
-            let number = NEXT_FOLDER.fetch_add(1, Ordering::Relaxed);
-            let name = format!("spwk-file-service-{}-{number}", process::id());
-            let folder = env::temp_dir().join(name);
-            fs::create_dir(&folder).unwrap();
-            Self(folder)
-        }
-
-        fn file(&self, name: &str) -> FileLocation {
-            FileLocation::new(self.0.join(name))
-        }
-
-        fn names(&self) -> Vec<String> {
-            let entries = fs::read_dir(&self.0).unwrap();
-            let names = entries.map(|entry| entry.unwrap().file_name().into_string().unwrap());
-            names.collect()
-        }
-    }
-
-    impl Drop for Folder {
-        fn drop(&mut self) {
-            fs::remove_dir_all(&self.0).unwrap();
-        }
-    }
-
-    impl FileServiceFixture for Folder {
+    impl FileServiceFixture for Fixture {
         fn service(&self) -> &dyn FileService {
             &NativeFileService
         }
 
         fn location(&self, name: &str) -> FileLocation {
-            self.file(name)
+            self.0.location(name)
         }
 
         fn file_count(&self) -> usize {
-            self.names().len()
+            self.0.names().unwrap().len()
         }
     }
 
     #[test]
     fn meets_the_contract_of_the_file_service() {
-        assert_eq!(check_file_service(Folder::new), Ok(()));
+        assert_eq!(check_file_service(|| Fixture(TestFolder::new())), Ok(()));
     }
 
     #[test]
@@ -227,8 +198,8 @@ mod tests {
             };
             NativeFileService.save(&file, crash).unwrap();
         }
-        let folder = Folder::new();
-        let file = folder.file("Project.spwk");
+        let folder = TestFolder::new();
+        let file = folder.location("Project.spwk");
         fs::write(file.as_path(), "old").unwrap();
         let status = Command::new(env::current_exe().unwrap())
             .arg("a_crash_while_saving_leaves_the_old_file_intact")
@@ -241,8 +212,8 @@ mod tests {
 
     #[test]
     fn a_protected_file_is_never_replaced() {
-        let folder = Folder::new();
-        let file = folder.file("Project.spwk");
+        let folder = TestFolder::new();
+        let file = folder.location("Project.spwk");
         fs::write(file.as_path(), "old").unwrap();
         let open = fs::metadata(file.as_path()).unwrap().permissions();
         let mut protected = open.clone();

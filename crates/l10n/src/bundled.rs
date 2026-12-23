@@ -19,6 +19,10 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/en-GB/components.ftl"),
             },
             CatalogueFile {
+                name: "start.ftl",
+                text: include_str!("../languages/en-GB/start.ftl"),
+            },
+            CatalogueFile {
                 name: "workbench.ftl",
                 text: include_str!("../languages/en-GB/workbench.ftl"),
             },
@@ -30,6 +34,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/de-DE/components.ftl"),
+            },
+            CatalogueFile {
+                name: "start.ftl",
+                text: include_str!("../languages/de-DE/start.ftl"),
             },
             CatalogueFile {
                 name: "workbench.ftl",

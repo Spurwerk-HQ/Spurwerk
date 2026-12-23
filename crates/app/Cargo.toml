@@ -38,4 +38,13 @@ desktop = ["dep:spwk-ui"]
 
 [dependencies]
 anyhow.workspace = true
+spwk-data-root.workspace = true
+spwk-l10n.workspace = true
+spwk-platform-native.workspace = true
+spwk-ports-platform.workspace = true
+spwk-shared-kernel.workspace = true
+thiserror.workspace = true
 spwk-ui = { workspace = true, optional = true }
+
+[dev-dependencies]
+spwk-testkit.workspace = true

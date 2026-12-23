@@ -7,3 +7,4 @@ pub mod api;
 mod contract;
 mod fake_file_service;
 mod file_service_contract;
+mod test_folder;
