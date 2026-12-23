@@ -1,0 +1,134 @@
+# Spurwerk Depot inventory exchange 0.1.0-draft.3
+
+> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-23.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+[OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
+[Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md)
+
+This version applies [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
+to R-COL-11 through R-COL-13 on desktop and headless. It changes credential
+binding, proof requirements and failure handling. It is unpublished and
+permits no live connection. The `depot.invalid` origin is illustrative.
+
+Example inputs cover a [decoded request for a code](examples/device.json),
+a [nonce challenge body](examples/nonce.json) and a [new article](examples/create.json).
+The challenge requires HTTP 400 and a fresh `DPoP-Nonce` header. The
+example bodies alone cannot authorise an action.
+
+## Inherited rules
+
+Use the [draft.2 inventory rules](../0.1.0-draft.2/README.md) for destination
+confirmation, direct hybrid TLS, file transfer, local storage, revisions,
+permissions, delivery and recovery. The [field matrix](../0.1.0-draft.2/fields.md)
+and [device protocol](../0.1.0-draft.2/authorisation.md) specify the same
+field grants, client IDs, forms, polling, rotation and expiry. Enforce the
+[seconds spelling](../0.1.0-draft.2/authorisation.md#seconds-in-json-replies)
+on the original bytes. Use this directory's schemas, version, security
+requirements, errors and migration rules in place of their predecessors.
+The old bearer examples and approval boundary do not apply.
+
+Use only the confirmed origin, with no redirects or proxy. Keep the existing
+header, body and file checks, including access checks on every retry.
+A proof does not cover the query or body. Retain the approved operation
+ID and exact saved change across retries. The proof ID must change.
+
+## Signing and verification
+
+1. Before requesting a code, generate one P-256 software key per user,
+   installation, origin and inventory in `store-secrets`. Use ES256 only.
+   Apply ADR-0050 rule 4 including the explicit Linux file warning and
+   refusal of persistent pairing without protection. The headless service
+   signs locally. Its console never handles the key.
+2. Send exactly one `DPoP` header with a fresh compact JWS on each request.
+   The OpenAPI `proof` scheme describes its header location. Never configure
+   a static API key. Both builds sign the device request, every poll, renewal
+   and revocation without an inventory access header. Bind each attempt to
+   the first verified key. Keep this binding through approval, collection
+   and renewal. The only issued `token_type` is `DPoP`.
+3. Every inventory operation requires both the proof and one
+   `Authorization` header using the DPoP scheme with the access credential.
+   Include `ath` only here. Compare it with the unpadded base64url SHA-256
+   digest of the ASCII access credential. Verify the granted pairing and
+   current rights for the exact target before accessing inventory.
+4. Apply [RFC 9449 §§4–7](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3)
+   and the [ES256 representation](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.4).
+   Reject multiple proofs, duplicate JSON members, private parameters,
+   remote key references and algorithm substitution. Verify the public
+   point, signature over the original segments, header type, method, HTTPS
+   target without query or fragment, nonce, time and bound key.
+   Fetch no key or certificate to validate the proof.
+   [proof.json](proof.json) describes the two decoded objects for acceptance.
+   The wrapper is local. Never send it in place of a compact proof.
+5. The public key, proof ID, issue time, algorithm, signature, method,
+   target, nonce and access credential hash fall under D7 only for the
+   selected Depot. Exclude credentials, keys, proofs, thumbprints and
+   nonces from logs, diagnostics, reports, exports, projects and backups.
+
+## Nonces and reservations
+
+Follow [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8).
+Without a current nonce send a fresh signed proof to obtain a challenge.
+It cannot authorise an operation. Depot issues an unpredictable nonce
+carrying its own time and returns a new `DPoP-Nonce` on each final response.
+An interim 104 cannot replace it. Keep the latest value separately for
+the authorisation and inventory roles at the confirmed service.
+
+A nonce is usable from issue until just before 60 seconds by Depot's
+clock. Allow at most 300 seconds of client clock error in either direction.
+This tolerance cannot extend nonce validity. Reject pre-restart nonces
+unless the corresponding reservations survived. Generate a fresh `jti`
+with at least 96 random bits. Atomically reserve the public key thumbprint
+and `jti` across workers until nonce expiry before acting.
+
+| Limit | Behaviour |
+|---|---|
+| 1,000 live proofs per key, 10,000 overall, including at most 1,000 across all unpaired keys | On exhaustion return 503 with positive whole seconds in `Retry-After`. Do nothing. |
+| 1,000 signatures per pairing in any 60 seconds | The client waits before signing again. Count retries too. |
+| 20 accepted starts per rolling minute, 100 pending attempts per server | Apply the [admission rules](../0.1.0-draft.2/authorisation.md#refusing-new-attempts). A refused start reserves no proof. |
+
+Measure the starting limits in M2. A change requires another version.
+
+## Responses and retries
+
+| Condition | Result |
+|---|---|
+| Missing or stale nonce on an otherwise valid proof | OAuth 400 with `use_dpop_nonce`, or inventory 401 with that error in the DPoP challenge. Require the replacement nonce. |
+| Invalid or repeated proof | OAuth 400 with `invalid_dpop_proof`, or inventory 401 with that challenge error. Stop visibly. |
+| Valid proof with another key at the token endpoint | 400 with `invalid_grant`. Preserve the approval, attempt and grant as for an invalid proof. |
+| Spent renewal credential with fresh evidence from the bound key | Revoke just that grant. Return 400 with `invalid_grant`. |
+| Revocation | Missing or invalid proof gives 400 before lookup. For a fresh valid proof return an empty 200 even for a missing, retired or foreign credential. Revoke only the matching grant and original signer. |
+| Missing or invalid access credential | Inventory 401 with `WWW-Authenticate` using DPoP. Use `invalid_token` for an invalid credential. |
+
+Only an explicit `use_dpop_nonce` challenge for the outstanding request
+allows an automatic proof retry. Stop after two retries. Preserve the
+earlier delivery limit, deadline, polling delay, scope and generation.
+A new nonce alone never triggers a retry. Keep HEAD free of response bodies.
+Preserve the inventory problem type and HTTP status together. An unknown
+renewal outcome requires reconciliation. Never retry a spent credential.
+The device and revocation extensions are contract choices under ADR-0050.
+
+## Migration
+
+Require exact version agreement before processing data. Reject old context
+values and all bearer credentials. No automatic fallback or conversion.
+Discard the old approval, secrets and temporary responses. Pair again on
+a version change from draft.2, key loss, disconnection, restore or move.
+After key loss revoke in the authenticated Depot UI. Retain deliberate
+local work and reconcile it against the current identity and revision
+before another confirmed save. Never replay a previous queue automatically.
+
+Use distinct synthetic roots and reset the fixtures for every trial.
+No product has consumed a release. Record both commits and the exact
+inputs under the [version-pair procedure](../0.1.0-draft.2/checks.md#compatibility-and-migration)
+for this version separately. The earlier hashes and results cannot qualify
+this version. Require independent validators, real platform and recovery
+tests and the release review before publishing or connecting.
+
+The linked RFCs, [OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html)
+and the [schema index](https://spec.openapis.org/oas/) were checked on
+23 December 2026.

@@ -722,7 +722,7 @@ JSON, JSON Schema, CSV and PNG again on 2026-12-20 (ADR-0013);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
-For the [Depot interface](../spec/depot/0.1.0-draft.2/README.md) the main project
+For the [Depot interface](../spec/depot/0.1.0-draft.3/README.md) the main project
 publishes the versioned specification,
 schemas, examples and validators. Depot consumes the released contract independently, including
 for pre-releases (ADR-0016 rules 2 to 5).
@@ -733,7 +733,7 @@ writes (ADR-0024) are listed as well.
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's Errata Collection 3 (2026-06-01), adopted by @greluc on 2026-12-20; its Amendment 1 approved for registration as FDIS (2025-11-07); ISO 19005-4:2020, its revision ISO/DIS 19005-4.2 approved for registration as FDIS (2026-12-15); ISO 14289-2:2024 with ISO/TS 32005:2023, confirmed 2026-12-14; WTPDF 1.0.0 (2024-02), a dot release announced; checked 2026-12-20 | veraPDF 1.30.4 (ADR-0034, O-39) | Every document of R-IO-12; the export check of ADR-0013 rule 9 comes first |
 | JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 3rd edition (2026-12), adopted by @greluc on 2026-12-20; checked 2026-12-20 | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including Depot links and pending changes (ADR-0029), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
-| [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.2/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.2/openapi.json), a pre-release draft (ADR-0029) |
+| [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-23 | [Schema and fixture checks](../spec/depot/0.1.0-draft.3/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.3/openapi.json), a pre-release draft (ADR-0029 and ADR-0050) |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version, checked 2026-12-20; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
@@ -1347,6 +1347,8 @@ approve any write access.
 @greluc approved the proof fields of D7 on 2026-12-23 under O-94, with
 [ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md): every Depot credential is bound
 to a key per pairing. Proofs, keys, their thumbprints and nonces never enter a log or report.
+[Draft.3](../spec/depot/0.1.0-draft.3/README.md) specifies that binding for offline checks.
+Keep [draft.2](../spec/depot/0.1.0-draft.2/README.md) only for the earlier comparisons.
 
 Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
 behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)

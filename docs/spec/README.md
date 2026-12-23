@@ -1,6 +1,6 @@
 # External specifications
 
-> **Doc type:** Living spec — current. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — current. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -14,4 +14,5 @@ and [ADR-0016](../adr/0016-one-main-repository-and-satellites.md).
 
 | Interface | Version | Publication |
 |---|---|---|
+| [Spurwerk Depot](depot/0.1.0-draft.3/README.md) | 0.1.0-draft.3 | Offline draft for [ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md). [Migration](depot/0.1.0-draft.3/README.md#migration) requires fresh pairing. No release. |
 | [Spurwerk Depot](depot/0.1.0-draft.2/README.md) | 0.1.0-draft.2 | Pre-release draft, decided under O-87. No released consumer. Corrected 2026-12-21. [ADR-0046](../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) resolves O-14 and O-54. See the [publication checks](depot/0.1.0-draft.2/checks.md#compatibility-and-migration). |
