@@ -4,7 +4,9 @@
 //! `cargo xtask check`: every check of the repository in one run.
 
 mod architecture;
+mod issue_form;
 mod licence_header;
+mod link;
 mod platform_api;
 
 use std::io;
@@ -12,6 +14,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitStatus;
 
+use self::link::Targets;
 use crate::changelog_fragment::Fragment;
 use crate::changelog_fragment::FragmentError;
 use crate::finding::Finding;
@@ -26,6 +29,9 @@ use crate::workspace::WorkspaceError;
 const FRAGMENT_FOLDER: &str = "changelog.d/";
 const FRAGMENT_README: &str = "README.md";
 
+const FORM_FOLDER: &str = ".github/ISSUE_TEMPLATE/";
+const FORM_CONFIG: &str = "config.yml";
+
 /// The sets of components that are built and tested on their own (07 §2.4).
 const FEATURE_SETS: [&str; 3] = ["full", "headless", "minimal"];
 
@@ -37,6 +43,8 @@ const TOP_PORTABLE_LAYER: u8 = 2;
 enum Step {
     LicenceHeaders,
     ChangelogFragments,
+    Links,
+    IssueForms,
     Architecture,
     Format,
     Clippy,
@@ -95,9 +103,11 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 12] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
+        Self::Links,
+        Self::IssueForms,
         Self::Architecture,
         Self::Format,
         Self::Clippy,
@@ -112,6 +122,8 @@ impl Step {
         match self {
             Self::LicenceHeaders => "licence headers",
             Self::ChangelogFragments => "changelog fragments",
+            Self::Links => "links",
+            Self::IssueForms => "issue forms",
             Self::Architecture => "architecture",
             Self::Format => "format",
             Self::Clippy => "clippy",
@@ -127,6 +139,8 @@ impl Step {
         match self {
             Self::LicenceHeaders => check_licence_headers(repository),
             Self::ChangelogFragments => check_changelog_fragments(repository),
+            Self::Links => check_links(repository),
+            Self::IssueForms => check_issue_forms(repository),
             Self::Architecture => check_architecture(repository),
             Self::Format => cargo(repository, "fmt --all --check", None),
             Self::Clippy => cargo(
@@ -168,12 +182,53 @@ fn cargo(
 
 fn check_licence_headers(repository: &Repository) -> Result<(), StepError> {
     let mut findings = Vec::new();
-    for file in repository.files()?.iter().filter(|file| {
-        Path::new(file)
-            .extension()
-            .is_some_and(|extension| extension == "rs")
-    }) {
+    let files = repository.files()?;
+    for file in files.iter().filter(|file| has_extension(file, "rs")) {
         findings.extend(licence_header::check(file, &repository.read(file)?));
+    }
+    into_result(findings)
+}
+
+fn has_extension(file: &str, wanted: &str) -> bool {
+    let extension = Path::new(file).extension();
+    extension.is_some_and(|extension| extension == wanted)
+}
+
+/// Checks the links of the Markdown files and of the issue forms, whose texts are Markdown.
+fn check_links(repository: &Repository) -> Result<(), StepError> {
+    let files = repository.files()?;
+    let mut targets = Targets::new(&files);
+    let mut texts = Vec::new();
+    for file in &files {
+        let is_markdown = has_extension(file, "md");
+        if !is_markdown && !file.starts_with(FORM_FOLDER) {
+            continue;
+        }
+        let text = repository.read(file)?;
+        if is_markdown {
+            targets.add_headings(file, &text);
+        }
+        texts.push((file, text));
+    }
+    let mut findings = Vec::new();
+    for (file, text) in &texts {
+        findings.extend(targets.check(file, text));
+    }
+    into_result(findings)
+}
+
+fn check_issue_forms(repository: &Repository) -> Result<(), StepError> {
+    let mut findings = Vec::new();
+    for file in repository.files()? {
+        let Some(name) = file.strip_prefix(FORM_FOLDER) else {
+            continue;
+        };
+        let text = repository.read(&file)?;
+        findings.extend(if name == FORM_CONFIG {
+            issue_form::check_config(&file, &text)
+        } else {
+            issue_form::check(&file, &text)
+        });
     }
     into_result(findings)
 }

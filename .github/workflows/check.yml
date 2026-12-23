@@ -1,0 +1,138 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_DENY_VERSION: 0.22.3
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - windows-2025
+          - windows-11-arm
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+          - macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install cargo-deny
+        shell: bash
+        run: cargo install --locked "cargo-deny@${CARGO_DENY_VERSION}"
+      - name: Run every check
+        run: cargo xtask check
+
+  linux-programs:
+    name: Linux programs on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-26.04
+            target: x86_64-unknown-linux-gnu
+            rustup_sha256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+          - runner: ubuntu-26.04-arm
+            target: aarch64-unknown-linux-gnu
+            rustup_sha256: 62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    # Rocky Linux 10 has glibc 2.39, the oldest that the programs support.
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_VERSION: 1.29.4
+    steps:
+      - name: Install Git and a C toolchain
+        run: dnf --assumeyes --quiet install gcc gcc-c++ git-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The container runs as root and the workspace belongs to the runner's user.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install rustup, checked against its checksum
+        env:
+          TARGET: ${{ matrix.target }}
+          SHA256: ${{ matrix.rustup_sha256 }}
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output rustup-init --output-dir "$RUNNER_TEMP" \
+            "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${TARGET}/rustup-init"
+          echo "${SHA256}  ${RUNNER_TEMP}/rustup-init" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Build the desktop program
+        run: cargo build --release --locked
+      - name: Build the program without a window
+        run: >-
+          cargo build --release --locked --package spwk-app --bin spurwerk-headless
+          --no-default-features --features headless
+      - name: Test
+        run: cargo test --workspace --locked
+
+  repository:
+    name: Secrets and workflows
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks, actionlint and zizmor, checked against their checksums
+        run: |
+          mkdir "$RUNNER_TEMP/tools"
+          install_tool() {
+            local program="$1" sha256="$2" address="$3"
+            local archive="$RUNNER_TEMP/$program.tar.gz"
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+              --output "$archive" "https://github.com/$address"
+            echo "$sha256  $archive" | sha256sum --check --strict
+            tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/tools"
+          }
+          install_tool gitleaks "$GITLEAKS_SHA256" \
+            "gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          install_tool actionlint "$ACTIONLINT_SHA256" \
+            "rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          install_tool zizmor "$ZIZMOR_SHA256" \
+            "zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: Search the history for secrets
+        run: gitleaks git --no-banner --redact --log-opts=HEAD .
+      - name: Check the workflows
+        run: actionlint
+      - name: Check the security of the workflows
+        run: zizmor --offline --pedantic .github

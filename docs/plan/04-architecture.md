@@ -1503,7 +1503,14 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   (ADR-0006) and the theme checks: token IDs, no literals outside `theme`, completeness and
   contrast of the bundled themes (ADR-0010), the `changelog.d/` fragments, and the PDF
   conformance check with veraPDF when Docker is available, reported as skipped otherwise
-  (ADR-0034).
+  (ADR-0034). It also checks, without the network, the links and anchors in Markdown and the issue
+  forms against GitHub's form schema (read on 2026-12-23); no YAML crate is in the stack, so `xtask`
+  reads the part of YAML that the forms use and refuses the rest.
+- The workflow `.github/workflows/check.yml` runs on every pull request and on `main`:
+  `cargo xtask check` on the five runners of O-68, the release builds and tests of the Linux
+  programs in the Rocky Linux 10 container pinned by digest, and gitleaks, actionlint and zizmor in
+  fixed versions with checked checksums. gitleaks searches the history of the commit under test,
+  because the branch `spike/sha256-ci-tools` holds a throwaway key as its positive control (O-63).
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against

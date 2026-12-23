@@ -6,8 +6,10 @@
 mod changelog_fragment;
 mod check;
 mod finding;
+mod markdown;
 mod repository;
 mod workspace;
+mod yaml;
 
 use std::env;
 use std::io;
