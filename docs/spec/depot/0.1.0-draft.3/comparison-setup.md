@@ -81,6 +81,8 @@ $traces = @(Get-Sections $legacy comparison-checks 8)
 $device = @(Get-Sections $legacy authorisation-checks 5)
 $states = @(Get-Sections $contract device-states 2)
 $checks = @(Get-Sections $contract state-checks 3)
+$delivery = @(Get-Sections $legacy delivery-checks 2)
+$matrix = @(Get-Sections $contract delivery-checks 2)
 $run = @(Get-Sections $contract comparison-suite 4)
 $sections = @(
     $run[0]
@@ -110,6 +112,15 @@ $sections = @(
     Get-Sections $contract pairing-checks 2
     $states[1]
     '}'
+    'function Test-VersionPairs {'
+    'function Get-BaseRequirements($milestone) {'
+    Get-Helpers $delivery[1] Get-DepotRequirements
+    'Get-DepotRequirements $milestone'
+    '}'
+    Get-Helpers $delivery[1] Test-DepotPair
+    $matrix[0]
+    $matrix[1]
+    '}'
     $run[1]
     $common[2]
     $common[3]
@@ -124,7 +135,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '77E9B749984D1896421ED97FB4D864A4E822A3CB632C28E768721D81AE34D345'
+$expected = '9FA035A01B4B120151DF939ECE1A975430331092B265EE8FE0E028A29F26566A'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -144,7 +155,7 @@ worktrees after recording the results.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '77E9B749984D1896421ED97FB4D864A4E822A3CB632C28E768721D81AE34D345') { throw 'Comparison changed' }
+    '9FA035A01B4B120151DF939ECE1A975430331092B265EE8FE0E028A29F26566A') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

@@ -100,7 +100,8 @@ writer exits and the damaged fixture. Compare the inventory responses,
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all
 [12,000 polling and 480 grant decisions](device-states.md) from the
-same pair of revisions. The grant checks use the current device profile.
+same pair of revisions. Check the [version-pair matrices](delivery-checks.md)
+against this draft and both source revisions.
 
 ```powershell
 Add-ExampleModule save/queue restart restart-checks
@@ -113,6 +114,7 @@ Test-Profile
 $env:CARGO_TARGET_DIR = Join-Path $outputRoot 'depot'
 Test-Pairing
 Assert-Samples
+Assert-DepotReport matrix @('Checked 185 M2, 200 M6 and 385 M9 synthetic rows in both orders.') @(Test-VersionPairs)
 ```
 
 ## Record the result
