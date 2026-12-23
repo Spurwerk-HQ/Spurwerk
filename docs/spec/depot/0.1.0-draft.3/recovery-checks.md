@@ -13,11 +13,12 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 Apply [ADR-0050 rule 11](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 and [ADR-0029 rules 10 and 12](../../../adr/0029-spurwerk-depot-inventory-interface.md)
-to one deliberately saved descriptive edit. An upgrade from draft.2, key
-loss, disconnection, restore or move ends the pairing. Consume the old
-editor with its queue. Retain the local value and enough identity to
-compare it with a new snapshot. The retained value carries no approval,
-retry counter or operation number.
+to deliberately saved descriptions. An upgrade from draft.2, key loss,
+disconnection, restore or move ends the pairing. Discard its queue.
+Retain each record's latest saved value and enough identity to compare
+it with a new snapshot. These values carry no approval, retry counter or
+operation number. A refused pairing leaves them available for another
+attempt.
 
 1. The caller supplies a freshly verified pairing and an authorised
    snapshot. In this example a local serial identifies the pairing.
@@ -39,11 +40,13 @@ retry counter or operation number.
    record and revision. The caller tracks this association on the local
    request and completion paths. A response cannot choose its own serial.
 
-The trial uses one edit per editor and a serial sequence of events. It
-assumes a completed snapshot and an authorised view of the current
-record. A missing review never deletes the local value. Test concurrent
-updates, multiple retained edits, storage, crash recovery, key disposal
-and real revocation separately. Never infer the outcome of an uncertain
+The trial uses one saved description per record. Review borrows the
+queue exclusively, so an edit or a second pairing cannot intervene
+between comparison and confirmation. Apply each decision from the
+approved list to its own record. No decision approves a neighbour.
+A missing review never deletes the local value. Test concurrent updates,
+group persistence, crash recovery, key disposal and real revocation
+separately. Never infer the outcome of an uncertain
 stock movement from equal field values.
 
 ## Reproduction
@@ -65,15 +68,16 @@ mod recovery;
 ```
 
 Save the following block as `tests/save/recovery.rs`. Add the
-[test module](recovery-cases.md#test-module) before running Cargo.
+[single-record tests](recovery-cases.md#test-module) and the
+[Collection tests](collection-cases.md#test-module) before running Cargo.
 
 ```rust
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Local review and isolation of a descriptive edit after fresh pairing.
+//! Local review and isolation of descriptive edits after fresh pairing.
 
-use super::{Admission, Editor, Query, Queue, Receipt};
+use super::{Admission, Query, Queue, Receipt};
 use crate::{Action, Binding, Change, Generation, Operation, Record, Revision, Save};
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -102,11 +106,16 @@ enum End {
     Move,
 }
 
+#[derive(Debug, Eq, PartialEq)]
+struct Local {
+    record: Record,
+    value: &'static [u8],
+}
+
 struct Retained {
     previous: Session,
     reason: End,
-    record: Record,
-    local: &'static [u8],
+    saved: Vec<Local>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -117,7 +126,8 @@ struct Snapshot {
     remote: &'static [u8],
 }
 
-struct Review {
+struct Review<'a> {
+    queue: &'a mut Queue,
     snapshot: Snapshot,
     local: &'static [u8],
 }
@@ -136,16 +146,39 @@ struct Evidence {
 
 struct Linked {
     current: Session,
-    editor: Editor,
+    saved: Vec<Local>,
+    queue: Queue,
 }
 
 impl Linked {
+    fn remember(&mut self, record: Record, value: &'static [u8]) {
+        if let Some(item) = self.saved.iter_mut().find(|item| item.record == record) {
+            item.value = value;
+        } else {
+            self.saved.push(Local { record, value });
+        }
+    }
+
+    fn compare(&mut self, record: Record, snapshot: Snapshot) -> Option<Review<'_>> {
+        if snapshot.source != self.current || snapshot.record != record {
+            return None;
+        }
+        let local = self.saved.iter().find(|item| item.record == record)?.value;
+        if snapshot.remote == local {
+            return None;
+        }
+        Some(Review {
+            queue: &mut self.queue,
+            snapshot,
+            local,
+        })
+    }
+
     fn end(self, reason: End) -> Retained {
         Retained {
             previous: self.current,
             reason,
-            record: self.editor.saved.record,
-            local: self.editor.saved.bytes,
+            saved: self.saved,
         }
     }
 
@@ -164,7 +197,7 @@ impl Linked {
             return None;
         }
         let access = super::granted(self.current.binding, self.current.generation);
-        self.editor.queue.settle(
+        self.queue.settle(
             dispatch.query,
             access,
             || (access, Some(reply.receipt)),
@@ -174,7 +207,7 @@ impl Linked {
 }
 
 impl Retained {
-    fn compare(&self, active: Session, snapshot: Snapshot) -> Option<Review> {
+    fn reconnect(self, active: Session) -> Result<Linked, Self> {
         let old = self.previous.binding;
         let new = active.binding;
         let changed = match self.reason {
@@ -189,27 +222,25 @@ impl Retained {
             || old.instance != new.instance
             || old.inventory != new.inventory
             || old.user != new.user
-            || snapshot.source != active
-            || snapshot.record != self.record
-            || snapshot.remote == self.local
         {
-            return None;
+            return Err(self);
         }
-        Some(Review {
-            snapshot,
-            local: self.local,
+        Ok(Linked {
+            current: active,
+            saved: self.saved,
+            queue: Queue::default(),
         })
     }
 }
 
-impl Review {
+impl Review<'_> {
     fn save(
         self,
         authorised: Option<Snapshot>,
         operation: Operation,
         actions: &[Action],
         mode: Save,
-    ) -> Option<Linked> {
+    ) -> Option<Admission> {
         if authorised != Some(self.snapshot) {
             return None;
         }
@@ -226,15 +257,13 @@ impl Review {
         if pending.0 != saved {
             return None;
         }
-        let mut queue = Queue::default();
-        assert_eq!(queue.admit(pending), Admission::Added);
-        Some(Linked {
-            current: source,
-            editor: Editor { saved, queue },
-        })
+        Some(self.queue.admit(pending))
     }
 }
 
 #[path = "recovery_cases.rs"]
 mod cases;
+
+#[path = "collection_cases.rs"]
+mod collection_cases;
 ```

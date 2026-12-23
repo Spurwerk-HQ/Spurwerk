@@ -388,6 +388,8 @@ limits across workers and platform behaviour independently before release.
 Run the [client recovery trial](recovery-checks.md#reproduction) and its
 [late reply cases](recovery-cases.md). Check a fresh review after each
 transition and isolate the new queue even if all query fields coincide.
+[Compare the recovered queues](collection-cases.md#journal-comparison) with
+Depot's receipts for both installations.
 
 ## Request binding
 

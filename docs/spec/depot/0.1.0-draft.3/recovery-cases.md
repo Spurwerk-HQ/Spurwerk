@@ -29,8 +29,10 @@ a colliding operation key in a real journal.
 
 Save the following as `tests/save/recovery_cases.rs`. Run the
 [four offline checks](../0.1.0-draft.2/authorisation-trial.md#reproduction)
-from the temporary package root. Require six base tests and 19 save
-tests, including four under `outcome::queue::recovery::cases`.
+from the temporary package root. Include the [Collection cases](collection-cases.md#test-module).
+Require six base tests and 21 save tests, including four under
+`outcome::queue::recovery::cases` and two under
+`outcome::queue::recovery::collection_cases`.
 
 ```rust
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -38,9 +40,7 @@ tests, including four under `outcome::queue::recovery::cases`.
 
 //! Paired migration cases for desktop and headless.
 
-use super::super::{
-    self as queue, APPROVAL, Admission, Editor, HEADLESS, OWNER, Query, Queue, Receipt,
-};
+use super::super::{self as queue, APPROVAL, Admission, HEADLESS, OWNER, Query, Queue, Receipt};
 use super::{Dispatch, End, Evidence, Linked, Pairing, Profile, Retained, Session, Snapshot};
 use crate::{
     Action, Binding, Change, FIRST, Grant, Installation, Instance, Inventory, Operation, Record,
@@ -72,10 +72,12 @@ fn scenario(binding: Binding, reason: End) -> Result<(Retained, Snapshot), &'sta
     let saved = Change { binding, ..FIRST };
     let mut queue = Queue::default();
     assert_eq!(queue.admit(queue::approved(saved)?), Admission::Added);
-    let linked = Linked {
+    let mut linked = Linked {
         current: previous,
-        editor: Editor { saved, queue },
+        saved: Vec::new(),
+        queue,
     };
+    linked.remember(saved.record, saved.bytes);
     let mut source = Session {
         profile: Profile::Bound,
         pairing: Pairing(2),
@@ -103,12 +105,10 @@ fn fresh_pairing_cannot_carry_an_old_approval() -> Result<(), &'static str> {
     for owner in [OWNER, HEADLESS] {
         for reason in ENDS {
             let (retained, snapshot) = scenario(owner, reason)?;
-            assert_eq!(retained.local, FIRST.bytes);
-            let review = || {
-                retained
-                    .compare(snapshot.source, snapshot)
-                    .ok_or("missing review")
+            let Ok(mut linked) = retained.reconnect(snapshot.source) else {
+                return Err("valid pairing rejected");
             };
+            assert_eq!(linked.queue.0.len(), 0);
             let other = Change {
                 bytes: b"another edit",
                 ..FIRST
@@ -120,23 +120,34 @@ fn fresh_pairing_cannot_carry_an_old_approval() -> Result<(), &'static str> {
                 &[Action::Edit(other), Action::Mark, Action::Approve],
             ] {
                 assert!(
-                    review()?
+                    linked
+                        .compare(FIRST.record, snapshot)
+                        .ok_or("review")?
                         .save(Some(snapshot), REUSED, actions, Save::Collection)
                         .is_none()
                 );
             }
             for mode in [Save::Failed, Save::Autosave, Save::ProjectOnly] {
                 assert!(
-                    review()?
+                    linked
+                        .compare(FIRST.record, snapshot)
+                        .ok_or("review")?
                         .save(Some(snapshot), REUSED, APPROVAL, mode)
                         .is_none()
                 );
             }
             for mode in [Save::Collection, Save::ProjectWithCollection] {
                 let fresh = Operation(27);
-                let linked = review()?
+                let (saved, snapshot) = scenario(owner, reason)?;
+                let Ok(mut linked) = saved.reconnect(snapshot.source) else {
+                    return Err("valid pairing rejected");
+                };
+                let result = linked
+                    .compare(FIRST.record, snapshot)
+                    .ok_or("review")?
                     .save(Some(snapshot), fresh, APPROVAL, mode)
                     .ok_or("missing edit")?;
+                assert_eq!(result, Admission::Added);
                 let expected = Change {
                     binding: snapshot.source.binding,
                     generation: snapshot.source.generation,
@@ -145,8 +156,14 @@ fn fresh_pairing_cannot_carry_an_old_approval() -> Result<(), &'static str> {
                     ..FIRST
                 };
                 assert_eq!(linked.current, snapshot.source);
-                assert_eq!(linked.editor.saved, expected);
-                assert_eq!(linked.editor.queue.0, [queue::approved(expected)?]);
+                assert_eq!(
+                    linked.saved,
+                    [super::Local {
+                        record: expected.record,
+                        value: expected.bytes
+                    }]
+                );
+                assert_eq!(linked.queue.0, [queue::approved(expected)?]);
             }
         }
     }
@@ -157,7 +174,7 @@ fn fresh_pairing_cannot_carry_an_old_approval() -> Result<(), &'static str> {
 fn only_the_current_identity_can_reconsider_a_saved_value() -> Result<(), &'static str> {
     for owner in [OWNER, HEADLESS] {
         for reason in ENDS {
-            let (retained, snapshot) = scenario(owner, reason)?;
+            let (mut retained, snapshot) = scenario(owner, reason)?;
             let session = snapshot.source;
             let binding = session.binding;
             let alternatives = [
@@ -185,25 +202,18 @@ fn only_the_current_identity_can_reconsider_a_saved_value() -> Result<(), &'stat
                     ..session
                 },
             ]) {
-                let foreign = Snapshot {
-                    source: wrong,
-                    ..snapshot
-                };
-                assert!(retained.compare(wrong, foreign).is_none());
+                retained = retained
+                    .reconnect(wrong)
+                    .err()
+                    .ok_or("foreign pairing accepted")?;
             }
             let unchanged = Session {
                 pairing: session.pairing,
                 profile: Profile::Bound,
                 ..retained.previous
             };
-            let result = retained.compare(
-                unchanged,
-                Snapshot {
-                    source: unchanged,
-                    ..snapshot
-                },
-            );
-            assert_eq!(result.is_none(), matches!(reason, End::Restore | End::Move));
+            let result = retained.reconnect(unchanged);
+            assert_eq!(result.is_err(), matches!(reason, End::Restore | End::Move));
         }
     }
     Ok(())
@@ -213,10 +223,13 @@ fn only_the_current_identity_can_reconsider_a_saved_value() -> Result<(), &'stat
 fn stale_snapshots_or_lost_rights_cancel_the_review() -> Result<(), &'static str> {
     for owner in [OWNER, HEADLESS] {
         let (retained, snapshot) = scenario(owner, End::Disconnect)?;
-        let current = snapshot.source;
+        let previous = retained.previous;
+        let Ok(mut linked) = retained.reconnect(snapshot.source) else {
+            return Err("valid pairing rejected");
+        };
         for changed in [
             Snapshot {
-                source: retained.previous,
+                source: previous,
                 ..snapshot
             },
             Snapshot {
@@ -224,11 +237,11 @@ fn stale_snapshots_or_lost_rights_cancel_the_review() -> Result<(), &'static str
                 ..snapshot
             },
             Snapshot {
-                remote: retained.local,
+                remote: FIRST.bytes,
                 ..snapshot
             },
         ] {
-            assert!(retained.compare(current, changed).is_none());
+            assert!(linked.compare(FIRST.record, changed).is_none());
         }
         let updated = Snapshot {
             revision: Revision(23),
@@ -242,11 +255,11 @@ fn stale_snapshots_or_lost_rights_cancel_the_review() -> Result<(), &'static str
                 ..snapshot
             }),
             Some(Snapshot {
-                source: retained.previous,
+                source: previous,
                 ..snapshot
             }),
         ] {
-            let review = retained.compare(current, snapshot).ok_or("no review")?;
+            let review = linked.compare(FIRST.record, snapshot).ok_or("no review")?;
             assert!(
                 review
                     .save(now, REUSED, APPROVAL, Save::Collection)
@@ -262,10 +275,15 @@ fn old_receipt_cannot_confirm_a_replacement_queue() -> Result<(), &'static str> 
     for owner in [OWNER, HEADLESS] {
         let (retained, snapshot) = scenario(owner, End::LostKey)?;
         let active = Some(snapshot.source);
-        let mut linked = retained
-            .compare(snapshot.source, snapshot)
-            .and_then(|review| review.save(Some(snapshot), REUSED, APPROVAL, Save::Collection))
-            .ok_or("missing review")?;
+        let previous = retained.previous;
+        let stale = previous.pairing;
+        let Ok(mut linked) = retained.reconnect(snapshot.source) else {
+            return Err("valid pairing rejected");
+        };
+        let result = linked
+            .compare(FIRST.record, snapshot)
+            .and_then(|review| review.save(Some(snapshot), REUSED, APPROVAL, Save::Collection));
+        assert_eq!(result, Some(Admission::Added));
         let query = Query::from(&queue::approved(Change {
             binding: owner,
             ..FIRST
@@ -279,7 +297,6 @@ fn old_receipt_cannot_confirm_a_replacement_queue() -> Result<(), &'static str> 
                 revision: COMMIT,
             },
         };
-        let stale = retained.previous.pairing;
         let old = Evidence {
             pairing: stale,
             ..now
@@ -298,7 +315,7 @@ fn old_receipt_cannot_confirm_a_replacement_queue() -> Result<(), &'static str> 
         };
         for (access, dispatch, reply, recorded) in [
             (None, sent, now, now),
-            (Some(retained.previous), sent, now, now),
+            (Some(previous), sent, now, now),
             (active, past, now, now),
             (active, different, now, now),
             (active, sent, old, now),
@@ -306,7 +323,7 @@ fn old_receipt_cannot_confirm_a_replacement_queue() -> Result<(), &'static str> 
             (active, past, old, old),
         ] {
             assert_eq!(linked.settle(access, dispatch, reply, recorded), None);
-            assert_eq!(linked.editor.queue.0.len(), 1);
+            assert_eq!(linked.queue.0.len(), 1);
         }
         assert_eq!(linked.settle(active, sent, now, now), Some(COMMIT));
         assert_eq!(linked.settle(active, sent, now, now), None);
