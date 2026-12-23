@@ -1,6 +1,6 @@
 # Interim upload progress in both clients
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -303,6 +303,7 @@ fn compare(out: &mut String, owner: Binding, start: Offset, stop: Offset) -> fmt
     piece.stop();
 
     let decision = super::review(
+        END,
         owner,
         Access::Current(owner),
         Request::Head,

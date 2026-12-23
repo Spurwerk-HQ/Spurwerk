@@ -1,6 +1,6 @@
 # Recovering an interrupted upload
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -100,6 +100,26 @@ Use the separate [interim comparison](interim-comparison.md) to check
 progress during creation and append. It reuses the position decision
 below after an interruption.
 
+## Maximum document
+
+Corrected 2026-12-23. The 3 MiB HEIC [example](examples/upload.json)
+covers a photo. Use the [Depot document trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/c28884395df5b0e45e3fe956c7a37d082581ea194d69a089fa5e6022057352d7/crates/media-study/tests/upload/document.rs)
+and the [joint comparison](comparison-suite.md) for the 50 MiB limit.
+
+Fill each MiB with its zero-based index as a byte. Interrupt after ten
+blocks. Depot checks every byte of the completed result before emitting
+`document-v1` with the decimal offset, 50 two-digit hexadecimal block
+markers and the whole digest in lowercase hex, separated by colons.
+Both clients must resume at 10,485,760, emit only markers 10 through 49
+in order and reject a position beyond the declared length.
+
+Reconstruct the bytes one block at a time. Compare the resulting SHA-256
+with the declaration and the expected whole representation digest
+`sha-256=:LrTOREvJANcvD9Z03lqIgHCam0CJ+tXcQZESdpZLrUA=:`. Check the
+generated document declaration under both the exchange and upload rules.
+The synthetic bytes exercise transfer boundaries. The PDF media type
+tests the declaration only. File inspection and storage are simulated.
+
 ## Reproduction
 
 Use the [save trial](save-trial.md#reproduction) in a fresh scratch
@@ -184,21 +204,25 @@ enum Decision {
     Invalid,
 }
 
-fn review(owner: Binding, access: Access, request: Request, reply: Reply) -> Decision {
+fn review(
+    limit: Offset,
+    owner: Binding,
+    access: Access,
+    request: Request,
+    reply: Reply,
+) -> Decision {
     if !matches!(access, Access::Current(active) if active == owner) {
         return Decision::Denied;
     }
     match (request, reply) {
-        (Request::Head, Reply::Position(Some(at))) if at.0 <= DOCUMENT.len() => {
-            Decision::Resume(at)
-        }
+        (Request::Head, Reply::Position(Some(at))) if at.0 <= limit.0 => Decision::Resume(at),
         (
             Request::More(sent) | Request::Final(sent),
             Reply::Mismatch {
                 current: Some(at),
                 complete: Some(false),
             },
-        ) if at != sent && at.0 <= DOCUMENT.len() => Decision::Reconcile(at),
+        ) if at != sent && at.0 <= limit.0 => Decision::Reconcile(at),
         (_, Reply::Expired) => Decision::Expired,
         (_, Reply::Position(_) | Reply::Mismatch { .. }) => Decision::Invalid,
     }
@@ -228,8 +252,12 @@ fn both_clients_match_depot_after_interruption() -> fmt::Result {
             };
             let current = Access::Current(owner);
             let stale = Offset(usize::from(n == 0));
-            let mut observe =
-                |access, request, reply| record(&mut output, review(owner, access, request, reply));
+            let mut observe = |access, request, reply| {
+                record(
+                    &mut output,
+                    review(Offset(DOCUMENT.len()), owner, access, request, reply),
+                )
+            };
             observe(current, Request::Head, head)?;
             observe(current, Request::More(stale), mismatch)?;
             observe(current, Request::Final(stale), mismatch)?;
@@ -253,7 +281,15 @@ fn both_clients_match_depot_after_interruption() -> fmt::Result {
 fn neither_client_can_resume_from_missing_or_inconsistent_evidence() {
     let absent = Offset(DOCUMENT.len() + 1);
     for owner in [OWNER, HEADLESS] {
-        let check = |request, reply| review(owner, Access::Current(owner), request, reply);
+        let check = |request, reply| {
+            review(
+                Offset(DOCUMENT.len()),
+                owner,
+                Access::Current(owner),
+                request,
+                reply,
+            )
+        };
         let mismatch = |current, complete| Reply::Mismatch { current, complete };
         let start = Some(Offset(0));
         for at in [None, Some(absent)] {
@@ -273,5 +309,37 @@ fn neither_client_can_resume_from_missing_or_inconsistent_evidence() {
             assert_eq!(check(append, Reply::Position(start)), Decision::Invalid);
         }
     }
+}
+
+#[test]
+fn document_suffix() -> std::io::Result<()> {
+    use std::io::{self, Write as _};
+
+    const PIECE: usize = 1024 * 1024;
+    const SIZE: usize = 50 * PIECE;
+    const PAUSE: usize = 10 * PIECE;
+    let mut result = String::new();
+    for owner in [OWNER, HEADLESS] {
+        let head = |at| {
+            review(
+                Offset(SIZE),
+                owner,
+                Access::Current(owner),
+                Request::Head,
+                Reply::Position(Some(Offset(at))),
+            )
+        };
+        assert_eq!(head(SIZE + 1), Decision::Invalid);
+        assert_eq!(head(SIZE), Decision::Resume(Offset(SIZE)));
+        let Decision::Resume(Offset(start)) = head(PAUSE) else {
+            return Err(io::Error::other("missing document offset"));
+        };
+        assert_eq!(start, PAUSE);
+        for at in (start..SIZE).step_by(PIECE) {
+            let marker = at / PIECE;
+            write!(result, "{marker:02x}").map_err(io::Error::other)?;
+        }
+    }
+    writeln!(io::stdout().lock(), "suffix-v1 {result}")
 }
 ```

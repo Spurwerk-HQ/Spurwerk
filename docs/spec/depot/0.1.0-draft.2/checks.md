@@ -130,7 +130,7 @@ function Assert-DepotReadKinds([string]$Payload, [string]$Schema, [hashtable]$Sh
     'Checked 140 record and page field combinations with 44 matches.'
 }
 
-function Assert-DepotExamples([string]$Directory) {
+function Assert-DepotExamples([string]$Directory, [string]$MaximumDocument) {
     $ErrorActionPreference = 'Stop'
     $schema = Get-Content -Raw -LiteralPath (Join-Path $Directory 'exchange.json')
     $document = $schema | ConvertFrom-Json -AsHashtable -DateKind String
@@ -150,6 +150,9 @@ function Assert-DepotExamples([string]$Directory) {
     foreach ($role in $roles.Keys) {
         $definition = @{ '$ref' = "#/`$defs/$role"; '$defs' = $document.'$defs' }
         $shapes[$role] = $definition | ConvertTo-Json -Depth 100 -Compress
+    }
+    if ($PSBoundParameters.ContainsKey('MaximumDocument')) {
+        Assert-DepotUploadDigest $MaximumDocument @($schema, $shapes.upload)
     }
     $checks = 0
     $accepted = 0
@@ -780,7 +783,7 @@ desktop and the protected local console. Reset the fixture between independent c
 | [Prices](#price-precision-comparison) | Check four currencies and unknown precision, including the last service cost. | Preserve source precision and withhold import if any amount requires rounding or has no known minor unit. |
 | [Private dates](comparison-checks.md#purchase-precision-and-warranty-dates) | Compare six purchase dates and sixteen periods with Depot. | Omit incomplete dates. Accept one-sided cover. Reject reversed periods. |
 | Inconsistent measurement or date | Try 20 + 20 = 41 mm or 31 February 2026. | Semantic checks must reject each, even if a structural validator accepts it. |
-| [Upload](examples/upload.json) of a 50 MiB document | Interrupt after 10 MiB, read the offset with `HEAD`, resume and finish. | One stored file whose SHA-256 matches `Repr-Digest`. Pieces before the offset are not sent again. |
+| [Upload of a 50 MiB document](upload-comparison.md#maximum-document) | Interrupt after 10 MiB, read the offset with `HEAD`, resume and finish. | One stored file whose SHA-256 matches `Repr-Digest`. Pieces before the offset are not sent again. |
 | Upload with a wrong `Repr-Digest` | Send every piece. | `digest` (400). Nothing is stored or referenced. |
 | [Unfinished upload](upload-comparison.md) | Append at an incorrect offset, then query progress at 24 hours. | `offset` (409) with the current `Upload-Offset` and `Upload-Complete: ?0`. At expiry a `HEAD` response has status 410 and no body. |
 | [Interim progress](interim-comparison.md) | Interrupt after each possible prefix of the eight-byte document, including the last byte. | Both clients match Depot for all 45 pairs. A progress notice cannot change the upload address on append or confirm storage. |

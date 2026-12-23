@@ -1,13 +1,13 @@
 # Comparing Spurwerk and Depot decisions
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-For all 28 cases, including the [transport checks](transport-comparison.md),
+Corrected 2026-12-23. For all 34 cases, including the [transport checks](transport-comparison.md),
 use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 

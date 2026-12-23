@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 33 Depot cases, the decoded desktop and headless models and the
+Run the 34 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -247,6 +247,7 @@ function Read-ServiceResults {
     Read-ServiceCase lot inventory-policy placements 'distributed_lot' '8A46A4119084586AC8666D9426BA73FCDE0FA3FA815AB6BBA8699F321A94F0F5'
     Read-ServiceCase upload-recovery media-study upload 'upload_recovery_matrix' 'C07A750DE657F2CC78E9D9EF39F0BED6FF3D562D712B9E2287C5E35DE2030CEA'
     Read-ServiceCase upload-interim media-study upload 'interim::an_interrupted_append_reports_only_the_accepted_prefix' 'B9149C76E760A4B6CE80B8C31C67CB46BE5097AB6564924DBA557B9880EED86D'
+    Read-ServiceCase document media-study upload 'document::resume_after_ten_mebibytes_only_sends_the_missing_suffix' 'A854E86FAE726A1FFF8AA3DC8C04897731B92746266D773372233B5EFAF88732'
     Read-ServiceCase receipt media-study download 'receipt_responses' 'DD9B4A6F37D807A7640AD8D46FA0F5275296E9AF1E0931192368D3FB375E1724'
     Read-ServiceCase calendar purchase calendar 'private_record_dates' '3A069F73F52539C26CB3487CED5312C504E4EA28A86F2FB9A58B58E829B02ECC'
     Read-ServiceCase binding inventory-policy sender 'binding::grant_decisions' '7D7CDF2F24738D33A003CA6366E94E2961494AB0AAEC00C3504836858342B402'
@@ -254,7 +255,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 33) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 34) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -319,6 +320,47 @@ Compare-ClientCase basic-fields wire basic_fields basic_fields
 Compare-ClientCase technical-grants wire technical technical_grants
 Compare-ClientCase warranty-grants wire warranty warranty_grants
 
+function Get-DocumentDeclaration([string]$Sample, [string]$Suffix) {
+    if ($Sample -cnotmatch '^10485760:([0-9a-f]{100}):([0-9a-f]{64})\z') {
+        throw 'Unexpected document offset or encoding'
+    }
+    $markers = $Matches[1]
+    $declared = $Matches[2]
+    $prefixDigits = 2 * 10
+    if ($markers -cne [Convert]::ToHexStringLower([byte[]](0..49)) -or
+        $Suffix -cne ($markers.Substring($prefixDigits) * 2)) {
+        throw 'Unexpected document blocks or client suffixes'
+    }
+    $hash = [Security.Cryptography.IncrementalHash]::CreateHash('SHA256')
+    try {
+        $block = [byte[]]::new(1MB)
+        foreach ($marker in [Convert]::FromHexString($markers)) {
+            [array]::Fill[byte]($block, $marker)
+            $hash.AppendData($block)
+        }
+        $digest = $hash.GetHashAndReset()
+    } finally {
+        $hash.Dispose()
+    }
+    if ([Convert]::ToHexStringLower($digest) -cne $declared -or
+        [Convert]::ToBase64String($digest) -cne 'LrTOREvJANcvD9Z03lqIgHCam0CJ+tXcQZESdpZLrUA=') {
+        throw 'Unexpected whole document digest'
+    }
+    @{
+        context = @{ version = '0.1.0-draft.2'; instance = 'test-site'; inventory = 'sample-ho'; generation = 'g1' }
+        operation = 'op-doc'
+        fileId = 'document-0050'
+        category = 'document'
+        mediaType = 'application/pdf'
+        size = 50MB
+        sha256 = $declared
+    } | ConvertTo-Json -Compress -Depth 6
+}
+
+$suffix = Get-DepotTrace $trial save 'upload::document_suffix' 'suffix-v1 ' @()
+$maximumDocument = Get-DocumentDeclaration $observed.document $suffix
+'Checked the 50 MiB document and both 40-piece suffixes.'
+
 $reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
 $current = 'CXKXKKKKSXXK' + ('K' * 36)
 $reference = ($current + ('D' * 48) + ('G' * 48) + ('R' * 96)) * 2
@@ -352,7 +394,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 71 model and 79 wire tests. Check the counts for each test executable
+Expect 72 model and 79 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -390,9 +432,9 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
         }
     } finally { Pop-Location }
 }
-Test-LocalPackage $trial model '6,8,3,6,1,4,8,32,3,0'
+Test-LocalPackage $trial model '6,8,3,6,1,4,8,33,3,0'
 Test-LocalPackage $wire wire '37,3,7,2,6,2,2,10,2,3,3,2,0'
-Assert-DepotExamples $base
+Assert-DepotExamples $base -MaximumDocument $maximumDocument
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base
 $stockBodies = Get-DepotTrace $wire stock_grants stock_examples 'stock-examples-v1 ' @() wire
