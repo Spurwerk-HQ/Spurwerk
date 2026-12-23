@@ -373,6 +373,12 @@ admission responses. Thirteen exchange inputs passed and 25 failed as intended. 
 passed. Recheck the original bytes, signature verification, reservation
 limits across workers and platform behaviour independently before release.
 
+## Request binding
+
+After checking the decoded shapes, [compare each proof to every
+request](request-checks.md). A valid shape alone cannot distinguish
+a read from an edit on the same record.
+
 ## Client signing limit
 
 Run the [rolling window trial](signing-checks.md) for desktop and
