@@ -5,5 +5,8 @@
 
 pub mod api;
 mod command_line;
-mod start;
+#[cfg(feature = "desktop")]
+mod desktop;
+mod log;
+mod session;
 mod start_error;

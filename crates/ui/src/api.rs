@@ -9,7 +9,7 @@ use eframe::egui::Vec2;
 use eframe::egui::ViewportBuilder;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
-use spwk_theme::api::ThemeError;
+use spwk_theme::api::Theme;
 
 use crate::workbench::Workbench;
 
@@ -21,24 +21,19 @@ const TITLE: &str = "Spurwerk";
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum WindowError {
-    /// The bundled default theme cannot be used.
-    #[error("the default theme is damaged")]
-    Theme(#[from] ThemeError),
     /// The platform gives no window or no graphics device.
     #[error("the main window could not run")]
     Window(#[from] eframe::Error),
 }
 
-/// Opens the main window and runs it until the user closes it.
+/// Opens the main window in the look of `theme` and runs it until the user closes it.
 ///
 /// Must be called on the main thread.
 ///
 /// # Errors
 ///
-/// Returns [`WindowError`] when the default theme is damaged or the platform gives no window or no
-/// graphics device.
-pub fn run() -> Result<(), WindowError> {
-    let theme = spwk_theme::api::dark()?;
+/// Returns [`WindowError`] when the platform gives no window or no graphics device.
+pub fn run(theme: Theme) -> Result<(), WindowError> {
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let viewport = ViewportBuilder::default()
         .with_title(TITLE)

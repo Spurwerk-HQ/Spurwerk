@@ -210,7 +210,7 @@ types only, no I/O.
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
-| `store-settings` | The settings as TOML in the data root. |
+| `store-settings` | The settings as TOML in the data root. A file it cannot read or convert leaves the defaults in force and is kept as `settings.unused.toml` when the next save replaces it; a file of a newer schema version is never replaced. Entries it does not know survive a save. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
@@ -606,6 +606,7 @@ connections of ADR-0058 rule 5.
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
+| Log thread | Writes the log of `app` (R-NF-22) | Events over a bounded channel; one that finds no room is dropped and counted, and the count is logged | Lines in the log files |
 | Background tasks | Autosave, automatic backups, recording writes | Snapshots, events | Files through the file service |
 
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
@@ -721,7 +722,13 @@ connections of ADR-0058 rule 5.
 - **Outside the register** (ADR-0013 rule 2): files only the app reads, such as the lock file of
   the data root (ADR-0015 rule 10) and caches, and the logs. A log is UTF-8 text with one event per
   line: the time in UTC as RFC 3339, the level, the component, then the message and its fields; a
-  line break inside a message is written as the two characters `\n` (R-NF-22).
+  line break inside a message is written as the two characters `\n` (R-NF-22). An example is
+  `2026-12-23T18:04:05.123Z WARNING app: started with a problem cause="the log cannot be written"`. The
+  level is `INFO`, `WARNING` or `ERROR`; every field is `name="value"`; a quotation mark is written as
+  `\"`, a backslash as `\\` and any other control character as `\u{…}`. Messages and field names are
+  fixed in the code, and values are numbers, fixed words or errors whose text names no user, host or
+  path. `spurwerk.log` in the subfolder `logs` takes at most 1 MiB; then it becomes `spurwerk.1.log`,
+  and four closed files are kept.
 
 ### 6.1 Format register
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
-## Start: why the program does not start, written to the terminal
+## Start: why the program does not start or what it starts without, written to the terminal
 
 # A folder that the program should keep its data in holds other files. $folder is its path.
 start-data-root-foreign = { $folder } holds other files. Choose an empty folder or an existing Spurwerk data folder.
@@ -27,8 +27,35 @@ start-data-root-invalid = The path given for the data folder is not valid.
 # The operating system does not say where user data belongs.
 start-data-root-unknown = The system names no folder for user data. Give one with --data-root.
 
-# An option on the command line that the program does not have. $option is the option.
-start-option-unknown = Unknown option: { $option }
+# An option on the command line that the program does not have. $name is the option.
+start-option-unknown = Unknown option: { $name }
 
-# An option on the command line that needs a value. $option is the option.
-start-option-without-value = The option { $option } needs a value.
+# An option on the command line that needs a value. $name is the option.
+start-option-without-value = The option { $name } needs a value.
+
+# The settings file cannot be read as TOML. $line is the number of the faulty line.
+start-settings-damaged = The settings file has an error in line { $line }. Spurwerk uses the default settings and keeps the file.
+
+# One entry of the settings file has a value of the wrong kind. $name is the name of the entry.
+start-settings-wrong-value = The setting { $name } has a value that Spurwerk cannot use. The default applies.
+
+# The settings file was written by a newer version, so this version neither uses nor changes it.
+start-settings-newer = A newer version of Spurwerk wrote the settings. This version uses the default settings and changes nothing in the file.
+
+# The settings of an older version could not be converted.
+start-settings-migration = The settings of an older version could not be taken over. Spurwerk uses the default settings and keeps the file.
+
+# The settings file exists but cannot be opened or read.
+start-settings-unreadable = The settings file cannot be read. Spurwerk uses the default settings.
+
+# The settings name a language without a language pack. $name is its tag, such as de-DE.
+start-settings-unknown-language = The language { $name } is not installed. Spurwerk uses English.
+
+# The settings name a theme that is not there. $name is its identifier, such as dark.
+start-settings-unknown-theme = The theme { $name } is not installed. Spurwerk uses the theme Dark.
+
+# The log file in the data folder cannot be written.
+start-no-log = The log cannot be written. Spurwerk runs without it.
+
+# The program had to end, for example because the window could not be opened. $cause is a technical description in English.
+start-ended-with-failure = Spurwerk had to end: { $cause }

@@ -8,6 +8,7 @@
     reason = "a helper that fails has to fail its test"
 )]
 
+use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -139,4 +140,39 @@ fn an_installation_in_use_remembers_the_folders_chosen_instead() {
     installation.run_with(folder.location("second").as_path());
     let list = fs::read_to_string(list.as_path()).unwrap();
     assert!(list.contains("second") && !list.contains("first"), "{list}");
+}
+
+#[test]
+fn the_log_names_no_user_no_computer_and_no_path() {
+    let folder = TestFolder::new();
+    let root = folder.location("private folder");
+    let version = env!("CARGO_PKG_VERSION");
+    let own = root.join("pre-releases").join(version);
+    let installation = Installation::new(HEADLESS);
+    assert!(installation.run_with(root.as_path()).status.success());
+    let settings = own.join("settings").join("settings.toml");
+    for content in [
+        "schema = 1\nlanguage = private text\n",
+        "schema = 1\nlanguage = \"private text\"\ntheme = \"private text\"\n",
+        "schema = 1\nlanguage = [\"private text\"]\n",
+        "schema = 9\n",
+    ] {
+        fs::write(settings.as_path(), content).unwrap();
+        let output = installation.run_with(root.as_path());
+        assert!(output.status.success(), "{}", error_text(&output));
+        assert!(
+            !output.stderr.is_empty(),
+            "the user has to learn of {content}"
+        );
+    }
+    let log = own.join("logs").join("spurwerk.log");
+    let log = fs::read_to_string(log.as_path()).unwrap();
+    assert_eq!(log.matches("started with a problem").count(), 4, "{log}");
+    let users = ["USERNAME", "USER", "COMPUTERNAME", "HOSTNAME"].map(env::var);
+    let users = users.into_iter().flatten().map(|name| format!(" {name} "));
+    let home = env::home_dir().unwrap().to_string_lossy().into_owned();
+    let folder = folder.path().to_string_lossy().into_owned();
+    for private in users.chain([home, folder, "private".to_owned()]) {
+        assert!(!log.contains(&private), "{private} is in the log:\n{log}");
+    }
 }

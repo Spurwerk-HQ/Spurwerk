@@ -2800,7 +2800,9 @@ dependencies = [
  "spwk-platform-native",
  "spwk-ports-platform",
  "spwk-shared-kernel",
+ "spwk-store-settings",
  "spwk-testkit",
+ "spwk-theme",
  "spwk-ui",
  "thiserror 2.0.21",
 ]
@@ -2855,6 +2857,16 @@ dependencies = [
 [[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+
+[[package]]
+name = "spwk-store-settings"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "toml",
+]
 
 [[package]]
 name = "spwk-testkit"

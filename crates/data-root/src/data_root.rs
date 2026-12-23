@@ -58,10 +58,15 @@ impl DataRoot {
         })
     }
 
-    /// Where the data of `section` belongs; its owner creates the folder when it first writes.
-    #[must_use]
-    pub fn section(&self, section: Section) -> FileLocation {
-        self.folder.join(section.folder_name())
+    /// The folder for the data of `section`, created when it is missing.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataRootError`] when the folder cannot be created.
+    pub fn section(&self, section: Section) -> Result<FileLocation, DataRootError> {
+        let folder = self.folder.join(section.folder_name());
+        create(folder.as_path()).map_err(|error| DataRootError::new(&folder, error))?;
+        Ok(folder)
     }
 }
 
@@ -106,7 +111,7 @@ mod tests {
         let version = fs::read_to_string(root.join("data-root.toml").as_path()).unwrap();
         assert_eq!(version, "schema = 1\n");
         let again = open(&root, RELEASE).unwrap();
-        assert_eq!(again.section(Section::Logs), root.join("logs"));
+        assert_eq!(again.section(Section::Logs), Ok(root.join("logs")));
     }
 
     #[test]
@@ -144,17 +149,18 @@ mod tests {
         let folder = TestFolder::new();
         let root = folder.location("");
         let first = open(&root, PRE_RELEASE).unwrap();
-        let settings = first.section(Section::Settings);
+        let settings = first.section(Section::Settings).unwrap();
         assert_eq!(
             settings,
             root.join("pre-releases").join("0.3.0").join("settings")
         );
-        fs::create_dir(settings.as_path()).unwrap();
         fs::write(settings.join("a").as_path(), "first").unwrap();
         let next = open(&root, NEXT_PRE_RELEASE).unwrap();
-        assert!(!next.section(Section::Settings).as_path().exists());
+        let next = next.section(Section::Settings).unwrap();
+        assert!(!next.join("a").as_path().exists());
         let release = open(&root, RELEASE).unwrap();
-        assert!(!release.section(Section::Settings).as_path().exists());
+        let release = release.section(Section::Settings).unwrap();
+        assert!(!release.join("a").as_path().exists());
         assert_eq!(fs::read(settings.join("a").as_path()).unwrap(), b"first");
     }
 

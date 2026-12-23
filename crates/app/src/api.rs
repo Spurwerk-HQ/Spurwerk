@@ -8,48 +8,70 @@ use std::io;
 use std::io::Write;
 use std::process::ExitCode;
 
+use spwk_l10n::api::Arguments;
+use spwk_shared_kernel::api::MessageId;
+
 use crate::command_line::CommandLine;
-use crate::start;
+#[cfg(feature = "desktop")]
+use crate::desktop;
+use crate::log::event::Event;
+use crate::session;
+use crate::session::Session;
+use crate::session::VERSION_NAME;
 use crate::start_error;
+use crate::start_error::StartError;
 
 /// Opens the main window and runs it until the user closes it.
 ///
 /// Must be called on the main thread. A failure is written to the standard error output.
 #[cfg(feature = "desktop")]
 pub fn run_desktop() -> ExitCode {
-    exit_code(desktop())
+    run(desktop::run)
 }
 
 /// Runs the program without a window, which so far only names itself.
 ///
 /// A failure is written to the standard error output.
 pub fn run_headless() -> ExitCode {
-    exit_code(headless())
+    run(|_| Ok(writeln!(io::stdout(), "spurwerk-headless {VERSION_NAME}")?))
 }
 
-#[cfg(feature = "desktop")]
-fn desktop() -> anyhow::Result<()> {
-    let _data_root = start::open_data_root(&CommandLine::parse(env::args_os().skip(1))?)?;
-    spwk_ui::api::run()?;
-    Ok(())
-}
-
-fn headless() -> anyhow::Result<()> {
-    let _data_root = start::open_data_root(&CommandLine::parse(env::args_os().skip(1))?)?;
-    writeln!(
-        io::stdout(),
-        "spurwerk-headless {}",
-        env!("CARGO_PKG_VERSION")
-    )?;
-    Ok(())
-}
-
-fn exit_code(result: anyhow::Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
+/// Opens the session, runs `program` with it and reports what goes wrong.
+fn run(program: impl FnOnce(&Session) -> anyhow::Result<()>) -> ExitCode {
+    let session = match open_session() {
+        Ok(session) => session,
         Err(error) => {
-            start_error::tell(&error);
+            start_error::tell(&failure_text(&error));
+            return ExitCode::FAILURE;
+        }
+    };
+    match program(&session) {
+        Ok(()) => {
+            session.log.record(Event::info("app", "ended"));
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            session
+                .log
+                .record(Event::error("app", "ended with a failure"));
+            let id = MessageId::new("start-ended-with-failure");
+            let cause = format!("{error:#}");
+            let arguments = Arguments::new().text("cause", &cause);
+            start_error::tell(&session.translator.text_with(id, &arguments));
             ExitCode::FAILURE
         }
+    }
+}
+
+fn open_session() -> anyhow::Result<Session> {
+    let options = CommandLine::parse(env::args_os().skip(1)).map_err(StartError::Usage)?;
+    Session::open(&options)
+}
+
+fn failure_text(error: &anyhow::Error) -> String {
+    let start_error = error.downcast_ref::<StartError>();
+    match (start_error, session::default_translator()) {
+        (Some(error), Ok(translator)) => start_error::text(error, &translator),
+        _ => format!("{error:#}"),
     }
 }
