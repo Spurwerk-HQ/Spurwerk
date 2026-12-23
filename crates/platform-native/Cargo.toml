@@ -1,0 +1,24 @@
+[package]
+name = "spwk-platform-native"
+description = "The platform services on Windows, macOS and Linux."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "platform"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-ports-component.workspace = true
+spwk-ports-platform.workspace = true
+spwk-shared-kernel.workspace = true
+
+[dev-dependencies]
+spwk-testkit.workspace = true

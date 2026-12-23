@@ -2810,6 +2810,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-platform-native"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-component",
+ "spwk-ports-platform",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-ports-component"
 version = "0.0.0"
 dependencies = [
@@ -2817,8 +2827,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-ports-platform"
+version = "0.0.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+
+[[package]]
+name = "spwk-testkit"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "spwk-theme"

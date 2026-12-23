@@ -13,17 +13,29 @@ use crate::pack::PackSource;
 const SOURCES: [PackSource<'static>; 2] = [
     PackSource {
         manifest: include_str!("../languages/en-GB/language.toml"),
-        catalogue: &[CatalogueFile {
-            name: "workbench.ftl",
-            text: include_str!("../languages/en-GB/workbench.ftl"),
-        }],
+        catalogue: &[
+            CatalogueFile {
+                name: "components.ftl",
+                text: include_str!("../languages/en-GB/components.ftl"),
+            },
+            CatalogueFile {
+                name: "workbench.ftl",
+                text: include_str!("../languages/en-GB/workbench.ftl"),
+            },
+        ],
     },
     PackSource {
         manifest: include_str!("../languages/de-DE/language.toml"),
-        catalogue: &[CatalogueFile {
-            name: "workbench.ftl",
-            text: include_str!("../languages/de-DE/workbench.ftl"),
-        }],
+        catalogue: &[
+            CatalogueFile {
+                name: "components.ftl",
+                text: include_str!("../languages/de-DE/components.ftl"),
+            },
+            CatalogueFile {
+                name: "workbench.ftl",
+                text: include_str!("../languages/de-DE/workbench.ftl"),
+            },
+        ],
     },
 ];
 

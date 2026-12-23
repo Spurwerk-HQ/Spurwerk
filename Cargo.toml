@@ -13,7 +13,9 @@ publish = false
 
 [workspace.dependencies]
 spwk-ports-component = { path = "crates/ports-component" }
+spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
+spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
 spwk-ui-kit = { path = "crates/ui-kit" }
 spwk-ui = { path = "crates/ui" }

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+platform-files = Dateien
+platform-files-description = Öffnet Dateien und speichert sie, ohne die alte Fassung zu beschädigen

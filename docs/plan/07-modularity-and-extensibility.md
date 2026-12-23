@@ -230,7 +230,12 @@ extension interface that brings them; version 1.0 holds stage 1 and user scripts
 - Its descriptor tells the UI what an implementation offers, so adding an implementation needs no
   change to the UI.
 - It has a contract test suite in `testkit`. Every implementation runs it in its own tests; an
-  extension runs it through the development kit (08 §13).
+  extension runs it through the development kit (08 §13). A new suite is a module
+  `<port>_contract` of `testkit`, built like that of the file service: a fixture trait that gives
+  the implementation under test and what the rules need to observe, one function per rule that
+  returns a `Violation` naming the rule, and `check_<port>`, which runs every rule with a fresh
+  fixture. The fake of the port passes the same suite, and a deliberately wrong implementation
+  proves that the suite finds the fault.
 - Adding or removing an implementation touches its own crate, the feature list and composition in
   `app`, and the documents that list implementations (the protocol notes in 02, the hardware
   compatibility list, the user guide), and nothing else.
