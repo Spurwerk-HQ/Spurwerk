@@ -1,0 +1,56 @@
+/// A small stand-in for version 1.0 of the extension interface.
+package spwk:ext@1.0.0;
+
+interface types {
+  enum piece-kind { straight, curve, turnout }
+
+  record piece {
+    id: u32,
+    kind: piece-kind,
+    length-mm: f64,
+    radius-mm: f64,
+    angle-deg: f64,
+    x-mm: f64,
+    y-mm: f64,
+    heading-deg: f64,
+  }
+
+  enum severity { hint, warning, error }
+
+  record finding { piece: u32, severity: severity, code: string }
+
+  record vehicle {
+    id: u32,
+    speed-mm-s: f64,
+    target-mm-s: f64,
+    mass-kg: f64,
+    force-n: f64,
+    position-mm: f64,
+  }
+
+  record drive { vehicle: u32, speed-step: u8 }
+
+  enum refusal { not-granted, rate-limited, occupied }
+}
+
+interface app {
+  use types.{piece, drive, refusal};
+
+  log: func(text: string);
+  send-drive: func(command: drive) -> result<_, refusal>;
+  stop-vehicle: func(vehicle: u32);
+  find-piece: func(id: u32) -> option<piece>;
+  list-pieces: func(first: u32, count: u32) -> list<piece>;
+}
+
+world extension {
+  use types.{piece, finding, vehicle, drive};
+
+  import app;
+
+  export check-layout: func(pieces: list<piece>) -> list<finding>;
+  export check-by-query: func(total: u32, page: u32) -> list<finding>;
+  export on-occupancy: func(section: u32, occupied: bool) -> list<drive>;
+  export simulate: func(dt-ms: f64, vehicles: list<vehicle>) -> list<vehicle>;
+  export misbehave: func(kind: string, amount: u32) -> u32;
+}

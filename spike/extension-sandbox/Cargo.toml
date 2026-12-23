@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["host", "componentise", "guests/rust-ext", "guests/monty-script", "guests/wasi-stub"]
+default-members = ["host", "componentise"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+
+[profile.release]
+debug = false
+
+[profile.guest]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.guest-fast]
+inherits = "guest"
+opt-level = 3

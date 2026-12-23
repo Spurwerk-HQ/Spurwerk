@@ -1,0 +1,22 @@
+/// The interface between the app and a script interpreter in the sandbox.
+package spwk:script@1.0.0;
+
+interface app {
+  print: func(text: string);
+  drive: func(vehicle: u32, speed-step: u8) -> result<_, string>;
+  stop: func(vehicle: u32);
+  is-free: func(block: u32) -> bool;
+  /// Returns when the block is free.
+  wait-free: func(block: u32);
+  wait-ms: func(duration: u32);
+  now-ms: func() -> u64;
+}
+
+world script {
+  import app;
+
+  record failure { line: u32, kind: string, message: string }
+
+  /// Runs a script to its end. `seed` starts the random numbers, `memory-limit` is in bytes.
+  export run: func(source: string, seed: u64, memory-limit: u32) -> result<_, failure>;
+}

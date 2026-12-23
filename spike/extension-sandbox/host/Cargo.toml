@@ -1,0 +1,30 @@
+[package]
+name = "spwk-spike-sandbox"
+description = "Throwaway spike for ADR-0057: the app's side and the extension's process. Never merged."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Compiles functions on several threads, which ADR-0057 leaves out; for comparison only.
+parallel = ["wasmtime/parallel-compilation"]
+# Loads bytecode compiled earlier, which needs `unsafe`; for comparison only.
+precompiled = []
+# Keeps each compiled function in a store of the app, a way without `unsafe`; for comparison only.
+incremental = ["wasmtime/incremental-cache"]
+
+[dependencies]
+interprocess = "=2.4.11"
+postcard = { version = "=1.2.0", default-features = false, features = ["use-std"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+sysinfo = { version = "=0.39.6", default-features = false, features = ["system"] }
+wasmtime = { version = "=48.0.12", default-features = false, features = [
+    "std",
+    "runtime",
+    "cranelift",
+    "pulley",
+    "component-model",
+] }
+wasmparser = { version = "=0.254.2", default-features = false, features = ["std", "validate", "component-model", "features"] }
