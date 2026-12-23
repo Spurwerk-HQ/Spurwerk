@@ -198,7 +198,7 @@ types only, no I/O.
 | `emergency-stop` | The emergency-stop latch (idle, triggered with the input that triggered it, per backend sent, confirmed or lost, released by the user) and the decision logic of the watchdogs over the UI and runtime heartbeats (ADR-0011, R-SAFE-8 to R-SAFE-11). Hands the stop to every backend's priority lane through a slot of its own per lane, never waiting on one lane before the next, and publishes its state on a latest-value channel (§5.2). Part of the safety core; depends on no other engine; no I/O, exhaustively tested. |
 | `automation` | Block-based automatic train control for the trains in automatic or timetable mode, and protection for trains in manual-with-protection mode (§4.3, mixed operation): route requests, stopping at the right point from speed profiles and feedback, shadow-station management, timetable execution. Requests go through `interlocking`; it never commands a turnout or signal directly. |
 | `runtime` | The **operation runtime**: the event loop that owns the live state of the layout (occupancy, turnout positions, aspects, train locations, the fast clock and its synchronisation with command stations, R-CTL-12), feeds hardware events into `interlocking` and `automation`, routes their commands to the backends by the object-to-backend map (R-HW-12) and publishes state snapshots. It is the only holder of the backends: decoder programming (R-DEC-2), commissioning steps (R-BLD-8) and speed-profile measurement runs (R-DEC-6) are its public commands. It follows the latch's state and refuses driving and track power while a stop is latched. It emits its event log for `session-log`. Runs without a window. |
-| `rules` | Event rules and sequences without programming (R-AUT-8): conditions, actions and timers as data, evaluated on runtime events, acting only through the runtime's public commands, subject to the interlocking. Its conditions and actions are an extension point; user scripts (R-AUT-9) implement it as extensions run by `extension-host` (ADR-0057). |
+| `rules` | Event rules and sequences without programming (R-AUT-8): conditions, actions and timers as data, evaluated on runtime events, acting only through the runtime's public commands, subject to the interlocking. Its conditions and actions are an extension point; user scripts (R-AUT-9) implement it as extensions run by `extension-host` (ADR-0057). A condition that a script answers is asked without waiting: its answer arrives as an event, the built-in conditions are checked again, and without an answer in time the rule does not act (ADR-0059 rule 11). |
 | `session-log` | The session log and statistics from the runtime's event log: punctuality, run hours and distances per vehicle, which go as commands to the Collection (R-OPS-6, R-COL-3); the recording of a session that `store-recording` keeps and replay feeds back to the runtime (R-SIM-9, R-SIM-15). |
 | `document-builder` | Builds the `document` of every printable kind of R-IO-12 from the Project, the Collection and the analyses: lists, tables, plans and 1:1 templates, data sheets, timetable documents, reports, with alternative texts as message IDs (ADR-0013). |
 | `assistant-*` | One crate per built-in assistant behind the assistant port: helix (R-TRK-8), automatic connection (R-TRK-23), benchwork outline (R-TRK-24) and pier ramps (R-TRK-25), M2; turnout designer (R-TRK-9) and benchwork (R-BLD-3), M8. Each returns commands and never edits directly. |
@@ -364,14 +364,17 @@ recommendation (ADR-0021 rule 2). Both sources checked on 2026-12-17.
   the train that holds the Block. A signal reports its shown aspect and failed lamps (R-HW-24);
   the interlocking compares that report with the commanded aspect and treats a mismatch, a missing
   report or a failed lamp as a fault, with the signal at its most restrictive aspect.
-- **Mixed operation.** Every train has a control mode that can change while it runs:
-  **manual** (a throttle drives it, the runtime only tracks it), **manual with protection** (a
-  Throttle drives it, the runtime stops it before a signal at danger or an occupied block),
-  **automatic** (block to block, by destination or at random) and **timetable** (automatic,
-  driven by the timetable). The runtime tracks every train in every mode from feedback and
-  Throttle commands; automatic trains treat blocks held by manual trains as occupied and never
-  route into them. A hand-over between modes happens only at a standstill or at a block boundary
-  the interlocking accepts, so a train is never controlled by both a throttle and the automation.
+- **Mixed operation.** Every train has a control mode that can change while it runs: **manual** (a
+  throttle drives it, the runtime only tracks it), **manual with protection** (a Throttle drives it,
+  the runtime stops it before a signal at danger or an occupied block), **automatic** (block to
+  block, by destination or at random), **timetable** (automatic, driven by the timetable) and
+  **script** (a user script that has taken the train over drives it, always with the protection of
+  "manual with protection", ADR-0059 rule 9). The runtime tracks every train in every mode from
+  feedback and Throttle commands; automatic trains treat blocks held by manual trains as occupied
+  and never route into them. A hand-over between modes happens only at a standstill or at a block
+  boundary the interlocking accepts, so a train is never controlled by two of a throttle, the
+  automation and a script. The user can take a train back from a script at any time: a stop works at
+  once, the hand-over at the next such point.
 
 ### 4.4 Rolling stock and operations
 
@@ -418,7 +421,8 @@ Project format and the aggregate need no rework when they come:
 - **Facets.** The `project` aggregate keeps, per extension package ID, a store of schema-checked
   data keyed by stable object ID. The domain stores it, validates it against the declared schema
   and size limits, and never interprets it. It is the part `ext/<package-id>.json.zst` (§6). A
-  facet is removed with its object in the same command, so undo restores both.
+  facet is removed with its object in the same command, so undo restores both, and is copied with it.
+  One command removes all facets of one package.
 - **Object kinds.** One built-in object kind, the extension object, carries the kind's ID, a
   transform, geometry from the app's primitives (points, lines, arcs, Béziers, polygons, endpoints,
   terminals) and its facets. It takes part in selection, snapping, layers, undo, printing and the

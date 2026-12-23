@@ -1,13 +1,14 @@
 # ADR-0008 — Packages for data, sandboxed extensions for code
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-23.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Proposed
+- **Status:** Accepted by @greluc on 2026-12-23 with version 1 of the extension interface (ADR-0059),
+  after rules 3, 7 and 13 were brought in line with it
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-EXT-5 to R-EXT-19, R-EXT-21 · R-LIB-8 · R-AUT-8 · R-AUT-9 · R-SEC-7 · R-SEC-9 ·
   R-SEC-10 · R-SAFE-7 · R-SAFE-8 · R-DOC-7 · O-10 · O-29 to O-32 · O-60 · ADR-0004 · ADR-0005 ·
-  ADR-0006 · ADR-0007 · ADR-0009 · ADR-0011 · ADR-0020 · ADR-0024 · ADR-0057 ·
+  ADR-0006 · ADR-0007 · ADR-0009 · ADR-0011 · ADR-0020 · ADR-0024 · ADR-0057 · ADR-0059 ·
   [07](../plan/07-modularity-and-extensibility.md) §4 · [08](../plan/08-extension-system.md)
 
 ## Context
@@ -46,13 +47,14 @@ tier that serves a need first, and distribute data and code as **packages**:
    Catalogue entries imported from a third-party installation, and the app lists what it left out
    (ADR-0020, O-60).
 3. **Extensions** are code that can extend every activity (08 §3): they implement the extension
-   points of ADR-0007 that are open to them, attach facets to any object and define new object
-   kinds (08 §4), offer versioned services to other extensions (08 §5.4), and include script
-   languages as extensions (08 §5.5). Closed to them: the emergency-stop path (ADR-0011), the
-   interlocking's conflict and locking logic, track power and safety limits, the Project format,
-   the sandbox and the capability checks. An extension may trigger the emergency stop through a
-   channel of its own, never rate-limited, but never release it (ADR-0011 rule 6). Protocol
-   drivers need an ADR of their own and @greluc's approval.
+   points of ADR-0007 that are open to them, attach facets to any object and define new object kinds
+   (08 §4), offer versioned services to other extensions (08 §5.4), and include script languages as
+   extensions (08 §5.5). Version 1.0 of the interface opens stage 1 of 08 §15 and user scripts; the
+   other kinds follow in minor versions (ADR-0059 rule 1). Closed to them: the emergency-stop path
+   (ADR-0011), the interlocking's conflict and locking logic, track power and safety limits, the
+   Project format, the sandbox and the capability checks. An extension may trigger the emergency
+   stop through a channel of its own, never rate-limited, but never release it (ADR-0011 rule 6).
+   Protocol drivers need an ADR of their own and @greluc's approval.
 4. **Declared before run.** An extension's contributions, schemas and capabilities are in its
    manifest; the app shows them before any of its code runs, and activates the extension only when
    a contribution is used (08 §5.1, §5.2).
@@ -66,12 +68,12 @@ tier that serves a need first, and distribute data and code as **packages**:
    extensions run with the capabilities both hold. No capability gives file paths, network access,
    the clipboard or screen, other settings or other extensions' data, UI drawing, track power on, a
    loosened safety limit, or a delayed or released emergency stop.
-7. **Integrity and failure.** Extensions read immutable snapshots and edit only through command
-   batches the domain checks, applied whole as one undo step. Their data is their own part of the
-   Project file with its own schema version, checked on every write; a damaged or orphaned part
-   never stops a Project from opening, and a Project never contains code. Calls never run on the UI
-   or runtime thread; a trap, hang or limit ends the call, not the app. Safe mode, quarantine and
-   the kept previous version allow recovery (08 §9).
+7. **Integrity and failure.** Extensions read immutable snapshots and propose edits, which the user
+   sees as a preview and the app applies as command batches the domain checks, whole as one undo
+   step. Their data is their own part of the Project file with its own schema version, checked on
+   every write; a damaged or orphaned part never stops a Project from opening, and a Project never
+   contains code. Calls never run on the UI or runtime thread; a trap, hang or limit ends the call,
+   not the app. Safe mode, quarantine and the kept previous version allow recovery (08 §9).
 8. **Operation.** Extensions act only through the runtime's public commands and the interlocking,
    rate-limited, outside the runtime thread, and only while the user has switched them on for the
    operating session; when one fails or is switched off, the runtime stops the trains it directed.
@@ -92,10 +94,10 @@ tier that serves a need first, and distribute data and code as **packages**:
     additional permission under GPL-3.0 §7. The development kit and the bindings it generates
     are GPL-3.0-or-later; the interface description is a specification under
     `MIT OR Apache-2.0` (ADR-0004 rule 12). Decided by @greluc on 2026-12-09 (O-31).
-13. **Timing.** Data packages in M8b (language packs from M0); version 1 of the extension
-    interface designed before M7, so the event rules of M7 use its extension point;
-    stage 1 of 08 §15 and user scripts, with one script language shipped with the app, in M8c as
-    part of 1.0 (O-32); the further stages after 1.0.
+13. **Timing.** Data packages in M8b (language packs from M0); version 1 of the extension interface
+    designed as a draft before M7 (ADR-0059), so the event rules of M7 use its extension point, and
+    frozen with release 1.0; stage 1 of 08 §15 and user scripts, with one script language shipped
+    with the app, in M8c as part of 1.0 (O-32); the further stages after 1.0.
 
 ## Consequences
 

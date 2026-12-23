@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// Reads the state of operation and waits for events.
+///
+/// capability: runtime.observe
+interface operation-state {
+  use types.{object-id, refusal};
+
+  type train-id = string;
+
+  /// fallback: unknown
+  enum power {
+    on,
+    off,
+    /// Not known, or not the same everywhere.
+    unknown,
+  }
+
+  record session {
+    /// The time since the session started, from the app's clock.
+    elapsed-ms: u64,
+    power: power,
+    emergency-stop: bool,
+    /// Whether the whole session runs on the virtual layout.
+    simulated: bool,
+  }
+
+  record clock-time {
+    day: u32,
+    hour: u8,
+    minute: u8,
+    second: u8,
+    /// How many times faster than real time the clock runs; 0 while it is stopped.
+    rate: f64,
+  }
+
+  /// fallback: unknown
+  enum occupancy {
+    free,
+    occupied,
+    /// Treat it as occupied.
+    unknown,
+  }
+
+  record block-state {
+    occupancy: occupancy,
+    /// The train that is in the block or has reserved it.
+    train: option<train-id>,
+  }
+
+  record turnout-state {
+    /// None until feedback confirms a position.
+    confirmed: option<string>,
+    commanded: option<string>,
+    locked: bool,
+  }
+
+  record signal-state {
+    /// The aspect by its ID in the signal system.
+    aspect: string,
+    /// False too while the aspect is not known or the signal is faulty.
+    may-pass: bool,
+    speed-limit-km-h: option<f64>,
+    faulty: bool,
+  }
+
+  /// fallback: other
+  enum route-progress {
+    idle,
+    requested,
+    set,
+    occupied,
+    /// Anything else; treat the route as not set.
+    other,
+  }
+
+  enum direction {
+    forwards,
+    backwards,
+  }
+
+  /// fallback: other
+  enum control-mode {
+    manual,
+    automatic,
+    /// Driven by a script or an extension.
+    script,
+    other,
+  }
+
+  record train {
+    id: train-id,
+    name: string,
+    block: option<object-id>,
+    /// At full scale.
+    speed-km-h: f64,
+    direction: direction,
+    mode: control-mode,
+    /// Whether the caller has taken the train over.
+    held: bool,
+    length-mm: option<f64>,
+  }
+
+  record train-in-block {
+    train: train-id,
+    block: object-id,
+  }
+
+  record turnout-at {
+    turnout: object-id,
+    position: string,
+  }
+
+  enum object-kind {
+    block,
+    turnout,
+    signal,
+    route,
+    /// An accessory that is neither a turnout nor a signal.
+    accessory,
+    power-district,
+  }
+
+  /// Something to wait for. It counts at once if it is already so.
+  variant event {
+    block-free(object-id),
+    block-occupied(object-id),
+    train-in(train-in-block),
+    train-standing(train-id),
+    turnout-confirmed(turnout-at),
+    route-set(object-id),
+    route-released(object-id),
+    signal-may-pass(object-id),
+    /// The session has lasted this many milliseconds.
+    elapsed(u64),
+  }
+
+  variant wait-end {
+    /// The number of the event in the list, counted from 0.
+    happened(u32),
+    timed-out,
+  }
+
+  current-session: func() -> result<session, refusal>;
+  fast-clock: func() -> result<option<clock-time>, refusal>;
+  block: func(id: object-id) -> result<block-state, refusal>;
+  turnout: func(id: object-id) -> result<turnout-state, refusal>;
+  signal: func(id: object-id) -> result<signal-state, refusal>;
+  route: func(id: object-id) -> result<route-progress, refusal>;
+  trains: func() -> result<list<train>, refusal>;
+
+  /// The objects of this kind with exactly this name.
+  find-by-name: func(kind: object-kind, name: string) -> result<list<object-id>, refusal>;
+
+  /// Returns when the first of the events happens. Without a time limit it can wait until the
+  /// session ends.
+  wait-for-any: func(events: list<event>, timeout-ms: option<u64>) -> result<wait-end, refusal>;
+}
+
+/// Sends commands to the operation runtime, which checks each against the interlocking.
+///
+/// A command returns once the runtime has accepted it. Whether it took effect is known only from
+/// `operation-state`.
+///
+/// capability: runtime.command
+interface operation-commands {
+  use types.{object-id, refusal};
+  use operation-state.{train-id, direction};
+
+  variant speed {
+    /// A share of the train's highest speed, from 0 to 1.
+    share(f64),
+    /// At full scale; it needs the speed profile of the train.
+    km-h(f64),
+  }
+
+  /// Takes a train over. Every other command for a train needs this first. Refused while someone
+  /// else drives the train.
+  take-train: func(train: train-id) -> result<_, refusal>;
+
+  /// Gives the train back; one that still moves is stopped.
+  return-train: func(train: train-id) -> result<_, refusal>;
+
+  /// The runtime still stops the train before a signal at danger or an occupied block.
+  drive: func(train: train-id, speed: speed, direction: direction) -> result<_, refusal>;
+
+  stop-train: func(train: train-id) -> result<_, refusal>;
+
+  set-function: func(train: train-id, number: u8, on: bool) -> result<_, refusal>;
+
+  /// Lets the automation drive the train to a block; the caller keeps the train.
+  send-train: func(train: train-id, destination: object-id) -> result<_, refusal>;
+
+  set-turnout: func(turnout: object-id, position: string) -> result<_, refusal>;
+
+  /// Switches an accessory that is neither a turnout nor a signal.
+  set-accessory: func(accessory: object-id, state: string) -> result<_, refusal>;
+
+  request-route: func(route: object-id, train: option<train-id>) -> result<_, refusal>;
+  release-route: func(route: object-id) -> result<_, refusal>;
+
+  /// Switches track power off, in one power district or everywhere. Only the user switches it on.
+  switch-power-off: func(district: option<object-id>) -> result<_, refusal>;
+}
+
+/// Triggers the emergency stop, on a connection that carries nothing else.
+///
+/// capability: runtime.command
+interface emergency-stop {
+  /// Never refused and never rate-limited. Only the user releases the stop.
+  trigger: func();
+}

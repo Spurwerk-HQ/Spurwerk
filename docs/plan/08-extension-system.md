@@ -1,7 +1,7 @@
 # Extension system
 
-> **Doc type:** Living spec — proposed (binding once ADR-0008 and ADR-0009 are accepted; what
-> ADR-0057, accepted, decides is binding). Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — binding with ADR-0008, ADR-0057, ADR-0058 and ADR-0059; §12 proposed
+> until ADR-0009 is accepted. Last reviewed: 2026-12-23.
 
 The extension system lets authors and developers outside the project add functions to Spurwerk: what
 other tools call plug-ins or add-ons. @greluc asked on 2026-12-07 for it to be as flexible as
@@ -11,10 +11,12 @@ points it builds on are in [07](07-modularity-and-extensibility.md), the require
 R-SEC-9, R-SEC-10 and R-SAFE-7 in [03](03-requirements.md), the decisions are
 [ADR-0007](../adr/0007-components-behind-extension-points.md),
 [ADR-0008](../adr/0008-packages-and-sandboxed-extensions.md),
-[ADR-0009](../adr/0009-integration-api-for-companion-programs.md) and
-[ADR-0057](../adr/0057-extensions-as-webassembly-components-in-processes-of-their-own.md). Terms are
-in [`GLOSSARY.md`](../../GLOSSARY.md): an **Extension** is what other tools call a plug-in or
-add-on.
+[ADR-0009](../adr/0009-integration-api-for-companion-programs.md),
+[ADR-0057](../adr/0057-extensions-as-webassembly-components-in-processes-of-their-own.md),
+[ADR-0058](../adr/0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) and
+[ADR-0059](../adr/0059-version-1-of-the-extension-interface.md). The interface itself is specified
+in [`docs/spec/extension/`](../spec/extension/1.0.0-draft.1/README.md). Terms are in
+[`GLOSSARY.md`](../../GLOSSARY.md): an **Extension** is what other tools call a plug-in or add-on.
 
 ## 1. Goals and principles
 
@@ -87,8 +89,10 @@ add-on.
 | User interface | Panels, inspector sections, commands with menu entries and shortcut proposals, dashboards, status items, workspace layouts; themes as theme packs (ADR-0010) | UI contribution; themes are a Data kind | A dashboard of track occupancy for a show |
 | Integration | Services for other extensions (§5.4); companion programs (§12) | None: services are a mechanism of the interface (§5.4), companion programs use the integration API (§12) | A shared library of module standards |
 
-"Not yet" marks an extension kind that is not an extension point yet; its extension point is
-designed with version 1 of the extension interface (before M7) and then added to 07 §3.1.
+"Not yet" marks an extension kind that is not an extension point yet. Version 1.0 of the interface
+holds the kinds of stage 1 (§15) and user scripts only; every other kind, and every extension point
+marked "not yet", is designed with the later minor version that brings it (ADR-0059 rule 1) and then
+added to 07 §3.1. Corrected 2026-12-23: this paragraph said that all of them are designed before M7.
 
 Closed to extensions, because they carry safety or integrity: the emergency-stop path (R-SAFE-8,
 ADR-0011), the interlocking's conflict and locking logic, track power and the safety limits
@@ -100,10 +104,14 @@ themselves.
 How the model holds facets and extension objects is in 04 §4.6.
 
 - **Facets.** An extension can attach its own typed data to any object of a Project (a Track
-  piece, vehicle, block, signal, industry) by its stable ID. The data is declared by a schema in
-  the manifest, stored in the extension's own part of the Project file (§9.2), edited through
+  piece, vehicle, block, signal, industry) by its stable ID. The data is declared in the manifest as
+  a list of fields (number, length, angle, choice, text, date, reference to an object, and lists of
+  these), stored in the extension's own part of the Project file (§9.2), edited through
   commands with undo and redo, removed with its object in the same command, and shown in the
-  inspector through declared forms.
+  inspector through a form the app builds from the declaration.
+- **Facets without their extension** stay unchanged in the Project. The inspector names the missing
+  extension and says that data exists, without showing it. A copied object takes its facets along,
+  and an undoable command removes all data of one extension from the Project (ADR-0059 rule 6).
 - **Object kinds.** An extension can define new kinds of objects placed in the layout. Their
   geometry is made of the app's primitives (points, lines, arcs, Béziers, polygons, endpoints,
   terminals); their 2D symbol and 3D look are data in the package. They take part in selection,
@@ -128,8 +136,10 @@ Besides the package fields (07 §4.1) the manifest of an extension declares:
 
 - the extension kinds it implements and the interface versions it supports (§5.7);
 - its contributions: commands with names and shortcut proposals, menu places, panels, inspector
-  sections, file types for import and export, check rules with their reason codes, object kinds
-  and facet types with their schemas, panel elements, services offered and services needed;
+  sections, file types for import and export, documents, assistants, check rules with their reason
+  codes and parameters, object kinds and facets with their fields, panel elements, services offered
+  and services needed; the fields version 1.0 knows are in the
+  [specification](../spec/extension/1.0.0-draft.1/README.md#3-manifest);
 - the schemas of its Project part and its settings;
 - the capabilities it needs (§7), its source language and its texts.
 
@@ -151,16 +161,19 @@ never replaces an existing shortcut; the user decides (R-UI-3).
 
 ### 5.3 Reading, writing, events
 
-- **Reading:** immutable snapshots of what its capabilities cover, with queries by ID, by kind, by
-  region and along topology paths, so a large layout (A3) is not copied whole.
-- **Writing:** command batches on the Project aggregate, checked by the domain and applied whole
-  or not at all as one undo step named after the extension's command; refusals come back with
-  their reason.
+- **Reading:** immutable snapshots of what its capabilities cover, in types of the interface's own
+  and not in the Project format's JSON, with queries by ID, by layer, by region and along topology
+  paths, in pages, so a large layout (A3) is not copied whole (ADR-0059 rule 3).
+- **Writing:** the extension returns a list of edits; the app turns it into a command batch on the
+  Project aggregate, which the domain checks, shows the preview, and applies it whole or not at all
+  as one undo step named after the extension. The extension can ask beforehand whether a list would
+  be accepted, and gets refusals with their reason (ADR-0059 rule 4).
 - **Events:** subscriptions to Project changes by kind, runtime events, the simulation's time
   step and the fast clock, delivered in order. An extension that falls behind receives the latest
   state instead of an unbounded queue, and is told so.
 - **Operation:** commands go through the runtime's public commands and the interlocking (§9.3).
   A stop request goes to the emergency-stop latch instead, on a channel of its own (§7).
+  Version 1.0 knows events only as something a script waits for.
 - **Time:** only from the `Clock` (simulation or real time); randomness only from a seeded source
   the app provides.
 
@@ -186,19 +199,25 @@ the part that both Monty and CPython run, so that the interpreter can change wit
 scripts. The app ships Monty, compiled beforehand to the engine's bytecode, so a script starts in about
 a tenth of a second; compiling it at every start took 6 to 16 s (ADR-0058, provisional values).
 
-- It includes functions, closures, comprehensions, generators, classes with single inheritance,
-  exceptions, `match`, dataclasses, dictionaries in insertion order, and a listed part of the
-  standard library, such as `math`, `json`, `statistics` and `typing`.
+- **A script is a procedure** that runs from top to bottom and waits in calls. The user or an event
+  rule starts it. A script can also answer a condition of an event rule (§9.3).
+- The subset includes functions, closures, comprehensions, generators, classes with single
+  inheritance, exceptions, `match`, dataclasses, dictionaries in insertion order, and a listed part of
+  the standard library, among it `math`, `json`, `statistics`, `re`, `datetime` and `decimal`.
 - It leaves out what one of the two lacks or what breaks determinism, among it exception classes of
   the script's own, `enum`, `async with` and `async for`, threads, files, the network, `exec` and
-  `eval`. Time, waiting and random numbers come only from the app's own module, not from `time`,
-  `random` or `datetime.now()`.
-- A checker of ours refuses anything outside the subset before the script runs and names the line. A
+  `eval`. Time, waiting, random numbers and everything of the layout come only from the app's own
+  module `spurwerk`, not from `time`, `random` or `datetime.now()`.
+- A checker of ours refuses anything outside the subset before the script runs and names the line. It
+  runs in the sandbox as part of the script language, because it parses a text from someone else. A
   conformance suite runs on both interpreters in CI. Error texts, tracebacks and the `repr` of an
   object are not part of the promise.
-- The exact list belongs to version 1 of the extension interface. Generators need a stable release
+- The exact list and the differences between the two interpreters are in the
+  [specification](../spec/extension/1.0.0-draft.1/python/README.md). Generators need a stable release
   of Monty 1.8, which did not exist on 2026-12-23; its beta 1.8.0-beta.4 ran them in the sandbox
   spike, where Monty and CPython agreed on 23 of 26 scripts and CPython trapped on the other three.
+- **Interpreters by others** are possible from version 1.0. They are compiled at every start, which
+  takes seconds.
 - Scripts written for JMRI do not run unchanged, because they call JMRI's Java classes; the user
   guide says so.
 
@@ -222,22 +241,26 @@ capability, the limits and the first minor version of every function.
 - The extension interface has a version `MAJOR.MINOR`. A minor version only adds: new extension
   points, functions an extension may ignore, cases of enums and variants with a declared fallback,
   and record fields with a declared default. A major version may change or remove.
+- **Version 1.0 is a draft** until release 1.0 of the app and may change until then; pre-releases
+  promise no compatibility (ADR-0059 rule 2).
 - Each released version is a WIT package of its own that never changes again. The app offers an
   extension exactly the minor version it was built against and applies the fallbacks and defaults
   itself, so an extension never sees a case its version does not know (ADR-0057 rule 8).
-- A case without a harmless fallback, such as a signal aspect an extension must not mistake for
-  another, comes as a new function, not as a new case.
+- Every enum the app sends that may grow has a neutral case as its fallback, such as `other` or
+  `unknown`. A case without a harmless fallback, such as a signal aspect an extension must not
+  mistake for another, comes as a new function, not as a new case.
 - An extension built against a newer minor version than the app's is accepted only if every type it
   uses is unchanged; otherwise it is refused at install, and the message names the app version it
   needs. Authors therefore build against the oldest minor version that has what they need.
-- Fallbacks and defaults are part of the interface description and of the API reference. CI compares
-  every new minor version with the one before it and fails if anything was removed or changed, or if
-  a new case or field has neither.
+- Fallbacks and defaults are lines of a fixed form in the comments of the WIT files, beside the
+  capability and the first version of an item (ADR-0059 rule 15), and part of the API reference. CI
+  reads them with `wit-parser`, compares every new minor version with the one before it and fails if
+  anything was removed or changed, or if a new case or field has neither.
 - An app supports the current major version and, for one release after a new major version, the
   previous one, with deprecation warnings in developer mode. An extension for an unsupported major
   version is refused at install with a clear message, never loaded in part.
-- An extension can ask whether an optional function exists, so one build works with several minor
-  versions.
+- An extension cannot ask at run time whether a function exists, because it always gets the version
+  it was built against. Corrected 2026-12-23: this list said that it can, against ADR-0057 rule 8.
 
 ## 6. The sandbox
 
@@ -261,8 +284,7 @@ active extension has a process of its own (ADR-0057). It meets these requirement
   extension. Operations are counted deterministically; real time is a second limit beside them.
   Reaching a limit stops the call with a refusal, never the app; a call that ended in a trap costs
   the extension its process, which the app starts anew. Compiling has limits of its own: the size of
-  a single function, the time, and the memory of the whole process. The values are set with version 1
-  of the extension interface, on the results of the sandbox spike (ADR-0058 rule 8, O-95).
+  a single function, the time, and the memory of the whole process. The values follow below.
 - **Determinism:** the same inputs give the same outputs, including floating-point results, as
   verified for the engine; time from the `Clock`, randomness seeded by the app. An update of
   the engine may change how operations are counted, so authors are promised no number.
@@ -281,6 +303,33 @@ active extension has a process of its own (ADR-0057). It meets these requirement
   process; an update of the engine that fixes a security flaw in a part the app builds is a security
   release.
 
+**Values of the limits.** These are starting values, chosen on the provisional results of the sandbox
+spike. The measurements of O-95 may change them until release 1.0; after that a minor version of the
+interface may raise a limit and never lowers one (ADR-0059 rule 18).
+
+| Limit | Value | Reason |
+|---|---|---|
+| Component file | 64 MiB | CPython's component has 19 MB |
+| One function in it | 256 KiB | 134 kB took 0.9 s and 270 MiB to compile, 672 kB 4.3 s and 1.2 GiB |
+| Compiling | 60 s, with progress shown | CPython took 18 to 22 s |
+| Memory of the process | 1 GiB, compiling included | The size of a function limits most of it |
+| Memory of an instance | 256 MiB | |
+| Memory of a script's own data | 64 MiB | |
+| Table entries of an instance | 100,000 | |
+| Time of one call: check rule | 10 s | 20,000 pieces took up to 0.2 s |
+| Time of one call: import, export, document, assistant, facet migration | 60 s; the user can cancel | |
+| Time of one call: condition of an event rule | 100 ms, in a process started with the session | A typical driving rule took 5 to 7 ms |
+| Script: computing between two waits | 5 s | Waiting does not count |
+| Bytes in one call, either way | 16 MiB | |
+| Objects in one page | 1,000 | |
+| Events in one `wait-for-any` | 100 | |
+| Findings of one check rule | 10,000 | |
+| Edits in one list | 50,000 | |
+| Facet of one object; all facets of one extension in a Project | 64 KiB; 16 MiB | |
+| File written by one export | 1 GiB | |
+| Commands to the runtime | 50 per second and extension; stops never count | |
+| Lines in the log | 100 per second; the rest is dropped and counted | |
+
 ## 7. Capabilities and consent
 
 An extension declares its capabilities; the user grants them at install, shown in plain language
@@ -291,7 +340,8 @@ An update that needs more asks again (R-EXT-7).
 |---|---|---|
 | `project.read` | Read snapshots of the open Project and of the Catalogue entries it uses | Low |
 | `project.edit.own` | Edit only its own facets and object kinds, through commands | Low |
-| `project.edit` | Edit any object of the Project, through commands | Medium |
+| `project.edit` | Edit any object of the Project except the control configuration, through commands | Medium |
+| `project.edit.control` | Edit blocks, signals, routes and addresses, through commands; a running session takes such an edit over only where no route is locked and no train is affected | High |
 | `catalogue.read` | Read the Catalogue | Low |
 | `catalogue.add` | Add own entries to the Catalogue (Catalogue importers, generators) | Medium |
 | `collection.read` | Read the Collection, which holds personal data: prices, purchase records, photos, maintenance | Medium |
@@ -305,7 +355,9 @@ An update that needs more asks again (R-EXT-7).
 
 No capability gives: file paths, network access, the clipboard or the screen, the settings or data
 of the app and of other extensions, secrets, drawing outside declared UI, switching track power
-on, loosening a safety limit, or delaying or releasing an emergency stop. An extension's stop
+on, loosening a safety limit, or delaying or releasing an emergency stop. `runtime.command` allows
+switching track power off. The install check compares the functions a component imports with the
+declared capabilities and refuses it if one is missing. An extension's stop
 request is an input of the emergency-stop latch on a channel of its own per extension: it can
 trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04 §5.2).
 
@@ -371,6 +423,15 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 - An extension with `runtime.command` acts only while the user has switched it on for the
   operating session, like the automation; switching it off, a failure or a limit reached makes the
   runtime stop the trains it was directing (R-SAFE-7).
+- **Trains of a script.** A script takes a train over before it drives it and gives it back. The train
+  then has the control mode **script** (04 §4.3): the runtime always stops it before a signal at
+  danger or an occupied block. The user can take it back at any time, and the script's further
+  commands for it are refused. A triggered emergency stop ends every script; after the release the
+  user starts it again (ADR-0059 rule 9).
+- **Conditions answered by a script.** The runtime asks and goes on without waiting. The answer
+  arrives as an event, and the runtime checks the built-in conditions of the rule again before it
+  acts. Without an answer within the limit of §6 the rule does not act, also where the condition is
+  negated, and the app reports it (ADR-0059 rule 11).
 - No extension switches track power on, loosens a safety limit, or delays or releases an emergency
   stop (R-SAFE-7). Every command goes through the interlocking. The emergency stop does not pass
   the extension host or the runtime at all: it has a path of its own (R-SAFE-8 to R-SAFE-11,
@@ -521,7 +582,7 @@ Decided by @greluc on 2026-12-09 (O-31):
 
 | Stage | Content |
 |---|---|
-| Before M7 | Sandbox technology decided (ADR-0057, 2026-12-23) and measured in the sandbox spike (ADR-0058); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
+| Before M7 | Sandbox technology decided (ADR-0057, 2026-12-23) and measured in the sandbox spike (ADR-0058); interface version 1 designed as a draft (ADR-0059, 2026-12-23); the event rules of M7 run on the `rules` extension point it uses |
 | M8b | Packages and the project's index with data packages (07 §4, ADR-0024, O-30) |
 | M8c, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit; user scripts and script languages, with one script language shipped with the app; extensions in package indexes (O-30) |
 | After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |

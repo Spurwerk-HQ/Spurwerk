@@ -580,6 +580,21 @@ or object kinds, and runs in a sandbox with the capabilities the user granted; w
 call a plug-in or add-on.
 _Avoid_: plugin, add-on, script (alone; a user script is one kind of extension)
 
+**Extension interface** [Erweiterungsschnittstelle]:
+The versioned set of functions and types through which an extension and the app talk to each other
+(ADR-0059).
+_Avoid_: plugin API, SDK, integration API (that is for companion programs)
+
+**User script** [Skript]:
+A procedure written by a user that drives trains and switches the layout or answers a condition of
+an event rule; it runs in the sandbox through a script language (R-AUT-9).
+_Avoid_: macro, program, automation (that is the app's own)
+
+**Script language** [Skriptsprache]:
+An extension that runs user scripts written in one language. The one shipped with the app is a
+subset of Python 3.
+_Avoid_: interpreter (that is the program inside it), scripting engine
+
 **Extension process** [Erweiterungsprozess]:
 The separate process in which the app runs one active extension, or one user script with its
 interpreter, inside the sandbox; when it crashes or hangs, only that extension ends (ADR-0057).

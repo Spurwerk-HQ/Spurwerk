@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// Edits an extension proposes. It returns them; the app shows them and applies all of them as one
+/// undo step once the user agrees, or none.
+interface edits {
+  use types.{object-id, article-id, point, named-value, refusal};
+  use shapes.{segment};
+  use control-plan.{address-use};
+
+  /// An object of the Project, or the one that the edit with this number in the same list creates,
+  /// counted from 0.
+  variant target {
+    existing(object-id),
+    created(u32),
+  }
+
+  record end-target {
+    piece: target,
+    end: u8,
+  }
+
+  record path-target {
+    piece: target,
+    path: u8,
+  }
+
+  record place-target {
+    path: path-target,
+    distance-mm: f64,
+    forwards: bool,
+  }
+
+  record position-target {
+    piece: target,
+    position: string,
+  }
+
+  /// Where the end with number 0 of a piece lies.
+  record placement {
+    position: point,
+    direction-deg: f64,
+    height-mm: option<f64>,
+  }
+
+  /// Track without an article, along a curve.
+  record free-track {
+    gauge-mm: f64,
+    segments: list<segment>,
+  }
+
+  variant track-source {
+    article(article-id),
+    free(free-track),
+  }
+
+  record new-track {
+    source: track-source,
+    placement: placement,
+    /// None for the layer that is active.
+    layer: option<target>,
+    name: option<string>,
+  }
+
+  record move-track {
+    piece: target,
+    placement: placement,
+  }
+
+  record new-layer {
+    object: target,
+    layer: target,
+  }
+
+  record joint {
+    first: end-target,
+    second: end-target,
+  }
+
+  record end-height {
+    end: end-target,
+    /// None removes the height.
+    height-mm: option<f64>,
+  }
+
+  record new-name {
+    object: target,
+    name: string,
+  }
+
+  record new-drawing {
+    layer: option<target>,
+    segments: list<segment>,
+  }
+
+  record new-label {
+    layer: option<target>,
+    position: point,
+    content: string,
+  }
+
+  /// Replaces the whole facet of the extension at this object.
+  record new-facet {
+    object: target,
+    fields: list<named-value>,
+  }
+
+  record block-plan {
+    name: string,
+    track: list<path-target>,
+  }
+
+  record signal-plan {
+    name: string,
+    system: string,
+    kind: string,
+    place: place-target,
+  }
+
+  record route-plan {
+    name: string,
+    entry: target,
+    exit: target,
+    track: list<path-target>,
+    positions: list<position-target>,
+  }
+
+  /// The user chooses the connection of a new address in the preview.
+  record address-plan {
+    object: target,
+    purpose: address-use,
+    number: u32,
+    contact: option<u8>,
+  }
+
+  record address-target {
+    object: target,
+    purpose: address-use,
+  }
+
+  record changed-block {
+    object: target,
+    plan: block-plan,
+  }
+
+  record changed-signal {
+    object: target,
+    plan: signal-plan,
+  }
+
+  record changed-route {
+    object: target,
+    plan: route-plan,
+  }
+
+  /// Edits of the track plan and its drawing.
+  ///
+  /// capability: project.edit
+  variant plan-edit {
+    add-track(new-track),
+    move-track(move-track),
+    join(joint),
+    separate(joint),
+    set-height(end-height),
+    add-layer(string),
+    put-on-layer(new-layer),
+    add-drawing(new-drawing),
+    add-label(new-label),
+    rename(new-name),
+    /// Removes the object with its facets.
+    remove(target),
+  }
+
+  /// Edits of the control configuration.
+  ///
+  /// capability: project.edit.control
+  variant control-edit {
+    add-block(block-plan),
+    change-block(changed-block),
+    add-signal(signal-plan),
+    change-signal(changed-signal),
+    add-route(route-plan),
+    change-route(changed-route),
+    /// Replaces the address the object has for this purpose.
+    set-address(address-plan),
+    clear-address(address-target),
+    /// Removes a block, a signal or a route.
+    remove(target),
+  }
+
+  /// Edits of the extension's own facets.
+  ///
+  /// capability: project.edit.own
+  variant facet-edit {
+    set(new-facet),
+    remove(target),
+  }
+
+  variant edit {
+    plan(plan-edit),
+    control(control-edit),
+    facet(facet-edit),
+  }
+
+  record edit-refusal {
+    /// The number of the edit in the list, counted from 0.
+    edit: u32,
+    refusal: refusal,
+    /// The app's explanation in the user's language.
+    explanation: string,
+  }
+
+  /// Asks whether the app would accept these edits, without changing anything.
+  try-edits: func(edits: list<edit>) -> result<_, list<edit-refusal>>;
+}

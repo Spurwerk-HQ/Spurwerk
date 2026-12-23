@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// Reads the Catalogue.
+///
+/// capability: catalogue.read
+interface catalogue {
+  use types.{article-id, refusal};
+
+  /// fallback: other
+  enum article-kind {
+    track,
+    structure,
+    vehicle,
+    accessory,
+    other,
+  }
+
+  /// The measures of a track article as its manufacturer states them.
+  record track-measures {
+    gauge-mm: f64,
+    length-mm: option<f64>,
+    radius-mm: option<f64>,
+    angle-deg: option<f64>,
+    ends: u8,
+  }
+
+  record article {
+    id: article-id,
+    kind: article-kind,
+    brand: string,
+    number: string,
+    /// In the user's language where the Catalogue has it.
+    name: string,
+    /// The track system or product line.
+    line: option<string>,
+    /// Imported from another tool or from a package of third-party data.
+    third-party: bool,
+    /// None for other kinds, and for third-party articles while an exporter runs.
+    track: option<track-measures>,
+  }
+
+  /// Every condition that is given must hold.
+  record article-filter {
+    kind: option<article-kind>,
+    brand: option<string>,
+    number: option<string>,
+    line: option<string>,
+    gauge-mm: option<f64>,
+  }
+
+  find-articles: func(
+    filter: article-filter,
+    first: u32,
+    count: u32,
+  ) -> result<list<article>, refusal>;
+
+  article-by-id: func(id: article-id) -> result<article, refusal>;
+}
+
+/// Reads the Collection, which holds personal data.
+///
+/// capability: collection.read
+interface collection {
+  use types.{article-id, refusal};
+
+  record price {
+    /// A decimal number with a point, such as `249.90`.
+    amount: string,
+    /// The ISO 4217 code.
+    currency: string,
+  }
+
+  record vehicle {
+    /// Compare it only for equality.
+    id: string,
+    name: string,
+    brand: option<string>,
+    article-number: option<string>,
+    article: option<article-id>,
+    length-mm: option<f64>,
+    mass-g: option<f64>,
+    /// The address of its decoder.
+    address: option<u16>,
+    /// As `YYYY-MM-DD`.
+    bought-on: option<string>,
+    price: option<price>,
+    /// As `YYYY-MM-DD`.
+    maintenance-due: option<string>,
+  }
+
+  record held-article {
+    article: article-id,
+    quantity: u32,
+  }
+
+  vehicles: func(first: u32, count: u32) -> result<list<vehicle>, refusal>;
+  held-articles: func(first: u32, count: u32) -> result<list<held-article>, refusal>;
+}
+
+/// Reads the one file the user chose for this import. Its name and place stay with the app.
+///
+/// capability: file.import
+interface source-file {
+  use types.{refusal};
+
+  size: func() -> u64;
+
+  /// Fewer bytes than `count` only at the end of the file.
+  read: func(offset: u64, count: u32) -> result<list<u8>, refusal>;
+}
+
+/// Writes the one file the user chose for this export, from its start to its end.
+///
+/// capability: file.export
+interface target-file {
+  use types.{refusal};
+
+  write: func(bytes: list<u8>) -> result<_, refusal>;
+}
+
+/// What every extension may use without a capability.
+interface support {
+  use types.{named-value};
+
+  enum log-level {
+    error,
+    warning,
+    info,
+    debug,
+  }
+
+  /// Writes to the extension's own local log.
+  log: func(level: log-level, line: string);
+
+  /// Shows how much of the work is done, from 0 to 1.
+  progress: func(done: f64);
+
+  /// The extension's settings as the user set them.
+  settings: func() -> list<named-value>;
+
+  /// The user's language as a BCP 47 tag.
+  language: func() -> string;
+
+  /// Random bits from a generator the app seeds; a replay gives the same ones.
+  random-bits: func() -> u64;
+}
