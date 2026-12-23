@@ -840,6 +840,8 @@ visible change confirms a specific local edit. The [page trial](pages-trial.md)
 checks dispatch identity, durability and handover from a snapshot to changes.
 Check the [selected record](link-comparison.md) when two results carry
 the same name. Preserve the confirmed identity when the order changes.
+A readable [article reference](link-comparison.md#article-readback) cannot
+supply its target's name without a separate authorised read.
 Check [the query pair](query-comparison.md) against each phase before
 sending. A valid search term can never accompany a continuation cursor.
 Keep the [same dispatch](page-recovery.md) across delayed replies after expiry,

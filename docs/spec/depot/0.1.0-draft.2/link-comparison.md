@@ -36,6 +36,25 @@ These checks use decoded synthetic records in memory. Confirm persistence
 after reopening the Collection, actual request contents and unchanged lot
 quantities separately at M2. A missing field cannot clear a local value.
 
+## Article readback
+
+For the first coach and then the lot, check a present `articleId` and
+then an explicit clear. For each, use the same nine candidates as above
+for the referenced article. Vary permission on the holding's reference
+first and on the article's name inside that loop. Use the same four
+grant combinations for each field. The model sees only the fields
+released by Depot.
+
+In the 576 decisions expect 432 omitted references (`-`), 72 visible
+clears (`C`), 70 visible IDs without a name (`R`) and two names (`A`).
+A clear affects only the reference. Only a matching article in the
+current binding and generation can supply a name. Additionally reject
+32 stale holding replies per client before accepting either an ID or
+a clear. Keep the confirmed holding independent of Catalogue updates.
+
+On 23 December 2026 the article check rejected 13 deliberately altered
+models on Windows x86-64. The original model passed again.
+
 ## Reproduction
 
 Prepare the [save model](save-trial.md#reproduction). Save the block below
@@ -60,6 +79,7 @@ use super::{Binding, Generation, Grant, Installation, Instance, Inventory, OWNER
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Kind {
+    Article,
     Object,
     Lot,
 }
@@ -123,7 +143,7 @@ fn candidates(target: Target, sibling: Record) -> [Target; 9] {
     let binding = target.binding;
     let kind = match target.kind {
         Kind::Object => Kind::Lot,
-        Kind::Lot => Kind::Object,
+        Kind::Lot | Kind::Article => Kind::Object,
     };
     [
         target,
@@ -181,13 +201,97 @@ fn decisions(binding: Binding) -> io::Result<String> {
 #[test]
 fn selected_records() -> io::Result<()> {
     let desktop = decisions(OWNER)?;
-    let headless = decisions(Binding {
-        installation: Installation(12),
-        grant: Grant(13),
-        ..OWNER
-    })?;
+    let headless = decisions(HEADLESS)?;
     assert_eq!(desktop, headless);
     assert_eq!(desktop, format!("---A{}", "-".repeat(32)).repeat(3));
     writeln!(io::stdout().lock(), "selected-records-v1 {desktop}")
+}
+
+const HEADLESS: Binding = Binding {
+    installation: Installation(12),
+    grant: Grant(13),
+    ..OWNER
+};
+
+#[derive(Clone, Copy)]
+enum Reference {
+    Omitted,
+    Cleared,
+    Present(Record),
+}
+
+impl Link {
+    fn article_name(
+        self,
+        holding: Target,
+        reference: Reference,
+        article: Target,
+        name: Option<&str>,
+    ) -> char {
+        if self.0 != holding {
+            return '-';
+        }
+        let record = match reference {
+            Reference::Omitted => return '-',
+            Reference::Cleared => return 'C',
+            Reference::Present(record) => record,
+        };
+        let expected = Target {
+            kind: Kind::Article,
+            record,
+            ..holding
+        };
+        if article == expected && name.is_some() {
+            'A'
+        } else {
+            'R'
+        }
+    }
+}
+
+fn article_decisions(binding: Binding) -> String {
+    let mut trace = String::new();
+    for selected in [FIRST, LOT] {
+        let holding = Target {
+            binding,
+            ..selected
+        };
+        let link = Link(holding);
+        let article = Target {
+            kind: Kind::Article,
+            record: Record(21),
+            ..holding
+        };
+        for visible in [Reference::Present(article.record), Reference::Cleared] {
+            for reply in candidates(article, Record(22)) {
+                let hidden = Reference::Omitted;
+                for reference in [hidden, hidden, hidden, visible] {
+                    for name in [None, None, None, Some("IC")] {
+                        trace.push(link.article_name(holding, reference, reply, name));
+                    }
+                }
+            }
+        }
+        for reference in [Reference::Present(article.record), Reference::Cleared] {
+            for stale in candidates(holding, SECOND.record).into_iter().skip(1) {
+                assert_eq!(
+                    link.article_name(stale, reference, article, Some("IC")),
+                    '-'
+                );
+            }
+        }
+    }
+    trace
+}
+
+#[test]
+fn article_readback() -> io::Result<()> {
+    let desktop = article_decisions(OWNER);
+    assert_eq!(desktop, article_decisions(HEADLESS));
+    assert_eq!(desktop.len(), 576);
+    assert_eq!(desktop.matches('A').count(), 2);
+    assert_eq!(desktop.matches('R').count(), 70);
+    assert_eq!(desktop.matches('C').count(), 72);
+    writeln!(io::stdout().lock(), "article-readback-v1 {desktop}")
 }
 ```

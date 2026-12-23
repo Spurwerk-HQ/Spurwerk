@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 38 Depot cases, the decoded desktop and headless models and the
+Run the 39 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -227,6 +227,7 @@ function Read-ServiceResults {
     Read-ServiceCase stopped-pages inventory-policy checkpoint 'recovery::stopped_pages' '442A0907462572657D65FE902B2D9FA9715A40CF9929ADBBED9D6FCCF28317CB'
     Read-ServiceCase page-queries inventory-policy checkpoint 'query::page_queries' 'E91B407E52EA5732CE79D0C09E1D969F582C65D301E905124035C9A28C350F70'
     Read-ServiceCase selected-records inventory-policy selected_records 'selected_records' '72011168E0D12113D371284D2FC9F01EE73C1E0173D5C681BF42A52C1BDA32A6'
+    Read-ServiceCase article-readback inventory-policy selected_records 'article_readback' '463C964BAF98D832F518335834A76B8598E1B09CC7EDA0B016842571640E4D44'
     Read-ServiceCase queue inventory-policy outcome 'full_queue_outcomes' '4074C5B02C6D179245BC409629BFA79EDC133328A023DE0BDEAC2DD9D523EE7E'
     Read-ServiceCase quantities inventory-policy quantities 'lot_remainders' '7509BF20EFD73437433F4627E7ACFC5B349910FFFF7C3B05F2FAFF8542DC88E8'
     Read-ServiceCase description inventory-policy description_edit 'all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merges' '0B227F710A5307FDF7526F9CE3B7AD13031454218AC4D44CAC35E5929DB9CABD'
@@ -263,7 +264,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 38) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 39) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -287,11 +288,12 @@ foreach ($key in $inputs.Keys) {
 ## Compare the clients
 
 Corrected 2026-12-23. The count omitted the comparison of the selected
-record. Require nine model traces and thirteen wire test traces, including
+record. Require ten model traces and thirteen wire test traces, including
 the [calendar results](wire-check/README.md#calendar-days), to agree byte
 for byte with Depot. Check [search and cursor choices](query-comparison.md) before reading a page.
 Compare [the record selected for a local link](link-comparison.md)
 against each installation's own pairing after reading the results.
+[Read the article name](link-comparison.md#article-readback) separately.
 Compare [name and note proposals](record-trial.md#stale-name-and-note-edits)
 after a stale revision. See the [basic field reference](checks.md#basic-field-comparison)
 and [equipment decisions](checks.md#technical-permission-comparison).
@@ -321,6 +323,7 @@ Compare-ClientCase pages model pages page_matrix
 Compare-ClientCase stopped-pages model pages 'recovery::stopped_pages'
 Compare-ClientCase page-queries model pages 'query::page_queries'
 Compare-ClientCase selected-records model save 'links::selected_records'
+Compare-ClientCase article-readback model save 'links::article_readback'
 Compare-ClientCase queue model save 'outcome::queue::full_queue_outcomes'
 Compare-ClientCase quantities model quantities lot_remainders
 Compare-ClientCase description model record 'description::stale_descriptions'
@@ -445,7 +448,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 77 model and 96 wire tests. Check the counts for each test executable
+Expect 78 model and 96 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -483,7 +486,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
         }
     } finally { Pop-Location }
 }
-Test-LocalPackage $trial model '6,8,3,7,1,4,8,37,3,0'
+Test-LocalPackage $trial model '6,8,3,7,1,4,8,38,3,0'
 Test-LocalPackage $wire wire '37,3,2,6,2,10,26,2,3,3,2,0'
 Assert-DepotExamples $base -MaximumDocument $maximumDocument
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']

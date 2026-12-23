@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Corrected 2026-12-23. For all 38 cases, including the [transport checks](transport-comparison.md),
+Corrected 2026-12-23. For all 39 cases, including the [transport checks](transport-comparison.md),
 use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 
@@ -74,8 +74,8 @@ reconciliation available while all 100 entries are occupied.
 Run the [selection comparison](link-comparison.md) for two identical
 coaches and one lot. Check the same 108 decisions in both client models
 and the service. Refuse an unconfirmed match even if there is only one
-visible name. The complete procedure checks this case alongside the
-focused comparisons below.
+visible name. Compare the [576 article readback decisions](link-comparison.md#article-readback)
+independently of the 108 holding selections.
 
 ## Stopped reads
 
