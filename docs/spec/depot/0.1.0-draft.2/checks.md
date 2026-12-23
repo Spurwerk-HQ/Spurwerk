@@ -1,7 +1,7 @@
 # Conformance and compatibility
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -159,6 +159,6 @@ Reject a different host name, an expired certificate and a changed pin independe
 Check the absence of operating-system verification under a pin. Check D9 separately
 under system trust. Linux performs no certificate revocation check.
 Run the [sender binding cases](authorisation-checks.md#sender-binding-decision-cases)
-for both builds. Outstanding before publication are the approved DPoP profile,
+for both builds. Outstanding before publication are the DPoP profile of ADR-0050 as a contract version,
 service-wide rate limits, executable cross-product state tests, independent validators
 and verified publication of the evidence. No live test has run.

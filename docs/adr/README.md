@@ -63,7 +63,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0047](0047-camera-video-decoded-in-rust-and-recorded-by-stream-copy.md) | Camera video decoded in Rust and recorded by stream copy | Accepted | O-93 |
 | [0048](0048-camera-snapshots-and-recordings-in-a-folder-the-user-chooses.md) | Camera snapshots and recordings in a folder the user chooses | Accepted | – |
 | [0049](0049-floating-panel-windows-without-a-screen-reader-tree-until-egui-supports-it.md) | Floating panel windows without a screen-reader tree until egui supports it | Accepted | – |
-| [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Proposed | O-94 |
+| [0050](0050-depot-credentials-bound-to-a-pairing-key.md) | Bind Depot credentials to a key per pairing with DPoP | Accepted | – |
 | [0051](0051-heic-photos-kept-without-a-decoder-in-releases.md) | HEIC photos kept without a decoder in releases | Accepted; supersedes part of ADR-0041 rule 1 | O-93 |
 | [0052](0052-automated-reading-of-product-pages-with-the-makers-permission.md) | Automated reading of product pages with the maker's permission | Accepted; its rule 1 superseded in one point by ADR-0053 | O-27 |
 | [0053](0053-track-makers-that-do-not-consent.md) | Track makers that do not consent: sources after silence, conditions and later refusal | Accepted | O-27 |

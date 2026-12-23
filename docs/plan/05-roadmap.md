@@ -524,8 +524,10 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   2026-12-21; O-14 and O-54 were decided the same day (R-SEC-4, ADR-0046), and the JMRI backend of M0c uses TLS where JMRI offers it from the first build with
   that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
-  the contract's starting limits against the real service (ADR-0029 rule 12). Before
-  implementation resolve [O-94](../open-points.md) on the DPoP profile and remaining security parameters.
+  the contract's starting limits against the real service (ADR-0029 rule 12). Bind the credentials
+  to a key per pairing with DPoP ([ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md),
+  O-94): publish the profile as a new contract version before the first real connection, and run the
+  ADR's M2 checks of the key store, replay protection and load; a failed one returns to @greluc.
   Test the agreed [lifetimes](../spec/depot/0.1.0-draft.2/authorisation.md) on both builds.
   Include both clients in the [authorisation checks](../spec/depot/0.1.0-draft.2/authorisation-checks.md). Publish the
   versioned interface, schemas, examples and validators from the main repository under ADR-0016
@@ -573,9 +575,10 @@ With read access to a test inventory, the user distinguishes two vehicles of the
 links one and reopens the saved Collection with only that vehicle linked. A restricted purchase
 record never appears in search results or previews. Linking spare track leaves the stock count
 unchanged. A user with read access alone cannot write to Depot. Pairing completes with a device
-code from the desktop and from the headless console. The credential is found only in the
-operating system's store, or in the file only the user can read after confirming it; a portable
-installation on a FAT or exFAT volume refuses persistent pairing. Another operating-system user
+code from the desktop and from the headless console. The credential and the pairing's signing key
+are found only in the operating system's store, or in the file only the user can read after
+confirming it; a portable installation on a FAT or exFAT volume refuses persistent pairing. A copied
+credential without its key and a repeated proof are refused (ADR-0050). Another operating-system user
 cannot connect to the console, and a second console is refused while one is connected.
 
 ### M3 — Electrical design

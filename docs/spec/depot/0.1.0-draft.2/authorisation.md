@@ -1,6 +1,6 @@
 # Device authorisation for Spurwerk Depot
 
-> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -84,7 +84,8 @@ the owner approved 20 new attempts per rolling minute and 100 outstanding
 attempts per server on 21 December 2026. Both clients and all inventories
 share these budgets. Only successful starts consume capacity. Keep pending
 confirmations, collection and revocation available when admission stops.
-Measure load and review production limits separately before implementation.
+On 23 December 2026 the owner made these two limits the starting values for production.
+Measure them in M2.
 
 ## Refusing new attempts
 
@@ -156,16 +157,16 @@ generation. Preserve polling delays and the lost rotation reply rule.
 
 The separation follows [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
 checked on 21 December 2026. The numerical limit belongs to this trial.
-No proof fields enter the bearer schema or D7.
+No proof fields enter the bearer schema of this draft.
 
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry
-or revocation. On 21 December 2026 the owner selected DPoP as the target for
-both builds. A bearer-only profile cannot satisfy that target. Review the
-remaining choices in [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
-under [O-94](../../../open-points.md) before implementation. This profile authorises
-no new data flow, credential storage, service deployment or real connection.
+or revocation. On 23 December 2026 the owner accepted
+[ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md) under
+[O-94](../../../open-points.md). It fixes the DPoP profile of both builds and approves its
+proof fields in D7. A bearer-only profile cannot satisfy it. The next contract version carries
+the profile. Until then this draft serves offline checks only and permits no real connection.
 
 Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
 [RFC 6749 §§5 and 6](https://www.rfc-editor.org/rfc/rfc6749.html#section-5),

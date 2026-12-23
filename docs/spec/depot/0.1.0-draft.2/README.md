@@ -1,7 +1,7 @@
 # Spurwerk Depot inventory exchange 0.1.0-draft.2
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -46,8 +46,9 @@ O-14 and O-54 are decided (ADR-0046), and ADR-0029 was accepted on 2026-12-21. I
    Keychain, the Secret Service or the Flatpak's secret portal. On Linux without a keyring
    the user may confirm a file only the user can read (mode 0600). Otherwise, as on a FAT
    or exFAT volume, refuse persistent pairing. Use the [public clients, fixed endpoints and agreed lifetimes](authorisation.md).
-   The target is DPoP for both builds. Confirm its profile and remaining
-   security parameters before implementation.
+   Both builds bind their credentials with DPoP under
+   [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md). The next contract
+   version carries that profile, before any real connection.
 
 Corrected 2026-12-21. O-14 and O-54 are decided. D7 never uses a proxy. D9 covers
 only operating-system verification during an enabled connection. Expect no D9

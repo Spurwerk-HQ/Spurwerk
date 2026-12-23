@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-22.
+> accepted on 2026-12-20). Last reviewed: 2026-12-23.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -56,7 +56,7 @@ never persisted as a second truth.
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, documents, purchase data, maintenance records, speed profiles, the camera tied to a vehicle (ADR-0044) | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos and documents beside it, saved explicitly (ADR-0023, ADR-0041) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, references to cameras at places on the plan (ADR-0044), the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, cameras with their pinned certificates (ADR-0044), the folders and recording length for camera snapshots and recordings (ADR-0048), Depot connection settings (ADR-0029), window layout (the layout model of ADR-0033) | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
-| **Secrets** | Spurwerk Link private key (ADR-0026), pairing tokens of `server` clients and companion programs, Depot credentials (ADR-0029 rule 6), camera credentials (ADR-0044) | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
+| **Secrets** | Spurwerk Link private key (ADR-0026), pairing tokens of `server` clients and companion programs, Depot credentials and the signing key of each Depot pairing (ADR-0029 rule 6, ADR-0050), camera credentials (ADR-0044) | Per user and installation | Apart from the settings in the data root, through `store-secrets`; never in a backup (R-NF-17) or a log (R-NF-22) |
 | **Package registry** | Installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation, and the indexes the user added with their keys and the highest version accepted from each (ADR-0024) | Per user and installation | JSON in the data root, through `store-registry` |
 | **Local state** | Autosave rings (R-NF-7), session recordings and session logs (R-SIM-9, R-OPS-6), the safety copies taken before an update or a restore, logs (R-NF-22), caches | Per user and installation | Data root, through `store-autosave`, `store-recording`, `backup` and the logging of `app` |
 
@@ -211,7 +211,7 @@ types only, no I/O.
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
-| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). |
+| `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
@@ -1316,7 +1316,7 @@ booster's stop, booster short-circuit shutdown) stays the last line.
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33); after 1.0, to paired clients, the video of cameras the server relays (R-HW-29, ADR-0044) | While the server runs | Off |
 | D5 | The link-local mDNS multicast group (R-HW-15) | Discovery queries only, for Spurwerk Link devices and for the camera service types of ADR-0044; found devices and cameras are shown for the user to confirm before any connection | In the background, only while the connection dialog is open | Off outside the dialog |
 | D6 | The link-local mDNS multicast group (R-SEC-5) | Advertisement of a service of `server`: its service type, instance name and port, the computer's host name and address | While that service runs, is reachable on the LAN and its advertisement switch is on | Off |
-| D7 | The Spurwerk Depot service the user selected and confirmed, directly over HTTPS without a proxy (ADR-0029) | Pairing and authorisation data, searches, article and item references, descriptive fields, quantities, movements, revisions and operation IDs as the [field matrix](../spec/depot/0.1.0-draft.2/fields.md) allows; photos and documents in both directions under ADR-0041; purchase, warranty and receipt data only from Depot, each under its own grant | On pairing; then at start, every 5 minutes, before each send and on the user's command while the adapter is enabled; changes only after the user approved them at an explicit save | Off |
+| D7 | The Spurwerk Depot service the user selected and confirmed, directly over HTTPS without a proxy (ADR-0029) | Pairing and authorisation data, with every request a DPoP proof (public key of the pairing, proof ID, issue time, algorithm, signature, method, target address, nonce, hash of the access credential; ADR-0050), searches, article and item references, descriptive fields, quantities, movements, revisions and operation IDs as the [field matrix](../spec/depot/0.1.0-draft.2/fields.md) allows; photos and documents in both directions under ADR-0041; purchase, warranty and receipt data only from Depot, each under its own grant | On pairing; then at start, every 5 minutes, before each send and on the user's command while the adapter is enabled; changes only after the user approved them at an explicit save | Off |
 | D8 | A camera the user configured or confirmed, on the trusted LAN segment of A5 or over HTTPS (LAN or WLAN; R-HW-26, R-HW-27, ADR-0044) | Stream and snapshot requests (RTSP DESCRIBE, SETUP, PLAY and TEARDOWN; HTTP GET), the camera's user name and the Digest response, or the Basic password the user allowed | Only while its view, a throttle showing it or a recording of it is open | No camera until configured |
 | D9 | Made by the operating system, not by the app, while it verifies a certificate for `rustls-platform-verifier` (ADR-0046): on Windows the CRL, OCSP and issuer addresses the certificate names and Windows Update for roots; on macOS the addresses the certificate names, as Apple's default policy decides; on Linux none. Through the system's own proxy settings | Requests for revocation data and certificates, which tell a certificate authority which certificate was checked | Only during a TLS connection of D1 (JMRI), D2, D3, D7 or D8 that the user's settings or actions started; never for a pinned certificate, which is checked against the pin alone | Off while no such connection runs |
 
@@ -1338,8 +1338,9 @@ with O-14 and O-54 on 2026-12-21 (ADR-0046). No third-party Catalogue definition
 files or live operating data travel over D7. The user must separately enable the adapter and
 approve any write access.
 
-[ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md) proposes sender binding for review under O-94.
-Its proofs and public keys are outside the approved D7 scope until explicitly authorised.
+@greluc approved the proof fields of D7 on 2026-12-23 under O-94, with
+[ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md): every Depot credential is bound
+to a key per pairing. Proofs, keys, their thumbprints and nonces never enter a log or report.
 
 Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
 behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
