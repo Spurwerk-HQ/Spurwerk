@@ -17,4 +17,8 @@ workspace = true
 
 [dependencies]
 eframe.workspace = true
+spwk-ports-platform.workspace = true
 spwk-theme.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true

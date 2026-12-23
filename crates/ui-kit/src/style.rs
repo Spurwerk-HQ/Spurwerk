@@ -6,13 +6,10 @@
 use std::collections::BTreeMap;
 
 use eframe::egui;
-use eframe::egui::Color32;
 use eframe::egui::Context;
-use eframe::egui::CornerRadius;
 use eframe::egui::FontId;
 use eframe::egui::Margin;
 use eframe::egui::Shadow;
-use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Vec2;
 use eframe::egui::Visuals;
@@ -21,20 +18,18 @@ use eframe::egui::style::Selection;
 use eframe::egui::style::Spacing;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
-use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::Mode;
 use spwk_theme::api::TextToken;
-use spwk_theme::api::Theme;
 
-use crate::font::font_id;
+use crate::kit::Kit;
 
-/// Draws everything in `context` with the values of `theme` from the next frame on.
-pub fn apply_theme(context: &Context, theme: &Theme) {
-    let style = style(theme);
-    let base = match theme.mode() {
+/// Draws everything in `context` with the values of the kit's theme from the next frame on.
+pub(crate) fn apply_theme(context: &Context, kit: &Kit) {
+    let style = style(kit);
+    let base = match kit.theme().mode() {
         Mode::Light => egui::Theme::Light,
         Mode::Dark | Mode::HighContrast => egui::Theme::Dark,
     };
@@ -42,21 +37,21 @@ pub fn apply_theme(context: &Context, theme: &Theme) {
     context.all_styles_mut(|current| current.clone_from(&style));
 }
 
-fn style(theme: &Theme) -> Style {
+fn style(kit: &Kit) -> Style {
     Style {
-        text_styles: text_styles(theme),
-        spacing: spacing(theme),
+        text_styles: text_styles(kit),
+        spacing: spacing(kit),
         interaction: Interaction {
-            tooltip_delay: seconds(theme, DurationToken::DelayTooltip),
+            tooltip_delay: kit.seconds(DurationToken::DelayTooltip),
             ..Interaction::default()
         },
-        visuals: visuals(theme),
-        animation_time: seconds(theme, DurationToken::MotionFast),
+        visuals: visuals(kit),
+        animation_time: kit.seconds(DurationToken::MotionFast),
         ..Style::default()
     }
 }
 
-fn text_styles(theme: &Theme) -> BTreeMap<egui::TextStyle, FontId> {
+fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
     let styles = [
         (egui::TextStyle::Small, TextToken::Caption),
         (egui::TextStyle::Body, TextToken::Body),
@@ -66,78 +61,69 @@ fn text_styles(theme: &Theme) -> BTreeMap<egui::TextStyle, FontId> {
     ];
     styles
         .into_iter()
-        .map(|(style, token)| (style, font_id(theme.text_style(token))))
+        .map(|(style, token)| (style, kit.font(token)))
         .collect()
 }
 
-fn spacing(theme: &Theme) -> Spacing {
-    let length = |token| theme.length(token).get();
-    let related = length(LengthToken::Space2);
-    let control = length(LengthToken::SizeControl);
-    let body = theme.text_style(TextToken::Body);
+fn spacing(kit: &Kit) -> Spacing {
+    let related = kit.length(LengthToken::Space2);
+    let control = kit.length(LengthToken::SizeControl);
+    let line_height = kit.theme().text_style(TextToken::Body).line_height.get();
     Spacing {
         item_spacing: Vec2::new(related, related),
-        window_margin: Margin::from(length(LengthToken::Space6)),
-        menu_margin: Margin::from(length(LengthToken::Space1)),
+        window_margin: Margin::from(kit.length(LengthToken::Space6)),
+        menu_margin: Margin::from(kit.length(LengthToken::Space1)),
         button_padding: Vec2::new(
-            length(LengthToken::Space3),
-            (control - body.line_height.get()) / 2.0,
+            kit.length(LengthToken::Space3),
+            (control - line_height) / 2.0,
         ),
-        interact_size: Vec2::new(length(LengthToken::SizeTargetMin), control),
-        icon_width: length(LengthToken::SizeIconSmall),
-        icon_spacing: length(LengthToken::Space1),
-        indent: length(LengthToken::Space4),
+        interact_size: Vec2::new(kit.length(LengthToken::SizeTargetMin), control),
+        icon_width: kit.length(LengthToken::SizeIconSmall),
+        icon_spacing: kit.length(LengthToken::Space1),
+        indent: kit.length(LengthToken::Space4),
         ..Spacing::default()
     }
 }
 
-fn visuals(theme: &Theme) -> Visuals {
-    let colour = |token| color32(theme.colour(token));
-    let base = match theme.mode() {
+fn visuals(kit: &Kit) -> Visuals {
+    let base = match kit.theme().mode() {
         Mode::Light => Visuals::light(),
         Mode::Dark | Mode::HighContrast => Visuals::dark(),
     };
-    let square = radius(theme, LengthToken::RadiusNone);
+    let square = kit.radius(LengthToken::RadiusNone);
     Visuals {
-        weak_text_color: Some(colour(ColourToken::TextSecondary)),
-        widgets: widgets(theme),
+        weak_text_color: Some(kit.colour(ColourToken::TextSecondary)),
+        widgets: widgets(kit),
         selection: Selection {
-            bg_fill: colour(ColourToken::SelectionFill),
-            stroke: stroke(
-                theme,
-                LengthToken::StrokeControl,
-                ColourToken::SelectionOnFill,
-            ),
+            bg_fill: kit.colour(ColourToken::SelectionFill),
+            stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::SelectionOnFill),
         },
-        hyperlink_color: colour(ColourToken::TextLink),
-        faint_bg_color: colour(ColourToken::SurfaceRaised),
-        extreme_bg_color: colour(ColourToken::SurfaceSunken),
-        warn_fg_color: colour(ColourToken::StatusWarningText),
-        error_fg_color: colour(ColourToken::StatusErrorText),
+        hyperlink_color: kit.colour(ColourToken::TextLink),
+        faint_bg_color: kit.colour(ColourToken::SurfaceRaised),
+        extreme_bg_color: kit.colour(ColourToken::SurfaceSunken),
+        warn_fg_color: kit.colour(ColourToken::StatusWarningText),
+        error_fg_color: kit.colour(ColourToken::StatusErrorText),
         window_corner_radius: square,
         window_shadow: Shadow::NONE,
-        window_fill: colour(ColourToken::SurfaceRaised),
-        window_stroke: stroke(
-            theme,
-            LengthToken::StrokeControl,
-            ColourToken::BorderControl,
-        ),
+        window_fill: kit.colour(ColourToken::SurfaceRaised),
+        window_stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl),
         menu_corner_radius: square,
-        panel_fill: colour(ColourToken::SurfacePanel),
+        panel_fill: kit.colour(ColourToken::SurfacePanel),
         popup_shadow: Shadow::NONE,
+        disabled_alpha: 1.0,
         ..base
     }
 }
 
-fn widgets(theme: &Theme) -> Widgets {
+fn widgets(kit: &Kit) -> Widgets {
     let control = |fill, border, content| {
-        let fill = color32(theme.colour(fill));
+        let fill = kit.colour(fill);
         WidgetVisuals {
             bg_fill: fill,
             weak_bg_fill: fill,
-            bg_stroke: stroke(theme, LengthToken::StrokeControl, border),
-            corner_radius: radius(theme, LengthToken::RadiusControl),
-            fg_stroke: stroke(theme, LengthToken::StrokeIcon, content),
+            bg_stroke: kit.stroke(LengthToken::StrokeControl, border),
+            corner_radius: kit.radius(LengthToken::RadiusControl),
+            fg_stroke: kit.stroke(LengthToken::StrokeIcon, content),
             expansion: 0.0,
         }
     };
@@ -145,11 +131,7 @@ fn widgets(theme: &Theme) -> Widgets {
     let border = ColourToken::BorderControl;
     Widgets {
         noninteractive: WidgetVisuals {
-            bg_stroke: stroke(
-                theme,
-                LengthToken::StrokeHairline,
-                ColourToken::BorderHairline,
-            ),
+            bg_stroke: kit.stroke(LengthToken::StrokeHairline, ColourToken::BorderHairline),
             ..control(ColourToken::SurfacePanel, border, text)
         },
         inactive: control(ColourToken::SurfaceRaised, border, text),
@@ -159,34 +141,25 @@ fn widgets(theme: &Theme) -> Widgets {
     }
 }
 
-fn color32(colour: Colour) -> Color32 {
-    Color32::from_rgba_unmultiplied(colour.red, colour.green, colour.blue, colour.alpha)
-}
-
-fn stroke(theme: &Theme, width: LengthToken, colour: ColourToken) -> Stroke {
-    Stroke::new(theme.length(width).get(), color32(theme.colour(colour)))
-}
-
-fn radius(theme: &Theme, token: LengthToken) -> CornerRadius {
-    CornerRadius::from(theme.length(token).get())
-}
-
-fn seconds(theme: &Theme, token: DurationToken) -> f32 {
-    theme.duration(token).as_secs_f32()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::Platform;
+
+    fn kit() -> Kit {
+        Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows)
+    }
 
     #[test]
     fn egui_takes_its_look_from_the_theme() {
         let context = Context::default();
-        let theme = spwk_theme::api::dark().unwrap();
-        apply_theme(&context, &theme);
+        let kit = kit();
+        apply_theme(&context, &kit);
         let style = context.global_style();
-        let panel = color32(theme.colour(ColourToken::SurfacePanel));
-        assert_eq!(style.visuals.panel_fill, panel);
+        assert_eq!(
+            style.visuals.panel_fill,
+            kit.colour(ColourToken::SurfacePanel)
+        );
         assert_eq!(style.visuals.window_shadow, Shadow::NONE);
         assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
         assert_eq!(style.spacing.interact_size.y, 28.0);
@@ -196,8 +169,7 @@ mod tests {
 
     #[test]
     fn every_text_style_of_egui_has_a_font() {
-        let theme = spwk_theme::api::dark().unwrap();
-        let styles = text_styles(&theme);
+        let styles = text_styles(&kit());
         for style in Style::default().text_styles.keys() {
             assert!(styles.contains_key(style), "{style}");
         }
@@ -205,9 +177,9 @@ mod tests {
 
     #[test]
     fn each_weight_has_a_family_of_its_own() {
-        let theme = spwk_theme::api::dark().unwrap();
-        let body = font_id(theme.text_style(TextToken::Body));
-        let strong = font_id(theme.text_style(TextToken::BodyStrong));
+        let kit = kit();
+        let body = kit.font(TextToken::Body);
+        let strong = kit.font(TextToken::BodyStrong);
         assert_eq!(body.size, strong.size);
         assert_ne!(body.family, strong.family);
     }

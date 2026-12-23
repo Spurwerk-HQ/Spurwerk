@@ -62,6 +62,8 @@ const PLAIN_SURFACES: &[C] = &[
 ];
 const PANEL: &[C] = &[C::SurfacePanel];
 const CANVAS: &[C] = &[C::CanvasBackground];
+const PANEL_OR_DIALOG: &[C] = &[C::SurfacePanel, C::DialogFill];
+const BUTTON_FILLS: &[C] = &[C::ButtonFillRest, C::ButtonFillHover, C::ButtonFillPressed];
 
 /// Every pair that the UI draws and that has a minimum.
 const PAIRS: &[Pairs] = &[
@@ -87,7 +89,10 @@ const PAIRS: &[Pairs] = &[
     text(&[C::StatusWarningText], PANEL),
     text(&[C::StatusSuccessText], PANEL),
     text(&[C::SafetyStopOnFill], &[C::SafetyStopFill]),
-    non_text(&[C::BorderControl], &[C::SurfacePanel, C::SurfaceSunken]),
+    non_text(
+        &[C::BorderControl],
+        &[C::SurfacePanel, C::SurfaceRaised, C::SurfaceSunken],
+    ),
     non_text(
         &[C::AccentEdge],
         &[C::SurfacePanel, C::SurfaceRaised, C::CanvasBackground],
@@ -106,7 +111,7 @@ const PAIRS: &[Pairs] = &[
             C::CanvasBackground,
         ],
     ),
-    non_text(&[C::StatusError], PANEL),
+    non_text(&[C::StatusError], &[C::SurfacePanel, C::SurfaceRaised]),
     non_text(&[C::StatusWarning], &[C::SurfacePanel, C::SurfaceSunken]),
     non_text(&[C::StatusSuccess], PANEL),
     non_text(&[C::SafetyStopFill], PANEL),
@@ -120,6 +125,25 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::ControlPanelSignalStop], CANVAS),
     non_text(&[C::ControlPanelSignalProceed], CANVAS),
     non_text(&[C::ControlPanelSignalCaution], CANVAS),
+    text(&[C::ButtonLabelRest], BUTTON_FILLS),
+    text(&[C::ButtonDestructiveLabelRest], BUTTON_FILLS),
+    text(&[C::ButtonPrimaryLabelRest], &[C::ButtonPrimaryFillRest]),
+    non_text(&[C::ButtonBorderRest], PANEL_OR_DIALOG),
+    non_text(&[C::ButtonPrimaryBorderRest], PANEL_OR_DIALOG),
+    non_text(&[C::ButtonDestructiveBorderRest], PANEL_OR_DIALOG),
+    text(&[C::TextPrimary], &[C::MenuFill, C::MenuItemFillHover]),
+    text(&[C::MenuShortcut], &[C::MenuFill, C::MenuItemFillHover]),
+    non_text(&[C::MenuBorder], PANEL),
+    text(&[C::FieldText], &[C::FieldFillRest]),
+    text(&[C::FieldHint], PANEL_OR_DIALOG),
+    non_text(&[C::FieldBorderRest], PANEL_OR_DIALOG),
+    non_text(&[C::FieldBorderHover], PANEL_OR_DIALOG),
+    non_text(&[C::FieldBorderError], PANEL_OR_DIALOG),
+    text(&[C::TabLabelRest], PANEL_OR_DIALOG),
+    text(&[C::TabLabelSelected], PANEL_OR_DIALOG),
+    non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),
+    text(&[C::TextPrimary], &[C::DialogFill]),
+    non_text(&[C::DialogBorder], PANEL),
 ];
 
 /// A pair of colours that is too hard to tell apart.

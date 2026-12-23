@@ -4,5 +4,26 @@
 //! The components of the design system, drawn with the values of a theme (R-UI-23).
 
 pub mod api;
+mod button;
+mod container;
+mod dialog;
+mod drop_down;
+mod floating_list;
+mod focus;
 mod font;
+mod keys;
+mod kit;
+#[cfg(test)]
+#[cfg(windows)]
+mod looks;
+mod mark;
+mod menu_bar;
+mod menu_list;
+mod platform;
+mod state;
 mod style;
+mod tabs;
+#[cfg(test)]
+mod test_kit;
+mod text;
+mod text_field;

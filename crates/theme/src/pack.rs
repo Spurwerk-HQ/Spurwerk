@@ -38,6 +38,7 @@ const SCHEMA: u32 = 1;
 
 const MANIFEST_NAME: &str = "theme.toml";
 const PALETTE: &str = "palette";
+const COMPONENT: &str = "component";
 
 /// The texts of a theme pack, which can come from anyone.
 #[derive(Clone, Copy, Debug)]
@@ -151,7 +152,7 @@ impl Pack {
     }
 
     fn set(&mut self, entry: &Entry<'_>, palette: &Palette) -> Result<(), ThemeProblem> {
-        let name = format!("{}.{}", entry.group, entry.key);
+        let name = entry.name();
         let value = entry.value;
         if let Some(token) = ColourToken::from_name(&name) {
             return self.colours.insert(token, setting::colour(value, palette)?);
@@ -183,9 +184,21 @@ impl Pack {
 /// One line that sets a value.
 struct Entry<'a> {
     group: &'a str,
+    /// The component whose part the value is for, in the group of component tokens.
+    component: Option<&'a str>,
     key: &'a str,
     value: &'a DeValue<'a>,
     span: Range<usize>,
+}
+
+impl Entry<'_> {
+    /// The full name of the token.
+    fn name(&self) -> String {
+        match self.component {
+            Some(component) => format!("{}.{component}.{}", self.group, self.key),
+            None => format!("{}.{}", self.group, self.key),
+        }
+    }
 }
 
 /// A token file whose TOML is sound.
@@ -215,15 +228,41 @@ impl<'a> Document<'a> {
                 let problem = ThemeProblem::Value("a group of tokens, such as `[surface]`");
                 return Err(self.error(group.span(), problem));
             };
-            entries.extend(roles.iter().map(|(key, value)| Entry {
-                group: group.get_ref(),
-                key: key.get_ref(),
-                value: value.get_ref(),
-                span: key.span(),
-            }));
+            if group.get_ref() != COMPONENT {
+                entries.extend(group_entries(group.get_ref(), None, roles));
+                continue;
+            }
+
+            for (component, content) in roles {
+                let Some(parts) = content.get_ref().as_table() else {
+                    let problem = ThemeProblem::Value(
+                        "the tokens of a component, such as `[component.button]`",
+                    );
+                    return Err(self.error(component.span(), problem));
+                };
+                entries.extend(group_entries(
+                    group.get_ref(),
+                    Some(component.get_ref()),
+                    parts,
+                ));
+            }
         }
         Ok(entries)
     }
+}
+
+fn group_entries<'a>(
+    group: &'a str,
+    component: Option<&'a str>,
+    values: &'a DeTable<'a>,
+) -> impl Iterator<Item = Entry<'a>> {
+    values.iter().map(move |(key, value)| Entry {
+        group,
+        component,
+        key: key.get_ref(),
+        value: value.get_ref(),
+        span: key.span(),
+    })
 }
 
 fn parse_manifest(text: &str) -> Result<Manifest, ThemeError> {
@@ -329,6 +368,26 @@ mod tests {
         .unwrap();
         let link = pack.colours.resolve(ColourToken::TextLink);
         assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
+    }
+
+    #[test]
+    fn reads_the_tokens_of_a_component() {
+        let pack =
+            parse("[component.menu]\nfill = \"surface.raised\"\n[surface]\nraised = \"#010203\"")
+                .unwrap();
+        let fill = pack.colours.resolve(ColourToken::MenuFill);
+        assert_eq!(fill, Ok(Colour::opaque(1, 2, 3)));
+        assert_eq!(
+            problem("[component.menu]\nfil = \"#010203\""),
+            (
+                2,
+                ThemeProblem::UnknownToken("component.menu.fil".to_owned())
+            )
+        );
+        assert!(matches!(
+            problem("[component]\nmenu = 1"),
+            (2, ThemeProblem::Value(_))
+        ));
     }
 
     #[test]

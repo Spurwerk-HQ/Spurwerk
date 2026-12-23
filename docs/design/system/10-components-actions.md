@@ -27,7 +27,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place in a dialog's button row |
 | Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
 | Motion | None |
-| egui | A styled egui button for standard and icon-only; primary and destructive as variants in `ui-kit` if egui's style cannot set per-button borders (M0, O-34) |
+| egui | A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
 | Tests | Standard |
 | Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
 
@@ -90,7 +90,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056) |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | egui's menu in `ui-kit` on Windows and Linux; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)), so `ui-kit` sets the roles above on those nodes (O-37) |
+| egui | A widget of our own in `ui-kit` on Windows and Linux, on egui's popup layer, so that the arrows, F10, Alt and the roles are as above; submenus and access keys follow with the first menu that needs them; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)) (O-37) |
 | Tests | Standard, plus a test that every command of the key map is in a menu |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 

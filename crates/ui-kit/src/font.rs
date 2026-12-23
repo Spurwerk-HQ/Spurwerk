@@ -19,7 +19,7 @@ const SANS_SEMI_BOLD: &str = "sans-semi-bold";
 const MONO_SEMI_BOLD: &str = "mono-semi-bold";
 
 /// Lets `context` draw text, with the bundled fonts only.
-pub fn install_fonts(context: &Context) {
+pub(crate) fn install_fonts(context: &Context) {
     let mut definitions = FontDefinitions::empty();
     for face in Typeface::ALL {
         for weight in Weight::ALL {
@@ -35,7 +35,7 @@ pub fn install_fonts(context: &Context) {
 
 /// The font of a text style.
 #[must_use]
-pub fn font_id(style: TextStyle) -> FontId {
+pub(crate) fn font_id(style: TextStyle) -> FontId {
     FontId::new(style.size.get(), family(style.face, style.weight))
 }
 

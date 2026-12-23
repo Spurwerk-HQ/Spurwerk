@@ -139,3 +139,69 @@ background = "canvas.background"
 ground = "palette.grey-5"
 # The grid on the ground of the 3D view.
 grid = "canvas.grid-major"
+
+[component.button]
+# The fill of a button at rest.
+fill-rest = "surface.raised"
+# The fill of a button under the pointer.
+fill-hover = "surface.hover"
+# The fill of a button while it is pressed.
+fill-pressed = "surface.pressed"
+# The outline of a button.
+border-rest = "border.control"
+# The outline of a button that is not available.
+border-disabled = "border.hairline"
+# The label and icon of a button.
+label-rest = "text.primary"
+# The label and icon of a button that is not available.
+label-disabled = "text.disabled"
+# The fill of the primary button, at most one per context.
+primary-fill-rest = "accent.fill"
+# The label and icon of the primary button.
+primary-label-rest = "accent.on-fill"
+# The outline of the primary button.
+primary-border-rest = "accent.edge"
+# The outline of the primary button under the pointer and while it is pressed.
+primary-border-hover = "accent.on-fill"
+# The label of a button that destroys something.
+destructive-label-rest = "status.error-text"
+# The outline of a button that destroys something.
+destructive-border-rest = "status.error"
+
+[component.menu]
+# The ground of a menu and of the list of a drop-down.
+fill = "surface.raised"
+# The outline of a menu.
+border = "border.control"
+# The fill of a menu item under the pointer or with the focus.
+item-fill-hover = "surface.hover"
+# The shortcut beside a menu item.
+shortcut = "text.secondary"
+
+[component.field]
+# The inside of a field.
+fill-rest = "surface.sunken"
+# The outline of a field.
+border-rest = "border.control"
+# The outline of a field under the pointer.
+border-hover = "text.secondary"
+# The outline of a field with a wrong value.
+border-error = "status.error"
+# The value in a field.
+text = "text.primary"
+# The hint below a field.
+hint = "text.secondary"
+
+[component.tab]
+# The label of a tab that is not selected.
+label-rest = "text.secondary"
+# The label of the selected tab.
+label-selected = "text.primary"
+# The bar between the selected tab and its panel.
+bar-selected = "selection.indicator"
+
+[component.dialog]
+# The ground of a dialog.
+fill = "surface.raised"
+# The outline of a dialog.
+border = "border.control"

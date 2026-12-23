@@ -167,6 +167,62 @@ tokens! {
         SceneGround scene_ground = "scene.ground",
         /// The grid of the 3D view.
         SceneGrid scene_grid = "scene.grid",
+        /// A button at rest.
+        ButtonFillRest button_fill_rest = "component.button.fill-rest",
+        /// A button under the pointer.
+        ButtonFillHover button_fill_hover = "component.button.fill-hover",
+        /// A button being pressed.
+        ButtonFillPressed button_fill_pressed = "component.button.fill-pressed",
+        /// The outline of a button.
+        ButtonBorderRest button_border_rest = "component.button.border-rest",
+        /// The outline of an unavailable button.
+        ButtonBorderDisabled button_border_disabled = "component.button.border-disabled",
+        /// The label of a button.
+        ButtonLabelRest button_label_rest = "component.button.label-rest",
+        /// The label of an unavailable button.
+        ButtonLabelDisabled button_label_disabled = "component.button.label-disabled",
+        /// The primary button.
+        ButtonPrimaryFillRest button_primary_fill_rest = "component.button.primary-fill-rest",
+        /// The label of the primary button.
+        ButtonPrimaryLabelRest button_primary_label_rest = "component.button.primary-label-rest",
+        /// The outline of the primary button.
+        ButtonPrimaryBorderRest button_primary_border_rest = "component.button.primary-border-rest",
+        /// The outline of the primary button under the pointer.
+        ButtonPrimaryBorderHover button_primary_border_hover = "component.button.primary-border-hover",
+        /// The label of a destructive button.
+        ButtonDestructiveLabelRest button_destructive_label_rest = "component.button.destructive-label-rest",
+        /// The outline of a destructive button.
+        ButtonDestructiveBorderRest button_destructive_border_rest = "component.button.destructive-border-rest",
+        /// A menu and the list of a drop-down.
+        MenuFill menu_fill = "component.menu.fill",
+        /// The outline of a menu.
+        MenuBorder menu_border = "component.menu.border",
+        /// A menu item under the pointer.
+        MenuItemFillHover menu_item_fill_hover = "component.menu.item-fill-hover",
+        /// The shortcut beside a menu item.
+        MenuShortcut menu_shortcut = "component.menu.shortcut",
+        /// The inside of a field.
+        FieldFillRest field_fill_rest = "component.field.fill-rest",
+        /// The outline of a field.
+        FieldBorderRest field_border_rest = "component.field.border-rest",
+        /// The outline of a field under the pointer.
+        FieldBorderHover field_border_hover = "component.field.border-hover",
+        /// The outline of a field with a wrong value.
+        FieldBorderError field_border_error = "component.field.border-error",
+        /// The value of a field.
+        FieldText field_text = "component.field.text",
+        /// The hint below a field.
+        FieldHint field_hint = "component.field.hint",
+        /// The label of a tab.
+        TabLabelRest tab_label_rest = "component.tab.label-rest",
+        /// The label of the selected tab.
+        TabLabelSelected tab_label_selected = "component.tab.label-selected",
+        /// The bar of the selected tab.
+        TabBarSelected tab_bar_selected = "component.tab.bar-selected",
+        /// A dialog.
+        DialogFill dialog_fill = "component.dialog.fill",
+        /// The outline of a dialog.
+        DialogBorder dialog_border = "component.dialog.border",
     }
 }
 

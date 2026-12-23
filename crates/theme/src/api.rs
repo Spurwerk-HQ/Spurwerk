@@ -35,3 +35,6 @@ pub const MIN_WINDOW_WIDTH: Dip = Dip::new(800.0);
 
 /// Smallest inner height of the main window (design system 05 §7), which no theme changes.
 pub const MIN_WINDOW_HEIGHT: Dip = Dip::new(600.0);
+
+/// Smallest width of a dialog (design system 12 §3), which no theme changes.
+pub const MIN_DIALOG_WIDTH: Dip = Dip::new(320.0);

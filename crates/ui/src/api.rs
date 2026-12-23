@@ -10,6 +10,8 @@ use eframe::egui::ViewportBuilder;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_theme::api::Theme;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Platform;
 
 use crate::workbench::Workbench;
 
@@ -48,8 +50,7 @@ pub fn run(theme: Theme) -> Result<(), WindowError> {
         TITLE,
         options,
         Box::new(move |creation| {
-            spwk_ui_kit::api::install_fonts(&creation.egui_ctx);
-            spwk_ui_kit::api::apply_theme(&creation.egui_ctx, &theme);
+            Kit::new(theme, Platform::current()).install(&creation.egui_ctx);
             Ok(Box::new(Workbench))
         }),
     )?;
