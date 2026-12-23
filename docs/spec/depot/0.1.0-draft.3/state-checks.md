@@ -1,6 +1,6 @@
 # Inventory state comparisons for draft.3
 
-> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -131,8 +131,8 @@ Test-UploadDeclaration
 The assembler runs this fourth block in both comparison modes.
 Use only seven integration targets from the [reviewed tests](../0.1.0-draft.2/wire-check/README.md).
 Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
-On 23 December 2026 all eleven registry packages matched the stable
-sparse index and archive hashes. The manifests, licences and Rust sources
+On 24 December 2026 all eleven registry packages again matched the stable
+sparse index and archive hashes. On 23 December 2026 the manifests, licences and Rust sources
 of serde_core 1.0.230, serde_json 1.0.157 and zmij 1.0.23 matched their
 [registered revisions](../0.1.0-draft.2/wire-check/README.md).
 Keep the manifest, lock and test logic in the temporary directory.
@@ -200,6 +200,7 @@ function New-InventoryTrial {
     $modules = [ordered]@{
         lib = Get-ExampleBlock state-checks rust
         binding = Get-ExampleBlock request-checks rust
+        proof = Get-ExampleBlock proof-shape rust
         raw_replies = Get-ExampleBlock raw-replies rust
         refusal = Get-ExampleBlock raw-inventory rust
         surface = Get-ExampleBlock surface rust
@@ -209,7 +210,8 @@ function New-InventoryTrial {
     }
     $expected = @{
         lib = '1484D15EE45D6B6487A4D3A0039A0D3D43044A83302D747FC391ECE12B63588C'
-        binding = '2211913DE90DB06122CE8DD59C53F8E5B065242BC7ADFF2145ECD8C8D13D56FC'
+        binding = 'D66206EC5F3A05299285F025B7818510F986068B0C128F4FE39A138ECA7B5697'
+        proof = '410B455A0E8734266C1D038E9F5554B02411B355A4BA164AE507C2ED3AE3FF0E'
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
@@ -257,10 +259,11 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 51 library tests before
+and its grammar, limit and fixture tests. Require 55 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
-four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison)
+four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
+four [proof structure tests](proof-shape.md)
 and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).

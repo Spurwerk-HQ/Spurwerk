@@ -1,6 +1,6 @@
 # Prepare the draft.3 comparison
 
-> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -103,6 +103,7 @@ $sections = @(
     $checks[2]
     Get-Sections $contract inventory-controls 2
     Get-Sections $contract request-checks 2
+    Get-Sections $contract proof-shape 1
     Get-Sections $contract reply-checks 1
     Get-Sections $contract reply-cases 1
     '}'
@@ -153,7 +154,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = 'E52B752065BC646A735D646CEE8EAB5A58F4B6DA942E4D2A47B0E0FF52BFCF85'
+$expected = 'B216AD36BAAFD14381DAC0B668584A3525DE243A5F2A260E33C36C65BB182957'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -180,7 +181,7 @@ joint comparison. Neither mode accepts external messages.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    'E52B752065BC646A735D646CEE8EAB5A58F4B6DA942E4D2A47B0E0FF52BFCF85') { throw 'Comparison changed' }
+    'B216AD36BAAFD14381DAC0B668584A3525DE243A5F2A260E33C36C65BB182957') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

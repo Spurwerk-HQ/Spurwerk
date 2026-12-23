@@ -1,6 +1,6 @@
 # Review of the Depot JSON body trials
 
-> **Doc type:** Living reference — draft.2 reviewed, draft.3 owner review pending. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — draft.2 reviewed, draft.3 owner review pending. Last reviewed: 2026-12-24.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -191,6 +191,23 @@ again. The 33 assembly controls stopped before execution. These examples
 start with decoded values and an already normalised target. No external
 input, signature check, key access or live connection is involved.
 
+### Decoded proof structure
+
+On 24 December 2026 a separate Codex session without implementation
+context inspected the [proof checks](../spec/depot/0.1.0-draft.3/proof-shape.md).
+It confirmed the closed field sets, 160 accepted and 352 rejected
+coordinate spellings and the assembly checks. The follow-up at Git blob
+`541f19f` covered signed issue time boundaries and independently
+reproduced the final module and procedure digests. No blocking finding
+remains for the synthetic examples.
+
+On Windows x86-64 all 512 coordinate decisions agreed with the schema.
+The focused assertions caught 14 altered Rust copies. Both complete
+reports passed and 12 incomplete, altered or duplicated reports failed.
+All 33 assembly controls stopped before writing a comparison script.
+These checks cover decoded structure only. Point validation, signature
+verification and live inputs remain outside the trial.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -210,6 +227,9 @@ input, signature check, key access or live connection is involved.
 - Verify ordinal method, target, nonce and access hash matching. Check
   that an old hash or nonce fails after replacement, the current one
   succeeds, and an authorisation request carries no access hash.
+- Check that the closed decoded view excludes private fields and key
+  references. Check both coordinates, including the final symbol.
+  A shape match cannot establish key validity or authorise a request.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

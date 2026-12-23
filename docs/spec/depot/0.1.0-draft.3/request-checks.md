@@ -1,6 +1,6 @@
 # Decoded proof and request binding for draft.3
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -159,14 +159,18 @@ and new hashes after rotation. Finally present the old and new nonce
 against a fresh challenge. The expected 378 decisions contain 42 matches.
 The comparison emits only operation names and decisions. It does not
 test the quality of randomness, actual key binding or URI normalisation.
-Check the signature, header and payload schema separately before using
-any decoded fields.
+The [proof structure tests](proof-shape.md) check the wrapper, header
+and remaining fields against these synthetic requests. Verify signatures
+and the full schema separately before using any decoded fields.
 
 ```rust
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! Compare decoded proof fields with a separately selected request.
+
+#[path = "proof.rs"]
+mod proof;
 
 use std::collections::BTreeMap;
 use std::io;
@@ -354,19 +358,22 @@ second PowerShell block after the first in the same scope. Fixture mode
 checks the four Rust tests independently of the schema comparison.
 
 ```powershell
-$target = Join-Path $outputRoot 'wire'
-Push-Location -LiteralPath $inventoryTrial
-try {
-    $out = cargo +1.100.1 test --locked --offline --target-dir $target --lib -- binding::request_decisions --exact --quiet
-    if ($LASTEXITCODE) { throw 'Request comparison' }
-} finally {
-    Pop-Location
+function Assert-ProofReport([string]$Case, [string]$Prefix, [string]$Expected) {
+    $target = Join-Path $outputRoot 'wire'
+    Push-Location -LiteralPath $inventoryTrial
+    try {
+        $out = cargo +1.100.1 test --locked --offline --target-dir $target --lib -- $Case --exact --quiet
+        if ($LASTEXITCODE) { throw "Failed proof check $Case" }
+    } finally {
+        Pop-Location
+    }
+    $report = @($out | Where-Object { $_.StartsWith($Prefix, [StringComparison]::Ordinal) })
+    if (@($out -cmatch '^test result: ok\. 1 passed; 0 failed; 0 ignored;').Count -ne 1 -or
+        $report.Count -ne 1 -or
+        ![string]::Equals($report[0], $Prefix + $Expected, [StringComparison]::Ordinal)) {
+        throw "Unexpected proof report for $Case"
+    }
 }
-$bindingTrace = @($out -cmatch '^binding-v3 ')
-if (@($out -cmatch '^test result: ok\. 1 passed; 0 failed; 0 ignored;').Count -ne 1 -or
-    $bindingTrace.Count -ne 1 -or
-    ![string]::Equals($bindingTrace[0], 'binding-v3 ' + $decisions.ToString(), [StringComparison]::Ordinal)) {
-    throw 'Request binding mismatch'
-}
+Assert-ProofReport 'binding::request_decisions' 'binding-v3 ' $decisions.ToString()
 'Matched 378 request binding decisions.'
 ```
