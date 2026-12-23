@@ -96,6 +96,7 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 Check 11 library tests and 92 integration tests with no ignored or
 filtered tests. The 11 include the six base tests. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
+[exchange examples and rejection controls](exchange-checks.md),
 [proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all

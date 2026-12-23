@@ -243,8 +243,9 @@ if ($refusals -ne 14) { throw 'Refusal coverage' }
 The example coordinates are inert length markers. The proof wrapper
 does not represent a valid signature or curve point. Verify random
 generation, key protection, URL matching and the hash against the real
-request separately. Reuse the 38 inventory inputs by replacing only
-the fixture version in memory. Never apply this to user data.
+request separately. After this block run the [inventory examples](exchange-checks.md)
+to check the version change, all eight message types and each rejection
+with its positive control. Never apply fixture changes to user data.
 
 ```powershell
 function Assert-DepotShape($Value, [string]$Schema, [bool]$Expected) {
@@ -330,27 +331,6 @@ foreach ($field in @($claims.Keys)) {
 }
 Assert-DepotShape $inputView $proofShape $true
 'Checked issue, endpoint errors and decoded proof shapes.'
-
-$exchange = Get-Content "$base/exchange.json" -Raw
-$prior = Split-Path $previous -Leaf
-$original = Get-Content "$previous/exchange.json" -Raw
-if ($exchange -cne $original.Replace($prior,$version)) { throw 'Inventory drift' }
-$cases = @(Get-ChildItem "$previous/examples" -File -Filter '*.json')
-$accepted = 0
-foreach ($case in $cases) {
-    $payload = Get-Content $case.FullName -Raw
-    $updated = $payload.Replace($prior,$version)
-    $deny = $case.Name.StartsWith('deny-', [StringComparison]::Ordinal)
-    $valid = Test-Json -Json $updated -Schema $exchange -ErrorAction SilentlyContinue
-    if ($valid -eq $deny) { throw $case.Name }
-    if ($valid) { $accepted++ }
-    if ($updated -cne $payload) {
-        if (Test-Json -Json $payload -Schema $exchange -ErrorAction SilentlyContinue) { throw 'Old context' }
-        if (Test-Json -Json $updated -Schema $original -ErrorAction SilentlyContinue) { throw 'New context' }
-    }
-}
-if ($cases.Count -ne 38 -or $accepted -ne 13) { throw 'Exchange coverage' }
-'Checked 38 exchange fixtures, 13 accepted.'
 ```
 
 On 23 December 2026 the Windows x86-64 run accepted the description

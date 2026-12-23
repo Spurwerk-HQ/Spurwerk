@@ -94,6 +94,7 @@ $sections = @(
     $traces[0]
     'function Test-Profile {'
     Get-Sections $contract checks 2
+    Get-Sections $contract exchange-checks 1
     $checks[2]
     Get-Sections $contract inventory-controls 2
     Get-Sections $contract request-checks 1
@@ -136,7 +137,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '1DDD4202C5B8F1798318768E35A39AA66D341A57E7AA9EC36DB6ED48A3E02AFB'
+$expected = 'F20733E8AA6611CB5998309C52427C4C325C74F34A7EB4D0DBB18A3087996FF6'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -156,7 +157,7 @@ worktrees after recording the results.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '1DDD4202C5B8F1798318768E35A39AA66D341A57E7AA9EC36DB6ED48A3E02AFB') { throw 'Comparison changed' }
+    'F20733E8AA6611CB5998309C52427C4C325C74F34A7EB4D0DBB18A3087996FF6') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
