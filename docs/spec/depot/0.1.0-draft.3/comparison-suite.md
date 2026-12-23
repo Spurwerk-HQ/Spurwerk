@@ -93,8 +93,10 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 ## Require all cases
 
-Check 11 library tests and 92 integration tests with no ignored or
-filtered tests. The 11 include the six base tests. Require all sixteen
+Check 11 library tests and 94 integration tests with no ignored or
+filtered tests. The 11 include the six base tests. The two
+[Collection tests](checks.md#local-purchase-data) check extension
+visibility before and after editing a retained value. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
 [exchange examples and rejection controls](exchange-checks.md),
 [proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
@@ -107,7 +109,8 @@ against this draft and both source revisions.
 ```powershell
 Add-ExampleModule save/queue restart restart-checks
 New-ExampleModule checkpoint-cases save/checkpoint
-Test-LocalPackage $trial model '11,8,3,7,1,4,8,58,3,0'
+New-ExampleModule checks disclosure
+Test-LocalPackage $trial model '11,8,2,3,7,1,4,8,58,3,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'

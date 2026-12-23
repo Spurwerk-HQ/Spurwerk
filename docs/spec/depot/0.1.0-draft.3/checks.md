@@ -360,16 +360,19 @@ an imported amount does not make it local. Compare each hidden value
 with an absent one, including exports and totals. Check the built-in
 view separately.
 
-This standalone synthetic example exercises the two optional purchase
-fields. It takes no pairing or link as input. Use a disposable copy of
-the [dependency-free trial](../0.1.0-draft.2/authorisation-trial.md#reproduction)
-outside the checkout. Create its `tests` directory.
-Save this block as `tests/disclosure.rs` in the assembled trial and run
-`cargo +1.100.1 test --locked --offline --test disclosure` there. Run
-separately from the joint comparison to preserve its exact test counts.
-The matrix covers 64 decisions across two amounts, four states per
-field and two access states. It does not exercise storage, the extension
-runtime or either installed build.
+The [joint run](comparison-suite.md#require-all-cases) includes the
+following synthetic model as `tests/disclosure.rs`. For a focused run,
+save the block under the same name in the `tests` directory of the
+[dependency-free trial](../0.1.0-draft.2/authorisation-trial.md#reproduction)
+outside the checkout. Run `cargo +1.100.1 test --locked --offline --test disclosure`
+in that trial.
+
+The initial matrix covers 64 decisions across two amounts, four states
+per field and two access states. A further 32 check a change of amount,
+currency and date. Editing an existing value retains its origin, including
+an uncertain one. The owner keeps the new value. The edit cannot create
+a missing field. Neither test takes a link or pairing as evidence of origin.
+Storage, cached snapshots and installed extension hosts need separate tests.
 
 ```rust
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -377,7 +380,7 @@ runtime or either installed build.
 
 //! Local Collection visibility for document and export extensions.
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Field<T> {
     Local(T),
     Depot(T),
@@ -386,6 +389,15 @@ enum Field<T> {
 }
 
 impl<T> Field<T> {
+    fn edited(self, replacement: T) -> Self {
+        match self {
+            Self::Local(_) => Self::Local(replacement),
+            Self::Depot(_) => Self::Depot(replacement),
+            Self::Unverified(_) => Self::Unverified(replacement),
+            Self::Missing => Self::Missing,
+        }
+    }
+
     fn visible(self) -> Option<T> {
         match self {
             Self::Local(value) => Some(value),
@@ -458,6 +470,38 @@ fn filter_each_purchase_value_before_disclosure() {
                     })
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn editing_a_retained_value_preserves_its_origin() {
+    let old = Price {
+        amount: "249.90",
+        currency: "EUR",
+    };
+    let new = Price {
+        amount: "0.00",
+        currency: "GBP",
+    };
+    let name = "Coach 007";
+    for ((price, _), (expected_price, visible_price)) in cases(old).into_iter().zip(cases(new)) {
+        for ((day, _), (expected_day, visible_day)) in
+            cases("2026-03-19").into_iter().zip(cases("2026-04-01"))
+        {
+            let price = price.edited(new);
+            let day = day.edited("2026-04-01");
+            assert_eq!(price, expected_price);
+            assert_eq!(day, expected_day);
+            assert_eq!(snapshot(Access::Denied, name, price, day), None);
+            assert_eq!(
+                snapshot(Access::CollectionRead, name, price, day),
+                Some(Vehicle {
+                    name,
+                    price: visible_price,
+                    bought_on: visible_day,
+                })
+            );
         }
     }
 }
