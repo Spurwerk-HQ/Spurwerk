@@ -14,3 +14,5 @@ needs, its steps, and how its result is checked.
 | [Screen-reader pass through the user guide](user-guide-screen-reader.md) | Reading the guide with a screen reader per milestone (ADR-0019) |
 | [Screen-reader check of the app](app-screen-reader.md) | Planning, wiring, driving and the emergency stop with NVDA, Narrator and Orca before 1.0 (O-73) |
 | [Check of exported PDFs](pdf-check.md) | A layout book of every document kind, checked by a person (ADR-0013 rule 7) |
+| [Hardware-test procedure](hardware-test.md) | Asking for, running and recording an opt-in test on real hardware, and capturing its traffic (O-69) |
+| [Test machines](test-machines.md) | The machine, runner or container behind each minimum version of the platform table, and the gaps (O-40, O-68) |
