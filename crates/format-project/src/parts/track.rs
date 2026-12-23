@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The part `track`.
+
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use serde::Deserialize;
+use serde::Serialize;
+use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Placement;
+use spwk_project::api::ArticleUse;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Colour;
+use spwk_track::api::Connection;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Layer;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_track::api::TrackPlan;
+
+use crate::parts::Invalid;
+use crate::parts::geometry::GeometryValue;
+use crate::parts::geometry::point;
+use crate::parts::geometry::vector;
+use crate::parts::values::Id;
+use crate::parts::values::Number;
+use crate::parts::values::Text;
+use crate::parts::values::Uuid;
+
+/// The track plan.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct TrackPart {
+    /// The layers, the lowest first; there is at least one.
+    layers: Vec<LayerValue>,
+    /// The track pieces.
+    pieces: Vec<PieceValue>,
+    /// The pairs of joined endpoints. No endpoint is in two of them.
+    connections: Vec<[EndpointValue; 2]>,
+}
+
+/// A layer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LayerValue {
+    /// The ID, which no piece or other layer has.
+    id: Id,
+    /// The name, which may be empty.
+    name: Text,
+    /// Whether the plan shows the layer.
+    visible: bool,
+    /// Whether the pieces of the layer are locked.
+    locked: bool,
+    /// Whether the layer is a module.
+    module: bool,
+    /// The red, green and blue of its track in sRGB; without it the theme gives the colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    colour: Option<[u8; 3]>,
+}
+
+/// A track piece. It has an article, a geometry or, as flex track, both.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PieceValue {
+    /// The ID, which no layer or other piece has.
+    id: Id,
+    /// The layer that the piece lies on.
+    layer: Id,
+    /// The article, listed in the part `articles`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    article: Option<Uuid>,
+    /// The shape of free track, or of flex track as it was bent and cut.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    geometry: Option<GeometryValue>,
+    /// Where the piece lies.
+    placement: PlacementValue,
+    /// Whether the piece is locked.
+    locked: bool,
+}
+
+/// Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PlacementValue {
+    /// Where the origin of the shape goes, in millimetres.
+    at: [Number; 2],
+    /// The turn in radians against the clock.
+    rotation: Number,
+    /// Whether the shape is mirrored.
+    mirrored: bool,
+}
+
+/// An endpoint of a piece.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct EndpointValue {
+    /// The piece.
+    piece: Id,
+    /// The place of the endpoint in the list of its geometry, from 0.
+    endpoint: u32,
+}
+
+impl From<&TrackPlan> for TrackPart {
+    fn from(plan: &TrackPlan) -> Self {
+        Self {
+            layers: plan.layers().iter().map(LayerValue::from).collect(),
+            pieces: plan.pieces().map(|piece| piece.as_ref().into()).collect(),
+            connections: plan
+                .connections()
+                .map(|connection| connection.ends().map(EndpointValue::from))
+                .collect(),
+        }
+    }
+}
+
+impl From<&Layer> for LayerValue {
+    fn from(layer: &Layer) -> Self {
+        Self {
+            id: layer.id.into(),
+            name: layer.name.as_str().into(),
+            visible: layer.is_visible,
+            locked: layer.is_locked,
+            module: layer.is_module,
+            colour: layer.colour.map(|Colour(colour)| colour),
+        }
+    }
+}
+
+impl From<&Piece> for PieceValue {
+    fn from(piece: &Piece) -> Self {
+        let has_own_shape = !matches!(piece.source, Source::Article(_));
+        let shape = piece.geometry.as_deref().filter(|_| has_own_shape);
+        let placement = piece.placement;
+        Self {
+            id: piece.id.into(),
+            layer: piece.layer.into(),
+            article: piece.source.article().map(Uuid::from),
+            geometry: shape.map(GeometryValue::from),
+            placement: PlacementValue {
+                at: point(placement.offset()),
+                rotation: placement.rotation().into(),
+                mirrored: placement.is_mirrored(),
+            },
+            locked: piece.is_locked,
+        }
+    }
+}
+
+impl From<EndpointRef> for EndpointValue {
+    fn from(end: EndpointRef) -> Self {
+        Self {
+            piece: end.piece.into(),
+            // No article has so many endpoints that the number would not fit.
+            endpoint: u32::try_from(end.index.0).unwrap_or(u32::MAX),
+        }
+    }
+}
+
+impl TrackPart {
+    /// The plan, in which a piece of an embedded article has the shape of that article.
+    pub(crate) fn into_plan(self, articles: &[ArticleUse]) -> Result<TrackPlan, Invalid> {
+        let shapes: BTreeMap<ArticleId, Arc<TrackGeometry>> = articles
+            .iter()
+            .filter_map(|article| match article {
+                ArticleUse::Embedded(article) => {
+                    Some((article.id, Arc::new(article.track.geometry.clone())))
+                }
+                ArticleUse::Referenced(_) | ArticleUse::Lost(_) => None,
+            })
+            .collect();
+        let layers = self
+            .layers
+            .into_iter()
+            .map(Layer::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        let pieces = self
+            .pieces
+            .into_iter()
+            .map(|piece| piece.into_piece(&shapes))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut ids = BTreeSet::new();
+        let mut all = layers.iter().map(|layer| layer.id);
+        let mut others = pieces.iter().map(|piece| piece.id);
+        if !all.all(|id| ids.insert(id)) || !others.all(|id| ids.insert(id)) {
+            return Err(Invalid);
+        }
+        let connections = self
+            .connections
+            .into_iter()
+            .map(|[one, other]| Ok(Connection::new(one.try_into()?, other.try_into()?)))
+            .collect::<Result<Vec<_>, Invalid>>()?;
+        TrackPlan::from_parts(layers, pieces, connections).or(Err(Invalid))
+    }
+}
+
+impl TryFrom<LayerValue> for Layer {
+    type Error = Invalid;
+
+    fn try_from(layer: LayerValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            id: layer.id.try_into()?,
+            name: layer.name.0,
+            is_visible: layer.visible,
+            is_locked: layer.locked,
+            is_module: layer.module,
+            colour: layer.colour.map(Colour),
+        })
+    }
+}
+
+impl PieceValue {
+    fn into_piece(
+        self,
+        shapes: &BTreeMap<ArticleId, Arc<TrackGeometry>>,
+    ) -> Result<Piece, Invalid> {
+        let article = self.article.map(ArticleId::try_from).transpose()?;
+        let own = self.geometry.map(TrackGeometry::try_from).transpose()?;
+        let (source, geometry) = match (article, own) {
+            (Some(article), Some(own)) => (Source::Flex(article), Some(Arc::new(own))),
+            (Some(article), None) => {
+                let shape = shapes.get(&article).map(Arc::clone);
+                (Source::Article(article), shape)
+            }
+            (None, Some(own)) => (Source::Free, Some(Arc::new(own))),
+            (None, None) => return Err(Invalid),
+        };
+        let place = self.placement;
+        let placement = Placement::new(vector(place.at), place.rotation.angle());
+        Ok(Piece {
+            id: self.id.try_into()?,
+            source,
+            geometry,
+            placement: if place.mirrored {
+                placement.mirrored()
+            } else {
+                placement
+            },
+            layer: self.layer.try_into()?,
+            is_locked: self.locked,
+        })
+    }
+}
+
+impl TryFrom<EndpointValue> for EndpointRef {
+    type Error = Invalid;
+
+    fn try_from(end: EndpointValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            piece: ObjectId::try_from(end.piece)?,
+            index: EndpointIndex(usize::try_from(end.endpoint).or(Err(Invalid))?),
+        })
+    }
+}

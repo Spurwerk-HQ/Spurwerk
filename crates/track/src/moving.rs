@@ -105,10 +105,11 @@ impl TrackPlan {
     #[must_use]
     pub fn put_layer(&self, layer: Layer) -> Edit {
         let mut edit = Edit::default();
+        let known = self.layers().iter().position(|known| known.id == layer.id);
         let before = self.layer(layer.id).cloned();
         if before.as_ref() != Some(&layer) {
             edit.push(Change::Layer {
-                id: layer.id,
+                place: known.unwrap_or(self.layers().len()),
                 before,
                 after: Some(layer),
             });
@@ -122,14 +123,19 @@ impl TrackPlan {
     ///
     /// The refusal says that the layer is unknown, holds pieces or is the last one.
     pub fn remove_layer(&self, id: ObjectId) -> Result<Edit, Refusal> {
-        let layer = self.layer(id).ok_or(Refusal::UnknownLayer)?;
+        let (place, layer) = self
+            .layers()
+            .iter()
+            .enumerate()
+            .find(|(_, layer)| layer.id == id)
+            .ok_or(Refusal::UnknownLayer)?;
         let is_in_use = self.pieces().any(|piece| piece.layer == id);
         if is_in_use || self.layers().len() == 1 {
             return Err(Refusal::LayerInUse);
         }
         let mut edit = Edit::default();
         edit.push(Change::Layer {
-            id,
+            place,
             before: Some(layer.clone()),
             after: None,
         });

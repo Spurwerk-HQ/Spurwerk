@@ -188,24 +188,31 @@ fn route(curves: Vec<Curve>, endpoints: &[Pose]) -> Result<Route, TrackGeometryE
     if has_gap {
         return Err(TrackGeometryError::Gap);
     }
-    let from = endpoint_at(first.start().position, endpoints);
-    let to = endpoint_at(last.end().position, endpoints);
+    let from = endpoint_at(first.start().reversed(), endpoints);
+    let to = endpoint_at(last.end(), endpoints);
     Ok(Route { curves, from, to })
 }
 
-fn endpoint_at(place: DVec2, endpoints: &[Pose]) -> Option<EndpointIndex> {
+/// The endpoint at `end`; of several at one place, as on a closed circle, the one that looks the
+/// same way.
+fn endpoint_at(end: Pose, endpoints: &[Pose]) -> Option<EndpointIndex> {
+    let kink = |endpoint: &Pose| (endpoint.direction - end.direction).normalised().abs();
     endpoints
         .iter()
-        .position(|endpoint| is_near(endpoint.position, place))
-        .map(EndpointIndex)
+        .enumerate()
+        .filter(|(_, endpoint)| is_near(endpoint.position, end.position))
+        .min_by(|(_, left), (_, right)| kink(left).radians().total_cmp(&kink(right).radians()))
+        .map(|(index, _)| EndpointIndex(index))
 }
-
 fn is_near(left: DVec2, right: DVec2) -> bool {
     left.distance(right) <= GAP
 }
 
 #[cfg(test)]
 mod tests {
+    use spwk_geometry::api::Side;
+    use spwk_shared_kernel::api::Angle;
+
     use super::*;
 
     fn straight(from: f64, to: f64) -> Curve {
@@ -229,6 +236,19 @@ mod tests {
         assert_eq!(route.from(), Some(EndpointIndex(1)));
         assert_eq!(route.to(), Some(EndpointIndex(0)));
         assert!((route.length().millimetres() - 99.95).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_closed_circle_has_two_endpoints() {
+        let radius = Length::from_millimetres(360.0);
+        let whole = Angle::from_degrees(360.0);
+        let circle = Curve::arc(Pose::default(), radius, Side::Left, whole).unwrap();
+        let built = TrackGeometry::of_curve(circle);
+        let endpoints = built.endpoints().to_vec();
+        assert_eq!(
+            TrackGeometry::new(endpoints, one_way(vec![circle])),
+            Ok(built)
+        );
     }
 
     #[test]

@@ -7,5 +7,6 @@ pub use crate::contract::Violation;
 pub use crate::fake_file_service::FakeFileService;
 pub use crate::file_service_contract::FileServiceFixture;
 pub use crate::file_service_contract::check_file_service;
+pub use crate::storage_contract::check_storage;
 pub use crate::test_folder::DiskFileService;
 pub use crate::test_folder::TestFolder;

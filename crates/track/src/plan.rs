@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::ObjectId;
 
@@ -16,6 +17,7 @@ use crate::layer::Layer;
 use crate::piece::Connection;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
+use crate::piece::Source;
 use crate::refusal::Refusal;
 
 /// The track pieces of a layout, their connections and their layers.
@@ -167,6 +169,20 @@ impl TrackPlan {
         layers.max(pieces).unwrap_or(ObjectId::FIRST)
     }
 
+    /// The plan in which every piece without a shape has the one that `shape` knows for it.
+    #[must_use]
+    pub fn with_shapes(&self, shape: impl Fn(Source) -> Option<Arc<TrackGeometry>>) -> Self {
+        let mut plan = self.clone();
+        for piece in plan.pieces.values_mut() {
+            if piece.geometry.is_none()
+                && let Some(geometry) = shape(piece.source)
+            {
+                Arc::make_mut(piece).geometry = Some(geometry);
+            }
+        }
+        plan
+    }
+
     /// Makes the changes of an edit of this plan.
     pub fn apply(&mut self, edit: &Edit) {
         for change in edit.changes() {
@@ -184,7 +200,15 @@ impl TrackPlan {
                         self.connections.remove(&end);
                     }
                 }
-                Change::Layer { id, after, .. } => self.set_layer(*id, after.as_ref()),
+                Change::Layer {
+                    place,
+                    before,
+                    after,
+                } => {
+                    let start = (*place).min(self.layers.len());
+                    let end = (start + usize::from(before.is_some())).min(self.layers.len());
+                    self.layers.splice(start..end, after.clone());
+                }
             }
         }
     }
@@ -203,15 +227,5 @@ impl TrackPlan {
         let [first, second] = connection.ends();
         self.connections.insert(first, second);
         self.connections.insert(second, first);
-    }
-
-    fn set_layer(&mut self, id: ObjectId, after: Option<&Layer>) {
-        let known = self.layers.iter_mut().find(|layer| layer.id == id);
-        match (known, after) {
-            (Some(known), Some(after)) => known.clone_from(after),
-            (None, Some(after)) => self.layers.push(after.clone()),
-            (Some(_), None) => self.layers.retain(|layer| layer.id != id),
-            (None, None) => {}
-        }
     }
 }

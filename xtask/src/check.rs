@@ -4,6 +4,7 @@
 //! `cargo xtask check`: every check of the repository in one run.
 
 mod architecture;
+mod format_guard;
 mod inline_text;
 mod issue_form;
 mod licence_header;
@@ -55,6 +56,7 @@ enum Step {
     IssueForms,
     Architecture,
     FuzzTargets,
+    FormatGuard,
     LookLiterals,
     Texts,
     Format,
@@ -109,13 +111,14 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 15] = [
+    const ALL: [Self; 16] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
         Self::Links,
         Self::IssueForms,
         Self::Architecture,
         Self::FuzzTargets,
+        Self::FormatGuard,
         Self::LookLiterals,
         Self::Texts,
         Self::Format,
@@ -135,6 +138,7 @@ impl Step {
             Self::IssueForms => "issue forms",
             Self::Architecture => "architecture",
             Self::FuzzTargets => "fuzz targets",
+            Self::FormatGuard => "format guard",
             Self::LookLiterals => "look literals",
             Self::Texts => "texts",
             Self::Format => "format",
@@ -155,6 +159,7 @@ impl Step {
             Self::IssueForms => check_issue_forms(repository),
             Self::Architecture => check_architecture(repository),
             Self::FuzzTargets => check_fuzz_targets(repository),
+            Self::FormatGuard => into_problems(format_guard::check(repository)?),
             Self::LookLiterals => into_result(view_code::check_looks(repository)?),
             Self::Texts => into_result(view_code::check_texts(repository)?),
             Self::Format => check_format(repository),

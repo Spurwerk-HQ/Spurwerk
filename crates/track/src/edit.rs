@@ -30,8 +30,8 @@ pub enum Change {
     Parted(Connection),
     /// A layer came, went or changed.
     Layer {
-        /// The layer.
-        id: ObjectId,
+        /// The place of the layer in the order, counted from the lowest.
+        place: usize,
         /// The layer before, or `None` if it is new.
         before: Option<Layer>,
         /// The layer after, or `None` if it is gone.
@@ -49,8 +49,12 @@ impl Change {
             },
             Self::Joined(connection) => Self::Parted(connection),
             Self::Parted(connection) => Self::Joined(connection),
-            Self::Layer { id, before, after } => Self::Layer {
-                id,
+            Self::Layer {
+                place,
+                before,
+                after,
+            } => Self::Layer {
+                place,
                 before: after,
                 after: before,
             },

@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-23.
+> accepted on 2026-12-20). Last reviewed: 2026-12-24.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -643,6 +643,11 @@ connections of ADR-0058 rule 5.
   - Its media type is `application/vnd.spurwerk.project+zip`, registered with IANA. The format ID
     is the manifest's first member, so that Linux can tell a Project from other ZIP files by its
     content. Its identifiers on each platform are in ADR-0038 (O-91).
+  - The specification is in [`docs/spec/project/`](../spec/project/1/README.md). It fixes the first
+    member as `format` with the value `org.spurwerk.project`, and the limits: 256 MiB per file,
+    1,024 entries, 64 MiB per part and 128 MiB for all parts, decompressed. They lie below what ZIP64
+    is needed for. The compression level is 3: measured on 2026-12-24 with 5,000 free arcs
+    (2.5 MB of JSON), level 3 took 8 ms for 508 kB and level 15 took 224 ms for 474 kB.
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
@@ -1451,7 +1456,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1 |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |

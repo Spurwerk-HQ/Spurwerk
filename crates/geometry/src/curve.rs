@@ -166,6 +166,18 @@ impl Curve {
         }
     }
 
+    /// The curvature at the start and at the end.
+    #[must_use]
+    pub fn end_curvatures(&self) -> [Curvature; 2] {
+        match &self.0 {
+            Kind::Sweep(sweep) => {
+                let (start, end) = sweep.curvatures();
+                [start, end].map(Curvature::per_millimetre)
+            }
+            Kind::Cubic(_) => [Length::ZERO, self.length()].map(|along| self.curvature_at(along)),
+        }
+    }
+
     /// The length along the curve.
     #[must_use]
     pub const fn length(&self) -> Length {

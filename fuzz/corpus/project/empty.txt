@@ -1,0 +1,7 @@
+{"appVersion":"1.0.0","containerVersion":1,"format":"org.spurwerk.project","parts":[{"name":"project","owner":{"kind":"core"},"schemaVersion":1},{"name":"articles","owner":{"kind":"core"},"schemaVersion":1},{"name":"track","owner":{"kind":"core"},"schemaVersion":1}]}
+---
+{"title":""}
+---
+{"articles":[]}
+---
+{"connections":[],"layers":[{"id":1,"locked":false,"module":false,"name":"","visible":true}],"pieces":[]}

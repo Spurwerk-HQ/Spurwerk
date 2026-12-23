@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Editing a Project with undo and redo.
+
+use glam::DVec2;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Change;
+use spwk_track::api::Edit;
+use spwk_track::api::Layer;
+use spwk_track::api::NewPiece;
+use spwk_track::api::Refusal;
+use spwk_track::api::Tolerance;
+
+use crate::article_use::ArticleUse;
+use crate::command::Command;
+use crate::command::CommandError;
+use crate::project::Project;
+use crate::settings::ProjectSettings;
+
+/// What a command did.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Outcome {
+    /// The changes of the track plan.
+    pub track: Edit,
+}
+
+impl Outcome {
+    /// The pieces that the command added.
+    pub fn new_pieces(&self) -> impl Iterator<Item = ObjectId> {
+        self.track
+            .changes()
+            .iter()
+            .filter_map(|change| match change {
+                Change::Piece {
+                    id, before: None, ..
+                } => Some(*id),
+                Change::Piece { .. } | _ => None,
+            })
+    }
+}
+
+/// An edit that is done or undone as one.
+#[derive(Clone, Debug)]
+struct Step {
+    number: u64,
+    settings: Option<Settings>,
+    track: Edit,
+}
+
+/// The settings on both sides of a step.
+#[derive(Clone, Debug)]
+struct Settings {
+    before: ProjectSettings,
+    after: ProjectSettings,
+}
+
+/// A Project with the history of its edits.
+#[derive(Clone, Debug)]
+pub struct Editor {
+    project: Project,
+    tolerance: Tolerance,
+    done: Vec<Step>,
+    undone: Vec<Step>,
+    /// The number of the last step made, which no other step gets.
+    last_number: u64,
+    /// The state that the file holds, or `None` if no file holds any.
+    saved: Option<u64>,
+    last_id: ObjectId,
+}
+
+/// The number of the state before the first step.
+const START: u64 = 0;
+
+impl Editor {
+    /// A Project that no file holds yet.
+    #[must_use]
+    pub fn unsaved(project: Project) -> Self {
+        Self::with(project, None)
+    }
+
+    /// A Project as its file holds it.
+    #[must_use]
+    pub fn opened(project: Project) -> Self {
+        Self::with(project, Some(START))
+    }
+
+    fn with(project: Project, saved: Option<u64>) -> Self {
+        Self {
+            last_id: project.last_id(),
+            project,
+            tolerance: Tolerance::default(),
+            done: Vec::new(),
+            undone: Vec::new(),
+            last_number: START,
+            saved,
+        }
+    }
+
+    /// The Project as it stands.
+    #[must_use]
+    pub const fn project(&self) -> &Project {
+        &self.project
+    }
+
+    /// The number of the state, which returns when the state does.
+    #[must_use]
+    pub fn state(&self) -> u64 {
+        self.done.last().map_or(START, |step| step.number)
+    }
+
+    /// Whether the Project differs from its file. A new Project without an edit does not.
+    #[must_use]
+    pub fn is_changed(&self) -> bool {
+        self.saved.unwrap_or(START) != self.state()
+    }
+
+    /// Notes that a file holds the state with this number.
+    pub const fn mark_saved(&mut self, state: u64) {
+        self.saved = Some(state);
+    }
+
+    /// Whether there is an edit to undo.
+    #[must_use]
+    pub const fn can_undo(&self) -> bool {
+        !self.done.is_empty()
+    }
+
+    /// Whether there is an edit to redo.
+    #[must_use]
+    pub const fn can_redo(&self) -> bool {
+        !self.undone.is_empty()
+    }
+
+    /// Does what a command asks for, as one step of the history.
+    ///
+    /// # Errors
+    ///
+    /// The error says why the Project stays as it is.
+    pub fn execute(&mut self, command: Command) -> Result<Outcome, CommandError> {
+        let (settings, track) = self.edit(command)?;
+        if settings.is_none() && track.is_empty() {
+            return Ok(Outcome::default());
+        }
+        self.last_number += 1;
+        let step = Step {
+            number: self.last_number,
+            settings,
+            track,
+        };
+        self.make(&step);
+        self.last_id = self.last_id.max(self.project.last_id());
+        let outcome = Outcome {
+            track: step.track.clone(),
+        };
+        self.done.push(step);
+        self.undone.clear();
+        Ok(outcome)
+    }
+
+    /// Undoes the last edit; returns what that changed, or `None` if there is none.
+    pub fn undo(&mut self) -> Option<Outcome> {
+        let step = self.done.pop()?;
+        let track = step.track.clone().reversed();
+        self.project.track.apply(&track);
+        if let Some(settings) = &step.settings {
+            self.project.settings = settings.before.clone();
+        }
+        self.undone.push(step);
+        Some(Outcome { track })
+    }
+
+    /// Does the last undone edit again; returns what that changed, or `None` if there is none.
+    pub fn redo(&mut self) -> Option<Outcome> {
+        let step = self.undone.pop()?;
+        self.make(&step);
+        let track = step.track.clone();
+        self.done.push(step);
+        Some(Outcome { track })
+    }
+
+    fn make(&mut self, step: &Step) {
+        self.project.track.apply(&step.track);
+        if let Some(settings) = &step.settings {
+            self.project.settings = settings.after.clone();
+        }
+    }
+
+    fn edit(&mut self, command: Command) -> Result<(Option<Settings>, Edit), CommandError> {
+        let plan = &self.project.track;
+        let tolerance = self.tolerance;
+        // IDs are never given again, so an undone piece cannot meet its successor.
+        let new_id = self.last_id.next().ok_or(Refusal::Full);
+        let edit = match command {
+            Command::ChangeSettings(after) => {
+                let before = self.project.settings.clone();
+                let settings = (before != after).then_some(Settings { before, after });
+                return Ok((settings, Edit::default()));
+            }
+            Command::PlaceArticle {
+                article,
+                placement,
+                layer,
+            } => {
+                let piece = NewPiece::of_article(&article, placement, layer);
+                let edit = plan.place([piece], new_id?, tolerance)?;
+                self.use_articles([ArticleUse::of(&article)]);
+                edit
+            }
+            Command::PlaceFree { curves, layer } => {
+                let pieces = curves.into_iter().map(|curve| NewPiece::free(curve, layer));
+                plan.place(pieces, new_id?, tolerance)?
+            }
+            Command::PlaceMany { articles, pieces } => {
+                let edit = plan.place(pieces, new_id?, tolerance)?;
+                self.use_articles(articles.iter().map(ArticleUse::of));
+                edit
+            }
+            Command::Remove(pieces) => plan.remove(&pieces)?,
+            Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
+            Command::Connect(one, other) => plan.connect(one, other, tolerance)?,
+            Command::Disconnect(end) => plan.disconnect(end)?,
+            Command::Bridge(one, other) => plan.bridge(one, other, new_id?, tolerance)?,
+            Command::Split { piece, point } => plan.split(piece, DVec2::from(point), new_id?)?,
+            Command::Merge(end) => plan.merge(end)?,
+            Command::SetLocked { pieces, is_locked } => plan.set_locked(&pieces, is_locked)?,
+            Command::MoveToLayer { pieces, layer } => plan.move_to_layer(&pieces, layer)?,
+            Command::AddLayer(name) => plan.put_layer(Layer::new(new_id?, name)),
+            Command::ChangeLayer(layer) => {
+                plan.layer(layer.id).ok_or(Refusal::UnknownLayer)?;
+                plan.put_layer(layer)
+            }
+            Command::RemoveLayer(layer) => plan.remove_layer(layer)?,
+        };
+        Ok((None, edit))
+    }
+
+    /// Keeps what the Project needs of articles; an article that it has stays as it is.
+    fn use_articles(&mut self, articles: impl IntoIterator<Item = ArticleUse>) {
+        for article in articles {
+            self.project.articles.entry(article.id()).or_insert(article);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
