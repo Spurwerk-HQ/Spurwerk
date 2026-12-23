@@ -1,8 +1,8 @@
 # Contributing to Spurwerk
 
-Thank you for your interest. Spurwerk is in its planning phase: the documents under
-[`docs/`](docs/README.md) are the product for now, and contributions to them are as welcome as
-code will be later.
+Thank you for your interest. Spurwerk is in early development: the plan under
+[`docs/`](docs/README.md) is written, its first milestone is being built, and contributions to the
+documents are as welcome as code.
 
 ## Table of Contents
 

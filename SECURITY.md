@@ -1,7 +1,7 @@
 # Security policy
 
-Spurwerk is in its planning phase: there is no code and no release yet, so no version receives
-security fixes. This policy applies to the plan now and to the code once it exists.
+Spurwerk is in early development: there is no release yet, so no version receives security fixes.
+This policy applies to the plan and to the code on the main branch.
 
 ## Reporting a vulnerability
 

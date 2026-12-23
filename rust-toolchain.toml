@@ -1,0 +1,5 @@
+[toolchain]
+channel = "beta-2026-12-18"
+profile = "minimal"
+components = ["clippy", "rust-docs", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

@@ -1507,7 +1507,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against
-  1.101 again in M0a, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
+  1.101.0-beta.7 and Clippy 0.1.101 on 2026-12-23, with no lint renamed or removed; against 1.101.0
+  once it is released, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
   workspace = true`, which Cargo lets no crate extend or override, so an exception is an `#[expect]`
   or an `#[allow]` with a reason at the code it concerns. Every lint is `warn` except `unsafe_code`,
   which is `forbid`; `cargo xtask check` and CI pass `-D warnings`, so no warning is merged. One crate

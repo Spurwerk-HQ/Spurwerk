@@ -36,7 +36,7 @@ packaged as a DEB package and an OCI container image (R-NF-12, ADR-0014). Minimu
 platform table in 03 §4.17 (O-40). Everything the app writes for a user lives in one data root
 (R-NF-14, ADR-0015).
 
-**Status: planning phase, no code yet.** The owner's initial plan (German, verbatim) is
+**Status: M0, the first code.** The tree holds what the merged slices of M0 have built. The owner's initial plan (German, verbatim) is
 [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md); its review is
 [`01-review.md`](docs/plan/01-review.md); the living plan is 03–05. The stack is Rust
 (edition 2024, stable) with egui/eframe and wgpu (ADR-0001, accepted after the M0 spikes);
@@ -405,10 +405,15 @@ comments; both short and precise, describing only the current state.
 
 ## Commands
 
-None yet. From M0 the intended interface is `cargo xtask check` (format, Clippy, rustdoc, tests,
-architecture rules, `cargo-deny`, licence headers, changelog fragments) plus `cargo fmt`, `cargo
-clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked`; at
-a release, `cargo xtask changelog <version>`. Check the tree before relying on any command.
+- `cargo run --locked` starts the desktop application.
+- `cargo xtask check` runs every check of the repository, goes on after a failure and names each
+  failed one: licence headers, changelog fragments, format, Clippy, rustdoc, tests and
+  `cargo-deny`, which has to be installed (`cargo install --locked cargo-deny`).
+- Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
+  and `cargo test --workspace --locked`.
+
+`rustup` installs the toolchain that `rust-toolchain.toml` pins at the first call. Planned commands
+are in [04](docs/plan/04-architecture.md) §12; check the tree before relying on any command.
 
 ## When you change…
 

@@ -1,0 +1,23 @@
+[package]
+name = "spwk-ui"
+description = "The workbench: the main window of Spurwerk and what it shows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "ui"
+
+[lints]
+workspace = true
+
+[dependencies]
+eframe.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { workspace = true, features = ["wayland-csd-adwaita", "wayland-dlopen"] }

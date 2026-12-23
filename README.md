@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-> Planning phase: there is no code and no release yet. Short form: SPWK.
+> Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
 whole life in one tool:
@@ -49,7 +49,8 @@ Podman.
 
 ## Status
 
-The project is being planned. Start with [`docs/README.md`](docs/README.md):
+The plan is written and its first milestone, M0, is being built. `cargo run --locked` starts what
+exists so far. Start with [`docs/README.md`](docs/README.md):
 
 - [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md) — the initial plan (German)
 - [`docs/plan/01-review.md`](docs/plan/01-review.md) — its review
