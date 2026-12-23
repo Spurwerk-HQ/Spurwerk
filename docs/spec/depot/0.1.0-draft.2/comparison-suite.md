@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 32 Depot cases, the decoded desktop and headless models and the
+Run the 33 Depot cases, the decoded desktop and headless models and the
 [body checks](wire-check/README.md) together after changes to either side.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
@@ -226,6 +226,7 @@ function Read-ServiceResults {
     Read-ServiceCase description inventory-policy description_edit 'all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merges' '0B227F710A5307FDF7526F9CE3B7AD13031454218AC4D44CAC35E5929DB9CABD'
     Read-ServiceCase curve equipment opening 'curve_sections' '0CD80DA8A4073634DDA22EE3350A5BB142A44DF8D2300DD321D72BB27DBEA1D4'
     Read-ServiceCase receipt-targets inventory-policy outcome 'targets::receipt_targets' '558617F86B58238EA52221E37AEEF72280CAE149991735CF908E09F0B18D5FA7'
+    Read-ServiceCase creation-retry inventory-policy replay 'requests::creation_retry_matrix' 'B4332DD44C69F526754A0A549486AF0EBCAA83C33B67A2B32C7960B82F8E707D'
     Read-ServiceCase record-retry inventory-policy replay 'requests::record_retry_matrix' 'BF6ACD0EB98749A06C321D8D5513EE49E4821131CE9B1322F1E85B94362E4071'
     Read-ServiceCase price-precision purchase exchange_price 'price_precision' '069FDCF95353279CB64FE61F14995389B3357A26213CF7E635A8252C908D9AC2'
     Read-ServiceCase stock-grants inventory-policy stock 'stock_grants' 'A2EF5F06C98A0AD3129B96FC7F33C0F062AC3B152689ABAD8B5B5F657321A96B'
@@ -253,7 +254,7 @@ function Read-ServiceResults {
 
 $observed = @{}
 Read-ServiceResults
-if ($observed.Count -ne 32) { throw 'Incomplete Depot cases' }
+if ($observed.Count -ne 33) { throw 'Incomplete Depot cases' }
 $inputs = @{
     transport = 'transport'
     notes = 'snapshot-notes'
@@ -275,7 +276,7 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Seven model traces and eleven wire test traces must agree byte for byte with
+Seven model traces and twelve wire test traces must agree byte for byte with
 Depot. Compare [name and note proposals](record-trial.md#stale-name-and-note-edits)
 after a stale revision. See the [basic field reference](checks.md#basic-field-comparison)
 and [equipment decisions](checks.md#technical-permission-comparison).
@@ -306,6 +307,7 @@ Compare-ClientCase quantities model quantities lot_remainders
 Compare-ClientCase description model record 'description::stale_descriptions'
 Compare-ClientCase curve model record 'curve::curve_sections'
 Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
+Compare-ClientCase creation-retry wire record_retry creation_retry_matrix
 Compare-ClientCase record-retry wire record_retry record_retry_matrix
 Compare-ClientCase price-precision wire price_precision price_precision
 Compare-ClientCase stock-grants wire stock_grants stock_grants
@@ -350,7 +352,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 71 model and 77 wire tests. Check the counts for each test executable
+Expect 71 model and 79 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -389,7 +391,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,6,1,4,8,32,3,0'
-Test-LocalPackage $wire wire '37,3,7,2,6,2,2,8,2,3,3,2,0'
+Test-LocalPackage $wire wire '37,3,7,2,6,2,2,10,2,3,3,2,0'
 Assert-DepotExamples $base
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base
@@ -466,7 +468,8 @@ examples and check the nine applicable bodies again.
 
 Require the [inventory selection and identity checks](wire-check/README.md#inventory-selection-and-record-identity)
 for context-bearing messages and the complete read page before interpreting
-the results of the [288 retry cases](checks.md#record-retry-comparison).
+the results of the [576 creation cases](checks.md#creation-retry-comparison)
+and the [288 edit and stock retry cases](checks.md#record-retry-comparison).
 Require all 47 boundary cases, [24 date and section messages, 26 lot
 messages and 152 purchase messages](record-checks.md#complete-messages).
 Run the [dimension checks](checks.md#dimension-permission-comparison)

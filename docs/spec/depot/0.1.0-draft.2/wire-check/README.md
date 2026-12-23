@@ -213,6 +213,17 @@ different kinds. The model stores only borrowed synthetic IDs and kinds.
 [Durable progress](../pages-trial.md) and [authority](../page-recovery.md)
 remain separate decisions. The reviewed byte reader is unchanged.
 
+## Record creation
+
+The [creation retry](../checks.md#creation-retry-comparison) compares
+the operation, collection target and selected inventory before deciding
+whether the received body can confirm the original twelve-piece lot.
+Use the [creation fixture](../examples/create.json) after schema validation.
+The changed quantity and the equivalent JSON with an extra space both
+differ from the original bytes. Test revoked access, restore and the
+24-hour boundary independently. These cases use only embedded examples
+and leave the reviewed byte reader unchanged.
+
 ## Record revisions
 
 The [parameter and response checks](tests/headers.rs) cover the inventory,

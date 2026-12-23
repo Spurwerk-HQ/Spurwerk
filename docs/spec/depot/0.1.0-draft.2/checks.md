@@ -474,6 +474,48 @@ Replacing each accepted sample with the first refusal, and each refused
 sample with the first acceptance, stopped the check in all 22 cases.
 All permission decisions matched the independent index calculation.
 
+## Creation retry comparison
+
+Use the [twelve-piece lot](examples/create.json) from a committed creation
+whose acknowledgement was lost. The [request test](wire-check/tests/record_retry.rs)
+uses the same decoded fields for either client. A creation uses POST on the
+record collection with its original operation key. No record ID or base
+revision is available to the sender. Reject a stock target, an edit method
+or a supplied record condition in this trial. Compare the confirmed instance,
+inventory, version and generation independently of the path.
+
+Run the [joint comparison](comparison-suite.md#compare-the-clients).
+For `creation-retry-v1` take the following product, last dimension fastest.
+
+| Evidence | Values in order |
+|---|---|
+| Inventory in the path | Selected, different case |
+| Idempotency key | Matching, absent, other |
+| Target | Collection, existing record |
+| Base revision | Absent, strong record tag |
+| Body | Saved bytes, quantity thirteen, one extra space at the end |
+| Current generation | Original, restored |
+| Member permission | Current, withdrawn |
+| Age | One second before 24 hours, exactly 24 hours |
+
+The first 24 decisions describe requests with matching metadata. The
+remaining 552 are mismatches (`X`) before journal lookup. Check permission
+before generation. Of the 24, twelve lose access (`D`) and six require
+reconciliation after a restore (`R`). Four reuse the operation with
+different bytes (`K`), even when the decoded values agree. Of the two
+identical requests with current authority only the first returns the
+original receipt (`C`). The second reaches the deadline (`R`).
+
+On 23 December 2026 both offline models matched all 576 positions on
+Windows x86-64. The reference derives the first 24 independently. Number
+them from zero. Select `D` for residues 2 and 3 modulo four, then `R`
+for residues 4 to 7 modulo eight. Of the remainder select `K` from
+position eight onwards, `R` at one and `C` at zero.
+This trial checks recognition of a prior commit. The live test must
+still establish a single durable lot, event and audit entry.
+See [RFC 9110 §9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)
+and the [contract replay rules](README.md#saving-delivery-and-recovery).
+
 ## Record retry comparison
 
 Check the [embedded edit and stock examples](wire-check/tests/record_retry.rs)
