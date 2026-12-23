@@ -96,7 +96,9 @@ Measure the starting limits in M2. A change requires another version.
 ## Responses and retries
 
 Check [OAuth replies](reply-checks.md) against the original request before
-acting on the status, error or replacement nonce.
+acting on the status, error or replacement nonce. For inventory 401
+check the [response shape](inventory-controls.md) and [challenge](inventory-replies.md)
+before scheduling a retry.
 
 | Condition | Result |
 |---|---|

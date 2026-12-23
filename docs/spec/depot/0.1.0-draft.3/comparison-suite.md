@@ -98,6 +98,7 @@ Add-ExampleModule save/challenge joint challenge-comparison
 
 $base = $contract
 Add-ExampleModule save/challenge signing signing-checks
+Add-ExampleModule save/challenge inventory inventory-replies
 Add-ExampleModule save/queue recovery recovery-checks
 New-ExampleModule recovery-cases save/recovery_cases
 New-ExampleModule collection-cases save/collection_cases
@@ -112,16 +113,17 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 ## Require all cases
 
-Check 11 library tests and 35 integration tests with no ignored or
+Check 11 library tests and 41 integration tests with no ignored or
 filtered tests. The 11 include the six base tests. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
-[proof binding](request-checks.md), [decoded reply decisions](reply-cases.md)
+[proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
+[decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately.
 
 ```powershell
 Add-ExampleModule save/queue restart restart-checks
 New-ExampleModule checkpoint-cases save/checkpoint
-Test-LocalPackage $trial model '11,35,0'
+Test-LocalPackage $trial model '11,41,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'
