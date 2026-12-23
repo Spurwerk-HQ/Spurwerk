@@ -1,10 +1,12 @@
 # ADR-0021 — Others' formats, protocols and rule sources only as far as their terms carry them without counsel
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-18.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
 
 - **Status:** Accepted on 2026-12-10 by @greluc; its first consequence superseded by ADR-0025
   on 2026-12-11, and that again for the Z21 and JMRI backends by
-  [ADR-0031](0031-z21-and-jmri-backends-before-1-0.md) on 2026-12-18
+  [ADR-0031](0031-z21-and-jmri-backends-before-1-0.md) on 2026-12-18; an exception from rule 1 for
+  the analysis of WinTrack plans is proposed in
+  [ADR-0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md)
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-17, O-21, O-72 · R-HW-4, R-HW-6 to R-HW-9, R-HW-18, R-CTL-4, R-CTL-8, R-IO-8,
