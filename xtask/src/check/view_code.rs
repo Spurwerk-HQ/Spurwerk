@@ -3,7 +3,6 @@
 
 //! Which files the checks of view code read: looks from tokens, texts from catalogues.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::inline_text;
@@ -68,11 +67,15 @@ fn borrow(files: &[LoadedFile]) -> Vec<SourceFile<'_>> {
 /// Reads the Rust files of the crates that are not for tests only.
 fn load_program(repository: &Repository) -> Result<Vec<LoadedFile>, RepositoryError> {
     let mut files = load(repository, CRATE_FOLDER, "rs")?;
-    let tests: BTreeSet<String> = files
+    let tests: Vec<String> = files
         .iter()
         .flat_map(|file| code::test_files(&file.path, &file.text))
         .collect();
-    files.retain(|file| !tests.contains(&file.path));
+    files.retain(|file| {
+        !tests
+            .iter()
+            .any(|module| code::belongs_to(&file.path, module))
+    });
     Ok(files)
 }
 

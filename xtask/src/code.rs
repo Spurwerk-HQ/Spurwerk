@@ -40,6 +40,15 @@ pub(crate) fn test_files(path: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
+/// Whether the file at `path` holds the module at `module` or a module inside it.
+pub(crate) fn belongs_to(path: &str, module: &str) -> bool {
+    let folder = module.strip_suffix(".rs").unwrap_or(module);
+    path == module
+        || path
+            .strip_prefix(folder)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
 /// The name in `mod name;`, if that follows the attributes that `lines` start with.
 fn declared_module<'a>(mut lines: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     let item = lines.find(|line| !line.starts_with(ATTRIBUTE))?;
@@ -74,5 +83,13 @@ mod tests {
             ["x/src/d/b.rs", "x/src/d/c.rs"]
         );
         assert_eq!(test_files("a.rs", "#[cfg(test)]\nmod tests {}\n").len(), 0);
+    }
+
+    #[test]
+    fn modules_of_a_test_module_are_tests() {
+        assert!(belongs_to("x/src/tests.rs", "x/src/tests.rs"));
+        assert!(belongs_to("x/src/tests/a.rs", "x/src/tests.rs"));
+        assert!(!belongs_to("x/src/tests_of_track.rs", "x/src/tests.rs"));
+        assert!(!belongs_to("x/src/a.rs", "x/src/tests.rs"));
     }
 }
