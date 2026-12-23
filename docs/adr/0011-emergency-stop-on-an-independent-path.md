@@ -1,9 +1,11 @@
 # ADR-0011 — Emergency stop on an independent path that nothing can impede
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
 - **Status:** Accepted on 2026-12-20 by @greluc, with its rules aligned on acceptance with O-33,
-  O-48, ADR-0033, R-SAFE-12 and the design system, and rule 11 added for the end of supervision
+  O-48, ADR-0033, R-SAFE-12 and the design system, and rule 11 added for the end of supervision;
+  on macOS its rules 1 and 6 superseded while a menu of the menu bar is open, and the question of
+  its rule 11 for a quit from the Dock, by [ADR-0056](0056-native-menu-bar-on-macos-and-its-limits-for-the-emergency-stop.md)
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-SAFE-2 to R-SAFE-13 · R-NF-2 · R-EXT-3 · R-UI-16 · R-CTL-20 · R-CTL-24 ·

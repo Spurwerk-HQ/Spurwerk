@@ -325,7 +325,8 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   automation, extension, companion program, network client, setting, theme or language pack. Every
   change to the path, its crates or a backend's priority lane passes the fault-injection suite
   within the latency budget and is reviewed by @greluc. Where this conflicts with anything else,
-  the emergency stop wins.
+  the emergency stop wins. The one accepted limit, an open menu of the macOS menu bar, is
+  ADR-0056 rule 5; nothing widens it.
 - **Safety first in operation:** automation never assumes a command took effect without feedback;
   on connection loss the system enters the configured safe state; safety limits can only be made
   stricter by settings.

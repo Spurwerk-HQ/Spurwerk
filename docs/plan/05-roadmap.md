@@ -269,7 +269,8 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   monitors kept per user, under Wayland as ADR-0040 rule 1 states with the drop by the pointer's
   enter of rule 2, the XWayland setting with its X11 probe (ADR-0040 rule 3), configurable
   shortcuts, UI scale from 80 to 200 %; every window in full screen on a chosen monitor
-  (R-UI-30), its interaction first in the design system (12 §1).
+  (R-UI-30), its interaction first in the design system (12 §1); the menu bar, in the window on
+  Windows and Linux and native on macOS, both from one description (ADR-0056).
 - Accessibility (R-UI-24): AccessKit in `ui-kit`, the first design-system components with their
   accessibility nodes, keyboard operation and visible focus, no state by colour alone (R-UI-5),
   the accessibility-tree tests in CI (R-UI-27).
@@ -377,7 +378,8 @@ emergency stop; then does the same through JMRI and the command station JMRI is 
   and the notice shown while no input outside the UI thread is enabled; the UI and runtime
   watchdogs; the command station's own connection watchdog where the Z21 or JMRI offers one; the
   fault-injection suite in CI against its CI bound and the budget confirmed on the reference
-  hardware (R-SAFE-8 to R-SAFE-11, O-45).
+  hardware (R-SAFE-8 to R-SAFE-11, O-45). On macOS no menu item carries a key of the stop, and a
+  quit from the Dock triggers it without asking (ADR-0056 rules 4 to 6).
 - Stops the hardware reports (ADR-0032): each backend's stop-report reader recognises a stop that
   the Z21 or the command station behind JMRI holds and Spurwerk did not send (its stop key, the
   stop of a handheld throttle plugged into it, a short circuit it holds, a track-power-off by
