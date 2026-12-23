@@ -786,7 +786,8 @@ brakes like the real model.
 - Decoder behaviour from CVs in the virtual layout; the value of R-NF-19 was decided on 2026-12-19
   (O-52).
 - Prepared for the milestones after it: version 1 of the extension interface (08 §5) designed for
-  its decision before M7, on the results of the sandbox spike (ADR-0057 rule 10).
+  its decision before M7, on the results of the sandbox spike (ADR-0058); the values of
+  its limits rest on the measurements of O-95.
 
 **Acceptance:** importing a JMRI roster and its decoder definitions from a test installation
 (synthetic files under our licence) reproduces every CV; a CV write is never sent to real hardware
@@ -907,13 +908,14 @@ installs as a theme pack; a language pack with its own font shows its script.
 assistant or a list, from a file or a package index, and runs a script that drives trains and
 switches routes on the Virtual layout through the interlocking.
 
-- The sandbox in `extension-host` with a process per extension (ADR-0057) and version 1 of the
-  extension interface; capabilities
-  with their grant dialog, declared UI with origin marks, safe mode and quarantine (R-EXT-7 to
+- The sandbox in `extension-host` with a process per extension (ADR-0057, ADR-0058) and version 1 of
+  the extension interface; capabilities with their grant dialog, declared UI with origin marks, safe
+  mode and quarantine (R-EXT-7 to
   R-EXT-12, R-EXT-17, R-EXT-18, R-EXT-21, R-SEC-9, R-SEC-10).
 - Stage 1 of 08 §15: extensions for plan-check rules, importers, exporters, assistants and lists,
   and facets on any object (R-EXT-6a, R-EXT-14a).
-- User scripts in the Python subset shipped with the app (08 §5.5), driving and switching only
+- User scripts in the Python subset shipped with the app (08 §5.5), run by Monty from bytecode the
+  release build compiles (ADR-0058), driving and switching only
   through the runtime and the interlocking while the user has switched them on for the operating
   session (R-AUT-9, R-EXT-16, R-SEC-7, R-SAFE-7).
 - Extensions in the project's package index under the policy of 08 §10.2, extensions from indexes

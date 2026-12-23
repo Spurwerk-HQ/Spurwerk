@@ -262,7 +262,8 @@ Exported files carry no user names, host names or absolute local paths.
   released (planned for 2026-12-24, O-76).
 - **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`) and cannot
   change them; the set is in [04](docs/plan/04-architecture.md) §12. They are set to `warn`,
-  `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. An exception is a
+  `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. The one crate that
+  loads the bundled interpreter's bytecode has a table of its own (ADR-0058 rule 3). An exception is a
   lint suppression at the code it concerns ("Code comments"). Tests may unwrap, expect, panic and
   index (`clippy.toml`).
 - **Types:** newtypes for IDs and units (length, angle, scale, voltage, current, DCC address);

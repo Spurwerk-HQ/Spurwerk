@@ -1,6 +1,6 @@
 # Reference profile
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 The performance targets are measured on the reference hardware in the reference profile
 ([03](../plan/03-requirements.md) A2 and §4.17, O-52), which approximates a mid-range laptop. This
@@ -128,3 +128,16 @@ dedicated memory.
   limits fit this machine's usual background programs and are no part of the profile.
 - Other load in the mask during the valid runs lay between 0 and 15 %.
 - The emulated cameras ran in Docker's virtual machine, outside the mask.
+
+## 9. What the sandbox spike saw
+
+- The [sandbox spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/228) of 2026-12-23 has **no run
+  in the profile**. Builds of other programs kept most of the eight logical processors in the mask
+  busy during nearly every run, so its script measured at once, bound to the mask but under the
+  machine's active power scheme, and wrote the load beside every result. Its values are provisional
+  (O-95).
+- The median of one scenario differed between runs by up to a factor of eight. Two ways were
+  therefore compared by running both at the same time, so that both saw the same load; those runs
+  had no affinity set.
+- Processes started side by side need their settings passed to each one: a shared environment
+  variable mixed up the labels of a first series, which was discarded.
