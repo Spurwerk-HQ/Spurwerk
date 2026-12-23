@@ -105,6 +105,24 @@ now list the offline advisory database, cargo-deny, rustfmt and Clippy
 required by both modes. The implementing session ran the 96 draft.2
 tests and the 80 draft.3 fixture tests on Windows x86-64.
 
+### Capacity responses
+
+Corrected 2026-12-23. The empty body rule below applies to successful
+responses. [OAuth refusals](../spec/depot/0.1.0-draft.3/reply-checks.md#capacity-refusals)
+also require zero bytes. A separate Codex session without implementation
+context reviewed the decision at Git blob `638842c`, decoded cases
+at `22e9ee8`, byte cases at `f67dcd2` and the comparison procedure.
+It identified the checklist ambiguity and found no blocking code issue.
+Request correlation, HTTP limits and clock arithmetic remain outside
+the isolated test.
+
+The implementing session reproduced two missing refusal decisions on
+Windows x86-64. All 83 fixture tests passed after the change. Eight
+faulty variants failed the focused tests. They widened 429 to other
+operations, treated 503 as revocation success, accepted hidden fields,
+allowed signs, replaced invalid durations, confused units, ignored
+repeated delays or retried on a body. The restored version passed again.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -112,7 +130,10 @@ tests and the 80 draft.3 fixture tests on Windows x86-64.
 - Check that seconds written with a decimal point or exponent fail.
   A draft.2 bearer reply must fail the draft.3 issuance check.
 - Confirm that one nonce and the original request select the action.
-  Only successful revocation allows zero bytes.
+  Of the successful replies, only revocation allows zero bytes.
+- Check empty 429 replies only for device starts and empty 503 replies
+  for all four operations. Require one positive whole-second delay.
+  Neither a delay nor a nonce alone can trigger another request.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '31,3,2,10,26,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '34,3,2,10,26,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -108,13 +108,13 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 ## Require all cases
 
-Check 11 library tests and 94 integration tests with no ignored or
+Check 12 library tests and 94 integration tests with no ignored or
 filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
 and 49 inventory tests across seven targets. The fixture run also checks
-six [raw replies](raw-replies.md) and repeats the eleven library tests
+eight [raw replies](raw-replies.md) and repeats the twelve library tests
 alongside them. Only the joint run checks the integration model and
 service agreement.
-The 11 include the six base tests. The two
+The 12 include the six base tests. The two
 [Collection tests](checks.md#local-purchase-data) check extension
 visibility before and after editing a retained value. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
@@ -131,7 +131,7 @@ against this draft and both source revisions.
 Add-ExampleModule save/queue restart restart-checks
 New-ExampleModule checkpoint-cases save/checkpoint
 New-ExampleModule checks disclosure
-Test-LocalPackage $trial model '11,8,2,3,7,1,4,8,58,3,0'
+Test-LocalPackage $trial model '12,8,2,3,7,1,4,8,58,3,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'

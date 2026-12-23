@@ -187,9 +187,9 @@ function New-InventoryTrial {
     }
     $expected = @{
         lib = 'C27B4438D0BFA472A9DD5B4520CE14BFDBF6607B85B285666684C5C8774DA88C'
-        raw_replies = 'E54D652B03EDB35C147919381394D07474B3F09E51F8080A77EB9AD14B298E80'
-        response_cases = '6365818ADE856091451A6838491D57DA61CF26715B6C727B4002892FC216D982'
-        responses = '36685558D34E0AC5F3ECA34EBEA22B742A3986C3C0A642AA74F907F0408751B8'
+        raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
+        response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
+        responses = '5E5D4049D0B1C94F4091DC68B8A88A5621701870158723EC45FBB2EF7E199264'
         authorisation = 'F8639B48BC558208AE057BD14438407AF05C9A60B5BE4B9D1749CE2F963ED176'
     }
     if ($modules.Count -ne $expected.Count) { throw 'Incomplete module list' }
@@ -232,9 +232,9 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 31 library tests before
-comparing inventory decisions. These cover 14 envelope checks, six
-[raw reply cases](raw-replies.md) and the eleven decoded cases shared
+and its grammar, limit and fixture tests. Require 34 library tests before
+comparing inventory decisions. These cover 14 envelope checks, eight
+[raw reply cases](raw-replies.md) and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
 Keep the three draft.3 messages separate so the article example cannot

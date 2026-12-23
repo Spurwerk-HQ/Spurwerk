@@ -70,6 +70,29 @@ if ($checked -ne 34) { throw 'OAuth coverage' }
 'Rejected all 34 altered OAuth responses.'
 ```
 
+## Capacity refusals
+
+The [device admission rules](../0.1.0-draft.2/authorisation.md#refusing-new-attempts)
+allow 429 only when starting a device attempt. The [current contract](openapi.json)
+allows 503 on each OAuth operation. Both require an empty body, one
+valid nonce and exactly one positive delay. Keep each `Retry-After`
+field value separate after HTTP whitespace handling. Accept ASCII
+decimal digits including leading zeroes if the seconds fit a non-zero
+`u64`. Refuse malformed, repeated or unrepresentable values.
+
+A refusal carries a duration from receipt. It cannot grant access,
+acknowledge revocation or trigger a retry. Starting again requires a
+fresh user action after the wait. The HTTP adapter remains responsible
+for header limits, cache directives and checking that the deadline
+fits its clock before scheduling any user prompt. The examples take
+fixed header values and read no HTTP stream.
+
+Checked on 23 December 2026 against
+[RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3),
+[RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)
+and [RFC 9449 §8](https://www.rfc-editor.org/rfc/rfc9449.html#section-8).
+The positive seconds requirement belongs to the Depot profile.
+
 ## Decoded replies
 
 Use the [isolated trial](../0.1.0-draft.2/authorisation-trial.md#reproduction)
@@ -83,8 +106,7 @@ The [raw cases](raw-replies.md) exercise the same policy with the flat reader.
 These examples use inert pairs and an independently supplied byte count.
 Keep all field names and all nonce occurrences. Only the device challenge
 uses the earlier shape check. Issuance and failure decisions use draft.3.
-The trial covers 200 and 400. The separate operation checks cover admission
-refusals. No raw decoding, signature verification, live exchange or storage
+The trial covers 200, 400, 429 and 503. No raw decoding, signature verification, live exchange or storage
 takes place. The caller still has to check length, encoding, integer spelling,
 header limits and that the reply belongs to a current request.
 
@@ -93,6 +115,8 @@ header limits and that the reply belongs to a current request.
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! Decisions on decoded synthetic draft.3 OAuth responses.
+
+use std::time::Duration;
 
 use super::{Fields, MAX_ACCESS, MAX_BODY_BYTES, MAX_FIELDS, MAX_OPAQUE, Shape, Value};
 use Value::Seconds;
@@ -106,13 +130,16 @@ enum Request {
 }
 
 #[derive(Clone, Copy)]
-enum Status {
+enum Status<'a> {
     Success,
     BadRequest,
+    TooManyRequests(&'a [&'a str]),
+    Unavailable(&'a [&'a str]),
 }
 
 #[derive(Debug, Eq, PartialEq)]
 enum Decision {
+    Refused(Duration),
     Display,
     Issued,
     Empty,
@@ -123,7 +150,7 @@ enum Decision {
 }
 
 struct Response<'a> {
-    status: Status,
+    status: Status<'a>,
     nonces: &'a [&'a str],
     bytes: usize,
     fields: &'a [(&'a str, Value<'a>)],
@@ -142,10 +169,15 @@ impl Response<'_> {
             return None;
         }
         if self.bytes == 0 {
-            return (matches!(self.status, Status::Success)
-                && request == Request::Revoke
-                && self.fields.is_empty())
-            .then_some(Decision::Empty);
+            if !self.fields.is_empty() {
+                return None;
+            }
+            return match (self.status, request) {
+                (Status::Success, Request::Revoke) => Some(Decision::Empty),
+                (Status::TooManyRequests(values), Request::Device)
+                | (Status::Unavailable(values), _) => refusal(values),
+                (Status::Success | Status::BadRequest | Status::TooManyRequests(_), _) => None,
+            };
         }
         let fields = Fields(self.fields);
         match self.status {
@@ -163,6 +195,7 @@ impl Response<'_> {
                 }
                 Request::Revoke => None,
             },
+            Status::TooManyRequests(_) | Status::Unavailable(_) => None,
             Status::BadRequest => {
                 if self.fields.len() != 1 {
                     return None;
@@ -171,6 +204,17 @@ impl Response<'_> {
             }
         }
     }
+}
+
+fn refusal(values: &[&str]) -> Option<Decision> {
+    use std::num::NonZeroU64;
+
+    let [value] = values else { return None };
+    if !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let seconds = value.parse::<NonZeroU64>().ok()?;
+    Some(Decision::Refused(Duration::from_secs(seconds.get())))
 }
 
 impl Request {

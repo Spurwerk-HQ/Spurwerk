@@ -19,8 +19,9 @@ tokens for seconds. A decimal point or exponent is a failure even when
 the value would compare equal after conversion. The one empty success
 belongs to revocation and still requires the nonce.
 
-The six tests cover both token operations, device authorisation, the
-body limit, malformed replies, nonce challenges and revocation. They
+The eight tests cover both token operations, device authorisation, the
+body limit, malformed replies, nonce challenges, revocation and
+[capacity refusals](reply-checks.md#capacity-refusals). They
 use fixed status and header inputs. Transport limits, request correlation,
 proof verification and arbitrary external input remain outside the trial.
 The [seconds profile](../0.1.0-draft.2/authorisation.md#seconds-in-json-replies)
@@ -31,6 +32,8 @@ and [request rules](reply-checks.md#coverage) apply to both clients.
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! Request-specific decisions on complete synthetic OAuth bodies.
+
+use std::time::Duration;
 
 use super::{Decision, Request, Response, Status};
 use crate::authorisation::MAX_BODY_BYTES;
@@ -48,7 +51,7 @@ const DEVICE: &str = concat!(
 
 fn check(
     request: Request,
-    status: Status,
+    status: Status<'_>,
     nonces: &[&str],
     body: &[u8],
 ) -> Result<Decision, Refusal> {
@@ -153,6 +156,53 @@ fn nonce_and_original_request_select_the_error_action() {
             check(Renew, BadRequest, NONCE, reply.as_bytes()).unwrap(),
             Stop
         );
+    }
+}
+
+#[test]
+fn refusal_preserves_one_positive_delay_without_retrying() {
+    for (field, seconds) in [("1", 1), ("0060", 60), ("601", 601)] {
+        let delay = &[field];
+        for status in [Status::TooManyRequests(delay), Status::Unavailable(delay)] {
+            assert_eq!(
+                check(Device, status, NONCE, b"").unwrap(),
+                Decision::Refused(Duration::from_secs(seconds))
+            );
+        }
+    }
+    for field in [
+        "",
+        "0",
+        "00",
+        "+1",
+        "-1",
+        "1.0",
+        "1e2",
+        "1, 2",
+        "1\n",
+        "18446744073709551616",
+    ] {
+        assert!(check(Device, Status::Unavailable(&[field]), NONCE, b"").is_err());
+    }
+    for delays in [&[][..], &["1", "1"], &["1", "2"]] {
+        assert!(check(Device, Status::TooManyRequests(delays), NONCE, b"").is_err());
+    }
+}
+
+#[test]
+fn refusal_cannot_carry_a_challenge_or_reuse_an_ambiguous_nonce() {
+    for status in [Status::TooManyRequests(&["1"]), Status::Unavailable(&["1"])] {
+        for body in [
+            b" ".as_slice(),
+            b"{}",
+            DEVICE.as_bytes(),
+            include_bytes!("../../current/nonce.json"),
+        ] {
+            assert!(check(Device, status, NONCE, body).is_err());
+        }
+        for nonces in [&[][..], &[""], &["bad nonce"], &["a", "a"]] {
+            assert!(check(Device, status, nonces, b"").is_err());
+        }
     }
 }
 

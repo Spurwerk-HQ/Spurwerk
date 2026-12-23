@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 ## Cases
 
 Save this block as `src/response_cases.rs` in the isolated trial. On
-23 December 2026 the six base tests and these five tests passed on Windows
+23 December 2026 the six base tests and these six tests passed on Windows
 x86-64 with Rust 1.100.1, alongside formatting, Clippy and rustdoc.
 
 ```rust
@@ -22,6 +22,7 @@ x86-64 with Rust 1.100.1, alongside formatting, Clippy and rustdoc.
 //! Cross-check both token operations and all three OAuth response roles.
 
 use std::io;
+use std::time::Duration;
 
 use super::super::{MAX_BODY_BYTES, MAX_OPAQUE, VERIFY, Value};
 use super::{Decision, Request, Response, Status};
@@ -56,12 +57,35 @@ fn issue(kind: &str, seconds: u64) -> [(&'static str, Value<'_>); 4] {
     ]
 }
 
-fn response<'a>(status: Status, fields: &'a [(&'a str, Value<'a>)]) -> Response<'a> {
+fn response<'a>(status: Status<'a>, fields: &'a [(&'a str, Value<'a>)]) -> Response<'a> {
     Response {
         status,
         fields,
         bytes: MAX_BODY_BYTES,
         nonces: &["sample"],
+    }
+}
+
+#[test]
+fn refusal_requires_the_right_request_and_no_decoded_fields() {
+    for request in ROLES {
+        for status in [
+            Status::TooManyRequests(&["60"]),
+            Status::Unavailable(&["60"]),
+        ] {
+            let refusal = Response {
+                bytes: 0,
+                ..response(status, &[])
+            };
+            let allowed = request == Device || matches!(status, Status::Unavailable(_));
+            let wait = Decision::Refused(Duration::from_secs(60));
+            assert_eq!(refusal.check(request), allowed.then_some(wait));
+            let inconsistent = Response {
+                fields: &[("error", Text("use_dpop_nonce"))],
+                ..refusal
+            };
+            assert_eq!(inconsistent.check(request), None);
+        }
     }
 }
 
