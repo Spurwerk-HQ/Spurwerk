@@ -1,13 +1,14 @@
 # ADR-0044 — Third-party cameras over RTSP 1.0 and MJPEG on the trusted LAN
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Proposed. Decided by @greluc on 2026-12-20; accepted once ADR-0047 (decoder and
-  recording writer) is accepted; the storage of snapshots and recordings is decided in ADR-0048
+- **Status:** Accepted on 2026-12-23 by @greluc, decided on 2026-12-20; its rules are unchanged, and
+  two consequences were aligned on acceptance with ADR-0047 (O-93, R-NF-24)
 - **Date:** 2026-12-20
 - **Deciders:** @greluc
 - **Related:** R-HW-15, R-HW-26 to R-HW-29, R-SEC-1, R-SEC-3, R-SEC-4, R-SEC-5, R-CTL-2, R-UI-2,
-  R-UI-30, R-SAFE-11, A5 · O-93 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 · ADR-0047 · ADR-0048 ·
+  R-UI-30, R-NF-24, R-SAFE-11, A5 · O-93 · ADR-0011 · ADR-0014 · ADR-0025 · ADR-0026 ·
+  ADR-0047 · ADR-0048 ·
   [design system 15](../design/system/15-control-panel-and-throttle.md) §6, §7 ·
   [04](../plan/04-architecture.md) §2, §9.3 · [05](../plan/05-roadmap.md) M5 ·
   [research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/ip-camera-protocols/docs/research/ip-camera-protocols.md)
@@ -85,8 +86,9 @@ ADR-0047; the storage, limits and metadata of snapshots and recordings in ADR-00
 
 ## Consequences
 
-- Nearly every network camera and the ESP32 train camera work, with no new multicast group and
-  no new discovery protocol.
+- Network cameras that send H.264 or MJPEG and the ESP32 train camera work in every release, with
+  no new multicast group and no new discovery protocol. A camera set to H.265 has to be switched to
+  one of them, or needs a build with `hevc` (rule 1).
 - Camera credentials cross the trusted LAN segment unencrypted or as MD5 Digest; the user is told
   so, and the risk sits where A5 already places that of the Z21 and JMRI.
 - No RTSPS: a camera that offers only RTSPS is not supported until an RTSP client with TLS is
@@ -94,7 +96,7 @@ ADR-0047; the storage, limits and metadata of snapshots and recordings in ADR-00
 - Commercial camera locomotives with unpublished protocols are not train cameras in Spurwerk.
 - Without ONVIF, Spurwerk makes no claim about ONVIF compatibility and needs no stance on the
   ONVIF brand rules.
-- Video adds load to the desktop app; its performance target is set once the decoder is chosen.
+- Video adds load to the desktop app; its performance target is R-NF-24 (ADR-0047 rule 8).
 
 ## Alternatives considered
 

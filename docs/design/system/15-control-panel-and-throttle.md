@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-22.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -172,8 +172,8 @@ has a shape, which a theme cannot change:
   R-SAFE-12); a camera picture never covers them.
 - **Recording across a gap:** a recording goes on while the picture stalls or the connection is
   lost; the status line counts the time without a picture, the file marks the gap, and after
-  reconnecting the same recording continues. How the file marks it follows from the fragmented
-  MP4 of ADR-0047 and the writer the camera decoding spike chooses.
+  reconnecting the same recording continues. How our writer of ADR-0047 marks it in the
+  fragmented MP4 is settled when it is built (M5); the camera decoding spike recorded no gap.
 - **Snapshot** needs a live picture; with none it is disabled, and its tooltip says why. "Record"
   needs a connected camera to start.
 - **Where files go** (ADR-0048): the first "Snapshot" and the first "Record" open the system's

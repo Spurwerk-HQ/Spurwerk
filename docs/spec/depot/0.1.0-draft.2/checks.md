@@ -882,7 +882,8 @@ synthetic cases across the four client targets. Keep the actual provider
 and platform observations separate.
 Run the [sender binding cases](authorisation-checks.md#sender-binding-decision-cases)
 for both builds. Compare [two pairings after renewal](comparison-checks.md#two-pairings-after-renewal)
-with Depot across both history capacities. Outstanding before publication
-are the approved DPoP profile,
-service-wide rate limits, executable cross-product state tests, independent validators
-and verified publication of the evidence. No live test has run.
+with Depot across both history capacities. Before publication verify a new
+contract version covering ADR-0050, including the agreed
+service-wide limits. Complete the cross-product state tests, run the
+independent validators and verify publication of the evidence. No live
+test has run.

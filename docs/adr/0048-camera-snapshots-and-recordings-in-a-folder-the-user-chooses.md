@@ -1,8 +1,8 @@
 # ADR-0048 — Camera snapshots and recordings in a folder the user chooses
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-21.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Proposed. Decided by @greluc on 2026-12-21
+- **Status:** Accepted on 2026-12-23 by @greluc, decided on 2026-12-21; its rules are unchanged
 - **Date:** 2026-12-21
 - **Deciders:** @greluc
 - **Related:** R-HW-28, R-SEC-3, R-NF-14, R-NF-15, R-NF-17, R-COL-1, R-TRK-12, A3 · ADR-0005 ·
@@ -80,7 +80,6 @@ stream copied unchanged into fragmented MP4 and decodes H.264, H.265 and MJPEG i
   people was shown.
 - No extension capability covers cameras, camera snapshots or camera recordings (08); giving
   extensions one needs a decision of its own.
-- ADR-0044 waits only for ADR-0047 from here on.
 
 ## Alternatives considered
 

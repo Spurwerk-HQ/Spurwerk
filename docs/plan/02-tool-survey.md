@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-19.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -684,7 +684,7 @@ in 06 §3.
 | LCC/OpenLCB (NMRA S-9.7) | Event network, train control since 2024 | Open, CC BY-SA 4.0 | CAN, TCP | growing in the USA | low to medium |
 | S88 / S88-N | Feedback shift register | Community specification | through command stations or HSI-88 (direct HSI-88: R-HW-19) | wide (Märklin) | medium |
 | ECoS PC interface | ASCII object protocol | Free after forum registration, terms unknown (O-21). Checked 2026-12-08: ESU's FAQ calls it an open protocol; the document's own terms are behind the login (06 §3). Corrected 2026-12-09: edition I (June 2007, protocol version 0.1) is a public download whose terms allow client software on PC systems and forbid implementing it in a server or in software that runs on other than PC systems, developing further communication methods based on it and passing the document on (06 §3, O-21); a newer edition is for members of ESU's support forum, its terms unread. Checked 2026-12-09 in edition I: TCP port 15471, ASCII commands to objects with IDs, registration for viewing and for control; its one accessory object is marked as not yet in the first version; no RailCom and no ECoSDetector; feedback only as S88 modules | TCP 15471 | ECoS | high (DACH) |
-| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21). Corrected 2026-12-08: Märklin publishes a CS2 document only, behind a software licence that allows interoperability where the law does; no CS3 document was found (06 §3). Checked 2026-12-08: that licence also limits the files offered for download to the use Märklin provides, and it is not accepted before the O-21 review (06 §3) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
+| Märklin CAN (CS2/CS3) | CAN tunnelled over Ethernet | Published PDF, terms **unverified** (O-21). Corrected 2026-12-08: Märklin publishes a CS2 document only, behind a software licence that allows interoperability where the law does; no CS3 document was found (06 §3). Checked 2026-12-08: that licence also limits the files offered for download to the use Märklin provides, and it is not accepted before the O-21 review (06 §3). Changed 2026-12-22: Märklin allows the free use of the protocol, and @greluc accepted the licence (06 §3) | UDP 15730/15731, TCP, serial | very wide in Germany | **high** |
 | DCC-EX native | Text commands | Open, firmware GPL-3.0 | serial, TCP | DIY, growing fast | **high** |
 | WiThrottle | Handheld protocol | Documented by JMRI | TCP, mDNS | JMRI, DCC-EX and many apps | **high** (as a server) |
 | SRCP | Generic text protocol | Open (0.8.4) | TCP 4303 | declining | low |

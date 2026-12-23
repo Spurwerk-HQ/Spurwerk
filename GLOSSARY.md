@@ -46,6 +46,16 @@ The dedicated interface through which desktop and headless Spurwerk read, link, 
 update records in Spurwerk Depot and receive changes to linked records (R-COL-11 to R-COL-13).
 _Avoid_: integration API (reserved for companion programs), Spurwerk Link (the hardware protocol)
 
+**Depot pairing** [Depot-Kopplung]:
+The permission one user gives one installation for one inventory in Spurwerk Depot, confirmed there
+with a displayed code. It can be revoked on its own.
+_Avoid_: login, account link
+
+**Pairing key** [Kopplungsschlüssel]:
+The signing key that belongs to exactly one Depot pairing and proves that a request comes from the
+paired installation. It ends with the pairing.
+_Avoid_: client secret, device code (the short-lived code of a pairing in progress)
+
 **Settings** [Einstellungen]:
 The user's preferences and configured hardware connections, kept in the data root.
 _Avoid_: config (alone), preferences file

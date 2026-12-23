@@ -1,6 +1,6 @@
 # Standards and law
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-09.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 Part 01 of the research of R-UI-22 (ADR-0012 rule 2): what WCAG 2.2 read through WCAG2ICT,
 EN 301 549 V4.1.1, the ISO 9241 parts, the European Accessibility Act with the BFSG and Section
@@ -143,6 +143,11 @@ the inspector. Under WCAG they count as a conforming alternate version only if t
 themselves, offer the same information and functions in the same language, are as current as the
 canvas and are reachable accessibly (S1, conformance requirement 1). The 3D view relies on them
 entirely (R-UI-25) and still owes 1.4.2, 2.1.2, 2.2.2 and 2.3.1 (S1, conformance requirement 5).
+Corrected 2026-12-23: WCAG 2.2 defines conformance, and with it the conforming alternate version,
+only for web pages (S1 §5.3), and WCAG2ICT does not use the term (S3). For the app the footing is
+WCAG2ICT's "Comments on Conformance" (S3), by which information in one part need not conform where
+another part offers it in conforming form, except for those four criteria, together with
+EN 301 549 §14.3 (§3.4).
 
 | Criterion | Plan canvas | Control panel |
 |---|---|---|
@@ -388,7 +393,7 @@ PDF the app writes directly rather than from markup (S3). Spurwerk writes PDF 2.
 19. **Help.** One Help location in the app and on every web page, linking to the guide's chapter
     "Accessibility" with its support route (3.2.6; EN 12.3; R-UI-24, with R-DOC-9).
 20. **Accessible alternative.** Object list and inspector carry all information and functions of
-    the canvases, always current (conforming alternate version; EN §14.3; R-UI-25).
+    the canvases, always current (WCAG2ICT, "Comments on Conformance"; EN §14.3; R-UI-25).
 
 ## 8. Open questions
 

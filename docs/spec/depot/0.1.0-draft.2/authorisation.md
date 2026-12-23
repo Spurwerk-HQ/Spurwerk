@@ -1,6 +1,6 @@
 # Device authorisation for Spurwerk Depot
 
-> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — pre-release draft. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -101,7 +101,8 @@ the owner approved 20 new attempts per rolling minute and 100 outstanding
 attempts per server on 21 December 2026. Both clients and all inventories
 share these budgets. Only successful starts consume capacity. Keep pending
 confirmations, collection and revocation available when admission stops.
-Measure load and review production limits separately before implementation.
+On 23 December 2026 the owner made these two limits the starting values for production.
+Measure them in M2.
 
 ## Refusing new attempts
 
@@ -188,8 +189,8 @@ and [client challenges](challenge-trial.md) without credentials or network acces
 
 This profile extends [RFC 7009 §2](https://www.rfc-editor.org/rfc/rfc7009.html#section-2)
 using the checks in [RFC 9449 §4.3](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3),
-both reviewed on 22 December 2026. The decision covers the isolated trial.
-The bearer fixtures, detailed error bodies and D7 approval remain separate.
+both reviewed on 22 December 2026. ADR-0050 rule 9 confirms the revocation
+decision for the next contract version. Keep the bearer fixtures offline.
 
 ## Proof retries
 
@@ -207,17 +208,17 @@ Respect the earlier limit, the original deadline, current permission and
 generation. Preserve polling delays and the lost rotation reply rule.
 
 The separation follows [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
-checked on 21 December 2026. The numerical limit belongs to this trial.
-No proof fields enter the bearer schema or D7.
+checked on 21 December 2026. ADR-0050 rule 8 confirms the retry limit.
+No proof fields enter the bearer schema of this draft.
 
 ## Decision boundary and sources
 
 The bearer form reflects the existing draft only. A copy can be used until expiry
-or revocation. On 21 December 2026 the owner selected DPoP as the target for
-both builds. A bearer-only profile cannot satisfy that target. Review the
-remaining choices in [the separate DPoP proposal](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
-under [O-94](../../../open-points.md) before implementation. This profile authorises
-no new data flow, credential storage, service deployment or real connection.
+or revocation. On 23 December 2026 the owner accepted
+[ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md) under
+[O-94](../../../open-points.md). It fixes the DPoP profile of both builds and approves its
+proof fields in D7. A bearer-only profile cannot satisfy it. The next contract version carries
+the profile. Until then this draft serves offline checks only and permits no real connection.
 
 Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
 [RFC 6749 §§5 and 6](https://www.rfc-editor.org/rfc/rfc6749.html#section-5),
@@ -232,16 +233,17 @@ Checked on 22 December 2026 for O-94. The individual Internet-Draft
 [draft-parecki-oauth-dpop-device-flow-01 §§3.1–3.2](https://datatracker.ietf.org/doc/html/draft-parecki-oauth-dpop-device-flow-01#section-3)
 of 18 December proposes binding the device code to the key at the initial
 request, checking that key at every poll and retaining the binding for
-both credentials of a public client. This matches the proposed sequence in
+both credentials of a public client. This matches the sequence in
 [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md).
 The draft is work in progress. Its device flow does not define the
 [revocation extension](#device-revocation).
 
-Before choosing error responses for both clients, distinguish a proof that
-fails verification from a valid proof made with a different key. The draft
-recommends `invalid_dpop_proof` at initiation and uses `invalid_grant` for
+The draft recommends `invalid_dpop_proof` at initiation and uses `invalid_grant` for
 both poll failures. [RFC 9449 §5](https://www.rfc-editor.org/rfc/rfc9449.html#section-5)
 uses `invalid_dpop_proof` for a failed proof at the token endpoint.
-Neither error is a [nonce challenge](#proof-retries). The polling error
-mapping remains open. This comparison changes neither the bearer fixtures
-nor the approved data flow.
+Corrected 2026-12-23. ADR-0050 rules 3 and 8 require a fresh proof
+on the initial request and each poll. At the token endpoint return
+`invalid_dpop_proof` for invalid evidence and `invalid_grant` for a valid
+proof from another key. Preserve the approval, attempt and grant in both
+cases. Both clients stop visibly. Only `use_dpop_nonce` permits an
+automatic [proof retry](#proof-retries).
