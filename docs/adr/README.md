@@ -29,7 +29,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Accepted | – |
 | [0014](0014-native-programs-and-server-packages.md) | Native programs per platform; Flatpak, AppImage, DEB and RPM for the Linux desktop; the server variant as DEB package and OCI image | Accepted; "X11 as fallback" in rule 3 superseded by ADR-0040, the USB portal in rule 3 by ADR-0042 | O-75 (after 1.0), O-89 |
 | [0015](0015-one-data-root-and-a-clean-installation-lifecycle.md) | One data root; install, update and uninstall without leftovers; portable version, autosave, backup and restore | Accepted; the accepted leftovers of rules 2, 6 and 9 widened by ADR-0043 | O-43, O-44 |
-| [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Accepted | O-56, O-61, O-62, O-63 |
+| [0016](0016-one-main-repository-and-satellites.md) | One main repository; satellite repositories only for a separate lifecycle | Accepted; its rule 5 superseded in one point by ADR-0054 | O-56, O-61, O-62, O-63 |
 | [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
 | [0019](0019-user-guide-with-mdbook.md) | The user guide is built with mdBook and translated with gettext | Accepted; its one exception to "our own code is Rust only" superseded by ADR-0027 | O-39, O-47 |
@@ -67,9 +67,10 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0051](0051-heic-photos-kept-without-a-decoder-in-releases.md) | HEIC photos kept without a decoder in releases | Accepted; supersedes part of ADR-0041 rule 1 | O-93 |
 | [0052](0052-automated-reading-of-product-pages-with-the-makers-permission.md) | Automated reading of product pages with the maker's permission | Accepted; its rule 1 superseded in one point by ADR-0053 | O-27 |
 | [0053](0053-track-makers-that-do-not-consent.md) | Track makers that do not consent: sources after silence, conditions and later refusal | Accepted | O-27 |
+| [0054](0054-catalogue-as-json-data-sets-per-manufacturer.md) | The Catalogue as JSON data sets, one per manufacturer, with a source at every value | Accepted; supersedes ADR-0016 rule 5 in one point | – |
 
-Decisions already scheduled for an ADR: Catalogue storage format (O-27, M1) and the open article
-database (O-27, M2), sandbox technology for scripts and extensions with the extension interface
+Decisions already scheduled for an ADR: opening the article database to contributions (O-27, M2),
+sandbox technology for scripts and extensions with the extension interface
 (O-10, before M7), web interface technology (O-48, after 1.0, before the web control panel or
 the server variant), protocol drivers as extensions
 (after 1.0, [08](../plan/08-extension-system.md) §9.3).

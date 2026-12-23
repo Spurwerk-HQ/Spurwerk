@@ -1,8 +1,10 @@
 # ADR-0016 — One main repository; satellite repositories only for a separate lifecycle
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-09.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Accepted on 2026-12-09 by @greluc
+- **Status:** Accepted on 2026-12-09 by @greluc; its rule 5 superseded in one point by
+  [ADR-0054](0054-catalogue-as-json-data-sets-per-manufacturer.md): the repository of the article
+  database comes in M1a
 - **Date:** 2026-12-08
 - **Deciders:** @greluc
 - **Related:** R-DOC-3 · R-LIB-9 · R-SEC-11 · R-EXT-13 · O-2 · O-12 · O-27 · O-29 · O-44 · O-56 ·
