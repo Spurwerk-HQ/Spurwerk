@@ -103,7 +103,8 @@ Measure the starting limits in M2. A change requires another version.
 
 Check [OAuth replies](reply-checks.md) from [original bytes](raw-replies.md) against the original request before
 acting on the status, error or replacement nonce. Check [inventory refusal bodies](raw-inventory.md)
-for 401 and 503. For 401 check the [response shape](inventory-controls.md) and [challenge](inventory-replies.md)
+for all 16 problem types, including the 409 restriction on upload append
+and empty HEAD errors. For 401 check the [response shape](inventory-controls.md) and [challenge](inventory-replies.md)
 before scheduling a retry.
 
 | Condition | Result |

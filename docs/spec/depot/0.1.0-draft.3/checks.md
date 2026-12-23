@@ -89,11 +89,20 @@ function Assert-InventoryRefusal($Reply, $Method, $Code) {
         throw 'Inventory cache'
     }
     if ($Method -ceq 'head') { return }
-    $kind = if ($Code -ceq '401') { 'authentication' } else { 'busy' }
+    $kind = switch -CaseSensitive ($Code) {
+        '401' { 'authentication' }
+        '409' { 'offset' }
+        '412' { 'stale' }
+        '416' { 'range' }
+        '503' { 'busy' }
+        'default' { $null }
+        default { throw 'Unknown inventory refusal' }
+    }
     $problem = $Reply.content.'application/problem+json'.schema
     if ($Reply.content.Count -ne 1 -or
         $problem.'$ref' -cne './exchange.json#/$defs/problem' -or
-        $problem.properties.type.const -cne "urn:spurwerk:depot:$kind") {
+        ($null -eq $kind -and $problem.Count -ne 1) -or
+        ($null -ne $kind -and $problem.properties.type.const -cne "urn:spurwerk:depot:$kind")) {
         throw 'Inventory problem'
     }
 }
@@ -150,7 +159,7 @@ function Assert-DepotProtection($Document, $Baseline) {
                     $delay = if ($code -ceq '429') { 'admissionDelay' } else { 'busyDelay' }
                     if ($fields.'Retry-After'.'$ref' -cne "#/components/headers/$delay") { throw 'Capacity' }
                 }
-                if (!$authority -and $code -cin '401','503') {
+                if (!$authority -and $code -cin '401','409','412','416','503','default') {
                     Assert-InventoryRefusal $reply $method.Key $code
                 }
                 if ($authority) {

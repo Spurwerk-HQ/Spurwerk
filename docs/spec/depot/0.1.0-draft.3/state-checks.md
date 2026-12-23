@@ -189,7 +189,7 @@ function New-InventoryTrial {
     $expected = @{
         lib = 'E1CE0C60316FD37749BE37FD8249C2D7A4A123C6E5F31AB38E46C7B9DA0D124F'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
-        refusal = '1D21FE15E1688A417D626877BF5CC869C15B6E3FB20721DF7F0ACD3F44C9474B'
+        refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
         responses = '5E5D4049D0B1C94F4091DC68B8A88A5621701870158723EC45FBB2EF7E199264'
         authorisation = 'F8639B48BC558208AE057BD14438407AF05C9A60B5BE4B9D1749CE2F963ED176'
@@ -234,9 +234,9 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 40 library tests before
+and its grammar, limit and fixture tests. Require 43 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
-[OAuth body checks](raw-replies.md), six [inventory refusal checks](raw-inventory.md)
+[OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md)
 and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).

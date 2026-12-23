@@ -140,6 +140,24 @@ extra fields, wrong title bounds or units, missing type or status
 agreement, ambiguous numeric handling or skipped envelope checks.
 The restored version passed again.
 
+### All inventory problem types
+
+On 23 December 2026 the implementing session reproduced a rejected 400
+problem and an unrecognised empty HEAD error. The [nine body checks](../spec/depot/0.1.0-draft.3/raw-inventory.md)
+cover all 16 problem types, the append restriction, duplicate decoded
+names and the exact one MiB boundary. They caught 14 deliberately
+faulty variants and passed again after restoration. The single pass
+does not bound the decoder's internal scratch allocation per field.
+
+A separate Codex session without implementation context reviewed the
+reader at Git blob `bf553eb`, the shared envelope helpers and both
+comparison modes on the same date. It found no blocker for synthetic
+inputs. It identified a missing independent check of the OpenAPI
+append constraint. The [response controls](../spec/depot/0.1.0-draft.3/inventory-controls.md)
+rejected 12 changes to named responses and one change to the default.
+The independent reviewer repeated all 13 controls and verified both
+procedure digests. The follow-up found no remaining blocker.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -151,7 +169,8 @@ The restored version passed again.
 - Check empty 429 replies only for device starts and empty 503 replies
   for all four operations. Require one positive whole-second delay.
   Neither a delay nor a nonce alone can trigger another request.
-- Check inventory 401 and 503 separately from OAuth. HEAD requires
+- Check all 16 inventory problem types separately from OAuth.
+  An append at 409 accepts only `offset`. HEAD errors require
   zero bytes. Other operations require a matching problem, HTTP status
   and title of one to 120 Unicode scalar values. Unsupported numeric
   forms cannot authorise an action.

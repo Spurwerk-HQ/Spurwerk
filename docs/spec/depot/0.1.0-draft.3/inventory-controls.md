@@ -16,6 +16,9 @@ and 503, remove each mandatory header from the ordinary refusal and
 the HEAD refusal. Change the ordinary media types, reference and
 problem type. Add a body to HEAD. Require all eleven changes per status
 to fail for the intended reason and restore the original after each.
+For upload append (409), edit and stock (412) and download (416), drop
+or replace the type constraint and try the unrestricted default.
+The default itself must still refer directly to the shared problem.
 
 Combine the local problem definition with the response-specific
 constraint. Try each problem with every status from 400 to 599.
@@ -68,6 +71,29 @@ foreach ($profile in @(
 }
 if ($rejected -ne 22) { throw 'Inventory refusal coverage' }
 'Rejected 22 weakened inventory responses and checked 402 problem bodies.'
+
+$constraints = 0
+foreach ($op in $api.paths.Values.Values) {
+    foreach ($code in '409','412','416') {
+        if (!$op.responses.Contains($code)) { continue }
+        $reply = $op.responses[$code]
+        if ($reply.'$ref') { $reply = $parts.responses[$reply.'$ref'.Split('/')[-1]] }
+        $shape = $reply.content['application/problem+json'].schema
+        foreach ($change in @(
+            @($shape.properties.type,'const',$null,'Inventory problem'),
+            @($shape.properties.type,'const','urn:spurwerk:depot:conflict','Inventory problem'),
+            @($op.responses,$code,@{'$ref'='#/components/responses/problem'},'Inventory problem')
+        )) {
+            Assert-DepotResponseControl $api $old $change
+            $constraints++
+        }
+    }
+}
+$defaultProblem = $parts.responses.problem.content['application/problem+json'].schema
+Assert-DepotResponseControl $api $old @($defaultProblem,'properties',@{},'Inventory problem')
+if ($constraints -ne 12) { throw 'Named problem coverage' }
+Assert-DepotProtection $api $old
+'Rejected 12 weakened operation constraints and one changed default problem.'
 ```
 
 ## Compare decoded decisions
