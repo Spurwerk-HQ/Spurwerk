@@ -65,13 +65,15 @@ function Get-Helpers([string]$Source, [string[]]$Names) {
 
 $common = @(Get-Sections $legacy comparison-suite 6)
 $traces = @(Get-Sections $legacy comparison-checks 8)
+$device = @(Get-Sections $legacy authorisation-checks 5)
+$states = @(Get-Sections $contract device-states 2)
 $run = @(Get-Sections $contract comparison-suite 4)
 $sections = @(
     $run[0]
     Get-Helpers $common[0] Get-ReviewedHead
     Get-Helpers $common[1] Get-VerifiedPaths,Get-ContractDigests
     Get-Helpers $common[2] Get-ExampleBlock,New-ExampleModule,Add-ExampleModule
-    Get-Helpers $common[5] Assert-SuiteTotals,Test-LocalPackage
+    Get-Helpers $common[5] Assert-SuiteTotals,Test-LocalPackage,Assert-DepotReport
     Get-Helpers $traces[1] Write-DepotSample
     $traces[0]
     'function Test-Profile {'
@@ -81,8 +83,17 @@ $sections = @(
     Get-Sections $contract reply-checks 1
     Get-Sections $contract reply-cases 1
     '}'
+    'function Test-GrantStates($profile) {'
+    $device[1]
+    $device[3]
+    $device[4]
+    $states[0]
+    $traces[6]
+    $traces[7]
+    '}'
     'function Test-Pairing {'
     Get-Sections $contract pairing-checks 2
+    $states[1]
     '}'
     $run[1]
     Get-Sections $legacy outcome-comparison 1
@@ -95,7 +106,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '0C757BCBFE34E4EF394EB4A8C6E2367CEA417193E7E4A6629FCE7B139B9F763C'
+$expected = '1ED32C345AA5CEC4BA72215CFA04CA8675805C63F6A67E8E7E009915F758E93A'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -115,7 +126,7 @@ worktrees after recording the results.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '0C757BCBFE34E4EF394EB4A8C6E2367CEA417193E7E4A6629FCE7B139B9F763C') { throw 'Comparison changed' }
+    '1ED32C345AA5CEC4BA72215CFA04CA8675805C63F6A67E8E7E009915F758E93A') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

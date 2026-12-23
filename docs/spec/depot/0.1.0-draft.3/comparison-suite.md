@@ -118,7 +118,9 @@ filtered tests. The 11 include the six base tests. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
 [proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
-and [service decisions](pairing-checks.md) separately.
+and [service decisions](pairing-checks.md) separately. Require all
+[12,000 polling and 480 grant decisions](device-states.md) from the
+same pair of revisions. The grant checks use the current device profile.
 
 ```powershell
 Add-ExampleModule save/queue restart restart-checks

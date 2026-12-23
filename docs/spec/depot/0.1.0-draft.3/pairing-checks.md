@@ -101,6 +101,10 @@ empty success. Only a separate authorised read distinguishes access
 retained (**V**) from access withdrawn (**X**). Compare the internal
 outcomes locally. Never expose them in the revocation response.
 
+For the [joint procedure](comparison-suite.md) also compare the
+[ordered poll and grant decisions](device-states.md). The two blocks
+here alone cover the 42 decisions below.
+
 ## Joint service comparison
 
 For SYNC-01, compare the service observations for both trials above.
