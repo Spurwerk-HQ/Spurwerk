@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-22.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-23.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -427,7 +427,7 @@ installation, prints it and gets a parts list.
 - Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its storage format with ADR
   (O-27), every entry with its origin and licence (R-LIB-1); the starter set with the 19 track
   systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
-  answered or left its follow-up unanswered (ADR-0030 rule 8, R-LIB-2); XTrackCAD parameter-file
+  answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
@@ -454,7 +454,7 @@ installation, prints it and gets a parts list.
 planned with imported XTrackCAD parameter files holds only references to their entries, reopens
 identically on the same machine after those files change, and on a machine without them shows each
 such piece as a placeholder with the offer to import (O-23); every track system of the starter set
-is complete under ADR-0030 rule 4, every value names its source, and provisional values show as
+is complete under ADR-0030 rule 4 and ADR-0053 rule 7, every value names its source, and provisional values show as
 such; the format has a published JSON Schema; a saved Project holds no user name, host name or
 absolute path (R-SEC-3); a small layout is planned with the keyboard alone, and the
 accessibility-tree tests of its views pass; the exported track plan
@@ -540,7 +540,7 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   security review of the service and its peer check (ADR-0029 rule 13, O-70).
 - XTrackCAD layout import; Project templates.
 - Set-up of the open article database (O-27); its first release under the ODbL from the starter
-  set (R-LIB-9).
+  set (R-LIB-9), with one data set per manufacturer (ADR-0053 rule 8).
 
 **Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
 fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence import with every

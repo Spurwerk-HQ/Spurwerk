@@ -1,7 +1,7 @@
 # Modularity and extensibility
 
 > **Doc type:** Living spec — §2 and §3 binding (ADR-0007, accepted); the rest proposed until
-> ADR-0008 is accepted. Last reviewed: 2026-12-21.
+> ADR-0008 is accepted. Last reviewed: 2026-12-23.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -295,6 +295,9 @@ or change interlocking logic.
 - An update happens only on the user's request. One that needs further capabilities or another
   major extension interface version asks again. The previous version stays until the user
   removes it, so an update can be undone.
+- When the user refreshes an index that revokes an installed version of a data package, the app shows
+  the reason and offers the current version; the installed one stays until the user removes it
+  (R-LIB-8, ADR-0053 rule 9). Revoked extensions are switched off (R-EXT-19).
 - Removing a package deletes its files. Projects keep their embedded Catalogue snapshots (R-LIB-6)
   and their extension data (08 §9.2); the Catalogue keeps the version of an entry of third-party
   data from the package that a Project references (04 §2).
