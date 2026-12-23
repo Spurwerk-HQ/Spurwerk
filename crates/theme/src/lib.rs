@@ -10,6 +10,7 @@ mod colour;
 mod contrast;
 mod dark;
 mod error;
+mod font;
 mod limit;
 mod pack;
 mod setting;

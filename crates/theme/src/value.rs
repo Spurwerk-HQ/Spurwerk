@@ -43,6 +43,11 @@ pub enum Typeface {
     Mono,
 }
 
+impl Typeface {
+    /// Every bundled face.
+    pub const ALL: [Self; 2] = [Self::Sans, Self::Mono];
+}
+
 /// A bundled weight (design system 04 §2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Weight {
@@ -50,6 +55,11 @@ pub enum Weight {
     Regular,
     /// 600.
     SemiBold,
+}
+
+impl Weight {
+    /// Every bundled weight.
+    pub const ALL: [Self; 2] = [Self::Regular, Self::SemiBold];
 }
 
 /// How a motion runs from its start (0, 0) to its end (1, 1): a cubic Bézier curve.

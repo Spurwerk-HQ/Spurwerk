@@ -41,12 +41,14 @@ pub fn run(theme: Theme) -> Result<(), WindowError> {
     let options = NativeOptions {
         viewport,
         renderer: Renderer::Wgpu,
+        system_font_fallback: false,
         ..NativeOptions::default()
     };
     eframe::run_native(
         TITLE,
         options,
         Box::new(move |creation| {
+            spwk_ui_kit::api::install_fonts(&creation.egui_ctx);
             spwk_ui_kit::api::apply_theme(&creation.egui_ctx, &theme);
             Ok(Box::new(Workbench))
         }),

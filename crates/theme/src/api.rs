@@ -9,6 +9,7 @@ pub use crate::contrast::check_contrast;
 pub use crate::dark::dark;
 pub use crate::error::ThemeError;
 pub use crate::error::ThemeProblem;
+pub use crate::font::font_file;
 pub use crate::pack::Manifest;
 pub use crate::pack::Mode;
 pub use crate::pack::Pack;

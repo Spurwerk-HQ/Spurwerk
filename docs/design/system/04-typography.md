@@ -1,6 +1,6 @@
 # Typography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 Typefaces, text styles and how text scales. Sources: the [synthesis](../research/05-synthesis.md)
 §2.5 and part 03 §6 of the research.
@@ -27,7 +27,8 @@ Typefaces, text styles and how text scales. Sources: the [synthesis](../research
 - Two weights: Regular (400) and SemiBold (600). Emphasis is SemiBold, never colour alone.
 - No italic and no light weights in the UI.
 - The app bundles four files: Noto Sans Regular and SemiBold, Noto Sans Mono Regular and SemiBold.
-  They may be subset to the scripts that the bundled language packs need.
+  They may be subset to the scripts that the bundled language packs need. They are the hinted
+  TrueType files of the two releases, unchanged, in `crates/theme/fonts/` with their `OFL.txt`.
 
 ## 3. Type scale
 
@@ -60,9 +61,8 @@ Typefaces, text styles and how text scales. Sources: the [synthesis](../research
 - Numbers in a column align at the end of the column, or at the decimal separator where they have
   one.
 - A number in running text, such as "3 turnouts", stays in Noto Sans.
-- When the fonts are bundled (M1), the check confirms that Noto Sans Mono's zero differs from the
-  capital O and its 1 from l and I, as part 03 §6.1 asks; if not, a feature or another face is
-  chosen.
+- Noto Sans Mono's zero differs from the capital O and its 1 from l and I, as part 03 §6.1 asks;
+  the tests of `ui-kit` compare them as drawn, in both weights.
 
 ## 5. Text floor
 
@@ -101,7 +101,8 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
 - Whether egui applies OpenType features (part 03 §6.1). Answered 2026-12-09 for egui 0.38.0:
   only a font's default features apply and none can be selected; variation axes such as the
   weight can be set per font or per text section (O-28).
-- The zero and the 1, l and I of Noto Sans Mono (§4).
+- The zero and the 1, l and I of Noto Sans Mono (§4). Answered 2026-12-23 with egui 0.38.1: they
+  differ in Regular and SemiBold.
 - Which platform settings for text eframe passes on (O-34, O-37). Answered 2026-12-09 for eframe
   0.38.0: none; neither text scaling nor the text cursor width reaches egui, so the app reads them
   itself (O-34, O-83). Corrected 2026-12-20: under GNOME on X11 and XWayland the factor at start

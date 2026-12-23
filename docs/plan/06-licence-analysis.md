@@ -356,7 +356,11 @@ files disagree with each other is not cleared.
 | Cantarell Regular, version 0.05, as embedded in the crate `sctk-adwaita` 0.10.1 (`src/title/Cantarell-Regular.ttf`, SHA-256 `d15f25bcdaba2e25f54c32d4e29e68fedeb1b7a1d8fbc83f7c4475916e93b55f`) | `OFL-1.1`: the font file's own name table, "Copyright (c) 2009-2011, Understanding Limited" and "Copyright (c) 2010-2011, Jakub Steiner", no Reserved Font Name; the crate itself (MIT) carries no licence file for the font | The unmodified font inside the Linux programs, for the window title that `winit` draws under Wayland without server-side decorations (04 §10) | 2026-12-23 | Claude, for @greluc |
 | msi-path-guard, tag `v0.1.0` (2026-12-20) of `greluc/msi-path-guard`, release asset `msi-path-guard-0.1.0-wix.zip` | `MIT OR Apache-2.0`: `LICENSE-MIT` ("Copyright (c) 2026 the P4KX contributors") and `LICENSE-APACHE` at the tag, and the SPDX lines of `wix/path-guard.wxi` and `wix/Set-PathGuardPackageCode.ps1` | Those two files, unchanged, from the release archive that CI downloads pinned by SHA-256; never committed (ADR-0043 rule 2) | 2026-12-20 | Claude, for @greluc |
 
-The font files' own licence metadata is read again when M1 bundles them. No source of the
+The Noto files were bundled on 2026-12-23, unchanged: `hinted/ttf` of `NotoSans-v2.015.zip`
+(SHA-256 `0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5`) and of
+`NotoSansMono-v2.014.zip` (`090cf6c5e03f337a755630ca888b1fef463e64ae7b33ee134e9309c05f978732`),
+with the `OFL.txt` that both archives share. The name tables of the four files state the same
+copyright notice and OFL 1.1, and their embedding permission is unrestricted. No source of the
 program's code is cleared yet; msi-path-guard's two WiX files above serve only the Windows MSI.
 Likely candidates from §2, with the version clause as checked on
 2026-12-08 at the URLs of §2:

@@ -9,7 +9,6 @@ use eframe::egui;
 use eframe::egui::Color32;
 use eframe::egui::Context;
 use eframe::egui::CornerRadius;
-use eframe::egui::FontFamily;
 use eframe::egui::FontId;
 use eframe::egui::Margin;
 use eframe::egui::Shadow;
@@ -27,14 +26,10 @@ use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::Mode;
-use spwk_theme::api::TextStyle;
 use spwk_theme::api::TextToken;
 use spwk_theme::api::Theme;
-use spwk_theme::api::Typeface;
-use spwk_theme::api::Weight;
 
-const SANS_SEMI_BOLD: &str = "sans-semi-bold";
-const MONO_SEMI_BOLD: &str = "mono-semi-bold";
+use crate::font::font_id;
 
 /// Draws everything in `context` with the values of `theme` from the next frame on.
 pub fn apply_theme(context: &Context, theme: &Theme) {
@@ -45,18 +40,6 @@ pub fn apply_theme(context: &Context, theme: &Theme) {
     };
     context.set_theme(base);
     context.all_styles_mut(|current| current.clone_from(&style));
-}
-
-/// The font of a text style.
-#[must_use]
-pub fn font_id(style: TextStyle) -> FontId {
-    let family = match (style.face, style.weight) {
-        (Typeface::Sans, Weight::Regular) => FontFamily::Proportional,
-        (Typeface::Mono, Weight::Regular) => FontFamily::Monospace,
-        (Typeface::Sans, Weight::SemiBold) => FontFamily::Name(SANS_SEMI_BOLD.into()),
-        (Typeface::Mono, Weight::SemiBold) => FontFamily::Name(MONO_SEMI_BOLD.into()),
-    };
-    FontId::new(style.size.get(), family)
 }
 
 fn style(theme: &Theme) -> Style {
