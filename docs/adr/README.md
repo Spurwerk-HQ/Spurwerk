@@ -71,7 +71,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0055](0055-article-database-open-to-contributions.md) | The article database open to contributions: sources, review, contents licence and withdrawal | Accepted; drops the delivery status of ADR-0028, ADR-0039, ADR-0052 and ADR-0054; completes ADR-0053 rule 6 | – |
 | [0056](0056-native-menu-bar-on-macos-and-its-limits-for-the-emergency-stop.md) | The native menu bar on macOS with `muda`, and its limits for the emergency stop | Accepted; supersedes ADR-0011 rules 1, 6 and 11 in part, on macOS only | O-74 (checks on a Mac) |
 | [0057](0057-extensions-as-webassembly-components-in-processes-of-their-own.md) | Extensions as WebAssembly components on `wasmtime` LTS, each in a process of its own, with a Python subset as the script language | Accepted; its rule 2 changed for the bundled interpreter, and its rules 3, 4 and 10 completed, by ADR-0058 | – |
-| [0058](0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) | Monty shipped as bytecode, and extension processes on a local socket | Proposed | O-95 |
+| [0058](0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) | Monty shipped as bytecode, and extension processes on a local socket | Accepted | O-95 |
 
 Decisions already scheduled for an ADR: version 1 of the extension interface with ADR-0008 (before
 M7), how extensions run in the browser version (after 1.0, ADR-0057 rule 11), web interface

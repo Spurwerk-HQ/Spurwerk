@@ -1,9 +1,10 @@
 # ADR-0058 — Monty shipped as bytecode, and extension processes on a local socket
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-23.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
-- **Status:** Proposed. Settles what ADR-0057 rule 10 left to the sandbox spike, except the values
-  of the limits (O-95); makes one exception to ADR-0057 rule 2 and completes its rules 3 and 4
+- **Status:** Accepted. Decided and accepted by @greluc on 2026-12-23. Settles what ADR-0057 rule 10
+  left to the sandbox spike, except the values of the limits (O-95); makes one exception to ADR-0057
+  rule 2 and completes its rules 3 and 4
 - **Date:** 2026-12-23
 - **Deciders:** @greluc
 - **Related:** R-AUT-9 · R-EXT-6 · R-EXT-16 · R-NF-14 · R-SAFE-7 · R-SEC-2 · R-SEC-9 · R-SEC-12 ·
