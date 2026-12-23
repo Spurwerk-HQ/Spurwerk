@@ -286,8 +286,10 @@ foreach ($key in $inputs.Keys) {
 
 ## Compare the clients
 
-Eight model traces and twelve wire test traces must agree byte for byte with
-Depot. Check [search and cursor choices](query-comparison.md) before reading a page.
+Corrected 2026-12-23. The count omitted the comparison of the selected
+record. Require nine model traces and thirteen wire test traces, including
+the [calendar results](wire-check/README.md#calendar-days), to agree byte
+for byte with Depot. Check [search and cursor choices](query-comparison.md) before reading a page.
 Compare [the record selected for a local link](link-comparison.md)
 against each installation's own pairing after reading the results.
 Compare [name and note proposals](record-trial.md#stale-name-and-note-edits)
@@ -327,6 +329,7 @@ Compare-ClientCase receipt-targets wire receipt_targets receipt_targets
 Compare-ClientCase creation-retry wire record_retry creation_retry_matrix
 Compare-ClientCase record-retry wire record_retry record_retry_matrix
 Compare-ClientCase price-precision wire price_precision price_precision
+Compare-ClientCase calendar wire calendar private_record_dates
 Compare-ClientCase stock-grants wire stock_grants stock_grants
 Compare-ClientCase custom-grants wire custom_grants custom_grants
 Compare-ClientCase restricted-basic wire custom_grants 'restricted::basic'
@@ -442,7 +445,7 @@ grant to a running client.
 
 ## Check completeness
 
-Expect 77 model and 79 wire tests. Check the counts for each test executable
+Expect 77 model and 87 wire tests. Check the counts for each test executable
 in Cargo order, including the final empty doctest run. Review any change in
 test discovery. Standalone comparisons rerun some cases and do not increase
 these totals. Record both revisions only if both checkouts stay clean and
@@ -481,7 +484,7 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     } finally { Pop-Location }
 }
 Test-LocalPackage $trial model '6,8,3,7,1,4,8,37,3,0'
-Test-LocalPackage $wire wire '37,3,7,2,6,2,2,10,2,3,3,2,0'
+Test-LocalPackage $wire wire '37,3,8,7,2,6,2,2,10,2,3,3,2,0'
 Assert-DepotExamples $base -MaximumDocument $maximumDocument
 Assert-DepotDimensions $base $observed['dimension-groups'] $observed['dimension-grants']
 Assert-DepotProblems $base

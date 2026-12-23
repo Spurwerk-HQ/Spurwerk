@@ -282,6 +282,28 @@ currencies and one code without a minor unit, checked against
 dated 17 September 2026 on 22 December 2026. A complete currency
 catalogue and live imports remain outside this trial.
 
+## Calendar days
+
+The [calendar checks](tests/calendar.rs) apply after structural validation.
+They use only the embedded synthetic [private read](../examples/read-private.json)
+and [page](../examples/page.json) plus in-memory changes. Check every
+supplied purchase and warranty day, all 32 extensions and both dates
+of each of 32 maintenance entries. Missing or cleared groups supply no
+dates. Check maintenance on creation and editing as well as on reads.
+
+Use the [Gregorian rules](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.7)
+checked on 23 December 2026. Match Depot's civil year range 0001 to 9999.
+Require full days. For two warranty bounds accept equality and reject
+a reversed period. Check a single boundary on its own. An invalid day in
+any item stops the page, including a final item after 99 archive markers.
+
+Run `cargo +1.100.1 test --locked --offline --test calendar` in this
+directory. The [joint comparison](../comparison-checks.md#purchase-precision-and-warranty-dates)
+checks the ordered purchase and warranty results against Depot. Keep the
+[separate definition checks](../record-checks.md#typed-custom-values)
+for custom values with a date type. This trial changes no raw reader,
+authorisation decision, local Collection or wire field.
+
 ## Basic field grants
 
 Run `cargo +1.100.1 test --locked --offline --test basic_fields` to check

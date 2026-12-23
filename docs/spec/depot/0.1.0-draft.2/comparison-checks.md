@@ -355,6 +355,20 @@ $periods = foreach ($start in $bounds) {
 Assert-DepotTraces 'warranty' ($periods -join '') $results[6] $expectedPeriods
 ```
 
+The [Rust calendar trial](wire-check/README.md#calendar-days) checks the
+same six purchases and sixteen warranty periods in the joint run. Only
+Depot sees whether a missing day represents an unknown, year-only or
+month-only purchase. Each produces the same absence for both clients.
+In a separate test, change one date at a time in each of 99 positions
+on a single read and the last item of a full page. All 198 changes to
+29 February 2100 must fail. Also check the first and middle items.
+
+Corrected 2026-12-23. Independent review found that comparing only years
+or only years and months passed the initial Rust cases. Check both orders
+of two days in February and of dates in different months of the same year.
+On Windows x86-64 all 17 altered copies failed, including both shortened
+comparisons. The unchanged eight tests passed before and after the trial.
+
 These decisions check dates in an authorised read. They do not prove
 that a client preserves its own copy after omission or that a writer
 enforces grants. Repeat those checks in both builds.
