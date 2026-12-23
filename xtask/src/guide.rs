@@ -19,6 +19,8 @@ use std::process::ExitStatus;
 
 use spwk_theme::api::ThemeError;
 
+use crate::folder;
+use crate::folder::FolderError;
 use crate::guide::catalogue::Catalogue;
 use crate::guide::catalogue::CatalogueError;
 use crate::guide::page::Files;
@@ -60,6 +62,8 @@ pub(crate) enum GuideError {
     Book(ExitStatus),
     #[error("{path} could not be read or written: {source}")]
     File { path: PathBuf, source: io::Error },
+    #[error(transparent)]
+    Folder(#[from] FolderError),
     #[error("{path}: {source}")]
     Catalogue {
         path: &'static str,
@@ -123,7 +127,7 @@ pub(crate) fn check_accessibility(
     let copy_of_guide = work.join("accessibility");
     empty(&copy_of_guide)?;
     copy(Path::new(axe), &copy_of_guide.join(CHECKER))?;
-    let files = files(&repository.root().join(GUIDE_FOLDER))?;
+    let files = folder::files(&repository.root().join(GUIDE_FOLDER))?;
     for (name, path) in &files {
         copy(path, &copy_of_guide.join(name))?;
     }
@@ -148,24 +152,6 @@ pub(crate) fn check_accessibility(
 /// Whether a file is a page that stays open; the pages for the help command lead on at once.
 fn is_chapter(name: &str) -> bool {
     page::is_page(name) && !name.contains("/help-")
-}
-
-/// Every file of the built guide by its path in it, in a fixed order.
-pub(crate) fn files(folder: &Path) -> Result<Vec<(String, PathBuf)>, GuideError> {
-    let mut files = Vec::new();
-    let mut folders = vec![(String::new(), folder.to_path_buf())];
-    while let Some((prefix, folder)) = folders.pop() {
-        for path in entries(&folder)? {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            if path.is_dir() {
-                folders.push((format!("{prefix}{name}/"), path));
-            } else {
-                files.push((format!("{prefix}{name}"), path));
-            }
-        }
-    }
-    files.sort();
-    Ok(files)
 }
 
 fn translations(repository: &Repository) -> Result<Catalogue, GuideError> {
@@ -222,7 +208,7 @@ fn write_assets(repository: &Repository, folder: &Path) -> Result<(), GuideError
 
 /// Copies the pages and the search index; the rest is of mdBook's own theme.
 fn take_over(built: &Path, target: &Path) -> Result<(), GuideError> {
-    for path in entries(built)? {
+    for path in folder::entries(built)? {
         let name = path.file_name().unwrap_or_default();
         let is_page = path
             .extension()
@@ -238,7 +224,7 @@ fn take_over(built: &Path, target: &Path) -> Result<(), GuideError> {
 fn read_guide(folder: &Path) -> Result<(Files, BTreeSet<String>), GuideError> {
     let mut texts = Files::new();
     let mut others = BTreeSet::new();
-    for (name, path) in files(folder)? {
+    for (name, path) in folder::files(folder)? {
         if page::is_page(&name) || page::has_extension(&name, "css") {
             texts.insert(name, read(&path)?);
         } else {
@@ -253,12 +239,6 @@ fn empty(folder: &Path) -> Result<(), GuideError> {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(at(folder)(error)),
         _ => Ok(()),
     }
-}
-
-fn entries(folder: &Path) -> Result<Vec<PathBuf>, GuideError> {
-    let entries = fs::read_dir(folder).map_err(at(folder))?;
-    let paths = entries.map(|entry| entry.map(|entry| entry.path()));
-    paths.collect::<Result<_, _>>().map_err(at(folder))
 }
 
 fn read(path: &Path) -> Result<String, GuideError> {

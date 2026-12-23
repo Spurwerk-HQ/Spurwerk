@@ -15,9 +15,11 @@ use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 
+use crate::folder;
+use crate::folder::FolderError;
 use crate::guide;
 use crate::guide::GuideError;
-use crate::package::archive::Archive;
+pub(crate) use crate::package::archive::Archive;
 use crate::package::archive::ArchiveError;
 use crate::package::import_table::ImportError;
 use crate::package::notices::Dependencies;
@@ -70,6 +72,8 @@ pub(crate) enum PackageError {
         libraries: String,
     },
     #[error(transparent)]
+    Folder(#[from] FolderError),
+    #[error(transparent)]
     Guide(#[from] GuideError),
     #[error(transparent)]
     Notices(#[from] NoticeError),
@@ -109,7 +113,7 @@ pub(crate) fn build_portable(
     for (file, name) in RESOURCES {
         archive.add(name, read(&repository.root().join(file))?);
     }
-    for (name, path) in guide::files(&repository.root().join(guide::GUIDE_FOLDER))? {
+    for (name, path) in folder::files(&repository.root().join(guide::GUIDE_FOLDER))? {
         archive.add(format!("{GUIDE}/{name}"), read(&path)?);
     }
     archive.add(NOTICES, dependencies.notices()?.into_bytes());

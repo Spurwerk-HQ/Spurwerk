@@ -1686,7 +1686,13 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   second job builds (R-SEC-12, O-51, O-68). The second build shares no cache or artefact with the
   first and varies build path, user, locale, time zone and umask; every shipped file must match
   bit for bit on every platform, a mismatch stops the release, and diffoscope explains it. Docker
-  Buildx's default provenance attestations are turned off. The supply-chain tool set is minimal
+  Buildx's default provenance attestations are turned off. `cargo xtask compare <first> <second>`
+  compares two folders of packages and names each that differs, with the file inside a ZIP. On Windows
+  both builds load the MSVC toolset 14.44 and the Windows SDK 10.0.26100.0, because the hosted images
+  bring different versions of Visual Studio, and link with `/Brepro`, which takes the time and the ID
+  in the header of a program from its content (checked 2026-12-23: two builds of the portable version
+  in different folders and Cargo homes gave identical files; without the option only those header
+  fields differed). The supply-chain tool set is minimal
   (O-12): `cargo-deny`, no `cargo-vet`, no vendoring; attestations only through `actions/attest`,
   as below.
 - The release workflow follows p4kx's (ADR-0035 rule 6). Its jobs have least privilege: only the

@@ -6,8 +6,10 @@
 mod changelog_fragment;
 mod check;
 mod code;
+mod comparison;
 mod contribution;
 mod finding;
+mod folder;
 mod fuzz;
 mod guide;
 mod markdown;
@@ -23,6 +25,7 @@ use std::io;
 use std::io::Write;
 use std::process::ExitCode;
 
+use crate::comparison::ComparisonError;
 use crate::contribution::ContributionError;
 use crate::fuzz::FuzzError;
 use crate::guide::GuideError;
@@ -33,6 +36,8 @@ use crate::verdict::Verdict;
 /// Why a command could not do its work.
 #[derive(Debug, thiserror::Error)]
 enum CommandError {
+    #[error(transparent)]
+    Comparison(#[from] ComparisonError),
     #[error(transparent)]
     Contribution(#[from] ContributionError),
     #[error(transparent)]
@@ -48,6 +53,9 @@ enum CommandError {
 const USAGE: &str = "usage: cargo xtask <command>
 
   check                  run every check of the repository
+  compare <first> <second>
+                         compare the packages of two builds, each in a folder, and name what
+                         differs
   contributions <range>  check the DCO sign-off and the CLA signature of every commit in the
                          range, such as origin/main..HEAD
   fuzz list [range]      name the fuzz targets, or those that the commits of the range, such as
@@ -81,6 +89,7 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
     let repository = Repository::of_this_crate();
     match arguments {
         ["check"] => Ok(check::run(&repository, out)?),
+        ["compare", first, second] => Ok(comparison::run(first, second, out)?),
         ["contributions", range] => Ok(contribution::run(&repository, range, out)?),
         ["fuzz", "list"] => Ok(fuzz::list(&repository, None, out)?),
         ["fuzz", "list", range] => Ok(fuzz::list(&repository, Some(range), out)?),
