@@ -3,6 +3,8 @@
 
 //! The repository's root and its files.
 
+use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -42,6 +44,15 @@ impl Repository {
         &self.root
     }
 
+    /// The folder of the file at `path` relative to the root, with `/` as separator and at the end.
+    pub(crate) fn folder_of(&self, path: &Path) -> String {
+        let folder = path.parent().unwrap_or(path);
+        let folder = folder.strip_prefix(&self.root).unwrap_or(folder);
+        let mut relative = folder.to_string_lossy().replace('\\', "/");
+        relative.push('/');
+        relative
+    }
+
     /// Paths of the tracked files and of new files that are not ignored, with `/` as separator.
     pub(crate) fn files(&self) -> Result<Vec<String>, RepositoryError> {
         let output = Command::new("git")
@@ -76,4 +87,12 @@ impl Repository {
             source,
         })
     }
+}
+
+/// The Cargo that runs this program, called in the repository's root.
+pub(crate) fn cargo_command(repository: &Repository) -> Command {
+    let program = env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
+    let mut command = Command::new(program);
+    command.current_dir(repository.root());
+    command
 }

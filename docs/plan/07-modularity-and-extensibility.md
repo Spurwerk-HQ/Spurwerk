@@ -85,7 +85,7 @@ Every crate declares its layer (0 to 4) and its kind in its manifest under
 `support`, `extension-host`, `protocol` (Spurwerk Link, ADR-0026), and the
 **implementation kinds**, one per family of extension points: `backend` (the virtual layout is
 one in layer 2), `connection`, `storage`, `platform`, `importer`, `exporter`, `assistant` and
-`client-protocol`. The Depot adapter has its own implementation kind under the
+`client-protocol`. The Depot adapter has its own implementation kind, `depot`, under the
 same dependency rules. A crate that implements an importer and an exporter of one format,
 such as `interchange-omrif`, declares both. The `xtask` architecture test reads the metadata
 from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
@@ -98,6 +98,13 @@ from `cargo metadata`, so a new crate needs its metadata, not a change to the te
 | Layers 0 to 2 build for `wasm32-unknown-unknown` and use no platform API (04 §3.1) | layer; CI build |
 | A crate of kind `protocol` depends on no other crate of the workspace and builds without `std`; only crates of kind `backend`, `connection` and `support` and the fuzz targets depend on it (04 §3.1) | kind; CI build |
 | A crate without metadata, or with an unknown layer or kind, fails | metadata |
+
+A dependency that only a crate's tests use follows the same rules, with one exception: tests of
+every layer may use a crate of kind `support`, which itself stands in layer 4. Cycles are looked
+for among the other dependencies, because the contract suites of `testkit` depend on the ports
+whose implementations use them in their tests. That layers 0 to 2 name no file-system, network,
+process, environment, thread or clock interface of the standard library is checked in their source
+text, as `std` compiles for `wasm32-unknown-unknown` with functions that fail when called.
 
 ### 2.3 Composition
 

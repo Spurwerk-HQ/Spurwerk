@@ -1,12 +1,13 @@
 [package]
 name = "spwk-app"
-description = "The Spurwerk desktop application: composition root and binary."
+description = "The Spurwerk programs and the composition of their components."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+default-run = "spurwerk"
 
 [package.metadata.spwk]
 layer = 4
@@ -15,10 +16,26 @@ kind = "app"
 [lints]
 workspace = true
 
+[lib]
+name = "spwk_app"
+
 [[bin]]
 name = "spurwerk"
-path = "src/main.rs"
+required-features = ["desktop"]
+
+[[bin]]
+name = "spurwerk-headless"
+
+[features]
+default = ["full"]
+# The three sets that CI builds (07 §2.4).
+full = ["desktop"]
+headless = []
+minimal = ["desktop"]
+# One feature per optional component.
+desktop = ["dep:spwk-ui"]
+
 
 [dependencies]
 anyhow.workspace = true
-spwk-ui.workspace = true
+spwk-ui = { workspace = true, optional = true }

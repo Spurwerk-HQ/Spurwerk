@@ -17,6 +17,8 @@ workspace = true
 
 [dependencies]
 eframe.workspace = true
+spwk-ports-component.workspace = true
+spwk-shared-kernel.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

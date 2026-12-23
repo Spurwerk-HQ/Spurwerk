@@ -3,33 +3,47 @@
 
 //! `cargo xtask check`: every check of the repository in one run.
 
-use std::env;
-use std::ffi::OsString;
+mod architecture;
+mod licence_header;
+mod platform_api;
+
 use std::io;
 use std::io::Write;
 use std::path::Path;
-use std::process::Command;
 use std::process::ExitStatus;
 
 use crate::changelog_fragment::Fragment;
 use crate::changelog_fragment::FragmentError;
 use crate::finding::Finding;
-use crate::licence_header;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
+use crate::repository::cargo_command;
+use crate::workspace;
+use crate::workspace::Crate;
+use crate::workspace::Kind;
+use crate::workspace::WorkspaceError;
 
 const FRAGMENT_FOLDER: &str = "changelog.d/";
 const FRAGMENT_README: &str = "README.md";
+
+/// The sets of components that are built and tested on their own (07 §2.4).
+const FEATURE_SETS: [&str; 3] = ["full", "headless", "minimal"];
+
+/// The highest layer that has to build for a browser and stay away from the platform.
+const TOP_PORTABLE_LAYER: u8 = 2;
 
 /// One check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
     LicenceHeaders,
     ChangelogFragments,
+    Architecture,
     Format,
     Clippy,
     Rustdoc,
     Tests,
+    FeatureSets,
+    PortableLayers,
     Dependencies,
 }
 
@@ -44,6 +58,10 @@ enum StepError {
     Findings(Vec<Finding>),
     #[error(transparent)]
     Repository(#[from] RepositoryError),
+    #[error(transparent)]
+    Workspace(#[from] WorkspaceError),
+    #[error("{}", .0.join("\n"))]
+    Architecture(Vec<String>),
 }
 
 /// Whether every check passed.
@@ -77,13 +95,16 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 10] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
+        Self::Architecture,
         Self::Format,
         Self::Clippy,
         Self::Rustdoc,
         Self::Tests,
+        Self::FeatureSets,
+        Self::PortableLayers,
         Self::Dependencies,
     ];
 
@@ -91,10 +112,13 @@ impl Step {
         match self {
             Self::LicenceHeaders => "licence headers",
             Self::ChangelogFragments => "changelog fragments",
+            Self::Architecture => "architecture",
             Self::Format => "format",
             Self::Clippy => "clippy",
             Self::Rustdoc => "rustdoc",
             Self::Tests => "tests",
+            Self::FeatureSets => "feature sets",
+            Self::PortableLayers => "portable layers",
             Self::Dependencies => "cargo-deny",
         }
     }
@@ -103,6 +127,7 @@ impl Step {
         match self {
             Self::LicenceHeaders => check_licence_headers(repository),
             Self::ChangelogFragments => check_changelog_fragments(repository),
+            Self::Architecture => check_architecture(repository),
             Self::Format => cargo(repository, "fmt --all --check", None),
             Self::Clippy => cargo(
                 repository,
@@ -115,6 +140,8 @@ impl Step {
                 Some(("RUSTDOCFLAGS", "-D warnings")),
             ),
             Self::Tests => cargo(repository, "test --workspace --locked", None),
+            Self::FeatureSets => check_feature_sets(repository),
+            Self::PortableLayers => build_portable_layers(repository),
             Self::Dependencies => cargo(repository, "deny --locked check", None),
         }
     }
@@ -126,11 +153,9 @@ fn cargo(
     arguments: &str,
     variable: Option<(&str, &str)>,
 ) -> Result<(), StepError> {
-    let program = env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
-    let status = Command::new(program)
+    let status = cargo_command(repository)
         .args(arguments.split(' '))
         .envs(variable)
-        .current_dir(repository.root())
         .status()?;
     if status.success() {
         return Ok(());
@@ -167,6 +192,56 @@ fn check_changelog_fragments(repository: &Repository) -> Result<(), StepError> {
         }
     }
     into_result(findings)
+}
+
+fn check_architecture(repository: &Repository) -> Result<(), StepError> {
+    let crates = workspace::crates(repository)?;
+    let mut problems = architecture::check(&crates);
+    let files = repository.files()?;
+    for portable in crates.iter().filter(|candidate| is_portable(candidate)) {
+        let folder = format!("{}src/", repository.folder_of(&portable.manifest));
+        for file in files.iter().filter(|file| file.starts_with(&folder)) {
+            let findings = platform_api::check(file, &repository.read(file)?);
+            problems.extend(findings.iter().map(Finding::to_string));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(StepError::Architecture(problems))
+    }
+}
+
+/// Whether `candidate` lies in a layer that has to work without a platform.
+fn is_portable(candidate: &Crate) -> bool {
+    candidate
+        .role
+        .as_ref()
+        .is_ok_and(|role| role.layer <= TOP_PORTABLE_LAYER && !role.is(Kind::Support))
+}
+
+fn check_feature_sets(repository: &Repository) -> Result<(), StepError> {
+    for set in FEATURE_SETS {
+        let features =
+            format!("--package spwk-app --no-default-features --features {set} --locked");
+        cargo(
+            repository,
+            &format!("clippy {features} --all-targets -- -D warnings"),
+            None,
+        )?;
+        cargo(repository, &format!("test {features}"), None)?;
+    }
+    Ok(())
+}
+
+fn build_portable_layers(repository: &Repository) -> Result<(), StepError> {
+    let crates = workspace::crates(repository)?;
+    let mut build = "build --target wasm32-unknown-unknown --locked".to_owned();
+    for portable in crates.iter().filter(|candidate| is_portable(candidate)) {
+        build.push_str(" --package ");
+        build.push_str(&portable.name);
+    }
+    cargo(repository, &build, None)
 }
 
 fn fragment_finding(file: String, error: FragmentError) -> Finding {

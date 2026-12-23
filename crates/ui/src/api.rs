@@ -10,6 +10,8 @@ use eframe::egui::ViewportBuilder;
 
 use crate::workbench::Workbench;
 
+pub use crate::workspace::Workspace;
+
 const TITLE: &str = "Spurwerk";
 
 /// Smallest inner size of the main window in logical pixels (design system 05 §7).

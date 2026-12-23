@@ -1,0 +1,16 @@
+[package]
+name = "spwk-shared-kernel"
+description = "Types that every part of Spurwerk shares."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 0
+kind = "kernel"
+
+[lints]
+workspace = true

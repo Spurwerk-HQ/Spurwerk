@@ -407,8 +407,10 @@ comments; both short and precise, describing only the current state.
 
 - `cargo run --locked` starts the desktop application.
 - `cargo xtask check` runs every check of the repository, goes on after a failure and names each
-  failed one: licence headers, changelog fragments, format, Clippy, rustdoc, tests and
-  `cargo-deny`, which has to be installed (`cargo install --locked cargo-deny`).
+  failed one: licence headers, changelog fragments, architecture, format, Clippy, rustdoc, tests,
+  the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
+  `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
+  cargo-deny`).
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.
 

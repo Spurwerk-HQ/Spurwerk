@@ -6,8 +6,8 @@
 mod changelog_fragment;
 mod check;
 mod finding;
-mod licence_header;
 mod repository;
+mod workspace;
 
 use std::env;
 use std::io;

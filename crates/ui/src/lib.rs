@@ -5,3 +5,4 @@
 
 pub mod api;
 mod workbench;
+mod workspace;
