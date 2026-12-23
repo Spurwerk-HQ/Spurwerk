@@ -94,7 +94,8 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 ## Require all cases
 
 Check 11 library tests and 94 integration tests with no ignored or
-filtered tests. Also require 49 inventory tests across seven targets.
+filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
+and 49 inventory tests across seven targets.
 The 11 include the six base tests. The two
 [Collection tests](checks.md#local-purchase-data) check extension
 visibility before and after editing a retained value. Require all sixteen
@@ -162,6 +163,6 @@ date against [tree listings](https://git-scm.com/docs/git-ls-tree),
 [unfiltered hashing](https://git-scm.com/docs/git-hash-object),
 [Cargo tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
 and [file hashes](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash).
-Repeat on any input change. Independent validation of raw draft.3
-messages, signature verification, production storage, real clients and
+Repeat on any input change. Standalone validators for external messages,
+signature verification, production storage, real clients and
 cross-platform review remain separate.

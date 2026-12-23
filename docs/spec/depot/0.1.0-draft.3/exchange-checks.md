@@ -179,6 +179,7 @@ if ($remaining.Count -or $changed -ne 35 -or $accepted -ne 13 -or $refused -ne 2
 
 This check uses [Test-Json](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/test-json)
 and [ordinal string comparison](https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-strings),
-checked on 23 December 2026. Test the original bytes with the independent
-reader separately. Passing the 13 positive examples does not establish
+checked on 23 December 2026. The joint [envelope checks](state-checks.md#json-envelope-checks)
+read the projected bytes before comparing inventory decisions.
+Passing the 13 positive examples does not establish
 the 13 client and service comparisons in the [state checks](state-checks.md).

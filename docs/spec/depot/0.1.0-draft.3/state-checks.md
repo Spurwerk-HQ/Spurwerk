@@ -136,7 +136,8 @@ sparse index and archive hashes. The manifests, licences and Rust sources
 of serde_core 1.0.230, serde_json 1.0.157 and zmij 1.0.23 matched their
 [registered revisions](../0.1.0-draft.2/wire-check/README.md).
 Keep the manifest, lock and test logic in the temporary directory.
-Select the twelve inventory examples with a versioned context. The
+Use all 38 exchange fixtures, including the twelve positive cases
+with a versioned context. The
 [projection](exchange-checks.md#scope-of-the-version-change) preserves the
 lot creation and every note. In the temporary selection check require
 draft.3 and reject draft.2. Leave the prior checkout unchanged.
@@ -161,13 +162,27 @@ function New-InventoryTrial {
     $examples = New-Item -ItemType Directory -Path (Join-Path $inventoryRoot 'examples')
     $prior = Split-Path $legacy -Leaf
     $version = Split-Path $contract -Leaf
-    foreach ($name in 'create','edit','stock','receipt','upload','record','cleared','placements','wagon','read-private','page','mixed-history') {
-        $payload = [IO.File]::ReadAllText((Join-Path $legacy "examples/$name.json"))
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $legacy 'examples') -File -Filter '*.json')
+    if ($files.Count -ne 38) { throw 'Review the inherited example set' }
+    foreach ($file in $files) {
+        $name = $file.BaseName
+        $payload = [IO.File]::ReadAllText($file.FullName)
         $current = Get-ExchangeExample $name $payload
         $path = Join-Path $examples.FullName "$name.json"
         [IO.File]::WriteAllText($path, $current)
         if ([IO.File]::ReadAllText($path) -cne $current) { throw "Changed fixture $name" }
     }
+    $src = New-Item -ItemType Directory -Path (Join-Path $wire 'src')
+    foreach ($module in 'checks','fixtures','grammar','wire') {
+        Copy-Item -LiteralPath (Join-Path $source "src/$module.rs") -Destination $src.FullName
+    }
+    Copy-Item -LiteralPath (Join-Path $contract 'examples') -Destination (Join-Path $inventoryRoot 'current') -Recurse
+    $library = Join-Path $src.FullName 'lib.rs'
+    $rust = Get-ExampleBlock state-checks rust
+    [IO.File]::WriteAllText($library, $rust)
+    if ([IO.File]::ReadAllText($library) -cne $rust) { throw 'Changed envelope tests' }
+    if ((Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash -cne
+        'C900056DCAFCEB74C94DC0A24AFE62C7D788B3806ED560608AA1E47355ECA4F9') { throw 'Review envelope tests' }
     $selection = Join-Path $tests 'record_retry/selection.rs'
     $original = [IO.File]::ReadAllText($selection)
     $match = 'context["version"] == "0.1.0-draft.2"'
@@ -184,19 +199,87 @@ function New-InventoryTrial {
     $wire
 }
 $wire = New-InventoryTrial
-Test-LocalPackage $wire wire '3,2,10,26,3,3,2'
+Test-LocalPackage $wire wire '14,3,2,10,26,3,3,2,0'
 ```
 
 Compare [all thirteen traces](../0.1.0-draft.2/comparison-suite.md#compare-the-clients)
 with the checked Depot outputs in order. Cover receipt targets, two retry
 matrices, price precision, calendar days, stock, custom fields, three
 restricted access decisions, basic fields, equipment and warranties.
-Keep raw body validation, authorisation and proof verification separate.
+Check authorisation and proof verification separately.
 
 The 23 December 2026 Windows x86-64 trial failed the selection check
 with the old version and passed all 49 tests with the projected cases.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
+
+## JSON envelope checks
+
+Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
+and its grammar, limit and fixture tests. Require 14 library tests before
+comparing inventory decisions. The 25 negative examples still contain
+well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
+Keep the three draft.3 messages separate so the article example cannot
+replace the inherited lot. The earlier bearer example supplies only a
+syntactically valid second JSON value. Never treat it as a valid grant.
+
+```rust
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Raw JSON envelope checks for the synthetic inventory comparison.
+
+#![cfg(test)]
+
+mod checks;
+mod fixtures;
+mod grammar;
+mod wire;
+
+#[test]
+fn current_examples_are_single_complete_messages() {
+    let bodies: [&[u8]; 3] = [
+        include_bytes!("../../current/create.json"),
+        include_bytes!("../../current/device.json"),
+        include_bytes!("../../current/nonce.json"),
+    ];
+    let extra = fixtures::ISSUED.as_bytes();
+    assert!(wire::check(extra).is_ok());
+    for body in bodies {
+        assert!(wire::check(body).is_ok());
+        let truncated = body.trim_ascii_end().strip_suffix(b"}").expect("object");
+        assert!(wire::check(truncated).is_err());
+        assert!(wire::check(&[body, extra].concat()).is_err());
+    }
+}
+
+#[test]
+fn equivalent_names_cannot_override_a_current_field() {
+    for (body, name, duplicate) in [
+        (
+            include_str!("../../current/create.json"),
+            "context",
+            r"\u0063ontext",
+        ),
+        (
+            include_str!("../../current/device.json"),
+            "inventory",
+            r"\u0069nventory",
+        ),
+        (
+            include_str!("../../current/nonce.json"),
+            "error",
+            r"\u0065rror",
+        ),
+    ] {
+        let field = format!(r#""{name}":"#);
+        assert_eq!(body.matches(&field).count(), 1);
+        let changed = body.replace(&field, &format!(r#"{field} null, "{duplicate}":"#));
+        assert!(serde_json::from_str::<serde_json::Value>(&changed).is_ok());
+        assert!(wire::check(changed.as_bytes()).is_err());
+    }
+}
+```
 
 ## Negative controls
 
