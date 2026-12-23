@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+tag = "de-DE"
+native-name = "Deutsch (Deutschland)"
+english-name = "German (Germany)"
+version = "1.0.0"
+licence = "GPL-3.0-or-later"
+
+[formats]
+decimal-separator = ","
+group-separator = "."
+date = "dd.MM.yyyy"

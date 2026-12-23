@@ -40,34 +40,34 @@ impl Workspace {
         let (id, name, description) = match self {
             Self::Plan => (
                 "workspace.plan",
-                "workspace-plan",
-                "workspace-plan-description",
+                MessageId::new("workspace-plan"),
+                MessageId::new("workspace-plan-description"),
             ),
             Self::Simulate => (
                 "workspace.simulate",
-                "workspace-simulate",
-                "workspace-simulate-description",
+                MessageId::new("workspace-simulate"),
+                MessageId::new("workspace-simulate-description"),
             ),
             Self::Build => (
                 "workspace.build",
-                "workspace-build",
-                "workspace-build-description",
+                MessageId::new("workspace-build"),
+                MessageId::new("workspace-build-description"),
             ),
             Self::Manage => (
                 "workspace.manage",
-                "workspace-manage",
-                "workspace-manage-description",
+                MessageId::new("workspace-manage"),
+                MessageId::new("workspace-manage-description"),
             ),
             Self::Operate => (
                 "workspace.operate",
-                "workspace-operate",
-                "workspace-operate-description",
+                MessageId::new("workspace-operate"),
+                MessageId::new("workspace-operate-description"),
             ),
         };
         ComponentDescriptor {
             id: ComponentId::new(id),
-            name: MessageId::new(name),
-            description: MessageId::new(description),
+            name,
+            description,
             extension_point: ExtensionPoint::UiContribution,
             origin: Origin::BuiltIn,
         }

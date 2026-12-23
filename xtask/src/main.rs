@@ -5,6 +5,7 @@
 
 mod changelog_fragment;
 mod check;
+mod code;
 mod contribution;
 mod finding;
 mod markdown;

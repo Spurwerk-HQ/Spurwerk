@@ -4,11 +4,14 @@
 //! `cargo xtask check`: every check of the repository in one run.
 
 mod architecture;
+mod inline_text;
 mod issue_form;
 mod licence_header;
 mod link;
 mod look_literal;
+mod message;
 mod platform_api;
+mod view_code;
 
 use std::io;
 use std::io::Write;
@@ -34,9 +37,6 @@ const FRAGMENT_README: &str = "README.md";
 const FORM_FOLDER: &str = ".github/ISSUE_TEMPLATE/";
 const FORM_CONFIG: &str = "config.yml";
 
-const CRATE_FOLDER: &str = "crates/";
-const THEME_FOLDER: &str = "crates/theme/";
-
 /// The sets of components that are built and tested on their own (07 §2.4).
 const FEATURE_SETS: [&str; 3] = ["full", "headless", "minimal"];
 
@@ -52,6 +52,7 @@ enum Step {
     IssueForms,
     Architecture,
     LookLiterals,
+    Texts,
     Format,
     Clippy,
     Rustdoc,
@@ -102,13 +103,14 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 14] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
         Self::Links,
         Self::IssueForms,
         Self::Architecture,
         Self::LookLiterals,
+        Self::Texts,
         Self::Format,
         Self::Clippy,
         Self::Rustdoc,
@@ -126,6 +128,7 @@ impl Step {
             Self::IssueForms => "issue forms",
             Self::Architecture => "architecture",
             Self::LookLiterals => "look literals",
+            Self::Texts => "texts",
             Self::Format => "format",
             Self::Clippy => "clippy",
             Self::Rustdoc => "rustdoc",
@@ -143,7 +146,8 @@ impl Step {
             Self::Links => check_links(repository),
             Self::IssueForms => check_issue_forms(repository),
             Self::Architecture => check_architecture(repository),
-            Self::LookLiterals => check_look_literals(repository),
+            Self::LookLiterals => into_result(view_code::check_looks(repository)?),
+            Self::Texts => into_result(view_code::check_texts(repository)?),
             Self::Format => cargo(repository, "fmt --all --check", None),
             Self::Clippy => cargo(
                 repository,
@@ -267,18 +271,6 @@ fn check_architecture(repository: &Repository) -> Result<(), StepError> {
     } else {
         Err(StepError::Architecture(problems))
     }
-}
-
-/// Checks that every crate but `theme` leaves its look to the design tokens.
-fn check_look_literals(repository: &Repository) -> Result<(), StepError> {
-    let mut findings = Vec::new();
-    for file in repository.files()? {
-        let is_code = file.starts_with(CRATE_FOLDER) && has_extension(&file, "rs");
-        if is_code && !file.starts_with(THEME_FOLDER) {
-            findings.extend(look_literal::check(&file, &repository.read(&file)?));
-        }
-    }
-    into_result(findings)
 }
 
 /// Whether `candidate` lies in a layer that has to work without a platform.

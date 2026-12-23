@@ -3,6 +3,7 @@
 
 //! Colours, sizes and fonts that code outside the `theme` crate writes itself (ADR-0010 rule 1).
 
+use crate::code;
 use crate::finding::Finding;
 
 /// Calls that set a colour, a size or a font, and that must not get a number written in place.
@@ -37,19 +38,10 @@ const NAMES: [&str; 3] = ["hex_color!", "Colour::from_hex", "FontFamily::Name(\"
 /// Colours that stand for the absence of one.
 const NO_COLOUR: [&str; 2] = ["TRANSPARENT", "PLACEHOLDER"];
 
-const TEST_MODULE: &str = "#[cfg(test)]";
-
 /// Finds every line of a Rust file, its tests aside, that writes a value a token has to give.
 pub(crate) fn check(file: &str, text: &str) -> Vec<Finding> {
     let mut findings = Vec::new();
-    for (code, line) in text.lines().zip(1..) {
-        let code = code.trim_start();
-        if code == TEST_MODULE {
-            break;
-        }
-        if code.starts_with("//") {
-            continue;
-        }
+    for (line, code) in code::lines(text) {
         if let Some(literal) = literal(code) {
             findings.push(Finding {
                 file: file.to_owned(),
@@ -129,12 +121,5 @@ mod tests {
         for line in lines {
             assert!(!is_found(line), "{line}");
         }
-    }
-
-    #[test]
-    fn leaves_tests_alone() {
-        let text =
-            "fn a() {}\n#[cfg(test)]\nmod tests {\n    const A: Color32 = Color32::RED;\n}\n";
-        assert_eq!(check("a.rs", text), []);
     }
 }

@@ -409,7 +409,7 @@ comments; both short and precise, describing only the current state.
 - `cargo xtask check` runs every check of the repository, goes on after a failure and names each
   failed one: licence headers, changelog fragments, links in Markdown, issue forms (in the part of
   YAML that `xtask/src/yaml.rs` reads), architecture, colour, size and font literals outside
-  `theme`, format, Clippy, rustdoc, tests,
+  `theme`, message IDs and catalogues, texts inside view code, format, Clippy, rustdoc, tests,
   the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
