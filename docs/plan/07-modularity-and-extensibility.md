@@ -356,7 +356,7 @@ Packages are rows of the threat model (04 §9.1); extensions and companion progr
 | M2 | Depot search, read and link with an explicit switch on desktop and headless, using the provider and verifier of ADR-0046 (R-COL-11, ADR-0029) |
 | M5 | Backends as components with their contract suites; switching components at run time; the component list (R-EXT-3, R-EXT-4) |
 | M6 | Accept creation, editing and recovery in both directions with Depot on the desktop and an installable headless build (R-COL-12, R-COL-13) |
-| Before M7 | The sandbox spike (ADR-0057) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
+| Before M7 | The sandbox spike (done, ADR-0058) and version 1 of the extension interface; the event rules of M7 on the `rules` extension point |
 | M8b | Package envelope, signed index and hashes (ADR-0024, R-EXT-5, R-LIB-8); the project's index with the data packages (O-30); data package kinds of §4.2; the user-guide chapter on packages (R-DOC-7) |
 | M8c | The sandbox, stage 1 of the extension system and user scripts; extensions in package indexes (08 §15, O-30, O-32) |
 | M9 | Repeat the Depot acceptance tests on both builds. A failure blocks 1.0 (R-COL-13). |

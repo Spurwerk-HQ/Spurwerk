@@ -3,7 +3,9 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
 - **Status:** Accepted. Decided and accepted by @greluc on 2026-12-23 on findings read at the
-  sources, before anything was built; the sandbox spike measures what rule 10 lists
+  sources, before anything was built; the sandbox spike measures what rule 10 lists. Measured on
+  2026-12-23: ADR-0058 settles rule 10 except the values of the limits (O-95), completes rules 3
+  and 4, and makes an exception to rule 2 for the script interpreter the app ships
 - **Date:** 2026-12-23
 - **Deciders:** @greluc
 - **Related:** R-AUT-9 · R-EXT-6 · R-EXT-9 · R-EXT-11 to R-EXT-13 · R-EXT-15 · R-EXT-16 · R-NF-11 ·

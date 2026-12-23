@@ -183,7 +183,8 @@ of its own together with the interpreter (§6).
 
 **The script language shipped with the app is a documented subset of Python 3** (ADR-0057 rule 9):
 the part that both Monty and CPython run, so that the interpreter can change without breaking
-scripts.
+scripts. The app ships Monty, compiled beforehand to the engine's bytecode, so a script starts in about
+a tenth of a second; compiling it at every start took 6 to 16 s (ADR-0058, provisional values).
 
 - It includes functions, closures, comprehensions, generators, classes with single inheritance,
   exceptions, `match`, dataclasses, dictionaries in insertion order, and a listed part of the
@@ -196,7 +197,8 @@ scripts.
   conformance suite runs on both interpreters in CI. Error texts, tracebacks and the `repr` of an
   object are not part of the promise.
 - The exact list belongs to version 1 of the extension interface. Generators need a stable release
-  of Monty 1.8, which did not exist on 2026-12-23.
+  of Monty 1.8, which did not exist on 2026-12-23; its beta 1.8.0-beta.4 ran them in the sandbox
+  spike, where Monty and CPython agreed on 23 of 26 scripts and CPython trapped on the other three.
 - Scripts written for JMRI do not run unchanged, because they call JMRI's Java classes; the user
   guide says so.
 
@@ -248,15 +250,19 @@ active extension has a process of its own (ADR-0057). It meets these requirement
 - **A process per extension:** the process parses, compiles and runs the code of one extension, or
   of one user script with its interpreter. A crash, a hang or a compilation that takes too long
   ends that process, never the app. The app gives it the code and the data the capabilities cover,
-  reads its answers as untrusted input, and ends it with the app.
+  reads its answers as untrusted input, and ends it with the app. The process is the app's own
+  program in another role; a local socket with one connection for messages and one for stop requests
+  alone joins the two, and the app turns away every other process that connects (ADR-0058).
 - **No wall behind the sandbox:** the operating system does not restrict the process further. Code
   that breaks out of the WebAssembly sandbox has the rights of the user's account (ADR-0057 rule 5,
   §10.1).
 - **Limits:** the file size before anything is parsed; memory, tables and handles per instance;
   operations and time per call; the bytes passed per call; a share of the worker pool per
   extension. Operations are counted deterministically; real time is a second limit beside them.
-  Reaching a limit stops the call with a refusal, never the app. The values are set after the
-  sandbox spike.
+  Reaching a limit stops the call with a refusal, never the app; a call that ended in a trap costs
+  the extension its process, which the app starts anew. Compiling has limits of its own: the size of
+  a single function, the time, and the memory of the whole process. The values are set with version 1
+  of the extension interface, on the results of the sandbox spike (ADR-0058 rule 8, O-95).
 - **Determinism:** the same inputs give the same outputs, including floating-point results, as
   verified for the engine; time from the `Clock`, randomness seeded by the app. An update of
   the engine may change how operations are counted, so authors are promised no number.
@@ -266,6 +272,9 @@ active extension has a process of its own (ADR-0057). It meets these requirement
   that version in an ADR of its own (ADR-0057 rule 11). Read on 2026-12-23: `wasmtime` has no
   supported browser build; the ways are that engine compiled to WebAssembly, the browser's own
   engine, which cannot count operations, or extensions that run on a server.
+- **Compiled at every start:** an extension's code is compiled in its process each time, about a
+  tenth of a second for a small one and many seconds for one that brings a language runtime. Only the
+  interpreter the app ships is compiled beforehand (ADR-0058 rule 2).
 - **Native code:** a row in the native-code register with @greluc's approval (04 §11), also for
   native code inside an interpreter that the project ships. Extensions of other people need none.
 - **Assurance:** a fuzz target for the host interface and for the messages of the extension's
@@ -398,6 +407,8 @@ trigger a stop, never release one, and it never passes the runtime (ADR-0011, 04
 | Disguising a safety control or another extension | Declared UI only; reserved controls; origin marks (§8) |
 | A compromised index or package | The index's signature checked against the key the user added with it, and its version never lower than the last one accepted; every package checked against its SHA-256 and size in the index; publisher shown; revocation; keys handled as in ADR-0024 |
 | A flaw in the sandbox engine | The engine on a long-term release, under the supply-chain rules and `cargo-deny` advisories; a process per extension, so a crash stays there; size limits before parsing; fuzz targets for the host interface and the process's messages; security releases |
+| Forged bytecode in place of the bundled interpreter's, which the engine loads unchecked | Loaded only by one small crate, and only if its SHA-256 equals the one built into the app; no other way takes bytecode (ADR-0058 rule 3) |
+| Another program connects to an extension's socket | A random name, a key for the one connection, and the process ID where the system reports it; every other connection is closed (ADR-0058 rule 6) |
 | A companion program misuses the integration API | Off by default, loopback, pairing per program, capabilities per program, rate limits, TLS for the LAN (§12) |
 
 What stays (ADR-0057 rule 5, decided by @greluc on 2026-12-23): a flaw in the engine that lets code
@@ -510,7 +521,7 @@ Decided by @greluc on 2026-12-09 (O-31):
 
 | Stage | Content |
 |---|---|
-| Before M7 | Sandbox technology decided (ADR-0057, 2026-12-23) and measured in the sandbox spike; interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
+| Before M7 | Sandbox technology decided (ADR-0057, 2026-12-23) and measured in the sandbox spike (ADR-0058); interface version 1 designed; the event rules of M7 run on the `rules` extension point it uses |
 | M8b | Packages and the project's index with data packages (07 §4, ADR-0024, O-30) |
 | M8c, stage 1 | Extensions for checks, importers, exporters, assistants, lists and facets; capabilities, safe mode, quarantine; the development kit; user scripts and script languages, with one script language shipped with the app; extensions in package indexes (O-30) |
 | After 1.0, stage 2 | Object kinds, panels and commands, Collection fields, services between extensions |
