@@ -172,6 +172,25 @@ that changing any one of the five files stopped assembly of the test
 project. The Rust assertions detected all 15 changes made after copying.
 Neither check authorises reading external messages.
 
+### Decoded request binding
+
+On 23 December 2026 a separate Codex session without implementation
+context reviewed the [request comparison](../spec/depot/0.1.0-draft.3/request-checks.md#independent-request-comparison).
+At Git blob `01f7346` a case-insensitive access hash comparison could
+still pass. The implementing session reproduced that gap. The inventory
+control changes only letter case in the original digest. The independent
+follow-up at `4b0d3da` checked both marker digests, the three module
+digests and the exact assembled procedure. No blocking finding remains
+for this synthetic scope.
+
+The focused Windows x86-64 run agreed on all 378 decisions, including
+42 matches. Twelve altered Rust copies failed the focused assertions.
+Both languages rejected case-insensitive digest matching. Ten missing,
+duplicate or altered reports failed, and the unchanged report passed
+again. The 33 assembly controls stopped before execution. These examples
+start with decoded values and an already normalised target. No external
+input, signature check, key access or live connection is involved.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -188,6 +207,9 @@ Neither check authorises reading external messages.
   zero bytes. Other operations require a matching problem, HTTP status
   and title of one to 120 Unicode scalar values. Unsupported numeric
   forms cannot authorise an action.
+- Verify ordinal method, target, nonce and access hash matching. Check
+  that an old hash or nonce fails after replacement, the current one
+  succeeds, and an authorisation request carries no access hash.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

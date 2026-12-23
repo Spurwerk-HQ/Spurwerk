@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '47,3,2,10,26,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '51,3,2,10,26,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -112,14 +112,15 @@ Check 12 library tests and 94 integration tests with no ignored or
 filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
 and 49 inventory tests across seven targets. The fixture run also checks
 eight [OAuth replies](raw-replies.md), nine [inventory refusals](raw-inventory.md),
-four [OpenAPI checks](surface.md) and the same twelve library tests. Only the joint run
+four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison)
+and the same twelve library tests. Only the joint run
 checks the integration model and service agreement.
 The 12 include the six base tests. The two
 [Collection tests](checks.md#local-purchase-data) check extension
 visibility before and after editing a retained value. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
 [exchange examples and rejection controls](exchange-checks.md),
-[proof binding](request-checks.md), [inventory challenges](inventory-controls.md),
+[378 request decisions](request-checks.md#independent-request-comparison), [inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all
 [12,000 polling, 84 inactivity and 480 grant decisions](device-states.md) and

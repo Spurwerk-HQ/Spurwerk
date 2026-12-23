@@ -58,7 +58,7 @@ use serde_json::{Value, json};
 const DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
 const VERSION: &str = "0.1.0-draft.3";
 
-fn document() -> Value {
+pub(super) fn document() -> Value {
     serde_json::from_str(include_str!("../../openapi.json")).expect("current OpenAPI document")
 }
 

@@ -199,6 +199,7 @@ function New-InventoryTrial {
     $authorisation = [IO.File]::ReadAllText((Join-Path $source 'src/authorisation.rs'))
     $modules = [ordered]@{
         lib = Get-ExampleBlock state-checks rust
+        binding = Get-ExampleBlock request-checks rust
         raw_replies = Get-ExampleBlock raw-replies rust
         refusal = Get-ExampleBlock raw-inventory rust
         surface = Get-ExampleBlock surface rust
@@ -207,8 +208,9 @@ function New-InventoryTrial {
         authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
     }
     $expected = @{
-        lib = 'C0F58A0F4B5BBECF126CC3403DE755D07AB574A5CBAF9B330379089ACE932FAD'
-        surface = '62E00E84A80B77EF751CCCB46727EB23EC4406DDEC1610CCD9A9A54D23F09E06'
+        lib = '1484D15EE45D6B6487A4D3A0039A0D3D43044A83302D747FC391ECE12B63588C'
+        binding = '2211913DE90DB06122CE8DD59C53F8E5B065242BC7ADFF2145ECD8C8D13D56FC'
+        surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
@@ -255,10 +257,11 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 47 library tests before
+and its grammar, limit and fixture tests. Require 51 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
-four [OpenAPI checks](surface.md) and the twelve decoded cases shared
+four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison)
+and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
 Keep the three draft.3 messages separate so the article example cannot
@@ -274,6 +277,7 @@ syntactically valid second JSON value. Never treat it as a valid grant.
 #![cfg(test)]
 
 mod authorisation;
+mod binding;
 mod checks;
 mod fixtures;
 mod flat;
