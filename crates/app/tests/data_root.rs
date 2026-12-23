@@ -38,7 +38,7 @@ impl Installation {
         let folder = TestFolder::new();
         let name = Path::new(program).file_name().unwrap();
         let copy = folder.location(name.to_str().unwrap());
-        fs::copy(program, copy.as_path()).unwrap();
+        copy_program(Path::new(program), copy.as_path());
         fs::write(folder.location("spurwerk.portable").as_path(), "").unwrap();
         Self {
             folder,
@@ -60,6 +60,19 @@ impl Installation {
         let mut command = self.command();
         command.arg("--data-root").arg(data_root).output().unwrap()
     }
+}
+
+#[cfg(not(unix))]
+fn copy_program(from: &Path, to: &Path) {
+    fs::copy(from, to).unwrap();
+}
+
+/// Copies in a process of its own: a file that this process writes stays open in every process
+/// that another test starts meanwhile, and Unix refuses to run a program that is open for writing.
+#[cfg(unix)]
+fn copy_program(from: &Path, to: &Path) {
+    let status = Command::new("cp").arg(from).arg(to).status().unwrap();
+    assert!(status.success(), "cp has to copy the program");
 }
 
 fn error_text(output: &Output) -> String {
