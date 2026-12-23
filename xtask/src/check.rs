@@ -22,6 +22,9 @@ use self::link::Targets;
 use crate::changelog_fragment::Fragment;
 use crate::changelog_fragment::FragmentError;
 use crate::finding::Finding;
+use crate::fuzz;
+use crate::fuzz::FuzzError;
+use crate::fuzz::FuzzWorkspace;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
 use crate::repository::cargo_command;
@@ -51,6 +54,7 @@ enum Step {
     Links,
     IssueForms,
     Architecture,
+    FuzzTargets,
     LookLiterals,
     Texts,
     Format,
@@ -75,8 +79,10 @@ enum StepError {
     Repository(#[from] RepositoryError),
     #[error(transparent)]
     Workspace(#[from] WorkspaceError),
+    #[error(transparent)]
+    Fuzz(#[from] FuzzError),
     #[error("{}", .0.join("\n"))]
-    Architecture(Vec<String>),
+    Problems(Vec<String>),
 }
 
 /// Runs every check, reports each failure to `out` and goes on after one.
@@ -103,12 +109,13 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 14] = [
+    const ALL: [Self; 15] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
         Self::Links,
         Self::IssueForms,
         Self::Architecture,
+        Self::FuzzTargets,
         Self::LookLiterals,
         Self::Texts,
         Self::Format,
@@ -127,6 +134,7 @@ impl Step {
             Self::Links => "links",
             Self::IssueForms => "issue forms",
             Self::Architecture => "architecture",
+            Self::FuzzTargets => "fuzz targets",
             Self::LookLiterals => "look literals",
             Self::Texts => "texts",
             Self::Format => "format",
@@ -146,9 +154,10 @@ impl Step {
             Self::Links => check_links(repository),
             Self::IssueForms => check_issue_forms(repository),
             Self::Architecture => check_architecture(repository),
+            Self::FuzzTargets => check_fuzz_targets(repository),
             Self::LookLiterals => into_result(view_code::check_looks(repository)?),
             Self::Texts => into_result(view_code::check_texts(repository)?),
-            Self::Format => cargo(repository, "fmt --all --check", None),
+            Self::Format => check_format(repository),
             Self::Clippy => cargo(
                 repository,
                 "clippy --workspace --all-targets --locked -- -D warnings",
@@ -162,7 +171,7 @@ impl Step {
             Self::Tests => cargo(repository, "test --workspace --locked", None),
             Self::FeatureSets => check_feature_sets(repository),
             Self::PortableLayers => build_portable_layers(repository),
-            Self::Dependencies => cargo(repository, "deny --locked check", None),
+            Self::Dependencies => check_dependencies(repository),
         }
     }
 }
@@ -266,11 +275,28 @@ fn check_architecture(repository: &Repository) -> Result<(), StepError> {
             problems.extend(findings.iter().map(Finding::to_string));
         }
     }
-    if problems.is_empty() {
-        Ok(())
-    } else {
-        Err(StepError::Architecture(problems))
-    }
+    into_problems(problems)
+}
+
+fn check_fuzz_targets(repository: &Repository) -> Result<(), StepError> {
+    let workspace = FuzzWorkspace::load(repository)?;
+    into_problems(workspace.problems(&repository.files()?))
+}
+
+fn check_format(repository: &Repository) -> Result<(), StepError> {
+    cargo(repository, "fmt --all --check", None)?;
+    let fuzz = format!("fmt --manifest-path {} --check", fuzz::MANIFEST);
+    cargo(repository, &fuzz, None)
+}
+
+/// Checks both workspaces against `deny.toml`; the fuzz workspace adds its own exceptions.
+fn check_dependencies(repository: &Repository) -> Result<(), StepError> {
+    cargo(repository, "deny --locked check", None)?;
+    let fuzz = format!(
+        "deny --manifest-path {} --locked --config deny.toml check",
+        fuzz::MANIFEST
+    );
+    cargo(repository, &fuzz, None)
 }
 
 /// Whether `candidate` lies in a layer that has to work without a platform.
@@ -323,6 +349,14 @@ fn into_result(findings: Vec<Finding>) -> Result<(), StepError> {
         Ok(())
     } else {
         Err(StepError::Findings(findings))
+    }
+}
+
+fn into_problems(problems: Vec<String>) -> Result<(), StepError> {
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(StepError::Problems(problems))
     }
 }
 

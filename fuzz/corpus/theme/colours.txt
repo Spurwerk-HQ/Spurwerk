@@ -1,0 +1,8 @@
+---
+[palette]
+grey = "#121315"
+[surface]
+window = "palette.grey"
+panel = "surface.window"
+[text]
+primary = "#E8E9EB80"

@@ -408,13 +408,15 @@ comments; both short and precise, describing only the current state.
 - `cargo run --locked` starts the desktop application.
 - `cargo xtask check` runs every check of the repository, goes on after a failure and names each
   failed one: licence headers, changelog fragments, links in Markdown, issue forms (in the part of
-  YAML that `xtask/src/yaml.rs` reads), architecture, colour, size and font literals outside
+  YAML that `xtask/src/yaml.rs` reads), architecture, the fuzz targets, colour, size and font literals outside
   `theme`, message IDs and catalogues, texts inside view code, format, Clippy, rustdoc, tests,
   the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
 - `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit
   in the range, such as `origin/main..HEAD`.
+- `cargo xtask fuzz run <target> <seconds>` runs a fuzz target on Linux on x86-64, and
+  `cargo xtask fuzz list` names them ([`fuzz/README.md`](fuzz/README.md)).
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.
 

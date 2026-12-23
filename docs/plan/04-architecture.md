@@ -1533,6 +1533,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   which is `forbid`; `cargo xtask check` and CI pass `-D warnings`, so no warning is merged. One crate
   is the exception: the one that loads the bundled interpreter's bytecode repeats this set in a table
   of its own with `unsafe_code = "deny"` (ADR-0058 rule 3), and `cargo xtask check` compares the two.
+  The fuzz workspace cannot inherit the set, because it is a workspace of its own; it forbids
+  `unsafe_code` and warns of Clippy's `pedantic` group, and its workflow passes `-D warnings`.
   - rustc: `unsafe_code`, `missing_docs`, `unreachable_pub`, `unnameable_types`,
     `missing_debug_implementations`, `unused_qualifications`, `elided_lifetimes_in_paths`,
     `let_underscore_drop`, `non_ascii_idents`, `unused_crate_dependencies`. An integration-test or
@@ -1592,7 +1594,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   x86-64. A PR that touches a parser or `fuzz/` builds every target and runs each affected target
   for 60 s, and a crash or a failed build blocks the merge; a scheduled daily job runs every target
   for 3,600 s from the corpus in the Actions cache. A crash input of the daily job is uploaded only
-  encrypted to @greluc's OpenPGP key. Memory errors in C code such as `libzstd` go unseen unless
+  encrypted to @greluc's OpenPGP key, which lies in `fuzz/` and which the job compares with the
+  fingerprint in `fuzz.yml`. `cargo xtask fuzz list` names the affected targets from the folders that
+  `fuzz/Cargo.toml` gives for each. Memory errors in C code such as `libzstd` go unseen unless
   they crash; zstd is fuzzed upstream in OSS-Fuzz.
 - The user guide (ADR-0019, O-47): mdBook builds `docs/user/` in English and German, the German from
   its PO file. A change of the guide or its theme is checked with the Nu Html Checker and axe-core

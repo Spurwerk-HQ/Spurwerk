@@ -1,0 +1,4 @@
+# libfuzzer-sys is a tool of CI and of developers and never shipped (04 §11).
+[[exceptions]]
+crate = "libfuzzer-sys"
+allow = ["NCSA"]

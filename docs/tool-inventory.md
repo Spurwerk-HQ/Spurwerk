@@ -25,6 +25,9 @@ the program itself.
 | gitleaks | 8.30.1 | 8.30.1 | [README](https://github.com/gitleaks/gitleaks) | **Its author calls it feature complete:** only security patches follow, and new work goes into Betterleaks. See proposal P4 |
 | actionlint | 1.7.12 | 1.7.12 | [Usage](https://github.com/rhysd/actionlint/blob/main/docs/usage.md) | Runs ShellCheck on scripts when it is installed, as on the Ubuntu runner. It does not know the Ubuntu 26.04 labels yet, which `.github/actionlint.yaml` adds |
 | zizmor | 1.33.1 | 1.33.1 | [Usage](https://github.com/zizmorcore/zizmor/blob/main/docs/usage.md) | Runs offline with the persona `pedantic`, stricter than the default |
+| `cargo-fuzz` with `libfuzzer-sys` | 0.13.2 with 0.4.13 | 0.13.2 with 0.4.13 | [README](https://github.com/rust-fuzz/cargo-fuzz) | Asks for a nightly compiler because of the sanitizers; ADR-0018 runs it on the pinned toolchain with `--sanitizer none` |
+| `actions/cache` | 6.1.0, pinned by commit | 6.1.0 | [Releases](https://github.com/actions/cache/releases) | Keeps the inputs of the fuzz targets; restoring and saving are separate steps |
+| `actions/upload-artifact` | 7.0.2, pinned by commit | 7.0.2 | [Releases](https://github.com/actions/upload-artifact/releases) | Uploads only the encrypted report of a crash |
 | Rocky Linux 10 container | Digest in `check.yml` | – | [Image](https://hub.docker.com/r/rockylinux/rockylinux) | Pinned by digest; the digest needs renewing by hand. See proposal P2 |
 | Git | 2.56.1 on the owner's machine | 2.56.1 | [Git for Windows](https://github.com/git-for-windows/git/releases) | SHA-256 repositories need 2.30 or later (O-63) |
 | GitHub CLI | 2.108.0 | 2.108.0 | [cli/cli](https://github.com/cli/cli/releases) | – |
@@ -43,7 +46,6 @@ They enter with the slice that needs them, and their version is read again on th
 | `proptest` | 1.12.0 | Property tests | Its README says that it "sees passive maintenance"; it still released in October 2026 |
 | `insta` | 1.49.0 | Snapshot tests | – |
 | `criterion` | 0.8.2 | Benchmarks | – |
-| `cargo-fuzz` | 0.13.2 | Fuzz targets (ADR-0018) | [Its README](https://github.com/rust-fuzz/cargo-fuzz) asks for a nightly compiler because of the sanitizers; ADR-0018 runs it on stable with `--sanitizer none` |
 | mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | User guide (ADR-0019) | – |
 | `cargo-cyclonedx` | 0.5.10 | SBOM (O-46) | – |
 | Cosign | 3.1.7 | Signatures (O-46) | 04 §10 names 3.1.6 of 2026-12-09 |
