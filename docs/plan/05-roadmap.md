@@ -424,9 +424,11 @@ that does.
 **Usable result:** a user plans a layout from a manufacturer's track library or their XTrackCAD
 installation, prints it and gets a parts list.
 
-- Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its storage format with ADR
-  (O-27), every entry with its origin and licence (R-LIB-1); the starter set with the 19 track
-  systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
+- Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its data sets (ADR-0054)
+  with their specification, validator and geometry tool, every entry with its origin and licence
+  (R-LIB-1); the satellite repository `Spurwerk-Articles`, created by @greluc before the first
+  capture, whose pinned release the package build takes (ADR-0054 rule 11); the starter set
+  with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
   answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
@@ -541,8 +543,10 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   `spurwerk-headless console` with their internal protocol, its limits and fuzz target, and the
   security review of the service and its peer check (ADR-0029 rule 13, O-70).
 - XTrackCAD layout import; Project templates.
-- Set-up of the open article database (O-27); its first release under the ODbL from the starter
-  set (R-LIB-9), with one data set per manufacturer (ADR-0053 rule 8).
+- The open article database (R-LIB-9): `Spurwerk-Articles`, which holds the starter set since M1a with
+  one data set per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions once its
+  process, entry licences and deny list are decided (O-27), with its first release for the
+  community under the ODbL.
 
 **Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
 fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence import with every
@@ -1009,7 +1013,7 @@ added in M5.
 | Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
-| R-LIB | | | | 1–3, 6 | | 5, 7, 9 (first release), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
+| R-LIB | | | | 1–3, 6, 9 (data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
 | R-CHK | | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
 | R-ELC | | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
 | R-SIM | | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |

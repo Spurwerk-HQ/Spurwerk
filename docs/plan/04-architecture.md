@@ -52,7 +52,7 @@ never persisted as a second truth.
 
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
-| **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types, vehicle articles and set articles (ADR-0039), decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | Own JSON format in the data root (§8.1, O-27), through `store-catalogue`; imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types, vehicle articles and set articles (ADR-0039), decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article with its delivery status and no price (ADR-0028) | Shared by all Projects; read-only to a Project; updated by imports and own entries | JSON data sets (ADR-0054), through `store-catalogue`: the starter set next to the program, own entries and imports in the data root (§8.1); imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, documents, purchase data, maintenance records, speed profiles, the camera tied to a vehicle (ADR-0044) | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos and documents beside it, saved explicitly (ADR-0023, ADR-0041) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, references to cameras at places on the plan (ADR-0044), the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, cameras with their pinned certificates (ADR-0044), the folders and recording length for camera snapshots and recordings (ADR-0048), Depot connection settings (ADR-0029), window layout (the layout model of ADR-0033) | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
@@ -209,7 +209,7 @@ types only, no I/O.
 |---|---|
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
-| `store-catalogue` | The Catalogue's storage format in the data root (O-27; an own JSON format is proposed) and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
+| `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-settings` | The settings as TOML in the data root. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
@@ -300,8 +300,10 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   position, direction and height; a connection joins two endpoints whose position and direction
   agree within a tolerance from the settings.
 - A Track piece is an instance of a Catalogue article (template plus transform) or a free piece
-  (flex track, a custom turnout). Clothoids are evaluated exactly (Fresnel integrals) and converted
-  to arcs or Béziers only for rendering and export.
+  (flex track, a custom turnout). The template is the geometry stored with the article, endpoints and
+  paths; `catalogue` computes it from the maker's measures when an article is created or checked,
+  never while planning (ADR-0054 rule 7). Clothoids are evaluated exactly (Fresnel integrals) and
+  converted to arcs or Béziers only for rendering and export.
 - The **topology graph** has one node per connection and one edge per path through a track piece;
   a turnout's paths carry the position that enables them. Routing, block derivation, height
   profiles along a route and the reversing detection (§4.2) all run on this graph, never on the
@@ -645,6 +647,11 @@ its own when it is pinned.
   it with a command of its own or with a Project; changes from
   operation and extensions count as edits. The schema of every part is published like the
   Project's.
+- **Catalogue** (ADR-0054): data sets of uncompressed JSON, one file per company for our own data, one
+  for the user's entries and one per imported source. Every article has a UUID and lists its numbers
+  with their brands; every value carries its source, the date checked and its status, or is `unknown`
+  or `inapplicable`. The user's entries are saved like the Collection. The specification lies in
+  `docs/spec/catalogue/` before M1a releases the format.
 - **Depot synchronisation** (ADR-0029, decided under O-87): save links, base revisions and approved
   pending changes with the Collection. At an explicit save the user approves the list of what will
   be sent, and a successful save makes those changes eligible to send without a further step.
@@ -726,7 +733,7 @@ writes (ADR-0024) are listed as well.
 | Format | Standard or specification | Edition | Validator | Written for |
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's Errata Collection 3 (2026-06-01), adopted by @greluc on 2026-12-20; its Amendment 1 approved for registration as FDIS (2025-11-07); ISO 19005-4:2020, its revision ISO/DIS 19005-4.2 approved for registration as FDIS (2026-12-15); ISO 14289-2:2024 with ISO/TS 32005:2023, confirmed 2026-12-14; WTPDF 1.0.0 (2024-02), a dot release announced; checked 2026-12-20 | veraPDF 1.30.4 (ADR-0034, O-39) | Every document of R-IO-12; the export check of ADR-0013 rule 9 comes first |
-| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 3rd edition (2026-12), adopted by @greluc on 2026-12-20; checked 2026-12-20 | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including Depot links and pending changes (ADR-0029), the Catalogue (§2, if O-27 keeps the proposed JSON format), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
+| JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 3rd edition (2026-12), adopted by @greluc on 2026-12-20; checked 2026-12-20 | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including Depot links and pending changes (ADR-0029), the Catalogue's data sets (ADR-0054), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
 | [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.2/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.2/openapi.json), a pre-release draft (ADR-0029) |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version, checked 2026-12-20; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
@@ -1189,8 +1196,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   finds one that is neither empty nor a data root, names it and exits without writing anywhere;
   it never falls back to an installation's data root (R-NF-13, ADR-0015 rule 4).
 - **Layout:** fixed subfolders for settings, secrets, the Collection with its photos and documents
-  (ADR-0023, ADR-0041), Catalogue, the package registry, packages (language packs, themes, track
-  libraries, extensions with their data), autosave versions, session recordings, safety copies,
+  (ADR-0023, ADR-0041), the user's Catalogue entries and imports (ADR-0054), the package registry,
+  packages (language packs, themes, track libraries, extensions with their data), autosave versions, session recordings, safety copies,
   logs and caches, the list of overrides, `pre-releases/`, and on Linux and macOS the folder of
   the headless console's socket, which only the user can open (ADR-0029 rule 13); the layout
   carries a schema version like every persisted format (§6), kept by `data-root`, in a version

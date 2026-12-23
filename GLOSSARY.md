@@ -32,6 +32,11 @@ A Catalogue entry of data the project does not own: imported from another tool's
 download the user starts, or taken from a package of third-party data. A Project only references it.
 _Avoid_: foreign entry, external entry
 
+**Data set** [Datensatz]:
+The Catalogue entries that are kept and left out together: those of one company with all its
+brands, the user's own, or those of one imported source.
+_Avoid_: library, record (alone)
+
 **Collection** [Bestand]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
@@ -105,7 +110,8 @@ _Avoid_: segment, element (alone)
 
 **Article** [Artikel]:
 A product in the Catalogue with manufacturer and article number, e.g. a specific turnout or a
-pack of rail joiners.
+pack of rail joiners. The same product sold under two brands, or renumbered, is one article with
+several numbers.
 _Avoid_: part, item
 
 **Set article** [Set, Packung]:
