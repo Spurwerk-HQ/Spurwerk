@@ -126,7 +126,9 @@ local work and reconcile it against the current identity and revision
 before another confirmed save. Never replay a previous queue automatically.
 Check the [new pairing and late replies](recovery-checks.md) on both builds.
 
-Use distinct synthetic roots and reset the fixtures for every trial.
+Use the [joint comparison](comparison-suite.md) to check both reviewed
+source revisions together. Use distinct synthetic roots and reset the
+fixtures for every trial.
 No product has consumed a release. Record both commits and the exact
 inputs under the [version-pair procedure](../0.1.0-draft.2/checks.md#compatibility-and-migration)
 for this version separately. The earlier hashes and results cannot qualify

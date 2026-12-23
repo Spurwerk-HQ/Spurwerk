@@ -1,0 +1,130 @@
+# Prepare the draft.3 comparison
+
+> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-23.
+
+<!--
+SPDX-License-Identifier: MIT OR Apache-2.0
+SPDX-FileCopyrightText: The Spurwerk contributors
+-->
+
+[Run and scope](comparison-suite.md) · [Checks by topic](checks.md)
+
+## Inputs
+
+Use a fresh PowerShell 7.7.1 process on Windows x86-64 at the root of
+the reviewed Spurwerk checkout. Use a second reviewed checkout for Depot.
+Prefer detached worktrees of both commits. Do not mix line endings or
+replace local work to make a run pass. Prepare the Rust 1.100.1 toolchain
+and the locked Cargo cache in advance. No dependency is installed here.
+
+Keep the checkouts, compiler, build configuration and private scratch
+area under the control of the reviewer throughout. Set `$work` to an
+empty absolute temporary directory outside both checkouts. Point
+`TEMP` and `TMP` there. Place the [pinned schema](checks.md) there
+as `oas.json`. Set `$depot` to the absolute Depot root. Record the two
+reviewed 64-digit revision IDs as `$spurwerkCommit` and `$depotCommit`.
+
+Read the [interruption test precautions](restart-checks.md#reproduction).
+The comparison builds Rust examples from Markdown and executes commands
+from the reviewed checkouts. Verify all examples and scripts before use.
+The hashes identify inputs. Trust in their origin requires separate review.
+
+## Assemble for inspection
+
+Save this block alone as `prepare.ps1` in `$work`. It selects the complete
+checks and named top-level functions from the [previous comparison](../0.1.0-draft.2/comparison-suite.md)
+and the [current procedure](comparison-suite.md). It checks the assembled
+UTF-8 bytes before creating a new file. No extracted command runs during
+preparation. Keep the two scripts outside the project.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion -ne [version]'7.7.1') { throw 'Expected PowerShell 7.7.1' }
+$contract = (Resolve-Path -LiteralPath 'docs/spec/depot/0.1.0-draft.3').Path
+$legacy = (Resolve-Path -LiteralPath 'docs/spec/depot/0.1.0-draft.2').Path
+
+function Get-Sections($Folder, $Document, $Count) {
+    $source = [IO.File]::ReadAllText((Join-Path $Folder "$Document.md"))
+    $blocks = [regex]::Matches($source.Replace([string][char]13,''), '(?ms)^\x60{3}powershell\n(.*?)\n^\x60{3}$')
+    if ($blocks.Count -ne $Count) { throw "Unexpected sections in $Document" }
+    foreach ($block in $blocks) { $block.Groups[1].Value }
+}
+
+function Get-Helpers([string]$Source, [string[]]$Names) {
+    $errors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseInput($Source, [ref]$null, [ref]$errors)
+    if ($errors.Count) { throw 'Invalid source' }
+    foreach ($name in $Names) {
+        $items = @($ast.EndBlock.Statements | Where-Object {
+            $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -ceq $name
+        })
+        if ($items.Count -ne 1) { throw "Expected one helper $name" }
+        $items[0].Extent.Text
+    }
+}
+
+$common = @(Get-Sections $legacy comparison-suite 6)
+$traces = @(Get-Sections $legacy comparison-checks 8)
+$run = @(Get-Sections $contract comparison-suite 4)
+$sections = @(
+    $run[0]
+    Get-Helpers $common[0] Get-ReviewedHead
+    Get-Helpers $common[1] Get-VerifiedPaths,Get-ContractDigests
+    Get-Helpers $common[2] Get-ExampleBlock,New-ExampleModule,Add-ExampleModule
+    Get-Helpers $common[5] Assert-SuiteTotals,Test-LocalPackage
+    Get-Helpers $traces[1] Write-DepotSample
+    $traces[0]
+    'function Test-Profile {'
+    Get-Sections $contract checks 2
+    Get-Sections $contract request-checks 1
+    Get-Sections $contract reply-checks 1
+    Get-Sections $contract reply-cases 1
+    '}'
+    'function Test-Pairing {'
+    Get-Sections $contract pairing-checks 2
+    '}'
+    $run[1]
+    Get-Sections $legacy outcome-comparison 1
+    $traces[3]
+    Get-Sections $legacy queue-comparison 1
+    Get-Sections $contract collection-cases 1
+    Get-Sections $contract restart-checks 1
+    $run[2]
+    $run[3]
+)
+$bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
+$hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+$expected = 'BA46CE90A85E31BCB82A8FFC2FA82216A435687E3C455C4C0D6B5BFB0EA965A3'
+if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
+$file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
+$stream = [IO.File]::Open($file, 'CreateNew', 'Write')
+try { $stream.Write($bytes) } finally { $stream.Dispose() }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $expected) { throw 'Written bytes' }
+"Prepared $file with SHA-256 $hash"
+```
+
+## Run
+
+Run `& (Join-Path $work 'prepare.ps1')` from the Spurwerk root. Inspect
+the resulting script. Run the next block only after review. Use a fresh
+scratch directory for every run. Remove the disposable outputs and
+worktrees after recording the results.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$file = Join-Path $work 'compare-draft3.ps1'
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
+    'BA46CE90A85E31BCB82A8FFC2FA82216A435687E3C455C4C0D6B5BFB0EA965A3') { throw 'Comparison changed' }
+& $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
+if ($LASTEXITCODE) { throw 'Comparison failed' }
+```
+
+## Review changes
+
+On any input change review the diff before recomputing the script
+digest. Inspect both the order and the full commands. Repeat the
+negative controls in a disposable copy. Remove a block, add one,
+substitute another, swap adjacent blocks and reduce an expected test
+count. Every change must fail before creating an executable comparison.
+Restore the original text and reproduce the reviewed digest. Keep
+the expected hash in both blocks in step.

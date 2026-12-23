@@ -9,6 +9,10 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Contract](README.md) · [Migration](README.md#migration) · [Previous checks](../0.1.0-draft.2/checks.md)
 
+For a complete run of the draft.3 examples, use the [joint offline
+comparison](comparison-suite.md) and its [preparation procedure](comparison-setup.md).
+The blocks below can also run separately.
+
 Use PowerShell 7.7.1 from the Spurwerk root. Set `$work` to an isolated
 directory containing the [OpenAPI 3.2 schema of 12 November 2026](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
 as `oas.json`. Run both blocks in order. All input is local
