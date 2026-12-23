@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Corrected 2026-12-23. For all 36 cases, including the [transport checks](transport-comparison.md),
+Corrected 2026-12-23. For all 37 cases, including the [transport checks](transport-comparison.md),
 use the [joint offline comparison](comparison-suite.md).
 The sections below give the individual references and focused checks.
 
@@ -98,7 +98,8 @@ On 21 December 2026 both subscriptions together passed 480 decisions on
 Windows x86-64. The comparison rejected eight faulty copies, including
 an omission treated as a clear, suppressed conflicts and a late reply
 treated as current. All five page tests passed with the original code.
-Include the [sixth page test](page-recovery.md) in the joint run below.
+Include the [sixth page test](page-recovery.md) and the [search and continuation test](query-comparison.md#reproduction)
+in the joint run below.
 
 ## Run both comparisons
 
@@ -183,6 +184,9 @@ Write-DepotSample 'notes.bin' $notes ('COR' + ('-' * 9))
 Compare-DepotTrace page_matrix 'pages-v1 ' pages checkpoint $pages
 $stops = ('XRRRR' + ('DRRRR' * 2) + 'GRRRR' + 'DRDDGB') * 2
 Compare-DepotTrace 'recovery::stopped_pages' 'stopped-pages-v1 ' pages checkpoint $stops
+$queries = [char[]]('-' * 126)
+foreach ($position in 1,7,10,16,44,108) { $queries[$position - 1] = 'A' }
+Compare-DepotTrace 'query::page_queries' 'page-queries-v1 ' pages checkpoint ($queries -join '')
 $reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
 $current = 'CXKXKKKKSXXK' + ('K' * 36)
 $reference = ($current + ('D' * 48) + ('G' * 48) + ('R' * 96)) * 2
