@@ -11,7 +11,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 Use PowerShell 7.7.1 from the Spurwerk root. Set `$work` to an isolated
 directory containing the [OpenAPI 3.2 schema of 12 November 2026](https://spec.openapis.org/oas/3.2/schema/2026-11-12)
-as `oas.json`. Read and run the three blocks in order. All input is local
+as `oas.json`. Run the first three blocks in order. The last block also needs a reviewed
+Depot checkout as described [below](#joint-renewal-check). All input is local
 and synthetic. These checks cover the description and decoded shapes.
 No signed JWS, actual credentials, private keys or HTTP requests are needed.
 
@@ -267,7 +268,8 @@ function Get-DepotProofDecision($Case) {
     if (!$Case.valid -or $Case.replay -or $Case.skew -lt -300 -or $Case.skew -gt 300) {
         return 'invalid_dpop_proof'
     }
-    if ($Case.age -lt 0 -or $Case.age -ge 60 -or $Case.nonceRole -cne $Case.role) {
+    if (!$Case.present -or !$Case.retained -or $Case.age -lt 0 -or
+        $Case.age -ge 60 -or $Case.nonceRole -cne $Case.role) {
         if ($Case.retries -ge 2) { return 'stop' }
         return 'use_dpop_nonce'
     }
@@ -291,25 +293,102 @@ $cases = @(
     ,@(@{spent=$true;bound=$false},'invalid_grant')
     ,@(@{spent=$true;full=$true},'busy')
     ,@(@{spent=$true},'revoke')
+    ,@(@{present=$false},'use_dpop_nonce')
+    ,@(@{retained=$false},'use_dpop_nonce')
 )
-if ($cases.Count -ne 14) { throw 'Renewal coverage' }
+if ($cases.Count -ne 16) { throw 'Renewal coverage' }
+$symbols = @{
+    continue='I'; use_dpop_nonce='C'; invalid_dpop_proof='P'
+    invalid_grant='G'; busy='B'; revoke='R'
+}
+$expectedService = ''
 foreach ($client in 'spurwerk-desktop','spurwerk-headless') {
     if ($client -cnotin $schemas['authorisation.json'].'$defs'.client.enum) { throw 'Public client' }
     foreach ($case in $cases) {
         $request = @{
             valid=$true; replay=$false; bound=$true; spent=$false; full=$false
-            skew=0; age=0; retries=0; role='authorisation'; nonceRole='authorisation'
+            present=$true; retained=$true; skew=0; age=0; retries=0
+            role='authorisation'; nonceRole='authorisation'
         }
         foreach ($entry in $case[0].GetEnumerator()) { $request[$entry.Key] = $entry.Value }
-        if ((Get-DepotProofDecision $request) -cne $case[1]) { throw "Renewal $client" }
+        $decision = Get-DepotProofDecision $request
+        if ($decision -cne $case[1]) { throw "Renewal $client" }
+        if ($request.retries -eq 0) { $expectedService += $symbols[$decision] }
     }
 }
-'Checked 14 synthetic renewal decisions for each public client.'
+if ($expectedService -cne ('IIICPPCPPGBRCC' * 2)) { throw 'Service projection' }
+'Checked 16 synthetic renewal decisions for each public client.'
 ```
 
 On 23 December 2026 the Windows x86-64 run accepted the description
 and rejected all 15 weakened security declarations. Thirteen exchange
 inputs passed and 25 failed as intended. The issue, error and proof cases
-passed, as did the fourteen renewal cases for each public client. Recheck
+passed, as did the original fourteen renewal cases for each public client. Recheck
 the original bytes, actual signature verification, cross-worker reservation
 limits and platform behaviour independently before release.
+
+## Joint renewal check
+
+For SYNC-01, compare the service observations with the decisions above.
+The final two cases exercise a missing nonce and an earlier service epoch
+whose reservations were lost. Only the clients count retries. Project
+each sequence onto the fourteen service decisions by keeping the first
+challenge and omitting the two client-only retry decisions. Use **I**
+for issue, **C** for challenge, **P** for invalid or repeated proof,
+**G** for a foreign signer, **B** for exhausted history and **R** for
+retirement. G and R both return `invalid_grant`. The distinction is
+observable in the trial because Depot checks whether access survives.
+
+Use the [version-pair controls](../0.1.0-draft.2/comparison-suite.md#version-pair-controls)
+with separate clean, reviewed checkouts. Set `$depot` to the absolute Depot
+checkout path and `$depotCommit` to its full reviewed commit ID. Use a fresh
+`CARGO_TARGET_DIR` outside both trees and the approved Rust 1.100.1 trial
+toolchain. Run in the same session as the three blocks above.
+
+```powershell
+function Assert-RenewalTrace([string[]]$Lines, [string]$Expected) {
+    $observed = @($Lines | Where-Object { $_.StartsWith('renewal-', [StringComparison]::Ordinal) })
+    if ($observed.Count -ne 1 -or
+        ![string]::Equals($observed[0], "renewal-v3 $Expected", [StringComparison]::Ordinal)) {
+        throw 'Unexpected renewal observations'
+    }
+}
+if ($expectedService -cne ('IIICPPCPPGBRCC' * 2)) { throw 'Run the reference cases first' }
+if ($depotCommit -cnotmatch '^[a-f0-9]{64}\z' -or
+    ![IO.Path]::IsPathFullyQualified($depot)) { throw 'Select a reviewed Depot revision' }
+function Assert-DepotRevision {
+    $prefix = git rev-parse --show-prefix
+    if ($LASTEXITCODE -or $prefix) { throw 'Expected Depot root' }
+    $actual = git rev-parse HEAD
+    if ($LASTEXITCODE -or $actual -cne $depotCommit) { throw 'Depot revision' }
+    $dirty = git status --porcelain --untracked-files=all
+    if ($LASTEXITCODE -or $dirty) { throw 'Depot checkout' }
+}
+Push-Location -LiteralPath $depot
+try {
+    Assert-DepotRevision
+    $output = @(cargo +1.100.1 test --locked --offline -p spwk-depot-inventory-policy `
+        --test sender renewal::renewal_decisions -- --exact --nocapture)
+    if ($LASTEXITCODE -or @($output -cmatch '^test result: ok\. 1 passed; 0 failed;').Count -ne 1) {
+        throw 'Depot renewal test'
+    }
+    Assert-DepotRevision
+    Assert-RenewalTrace $output $expectedService
+} finally {
+    Pop-Location
+}
+'Compared 28 renewal decisions with Depot.'
+```
+
+Change each of the 28 positions separately. Delete or duplicate the
+result, change its version or append a character. Every change must fail.
+Check a wrong commit and a dirty tree before running Cargo. Keep the
+[proof checks](README.md#signing-and-verification), actual client retry
+scheduling and durable restart tests separate. This comparison never
+passes a key, proof or credential between the repositories.
+
+On 23 December 2026 on Windows x86-64, all sixteen reference cases for
+each public client passed. The [Depot trial at 95a101d](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/95a101dccd0451303773eaac0f1f51b3ee2dab87389dd3a142cd243250b2c438/crates/inventory-policy/tests/sender/renewal.rs)
+matched all 28 service decisions. The comparison rejected 32 altered
+observations, a different revision and a dirty tree. These results cover
+the synthetic renewal model only.
