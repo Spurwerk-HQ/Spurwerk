@@ -2,7 +2,7 @@
 
 > **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
 
-The source of the guide that ships with Spurwerk (ADR-0019, ADR-0060). This note is for people who
+The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
 because everything in them is shown to the reader: they are a living reference as well.
 

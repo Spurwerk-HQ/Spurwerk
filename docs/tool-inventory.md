@@ -17,7 +17,7 @@ the program itself.
 
 | Tool | Version here | Latest stable | Source | Guidance read, and how we stand |
 |---|---|---|---|---|
-| Rust, Cargo, rustfmt, rustup's `rust-toolchain.toml` | 1.101.0-beta.7 (channel `beta-2026-12-18`) | 1.100.1; 1.101.0 is planned for 2026-12-24 | [rust-lang/rust](https://github.com/rust-lang/rust/releases) | A dated pin makes every machine and CI use one toolchain. The beta is a stopgap of O-76 and ends with the release of 1.101.0 |
+| Rust, Cargo, rustfmt, rustup's `rust-toolchain.toml` | 1.101.0 | 1.101.0 (2026-12-24) | [rust-lang/rust](https://github.com/rust-lang/rust/releases) | An exact pin makes every machine and CI use one toolchain (O-76) |
 | Clippy | 0.1.101 | Comes with the toolchain | [Clippy's book, CI](https://github.com/rust-lang/rust-clippy/blob/master/book/src/continuous_integration/README.md), [lint groups](https://github.com/rust-lang/rust-clippy/blob/master/book/src/lints.md) | Recommends `-Dwarnings` in CI, Clippy from the compiling toolchain, and single lints instead of the whole group `restriction`. All three hold |
 | Google Rust Style Guide | Page of 2026-12-23 | – | [Style guide](https://google.github.io/styleguide/rustguide.html) | Read fresh at the start of M0's code |
 | `cargo-deny` | 0.22.3 | 0.22.3 | [Its book, advisories](https://github.com/EmbarkStudios/cargo-deny/blob/main/docs/src/checks/advisories/cfg.md) | A yanked crate only warns by default; our supply-chain rule forbids it, so `deny.toml` sets `yanked = "deny"` |

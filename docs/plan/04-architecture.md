@@ -53,6 +53,7 @@ never persisted as a second truth.
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
 | **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types, vehicle articles and set articles (ADR-0039), decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article without a price or a delivery status (ADR-0028, ADR-0055) | Shared by all Projects; read-only to a Project; updated by imports and own entries | JSON data sets (ADR-0054), through `store-catalogue`: the starter set next to the program, own entries and imports in the data root (§8.1); imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Prices** | The prices the user enters or imports per brand and article number (R-BLD-1, R-BLD-14); never in the Catalogue (ADR-0028 rule 5) or a Project. Added 2026-12-24 (@greluc) | One set per user, shared by all Projects | Data root (§8.1), through a store crate that the change that builds it adds to §3.5, its format to §6.1 |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, documents, purchase data, maintenance records, speed profiles, the camera tied to a vehicle (ADR-0044) | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos and documents beside it, saved explicitly (ADR-0023, ADR-0041) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, references to cameras at places on the plan (ADR-0044), the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, cameras with their pinned certificates (ADR-0044), the folders and recording length for camera snapshots and recordings (ADR-0048), Depot connection settings (ADR-0029), window layout (the layout model of ADR-0033) | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
@@ -67,7 +68,11 @@ article and version, and the Catalogue in the data root keeps every version that
 machine uses. On a machine without such an entry, each piece that uses it shows as a placeholder at
 its place with its connections, and the app offers to import the entry from the user's installation
 or a download the user starts at the original source. A Project references Collection items by ID; a
-missing item degrades to a placeholder, never to an error.
+missing item degrades to a placeholder, never to an error. Added 2026-12-24 (@greluc, ADR-0061): a
+track piece of an imported layout that matches no Catalogue article, or only one of another shape, is
+stored in the Project as free track with its own geometry from the layout file and its origin; a
+building without a matching article is stored as a drawing of its outline in its colours in the same
+way.
 
 **Spurwerk Depot.** Both the desktop and headless builds must support two-way exchange with
 Spurwerk Depot before 1.0 (O-86, R-COL-11 to R-COL-13). The design
@@ -110,7 +115,7 @@ flowchart TB
     subgraph L3["3 Adapters and backends"]
         store["format-article, format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
-        ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        ix["import-xtrackcad, import-wintrack, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
         ext["packages, extension-host"]
         hw["backend-z21, backend-jmri, backend-link,<br/>link-device-sim, transport;<br/>after 1.0: further backend-*"]
@@ -230,6 +235,7 @@ types only, no I/O.
 | `packages` | Packages (ADR-0008, ADR-0024, 07 §4): manifest and envelope checks with the archive limits of ADR-0005, verification of the index signature, the index version and the hash of every package, install, update with the previous version kept, removal, the index client over a connection (R-LIB-8). Hands installed content to the readers only through the installed-content port of `ports-storage`, which `app` wires (07 §2.3); packages the app builds leave out Catalogue entries imported from a third-party installation (§2, 07 §4.5). |
 | `extension-host` | Extensions (ADR-0008, ADR-0057, [08](08-extension-system.md)): runs each in the sandbox, `wasmtime` with its Pulley interpreter, in a process of its own with limits (the app's own program in another role, connected over a local socket, ADR-0058), starts and ends these processes on demand, reads their messages as untrusted input, checks interface version, granted capabilities and everything they return, and adapts each extension to the port it implements (check rule, importer, exporter, assistant, rule condition or action, simulation model, UI contribution), to the facets and object kinds it defines (§4.6) and to the services it offers other extensions. Never on the UI or runtime thread. Split before extension stage 1 (08 §15) into the sandbox with its limits, the crate that loads the bundled interpreter's bytecode (the only `unsafe` of our crates, ADR-0058 rule 3; no crate but these two names `wasmtime`), the handling of the processes, the capability broker with the services between extensions, and one adapter crate per extension point. |
 | `import-xtrackcad` | XTrackCAD parameter files to Catalogue entries; XTrackCAD layouts to Projects (R-IO-1, R-IO-2). |
+| `import-wintrack` | WinTrack plans to Projects (R-IO-8a, ADR-0060, ADR-0062). |
 | `import-jmri` | JMRI decoder definitions, roster entries and signal systems from the user's JMRI installation (R-IO-4). |
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
@@ -238,7 +244,7 @@ types only, no I/O.
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON, each published in `docs/spec/`; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5), which the crate draws itself from the page of `document-layout` at 300, 150 or 96 pixels per inch as the user chooses, on large paper with at most 40 million pixels, without a graphics card and with the same bytes for the same document; and image sequences of the 3D view (R-SCN-6), from the raster images the 3D view renders; with the title and the alternative text as `iTXt` chunks (ADR-0013 rule 12). Corrected 2026-12-24: the plan does not come from the raster image of the 2D view, because every writer draws the document that the preview shows (ADR-0013 rule 5). |
-| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8, WinTrack plans R-IO-8a) only where the format is documented or after O-21. |
+| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
 | `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
@@ -733,8 +739,8 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
-- **Interchange:** XTrackCAD parameter files and layouts (import), OMRIF (import and export), JMRI
-  decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
+- **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
+  OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
   of the layout (export); later JMRI panel files, the JMRI roster and operations files, timetables
   and own glTF structures (§3.5).
@@ -1159,7 +1165,7 @@ spikes.
     only the C library (2.39) and `libgcc_s`; the window loads the eleven libraries that
     `xtask/src/package/shared_library.rs` lists with their packages, and the build of a package
     fails when a program names another library or no longer names one of them. The DEB package also
-    recommends a Vulkan driver, and `xdg-utils`, which opens the user guide (ADR-0060).
+    recommends a Vulkan driver, and `xdg-utils`, which opens the user guide (ADR-0063).
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1276,7 +1282,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   finds one that is neither empty nor a data root, names it and exits without writing anywhere;
   it never falls back to an installation's data root (R-NF-13, ADR-0015 rule 4).
 - **Layout:** fixed subfolders for settings, secrets, the Collection with its photos and documents
-  (ADR-0023, ADR-0041), the user's Catalogue entries and imports (ADR-0054), the package registry,
+  (ADR-0023, ADR-0041), the user's Catalogue entries and imports (ADR-0054), the user's
+  prices (§2), the package registry,
   packages (language packs, themes, track libraries, extensions with their data), autosave versions, session recordings, safety copies,
   logs and caches, the list of overrides, `pre-releases/`, and on Linux and macOS the folder of
   the headless console's socket, which only the user can open (ADR-0029 rule 13); the layout
@@ -1327,7 +1334,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   offers it, never for the Windows MSI, and with administrator rights only where the format
   requires them (the DEB and RPM packages). The AppImage needs no installation. The installed
   files are the program and its read-only resources (bundled language packs, themes, the bundled
-  Catalogue, the user guide in every bundled language, ADR-0019; where it lies: ADR-0060).
+  Catalogue, the user guide in every bundled language, ADR-0019; where it lies: ADR-0063).
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
   (forward-only migrations with tests from every released version) after copying the affected
@@ -1467,10 +1474,10 @@ workspace with the features this table names and no others.
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96 |
+| Toolchain | Rust stable, edition 2024 | 1.101.0 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96. Updated 2026-12-24: 1.101.0 is released (2026-12-24) and pinned; its release notes name `profile.trim-paths` as stable, and its platform floors are those of 1.100.1 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
-| Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide (ADR-0060) and the links of notes (R-TRK-12) in the browser, and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide (ADR-0063) and the links of notes (R-TRK-12) in the browser, and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the item is rebuilt; the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
@@ -1590,8 +1597,7 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against
-  1.101.0-beta.7 and Clippy 0.1.101 on 2026-12-23, with no lint renamed or removed; against 1.101.0
-  once it is released, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
+  1.101.0 on 2026-12-24, with no lint renamed or removed, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
   workspace = true`, which Cargo lets no crate extend or override, so an exception is an `#[expect]`
   or an `#[allow]` with a reason at the code it concerns. Every lint is `warn` except `unsafe_code`,
   which is `forbid`; `cargo xtask check` and CI pass `-D warnings`, so no warning is merged. One crate
