@@ -370,6 +370,7 @@ mod tests {
     use spwk_project::api::Command;
     use spwk_project::api::Editor;
     use spwk_shared_kernel::api::Angle;
+    use spwk_theme::api::Theme;
     use spwk_ui_kit::api::Kit;
     use spwk_ui_kit::api::Platform;
 
@@ -380,9 +381,13 @@ mod tests {
     use crate::test_plan::three_layers;
 
     fn show(plan: &mut DrawnPlan, editor: &Editor) {
-        let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
         let project = Arc::new(editor.project().clone());
-        plan.update(&project, Look::of(&project, &kit));
+        show_in(plan, &project, spwk_theme::api::dark().unwrap());
+    }
+
+    fn show_in(plan: &mut DrawnPlan, project: &Arc<Project>, theme: Theme) {
+        let kit = Kit::new(theme, Platform::Windows);
+        plan.update(project, Look::of(project, &kit));
     }
 
     fn meshes(plan: &DrawnPlan) -> Vec<*const TileMesh> {
@@ -408,6 +413,22 @@ mod tests {
         editor.undo();
         show(&mut plan, &editor);
         assert_eq!(meshes(&plan).len(), 2);
+    }
+
+    #[test]
+    fn another_theme_changes_the_track_of_the_same_plan_at_once() {
+        let editor = editor_with(vec![straight(0.0, 0.0)]);
+        let project = Arc::new(editor.project().clone());
+        let id = piece_id(&project, 0);
+        let mut plan = DrawnPlan::default();
+        show_in(&mut plan, &project, spwk_theme::api::dark().unwrap());
+        let before = Arc::clone(&plan.piece(id).unwrap().mesh);
+        let dark = spwk_theme::api::default_theme().unwrap();
+        for theme in spwk_theme::api::bundled_themes(&dark).unwrap() {
+            show_in(&mut plan, &project, theme.theme().clone());
+            let after = &plan.piece(id).unwrap().mesh;
+            assert_ne!(after.centre_lines, before.centre_lines, "{}", theme.id());
+        }
     }
 
     #[test]

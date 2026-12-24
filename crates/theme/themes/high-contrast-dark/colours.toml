@@ -56,7 +56,7 @@ polarity-a = "#FF9F55"
 polarity-b = "#4FE3F0"
 
 [control-panel]
-track-free = "#A0A0A0"
+track-free = "#909090"
 route = "#FFFFFF"
 occupied = "#FFFFFF"
 unknown = "#FFD24D"

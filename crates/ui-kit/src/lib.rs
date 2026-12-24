@@ -37,6 +37,8 @@ mod pose;
 mod radio_group;
 mod safety;
 mod search_field;
+#[cfg(test)]
+mod second_cues;
 mod section;
 mod separator;
 mod shortcut_field;

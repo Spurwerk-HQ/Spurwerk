@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -107,7 +107,11 @@ updates the tables in [03](03-colour-and-themes.md) in the same change.
 
 *Corrected 2026-12-23: this section placed the tests and the theme files in M1; the files of Dark
 and tests 1, 2 and 4 come with M0b. Corrected 2026-12-24: every bundled theme has its files, and the
-tests of `theme` compare them with the tables in part 03.*
+tests of `theme` compare them with the tables in part 03. Corrected 2026-12-25: tests 5 and 6 look at
+what the components draw, not at tokens, and are tests of `ui-kit`: two states whose shapes, line
+widths and symbols are the same need 3:1 between their colours in every simulated vision and every
+bundled theme. A symbol is no token, so test 6 asks for shapes and not for a token beside each
+colour.*
 
 ## 6. Themes and inheritance
 
