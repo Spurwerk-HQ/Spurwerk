@@ -840,6 +840,18 @@ msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° abo
 msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte."
 
 #: src/plan.md
+msgid "_Track > Mirror left to right_ and _Mirror top to bottom_ mirror the selected pieces about their middle. A left turnout then becomes the right turnout of the same brand. If the Catalogue holds none, nothing changes, and Spurwerk tells you which article is concerned."
+msgstr "_Gleis > Links und rechts spiegeln_ und _Oben und unten spiegeln_ spiegeln die ausgewählten Stücke um ihre Mitte. Aus einer linken Weiche wird dabei die rechte derselben Marke. Enthält der Katalog keine, ändert sich nichts, und Spurwerk sagt dir, um welchen Artikel es geht."
+
+#: src/plan.md
+msgid "To line up several pieces with the piece you chose last, choose _Align in a row_, _Align in a column_ or _Align directions_ in the menu _Track_. Pieces that are joined to each other move together."
+msgstr "Um mehrere Stücke an dem auszurichten, das du zuletzt gewählt hast, wähle im Menü _Gleis_ den Befehl _In einer Reihe ausrichten_, _Untereinander ausrichten_ oder _Richtungen angleichen_. Verbundene Stücke bewegen sich gemeinsam."
+
+#: src/plan.md
+msgid "While _View > Snap to grid_ is on, pieces that join nothing go to the nearest dot of the grid, whether you move, place or draw them. You set the distance of the dots in the settings of the Project."
+msgstr "Solange _Ansicht > Am Raster fangen_ eingeschaltet ist, gehen Stücke, die nichts verbinden, zum nächsten Punkt des Rasters, ob du sie verschiebst, einfügst oder zeichnest. Den Abstand der Punkte stellst du in den Projekteinstellungen ein."
+
+#: src/plan.md
 msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
 msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
 

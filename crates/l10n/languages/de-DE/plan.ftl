@@ -43,6 +43,7 @@ command-zoom-in = Vergrößern
 command-zoom-out = Verkleinern
 command-zoom-full-size = Auf 100 % zoomen
 command-zoom-fit = Ganzen Plan zeigen
+command-snap-to-grid = Am Raster fangen
 
 ## The panel "Objects", a table of everything in the plan
 
@@ -113,6 +114,11 @@ command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen
 command-turn-left = Nach links drehen
 command-turn-right = Nach rechts drehen
+command-mirror-left-to-right = Links und rechts spiegeln
+command-mirror-top-to-bottom = Oben und unten spiegeln
+command-align-row = In einer Reihe ausrichten
+command-align-column = Untereinander ausrichten
+command-align-direction = Richtungen angleichen
 command-join-track = Verbinden
 command-separate-track = Trennen
 command-halve-track = In der Mitte schneiden

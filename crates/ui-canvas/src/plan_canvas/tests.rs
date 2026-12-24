@@ -38,6 +38,7 @@ struct Desk {
     selection: Selection,
     wheel: Wheel,
     access: PlanAccess,
+    grid_snap: GridSnap,
     requests: Vec<PlanRequest>,
     findings: Vec<Finding>,
 }
@@ -50,6 +51,7 @@ impl Desk {
             selection: Selection::default(),
             wheel: Wheel::Scrolls,
             access: PlanAccess::Editable,
+            grid_snap: GridSnap::Off,
             requests: Vec::new(),
             findings: Vec::new(),
         }
@@ -106,6 +108,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     access: desk.access,
                     lengths: LengthUnit::Millimetres,
                     layer: Some(project.track().layers()[0].id),
+                    grid_snap: desk.grid_snap,
                     findings: &desk.findings,
                 };
                 let mut content =
@@ -222,6 +225,26 @@ fn alt_places_without_snapping() {
     assert_eq!(track.connections().count(), 0);
     let start = track.piece(harness.state().id(0)).unwrap().curves()[0].start();
     assert!(start.position.distance(DVec2::new(102.0, 103.0)) < 0.1);
+}
+
+#[test]
+fn the_dots_draw_what_joins_nothing() {
+    let mut harness = shown(three());
+    harness.state_mut().grid_snap = GridSnap::On;
+    let desk = harness.state();
+    let step = desk
+        .editor
+        .project()
+        .settings()
+        .grid_spacing()
+        .millimetres();
+    let way = [desk.middle(1), desk.at(73.0, -161.0)];
+    drag(&mut harness, way, Modifiers::NONE, |_| ());
+    let track = harness.state().editor.project().track();
+    let start = track.piece(harness.state().id(1)).unwrap().curves()[0].start();
+    let on_grid = (start.position / step).round() * step;
+    assert!(start.position.distance(on_grid) < 1e-9, "{start:?}");
+    assert!(start.position.distance(DVec2::new(23.0, -161.0)) < step);
 }
 
 #[test]

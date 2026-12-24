@@ -201,6 +201,8 @@ pub(crate) enum Partners {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use glam::DVec2;
     use spwk_catalogue::api::EndpointIndex;
     use spwk_geometry::api::Placement;
@@ -253,7 +255,8 @@ mod tests {
         let middle = DVec2::new(150.0, 0.0);
         let mirror = Placement::IDENTITY.mirrored();
         let both = [id(1), id(2)].into();
-        let mirrored = before.move_pieces(&both, mirror, Tolerance::default());
+        let none = BTreeMap::new();
+        let mirrored = before.mirror_pieces(&both, mirror, &none, Tolerance::default());
         let behind = EndpointRef {
             piece: id(2),
             index: EndpointIndex(1),

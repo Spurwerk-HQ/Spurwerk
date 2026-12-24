@@ -92,14 +92,6 @@ impl Connection {
     pub const fn insulation(self) -> Insulation {
         self.insulation
     }
-
-    /// The connection after both pieces were mirrored.
-    pub(crate) const fn mirrored(self) -> Self {
-        Self {
-            insulation: self.insulation.swapped(),
-            ..self
-        }
-    }
 }
 
 #[cfg(test)]

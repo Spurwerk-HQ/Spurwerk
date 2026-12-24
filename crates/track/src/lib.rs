@@ -15,6 +15,7 @@ mod cutting;
 mod drawing;
 mod edit;
 mod layer;
+mod mirroring;
 mod moving;
 mod piece;
 mod placing;

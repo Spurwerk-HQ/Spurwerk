@@ -28,6 +28,7 @@ use crate::camera::Zoom;
 use crate::drawn_plan::DrawnPlan;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
+use crate::gesture::GridSnap;
 use crate::glide::Glide;
 use crate::grid::Grid;
 use crate::hand::Hand;
@@ -70,6 +71,8 @@ pub struct PlanView<'a> {
     pub lengths: LengthUnit,
     /// The layer that takes new track, or `None` if every layer is locked or hidden.
     pub layer: Option<ObjectId>,
+    /// Whether the dots of the grid draw to them what joins nothing.
+    pub grid_snap: GridSnap,
     /// What the checks found, the worst first.
     pub findings: &'a [Finding],
 }

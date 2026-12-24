@@ -34,6 +34,7 @@ use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+mod arrange;
 mod catalogue;
 mod desktop;
 mod docking;
@@ -229,7 +230,7 @@ impl Window {
     /// Moves the focus with the Tab key until the element called `label` has it.
     fn tab_to(&mut self, label: &str) {
         let mut seen = Vec::new();
-        for _ in 0..50 {
+        for _ in 0..100 {
             if self.focused().as_deref() == Some(label) {
                 return;
             }

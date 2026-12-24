@@ -83,17 +83,21 @@ impl Hand {
 
     /// Where the piece would be placed.
     pub(crate) fn held(&self, plan: &TrackPlan, snapping: Snapping) -> HeldPiece {
-        let snap = match snapping {
-            Snapping::Within(reach) if !self.is_nudged => {
-                plan.snap(self.geometry(), self.placement, reach)
-            }
-            Snapping::Within(_) | Snapping::Off => None,
+        let snapping = if self.is_nudged {
+            Snapping::OFF
+        } else {
+            snapping
         };
+        let reach = snapping.reach;
+        let snap = reach.and_then(|reach| plan.snap(self.geometry(), self.placement, reach));
         let Some(snap) = snap else {
+            let end = self.end(self.own);
+            let position = snapping.on_grid(end.position);
+            let shift = Placement::new(position - end.position, Angle::ZERO);
             return HeldPiece {
-                placement: self.placement,
+                placement: self.placement.then(shift),
                 own: self.own,
-                end: self.end(self.own),
+                end: Pose::new(position, end.direction),
                 joint: None,
             };
         };
@@ -189,6 +193,7 @@ impl Hand {
         }
     }
 }
+
 const ORIGIN: Pose = Pose::new(DVec2::ZERO, Angle::ZERO);
 
 /// The turn about `point` by one step to `side`.

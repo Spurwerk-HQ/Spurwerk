@@ -3,10 +3,12 @@
 
 //! What can be done to a Project.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ArticleId;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::ObjectId;
@@ -49,12 +51,23 @@ pub enum Command {
     },
     /// Takes pieces away.
     Remove(BTreeSet<ObjectId>),
-    /// Moves, turns or mirrors pieces together.
+    /// Moves and turns pieces together.
     Move {
         /// The pieces.
         pieces: BTreeSet<ObjectId>,
         /// The movement of the plan that they follow.
         movement: Placement,
+    },
+    /// Moves and turns groups of pieces, each by a movement of its own.
+    Arrange(Vec<(BTreeSet<ObjectId>, Placement)>),
+    /// Mirrors pieces together.
+    Mirror {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// The mirroring movement of the plan that they follow.
+        movement: Placement,
+        /// The articles that take the place of those that are not their own mirror image.
+        counterparts: BTreeMap<ArticleId, Arc<Article>>,
     },
     /// Joins two endpoints that meet.
     Connect(EndpointRef, EndpointRef),

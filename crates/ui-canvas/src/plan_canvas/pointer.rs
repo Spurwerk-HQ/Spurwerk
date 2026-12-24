@@ -89,8 +89,10 @@ impl PlanCanvas {
                 None
             }
             Gesture::Draw { from, to } => {
-                let reach = feedback::snapping(ui, view, camera).reach();
-                let drawn = view.project.track().draw(from, to, reach)?;
+                let snapping = feedback::snapping(ui, view, camera);
+                let track = view.project.track();
+                let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
+                let drawn = track.draw(from, to, snapping.reach())?;
                 Some(PlanRequest::Edit(Command::PlaceFree {
                     curves: vec![drawn.curve],
                     layer: view.layer?,

@@ -151,6 +151,9 @@ impl ProjectFlow {
         let text = match &notice {
             Notice::Project(notice) => project_text::notice(notice, self.desk.state(), translator),
             Notice::NoChooser => project_text::no_chooser(translator),
+            Notice::NoCounterpart(articles) => {
+                project_text::no_counterpart(articles, &self.desk.state().project, translator)
+            }
             Notice::LeftUnsaved(version) => {
                 return self
                     .recovery_dialog(ui, kit, translator, version)

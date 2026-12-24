@@ -3,11 +3,16 @@
 
 //! What the user reads about the open Project and its file.
 
+use std::collections::BTreeSet;
+
+use spwk_catalogue::api::ArticleId;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_project::api::ArticleUse;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
@@ -95,6 +100,8 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Place => "place",
         EditKind::Remove => "remove",
         EditKind::Move => "move",
+        EditKind::Arrange => "arrange",
+        EditKind::Mirror => "mirror",
         EditKind::Connect => "connect",
         EditKind::Disconnect => "disconnect",
         EditKind::Bridge => "bridge",
@@ -118,6 +125,27 @@ pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
     NoticeText {
         title: text(MessageId::new("file-chooser-title")),
         paragraphs: vec![text(MessageId::new("file-chooser-failed"))],
+    }
+}
+
+/// Says that `articles` of `project` have no mirrored counterpart.
+pub(crate) fn no_counterpart(
+    articles: &BTreeSet<ArticleId>,
+    project: &Project,
+    translator: &Translator,
+) -> NoticeText {
+    let used = articles.iter().filter_map(|id| project.article(*id));
+    let numbers = used.filter_map(ArticleUse::number);
+    let numbers: BTreeSet<_> = numbers.map(|number| number.number.as_str()).collect();
+    let numbers = Vec::from_iter(numbers).join(", ");
+    let values = Arguments::new()
+        .text("articles", &numbers)
+        .number("count", Number::whole(articles.len()));
+    NoticeText {
+        title: translator
+            .text(MessageId::new("mirror-failed-title"))
+            .into_owned(),
+        paragraphs: vec![translator.text_with(MessageId::new("mirror-failed"), &values)],
     }
 }
 

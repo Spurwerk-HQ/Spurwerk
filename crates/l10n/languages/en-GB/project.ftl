@@ -55,6 +55,14 @@ command-undo = { $edit ->
         [one] Undo move of { $count } piece
        *[other] Undo move of { $count } pieces
     }
+    [arrange] { $count ->
+        [one] Undo alignment of { $count } piece
+       *[other] Undo alignment of { $count } pieces
+    }
+    [mirror] { $count ->
+        [one] Undo mirroring of { $count } piece
+       *[other] Undo mirroring of { $count } pieces
+    }
     [connect] Undo connection
     [disconnect] Undo disconnection
     [bridge] Undo closing the gap
@@ -94,6 +102,14 @@ command-redo = { $edit ->
     [move] { $count ->
         [one] Redo move of { $count } piece
        *[other] Redo move of { $count } pieces
+    }
+    [arrange] { $count ->
+        [one] Redo alignment of { $count } piece
+       *[other] Redo alignment of { $count } pieces
+    }
+    [mirror] { $count ->
+        [one] Redo mirroring of { $count } piece
+       *[other] Redo mirroring of { $count } pieces
     }
     [connect] Redo connection
     [disconnect] Redo disconnection
@@ -143,6 +159,13 @@ project-file-kind = Spurwerk Projects
 file-chooser-title = No dialog for files
 # Text of that dialog.
 file-chooser-failed = This computer does not show its dialog for choosing files. Nothing was opened or saved.
+# Title of a dialog, shown when selected track could not be mirrored.
+mirror-failed-title = Track not mirrored
+# Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. Mirrored, a left turnout becomes the right turnout of the same brand.
+mirror-failed = { $count ->
+    [one] The Catalogue holds no mirrored counterpart of article { $articles }. Nothing was changed.
+   *[other] The Catalogue holds no mirrored counterparts of the articles { $articles }. Nothing was changed.
+}
 
 ## Files that cannot be opened. $file is the name of the file, without its folder
 

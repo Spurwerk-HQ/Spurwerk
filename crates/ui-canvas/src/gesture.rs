@@ -23,24 +23,53 @@ pub(crate) enum Gesture {
     Draw { from: DVec2, to: DVec2 },
 }
 
-/// Whether moved objects are drawn to free endpoints.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Snapping {
-    /// Within this distance in millimetres.
-    Within(Length),
+/// Whether objects on the dots of the grid stay there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GridSnap {
+    /// Objects go anywhere.
+    #[default]
     Off,
+    /// What joins nothing goes to the nearest dot.
+    On,
+}
+
+/// What draws moved objects to it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Snapping {
+    /// The distance within which free endpoints do so, or `None` if they do not.
+    pub(crate) reach: Option<Length>,
+    /// The distance of the dots that do so elsewhere, or `None` if they do not.
+    pub(crate) grid: Option<Length>,
 }
 
 impl Snapping {
-    /// The distance within which objects are drawn to an endpoint.
-    pub(crate) const fn reach(self) -> Length {
-        match self {
-            Self::Within(reach) => reach,
-            Self::Off => Length::ZERO,
+    pub(crate) const OFF: Self = Self {
+        reach: None,
+        grid: None,
+    };
+
+    /// The distance within which a free endpoint draws new track to it.
+    pub(crate) fn reach(self) -> Length {
+        self.reach.unwrap_or(Length::ZERO)
+    }
+
+    /// The dot next to `point`, or `point` itself while the dots draw nothing.
+    pub(crate) fn on_grid(self, point: DVec2) -> DVec2 {
+        self.grid.map_or(point, |grid| {
+            let step = grid.millimetres();
+            (point / step).round() * step
+        })
+    }
+
+    /// Where track begins or ends that is drawn to `point`: a free endpoint keeps it from the dots.
+    pub(crate) fn drawn_to(self, plan: &TrackPlan, point: DVec2) -> DVec2 {
+        if plan.open_end_near(point, self.reach()).is_some() {
+            point
+        } else {
+            self.on_grid(point)
         }
     }
 }
-
 /// Where moved objects are held.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Held {
@@ -79,19 +108,42 @@ impl Gesture {
             return None;
         };
         let movement = Placement::new(to - from, Angle::ZERO);
-        let snap = match snapping {
-            Snapping::Within(reach) => plan.snap_movement(pieces, movement, reach),
-            Snapping::Off => None,
-        };
+        let reach = snapping.reach;
+        let snap = reach.and_then(|reach| plan.snap_movement(pieces, movement, reach));
         let joint = snap.and_then(|snap| {
             let at = plan.endpoint(snap.target)?.position;
             let own = movement.point(plan.endpoint(snap.own)?.position);
             let gap = Length::from_millimetres(own.distance(at));
             Some(Joint { at, gap })
         });
+        let free = || {
+            let held = pieces.iter().filter_map(|id| plan.piece(*id));
+            let ends = held.flat_map(|piece| piece.endpoints().map(|(_, end)| end.position));
+            let distance = |end: &DVec2| end.distance_squared(from);
+            let nearest = ends.min_by(|one, other| distance(one).total_cmp(&distance(other)));
+            let shift = nearest.map_or(DVec2::ZERO, |end| {
+                let end = movement.point(end);
+                snapping.on_grid(end) - end
+            });
+            Placement::new(to - from + shift, Angle::ZERO)
+        };
         Some(Held {
-            movement: snap.map_or(movement, |snap| snap.movement),
+            movement: snap.map_or_else(free, |snap| snap.movement),
             joint,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_nearest_dot_draws_only_while_the_grid_is_on() {
+        let grid = Some(Length::from_millimetres(50.0));
+        let on = Snapping { reach: None, grid };
+        let point = DVec2::new(74.0, -80.0);
+        assert_eq!(on.on_grid(point), DVec2::new(50.0, -100.0));
+        assert_eq!(Snapping::OFF.on_grid(point), point);
     }
 }

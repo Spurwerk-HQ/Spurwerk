@@ -57,6 +57,22 @@ impl TrackPlan {
         self.reached(pieces, |_| true)
     }
 
+    /// `pieces` as groups, each of which is joined within itself but to no other one.
+    #[must_use]
+    pub fn groups(&self, pieces: &BTreeSet<ObjectId>) -> Vec<BTreeSet<ObjectId>> {
+        let mut rest = pieces.clone();
+        let mut groups = Vec::new();
+        while let Some(first) = rest.pop_first() {
+            let mut group = self.reached([first], |piece| pieces.contains(&piece.id));
+            group.retain(|id| pieces.contains(id));
+            rest.retain(|id| !group.contains(id));
+            if !group.is_empty() {
+                groups.push(group);
+            }
+        }
+        groups
+    }
+
     /// The runs of plain track around `pieces` up to the next turnouts, which are not part of them.
     #[must_use]
     pub fn run(&self, pieces: impl IntoIterator<Item = ObjectId>) -> BTreeSet<ObjectId> {
@@ -211,5 +227,12 @@ mod tests {
     #[test]
     fn no_journey_turns_back_in_a_turnout() {
         assert_eq!(fork().journey(id(3), id(4)), None);
+    }
+
+    #[test]
+    fn pieces_that_are_joined_only_through_others_are_apart() {
+        let plan = line_of(5);
+        let groups = plan.groups(&BTreeSet::from([id(1), id(2), id(4), id(77)]));
+        assert_eq!(groups, [[id(1), id(2)].into(), [id(4)].into()]);
     }
 }

@@ -47,12 +47,17 @@ pub(crate) fn line_of(count: u32) -> TrackPlan {
 
 /// A turnout of 200 mm that diverges to the left by 15° after 20 mm.
 pub(crate) fn turnout() -> TrackGeometry {
+    turnout_to(Side::Left)
+}
+
+/// The turnout that diverges to side.
+pub(crate) fn turnout_to(side: Side) -> TrackGeometry {
     let measures = Measures::Turnout {
         length: Value::plain(mm(200.0)),
         lead: Value::plain(mm(20.0)),
         radius: Value::plain(mm(600.0)),
         angle: Value::plain(Angle::from_degrees(15.0)),
-        side: Side::Left,
+        side,
     };
     measures.geometry().unwrap()
 }

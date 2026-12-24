@@ -19,6 +19,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Journey;
 use spwk_track::api::TrackPlan;
+use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
 use spwk_ui_canvas::api::PlanRequest;
@@ -55,6 +56,7 @@ pub(crate) struct LayoutViews {
     parts: PartList,
     selection: Selection,
     way: WayBetween,
+    grid_snap: GridSnap,
     /// The Project that the views were last shown for.
     opening: u64,
     requests: Vec<ViewRequest>,
@@ -148,6 +150,18 @@ impl LayoutViews {
         self.way.get()
     }
 
+    pub(crate) const fn grid_snap(&self) -> GridSnap {
+        self.grid_snap
+    }
+
+    /// Lets the dots of the grid draw pieces to them, or no longer.
+    pub(crate) const fn toggle_grid_snap(&mut self) {
+        self.grid_snap = match self.grid_snap {
+            GridSnap::Off => GridSnap::On,
+            GridSnap::On => GridSnap::Off,
+        };
+    }
+
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
         self.canvas.zoom(zoom);
     }
@@ -208,6 +222,7 @@ impl LayoutViews {
             },
             lengths: context.lengths,
             layer: self.layer_of_new_track(&context.state.project),
+            grid_snap: self.grid_snap,
             findings: &context.state.findings,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);

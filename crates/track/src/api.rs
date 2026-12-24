@@ -11,6 +11,7 @@ pub use crate::edit::Change;
 pub use crate::edit::Edit;
 pub use crate::layer::Colour;
 pub use crate::layer::Layer;
+pub use crate::mirroring::Counterpart;
 pub use crate::piece::EndpointRef;
 pub use crate::piece::Piece;
 pub use crate::piece::Source;

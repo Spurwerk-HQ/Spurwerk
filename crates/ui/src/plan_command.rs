@@ -30,6 +30,8 @@ pub(crate) enum PlanCommand {
     Delete,
     Lock,
     Unlock,
+    /// Lets the dots of the grid draw pieces to them, or no longer.
+    SnapToGrid,
     Zoom(Zoom),
 }
 
@@ -63,6 +65,7 @@ impl PlanCommand {
             Self::Delete => "delete",
             Self::Lock => "lock",
             Self::Unlock => "unlock",
+            Self::SnapToGrid => "snap-to-grid",
             Self::Zoom(Zoom::In) => "zoom-in",
             Self::Zoom(Zoom::Out) => "zoom-out",
             Self::Zoom(Zoom::FullSize) => "zoom-full-size",
@@ -80,6 +83,7 @@ impl PlanCommand {
             Self::Delete => MessageId::new("command-delete"),
             Self::Lock => MessageId::new("command-lock"),
             Self::Unlock => MessageId::new("command-unlock"),
+            Self::SnapToGrid => MessageId::new("command-snap-to-grid"),
             Self::Zoom(Zoom::In) => MessageId::new("command-zoom-in"),
             Self::Zoom(Zoom::Out) => MessageId::new("command-zoom-out"),
             Self::Zoom(Zoom::FullSize) => MessageId::new("command-zoom-full-size"),
@@ -101,6 +105,7 @@ impl PlanCommand {
             | Self::Delete
             | Self::Lock
             | Self::Unlock
+            | Self::SnapToGrid
             | Self::Zoom(Zoom::Fit) => None,
         }
     }
@@ -113,7 +118,7 @@ impl PlanCommand {
         let can_edit = situation.project.access == ProjectAccess::Editable;
         situation.shown == Workspace::Plan
             && match self {
-                Self::Zoom(_) => true,
+                Self::SnapToGrid | Self::Zoom(_) => true,
                 Self::SelectAll => track.pieces().next().is_some(),
                 Self::SelectConnected | Self::SelectRun => pieces.next().is_some(),
                 Self::SelectWay => situation.way.is_some(),
@@ -139,7 +144,7 @@ impl PlanCommand {
                     pieces.filter_map(|piece| piece.source.article()).collect();
                 Some(track.pieces_of(&articles))
             }
-            Self::Delete | Self::Lock | Self::Unlock | Self::Zoom(_) => None,
+            Self::Delete | Self::Lock | Self::Unlock | Self::SnapToGrid | Self::Zoom(_) => None,
         }
     }
 
@@ -152,6 +157,7 @@ impl PlanCommand {
             | Self::SelectRun
             | Self::SelectWay
             | Self::SelectSame
+            | Self::SnapToGrid
             | Self::Zoom(_) => None,
             Self::Delete => Some(Edit::Remove(pieces)),
             Self::Lock | Self::Unlock => Some(Edit::SetLocked {

@@ -15,8 +15,12 @@ pub enum EditKind {
     Place,
     /// Pieces were taken away.
     Remove,
-    /// Pieces were moved, turned or mirrored.
+    /// Pieces were moved or turned.
     Move,
+    /// Pieces were lined up with each other.
+    Arrange,
+    /// Pieces were mirrored.
+    Mirror,
     /// Two endpoints were joined.
     Connect,
     /// Two endpoints were parted.
@@ -63,6 +67,11 @@ impl EditSummary {
             Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
+            Command::Arrange(groups) => {
+                let pieces = groups.iter().map(|(pieces, _)| pieces.len());
+                (EditKind::Arrange, pieces.sum())
+            }
+            Command::Mirror { pieces, .. } => (EditKind::Mirror, pieces.len()),
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
             Command::Insulate(..) => (EditKind::Insulate, 0),

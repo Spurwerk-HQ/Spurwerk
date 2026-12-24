@@ -11,6 +11,7 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
+use spwk_track::api::Counterpart;
 use spwk_track::api::Edit;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
@@ -237,6 +238,22 @@ impl Editor {
             }
             Command::Remove(pieces) => plan.remove(&pieces)?,
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
+            Command::Arrange(groups) => plan.move_groups(&groups, tolerance)?,
+            Command::Mirror {
+                pieces,
+                movement,
+                counterparts,
+            } => {
+                let known = counterparts.iter().map(|(id, article)| {
+                    let geometry = Arc::new(article.track.geometry.clone());
+                    let article = article.id;
+                    (*id, Counterpart { article, geometry })
+                });
+                let edit = plan.mirror_pieces(&pieces, movement, &known.collect(), tolerance)?;
+                let articles: Vec<_> = counterparts.into_values().collect();
+                self.use_articles(&articles)?;
+                edit
+            }
             Command::Connect(one, other) => plan.connect(one, other, tolerance)?,
             Command::Disconnect(end) => plan.disconnect(end)?,
             Command::Insulate(end, insulation) => plan.insulate(end, insulation)?,

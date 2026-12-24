@@ -69,6 +69,8 @@ command-zoom-out = Zoom out
 command-zoom-full-size = Zoom to 100 %
 # Command that shows the whole plan.
 command-zoom-fit = Zoom to fit
+# Command with a check mark: while it is on, pieces that are moved, placed or drawn go to the nearest dot of the grid on the plan.
+command-snap-to-grid = Snap to grid
 
 ## The panel "Objects", a table of everything in the plan
 
@@ -194,6 +196,16 @@ command-add-curve-right = Add curve to the right
 command-turn-left = Turn left
 # Command that turns the piece of track that is about to be placed, or else the selected pieces, with the clock.
 command-turn-right = Turn right
+# Command that mirrors the selected pieces so that their left and right sides change places on the plan.
+command-mirror-left-to-right = Mirror left to right
+# Command that mirrors the selected pieces so that their upper and lower sides change places on the plan.
+command-mirror-top-to-bottom = Mirror top to bottom
+# Command that moves the selected pieces up or down until all begin at the same height on the plan.
+command-align-row = Align in a row
+# Command that moves the selected pieces left or right until all begin one above the other on the plan.
+command-align-column = Align in a column
+# Command that turns the selected pieces until all lead in the same direction.
+command-align-direction = Align directions
 # Command that joins the free ends of the two selected pieces, with new track between them if they are apart.
 command-join-track = Join
 # Command that parts the selected pieces from all track that they are joined to.

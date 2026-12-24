@@ -101,6 +101,14 @@ not the last one can be deleted, so no track disappears with its layer.
   a label beside the pointer gives the resulting angle and gap before release (part 03 §3.2).
   Holding Alt (Option on macOS) places the piece without snapping; R-UI-29 adds a switch for
   touch.
+  While "Snap to grid" is on in the menu "View", what joins nothing goes to the nearest dot of the
+  grid: the endpoint next to the pointer of moved pieces, the leading endpoint of the piece in hand,
+  and both ends of drawn track.
+- **Mirroring and lining up** are commands of the menu "Track". Selected pieces are mirrored about
+  their middle, and an article that is not its own mirror image becomes its counterpart of the same
+  brand; where the Catalogue holds none, a dialog names the articles and nothing changes. Groups of
+  joined pieces line up with the group that holds the focused piece by the place or the direction in
+  which they begin.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays

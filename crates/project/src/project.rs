@@ -83,6 +83,21 @@ impl Project {
         self.articles.get(&id)
     }
 
+    /// An article that the Project uses with everything about it, or `None` if `catalogue` lacks
+    /// the version in use.
+    #[must_use]
+    pub fn whole_article<'a>(
+        &'a self,
+        id: ArticleId,
+        catalogue: &'a Catalogue,
+    ) -> Option<&'a Arc<Article>> {
+        match self.article(id)? {
+            ArticleUse::Embedded(article) => Some(article),
+            ArticleUse::Referenced(reference) => catalogue.article_of(id, &reference.source),
+            ArticleUse::Lost(_) => None,
+        }
+    }
+
     /// The version of `article` that can be placed: the one that the Project uses already, or
     /// `article` itself if it uses none. `None` if `catalogue` lacks the version in use.
     #[must_use]
@@ -93,10 +108,9 @@ impl Project {
     ) -> Option<Arc<Article>> {
         match self.article(article.id) {
             None | Some(ArticleUse::Lost(_)) => Some(Arc::clone(article)),
-            Some(ArticleUse::Embedded(used)) => Some(Arc::clone(used)),
-            Some(ArticleUse::Referenced(reference)) => catalogue
-                .article_of(reference.id, &reference.source)
-                .map(Arc::clone),
+            Some(ArticleUse::Embedded(_) | ArticleUse::Referenced(_)) => {
+                self.whole_article(article.id, catalogue).map(Arc::clone)
+            }
         }
     }
 

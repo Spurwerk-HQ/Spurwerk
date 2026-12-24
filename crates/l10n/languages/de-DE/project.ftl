@@ -40,6 +40,14 @@ command-undo = { $edit ->
         [one] Verschieben von { $count } Stück rückgängig machen
        *[other] Verschieben von { $count } Stücken rückgängig machen
     }
+    [arrange] { $count ->
+        [one] Ausrichten von { $count } Stück rückgängig machen
+       *[other] Ausrichten von { $count } Stücken rückgängig machen
+    }
+    [mirror] { $count ->
+        [one] Spiegeln von { $count } Stück rückgängig machen
+       *[other] Spiegeln von { $count } Stücken rückgängig machen
+    }
     [connect] Verbinden rückgängig machen
     [disconnect] Trennen rückgängig machen
     [bridge] Schließen der Lücke rückgängig machen
@@ -79,6 +87,14 @@ command-redo = { $edit ->
         [one] Verschieben von { $count } Stück wiederholen
        *[other] Verschieben von { $count } Stücken wiederholen
     }
+    [arrange] { $count ->
+        [one] Ausrichten von { $count } Stück wiederholen
+       *[other] Ausrichten von { $count } Stücken wiederholen
+    }
+    [mirror] { $count ->
+        [one] Spiegeln von { $count } Stück wiederholen
+       *[other] Spiegeln von { $count } Stücken wiederholen
+    }
     [connect] Verbinden wiederholen
     [disconnect] Trennen wiederholen
     [bridge] Schließen der Lücke wiederholen
@@ -114,6 +130,11 @@ project-save-title = Projekt speichern unter
 project-file-kind = Spurwerk-Projekte
 file-chooser-title = Kein Dateidialog
 file-chooser-failed = Dieser Rechner zeigt seinen Dialog zum Auswählen von Dateien nicht. Es wurde nichts geöffnet oder gespeichert.
+mirror-failed-title = Gleise nicht gespiegelt
+mirror-failed = { $count ->
+    [one] Der Katalog enthält kein gespiegeltes Gegenstück zum Artikel { $articles }. Nichts wurde geändert.
+   *[other] Der Katalog enthält keine gespiegelten Gegenstücke zu den Artikeln { $articles }. Nichts wurde geändert.
+}
 
 project-not-opened-title = Projekt nicht geöffnet
 project-open-missing = Die Datei { $file } gibt es nicht. Vielleicht wurde sie verschoben oder umbenannt.

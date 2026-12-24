@@ -23,6 +23,7 @@ use super::PlanCanvas;
 use super::PlanView;
 use crate::camera::Camera;
 use crate::gesture::Gesture;
+use crate::gesture::GridSnap;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
 use crate::marks::Marks;
@@ -106,7 +107,8 @@ impl PlanCanvas {
     /// The track that the drag draws, or the open endpoint where a drag would begin.
     fn paint_drawn(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
         let track = view.project.track();
-        let reach = snapping(ui, view, marks.camera).reach();
+        let snapping = snapping(ui, view, marks.camera);
+        let reach = snapping.reach();
         let Some(Gesture::Draw { from, to }) = self.gesture else {
             let pointer = response.hover_pos();
             let place = pointer.map(|at| marks.camera.to_plan(at, response.rect));
@@ -115,6 +117,7 @@ impl PlanCanvas {
             }
             return;
         };
+        let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
         let Some(drawn) = track.draw(from, to, reach) else {
             return;
         };
@@ -142,13 +145,21 @@ pub(super) fn held(
     gesture.held(view.project.track(), selection.objects(), snapping)
 }
 
-/// How near an endpoint has to be to draw track to it; Alt switches that off.
+/// What draws track to it: endpoints that are near and, where the user wants it, the dots of the
+/// grid; Alt switches both off.
 pub(super) fn snapping(ui: &Ui, view: PlanView<'_>, camera: Camera) -> Snapping {
     if ui.input(|input| input.modifiers.alt) {
-        return Snapping::Off;
+        return Snapping::OFF;
     }
     let reach = view.kit.length(LengthToken::SizeTargetMin) / 2.0;
-    Snapping::Within(Length::from_millimetres(camera.reach(reach)))
+    let grid = match view.grid_snap {
+        GridSnap::On => Some(view.project.settings().grid_spacing()),
+        GridSnap::Off => None,
+    };
+    Snapping {
+        reach: Some(Length::from_millimetres(camera.reach(reach))),
+        grid,
+    }
 }
 
 /// How far held pieces have moved, or by which angle they turn and which gap closes where they

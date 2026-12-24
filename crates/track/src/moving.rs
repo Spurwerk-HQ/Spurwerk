@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Moving, turning and mirroring pieces, and changing what holds them.
+//! Moving and turning pieces, and changing what holds them.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -26,14 +26,15 @@ impl TrackPlan {
     ///
     /// # Errors
     ///
-    /// The refusal says that a piece is unknown or locked or the movement is not finite.
+    /// The refusal says that a piece is unknown or locked, or that the movement mirrors or is not
+    /// finite.
     pub fn move_pieces(
         &self,
         pieces: &BTreeSet<ObjectId>,
         movement: Placement,
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
-        if !movement.is_finite() {
+        if !movement.is_finite() || movement.is_mirrored() {
             return Err(Refusal::OutOfRange);
         }
         let mut edit = Edit::default();
@@ -46,26 +47,29 @@ impl TrackPlan {
             };
             edit.push(changed(before, after));
         }
-        if movement.is_mirrored() {
-            self.mirror_insulation(&mut edit, pieces);
-        }
         self.join_after(&mut edit, pieces, Partners::OutsideGroup, tolerance);
         Ok(edit)
     }
 
-    /// Swaps the rails of the insulated joints between `pieces`, which are mirrored together.
-    fn mirror_insulation(&self, edit: &mut Edit, pieces: &BTreeSet<ObjectId>) {
-        let within = self.connections().filter(|connection| {
-            let mut ends = connection.ends().into_iter();
-            ends.all(|end| pieces.contains(&end.piece))
-        });
-        for before in within {
-            let after = before.mirrored();
-            if before != after {
-                edit.push(Change::Parted(before));
-                edit.push(Change::Joined(after));
-            }
+    /// Moves groups of pieces, each by a movement of its own, as [`move_pieces`](Self::move_pieces)
+    /// does with one.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says what keeps one of the groups from moving.
+    pub fn move_groups(
+        &self,
+        groups: &[(BTreeSet<ObjectId>, Placement)],
+        tolerance: Tolerance,
+    ) -> Result<Edit, Refusal> {
+        let mut plan = self.clone();
+        let mut edit = Edit::default();
+        for (pieces, movement) in groups {
+            let step = plan.move_pieces(pieces, *movement, tolerance)?;
+            plan.apply(&step);
+            edit.append(step);
         }
+        Ok(edit)
     }
 
     /// Locks pieces against changes or releases them.

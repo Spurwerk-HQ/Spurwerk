@@ -13,6 +13,7 @@ use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
+use crate::arrange_command::ArrangeCommand;
 use crate::docking::full_screen::ScreenState;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
@@ -38,6 +39,8 @@ pub(crate) enum Command {
     Plan(PlanCommand),
     /// Takes up a tool, makes track or changes how it is joined.
     Track(TrackCommand),
+    /// Mirrors pieces or lines them up.
+    Arrange(ArrangeCommand),
     /// Shows a workspace.
     Show(Workspace),
     /// Lets the window fill a monitor, or ends that.
@@ -85,7 +88,8 @@ impl Command {
         let plan = PlanCommand::SELECTIONS
             .into_iter()
             .chain(PlanCommand::EDITS)
-            .chain(PlanCommand::VIEWS);
+            .chain(PlanCommand::VIEWS)
+            .chain([PlanCommand::SnapToGrid]);
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
         let track = TrackCommand::TOOLS
             .into_iter()
@@ -94,6 +98,7 @@ impl Command {
             .chain(TrackCommand::JOINTS);
         let commands = project.into_iter().chain(plan.map(Self::Plan));
         let commands = commands.chain(track.map(Self::Track));
+        let commands = commands.chain(ArrangeCommand::ALL.map(Self::Arrange));
         commands.chain(shown).chain(program).collect()
     }
 
@@ -112,6 +117,7 @@ impl Command {
             Self::Redo => "redo",
             Self::Plan(command) => command.id(),
             Self::Track(command) => command.id(),
+            Self::Arrange(command) => command.id(),
             Self::Show(Workspace::Plan) => "workspace-plan",
             Self::Show(Workspace::Simulate) => "workspace-simulate",
             Self::Show(Workspace::Build) => "workspace-build",
@@ -139,6 +145,7 @@ impl Command {
             Self::Redo => return project_text::redo_label(None, translator),
             Self::Plan(command) => command.label(),
             Self::Track(command) => command.label(),
+            Self::Arrange(command) => command.label(),
             Self::Show(workspace) => workspace.descriptor().name,
             Self::FullScreen => return ScreenState::Normal.command_label(translator),
             Self::Settings => {
@@ -157,6 +164,7 @@ impl Command {
         match self {
             Self::Plan(command) => command.is_available(situation),
             Self::Track(command) => command.is_available(situation),
+            Self::Arrange(command) => command.is_available(situation),
             Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
@@ -199,6 +207,7 @@ impl Command {
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
             (
                 Self::Track(_)
+                | Self::Arrange(_)
                 | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
                 | Self::ProjectSettings,
                 _,

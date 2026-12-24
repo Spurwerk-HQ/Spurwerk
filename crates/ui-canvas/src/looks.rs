@@ -22,6 +22,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
 use crate::api::install;
+use crate::gesture::GridSnap;
 use crate::navigation::Wheel;
 use crate::plan_canvas::PlanAccess;
 use crate::plan_canvas::PlanCanvas;
@@ -60,6 +61,7 @@ fn compare(project: Arc<Project>, name: &str) {
                 access: PlanAccess::Editable,
                 lengths: LengthUnit::Millimetres,
                 layer: None,
+                grid_snap: GridSnap::Off,
                 findings: &findings,
             };
             assert!(canvas.show(ui, view, &mut selection).is_none());

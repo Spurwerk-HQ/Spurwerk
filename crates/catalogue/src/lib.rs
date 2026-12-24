@@ -13,6 +13,7 @@ mod catalogue;
 mod data_set;
 mod ids;
 mod measures;
+mod mirror_image;
 mod nominal_size;
 mod origin;
 mod sha1;

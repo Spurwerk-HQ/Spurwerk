@@ -7,6 +7,7 @@ mod chooser;
 mod dialogs;
 mod imports;
 
+use std::collections::BTreeSet;
 use std::mem;
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,6 +15,7 @@ use std::time::Duration;
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
 use spwk_l10n::api::Translator;
@@ -110,6 +112,8 @@ enum Notice {
     LeftUnsaved(KeptVersion),
     /// The platform shows no dialog for files.
     NoChooser,
+    /// The Catalogue knows no mirrored counterpart of these articles.
+    NoCounterpart(BTreeSet<ArticleId>),
 }
 
 /// Work that went well in the background.
@@ -182,6 +186,12 @@ impl ProjectFlow {
     /// Asks for something that needs no question.
     pub(crate) fn ask(&mut self, context: &Context, request: ProjectRequest) {
         self.desk.ask(request);
+        context.request_repaint();
+    }
+
+    /// Tells the user that `articles` have no mirrored counterpart in the Catalogue.
+    pub(crate) fn tell_no_counterpart(&mut self, context: &Context, articles: BTreeSet<ArticleId>) {
+        self.notice = Some(Notice::NoCounterpart(articles));
         context.request_repaint();
     }
 

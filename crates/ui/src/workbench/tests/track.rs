@@ -14,7 +14,7 @@ use super::*;
 use crate::project_desk::ProjectAccess;
 
 /// A window whose edits are carried out.
-fn editing() -> Window {
+pub(super) fn editing() -> Window {
     let window = Start::default().open();
     let editor = Editor::new(Project::default());
     window.files.change(|content| content.editor = Some(editor));
@@ -22,7 +22,7 @@ fn editing() -> Window {
 }
 
 impl Window {
-    fn run_track(&mut self, label: &str) {
+    pub(super) fn run_track(&mut self, label: &str) {
         self.go_to_item("Track", label);
         self.press(Modifiers::NONE, Key::Enter);
     }
@@ -41,7 +41,7 @@ impl Window {
     }
 
     /// Presses a key while the plan has the focus.
-    fn press_on_plan(&mut self, key: Key) {
+    pub(super) fn press_on_plan(&mut self, key: Key) {
         let plan = self
             .harness
             .get_by_role_and_label(Role::GraphicsDocument, "Plan, layer 1");

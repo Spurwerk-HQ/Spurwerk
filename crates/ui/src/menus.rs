@@ -12,8 +12,10 @@ use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_kit::api::Platform;
 
+use crate::arrange_command::ArrangeCommand;
 use crate::command::Command;
 use crate::key_map::KeyMap;
 use crate::plan_command::PlanCommand;
@@ -39,27 +41,7 @@ pub(crate) fn describe(
                 keys,
                 text: shortcut_text::text(keys, platform, translator),
             }),
-            mark: match command {
-                Command::Show(workspace) if workspace == state.shown => {
-                    ItemMark::Radio(Marked::Yes)
-                }
-                Command::Track(TrackCommand::Use(tool)) => ItemMark::Radio(if tool == state.tool {
-                    Marked::Yes
-                } else {
-                    Marked::No
-                }),
-                Command::Show(_) => ItemMark::Radio(Marked::No),
-                Command::File(_)
-                | Command::ProjectSettings
-                | Command::Undo
-                | Command::Redo
-                | Command::Plan(_)
-                | Command::Track(_)
-                | Command::FullScreen
-                | Command::Settings
-                | Command::Guide
-                | Command::Quit => ItemMark::None,
-            },
+            mark: mark(command, state),
             availability: if command.is_available(&state) {
                 Availability::Available
             } else {
@@ -116,6 +98,8 @@ pub(crate) fn describe(
                 .chain([MenuEntry::Separator])
                 .chain(TrackCommand::TURNS.map(Command::Track).map(item))
                 .chain([MenuEntry::Separator])
+                .chain(ArrangeCommand::ALL.map(Command::Arrange).map(item))
+                .chain([MenuEntry::Separator])
                 .chain(TrackCommand::JOINTS.map(Command::Track).map(item))
                 .collect(),
         ),
@@ -125,11 +109,38 @@ pub(crate) fn describe(
                 .map(item)
                 .chain([MenuEntry::Separator])
                 .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
+                .chain([MenuEntry::Separator])
+                .chain([item(Command::Plan(PlanCommand::SnapToGrid))])
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
         ),
         menu(MessageId::new("menu-help"), vec![item(Command::Guide)]),
     ]
+}
+
+/// Whether the state that a command stands for holds.
+fn mark(command: Command, state: Situation<'_>) -> ItemMark {
+    match command {
+        Command::Show(workspace) if workspace == state.shown => ItemMark::Radio(Marked::Yes),
+        Command::Track(TrackCommand::Use(tool)) => {
+            ItemMark::Radio(Marked::when(tool == state.tool))
+        }
+        Command::Plan(PlanCommand::SnapToGrid) => {
+            ItemMark::Check(Marked::when(state.grid_snap == GridSnap::On))
+        }
+        Command::Show(_) => ItemMark::Radio(Marked::No),
+        Command::File(_)
+        | Command::ProjectSettings
+        | Command::Undo
+        | Command::Redo
+        | Command::Plan(_)
+        | Command::Track(_)
+        | Command::Arrange(_)
+        | Command::FullScreen
+        | Command::Settings
+        | Command::Guide
+        | Command::Quit => ItemMark::None,
+    }
 }
 
 /// The name of a command, which can tell what it does in this state.
@@ -147,6 +158,7 @@ fn label(
         | Command::ProjectSettings
         | Command::Plan(_)
         | Command::Track(_)
+        | Command::Arrange(_)
         | Command::Show(_)
         | Command::Settings
         | Command::Guide
@@ -186,6 +198,7 @@ mod tests {
                 tool: Tool::Select,
                 hand: HandState::Empty,
                 layer: None,
+                grid_snap: GridSnap::Off,
                 export: ExportState::Possible,
             };
             let menus = describe(&translator, platform, &key_map, state);

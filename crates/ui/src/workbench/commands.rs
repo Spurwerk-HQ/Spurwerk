@@ -12,6 +12,7 @@ use spwk_ui_kit::api::MenuBar;
 
 use super::OpenDialog;
 use super::Workbench;
+use crate::arrange_command::Arranged;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
@@ -60,6 +61,9 @@ impl Workbench {
                 if let PlanCommand::Zoom(zoom) = command {
                     self.views.zoom(zoom);
                 }
+                if command == PlanCommand::SnapToGrid {
+                    self.views.toggle_grid_snap();
+                }
                 if let Some(edit) = edit {
                     self.project.ask(ui, ProjectRequest::Edit(edit));
                 }
@@ -69,6 +73,13 @@ impl Workbench {
                 let edit = command.edit(&situation);
                 self.run_on_track(ui, command, edit);
             }
+            Command::Arrange(command) => match command.arranged(&situation) {
+                Arranged::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
+                Arranged::NoCounterpart(articles) => {
+                    self.project.tell_no_counterpart(ui, articles);
+                }
+                Arranged::Nothing => {}
+            },
             Command::FullScreen => {
                 let change = self.screen.toggle(ui, &monitors());
                 self.note_screen(ui, change);
@@ -126,6 +137,7 @@ fn situation<'a>(
         way: views.way(),
         tool: views.tool(),
         hand: views.hand(),
+        grid_snap: views.grid_snap(),
         layer: views.layer_of_new_track(&project.project),
     }
 }

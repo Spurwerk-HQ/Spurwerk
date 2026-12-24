@@ -109,6 +109,11 @@ impl Edit {
         self
     }
 
+    /// Lets `next`, which was made for the plan after this edit, follow it.
+    pub(crate) fn append(&mut self, next: Self) {
+        self.changes.extend(next.changes);
+    }
+
     pub(crate) fn push(&mut self, change: Change) {
         self.changes.push(change);
     }

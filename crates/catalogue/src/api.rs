@@ -13,6 +13,7 @@ pub use crate::ids::ArticleId;
 pub use crate::ids::DataSetId;
 pub use crate::measures::Measures;
 pub use crate::measures::MeasuresError;
+pub use crate::mirror_image::MirrorImage;
 pub use crate::nominal_size::LineKind;
 pub use crate::nominal_size::NominalSize;
 pub use crate::origin::Origin;

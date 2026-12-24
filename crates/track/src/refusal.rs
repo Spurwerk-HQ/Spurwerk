@@ -33,6 +33,9 @@ pub enum Refusal {
     /// Only free and flex track can be cut or joined.
     #[error("an article cannot be cut or joined")]
     FixedShape,
+    /// No article is known that looks like the mirror image of this one.
+    #[error("the article has no mirrored counterpart")]
+    NoCounterpart,
     /// The layer still holds pieces, or it is the last one.
     #[error("the layer is in use")]
     LayerInUse,

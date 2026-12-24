@@ -4,6 +4,7 @@
 //! The workbench: the main window of Spurwerk and what it shows.
 
 pub mod api;
+mod arrange_command;
 mod autosave;
 mod autosave_page;
 mod catalogue_desk;

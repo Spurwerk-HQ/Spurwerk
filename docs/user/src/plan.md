@@ -94,6 +94,16 @@ which gap closes. Hold Alt to place them without joining.
 
 *Track > Turn left* and *Turn right* turn the selected pieces by 15° about their middle.
 
+*Track > Mirror left to right* and *Mirror top to bottom* mirror the selected pieces about their middle.
+A left turnout then becomes the right turnout of the same brand. If the Catalogue holds none, nothing
+changes, and Spurwerk tells you which article is concerned.
+
+To line up several pieces with the piece you chose last, choose *Align in a row*, *Align in a column* or
+*Align directions* in the menu *Track*. Pieces that are joined to each other move together.
+
+While *View > Snap to grid* is on, pieces that join nothing go to the nearest dot of the grid, whether
+you move, place or draw them. You set the distance of the dots in the settings of the Project.
+
 *Edit > Lock* keeps the selected pieces from being moved or deleted, and *Unlock* frees them again.
 *Edit > Undo* takes back every change.
 
