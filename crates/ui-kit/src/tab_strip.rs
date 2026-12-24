@@ -125,7 +125,7 @@ impl TabStrip<'_> {
         let mut focused = None;
         for (index, tab) in self.tabs.iter().enumerate() {
             let response = self.tab(ui, kit, *tab, room, index == current);
-            if response.has_focus() {
+            if index == current && kit.shows_focus(ui, &response) {
                 focused = Some(response.rect);
             }
             if response.drag_started() {
@@ -137,9 +137,7 @@ impl TabStrip<'_> {
                 input.clicked = Some(index);
             }
         }
-        if let Some(rect) = focused
-            && focus::is_visible(ui)
-        {
+        if let Some(rect) = focused {
             focus::paint_ring(ui, kit, rect);
         }
         input
@@ -191,7 +189,7 @@ impl TabStrip<'_> {
         response.widget_info(|| WidgetInfo::labeled(Role::Tab, ui.is_enabled(), name));
         ui.accesskit_node_builder(id, |node| node.set_selected(is_selected));
 
-        if response.hovered() && !is_selected {
+        if kit.shows_hover(&response) && !is_selected {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(rect, 0.0, fill);
             hover::paint_outline(ui, kit, rect);

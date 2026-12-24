@@ -84,14 +84,14 @@ impl MenuButton<'_> {
         let name = &self.menu.title;
         button.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
         popup::expose(ui, button, HasPopup::Menu, is_open);
-        if is_open || button.hovered() {
+        if is_open || kit.shows_hover(button) {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(button.rect, 0.0, fill);
             hover::paint_outline(ui, kit, button.rect);
         }
         let colour = kit.colour(ColourToken::TextPrimary);
         mark::paint(ui.painter(), kit, button.rect, Mark::More, colour);
-        if button.has_focus() && focus::is_visible(ui) {
+        if kit.shows_focus(ui, button) {
             focus::paint_ring(ui, kit, button.rect);
         }
     }

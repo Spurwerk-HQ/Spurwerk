@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -119,7 +119,7 @@ has a shape, which a theme cannot change:
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
-| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2) |
+| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2). They come with the throttle; until then the gallery shows its elements in the tokens of the slider and the buttons |
 | Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. Tab order: speed, direction, stop, functions |
 | Pointer and touch | Drag the thumb or the knob; a click on the slider's track moves one tenth towards it, never jumps. The mouse wheel changes speed only while the throttle has focus and the pointer is over the speed control; elsewhere it scrolls. Functions toggle on release; momentary functions act while pressed |
 | Accessibility | The throttle is a `Group` named after its vehicle. Speed: role `Slider` in both forms, value text "62 km/h, step 56 of 126", actions `Increment`, `Decrement`, `SetValue`. Direction: a `RadioGroup` of two `RadioButton`s. Stop: `Button`. Functions: `Button`s with the toggled state, named by the decoder definition ("F0 Light") |

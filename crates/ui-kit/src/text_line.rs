@@ -113,7 +113,7 @@ impl TextLine<'_> {
             .show(ui)
             .response
             .response;
-        if self.access == FieldAccess::Editable && ui.is_enabled() && response.hovered() {
+        if self.access == FieldAccess::Editable && kit.shows_hover(&response) {
             hover::paint_outline(ui, kit, response.rect);
         }
         if let Some(mark) = self.mark {
@@ -128,7 +128,7 @@ impl TextLine<'_> {
             place.min.x = place.max.x - padding - border.width - unit.size().x;
             text::paint_line(ui, place, unit, kit.colour(unit_colour));
         }
-        if response.has_focus() {
+        if response.has_focus() || kit.shows_focus(ui, &response) {
             focus::paint_ring(ui, kit, response.rect);
         }
         response
@@ -149,7 +149,9 @@ pub(crate) fn border(
             ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
         },
         FieldAccess::Editable => {
-            let hovered = ui.read_response(id).is_some_and(|last| last.hovered());
+            let hovered = ui
+                .read_response(id)
+                .is_some_and(|last| kit.shows_hover(&last));
             let border = field::border(ui, error, hovered);
             kit.stroke(LengthToken::StrokeControl, border)
         }

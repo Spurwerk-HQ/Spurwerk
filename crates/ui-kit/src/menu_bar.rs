@@ -198,10 +198,8 @@ impl<'a> MenuBar<'a> {
             }
         }
 
-        let focused = titles.iter().find(|title| title.has_focus());
-        if let Some(title) = focused
-            && focus::is_visible(ui)
-        {
+        let focused = titles.iter().find(|title| kit.shows_focus(ui, title));
+        if let Some(title) = focused {
             focus::paint_ring(ui, kit, title.rect);
         }
         titles
@@ -300,7 +298,7 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
     let response = ui.interact(rect, id, sense);
     response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), name));
     popup::expose(ui, &response, HasPopup::Menu, is_open);
-    if is_open || response.hovered() || response.has_focus() {
+    if is_open || kit.shows_hover(&response) || response.has_focus() {
         let fill = kit.colour(ColourToken::MenuItemFillHover);
         ui.painter().rect_filled(rect, 0.0, fill);
         hover::paint_outline(ui, kit, rect);

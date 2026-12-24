@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -48,7 +48,7 @@ of the research.
 | Variants | One. No theme, language pack, setting or extension adds, removes, hides or restyles it ([02](02-design-tokens.md) §7) |
 | Sizes | Height at least `size.safety-min`; symbol `size.icon-large`; label `type.safety` |
 | States | Idle: fill `safety.stop-fill`, symbol and label `safety.stop-on-fill`. Hover: a 1 dip inner line in `safety.stop-on-fill`. Focused: the focus ring outside the control. Triggered: label "Emergency stop active" and a 3 dip inner outline in `safety.stop-on-fill`; the control stays red and operable. It is never disabled or busy, also when no command station is connected |
-| Component tokens | `component.stop.fill-rest` → `safety.stop-fill`; `component.stop.label-rest` → `safety.stop-on-fill`; `component.stop.outline-hover` and `component.stop.outline-triggered` → `safety.stop-on-fill` |
+| Component tokens | None: the control reads `safety.stop-fill` and `safety.stop-on-fill` themselves, because no theme restyles it (§9) |
 | Keyboard | The shortcut of §5 from anywhere in the app. With focus on the control, Space or Enter triggers on key down |
 | Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing |
 | Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
@@ -64,6 +64,9 @@ The symbol is ours and lives in `ui-kit`, not in the icon set, so that no icon s
 replaces it ([09](09-iconography.md) §6): a regular octagon outline with a horizontal bar across
 its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
 
+*Corrected 2026-12-24: this table and that of §4 listed component tokens, which every theme could
+have set, against §9 and [02](02-design-tokens.md) §7.*
+
 ## 4. Track-power control
 
 | Field | Content |
@@ -73,7 +76,7 @@ its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
 | Variants | One; not restyled by themes ([02](02-design-tokens.md) §7) |
 | Sizes | Height at least `size.safety-min`; symbols `size.icon`; label `type.safety` |
 | States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when no backend reports it. While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
-| Component tokens | `component.track-power.fill-rest` → `surface.sunken`; `component.track-power.border-rest` → `border.control`; `component.track-power.label-rest` → `text.primary`; `component.track-power.symbol-off` → `status.warning`; `component.track-power.symbol-on` → `text.primary`; hover and pressed fills → `surface.hover`, `surface.pressed` |
+| Component tokens | None: the control reads the roles themselves, because no theme restyles it (§9): `surface.sunken`, `surface.hover` and `surface.pressed` for the fill, `border.control`, `text.primary` for the label and the power symbol, `status.warning` for the power symbol when off |
 | Keyboard | Space or Enter toggles; no default shortcut, so that track power never comes on by a slip |
 | Pointer and touch | Acts on release inside the control; no confirmation, because switching on starts no train after a stop or at start (ADR-0011 rule 5) |
 | Accessibility | Role `Button` with the toggled state (a toggle button or check box to the platform); name "Track power"; the state as toggled and in the label |

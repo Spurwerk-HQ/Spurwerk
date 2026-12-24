@@ -102,7 +102,7 @@ impl<'a> CheckBox<'a> {
 
             let (border, content) = if !response.enabled() {
                 (ColourToken::BorderHairline, ColourToken::TextDisabled)
-            } else if response.hovered() {
+            } else if kit.shows_hover(&response) {
                 (ColourToken::FieldBorderHover, ColourToken::TextPrimary)
             } else {
                 (ColourToken::CheckBoxRest, ColourToken::TextPrimary)
@@ -117,7 +117,7 @@ impl<'a> CheckBox<'a> {
             let outline = kit.stroke(LengthToken::StrokeControl, border);
             ui.painter()
                 .rect_stroke(place, radius, outline, StrokeKind::Inside);
-            if response.enabled() && response.hovered() {
+            if kit.shows_hover(&response) {
                 hover::paint_outline(ui, kit, place);
             }
             match state {
@@ -139,7 +139,7 @@ impl<'a> CheckBox<'a> {
             }
             let beside = rect.with_min_x(place.right() + gap);
             text::paint_line(ui, beside, label, kit.colour(content));
-            if response.has_focus() && focus::is_visible(ui) {
+            if kit.shows_focus(ui, &response) {
                 focus::paint_ring(ui, kit, rect);
             }
             field::explain(ui, kit, id, None, self.hint);

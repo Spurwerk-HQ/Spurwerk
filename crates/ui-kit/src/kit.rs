@@ -20,6 +20,7 @@ use crate::focus;
 use crate::font;
 use crate::font::FallbackFont;
 use crate::platform::Platform;
+use crate::pose::Pose;
 use crate::style;
 
 /// The theme and the platform whose conventions the components follow.
@@ -31,6 +32,7 @@ pub struct Kit {
     cursor_width: f32,
     /// How much larger than in the theme the text is; at least 1.
     text_growth: f32,
+    pose: Option<Pose>,
 }
 
 impl Kit {
@@ -42,6 +44,7 @@ impl Kit {
             platform,
             cursor_width: 0.0,
             text_growth: 1.0,
+            pose: None,
         }
     }
 
@@ -62,6 +65,20 @@ impl Kit {
             text_growth: factor.max(1.0),
             ..self
         }
+    }
+
+    /// The kit whose components look as if they are in the state `pose`, whatever the user does.
+    #[must_use]
+    pub fn posed(&self, pose: Pose) -> Self {
+        Self {
+            pose: Some(pose),
+            ..self.clone()
+        }
+    }
+
+    /// The state that the components show whatever the user does.
+    pub(crate) const fn pose(&self) -> Option<Pose> {
+        self.pose
     }
 
     /// How much larger than in the theme the text is; at least 1.

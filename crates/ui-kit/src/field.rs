@@ -149,7 +149,7 @@ pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> 
     } else {
         ColourToken::TextDisabled
     };
-    let border = border(ui, error, response.hovered());
+    let border = border(ui, error, kit.shows_hover(&response));
     ui.painter().rect(
         rect,
         kit.radius(LengthToken::RadiusControl),
@@ -157,10 +157,10 @@ pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> 
         kit.stroke(LengthToken::StrokeControl, border),
         StrokeKind::Inside,
     );
-    if response.enabled() && response.hovered() {
+    if kit.shows_hover(&response) {
         hover::paint_outline(ui, kit, rect);
     }
-    if response.has_focus() && focus::is_visible(ui) {
+    if kit.shows_focus(ui, &response) {
         focus::paint_ring(ui, kit, rect);
     }
     FieldBox {

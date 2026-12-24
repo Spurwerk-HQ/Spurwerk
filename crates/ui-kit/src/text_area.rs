@@ -77,10 +77,10 @@ impl TextArea<'_> {
                 .show(ui, |ui| text.show(ui).response.response)
                 .inner
         });
-        if self.access == FieldAccess::Editable && ui.is_enabled() && shown.inner.hovered() {
+        if self.access == FieldAccess::Editable && kit.shows_hover(&shown.inner) {
             hover::paint_outline(ui, kit, shown.response.rect);
         }
-        if shown.inner.has_focus() {
+        if shown.inner.has_focus() || kit.shows_focus(ui, &shown.inner) {
             focus::paint_ring(ui, kit, shown.response.rect);
         }
         shown.inner

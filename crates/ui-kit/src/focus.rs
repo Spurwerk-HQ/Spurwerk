@@ -167,13 +167,21 @@ fn reveal(ui: &Ui, rect: Rect) {
     }
 }
 
+/// Whether the element that has the focus lies in `rect`.
+fn holds_focus(ui: &Ui, rect: Rect) -> bool {
+    let focused = focused(ui).and_then(|id| ui.read_response(id));
+    focused.is_some_and(|response| rect.contains(response.rect.center()))
+}
+
 /// Draws the focus indicator around `rect`, over whatever clips the element, and brings the
 /// element into view.
 pub fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
     let ring = kit.stroke(LengthToken::StrokeFocus, ColourToken::FocusRing);
     let inner = kit.stroke(LengthToken::StrokeControl, ColourToken::FocusInner);
     let reach = inner.width + ring.width;
-    reveal(ui, rect.expand(reach));
+    if kit.pose().is_none() || holds_focus(ui, rect) {
+        reveal(ui, rect.expand(reach));
+    }
     let mut painter = ui.painter().clone();
     painter.set_clip_rect(ui.clip_rect().expand(reach));
     let square = CornerRadius::ZERO;

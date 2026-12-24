@@ -241,7 +241,8 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
 meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and `status.error` on
-`surface.raised`, which menus and dialogs use.
+`surface.raised`, which menus and dialogs use. Added 2026-12-24: `accent.edge` on
+`surface.sunken`, the filled part of a slider on its track.
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
@@ -276,6 +277,7 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
 | `accent.edge` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 13.2 |
+| `accent.edge` | `surface.sunken` | 3 | 4.3 | 13.2 | 3.8 | 21.0 | 13.2 |
 | `selection.indicator` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 21.0 |
 | `selection.indicator` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.5 | 12.4 | 11.5 | 21.0 | 21.0 |

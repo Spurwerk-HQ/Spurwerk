@@ -22,6 +22,7 @@ use super::Shown;
 use super::TableRequest;
 use crate::focus;
 use crate::hover;
+use crate::pose::Pose;
 use crate::text;
 
 impl Shown<'_> {
@@ -73,15 +74,17 @@ impl Shown<'_> {
         let kit = self.kit;
         let is_selected = self.rows.is_selected(row);
         let hovered = self.response.hover_pos().filter(|at| rect.contains(*at));
+        let is_posed = kit.pose() == Some(Pose::Hovered) && self.line == Line::Row(row);
+        let shows_hover = hovered.is_some() || is_posed;
         let fill = if is_selected {
             Some(ColourToken::TableRowSelected)
         } else {
-            hovered.map(|_| ColourToken::TableRowHover)
+            shows_hover.then_some(ColourToken::TableRowHover)
         };
         if let Some(fill) = fill {
             ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
         }
-        if hovered.is_some() && !is_selected {
+        if shows_hover && !is_selected {
             hover::paint_outline(ui, kit, rect);
         }
         let colour = if is_selected {

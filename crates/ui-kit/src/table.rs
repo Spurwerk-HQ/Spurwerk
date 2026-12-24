@@ -266,7 +266,7 @@ impl Shown<'_> {
     /// Whether the cell in `line` and `column` shows the focus indicator.
     fn shows_focus(&self, ui: &Ui, line: Line, column: usize) -> bool {
         let is_current = self.line == line && self.column == column;
-        is_current && self.response.has_focus() && focus::is_visible(ui)
+        is_current && self.kit.shows_focus(ui, &self.response)
     }
 
     /// The cell of a row or of the header in `rect`.
