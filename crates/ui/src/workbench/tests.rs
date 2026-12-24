@@ -19,6 +19,7 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
@@ -35,6 +36,7 @@ use crate::project_desk::ProjectState;
 
 mod desktop;
 mod docking;
+mod exports;
 mod findings;
 mod full_screen;
 mod help;
@@ -98,6 +100,7 @@ struct Start {
     save: SaveState,
     guide: GuideState,
     project: ProjectState,
+    exporters: Vec<ExporterDescriptor>,
     size: Vec2,
     monitors: Vec<Monitor>,
 }
@@ -113,6 +116,7 @@ impl Default for Start {
             save: SaveState::Saved,
             guide: GuideState::Opened,
             project: ProjectState::default(),
+            exporters: exports::exporters(),
             size: smallest(1.0),
             monitors: Vec::new(),
         }
@@ -153,6 +157,7 @@ impl Start {
             }),
             desk: files.desk(),
             chooser: files.chooser(),
+            exporters: self.exporters,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
                 state: self.guide,

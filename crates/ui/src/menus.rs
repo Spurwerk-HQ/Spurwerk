@@ -83,6 +83,7 @@ pub(crate) fn describe(
                 MenuEntry::Separator,
                 item(Command::File(FileCommand::Save)),
                 item(Command::File(FileCommand::SaveAs)),
+                item(Command::File(FileCommand::Export)),
                 MenuEntry::Separator,
                 item(Command::ProjectSettings),
                 item(Command::Settings),
@@ -159,6 +160,7 @@ mod tests {
     use crate::docking::full_screen::ScreenState;
     use crate::preferences::ShortcutChanges;
     use crate::project_desk::ProjectState;
+    use crate::situation::ExportState;
     use crate::workspace::Workspace;
 
     #[test]
@@ -176,6 +178,7 @@ mod tests {
                 selection: &Selection::default(),
                 tool: Tool::Select,
                 layer: None,
+                export: ExportState::Possible,
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);

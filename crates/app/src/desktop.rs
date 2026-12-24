@@ -14,6 +14,7 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::exporters;
 use crate::guide_opener::GuideOpener;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
@@ -52,7 +53,11 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
         let files = &NativeFileService;
-        let mut desk = ModelThread::start(scope, files, storage, &session.log, versions.ok())?;
+        let exporters = exporters::built_in();
+        let descriptors = exporters.iter().map(|one| one.descriptor()).collect();
+        let versions = versions.ok();
+        let mut desk =
+            ModelThread::start(scope, files, storage, exporters, &session.log, versions)?;
         desk.ask(ProjectRequest::Autosave(preferences.autosave));
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
@@ -66,6 +71,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             chooser: Box::new(NoFileChooser),
+            exporters: descriptors,
             guide: Box::new(guide),
             has_x11,
         })?)

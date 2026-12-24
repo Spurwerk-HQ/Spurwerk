@@ -15,8 +15,10 @@ use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::SaveProblem;
 
 use super::*;
+use crate::exporters;
 
 mod checks;
+mod exports;
 mod versions;
 
 const VERSION: &str = "1.0.0";
@@ -34,7 +36,8 @@ fn with_versions(folder: Option<FileLocation>, test: impl FnOnce(&mut ModelThrea
     thread::scope(|scope| {
         let storage = Box::new(ProjectFile::new(VERSION));
         let files = &NativeFileService;
-        let mut desk = ModelThread::start(scope, files, storage, &log, folder).unwrap();
+        let exporters = exporters::built_in();
+        let mut desk = ModelThread::start(scope, files, storage, exporters, &log, folder).unwrap();
         ask(&mut desk, ProjectRequest::Autosave(Autosave::default()));
         test(&mut desk);
     });
@@ -184,7 +187,7 @@ fn a_damaged_file_is_only_copied() {
 
         ask(desk, ProjectRequest::Save);
         ask(desk, ProjectRequest::SaveAs(file.clone()));
-        let problem = SaveProblem::DamagedOriginal;
+        let problem = SaveProblem::OwnFile;
         let message = ProjectMessage::NotSaved("Layout.spwk".to_owned(), problem);
         assert_eq!(desk.take_message(), Some(message));
         assert_eq!(fs::read(file.as_path()).unwrap(), damaged);

@@ -6,7 +6,9 @@
 pub mod api;
 mod check_rule_contract;
 mod contract;
+mod exporter_contract;
 mod fake_file_service;
 mod file_service_contract;
+mod specification;
 mod storage_contract;
 mod test_folder;

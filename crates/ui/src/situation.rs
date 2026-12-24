@@ -24,4 +24,14 @@ pub(crate) struct Situation<'a> {
     pub(crate) tool: Tool,
     /// The layer that takes new track, if one does.
     pub(crate) layer: Option<ObjectId>,
+    pub(crate) export: ExportState,
+}
+
+/// Whether this build writes files for other programs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ExportState {
+    /// It holds at least one exporter.
+    Possible,
+    /// It holds no exporter.
+    Missing,
 }

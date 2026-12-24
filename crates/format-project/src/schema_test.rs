@@ -2,19 +2,12 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! The published schemas and examples say what the code does.
-//!
-//! With `SPWK_UPDATE_SPEC` set, the test writes them instead of comparing them.
-
-use std::env;
-use std::fs;
-use std::path::Path;
-use std::path::PathBuf;
 
 use jsonschema::Validator;
 use schemars::JsonSchema;
-use schemars::generate::SchemaSettings;
 use serde_json::Value;
 use spwk_ports_storage::api::Storage;
+use spwk_testkit::api::Specification;
 
 use crate::archive;
 use crate::frame;
@@ -25,26 +18,17 @@ use crate::parts::track::TrackPart;
 use crate::project_file::ProjectFile;
 use crate::sample;
 
-const UPDATE: &str = "SPWK_UPDATE_SPEC";
 /// The version of the program that the examples name.
 const WRITER: &str = "1.0.0";
-const LICENCE: &str = "SPDX-License-Identifier: MIT OR Apache-2.0. \
-    SPDX-FileCopyrightText: The Spurwerk contributors";
-
-fn folder() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/spec/project")
+fn specification() -> Specification {
+    Specification::new("project")
 }
 
 fn schema<T: JsonSchema>(name: &str) -> (String, Value) {
-    let generator = SchemaSettings::draft2020_12().into_generator();
-    let mut schema = generator.into_root_schema_for::<T>();
-    let file = format!("{name}-1.json");
-    let id = format!("https://spurwerk.org/schemas/project/{file}");
-    schema.insert("$id".to_owned(), id.into());
-    schema.insert("$comment".to_owned(), LICENCE.into());
-    (file, schema.to_value())
+    let file = format!("schemas/{name}-1.json");
+    let schema = specification().schema::<T>(&file);
+    (file, schema)
 }
-
 /// The schemas in the order of the entries of a file.
 fn schemas() -> [(String, Value); 4] {
     [
@@ -68,26 +52,10 @@ fn contents(file: &[u8]) -> Vec<(String, Value)> {
         .collect()
 }
 
-fn compare(path: &Path, value: &Value) {
-    let text = format!("{value:#}\n");
-    if env::var_os(UPDATE).is_some() {
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-        return;
-    }
-    let published = fs::read_to_string(path).unwrap_or_default();
-    assert!(
-        published == text,
-        "{} differs from the code. A version that a release holds stays as it is; before that, \
-         run the test with {UPDATE}=1",
-        path.display()
-    );
-}
-
 #[test]
 fn the_published_schemas_are_those_of_the_code() {
     for (file, schema) in schemas() {
-        compare(&folder().join("schemas").join(file), &schema);
+        assert_eq!(specification().check_json(&file, &schema), Ok(()));
     }
 }
 
@@ -104,7 +72,8 @@ fn written_files_match_their_schemas_and_the_examples() {
                 .map(|e| e.to_string())
                 .collect();
             assert!(errors.is_empty(), "{name}/{entry}: {errors:?}");
-            compare(&folder().join("1/examples").join(name).join(entry), value);
+            let file = format!("1/examples/{name}/{entry}");
+            assert_eq!(specification().check_json(&file, value), Ok(()));
         }
     }
 }

@@ -3418,11 +3418,14 @@ dependencies = [
  "anyhow",
  "glam",
  "spwk-data-root",
+ "spwk-export-lists",
  "spwk-format-project",
  "spwk-geometry",
  "spwk-l10n",
  "spwk-plan-check",
  "spwk-platform-native",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-project",
@@ -3454,6 +3457,25 @@ dependencies = [
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "spwk-export-lists"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "jsonschema",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
 ]
 
 [[package]]
@@ -3532,6 +3554,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-ports-interchange"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-component",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-ports-platform"
 version = "0.0.0"
 dependencies = [
@@ -3587,12 +3619,16 @@ name = "spwk-testkit"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "schemars",
+ "serde_json",
  "spwk-geometry",
  "spwk-plan-check",
  "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-project",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
@@ -3631,6 +3667,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-plan-check",
  "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-project",
  "spwk-shared-kernel",

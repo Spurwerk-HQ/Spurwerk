@@ -113,8 +113,10 @@ fn situation<'a>(
     project: &'a mut ProjectFlow,
     views: &'a LayoutViews,
 ) -> Situation<'a> {
+    let export = project.export_state();
     let project = project.state();
     Situation {
+        export,
         shown,
         screen: ScreenState::of(context),
         project,

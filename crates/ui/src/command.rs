@@ -17,6 +17,7 @@ use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
 use crate::project_flow::FileCommand;
 use crate::project_text;
+use crate::situation::ExportState;
 use crate::situation::Situation;
 use crate::track_command::TrackCommand;
 use crate::workspace::Workspace;
@@ -74,6 +75,7 @@ impl Command {
             Self::File(FileCommand::Versions),
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
+            Self::File(FileCommand::Export),
             Self::ProjectSettings,
             Self::Undo,
             Self::Redo,
@@ -99,6 +101,7 @@ impl Command {
             Self::File(FileCommand::Versions) => "versions",
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
+            Self::File(FileCommand::Export) => "export",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
             Self::Redo => "redo",
@@ -124,6 +127,7 @@ impl Command {
             Self::File(FileCommand::Versions) => MessageId::new("command-versions"),
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
+            Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
@@ -151,6 +155,9 @@ impl Command {
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
+            Self::File(FileCommand::Export) => {
+                situation.export == ExportState::Possible && state.access == ProjectAccess::Editable
+            }
             Self::File(FileCommand::New | FileCommand::Open | FileCommand::Versions)
             | Self::ProjectSettings
             | Self::Show(_)
@@ -177,7 +184,12 @@ impl Command {
                 (Modifiers::default(), Key::F11)
             }
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
-            (Self::Track(_) | Self::File(FileCommand::Versions) | Self::ProjectSettings, _)
+            (
+                Self::Track(_)
+                | Self::File(FileCommand::Versions | FileCommand::Export)
+                | Self::ProjectSettings,
+                _,
+            )
             | (Self::FullScreen | Self::Guide, Platform::MacOs)
             | (Self::Settings, Platform::Windows) => {
                 return None;

@@ -37,10 +37,10 @@ pub(super) struct Files(Rc<RefCell<Content>>);
 #[derive(Debug)]
 pub(super) struct Content {
     pub(super) state: ProjectState,
-    messages: VecDeque<ProjectMessage>,
+    pub(super) messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
-    questions: Vec<FileQuestion>,
-    answer: FileAnswer,
+    pub(super) questions: Vec<FileQuestion>,
+    pub(super) answer: FileAnswer,
     /// Carries edits out, if the test wants that.
     pub(super) editor: Option<Editor>,
 }
@@ -98,6 +98,14 @@ impl ProjectDesk for FakeDesk {
         let text = match request {
             ProjectRequest::Open(file) => format!("open {}", file.name()),
             ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
+            ProjectRequest::Export {
+                exporter,
+                file,
+                language,
+            } => {
+                let exporter = exporter.as_str();
+                format!("{exporter} into {} in {language}", file.name())
+            }
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
             ProjectRequest::Edit(edit) => {
@@ -438,7 +446,7 @@ fn every_message_names_the_file_in_both_languages() {
         SaveProblem::Denied,
         SaveProblem::NoSpace,
         SaveProblem::TooLarge,
-        SaveProblem::DamagedOriginal,
+        SaveProblem::OwnFile,
         SaveProblem::NotWritten,
     ];
     let name = || "Harbour.spwk".to_owned();

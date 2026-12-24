@@ -126,7 +126,7 @@ impl Workbench {
             notices: setup.notices,
             dialog: None,
             help: Help::new(setup.guide),
-            project: ProjectFlow::new(setup.desk, setup.chooser),
+            project: ProjectFlow::new(setup.desk, setup.chooser, setup.exporters),
             title: TITLE.to_owned(),
             docks,
             views: LayoutViews::default(),

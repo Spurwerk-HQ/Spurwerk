@@ -4,6 +4,7 @@
 //! What the main window is given at the start.
 
 use spwk_l10n::api::Languages;
+use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
@@ -32,6 +33,8 @@ pub struct Setup {
     pub desk: Box<dyn ProjectDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
+    /// The exporters of this build.
+    pub exporters: Vec<ExporterDescriptor>,
     /// Opens the user guide.
     pub guide: Box<dyn Guide>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.

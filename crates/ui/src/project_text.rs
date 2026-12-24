@@ -140,13 +140,27 @@ pub(crate) fn message(
             let text = translator.text_with(not_saved_id(*problem), &arguments);
             (MessageId::new("project-not-saved-title"), vec![text])
         }
+        ProjectMessage::NotExported(file, problem) => {
+            let id = match problem {
+                SaveProblem::NoFolder => MessageId::new("export-no-folder"),
+                SaveProblem::Denied => MessageId::new("export-denied"),
+                SaveProblem::NoSpace => MessageId::new("export-no-space"),
+                SaveProblem::OwnFile => MessageId::new("export-own-file"),
+                SaveProblem::TooLarge | SaveProblem::NotWritten => {
+                    MessageId::new("export-not-written")
+                }
+            };
+            let arguments = Arguments::new().text("file", file);
+            let text = translator.text_with(id, &arguments);
+            (MessageId::new("export-failed-title"), vec![text])
+        }
         ProjectMessage::NotKept(problem) => {
             let id = match problem {
                 SaveProblem::NoSpace => MessageId::new("autosave-no-space"),
                 SaveProblem::TooLarge => MessageId::new("autosave-too-large"),
                 SaveProblem::NoFolder
                 | SaveProblem::Denied
-                | SaveProblem::DamagedOriginal
+                | SaveProblem::OwnFile
                 | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
             };
             let text = translator.text(id).into_owned();
@@ -214,7 +228,7 @@ const fn not_saved_id(problem: SaveProblem) -> MessageId {
         SaveProblem::Denied => MessageId::new("project-save-denied"),
         SaveProblem::NoSpace => MessageId::new("project-save-no-space"),
         SaveProblem::TooLarge => MessageId::new("project-save-too-large"),
-        SaveProblem::DamagedOriginal => MessageId::new("project-save-damaged-original"),
+        SaveProblem::OwnFile => MessageId::new("project-save-damaged-original"),
         SaveProblem::NotWritten => MessageId::new("project-save-not-written"),
     }
 }

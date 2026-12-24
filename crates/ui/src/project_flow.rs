@@ -10,6 +10,7 @@ use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_l10n::api::Translator;
+use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileKind;
@@ -23,6 +24,7 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
+use crate::export_dialog::ExportDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
@@ -32,6 +34,7 @@ use crate::project_desk::ProjectState;
 use crate::project_desk::VersionKey;
 use crate::project_desk::Work;
 use crate::project_text;
+use crate::situation::ExportState;
 use crate::version_dialog;
 use crate::version_dialog::Recovery;
 use crate::version_dialog::VersionDialog;
@@ -51,6 +54,8 @@ pub(crate) enum FileCommand {
     Versions,
     Save,
     SaveAs,
+    /// Writes the Project for other programs and people.
+    Export,
 }
 
 /// What puts the open Project away.
@@ -68,6 +73,8 @@ enum Goal {
     Open,
     /// Saving, and then what waits for it.
     Save(Option<Next>),
+    /// Writing with the exporter at this place of the list.
+    Export(usize),
 }
 
 /// How far the user has come. Until the way is done, the window takes no other command.
@@ -82,6 +89,8 @@ enum Step {
     Choosing(Goal),
     /// Lets the user choose an earlier version.
     Listing(VersionDialog),
+    /// Lets the user choose what is exported.
+    Exporting(ExportDialog),
     Opening,
     Saving(Next),
 }
@@ -108,6 +117,7 @@ enum Answer {
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
     chooser: Box<dyn FileChooser>,
+    exporters: Vec<ExporterDescriptor>,
     step: Step,
     notice: Option<Notice>,
     /// Whether the window may close without another question.
@@ -117,10 +127,15 @@ pub(crate) struct ProjectFlow {
 }
 
 impl ProjectFlow {
-    pub(crate) const fn new(desk: Box<dyn ProjectDesk>, chooser: Box<dyn FileChooser>) -> Self {
+    pub(crate) const fn new(
+        desk: Box<dyn ProjectDesk>,
+        chooser: Box<dyn FileChooser>,
+        exporters: Vec<ExporterDescriptor>,
+    ) -> Self {
         Self {
             desk,
             chooser,
+            exporters,
             step: Step::Idle,
             notice: None,
             is_leaving: false,
@@ -131,6 +146,14 @@ impl ProjectFlow {
     /// The newest state of the Project.
     pub(crate) fn state(&mut self) -> &ProjectState {
         self.desk.state()
+    }
+
+    pub(crate) const fn export_state(&self) -> ExportState {
+        if self.exporters.is_empty() {
+            ExportState::Missing
+        } else {
+            ExportState::Possible
+        }
     }
 
     /// Asks for something that needs no question.
@@ -150,6 +173,7 @@ impl ProjectFlow {
             FileCommand::New => self.step = Step::Settling(Next::New),
             FileCommand::Open => self.step = Step::Settling(Next::Open),
             FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
+            FileCommand::Export => self.step = Step::Exporting(ExportDialog::default()),
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -182,6 +206,7 @@ impl ProjectFlow {
         match self.step {
             Step::Asking(next) => self.step = self.unsaved_dialog(ui, kit, translator, next),
             Step::Listing(dialog) => self.step = self.version_dialog(ui, kit, translator, dialog),
+            Step::Exporting(dialog) => self.step = self.export_dialog(ui, kit, translator, dialog),
             Step::Idle
             | Step::Settling(_)
             | Step::Choosing(_)
@@ -194,7 +219,10 @@ impl ProjectFlow {
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
         }
-        let is_waiting = !matches!(self.step, Step::Idle | Step::Asking(_) | Step::Listing(_));
+        let is_waiting = !matches!(
+            self.step,
+            Step::Idle | Step::Asking(_) | Step::Listing(_) | Step::Exporting(_)
+        );
         let state = self.desk.state();
         if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
             ui.request_repaint_after(POLL);
@@ -222,11 +250,12 @@ impl ProjectFlow {
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
             Step::Opening if !is_busy => Step::Idle,
-            Step::Choosing(goal) => self.follow_chooser(goal),
+            Step::Choosing(goal) => self.follow_chooser(goal, translator),
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
             | Step::Listing(_)
+            | Step::Exporting(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         }
@@ -254,28 +283,36 @@ impl ProjectFlow {
 
     fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
         let state = self.desk.state();
-        let (purpose, title) = match goal {
-            Goal::Open => (FilePurpose::Open, MessageId::new("project-open-title")),
-            Goal::Save(_) => {
-                let suggested_name = project_text::name(state, translator);
-                let purpose = FilePurpose::Save { suggested_name };
-                (purpose, MessageId::new("project-save-title"))
+        let project_kind = (MessageId::new("project-file-kind"), EXTENSION);
+        let (title, (kind, extension)) = match goal {
+            Goal::Open => (MessageId::new("project-open-title"), project_kind),
+            Goal::Save(_) => (MessageId::new("project-save-title"), project_kind),
+            Goal::Export(place) => {
+                let Some(exporter) = self.exporters.get(place) else {
+                    return Step::Idle;
+                };
+                let kind = (exporter.file.name, exporter.file.extension);
+                (MessageId::new("export-title"), kind)
             }
+        };
+        let purpose = match goal {
+            Goal::Open => FilePurpose::Open,
+            Goal::Save(_) | Goal::Export(_) => FilePurpose::Save {
+                suggested_name: project_text::name(state, translator),
+            },
         };
         self.chooser.ask(FileQuestion {
             purpose,
             title: translator.text(title).into_owned(),
             kind: FileKind {
-                name: translator
-                    .text(MessageId::new("project-file-kind"))
-                    .into_owned(),
-                extension: EXTENSION,
+                name: translator.text(kind).into_owned(),
+                extension,
             },
         });
         Step::Choosing(goal)
     }
 
-    fn follow_chooser(&mut self, goal: Goal) -> Step {
+    fn follow_chooser(&mut self, goal: Goal, translator: &Translator) -> Step {
         let file = match self.chooser.answer() {
             FileAnswer::Waiting => return Step::Choosing(goal),
             FileAnswer::Cancelled => return Step::Idle,
@@ -293,6 +330,33 @@ impl ProjectFlow {
             Goal::Save(next) => {
                 self.desk.ask(ProjectRequest::SaveAs(file));
                 next.map_or(Step::Idle, Step::Saving)
+            }
+            Goal::Export(place) => {
+                if let Some(exporter) = self.exporters.get(place) {
+                    self.desk.ask(ProjectRequest::Export {
+                        exporter: exporter.component.id,
+                        file,
+                        language: translator.tag().to_owned(),
+                    });
+                }
+                Step::Idle
+            }
+        }
+    }
+
+    fn export_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        mut dialog: ExportDialog,
+    ) -> Step {
+        match dialog.show(ui, kit, translator, &self.exporters) {
+            DialogOutcome::Open => Step::Exporting(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(place) => {
+                ui.request_repaint();
+                self.choose(Goal::Export(place), translator)
             }
         }
     }

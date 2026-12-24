@@ -1,0 +1,149 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "Row": {
+      "description": "A part that the layout needs. A member that is not known is left out.",
+      "properties": {
+        "brand": {
+          "description": "The brand of the article.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/RowKind",
+          "description": "What the part is."
+        },
+        "name": {
+          "description": "The name of the article in the language of the file, or in another where that is missing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "description": "The number of the article as the brand writes it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "description": "How many are needed.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the data of the article comes from, if it belongs to another program."
+        },
+        "trackLaidMm": {
+          "description": "How much track is laid, in millimetres, for track that is cut to length.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "RowKind": {
+      "description": "What a part is.",
+      "oneOf": [
+        {
+          "const": "track",
+          "description": "Track that is laid as it is sold.",
+          "type": "string"
+        },
+        {
+          "const": "flex-track",
+          "description": "Track that is bent and cut on the layout.",
+          "type": "string"
+        },
+        {
+          "const": "track-without-article",
+          "description": "Track that no article is chosen for.",
+          "type": "string"
+        },
+        {
+          "const": "rail-joiner",
+          "description": "A joiner that connects two rails.",
+          "type": "string"
+        },
+        {
+          "const": "insulated-rail-joiner",
+          "description": "A joiner that keeps two rails apart electrically.",
+          "type": "string"
+        }
+      ]
+    },
+    "RowSource": {
+      "description": "The data of another program that an article comes from.",
+      "properties": {
+        "collection": {
+          "description": "What the data is called there.",
+          "type": "string"
+        },
+        "tool": {
+          "description": "The program.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "collection"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/parts-list/parts-list-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The parts that a layout needs.",
+  "properties": {
+    "format": {
+      "description": "Always `org.spurwerk.parts-list`.",
+      "type": "string"
+    },
+    "language": {
+      "description": "The language of the names, as a BCP 47 tag.",
+      "type": "string"
+    },
+    "parts": {
+      "description": "The parts: articles by brand and number, then track without an article, then joiners.",
+      "items": {
+        "$ref": "#/$defs/Row"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "description": "The version of this format.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "language",
+    "parts"
+  ],
+  "title": "PartsList",
+  "type": "object"
+}

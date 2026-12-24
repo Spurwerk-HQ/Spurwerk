@@ -943,6 +943,42 @@ msgstr "_Verlegt_ sagt, wie viel eines Flexgleises auf dem Plan liegt. Die Menge
 msgid "Many makers already fit rail joiners to their track. Then you need fewer than the list says."
 msgstr "Viele Hersteller stecken schon Schienenverbinder an ihre Gleise. Dann brauchst du weniger, als die Liste sagt."
 
+#: src/parts.md
+msgid "Export the list"
+msgstr "Die Liste exportieren"
+
+#: src/parts.md
+msgid "Choose _File_ › _Export…_."
+msgstr "Wähle _Datei_ › _Exportieren …_."
+
+#: src/parts.md
+msgid "Choose the parts list for spreadsheets or for programs."
+msgstr "Wähle die Stückliste für Tabellenprogramme oder für Programme."
+
+#: src/parts.md
+msgid "Choose _Choose file…_ and give the file a name."
+msgstr "Wähle _Datei wählen …_ und gib der Datei einen Namen."
+
+#: src/parts.md
+msgid "The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
+msgstr "Das Projekt selbst bleibt, wie es ist. Ein schreibgeschützt geöffnetes Projekt lässt sich nicht exportieren, weil Teile davon fehlen können."
+
+#: src/parts.md
+msgid "The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that article numbers keep their zeros and decimal points stay what they are:"
+msgstr "Die Liste für Tabellenprogramme ist eine CSV-Datei. Importiere sie, statt sie mit einem Doppelklick zu öffnen. So behalten Artikelnummern ihre Nullen, und Dezimalpunkte werden richtig gelesen:"
+
+#: src/parts.md
+msgid "**Microsoft Excel:** Choose _Data_ › _From Text/CSV_, then the file and the delimiter _Comma_. Choose _Transform Data_. Right-click the heading _number_ and choose _Change Type_ › _Text_. Right-click _track laid (mm)_, choose _Change Type_ › _Using Locale_, then _Decimal number_ and _English (United Kingdom)_."
+msgstr "**Microsoft Excel:** Wähle _Daten_ › _Aus Text/CSV_, dann die Datei und das Trennzeichen _Komma_. Wähle _Daten transformieren_. Klicke mit der rechten Maustaste auf die Überschrift _number_ und wähle _Typ ändern_ › _Text_. Klicke mit der rechten Maustaste auf _track laid (mm)_, wähle _Typ ändern_ › _Gebietsschema verwenden_, dann _Dezimalzahl_ und _Englisch (Vereinigtes Königreich)_."
+
+#: src/parts.md
+msgid "**LibreOffice Calc:** Open the file. In the dialog _Text Import_, choose the character set _Unicode (UTF-8)_, the language _English (UK)_ and the separator _Comma_. Click the column _number_ and set its type to _Text_."
+msgstr "**LibreOffice Calc:** Öffne die Datei. Wähle im Dialog _Textimport_ den Zeichensatz _Unicode (UTF-8)_, die Sprache _Englisch (GB)_ und den Trenner _Komma_. Klicke auf die Spalte _number_ und setze ihren Typ auf _Text_."
+
+#: src/parts.md
+msgid "The list for programs is a JSON file. Its [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the source code of Spurwerk."
+msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) auf Englisch gehört zum Quelltext von Spurwerk."
+
 #: src/languages.md
 msgid "Choose language, theme and scale"
 msgstr "Sprache, Theme und Skalierung wählen"

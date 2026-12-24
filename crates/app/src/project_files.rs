@@ -3,9 +3,14 @@
 
 //! Reading and writing Project files and their earlier versions on a thread of its own.
 
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_ports_component::api::ComponentId;
+use spwk_ports_interchange::api::ExportError;
+use spwk_ports_interchange::api::ExportSource;
+use spwk_ports_interchange::api::Exporter;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
@@ -46,6 +51,8 @@ pub(crate) enum FileJob {
         /// The number of the state that `project` is.
         state: u64,
     },
+    /// Writes a Project for other programs.
+    Export(ExportJob),
     /// Keeps a version of the open Project, which has unsaved changes.
     Keep {
         /// Its file, if it has one.
@@ -59,6 +66,21 @@ pub(crate) enum FileJob {
     },
     /// Notes something about earlier versions.
     Note(VersionNote),
+}
+
+/// A Project to write for other programs.
+#[derive(Debug)]
+pub(crate) struct ExportJob {
+    /// The exporter to use.
+    pub(crate) exporter: ComponentId,
+    /// The file to write.
+    pub(crate) file: FileLocation,
+    /// The file of the Project itself, which is never replaced.
+    pub(crate) protected: Option<FileLocation>,
+    /// The tag of the language in which articles are named.
+    pub(crate) language: String,
+    /// What to write.
+    pub(crate) project: Arc<Project>,
 }
 
 /// What the earlier versions have to follow.
@@ -85,6 +107,8 @@ pub(crate) enum FileResult {
     ReadVersion(KeptVersion, Result<Opened<Project>, FileProblem>),
     /// The state with this number was written or not.
     Written(FileLocation, u64, Result<(), FileProblem>),
+    /// The file was written for other programs or not.
+    Exported(FileLocation, Result<(), FileProblem>),
     /// The state with this number was kept or not.
     Kept(u64, Result<(), FileProblem>),
     /// The versions follow what was noted.
@@ -103,11 +127,17 @@ pub(crate) enum FileProblem {
     /// The Project has no file.
     #[error(transparent)]
     Write(#[from] WriteError),
+    /// The format cannot hold the Project.
+    #[error(transparent)]
+    Export(#[from] ExportError),
+    /// This build has no such exporter.
+    #[error("there is no exporter {0}")]
+    NoExporter(&'static str),
     /// The earlier versions cannot be reached.
     #[error(transparent)]
     Versions(AutosaveError),
     /// The file is the one that the job protects.
-    #[error("the damaged original would be replaced")]
+    #[error("a protected file would be replaced")]
     Protected,
 }
 
@@ -126,6 +156,7 @@ impl From<AutosaveError> for FileProblem {
 pub(crate) struct FileWorker<'a> {
     pub(crate) files: &'a dyn FileService,
     pub(crate) storage: Box<dyn Storage<Scope = Project>>,
+    pub(crate) exporters: Vec<Box<dyn Exporter>>,
     pub(crate) log: &'a Logger,
     pub(crate) versions: VersionKeeper<'a>,
 }
@@ -172,6 +203,11 @@ impl FileWorker<'_> {
                 let written = self.write(&file, &name, protected.as_ref(), &project);
                 self.note("not saved", written.as_ref().err());
                 FileResult::Written(file, state, written)
+            }
+            FileJob::Export(job) => {
+                let exported = self.export(&job);
+                self.note("not exported", exported.as_ref().err());
+                FileResult::Exported(job.file, exported)
             }
             FileJob::Keep {
                 file,
@@ -223,15 +259,38 @@ impl FileWorker<'_> {
         protected: Option<&FileLocation>,
         project: &Project,
     ) -> Result<(), FileProblem> {
-        if protected.is_some_and(|protected| self.files.is_same_file(file, protected)) {
-            return Err(FileProblem::Protected);
-        }
+        self.refuse_protected(file, protected)?;
         let content = self.storage.write(project)?;
         // A file that cannot be read is no reason not to save.
         let replaced = self.files.read(file, self.limit()).ok();
         let replaced = replaced.filter(|replaced| *replaced != content);
         self.files.save(file, &mut |out| out.write_all(&content))?;
         self.versions.saved(file, name, replaced.as_deref());
+        Ok(())
+    }
+
+    fn export(&self, job: &ExportJob) -> Result<(), FileProblem> {
+        self.refuse_protected(&job.file, job.protected.as_ref())?;
+        let mut exporters = self.exporters.iter();
+        let exporter = exporters.find(|one| one.descriptor().component.id == job.exporter);
+        let exporter = exporter.ok_or(FileProblem::NoExporter(job.exporter.as_str()))?;
+        let content = exporter.export(ExportSource {
+            project: &job.project,
+            language: &job.language,
+        })?;
+        Ok(self
+            .files
+            .save(&job.file, &mut |out| out.write_all(&content))?)
+    }
+
+    fn refuse_protected(
+        &self,
+        file: &FileLocation,
+        protected: Option<&FileLocation>,
+    ) -> Result<(), FileProblem> {
+        if protected.is_some_and(|protected| self.files.is_same_file(file, protected)) {
+            return Err(FileProblem::Protected);
+        }
         Ok(())
     }
 

@@ -33,6 +33,8 @@ pub enum ExtensionPoint {
     Storage,
     /// A check of a Project.
     CheckRule,
+    /// The writing of a file that others read.
+    Exporter,
     /// A part of the user interface, such as a workspace.
     UiContribution,
 }

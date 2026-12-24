@@ -15,5 +15,6 @@ and [ADR-0016](../adr/0016-one-main-repository-and-satellites.md).
 | Interface | Version | Publication |
 |---|---|---|
 | [Project format](project/1/README.md), the `.spwk` file | container 1, every part 1 | Pre-release draft, decided in [ADR-0005](../adr/0005-project-file-zip-with-versioned-json.md). May change until release 1.0; a pre-release opens only its own files. |
+| [Parts list](parts-list/1/README.md) as JSON and CSV | 1 | Pre-release draft, profiles decided in [ADR-0013](../adr/0013-written-formats-follow-their-standards-pdf-2-0.md). May change until release 1.0. |
 | [Spurwerk Depot](depot/0.1.0-draft.2/README.md) | 0.1.0-draft.2 | Pre-release draft, decided under O-87. No released consumer. Corrected 2026-12-21. [ADR-0046](../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) resolves O-14 and O-54. See the [publication checks](depot/0.1.0-draft.2/checks.md#compatibility-and-migration). |
 | [Extension interface](extension/1.0.0-draft.1/README.md), with the Python subset for user scripts | 1.0.0-draft.1 | Pre-release draft, decided in [ADR-0059](../adr/0059-version-1-of-the-extension-interface.md). May change until release 1.0. No released consumer. |

@@ -10,6 +10,8 @@ mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
 #[cfg(feature = "desktop")]
+mod exporters;
+#[cfg(feature = "desktop")]
 mod guide_opener;
 mod log;
 #[cfg(feature = "desktop")]

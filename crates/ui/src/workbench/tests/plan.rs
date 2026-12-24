@@ -41,7 +41,7 @@ impl Window {
         self.harness.state().views.selection().objects().len()
     }
 
-    fn is_item_enabled(&mut self, menu: &str, label: &str) -> bool {
+    pub(super) fn is_item_enabled(&mut self, menu: &str, label: &str) -> bool {
         self.go_to_item(menu, label);
         let item = self.harness.get_by_role_and_label(Role::MenuItem, label);
         let is_enabled = !item.accesskit_node().is_disabled();

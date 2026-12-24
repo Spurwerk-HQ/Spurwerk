@@ -16,6 +16,7 @@ use std::thread::Scope;
 use std::time::Duration;
 use std::time::Instant;
 
+use spwk_ports_interchange::api::Exporter;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_ports_storage::api::Storage;
@@ -62,6 +63,7 @@ impl ModelThread {
         scope: &'scope Scope<'scope, '_>,
         files: &'scope dyn FileService,
         storage: Box<dyn Storage<Scope = Project>>,
+        exporters: Vec<Box<dyn Exporter>>,
         log: &'scope Logger,
         versions: Option<FileLocation>,
     ) -> io::Result<Self> {
@@ -76,6 +78,7 @@ impl ModelThread {
                 let worker = FileWorker {
                     files,
                     storage,
+                    exporters,
                     log,
                     versions: VersionKeeper::open(files, log, versions),
                 };

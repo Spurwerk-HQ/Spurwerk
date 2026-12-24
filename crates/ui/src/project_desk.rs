@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use spwk_plan_check::api::Finding;
+use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
 use spwk_project::api::EditSummary;
@@ -39,6 +40,15 @@ pub enum ProjectRequest {
     Save,
     /// Writes the Project into another file, which then is its file.
     SaveAs(FileLocation),
+    /// Writes the Project with an exporter; it stays as it is and keeps its file.
+    Export {
+        /// The exporter.
+        exporter: ComponentId,
+        /// The file to write.
+        file: FileLocation,
+        /// The tag of the language in which articles are named.
+        language: String,
+    },
     /// Edits the Project.
     Edit(Command),
     /// Undoes the last edit.
@@ -192,6 +202,8 @@ pub enum ProjectMessage {
     NotOpened(String, OpenFailure),
     /// The file with this name was not written.
     NotSaved(String, SaveProblem),
+    /// The export into the file with this name failed.
+    NotExported(String, SaveProblem),
     /// The program could not keep a version of the open Project.
     NotKept(SaveProblem),
 }
@@ -230,8 +242,8 @@ pub enum SaveProblem {
     NoSpace,
     /// The Project is larger than its file may be.
     TooLarge,
-    /// The copy of a damaged file would replace that file.
-    DamagedOriginal,
+    /// The file is that of the open Project, which this must not replace.
+    OwnFile,
     /// The platform cannot write the file.
     NotWritten,
 }
