@@ -118,6 +118,7 @@ Beyond the schemas these rules hold:
   closed. Without a `look` a drawing object has the colour of its layer and a thin, solid line. Only
   rectangles, ellipses and closed paths have an area that can be filled. A reader may change a colour
   on display to keep it legible, but writes it as it was.
+
 ## Attachments
 
 An attachment is the file itself, stored as it is, without a frame of its own. Its entry is named by
