@@ -16,8 +16,8 @@ pair or establish agreement between running products.
 
 ## Check the inputs
 
-Use a fresh output directory. The standalone fixture run checks the
-Spurwerk revision and both draft directories. For the joint run
+Use a fresh output directory. Each standalone run checks the Spurwerk
+revision and both draft directories. For the joint run
 require two clean checkout roots. Compare
 the unfiltered bytes of both draft directories and the complete tracked
 Depot tree with the named Git revisions before building and before
@@ -31,15 +31,18 @@ param(
     [Parameter(Mandatory)][string]$spurwerkCommit,
     [Parameter(Mandatory, ParameterSetName='Pair')][string]$depot,
     [Parameter(Mandatory, ParameterSetName='Pair')][string]$depotCommit,
-    [Parameter(Mandatory, ParameterSetName='Fixtures')][switch]$FixturesOnly
+    [Parameter(Mandatory, ParameterSetName='Fixtures')][switch]$FixturesOnly,
+    [Parameter(Mandatory, ParameterSetName='Contract')][switch]$ContractOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion -ne [version]'7.7.1') { throw 'Expected PowerShell 7.7.1' }
 if ($PSCmdlet.ParameterSetName -eq 'Fixtures' -and !$FixturesOnly) { throw 'Expected fixture mode' }
+if ($PSCmdlet.ParameterSetName -eq 'Contract' -and !$ContractOnly) { throw 'Expected contract mode' }
+$paired = $PSCmdlet.ParameterSetName -eq 'Pair'
 $work = $PSScriptRoot
 $spurwerk = $PWD.Path
 $roots = @($spurwerk)
-if (!$FixturesOnly) {
+if ($paired) {
     if (![IO.Path]::IsPathFullyQualified($depot)) { throw 'Absolute Depot root required' }
     $depot = (Resolve-Path -LiteralPath $depot).Path
     $roots += $depot
@@ -66,15 +69,17 @@ function Get-PairEvidence {
     $prior = @(Get-VerifiedPaths $legacy $spurwerkCommit)
     $current = @(Get-ContractDigests $contract $spurwerkCommit)
     $procedure = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
-    if ($FixturesOnly) {
+    if (!$paired) {
         "Spurwerk $spurwerkCommit"
         "Tracked files: $($prior.Count) inherited, $($current.Count) draft.3"
     } else {
         if ((Get-ReviewedHead $depot) -cne $depotCommit) { throw 'Unexpected revision' }
         $service = @(Get-VerifiedPaths $depot $depotCommit)
-        $schema = (Get-FileHash -LiteralPath (Join-Path $work 'oas.json') -Algorithm SHA256).Hash
         "Spurwerk $spurwerkCommit Depot $depotCommit"
         "Tracked files: $($service.Count) Depot, $($prior.Count) inherited, $($current.Count) draft.3"
+    }
+    if (!$FixturesOnly) {
+        $schema = (Get-FileHash -LiteralPath (Join-Path $work 'oas.json') -Algorithm SHA256).Hash
         "OpenAPI schema $schema"
     }
     "Procedure $procedure"
@@ -98,6 +103,7 @@ $inventoryTrial = New-InventoryWorkspace
 Test-LocalPackage $inventoryTrial wire '68,3,2,101,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
+if ($ContractOnly) { Test-Profile }
 ```
 
 Use the [model and service checks](state-checks.md) for all 39 service
@@ -105,6 +111,26 @@ results. The assembled procedure next verifies [outcome access](../0.1.0-draft.2
 [proof retries](../0.1.0-draft.2/challenge-comparison.md) and the original
 and [recovered queues](collection-cases.md#journal-comparison). Only
 the checked journal can supply the [interruption trial](restart-checks.md).
+
+## Standalone contract check
+
+Use [contract mode](comparison-setup.md#run) to check the contract without
+a Depot checkout. It runs the same 182 Rust fixture tests, then verifies
+the pinned local OpenAPI schema before validation. Check the 15 operations,
+OAuth responses, inventory refusals, the four current examples and the
+[38 inherited examples](exchange-checks.md). Compare 378 request decisions
+and 512 coordinate decisions against the Rust results. Record the schema
+digest before and after the checks. The command produces neither a Depot
+revision nor a compatibility result.
+
+On 24 December 2026 on Windows x86-64, all 13 contract reports passed.
+Only the wire build and inventory workspace appeared in the results
+directory. Repeat with no schema and with `{}` in its place. Each must
+fail. Reject an explicitly false switch, both switches together and
+either switch alongside a Depot revision and checkout. Each of the five
+invalid selections failed before building. Checked PowerShell 7.7.1 against
+[parameter sets](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_parameter_sets)
+and [Test-Json](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/test-json).
 
 ## Require all cases
 
@@ -181,6 +207,8 @@ if (![string]::Equals(($before -join [char]10), ($after -join [char]10), [String
 $after
 if ($FixturesOnly) {
     'Completed the isolated 0.1.0-draft.3 fixtures only.'
+} elseif ($ContractOnly) {
+    'Completed the isolated 0.1.0-draft.3 contract only.'
 } else {
     'Completed the isolated 0.1.0-draft.3 comparison.'
 }

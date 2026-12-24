@@ -11,7 +11,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 ## Observations
 
-Run these blocks only through the joint procedure. Assemble the
+Use the [assembled procedure](comparison-setup.md). The first two blocks
+require a joint run. Assemble the
 [dependency-free models](../0.1.0-draft.2/comparison-suite.md#assemble-the-models)
 and require all 39 [Depot observations](../0.1.0-draft.2/comparison-suite.md#check-the-service-observations)
 to reproduce their reviewed digests. Check the eleven fixture files
@@ -98,6 +99,9 @@ Assert-ReceiptRecovery $observed.recovery $recovered
 
 ## Interrupted upload
 
+In contract and joint runs check the stored receipt against both schemas.
+Each must reject a zero size, an extra byte, a shorter digest and a photo
+category on a PDF. Only the joint run reconstructs the original transfer.
 Use the [maximum document case](../0.1.0-draft.2/upload-comparison.md).
 Both clients must send only the forty remaining blocks after a 10 MiB
 interruption. Compute the digest over all fifty blocks. Reject the old
@@ -108,17 +112,34 @@ photo category on a PDF. Never relabel a received message.
 
 ```powershell
 function Test-UploadDeclaration {
-    $suffix = Get-DepotTrace $trial save 'upload::document_suffix' 'suffix-v1 ' @()
-    $fixture = Get-DocumentDeclaration $observed.document $suffix | ConvertFrom-Json -AsHashtable
     $exchange = Get-Content "$base/exchange.json" -Raw
     $role = @{ '$ref' = '#/$defs/upload'; '$defs' = $schemas['exchange.json'].'$defs' }
     $upload = ConvertTo-Json $role -Depth 100 -Compress
+    $stored = Get-Content "$base/examples/document.json" -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($shape in $exchange, $upload) {
+        Assert-DepotShape $stored $shape $true
+        foreach ($change in @(
+            @('size', (50MB + 1)),
+            @('size', 0),
+            @('sha256', $stored.sha256.Substring(1)),
+            @('category', 'photo')
+        )) {
+            if ($change.Count -ne 2) { throw 'Expected field and replacement' }
+            $invalid = @{} + $stored
+            $invalid[$change[0]] = $change[1]
+            Assert-DepotShape $invalid $shape $false
+        }
+    }
+    'Checked the stored document and eight rejection controls.'
+    if (!$paired) { return }
+
+    $suffix = Get-DepotTrace $trial save 'upload::document_suffix' 'suffix-v1 ' @()
+    $fixture = Get-DocumentDeclaration $observed.document $suffix | ConvertFrom-Json -AsHashtable
     if ($fixture.context.version -cne '0.1.0-draft.2') { throw 'Unexpected source version' }
     foreach ($shape in $exchange, $upload) {
         Assert-DepotShape $fixture $shape $false
     }
     $fixture.context.version = $version
-    $stored = Get-Content "$base/examples/document.json" -Raw | ConvertFrom-Json -AsHashtable
     foreach ($key in 'version', 'instance', 'inventory', 'generation') {
         if ($stored.context[$key] -cne $fixture.context[$key]) { throw "Document context $key" }
     }
@@ -130,28 +151,16 @@ function Test-UploadDeclaration {
     }
     foreach ($shape in $exchange, $upload) {
         Assert-DepotShape $fixture $shape $true
-        Assert-DepotShape $stored $shape $true
-        foreach ($change in @(
-            @('size', (50MB + 1)),
-            @('size', 0),
-            @('sha256', $fixture.sha256.Substring(1)),
-            @('category', 'photo')
-        )) {
-            if ($change.Count -ne 2) { throw 'Expected field and replacement' }
-            $invalid = @{} + $fixture
-            $invalid[$change[0]] = $change[1]
-            Assert-DepotShape $invalid $shape $false
-        }
     }
+    'Matched the final document receipt to the reconstructed 50 MiB transfer.'
+    'Checked both 40-piece suffixes and rejected both old declarations.'
 }
 Test-UploadDeclaration
-'Matched the final document receipt to the reconstructed 50 MiB transfer.'
-'Checked the 50 MiB declaration, both 40-piece suffixes and ten rejections.'
 ```
 
 ## Inventory comparisons
 
-The assembler runs this fourth block in both comparison modes.
+The assembler runs this fourth block in all three modes.
 Combine the seven [reviewed test targets](../0.1.0-draft.2/wire-check/README.md)
 into six. Put the retry tests and value modules in one temporary target
 so both reads can run the exact value checks before updating a selection.

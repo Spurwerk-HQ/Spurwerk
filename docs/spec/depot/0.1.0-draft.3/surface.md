@@ -1,6 +1,6 @@
 # OpenAPI operations in draft.3
 
-> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -11,7 +11,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 ## Scope
 
-Run these four tests in both modes. The [temporary project](state-checks.md#inventory-comparisons)
+Run these four tests in all three modes. The [temporary project](state-checks.md#inventory-comparisons)
 compiles in two reviewed OpenAPI documents and the three current schemas.
 Check the copied bytes against the recorded SHA-256 values first. Recheck
 changed documents for duplicate keys before updating those values. The
@@ -24,7 +24,7 @@ entries, including defaults. Require non-empty descriptions where the wording
 changes. Check the other descriptions verbatim. Check all 385 references
 against embedded objects without opening files or resolving network addresses.
 The reference check establishes target existence. Schema behaviour still
-needs the [exchange tests](exchange-checks.md) and the joint run.
+needs the [exchange tests](exchange-checks.md) in contract or joint mode.
 
 On 23 December 2026 we checked the [OpenAPI 3.2.1 security requirements](https://spec.openapis.org/oas/v3.2.1.html#security-requirement-object),
 [response objects](https://spec.openapis.org/oas/v3.2.1.html#response-object)

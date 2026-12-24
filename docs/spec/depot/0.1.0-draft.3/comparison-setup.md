@@ -14,7 +14,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 Use a fresh PowerShell 7.7.1 process on Windows x86-64 at the root of
 the reviewed Spurwerk checkout. For a joint run use a second reviewed checkout for Depot.
 Prefer detached worktrees of both commits. Do not mix line endings or
-replace local work to make a run pass. Both modes require Rust 1.100.1 with rustfmt and Clippy,
+replace local work to make a run pass. All modes require Rust 1.100.1 with rustfmt and Clippy,
 the locked Cargo cache, cargo-deny and a local advisory database.
 Prepare them [before the run](../0.1.0-draft.2/wire-check/README.md#reproduce).
 The [I0 exception](../../../plan/04-architecture.md#11-native-code-exception-register)
@@ -24,9 +24,10 @@ No dependency is installed here.
 Keep the checkouts, compiler, build configuration and private scratch
 area under the control of the reviewer throughout. Set `$work` to an
 empty absolute temporary directory outside both checkouts. Point
-`TEMP` and `TMP` there. For a joint run place the [pinned schema](checks.md) there
-as `oas.json`. Set `$depot` to the absolute Depot root. Record the two
-reviewed 64-digit revision IDs as `$spurwerkCommit` and `$depotCommit`.
+`TEMP` and `TMP` there. Set `$spurwerkCommit` to the reviewed 64-digit
+revision ID. For contract and joint runs place the [pinned schema](checks.md)
+there as `oas.json`. Only the joint run needs `$depot` set to the absolute
+Depot root and `$depotCommit` set to its reviewed 64-digit revision ID.
 
 Read the [interruption test precautions](restart-checks.md#reproduction).
 The comparison builds Rust examples from Markdown and executes commands
@@ -88,6 +89,7 @@ $traces = @(Get-Sections $legacy comparison-checks 8)
 $device = @(Get-Sections $legacy authorisation-checks 5)
 $states = @(Get-Sections $contract device-states 3)
 $checks = @(Get-Sections $contract state-checks 4)
+$controls = @(Get-Sections $contract inventory-controls 2)
 $delivery = @(Get-Sections $legacy delivery-checks 2)
 $matrix = @(Get-Sections $contract delivery-checks 2)
 $run = @(Get-Sections $contract comparison-suite 4)
@@ -103,12 +105,19 @@ $sections = @(
     Get-Sections $contract checks 2
     Get-Sections $contract exchange-checks 1
     $checks[2]
-    Get-Sections $contract inventory-controls 2
+    $controls[0]
+    'if ($paired) {'
+    $controls[1]
+    '}'
     Get-Sections $contract request-checks 2
     Get-Sections $contract proof-shape 1
+    'if ($paired) {'
     Get-Sections $contract upload-progress 1
+    '}'
     Get-Sections $contract reply-checks 1
+    'if ($paired) {'
     Get-Sections $contract reply-cases 1
+    '}'
     '}'
     'function Test-GrantStates($profile) {'
     $device[1]
@@ -140,7 +149,7 @@ $sections = @(
     $checks[3]
     '}'
     $run[1]
-    'if (!$FixturesOnly) {'
+    'if ($paired) {'
     $common[2]
     $common[3]
     $checks[0]
@@ -157,7 +166,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = 'DD117F9F33BD292CF3DD0D5E8CEAE8F9CD2C0DFADD1ED9499471DF4E28254F39'
+$expected = '07E20DF8AA9A72FE494516D44988AAACF473A6BB28A29803D90B54BFF4801D4C'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -173,18 +182,22 @@ the resulting script. Run the next block only after review. Use a fresh
 scratch directory for every run. Remove the disposable outputs and
 worktrees after recording the results.
 
-For a standalone check, prepare only the Spurwerk checkout and its
-revision. Omit Depot and the OpenAPI schema. In the block below keep
-the hash check and replace only the invocation with
-`& $file -FixturesOnly -spurwerkCommit $spurwerkCommit`. This runs
-the fixed JSON and inventory fixtures. The result cannot count as a
-joint comparison. Neither mode accepts external messages.
+For a standalone check, keep the hash and exit checks below. Replace
+only the invocation with the corresponding command in the table.
+Neither standalone mode reads a Depot checkout. No mode accepts external
+messages. Only a joint run can provide evidence for a pair of revisions.
+
+| Scope | Invocation | Required result |
+|---|---|---|
+| Rust fixtures without the OpenAPI schema | `& $file -FixturesOnly -spurwerkCommit $spurwerkCommit` | `Completed the isolated 0.1.0-draft.3 fixtures only.` |
+| [Contract and schema checks](comparison-suite.md#standalone-contract-check) | `& $file -ContractOnly -spurwerkCommit $spurwerkCommit` | `Completed the isolated 0.1.0-draft.3 contract only.` |
+| Both projects | Use the block unchanged | `Completed the isolated 0.1.0-draft.3 comparison.` |
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    'DD117F9F33BD292CF3DD0D5E8CEAE8F9CD2C0DFADD1ED9499471DF4E28254F39') { throw 'Comparison changed' }
+    '07E20DF8AA9A72FE494516D44988AAACF473A6BB28A29803D90B54BFF4801D4C') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
@@ -210,5 +223,7 @@ page comparison or switch its project. Omit the receipt access call,
 change its project or substitute a read-only kind for the split. Remove each inherited inventory call or change its
 project and verify that preparation stops. Each change must fail before creating an
 executable comparison.
+Omit the contract call, each of the two inventory control blocks and the
+schema digest line separately. Swap the two standalone success messages.
 Restore the original text and reproduce the reviewed digest. Keep
 the expected hash in both blocks in step.

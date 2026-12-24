@@ -353,7 +353,7 @@ fn request_decisions() -> io::Result<()> {
 }
 ```
 
-The [joint procedure](comparison-suite.md#require-all-cases) runs this
+The [contract and joint runs](comparison-setup.md#run) execute this
 second PowerShell block after the first in the same scope. Fixture mode
 checks the four Rust tests independently of the schema comparison.
 

@@ -182,6 +182,8 @@ local work and reconcile it against the current identity and revision
 before another confirmed save. Never replay a previous queue automatically.
 Check the [new pairing and late replies](recovery-checks.md) on both builds.
 
+Use the [standalone contract check](comparison-suite.md#standalone-contract-check)
+for the fixed examples and schemas with just the Spurwerk checkout.
 Use the [joint comparison](comparison-suite.md) to check both reviewed
 source revisions together. Use distinct synthetic roots and reset the
 fixtures for every trial.

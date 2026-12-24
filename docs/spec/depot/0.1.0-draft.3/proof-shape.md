@@ -13,7 +13,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 ## Scope
 
 The [request comparison](request-checks.md) takes claims from a known
-fixture. Check the surrounding view too. In both comparison modes the
+fixture. Check the surrounding view too. In all three modes the
 [assembler](state-checks.md#inventory-comparisons) places the Rust block
 in `src/proof.rs` under the binding module. It runs only for tests.
 
@@ -254,7 +254,7 @@ fn coordinate_decisions() -> io::Result<()> {
 ## Coordinate comparison
 
 Run the following block after both [request blocks](request-checks.md)
-in the [joint comparison](comparison-suite.md#require-all-cases). Use
+in [contract or joint mode](comparison-setup.md#run). Use
 the edit request with its valid synthetic claims and change one symbol
 at a time. Compare all ASCII values in order at the first and last
 positions of `x` and then `y`. Rust checks the alphabet by position.

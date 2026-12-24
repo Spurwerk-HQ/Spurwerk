@@ -1,6 +1,6 @@
 # Offline checks for 0.1.0-draft.3
 
-> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -23,7 +23,7 @@ No signed JWS, actual credentials, private keys or HTTP requests are needed.
 
 Corrected 2026-12-23: the checks below allow an optional cursor and an
 incorrect success payload on `changes`. Run the [operation comparison](surface.md)
-in fixture or joint mode to check every parameter and response binding.
+in any of the [three modes](comparison-setup.md#run) to check every parameter and response binding.
 
 Compare all methods with draft.2. Require proof alone on three OAuth
 operations and both requirements on the other twelve. A second security

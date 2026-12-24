@@ -1,6 +1,6 @@
 # Inventory examples for draft.3
 
-> **Doc type:** Living spec — synthetic exchange checks. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — synthetic exchange checks. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 [Contract](README.md) · [Joint comparison](comparison-suite.md) · [Schema checks](checks.md)
 
 Run this block after both blocks of the schema checks in PowerShell
-7.7.1. The [assembler](comparison-setup.md) includes it in the joint run.
+7.7.1. The [assembler](comparison-setup.md) includes it in contract and joint runs.
 The input is the reviewed [draft.2 example set](../0.1.0-draft.2/examples/create.json)
 with its tracked LF formatting. The inherited lot creation and this
 draft's [article creation](examples/create.json) are separate cases.
