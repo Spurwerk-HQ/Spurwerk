@@ -32,7 +32,6 @@ pub struct Element {
 
 /// What an element is to its reader.
 #[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
 pub enum Role {
     /// The whole document.
     Document,

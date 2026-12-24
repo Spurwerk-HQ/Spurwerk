@@ -16,6 +16,7 @@ kind = "port"
 workspace = true
 
 [dependencies]
+spwk-document.workspace = true
 spwk-ports-component.workspace = true
 spwk-project.workspace = true
 spwk-shared-kernel.workspace = true

@@ -2632,6 +2632,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdf-writer"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d"
+dependencies = [
+ "bitflags 2.13.2",
+ "itoa",
+ "memchr",
+ "ryu",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3153,6 +3165,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
 name = "schemars"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3499,11 +3517,11 @@ name = "spwk-document-builder"
 version = "0.0.0"
 dependencies = [
  "glam",
- "spwk-catalogue",
  "spwk-document",
  "spwk-geometry",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-track",
 ]
 
@@ -3537,6 +3555,27 @@ dependencies = [
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-track",
+]
+
+[[package]]
+name = "spwk-export-print"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "miniz_oxide 0.9.1",
+ "pdf-writer",
+ "skrifa 0.50.0",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-document-layout",
+ "spwk-l10n",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+ "subsetter",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3618,6 +3657,7 @@ dependencies = [
 name = "spwk-ports-interchange"
 version = "0.0.0"
 dependencies = [
+ "spwk-document",
  "spwk-ports-component",
  "spwk-project",
  "spwk-shared-kernel",
@@ -3682,6 +3722,8 @@ dependencies = [
  "glam",
  "schemars",
  "serde_json",
+ "spwk-catalogue",
+ "spwk-document",
  "spwk-geometry",
  "spwk-plan-check",
  "spwk-ports-component",
@@ -3690,6 +3732,7 @@ dependencies = [
  "spwk-ports-storage",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-track",
  "thiserror 2.0.21",
 ]
 
@@ -3810,6 +3853,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "subsetter"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38803281d1c23166c5ebcb455439a5d2afe711cc909cf88af72448c297756ad6"
+dependencies = [
+ "rustc-hash 2.1.5",
 ]
 
 [[package]]

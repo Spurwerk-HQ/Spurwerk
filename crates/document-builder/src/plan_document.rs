@@ -126,6 +126,8 @@ mod tests {
     use spwk_document::api::Paper;
     use spwk_document::api::Shape;
 
+    use spwk_testkit::api::sample_project;
+
     use super::*;
     use crate::plan_scale::plan_scales;
     use crate::test_project;
@@ -150,7 +152,7 @@ mod tests {
 
     #[test]
     fn every_offered_scale_keeps_the_figure_on_its_page() {
-        let project = test_project::circle();
+        let project = sample_project();
         for paper in Paper::ALL {
             for orientation in [Orientation::Portrait, Orientation::Landscape] {
                 let page = PageFormat { paper, orientation };
@@ -179,7 +181,7 @@ mod tests {
 
     #[test]
     fn a_larger_paper_shows_a_larger_plan() {
-        let project = test_project::circle();
+        let project = sample_project();
         let largest = |paper| {
             let page = PageFormat {
                 paper,
@@ -193,7 +195,7 @@ mod tests {
 
     #[test]
     fn layers_have_their_colours_unless_the_printer_has_none() {
-        let project = test_project::circle();
+        let project = sample_project();
         let scale = Scale::new(20.0).unwrap();
         for (colours, expected) in [(COLOURS, true), (PlanColours::Black, false)] {
             let options = PlanOptions { scale, colours };

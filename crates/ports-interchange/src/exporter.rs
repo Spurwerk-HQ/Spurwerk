@@ -5,6 +5,7 @@
 
 use std::fmt::Debug;
 
+use spwk_document::api::ExportFinding;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
@@ -46,6 +47,9 @@ pub enum ExportError {
     /// The format cannot hold something of the Project; the text says what, for the log.
     #[error("the format cannot hold the content: {0}")]
     NotRepresentable(String),
+    /// The document lacks something that the format demands.
+    #[error("the document has open findings: {0:?}")]
+    OpenFindings(Vec<ExportFinding>),
 }
 
 /// Writes a Project, or a part of it, in one format (07 §3.1).

@@ -410,7 +410,8 @@ comments; both short and precise, describing only the current state.
   failed one: licence headers, changelog fragments, links in Markdown, issue forms (in the part of
   YAML that `xtask/src/yaml.rs` reads), architecture, the fuzz targets, colour, size and font literals outside
   `theme`, message IDs and catalogues, texts inside view code, format, Clippy, rustdoc, tests,
-  the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
+  the feature sets `full`, `headless` and `minimal` each on its own, the PDFs with veraPDF where
+  Docker runs Linux containers (reported as skipped elsewhere), layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
 - `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit

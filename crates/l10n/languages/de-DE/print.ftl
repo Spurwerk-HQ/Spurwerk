@@ -4,7 +4,7 @@
 ## What stands on every printed or exported document
 
 print-title = { $first } – { $second }
-print-parts-list = Teileliste
+print-parts-list = Stückliste
 print-track-plan = Gleisplan
 print-plan-empty = Der Plan zeigt kein Gleis.
 print-plan-alternative = { $count ->
@@ -13,7 +13,7 @@ print-plan-alternative = { $count ->
  }
 print-legend-track = Gleis
 print-legend-joint = Stoß
-print-legend-insulated-joint = Isolierter Stoß, dicke Linie an der getrennten Schiene
+print-legend-insulated-joint = Isolierter Stoß
 print-legend-grid = Raster, { $spacing }
 print-page = Seite { $page } von { $pages }
 print-scale = Maßstab 1:{ $ratio }

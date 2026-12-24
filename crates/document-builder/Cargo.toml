@@ -24,4 +24,4 @@ spwk-shared-kernel.workspace = true
 spwk-track.workspace = true
 
 [dev-dependencies]
-spwk-catalogue.workspace = true
+spwk-testkit.workspace = true

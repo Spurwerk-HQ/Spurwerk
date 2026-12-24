@@ -5,4 +5,5 @@
 
 pub mod api;
 
+mod document_exporter;
 mod exporter;

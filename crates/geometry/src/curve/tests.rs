@@ -183,7 +183,7 @@ fn a_quarter_circle_ends_where_it_should() {
 /// C(1) = 0.779 893 400 376 822 8, S(1) = 0.438 259 147 390 354 8 (DLMF 7.2).
 #[test]
 fn a_clothoid_follows_the_fresnel_integrals() {
-    let curvature = Curvature::per_millimetre(std::f64::consts::PI);
+    let curvature = Curvature::per_millimetre(PI);
     let curve = Curve::clothoid(Pose::default(), mm(1.0), Curvature::STRAIGHT, curvature).unwrap();
     let end = curve.end();
     assert!((end.position.x - 0.779_893_400_376_822_8).abs() < 1e-14);
@@ -245,4 +245,35 @@ fn refuses_what_makes_no_curve() {
     assert_eq!(inside, Err(GeometryError::BeyondCentre));
     let outside = straight(10.0).unwrap().part(mm(5.0), mm(11.0));
     assert_eq!(outside, Err(GeometryError::OutsideCurve));
+}
+
+#[test]
+fn a_straight_and_an_arc_have_exact_bounds() {
+    let straight = Curve::straight(pose(10.0, 20.0, 0.0), mm(230.0)).unwrap();
+    assert!(
+        straight
+            .bounds()
+            .size()
+            .abs_diff_eq(DVec2::new(230.0, 0.0), 1e-5)
+    );
+    for side in [Side::Left, Side::Right] {
+        let half = Curve::arc(
+            pose(0.0, 0.0, 0.0),
+            mm(400.0),
+            side,
+            Angle::from_degrees(180.0),
+        );
+        let size = half.unwrap().bounds().size();
+        assert!(size.abs_diff_eq(DVec2::new(400.0, 800.0), 1e-5), "{size}");
+    }
+    let from_south_west = Curve::arc(
+        pose(0.0, 0.0, 45.0),
+        mm(400.0),
+        Side::Right,
+        Angle::from_degrees(90.0),
+    );
+    let size = from_south_west.unwrap().bounds().size();
+    let half = 45_f64.to_radians();
+    let expected = DVec2::new(800.0 * half.sin(), 400.0 * (1.0 - half.cos()));
+    assert!(size.abs_diff_eq(expected, 1e-5), "{size}");
 }

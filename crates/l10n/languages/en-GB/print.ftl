@@ -21,7 +21,7 @@ print-legend-track = Track
 # In the legend of a plan, next to the mark where two pieces of track meet.
 print-legend-joint = Joint
 # In the legend of a plan, next to the mark of a joint that interrupts rails electrically.
-print-legend-insulated-joint = Insulated joint, thick line at the interrupted rail
+print-legend-insulated-joint = Insulated joint
 # In the legend of a plan, next to a line of the grid. $spacing is the distance between two lines on the layout, with its unit.
 print-legend-grid = Grid, { $spacing }
 # In the title block at the foot of a page. $page is its number, $pages how many there are.

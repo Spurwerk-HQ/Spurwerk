@@ -12,6 +12,7 @@ docs/spec/**/*.csv text eol=crlf
 *.webp binary
 *.ico binary
 *.icns binary
+*.icc binary
 *.ttf binary
 *.otf binary
 *.woff binary

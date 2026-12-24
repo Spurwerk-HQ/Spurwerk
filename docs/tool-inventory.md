@@ -1,6 +1,6 @@
 # Tool inventory
 
-> **Doc type:** Living reference — review of M0, proposals open. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — review of M0, proposals open. Last reviewed: 2026-12-24.
 
 The languages and tools that M0 uses for editing, building, testing, checking, packaging and
 releasing, each compared with the current guidance of its makers, as
@@ -33,6 +33,7 @@ the program itself.
 | mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | 0.5.4 with 0.4.0 | [mdBook](https://github.com/rust-lang/mdBook), [helpers](https://github.com/google/mdbook-i18n-helpers) | Installed with `--locked` at exact versions. We use a template of our own, so an update of mdBook is read for changes to its default template |
 | Nu Html Checker | 26.12.22, npm package `vnu-jar`, pinned by checksum | 26.12.22 | [validator](https://github.com/validator/validator) | Its GitHub release `latest` moves, so CI takes the npm package, whose versions stay. In CI only |
 | axe-core | 4.14.1, pinned by checksum | 4.14.1 | [axe-core](https://github.com/dequelabs/axe-core) | Runs in the Chrome of the runner over the built guide, without a test framework. In CI only |
+| veraPDF | Image `verapdf/cli:v1.30.4` of 2026-12-17, pinned by digest in `xtask` | 1.30.4 (read 2026-12-24) | [Image](https://hub.docker.com/r/verapdf/cli) | Checks the PDFs in `cargo xtask check` wherever Docker runs Linux containers (ADR-0034). The tag was built again on 2026-12-20, so only the digest names what was checked; it is renewed by hand |
 | diffoscope | Package `diffoscope-minimal` of the runner's Ubuntu | – | [diffoscope](https://diffoscope.org) | Installed only when the two builds of a release differ, to explain the difference (O-51) |
 | Git | 2.56.1 on the owner's machine | 2.56.1 | [Git for Windows](https://github.com/git-for-windows/git/releases) | SHA-256 repositories need 2.30 or later (O-63) |
 | GitHub CLI | 2.108.0 | 2.108.0 | [cli/cli](https://github.com/cli/cli/releases) | – |

@@ -19,6 +19,7 @@ use spwk_theme::api::PrintText;
 use crate::element::Element;
 use crate::element::ElementId;
 use crate::flow::Flow;
+use crate::font;
 use crate::font::Fonts;
 use crate::furniture;
 use crate::wording::Wording;
@@ -91,6 +92,14 @@ pub struct TextRun {
     pub style: PrintText,
     /// The colour.
     pub colour: Colour,
+}
+
+impl TextRun {
+    /// The size of the font in millimetres.
+    #[must_use]
+    pub const fn size(&self) -> f64 {
+        font::size(self.style)
+    }
 }
 
 /// A line along a path.

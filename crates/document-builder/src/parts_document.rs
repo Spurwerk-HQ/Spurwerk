@@ -56,6 +56,8 @@ fn table(parts: &[Part], language: &str) -> Table {
 mod tests {
     use spwk_shared_kernel::api::Length;
 
+    use spwk_testkit::api::sample_project;
+
     use super::*;
     use crate::test_project;
 
@@ -68,7 +70,7 @@ mod tests {
 
     #[test]
     fn every_part_has_its_row() {
-        let project = test_project::circle();
+        let project = sample_project();
         let document = parts_list(&project, &test_project::request());
         let [Block::Table(table)] = document.blocks.as_slice() else {
             panic!("no table: {:?}", document.blocks);

@@ -17,6 +17,7 @@ spwk-data-root = { path = "crates/data-root" }
 spwk-document = { path = "crates/document" }
 spwk-document-builder = { path = "crates/document-builder" }
 spwk-document-layout = { path = "crates/document-layout" }
+spwk-export-print = { path = "crates/export-print" }
 spwk-export-lists = { path = "crates/export-lists" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
@@ -56,12 +57,15 @@ glam = { version = "0.34.3", default-features = false, features = ["f64", "std"]
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
 lyon = "1.0.19"
 jsonschema = { version = "0.67.0", default-features = false }
+miniz_oxide = "0.9.1"
+pdf-writer = "0.16.0"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 rstar = "0.14.0"
 serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
+subsetter = { version = "0.2.6", default-features = false }
 thiserror = "2.0.21"
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [

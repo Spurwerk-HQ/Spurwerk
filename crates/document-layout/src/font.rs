@@ -101,6 +101,7 @@ impl Fonts {
     }
 
     /// Breaks `text` into drawable lines no wider than `width` millimetres, at spaces where it can.
+    /// Such a space stays at the end of its line, so that who reads the lines finds both words.
     pub(crate) fn lines(&self, text: &str, style: PrintText, width: f64) -> Vec<String> {
         let text = self.drawable(text, style);
         let mut lines = Vec::new();
@@ -114,6 +115,7 @@ impl Fonts {
                 continue;
             }
             if !is_first {
+                line.push(' ');
                 lines.push(std::mem::take(&mut line));
             }
             line = self.break_word(word, style, width, &mut lines);
@@ -189,10 +191,9 @@ mod tests {
         for width in [15.0, 30.0, 60.0] {
             let lines = fonts.lines(text, style, width);
             for line in &lines {
-                assert!(fonts.width(line, style) <= width, "{line}");
+                assert!(fonts.width(line.trim_end(), style) <= width, "{line}");
             }
-            let letters = |text: &str| text.replace(char::is_whitespace, "");
-            assert_eq!(letters(&lines.concat()), letters(text));
+            assert_eq!(lines.concat(), text.replace('\t', " "));
         }
         assert_eq!(fonts.lines("", style, 10.0), [""]);
     }

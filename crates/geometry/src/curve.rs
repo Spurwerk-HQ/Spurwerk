@@ -3,6 +3,10 @@
 
 //! The curves that track follows.
 
+use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::PI;
+use std::f64::consts::TAU;
+
 use glam::DVec2;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
@@ -22,6 +26,9 @@ use crate::sweep::Sweep;
 const MOST_STEPS: u32 = 4096;
 /// The precision of the rectangle around a curve, in millimetres.
 const BOUNDS_TOLERANCE: f64 = 0.01;
+
+/// What rounding may move a point of a straight or an arc, in millimetres.
+const ROUNDING: f64 = 1e-6;
 
 /// The control points of a cubic Bézier: its start, its two handles and its end.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -303,11 +310,27 @@ impl Curve {
         }
     }
 
-    /// A rectangle that holds the curve and is at most a few hundredths of a millimetre larger.
+    /// A rectangle that holds the curve: as large as a straight or an arc, and at most a few
+    /// hundredths of a millimetre larger than any other curve.
     #[must_use]
     pub fn bounds(&self) -> Bounds {
+        let (start, end) = (self.start(), self.end());
+        let ends = [start.position, end.position];
+        match self.shape() {
+            Shape::Straight => return exact_bounds(ends),
+            Shape::Arc {
+                radius,
+                side,
+                angle,
+            } => {
+                let turns = turns_to_axes(start.direction, side, angle);
+                let extremes = turns.map(|turn| self.pose_at(radius * turn).position);
+                return exact_bounds(extremes.chain(ends));
+            }
+            Shape::Clothoid { .. } | Shape::Bezier(_) => {}
+        }
         let tolerance = Length::from_millimetres(BOUNDS_TOLERANCE);
-        let start = self.start().position;
+        let start = start.position;
         Bounds::around(self.polyline(tolerance))
             .or_else(|| Bounds::around([start]))
             .map_or_else(Bounds::default, |bounds| bounds.grown(BOUNDS_TOLERANCE))
@@ -366,6 +389,22 @@ impl Curve {
     fn clamped(&self, along: Length) -> f64 {
         along.millimetres().clamp(0.0, self.length().millimetres())
     }
+}
+
+fn exact_bounds(points: impl IntoIterator<Item = DVec2>) -> Bounds {
+    Bounds::around(points).map_or_else(Bounds::default, |bounds| bounds.grown(ROUNDING))
+}
+
+/// How far, in radians and at most `angle`, a curve with the direction `start` turns to `side`
+/// until it runs along an axis; the circle has its extreme points there.
+fn turns_to_axes(start: Angle, side: Side, angle: Angle) -> impl Iterator<Item = f64> {
+    let axes = [0.0, FRAC_PI_2, PI, -FRAC_PI_2];
+    let turns = axes.map(|axis| match side {
+        Side::Left => axis - start.radians(),
+        Side::Right => start.radians() - axis,
+    });
+    let turns = turns.into_iter().map(|turn| turn.rem_euclid(TAU));
+    turns.filter(move |turn| *turn <= angle.radians())
 }
 
 #[cfg(test)]

@@ -21,12 +21,25 @@ export-parts-json-name = Parts list for programs (JSON)
 # Hint below the choice.
 export-parts-json-description = The user guide links to the description of this format.
 
+# A plan as an SVG file.
+export-svg-name = SVG for drawing programs
+# Hint below the choice.
+export-svg-description = The plan as lines and text that can be edited. One unit is a millimetre on paper.
+# A document as a PDF file.
+export-pdf-name = PDF for printing and passing on
+# Hint below the choice.
+export-pdf-description = Every page, with a structure that screen readers follow.
+
 ## Types of files, as the platform's dialog lists them
 
 # Files with the extension "csv".
 file-type-csv = CSV table
 # Files with the extension "json".
 file-type-json = JSON file
+# Files with the extension "pdf".
+file-type-pdf = PDF document
+# Files with the extension "svg".
+file-type-svg = SVG drawing
 
 ## Exports that fail. $file is the name of the file, without its folder
 

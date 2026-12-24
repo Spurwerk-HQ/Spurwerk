@@ -267,7 +267,7 @@ impl Sheet {
     fn scale_bar(&self, step: Length, shapes: &mut Vec<Shape>) {
         let length = grown(step.millimetres(), LEAST_SCALE_BAR * self.ratio) / self.ratio;
         let y = self.end().y + EDGE + DIMENSION_ROW + SCALE_BAR_ROW - END_MARK;
-        let start = DVec2::new(EDGE, y);
+        let start = DVec2::new(self.origin.x, y);
         let end = start + DVec2::X * length;
         shapes.extend(measured(start, end));
         shapes.push(Shape::Label(Label {

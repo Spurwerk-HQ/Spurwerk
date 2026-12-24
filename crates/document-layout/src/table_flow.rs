@@ -170,7 +170,7 @@ impl Flow<'_> {
     fn cell_line(&mut self, line: String, style: PrintText, column: &Column, owner: Owner) {
         let x = match column.side {
             Side::Leading => column.x,
-            Side::Trailing => column.x + column.width - self.fonts.width(&line, style),
+            Side::Trailing => column.x + column.width - self.fonts.width(line.trim_end(), style),
         };
         self.write(line, style, x, owner);
     }

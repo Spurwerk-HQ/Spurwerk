@@ -11,9 +11,11 @@ mod licence_header;
 mod link;
 mod look_literal;
 mod message;
+mod pdf_conformance;
 mod platform_api;
 mod view_code;
 
+use std::ffi::OsStr;
 use std::io;
 use std::io::Write;
 use std::path::Path;
@@ -64,15 +66,27 @@ enum Step {
     Rustdoc,
     Tests,
     FeatureSets,
+    PdfConformance,
     PortableLayers,
     Dependencies,
+}
+
+/// How a check that found nothing ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Completion {
+    /// It ran.
+    Done,
+    /// It could not run here, for this reason.
+    Skipped(&'static str),
 }
 
 /// Why a check did not pass.
 #[derive(Debug, thiserror::Error)]
 enum StepError {
     #[error("`cargo` could not run: {0}")]
-    Start(#[from] io::Error),
+    Start(#[source] io::Error),
+    #[error("the PDF files could not be prepared: {0}")]
+    Samples(#[from] io::Error),
     #[error("`cargo {command}` ended with {status}")]
     Command { command: String, status: ExitStatus },
     #[error("{}", list(.0))]
@@ -83,6 +97,12 @@ enum StepError {
     Workspace(#[from] WorkspaceError),
     #[error(transparent)]
     Fuzz(#[from] FuzzError),
+    #[error("`docker` could not run: {0}")]
+    StartDocker(#[source] io::Error),
+    #[error("Docker has to run Linux containers in CI")]
+    NoContainers,
+    #[error("a PDF does not meet: {0}")]
+    Conformance(String),
     #[error("{}", .0.join("\n"))]
     Problems(Vec<String>),
 }
@@ -94,12 +114,23 @@ enum StepError {
 /// Returns an error only when `out` cannot be written.
 pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<Verdict> {
     let mut failed = Vec::new();
+    let mut skipped = Vec::new();
     for step in Step::ALL {
         writeln!(out, "== {}", step.name())?;
-        if let Err(error) = step.run(repository) {
-            writeln!(out, "{error}")?;
-            failed.push(step.name());
+        match step.run(repository) {
+            Ok(Completion::Done) => {}
+            Ok(Completion::Skipped(reason)) => {
+                writeln!(out, "skipped: {reason}")?;
+                skipped.push(step.name());
+            }
+            Err(error) => {
+                writeln!(out, "{error}")?;
+                failed.push(step.name());
+            }
         }
+    }
+    if !skipped.is_empty() {
+        writeln!(out, "== skipped: {}", skipped.join(", "))?;
     }
     if failed.is_empty() {
         writeln!(out, "== all checks passed")?;
@@ -111,7 +142,7 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 16] = [
+    const ALL: [Self; 17] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
         Self::Links,
@@ -126,6 +157,7 @@ impl Step {
         Self::Rustdoc,
         Self::Tests,
         Self::FeatureSets,
+        Self::PdfConformance,
         Self::PortableLayers,
         Self::Dependencies,
     ];
@@ -146,12 +178,13 @@ impl Step {
             Self::Rustdoc => "rustdoc",
             Self::Tests => "tests",
             Self::FeatureSets => "feature sets",
+            Self::PdfConformance => "PDF conformance",
             Self::PortableLayers => "portable layers",
             Self::Dependencies => "cargo-deny",
         }
     }
 
-    fn run(self, repository: &Repository) -> Result<(), StepError> {
+    fn run(self, repository: &Repository) -> Result<Completion, StepError> {
         match self {
             Self::LicenceHeaders => check_licence_headers(repository),
             Self::ChangelogFragments => check_changelog_fragments(repository),
@@ -171,13 +204,15 @@ impl Step {
             Self::Rustdoc => cargo(
                 repository,
                 "doc --workspace --no-deps --document-private-items --locked",
-                Some(("RUSTDOCFLAGS", "-D warnings")),
+                Some(("RUSTDOCFLAGS", OsStr::new("-D warnings"))),
             ),
             Self::Tests => cargo(repository, "test --workspace --locked", None),
             Self::FeatureSets => check_feature_sets(repository),
+            Self::PdfConformance => return pdf_conformance::check(repository),
             Self::PortableLayers => build_portable_layers(repository),
             Self::Dependencies => check_dependencies(repository),
-        }
+        }?;
+        Ok(Completion::Done)
     }
 }
 
@@ -185,12 +220,13 @@ impl Step {
 fn cargo(
     repository: &Repository,
     arguments: &str,
-    variable: Option<(&str, &str)>,
+    variable: Option<(&str, &OsStr)>,
 ) -> Result<(), StepError> {
     let status = cargo_command(repository)
         .args(arguments.split(' '))
         .envs(variable)
-        .status()?;
+        .status()
+        .map_err(StepError::Start)?;
     if status.success() {
         return Ok(());
     }

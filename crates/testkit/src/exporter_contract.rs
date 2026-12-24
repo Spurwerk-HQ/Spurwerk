@@ -6,6 +6,7 @@
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::Exporter;
+use spwk_ports_interchange::api::FileType;
 use spwk_project::api::Project;
 
 use crate::contract::Violation;
@@ -25,14 +26,7 @@ pub fn check_exporter(exporter: &dyn Exporter, projects: &[Project]) -> Result<(
         &descriptor.component.extension_point,
         &ExtensionPoint::Exporter,
     )?;
-    let extension = descriptor.file.extension;
-    let is_plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit();
-    let is_extension = !extension.is_empty() && extension.chars().all(is_plain);
-    expect(
-        "the extension has only small letters and digits",
-        &is_extension,
-        &true,
-    )?;
+    check_extension(descriptor.file)?;
     for project in projects {
         for language in LANGUAGES {
             let source = ExportSource { project, language };
@@ -49,6 +43,18 @@ pub fn check_exporter(exporter: &dyn Exporter, projects: &[Project]) -> Result<(
     Ok(())
 }
 
+/// Checks the extension of the files that an exporter writes.
+pub(crate) fn check_extension(file: FileType) -> Result<(), Violation> {
+    let extension = file.extension;
+    let is_plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit();
+    let is_extension = !extension.is_empty() && extension.chars().all(is_plain);
+    expect(
+        "the extension has only small letters and digits",
+        &is_extension,
+        &true,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
@@ -58,7 +64,6 @@ mod tests {
     use spwk_ports_component::api::Origin;
     use spwk_ports_interchange::api::ExportError;
     use spwk_ports_interchange::api::ExporterDescriptor;
-    use spwk_ports_interchange::api::FileType;
     use spwk_shared_kernel::api::MessageId;
 
     use super::*;

@@ -14,10 +14,17 @@ export-parts-csv-description = Jedes Teil ist eine Zeile. Die Spalten haben engl
 export-parts-json-name = Stückliste für Programme (JSON)
 export-parts-json-description = Das Handbuch verweist auf die Beschreibung dieses Formats.
 
+export-svg-name = SVG für Zeichenprogramme
+export-svg-description = Der Plan als Linien und Text, die sich bearbeiten lassen. Eine Einheit ist ein Millimeter auf dem Papier.
+export-pdf-name = PDF zum Drucken und Weitergeben
+export-pdf-description = Alle Seiten, mit einer Struktur, der Screenreader folgen.
+
 ## Types of files, as the platform's dialog lists them
 
 file-type-csv = CSV-Tabelle
 file-type-json = JSON-Datei
+file-type-pdf = PDF-Dokument
+file-type-svg = SVG-Zeichnung
 
 ## Exports that fail. $file is the name of the file, without its folder
 

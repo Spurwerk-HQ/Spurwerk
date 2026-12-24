@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The operators that draw a page.
+
+use glam::DVec2;
+use pdf_writer::Content;
+use pdf_writer::Name;
+use pdf_writer::Str;
+use pdf_writer::types::ArtifactType;
+use pdf_writer::types::LineJoinStyle;
+use spwk_document::api::LineKind;
+use spwk_document::api::Segment;
+use spwk_document_layout::api::Artifact;
+use spwk_document_layout::api::ElementId;
+use spwk_document_layout::api::Line;
+use spwk_document_layout::api::Mark;
+use spwk_document_layout::api::Owner;
+use spwk_document_layout::api::Page;
+use spwk_document_layout::api::TextRun;
+use spwk_theme::api::Colour;
+use spwk_theme::api::PRINT_DASH;
+
+use super::PdfError;
+use super::font;
+use super::font::FontSet;
+use super::points;
+
+const FULL_CHANNEL: f32 = 255.0;
+
+/// What a page shows.
+#[derive(Debug)]
+pub(super) struct PageContent {
+    /// The operators, not compressed.
+    pub(super) operators: Vec<u8>,
+    /// The element that each piece of marked content belongs to, by its identifier.
+    pub(super) owners: Vec<ElementId>,
+}
+
+/// Draws `page`, which is `height` millimetres high, and notes the characters in `fonts`.
+pub(super) fn draw(page: &Page, height: f64, fonts: &mut FontSet) -> Result<PageContent, PdfError> {
+    let mut pen = Pen {
+        content: Content::new(),
+        height,
+        fonts,
+    };
+    let mut owners = Vec::new();
+    for items in page.items.chunk_by(|one, other| one.owner == other.owner) {
+        let Some(first) = items.first() else {
+            continue;
+        };
+        match first.owner {
+            Owner::Element(element) => {
+                let id = i32::try_from(owners.len()).map_err(|_too_many| PdfError::TooLarge)?;
+                owners.push(element);
+                let mut marked = pen
+                    .content
+                    .begin_marked_content_with_properties(Name(b"Span"));
+                marked.properties().identify(id);
+            }
+            Owner::Artifact(artifact) => {
+                let kind = match artifact {
+                    Artifact::Pagination => ArtifactType::Pagination,
+                    Artifact::Layout => ArtifactType::Layout,
+                };
+                let name = Name(b"Artifact");
+                let mut marked = pen.content.begin_marked_content_with_properties(name);
+                marked.properties().artifact().kind(kind);
+            }
+        }
+        for item in items {
+            match &item.mark {
+                Mark::Text(run) => pen.text(run)?,
+                Mark::Line(line) => pen.line(line),
+            }
+        }
+        pen.content.end_marked_content();
+    }
+    Ok(PageContent {
+        operators: pen.content.finish().into_vec(),
+        owners,
+    })
+}
+
+/// Turns positions from the top left corner into those from the bottom left one.
+struct Pen<'a> {
+    content: Content,
+    height: f64,
+    fonts: &'a mut FontSet,
+}
+
+impl Pen<'_> {
+    fn place(&self, point: DVec2) -> [f32; 2] {
+        [points(point.x), points(self.height - point.y)]
+    }
+
+    fn text(&mut self, run: &TextRun) -> Result<(), PdfError> {
+        let (font, codes) = self.fonts.encode(run.style, &run.text)?;
+        let [red, green, blue] = channels(run.colour);
+        let [x, y] = self.place(run.at);
+        #[expect(clippy::cast_possible_truncation, reason = "sizes have few digits")]
+        let size = run.style.points() as f32;
+        self.content
+            .set_fill_rgb(red, green, blue)
+            .begin_text()
+            .set_font(Name(font::resource_name(font).as_bytes()), size)
+            .next_line(x, y)
+            .show(Str(&codes))
+            .end_text();
+        Ok(())
+    }
+
+    fn line(&mut self, line: &Line) {
+        let width = line.weight.millimetres();
+        let dash = match line.kind {
+            LineKind::Solid => Vec::new(),
+            LineKind::Dashed => PRINT_DASH.map(|share| points(share * width)).to_vec(),
+        };
+        let [red, green, blue] = channels(line.colour);
+        let [x, y] = self.place(line.path.start);
+        self.content
+            .set_stroke_rgb(red, green, blue)
+            .set_line_width(points(width))
+            .set_line_join(LineJoinStyle::RoundJoin)
+            .set_dash_pattern(dash, 0.0)
+            .move_to(x, y);
+        for segment in &line.path.segments {
+            match *segment {
+                Segment::Line(end) => {
+                    let [x, y] = self.place(end);
+                    self.content.line_to(x, y);
+                }
+                Segment::Cubic(controls) => {
+                    let [[x1, y1], [x2, y2], [x3, y3]] = controls.map(|point| self.place(point));
+                    self.content.cubic_to(x1, y1, x2, y2, x3, y3);
+                }
+            }
+        }
+        self.content.stroke();
+    }
+}
+
+fn channels(colour: Colour) -> [f32; 3] {
+    [colour.red, colour.green, colour.blue].map(|channel| f32::from(channel) / FULL_CHANNEL)
+}

@@ -5,10 +5,12 @@
 
 pub use crate::check_rule_contract::check_check_rule;
 pub use crate::contract::Violation;
+pub use crate::document_exporter_contract::check_document_exporter;
 pub use crate::exporter_contract::check_exporter;
 pub use crate::fake_file_service::FakeFileService;
 pub use crate::file_service_contract::FileServiceFixture;
 pub use crate::file_service_contract::check_file_service;
+pub use crate::sample_project::sample_project;
 pub use crate::specification::Specification;
 pub use crate::storage_contract::check_storage;
 pub use crate::test_folder::DiskFileService;
