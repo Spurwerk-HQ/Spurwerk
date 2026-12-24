@@ -6,6 +6,8 @@
 //! They run on Windows, whose software renderer is part of the system. `UPDATE_SNAPSHOTS=1` writes
 //! new references, each of which a person looks at.
 
+mod plans;
+
 use std::sync::Arc;
 
 use eframe::egui::Event;
@@ -36,13 +38,13 @@ use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
 use crate::test_plan::annotated;
 use crate::test_plan::every_kind;
-use crate::test_plan::faulty;
 use crate::test_plan::found_in;
-use crate::test_plan::insulated_line;
-use crate::test_plan::oval;
-use crate::test_plan::short_bend;
 use crate::test_plan::with_placeholder;
 use crate::tool::Tool;
+use plans::faulty;
+use plans::insulated_line;
+use plans::oval;
+use plans::short_bend;
 
 const SIZE: Vec2 = Vec2::new(480.0, 320.0);
 

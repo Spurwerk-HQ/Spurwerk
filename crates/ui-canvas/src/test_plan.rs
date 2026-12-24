@@ -10,7 +10,6 @@ use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
-use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
@@ -19,7 +18,6 @@ use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
-use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_plan_check::api::CheckRule;
 use spwk_plan_check::api::Finding;
@@ -37,8 +35,6 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_track_articles;
 use spwk_track::api::DrawingShape;
-use spwk_track::api::EndpointRef;
-use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
@@ -185,63 +181,6 @@ pub(crate) fn three_layers() -> Editor {
 pub(crate) fn straight(x: f64, y: f64) -> Curve {
     let start = DVec2::new(x, y);
     Curve::between(start, start + DVec2::new(100.0, 0.0)).unwrap()
-}
-
-/// A straight of 100 mm and a bend after it.
-pub(crate) fn short_bend() -> Arc<Project> {
-    let start = straight(0.0, 0.0);
-    let radius = Length::from_millimetres(200.0);
-    let bend = Curve::arc(start.end(), radius, Side::Left, Angle::from_degrees(30.0)).unwrap();
-    Arc::new(editor_with(vec![start, bend]).project().clone())
-}
-
-/// Four straights in a line whose joints interrupt the left rail, the right one and both.
-pub(crate) fn insulated_line() -> Arc<Project> {
-    let mut editor = editor_with([0.0, 100.0, 200.0, 300.0].map(|x| straight(x, 0.0)).into());
-    for (place, insulation) in [Insulation::Left, Insulation::Right, Insulation::Both]
-        .into_iter()
-        .enumerate()
-    {
-        let end = EndpointRef {
-            piece: piece_id(editor.project(), place),
-            index: EndpointIndex(1),
-        };
-        editor.execute(Command::Insulate(end, insulation)).unwrap();
-    }
-    Arc::new(editor.project().clone())
-}
-
-/// A bend below the minimum radius between a gap and a free end.
-pub(crate) fn faulty() -> Arc<Project> {
-    let start = straight(0.0, 0.0);
-    let after_gap = Pose::new(DVec2::new(104.0, 0.0), Angle::ZERO);
-    let radius = Length::from_millimetres(200.0);
-    let bend = Curve::arc(after_gap, radius, Side::Left, Angle::from_degrees(40.0)).unwrap();
-    let mut editor = editor_with(vec![start, bend]);
-    let settings = editor.project().settings().clone();
-    let minimum = Some(Length::from_millimetres(360.0));
-    let settings = settings.with_minimum_radius(minimum).unwrap();
-    editor.execute(Command::ChangeSettings(settings)).unwrap();
-    Arc::new(editor.project().clone())
-}
-
-/// An oval of two straights and four quarter circles.
-pub(crate) fn oval() -> Arc<Project> {
-    let straight = |at| Curve::straight(at, Length::from_millimetres(300.0)).unwrap();
-    let quarter = |at| {
-        let radius = Length::from_millimetres(200.0);
-        Curve::arc(at, radius, Side::Left, Angle::from_degrees(90.0)).unwrap()
-    };
-    let mut at = Pose::new(DVec2::ZERO, Angle::ZERO);
-    let mut curves = Vec::new();
-    for _ in 0..2 {
-        for piece in [&straight as &dyn Fn(Pose) -> Curve, &quarter, &quarter] {
-            let curve = piece(at);
-            at = curve.end();
-            curves.push(curve);
-        }
-    }
-    Arc::new(editor_with(curves).project().clone())
 }
 
 /// One piece of every kind of track article, in rows of four with the flex track at the end.
