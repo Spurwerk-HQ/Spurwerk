@@ -64,6 +64,11 @@ not the last one can be deleted, so no object disappears with its layer.
   and *Note* are placed with a click (crosshair), which opens the dialog for the words. The tool stays
   until Escape. Text begins with letters of 30 mm on the layout, and a dimension line runs 50 mm beside
   its points.
+- An end of a dimension line goes to an endpoint, joined or free, else to the nearest place on track,
+  and holds on to it: when that track moves, turns, changes its shape or gives way to another piece,
+  the end follows in the same edit. It lets go when the user moves the line away or deletes the last
+  piece there. "New drawing object by measures…" begins with a dimension line from end to end of the
+  one selected piece, or between the nearest ends of two, so the keyboard needs no coordinates.
 - **Ruler, protractor and "Distance along the track"** (R-TRK-12, R-TRK-20) are radio items of the menu "Drawing" too. They measure and
   change nothing, so they also work in a read-only Project, and what they show belongs to neither the
   Project nor an export. The ruler takes two points, the protractor its vertex and a point on

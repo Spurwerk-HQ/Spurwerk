@@ -14,6 +14,7 @@ use spwk_shared_kernel::api::ObjectId;
 use crate::connection::Connection;
 use crate::connection::Insulation;
 use crate::drawing_object::DrawingObject;
+use crate::drawing_object::DrawingShape;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::edit::give_shape;
@@ -117,13 +118,19 @@ impl TrackPlan {
             if !drawing.shape.is_valid() {
                 return Err(Refusal::OutOfRange);
             }
+            if let DrawingShape::Dimension(dimension) = &drawing.shape {
+                let mut anchors = dimension.anchors.iter().flatten();
+                if !anchors.all(|anchor| self.pieces.contains_key(&anchor.piece)) {
+                    return Err(Refusal::UnknownPiece);
+                }
+            }
             self.drawings.insert(drawing.id, Arc::new(drawing));
         }
         Ok(self)
     }
 
     /// Every piece in the order of its ID.
-    pub fn pieces(&self) -> impl ExactSizeIterator<Item = &Arc<Piece>> {
+    pub fn pieces(&self) -> impl ExactSizeIterator<Item = &Arc<Piece>> + DoubleEndedIterator {
         self.pieces.values()
     }
 

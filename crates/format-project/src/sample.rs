@@ -38,6 +38,8 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::Anchor;
+use spwk_track::api::AnchorPlace;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::Dimension;
@@ -197,7 +199,8 @@ pub(crate) fn attachment() -> Attachment {
     Attachment::new("Ausfahrsignal Süd".as_bytes(), "txt").unwrap()
 }
 
-fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
+fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObject> {
+    let anchor = |place| Anchor { piece, place };
     let at = |x: f64, y: f64| DVec2::new(x, y);
     let ends = [at(0.0, -20.0), at(2.0 * LENGTH, -20.0)];
     let frame = |x: f64, width: f64, height: f64| Frame {
@@ -209,6 +212,10 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
         DrawingShape::Line(ends),
         DrawingShape::Dimension(Dimension {
             ends,
+            anchors: [
+                Some(anchor(AnchorPlace::End(EndpointIndex(0)))),
+                Some(anchor(AnchorPlace::Within(at(2.0 * LENGTH, -20.0)))),
+            ],
             offset: mm(-25.0),
             text_size: mm(8.0),
         }),
@@ -253,6 +260,24 @@ fn part_of_article(layer: ObjectId) -> Piece {
         layer,
         is_locked: false,
     }
+}
+
+fn settings() -> ProjectSettings {
+    ProjectSettings::default()
+        .with_scale(Scale::new(87.0))
+        .with_title("Beispielanlage „Süd“".to_owned())
+        .unwrap()
+        .with_gauge(Some(mm(16.5)))
+        .unwrap()
+        .with_minimum_radius(Some(mm(437.5)))
+        .unwrap()
+        .with_grid_spacing(mm(100.0))
+        .unwrap()
+        .with_tolerance(Tolerance {
+            gap: mm(0.8),
+            kink: Angle::from_degrees(1.5),
+        })
+        .unwrap()
 }
 
 fn small_layout() -> Project {
@@ -338,22 +363,9 @@ fn small_layout() -> Project {
         Insulation::Left,
     )];
     let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
-    let track = track.with_drawings(drawings(ground, hidden)).unwrap();
-    let settings = ProjectSettings::default()
-        .with_scale(Scale::new(87.0))
-        .with_title("Beispielanlage „Süd“".to_owned())
-        .unwrap()
-        .with_gauge(Some(mm(16.5)))
-        .unwrap()
-        .with_minimum_radius(Some(mm(437.5)))
-        .unwrap()
-        .with_grid_spacing(mm(100.0))
-        .unwrap()
-        .with_tolerance(Tolerance {
-            gap: mm(0.8),
-            kink: Angle::from_degrees(1.5),
-        })
+    let track = track
+        .with_drawings(drawings([ground, hidden], one))
         .unwrap();
-    let project = Project::from_parts(settings, articles, track).unwrap();
+    let project = Project::from_parts(settings(), articles, track).unwrap();
     project.with_attachments([attachment()])
 }

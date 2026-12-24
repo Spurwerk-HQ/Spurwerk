@@ -77,6 +77,44 @@ fn a_small_layout_is_planned_with_the_keyboard_alone() {
 }
 
 #[test]
+fn track_is_moved_turned_joined_and_deleted_with_the_keyboard_alone() {
+    let mut window = editing();
+    let start = |window: &mut Window| {
+        let state = window.harness.state_mut().project.state();
+        let last = state.project.track().pieces().last().unwrap().start();
+        (last.position, last.direction.degrees())
+    };
+    window.run_track("Add straight");
+    window.press_on_plan(Key::Escape);
+    window.run_track("Add straight");
+    assert_eq!(window.count(), [2, 0, 1]);
+    let (placed, _) = start(&mut window);
+    let plan = window
+        .harness
+        .get_by_role_and_label(Role::GraphicsDocument, "Plan, layer 1");
+    plan.focus();
+    window.harness.run();
+    window.press(Modifiers::ALT, Key::ArrowUp);
+    let (moved, straight) = start(&mut window);
+    assert!((moved - placed).y > 0.5, "{placed} became {moved}");
+    window.run_track("Turn left");
+    let (_, turned) = start(&mut window);
+    assert!(turned > straight, "{straight} became {turned}");
+    window.press(Modifiers::COMMAND, Key::A);
+    window.run_track("Join");
+    assert!(window.has_dialog());
+    window.tab_to("Join");
+    window.press(Modifiers::NONE, Key::Enter);
+    assert!(!window.has_dialog());
+    let [pieces, joints, _] = window.count();
+    assert!(joints >= pieces - 1, "{pieces} pieces, {joints} joints");
+    window.press(Modifiers::COMMAND, Key::A);
+    window.go_to_item("Edit", "Delete");
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.count(), [0, 0, 0]);
+}
+
+#[test]
 fn new_track_without_a_selection_touches_nothing() {
     let mut window = editing();
     window.run_track("Add straight");

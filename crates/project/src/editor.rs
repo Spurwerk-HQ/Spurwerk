@@ -154,7 +154,8 @@ impl Editor {
     /// The error says why the Project stays as it is.
     pub fn execute(&mut self, command: Command) -> Result<Outcome, CommandError> {
         let summary = EditSummary::of(&command);
-        let changes = self.changes(command)?;
+        let mut changes = self.changes(command)?;
+        changes.track = self.project.track.followed(changes.track);
         if changes.is_empty() {
             return Ok(Outcome::default());
         }

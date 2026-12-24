@@ -5,6 +5,7 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::Number;
 use spwk_format_article::api::Point;
@@ -15,6 +16,8 @@ use spwk_format_article::api::vector;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::Alternative;
+use spwk_track::api::Anchor;
+use spwk_track::api::AnchorPlace;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
@@ -59,6 +62,9 @@ enum ShapeValue {
     Dimension {
         /// The points, which lie apart.
         ends_mm: [Point; 2],
+        /// The place on the track that each point follows; `null` for one that follows none.
+        #[serde(default, skip_serializing_if = "follows_nothing")]
+        anchors: [Option<AnchorValue>; 2],
         /// How far the line runs to the left of the points, seen from the first to the second.
         offset_mm: Number,
         /// The font size of the figures, above 0.
@@ -99,6 +105,32 @@ enum ShapeValue {
         /// The files that belong to the note, at most 100.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         files: Vec<FileValue>,
+    },
+}
+
+/// A place on a piece, which moves with it.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum AnchorValue {
+    /// An endpoint.
+    End {
+        /// The piece.
+        piece: Id,
+        /// The place of the endpoint in the list of its geometry, from 0.
+        endpoint: u32,
+    },
+    /// Another point on the track.
+    Within {
+        /// The piece.
+        piece: Id,
+        /// The point about the origin of the piece, before its placement.
+        at_mm: Point,
     },
 }
 
@@ -150,6 +182,9 @@ impl From<&DrawingShape> for ShapeValue {
             },
             DrawingShape::Dimension(dimension) => Self::Dimension {
                 ends_mm: dimension.ends.map(point),
+                anchors: dimension
+                    .anchors
+                    .map(|anchor| anchor.map(AnchorValue::from)),
                 offset_mm: dimension.offset.into(),
                 text_size_mm: dimension.text_size.into(),
             },
@@ -202,10 +237,15 @@ impl TryFrom<ShapeValue> for DrawingShape {
             ShapeValue::Line { ends_mm } => Self::Line(ends_mm.map(vector)),
             ShapeValue::Dimension {
                 ends_mm,
+                anchors: [first, second],
                 offset_mm,
                 text_size_mm,
             } => Self::Dimension(Dimension {
                 ends: ends_mm.map(vector),
+                anchors: [
+                    first.map(Anchor::try_from).transpose()?,
+                    second.map(Anchor::try_from).transpose()?,
+                ],
                 offset: offset_mm.length(),
                 text_size: text_size_mm.length(),
             }),
@@ -237,6 +277,45 @@ impl TryFrom<ShapeValue> for DrawingShape {
                     .map(NoteFile::try_from)
                     .collect::<Result<_, _>>()?,
             }),
+        })
+    }
+}
+
+const fn follows_nothing(anchors: &[Option<AnchorValue>; 2]) -> bool {
+    matches!(anchors, [None, None])
+}
+
+impl From<Anchor> for AnchorValue {
+    fn from(anchor: Anchor) -> Self {
+        let piece = anchor.piece.into();
+        match anchor.place {
+            // No article has so many endpoints that the number would not fit.
+            AnchorPlace::End(index) => Self::End {
+                piece,
+                endpoint: u32::try_from(index.0).unwrap_or(u32::MAX),
+            },
+            AnchorPlace::Within(at) => Self::Within {
+                piece,
+                at_mm: point(at),
+            },
+        }
+    }
+}
+
+impl TryFrom<AnchorValue> for Anchor {
+    type Error = Invalid;
+
+    fn try_from(anchor: AnchorValue) -> Result<Self, Invalid> {
+        let (piece, place) = match anchor {
+            AnchorValue::End { piece, endpoint } => {
+                let index = usize::try_from(endpoint).or(Err(Invalid))?;
+                (piece, AnchorPlace::End(EndpointIndex(index)))
+            }
+            AnchorValue::Within { piece, at_mm } => (piece, AnchorPlace::Within(vector(at_mm))),
+        };
+        Ok(Self {
+            piece: piece.try_into()?,
+            place,
         })
     }
 }

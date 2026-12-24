@@ -75,6 +75,7 @@ impl Figure {
             Self::Line => DrawingShape::Line([from, to]),
             Self::Dimension => DrawingShape::Dimension(Dimension {
                 ends: [from, to],
+                anchors: [None; 2],
                 offset: DIMENSION_OFFSET,
                 text_size: TEXT_SIZE,
             }),

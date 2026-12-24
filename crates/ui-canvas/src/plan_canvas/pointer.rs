@@ -69,7 +69,7 @@ impl PlanCanvas {
             if let Tool::Annotate(figure) = self.tool {
                 let is_placed = can_add(view) && !figure.is_drawn();
                 let snapping = feedback::snapping(ui, view, camera);
-                let at = snapping.annotated_to(view.project.track(), place?);
+                let at = self.annotated_to(view, snapping, figure, place?);
                 return is_placed.then_some(PlanRequest::Annotate(figure, at));
             }
             let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
@@ -111,8 +111,7 @@ impl PlanCanvas {
             }
             Gesture::Annotate { figure, from, to } => {
                 let snapping = feedback::snapping(ui, view, camera);
-                let track = view.project.track();
-                let [from, to] = [from, to].map(|point| snapping.annotated_to(track, point));
+                let [from, to] = [from, to].map(|at| self.annotated_to(view, snapping, figure, at));
                 let shape = figure.shape(from, to);
                 let layer = view.layer?;
                 let is_seen = shape.is_valid();

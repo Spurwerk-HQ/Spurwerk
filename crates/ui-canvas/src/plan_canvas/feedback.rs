@@ -6,6 +6,7 @@
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Ui;
+use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
 use spwk_l10n::api::Arguments;
@@ -23,6 +24,7 @@ use spwk_ui_kit::api::paint_focus_ring;
 use super::PlanCanvas;
 use super::PlanView;
 use crate::camera::Camera;
+use crate::figure::Figure;
 use crate::gesture::Gesture;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
@@ -126,13 +128,45 @@ impl PlanCanvas {
         }
     }
 
+    /// The place on the track to which a drawing object draws the pointer at `point`: a free endpoint,
+    /// or for a dimension line whatever it can measure.
+    fn caught(
+        &self,
+        view: PlanView<'_>,
+        snapping: Snapping,
+        figure: Figure,
+        point: DVec2,
+    ) -> Option<DVec2> {
+        let (track, reach) = (view.project.track(), snapping.reach?);
+        if figure == Figure::Dimension {
+            return self.plan.measured_place(track, point, reach.millimetres());
+        }
+        let (_, end) = track.open_end_near(point, reach)?;
+        Some(end.position)
+    }
+
+    /// Where a drawing object begins or ends that is drawn to `point`: on the track nearby, or else at
+    /// the next dot.
+    pub(super) fn annotated_to(
+        &self,
+        view: PlanView<'_>,
+        snapping: Snapping,
+        figure: Figure,
+        point: DVec2,
+    ) -> DVec2 {
+        let caught = self.caught(view, snapping, figure, point);
+        caught.unwrap_or_else(|| snapping.on_grid(point))
+    }
+
     /// The drawing object that the drag draws, or the free endpoint where a drag would begin.
     fn paint_annotated(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
-        let track = view.project.track();
+        let Tool::Annotate(figure) = self.tool else {
+            return;
+        };
         let snapping = snapping(ui, view, marks.camera);
         let ring = |point| {
-            if let Some((_, end)) = track.open_end_near(point, snapping.reach()) {
-                marks.snap_ring(end.position);
+            if let Some(place) = self.caught(view, snapping, figure, point) {
+                marks.snap_ring(place);
             }
         };
         let pointer = response.hover_pos();
@@ -143,7 +177,7 @@ impl PlanCanvas {
             return;
         };
         ring(from);
-        let [from, to] = [from, to].map(|point| snapping.annotated_to(track, point));
+        let [from, to] = [from, to].map(|at| self.annotated_to(view, snapping, figure, at));
         let shape = figure.shape(from, to);
         if !shape.is_valid() {
             return;

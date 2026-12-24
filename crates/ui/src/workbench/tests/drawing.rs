@@ -5,6 +5,10 @@
 
 use std::sync::Arc;
 
+use glam::DVec2;
+use spwk_geometry::api::Placement;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::Angle;
 use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::Instrument;
@@ -240,4 +244,35 @@ fn drawing_dialog_look() {
     window.pick_text("Art", "Notiz");
     window.write("Text", "Signal am Gleis 2\nfehlt noch");
     window.harness.snapshot("drawing-object");
+}
+
+#[test]
+fn a_dimension_line_begins_at_the_selected_track_and_follows_it() {
+    let mut window = track::editing();
+    window.run_track("Add straight");
+    window.open_drawing("command-new-drawing");
+    window.confirm("Add");
+    let measured = |window: &mut Window| {
+        let shapes = window.shapes();
+        let [DrawingShape::Dimension(dimension)] = shapes.as_slice() else {
+            panic!("{shapes:?}");
+        };
+        *dimension
+    };
+    let before = measured(&mut window);
+    let piece = window.harness.state_mut().project.state().project.track();
+    let piece = Arc::clone(piece.pieces().next().unwrap());
+    let ends: Vec<_> = piece.endpoints().map(|(_, end)| end.position).collect();
+    assert_eq!(before.ends.to_vec(), ends);
+
+    window.files.change(|content| {
+        let editor = content.editor.as_mut().unwrap();
+        let movement = Placement::new(DVec2::new(0.0, 40.0), Angle::ZERO);
+        let pieces = [piece.id].into();
+        editor.execute(Edit::Move { pieces, movement }).unwrap();
+        content.state.project = Arc::new(editor.project().clone());
+    });
+    window.harness.run();
+    let after = measured(&mut window);
+    assert_eq!(after.ends, before.ends.map(|end| end + DVec2::Y * 40.0));
 }

@@ -254,6 +254,23 @@ impl DrawnPlan {
         places.min_by(|one, other| distance(one).total_cmp(&distance(other)))
     }
 
+    /// What a dimension line measures nearest to `point` within `reach` millimetres: an endpoint
+    /// before any other place on the track.
+    pub(crate) fn measured_place(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> Option<DVec2> {
+        let near = self.near(Bounds::at(point).grown(reach));
+        let ends = near.flat_map(|placed| placed.drawn.piece.endpoints());
+        let ends = ends.map(|(_, end)| (end.position.distance(point), end.position));
+        let ends = ends.filter(|(distance, _)| *distance <= reach);
+        let end = ends.min_by(|(one, _), (other, _)| one.total_cmp(other));
+        let end = end.map(|(_, end)| end);
+        end.or_else(|| Some(self.on_track(track, point, reach)?.position))
+    }
+
     /// The place on every piece whose track lies within `reach` millimetres of `point`.
     pub(crate) fn places_on_track(
         &self,

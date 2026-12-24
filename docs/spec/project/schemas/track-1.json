@@ -39,6 +39,66 @@
         }
       ]
     },
+    "AnchorValue": {
+      "description": "A place on a piece, which moves with it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An endpoint.",
+          "properties": {
+            "endpoint": {
+              "description": "The place of the endpoint in the list of its geometry, from 0.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "end",
+              "type": "string"
+            },
+            "piece": {
+              "$ref": "#/$defs/Id",
+              "description": "The piece."
+            }
+          },
+          "required": [
+            "kind",
+            "piece",
+            "endpoint"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Another point on the track.",
+          "properties": {
+            "atMm": {
+              "description": "The point about the origin of the piece, before its placement.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "within",
+              "type": "string"
+            },
+            "piece": {
+              "$ref": "#/$defs/Id",
+              "description": "The piece."
+            }
+          },
+          "required": [
+            "kind",
+            "piece",
+            "atMm"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ConnectionValue": {
       "additionalProperties": false,
       "description": "Two joined endpoints.",
@@ -485,6 +545,22 @@
           "additionalProperties": false,
           "description": "A line that gives the distance of two points.",
           "properties": {
+            "anchors": {
+              "description": "The place on the track that each point follows; `null` for one that follows none.",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/AnchorValue"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
             "endsMm": {
               "description": "The points, which lie apart.",
               "items": {

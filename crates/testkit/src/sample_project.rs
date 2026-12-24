@@ -180,6 +180,7 @@ fn drawings() -> [DrawingShape; 5] {
         }),
         DrawingShape::Dimension(Dimension {
             ends: [at(0.0, 0.0), at(230.0, 0.0)],
+            anchors: [None; 2],
             offset: size,
             text_size: size,
         }),

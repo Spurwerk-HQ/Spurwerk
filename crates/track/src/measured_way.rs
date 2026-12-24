@@ -16,7 +16,7 @@ use crate::piece::Piece;
 use crate::plan::TrackPlan;
 
 /// How far a place may lie beside the curve that it belongs to, in millimetres.
-const BESIDE: f64 = 0.01;
+pub(crate) const BESIDE: f64 = 0.01;
 
 /// A place on the track.
 #[derive(Clone, Copy, Debug, PartialEq)]

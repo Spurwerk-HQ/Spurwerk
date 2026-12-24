@@ -103,3 +103,23 @@ fn a_screen_reader_hears_what_drawing_objects_say() {
     assert_eq!(text.as_deref(), Some("Station\nEast"));
     assert!(value("Note 8: Buy a signal").is_some());
 }
+
+#[test]
+fn a_dimension_line_is_drawn_to_joints_and_to_track() {
+    let line = editor_with(vec![straight(0.0, 0.0), straight(100.0, 0.0)]);
+    let mut harness = shown(line);
+    let tool = Tool::Annotate(Figure::Dimension);
+    harness.state_mut().canvas.set_tool(tool);
+    let desk = harness.state();
+    let track = desk.editor.project().track();
+    let joint = track.connections().next().unwrap().ends()[0];
+    let joint = track.endpoint(joint).unwrap().position;
+    let way = [desk.at(joint.x + 2.0, joint.y + 2.0), desk.at(40.0, 2.0)];
+    drag(&mut harness, way, Modifiers::NONE, |_| ());
+    let Some(DrawingShape::Dimension(drawn)) = last(harness.state()) else {
+        panic!("{:?}", last(harness.state()));
+    };
+    assert!(drawn.ends[0].distance(joint) < 1e-9, "{drawn:?}");
+    assert!(drawn.ends[1].y.abs() < 1e-9, "{drawn:?}");
+    assert!(drawn.anchors.iter().all(Option::is_some));
+}

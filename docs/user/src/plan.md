@@ -115,14 +115,16 @@ The menu *Drawing* adds what is no track: a platform edge, a wall, a name or a r
 | Tool | How to use it |
 |---|---|
 | Line | Drag from one end to the other |
-| Dimension line | Drag from one point to another. It runs beside them and shows their distance |
+| Dimension line | Drag from one point to another. It runs beside them and shows their distance. On track, its ends hold on: they follow when you move the track |
 | Rectangle, Ellipse | Drag from one corner to the opposite one |
 | Text | Click where the text begins, and type it. Its letters have a size on the layout, so they grow and shrink with the plan |
 | Note | Click on the place, and type the note. The plan shows only a small symbol |
 
-A tool stays until you press Esc. Ends go to free ends of track nearby. Hold Alt to prevent that.
+A tool stays until you press Esc. Ends go to free ends of track nearby, those of a dimension line to any
+place on track. Hold Alt to prevent that.
 
-To enter all measures yourself, choose *New drawing object by measures…*. *Change drawing object…*, like
+To enter all measures yourself, choose *New drawing object by measures…*. With one or two pieces of
+track selected, it begins with a dimension line that measures them. *Change drawing object…*, like
 the panel *Inspector*, changes the object that you selected. There you can also give a note a link to
 a page on the web. *Open link* in the menu *Drawing* opens it in your browser.
 

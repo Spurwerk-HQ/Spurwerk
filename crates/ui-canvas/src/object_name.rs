@@ -123,7 +123,21 @@ const fn kind(figure: Figure) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use spwk_l10n::api::Languages;
+
     use super::*;
+    use crate::test_plan::every_kind;
+
+    #[test]
+    fn every_kind_of_track_has_its_place_in_the_order() {
+        let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
+        let order = ObjectOrder::new(&translator);
+        let project = every_kind();
+        for object in project.track().objects() {
+            let (kind, _) = order.key(&project, object);
+            assert!(kind.is_some(), "{object:?}");
+        }
+    }
 
     #[test]
     fn a_long_text_is_cut_and_its_lines_join() {

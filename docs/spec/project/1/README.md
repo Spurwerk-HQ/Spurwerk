@@ -104,7 +104,9 @@ Beyond the schemas these rules hold:
   that piece.
 - **Drawing objects.** Every size is above 0, and the two ends of a line or
   dimension line lie apart. A dimension line shows the distance of its ends, which the file does not
-  repeat. The `link` of a note is the address of a web page: it starts with `https://` or
+  repeat. Its `anchors` name for each end the place on a piece in the file that the end follows: the
+  endpoint of a piece, or a point about its origin. A program that moves the piece moves the end with
+  it, and one that does not leaves the end where `endsMm` puts it. The `link` of a note is the address of a web page: it starts with `https://` or
   `http://`, names a host without a user name, has at most 2,048 bytes and holds no white space,
   control characters, quotation marks, angle or curly brackets, backslash, caret, vertical bar or
   grave accent. A reader never opens it unasked.

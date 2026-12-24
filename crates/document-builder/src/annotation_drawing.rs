@@ -178,6 +178,7 @@ mod tests {
     fn a_dimension_line_names_its_length_on_the_layout() {
         let shape = DrawingShape::Dimension(Dimension {
             ends: [DVec2::ZERO, DVec2::X * 250.0],
+            anchors: [None; 2],
             offset: Length::from_millimetres(30.0),
             text_size: Length::from_millimetres(40.0),
         });

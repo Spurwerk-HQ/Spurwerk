@@ -32,8 +32,19 @@ pub(crate) fn piece_name(project: &Project, piece: &Piece, translator: &Translat
 }
 
 /// Every kind that a name tells apart.
-pub(crate) const KINDS: [&str; 7] = [
-    "straight", "curve", "turnout", "flex", "easement", "bent", "other",
+pub(crate) const KINDS: [&str; 12] = [
+    "straight",
+    "curve",
+    "turnout",
+    "curved-turnout",
+    "crossing",
+    "slip",
+    "turntable",
+    "transfer-table",
+    "flex",
+    "easement",
+    "bent",
+    "other",
 ];
 
 /// The kind of `piece` in `project` as the messages select by it.

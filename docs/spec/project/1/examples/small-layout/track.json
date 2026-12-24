@@ -38,6 +38,21 @@
       "layer": 1,
       "locked": false,
       "shape": {
+        "anchors": [
+          {
+            "endpoint": 0,
+            "kind": "end",
+            "piece": 3
+          },
+          {
+            "atMm": [
+              239.0,
+              -20.0
+            ],
+            "kind": "within",
+            "piece": 3
+          }
+        ],
         "endsMm": [
           [
             0.0,

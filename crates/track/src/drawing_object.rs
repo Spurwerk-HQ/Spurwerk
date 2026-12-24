@@ -13,6 +13,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::dimension::Dimension;
 use crate::note::Note;
 
 /// The most characters of a text or a note.
@@ -21,8 +22,6 @@ pub(crate) const LONGEST_TEXT: usize = 10_000;
 const LETTER_WIDTH: f64 = 0.6;
 /// The distance of two lines of text as a share of the font size.
 const LINE_DISTANCE: f64 = 1.4;
-/// The size of the marks at the ends of a dimension line as a share of the font size.
-const TICK: f64 = 0.5;
 
 /// A drawing object of a plan.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,17 +51,6 @@ pub enum DrawingShape {
     Text(Label),
     /// A note at a point, whose text the plan does not show.
     Note(Note),
-}
-
-/// A line that gives the distance of two points.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Dimension {
-    /// The points.
-    pub ends: [DVec2; 2],
-    /// How far the line runs to the left of the points, seen from the first to the second.
-    pub offset: Length,
-    /// The font size of the figures.
-    pub text_size: Length,
 }
 
 /// The rectangle that a shape fills.
@@ -96,50 +84,6 @@ impl DrawingObject {
             shape: object.shape.placed(movement),
             ..object
         }
-    }
-}
-
-impl Dimension {
-    /// The distance of the points.
-    #[must_use]
-    pub fn length(&self) -> Length {
-        let [from, to] = self.ends;
-        Length::from_millimetres(from.distance(to))
-    }
-
-    /// The ends of the line that carries the figures.
-    #[must_use]
-    pub fn line(&self) -> [DVec2; 2] {
-        let across = self.left() * self.offset.millimetres();
-        self.ends.map(|end| end + across)
-    }
-
-    /// The middle of the line, looking the way in which its figures are read.
-    #[must_use]
-    pub fn middle(&self) -> Pose {
-        let [from, to] = self.line();
-        upright(Pose::new(from.midpoint(to), way(from, to)))
-    }
-
-    fn left(&self) -> DVec2 {
-        let [from, to] = self.ends;
-        (to - from).normalize_or(DVec2::X).perp()
-    }
-
-    fn lines(&self) -> Vec<Vec<DVec2>> {
-        let [from, to] = self.line();
-        let tick = self.text_size.millimetres() * TICK;
-        let along = (to - from).normalize_or(DVec2::X);
-        let slant = (along + self.left()) * (tick / 2.0);
-        let beyond = self.left() * tick.copysign(self.offset.millimetres());
-        let [first, second] = self.ends;
-        vec![
-            vec![from, to],
-            vec![from - slant, from + slant],
-            vec![to - slant, to + slant],
-            vec![first, from + beyond],
-            vec![second, to + beyond],
-        ]
     }
 }
 
@@ -358,12 +302,12 @@ impl DrawingShape {
 }
 
 /// The direction from one point to another.
-fn way(from: DVec2, to: DVec2) -> Angle {
+pub(crate) fn way(from: DVec2, to: DVec2) -> Angle {
     Angle::from_radians((to - from).to_angle())
 }
 
 /// The pose, turned half around if what is written along it would stand on its head.
-fn upright(pose: Pose) -> Pose {
+pub(crate) fn upright(pose: Pose) -> Pose {
     let direction = pose.direction.normalised();
     let is_upside_down = direction > Angle::QUARTER_TURN || direction <= -Angle::QUARTER_TURN;
     if is_upside_down {
@@ -397,6 +341,7 @@ mod tests {
     fn a_dimension_line_runs_beside_what_it_measures() {
         let dimension = Dimension {
             ends: [at(0.0, 0.0), at(-300.0, 0.0)],
+            anchors: [None; 2],
             offset: mm(20.0),
             text_size: mm(10.0),
         };
