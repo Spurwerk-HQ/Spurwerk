@@ -16,6 +16,7 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_testkit::api::draw_alone;
 
 use crate::button::Button;
 use crate::button::ButtonVariant;
@@ -72,7 +73,7 @@ fn controls() {
         harness.key_press(Key::Tab);
         harness.run();
     }
-    harness.snapshot("controls");
+    draw_alone(|| harness.snapshot("controls"));
 }
 
 #[test]
@@ -104,7 +105,7 @@ fn menu() {
         harness.key_press(key);
         harness.run();
     }
-    harness.snapshot("menu");
+    draw_alone(|| harness.snapshot("menu"));
 }
 
 #[test]
@@ -125,5 +126,5 @@ fn dialog() {
         .get_by_role_and_label(eframe::egui::accesskit::Role::ComboBox, "Format")
         .click();
     harness.run();
-    harness.snapshot("dialog");
+    draw_alone(|| harness.snapshot("dialog"));
 }

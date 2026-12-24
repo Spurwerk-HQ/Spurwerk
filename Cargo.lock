@@ -3502,6 +3502,7 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "spwk-ui-kit",
  "thiserror 2.0.21",
@@ -3515,6 +3516,7 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "spwk-ports-platform",
+ "spwk-testkit",
  "spwk-theme",
 ]
 
