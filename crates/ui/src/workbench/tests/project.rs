@@ -24,6 +24,7 @@ use spwk_project::api::Editor;
 use spwk_track::api::Refusal;
 
 use super::*;
+use crate::browser::GuideTopic;
 use crate::path_dialog::Places;
 use crate::project_desk::Changes;
 use crate::project_desk::ExportJob;

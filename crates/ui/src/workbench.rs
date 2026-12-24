@@ -26,8 +26,6 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 
 use crate::article_dialog::ArticleDialog;
-use crate::browser::GuideTopic;
-use crate::browser::Page;
 use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
@@ -312,45 +310,6 @@ impl Workbench {
             || self.project.is_modal()
     }
 
-    /// Opens the guide from an open dialog, unless the dialog used the keys itself.
-    fn help_in_dialog(&mut self, ui: &Ui) {
-        let key_map = &self.key_map;
-        let is_help = |keys| key_map.command(keys).filter(|one| *one == Command::Guide);
-        if spwk_ui_kit::api::take_shortcut(ui, &self.kit, is_help).is_some() {
-            self.open_guide(ui);
-        }
-    }
-
-    /// Opens the guide at the chapter for what is on the screen.
-    fn open_guide(&mut self, context: &Context) {
-        let topic = if !self.notices.is_empty() {
-            GuideTopic::Data
-        } else if self.project.is_modal() {
-            GuideTopic::Project
-        } else if let Some(dialog) = &self.dialog {
-            match dialog {
-                OpenDialog::Settings(_) => GuideTopic::Settings,
-                OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
-                OpenDialog::Update(_) => GuideTopic::Project,
-                OpenDialog::Article(_)
-                | OpenDialog::Join(_)
-                | OpenDialog::Refit(_)
-                | OpenDialog::Cut(_)
-                | OpenDialog::Paste(_)
-                | OpenDialog::Parallel(_)
-                | OpenDialog::Easement(_)
-                | OpenDialog::Shape(_)
-                | OpenDialog::Drawing(_) => GuideTopic::Plan,
-            }
-        } else if self.views.has_plan_focus(context) {
-            GuideTopic::Plan
-        } else {
-            GuideTopic::Workbench
-        };
-        let language = self.translator.tag().to_owned();
-        self.pages.open(context, Page::Guide { topic, language });
-    }
-
     fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
         if let Some(change) = change {
             self.preferences.full_screen = change.monitor();
@@ -417,6 +376,7 @@ impl App for Workbench {
 }
 
 mod commands;
+mod help;
 mod panels;
 mod settings;
 

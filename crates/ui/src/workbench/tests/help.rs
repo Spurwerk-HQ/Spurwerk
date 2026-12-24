@@ -127,3 +127,40 @@ fn a_failure_says_what_the_user_can_do() {
         assert!(window.has_dialog());
     }
 }
+
+#[test]
+fn f1_opens_the_place_for_the_panel_that_the_user_works_in() {
+    for (workspace, panel, topic) in [
+        (Key::Num1, "panel-catalogue", GuideTopic::Placing),
+        (Key::Num1, "panel-findings", GuideTopic::Findings),
+        (Key::Num1, "panel-layers", GuideTopic::Layers),
+        (Key::Num1, "panel-inspector", GuideTopic::Values),
+        (Key::Num1, "panel-objects", GuideTopic::Objects),
+        (Key::Num3, "panel-parts", GuideTopic::Parts),
+    ] {
+        let mut window = Start::default().open();
+        window.press(Modifiers::COMMAND, workspace);
+        let title = window.text(panel);
+        window.click_on(Role::Tab, &title);
+        window.press(Modifiers::NONE, Key::F1);
+        assert_eq!(opened(&window), [guide(topic, "en-GB")], "{panel}");
+    }
+}
+
+#[test]
+fn f1_opens_the_place_for_the_dialog() {
+    for (command, topic) in [
+        ("command-export", GuideTopic::Export),
+        ("command-data-sets", GuideTopic::Imports),
+        ("command-versions", GuideTopic::Versions),
+        ("command-project-settings", GuideTopic::ProjectSettings),
+    ] {
+        let mut window = Start::default().open();
+        let (menu, command) = (window.text("menu-file"), window.text(command));
+        window.go_to_item(&menu, &command);
+        window.press(Modifiers::NONE, Key::Enter);
+        assert!(window.has_dialog(), "{command}");
+        window.press(Modifiers::NONE, Key::F1);
+        assert_eq!(opened(&window), [guide(topic, "en-GB")], "{command}");
+    }
+}

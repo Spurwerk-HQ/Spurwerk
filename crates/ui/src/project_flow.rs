@@ -6,6 +6,7 @@
 mod attachments;
 mod chooser;
 mod dialogs;
+mod help;
 mod imports;
 mod messages;
 

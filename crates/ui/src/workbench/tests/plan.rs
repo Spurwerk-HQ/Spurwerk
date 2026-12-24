@@ -13,6 +13,7 @@ use spwk_project::api::Project;
 use spwk_ui_canvas::api::Wheel;
 
 use super::*;
+use crate::browser::GuideTopic;
 use crate::project_desk::Changes;
 use crate::project_desk::OpenedProject;
 use crate::project_desk::ProjectAccess;

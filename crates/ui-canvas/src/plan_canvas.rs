@@ -6,9 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use eframe::egui::Context;
 use eframe::egui::Id;
-use eframe::egui::Memory;
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Sense;
@@ -160,13 +158,6 @@ pub struct PlanCanvas {
 }
 
 impl PlanCanvas {
-    /// Whether the keyboard acts on the plan.
-    #[must_use]
-    pub fn has_focus(&self, context: &Context) -> bool {
-        let focused = context.memory(Memory::focused);
-        focused.is_some() && focused == self.id
-    }
-
     /// The tool in use.
     #[must_use]
     pub const fn tool(&self) -> Tool {

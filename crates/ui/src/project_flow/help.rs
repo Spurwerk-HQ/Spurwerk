@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Which place of the user guide belongs to the dialogs about Projects and their files.
+
+use super::Goal;
+use super::Notice;
+use super::ProjectFlow;
+use super::Step;
+use crate::browser::GuideTopic;
+use crate::project_desk::ProjectNotice;
+
+impl ProjectFlow {
+    /// The topic of the dialog that is open, if there is one.
+    pub(crate) fn topic(&self) -> Option<GuideTopic> {
+        let notice = self.notice.as_ref().map(Notice::topic);
+        notice.or_else(|| self.step.topic())
+    }
+}
+
+impl Notice {
+    const fn topic(&self) -> GuideTopic {
+        match self {
+            Self::Project(notice) => match notice {
+                ProjectNotice::MissingArticles(_) => GuideTopic::MissingArticles,
+                ProjectNotice::NotImported(..) | ProjectNotice::CatalogueNotSaved(_) => {
+                    GuideTopic::Imports
+                }
+                ProjectNotice::NotExported(..) => GuideTopic::Export,
+                ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
+                ProjectNotice::NotKept(_) => GuideTopic::Versions,
+                ProjectNotice::CatalogueUnread(_) => GuideTopic::Data,
+                ProjectNotice::OpenedReadOnly
+                | ProjectNotice::NotOpened(..)
+                | ProjectNotice::NotSaved(..) => GuideTopic::Project,
+            },
+            Self::LeftUnsaved(_) => GuideTopic::Versions,
+            Self::Articles(..) => GuideTopic::Moving,
+        }
+    }
+}
+
+impl Step {
+    const fn topic(&self) -> Option<GuideTopic> {
+        Some(match self {
+            Self::Idle => return None,
+            Self::Choosing(goal) => goal.topic(),
+            Self::Listing(_) => GuideTopic::Versions,
+            Self::Exporting(_) => GuideTopic::Export,
+            Self::ShowingDataSets(_) | Self::Importing(_) => GuideTopic::Imports,
+            Self::ShowingAttachments(_) | Self::Describing(_) | Self::Attaching(_) => {
+                GuideTopic::ProjectFiles
+            }
+            Self::Settling(_)
+            | Self::Asking(_)
+            | Self::Switching(_)
+            | Self::Opening
+            | Self::Saving(_) => GuideTopic::Project,
+        })
+    }
+}
+
+impl Goal {
+    const fn topic(&self) -> GuideTopic {
+        match self {
+            Self::Open | Self::Save(_) => GuideTopic::Project,
+            Self::Export(_) => GuideTopic::Export,
+            Self::Import(_) => GuideTopic::Imports,
+            Self::Attach(_) | Self::ExportAttachment(_) => GuideTopic::ProjectFiles,
+        }
+    }
+}

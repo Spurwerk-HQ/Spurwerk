@@ -26,6 +26,7 @@ use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
 use crate::browser::Browser;
+use crate::browser::Page;
 use crate::browser::PageState;
 use crate::exporters::Exporters;
 use crate::preferences::DisplayPath;

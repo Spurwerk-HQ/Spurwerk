@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 use std::mem;
 use std::sync::Arc;
 
-use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use glam::DVec2;
@@ -121,11 +120,6 @@ pub(crate) struct ViewContext<'a> {
 impl LayoutViews {
     pub(crate) const fn selection(&self) -> &Selection {
         &self.selection
-    }
-
-    /// Whether the keyboard acts on the plan.
-    pub(crate) fn has_plan_focus(&self, context: &Context) -> bool {
-        self.canvas.has_focus(context)
     }
 
     /// Follows the Project before any view is shown.
