@@ -40,6 +40,7 @@ plan-joining = Verbindet: Drehung { $angle }°, Lücke { $gap }
 plan-hand-free = { $article }: gedreht um { $angle }°
 plan-hand-joining = { $article } an { $piece }: gedreht um { $angle }°, Lücke { $gap }
 plan-hand-in-line = { $article } passt in { $piece }: gedreht um { $angle }°
+plan-hand-beside = { $article } neben { $piece }: gedreht um { $angle }°, Abstand { $distance }
 plan-free-end = Freies Ende von { $piece }, { $angle }°
 plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }

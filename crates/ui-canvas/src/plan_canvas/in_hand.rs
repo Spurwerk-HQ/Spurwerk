@@ -40,22 +40,23 @@ use crate::navigation;
 use crate::piece_name::piece_name;
 use crate::selection::Selection;
 use crate::tool::Tool;
+use spwk_track::api::TrackDistances;
 
 /// What the next frame does with the piece in hand.
 #[derive(Clone, Debug)]
 pub(super) enum HandOrder {
-    /// Takes up a piece of this article.
-    Take(Arc<Article>),
+    /// Takes up a piece of this article, whose system has these distances.
+    Take(Arc<Article>, TrackDistances),
     Turn(Side),
     Join(EndpointRef),
 }
 
 impl PlanCanvas {
-    /// Takes a piece of `article` in hand, to be placed at the pointer or with the keyboard. The
-    /// canvas gets the focus.
-    pub fn take(&mut self, article: Arc<Article>) {
+    /// Takes a piece of `article` in hand, to be placed at the pointer or with the keyboard.
+    /// `distances` tell how far it lies beside other track. The canvas gets the focus.
+    pub fn take(&mut self, article: Arc<Article>, distances: TrackDistances) {
         self.set_tool(Tool::Select);
-        self.hand_order = Some(HandOrder::Take(article));
+        self.hand_order = Some(HandOrder::Take(article, distances));
     }
 
     /// The article of the piece in hand.
@@ -88,9 +89,9 @@ impl PlanCanvas {
         let snapping = feedback::snapping(ui, view, camera);
         match (order, &mut self.hand) {
             (None, _) | (Some(HandOrder::Turn(_) | HandOrder::Join(_)), None) => return camera,
-            (Some(HandOrder::Take(article)), hand) => {
+            (Some(HandOrder::Take(article, distances)), hand) => {
                 let beside = selection.focused();
-                let mut taken = Hand::new(article, plan, beside, camera.centre);
+                let mut taken = Hand::new((article, distances), plan, beside, camera.centre);
                 taken.pointer = ui.pointer_latest_pos();
                 *hand = Some(taken);
                 response.request_focus();
@@ -186,11 +187,13 @@ impl PlanCanvas {
                 placement,
                 line,
             },
-            Hold::Nothing | Hold::Joint(..) => PlanRequest::Edit(Command::PlaceArticle {
-                article,
-                placement,
-                layer,
-            }),
+            Hold::Nothing | Hold::Joint(..) | Hold::Beside(..) => {
+                PlanRequest::Edit(Command::PlaceArticle {
+                    article,
+                    placement,
+                    layer,
+                })
+            }
         })
     }
 
@@ -262,6 +265,12 @@ fn hand_text(hand: &Hand, held: HeldPiece, view: PlanView<'_>) -> String {
             let piece = name(line).unwrap_or_default();
             let values = values.text("piece", &piece);
             translator.text_with(MessageId::new("plan-hand-in-line"), &values)
+        }
+        Hold::Beside(piece, distance) => {
+            let piece = name(piece).unwrap_or_default();
+            let distance = translator.length_with_unit(distance, view.lengths);
+            let values = values.text("piece", &piece).text("distance", &distance);
+            translator.text_with(MessageId::new("plan-hand-beside"), &values)
         }
     }
 }

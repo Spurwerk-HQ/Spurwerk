@@ -7,17 +7,29 @@ use eframe::egui::accesskit::ActionRequest;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::TreeId;
 use spwk_geometry::api::Side;
+use spwk_shared_kernel::api::Length;
+use spwk_track::api::TrackDistances;
 
 use super::*;
 use crate::test_plan::curve_article;
+use crate::test_plan::straight_article;
 use crate::test_plan::turnout_article;
+
+/// Those of a system with straights 60 mm apart and curves of 200 and 260 mm.
+fn distances() -> TrackDistances {
+    let mm = Length::from_millimetres;
+    TrackDistances::new(Some(mm(60.0)), [mm(200.0), mm(260.0)])
+}
 
 /// The canvas with the focus and a curve in hand.
 fn holding(editor: Editor) -> Harness<'static, Desk> {
     let mut harness = shown(editor);
     harness.key_press(Key::Tab);
     harness.run();
-    harness.state_mut().canvas.take(curve_article());
+    harness
+        .state_mut()
+        .canvas
+        .take(curve_article(), distances());
     harness.run();
     harness
 }
@@ -131,7 +143,10 @@ fn assistive_technology_hears_the_piece_and_joins_it_to_an_end() {
 fn turnout_over_a_line() -> Harness<'static, Desk> {
     let line = vec![straight(0.0, 0.0), straight(100.0, 0.0)];
     let mut harness = holding(editor_with(line));
-    harness.state_mut().canvas.take(turnout_article());
+    harness
+        .state_mut()
+        .canvas
+        .take(turnout_article(), distances());
     harness.run();
     harness
 }
@@ -175,4 +190,21 @@ fn the_arrows_bring_a_turnout_to_the_joints_of_a_line() {
     harness.run();
     let last = harness.state().requests.last();
     assert!(matches!(last, Some(PlanRequest::FitIn { .. })), "{last:?}");
+}
+
+#[test]
+fn a_straight_beside_track_takes_the_distance_of_its_system() {
+    let plan = vec![straight(0.0, 0.0), straight(0.0, 200.0)];
+    let mut harness = holding(editor_with(plan));
+    let article = straight_article();
+    harness.state_mut().canvas.take(article, distances());
+    harness.run();
+    let near = harness.state().at(3.0, 63.0);
+    harness.hover_at(near);
+    harness.run();
+    harness.get_by_label_contains("beside Straight 2: turned 0.0°, distance 60\u{a0}mm");
+    click(&mut harness, near, Modifiers::NONE);
+    let track = harness.state().editor.project().track();
+    let laid = track.pieces().last().unwrap().curves()[0].bounds();
+    assert!(laid.centre().distance(DVec2::new(50.0, 60.0)) < 1e-6);
 }

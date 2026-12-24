@@ -70,6 +70,12 @@ pub(crate) fn curve_article() -> Arc<Article> {
     article(7, "B200", measures)
 }
 
+/// A straight of 100 mm.
+pub(crate) fn straight_article() -> Arc<Article> {
+    let length = Value::plain(Length::from_millimetres(100.0));
+    article(9, "G100", Measures::Straight { length })
+}
+
 /// A turnout of 50 mm to the left.
 pub(crate) fn turnout_article() -> Arc<Article> {
     let measures = Measures::Turnout {

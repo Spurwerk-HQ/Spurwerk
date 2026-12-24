@@ -107,6 +107,9 @@ not the last one can be deleted, so no object disappears with its layer.
   A turnout over a straight line, with no free endpoint nearby, turns onto the line, and its label names
   the piece it fits into. A click then fits it in: track makes way, straights of the track system fill
   what is left, and a toast tells the gap that none of them fills.
+  A straight beside a straight goes to the track spacing of its track system, or else to that of the
+  standard for its scale, and a curve beside a curve of the next radius of the system goes around the
+  same centre. Ends that are close lie side by side, and the label names the piece and the distance.
 - With the keyboard, a piece in hand starts at a free end of the focused piece (part 04 §6 item 9):
 
   | Key | Action |

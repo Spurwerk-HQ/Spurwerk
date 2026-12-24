@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The straights with which a part of a line is laid anew (R-TRK-22).
+//! What track of the same system offers: straights for a line and the distances of tracks
+//! (R-TRK-22).
 
 use std::sync::Arc;
 
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::Measures;
+use spwk_catalogue::api::NominalSize;
+use spwk_catalogue::api::TrackPlace;
 use spwk_track::api::Stock;
+use spwk_track::api::TrackDistances;
 
 use crate::project::Project;
 
@@ -22,6 +27,27 @@ impl Project {
         // The pieces in use stay available if the Catalogue lacks them.
         let known = alike.filter_map(|article| self.version_to_place(article, catalogue));
         Stock::new(known.chain(articles.iter().cloned()))
+    }
+
+    /// How far track of the system of `article` lies apart. Where no system tells it for straights,
+    /// the standard for its scale does.
+    #[must_use]
+    pub fn distances_like(&self, article: &Article, catalogue: &Catalogue) -> TrackDistances {
+        let systems = article.track.systems.iter();
+        let mut systems = systems.filter_map(|system| catalogue.system(*system));
+        let own = systems.find_map(|system| system.track_spacing.known().copied());
+        let standard = || {
+            let size = NominalSize::of(article.track.scale)?;
+            size.track_distance(TrackPlace::OpenLine)
+        };
+        let alike = catalogue.articles().filter(|one| are_alike(one, article));
+        let radii = alike.filter_map(|article| {
+            let Measures::Curve { radius, .. } = &article.track.measures else {
+                return None;
+            };
+            radius.known().copied()
+        });
+        TrackDistances::new(own.or_else(standard), radii)
     }
 }
 

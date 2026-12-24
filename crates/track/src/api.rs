@@ -40,6 +40,8 @@ pub use crate::placing::NewPiece;
 pub use crate::plan::TrackPlan;
 pub use crate::refit::Refit;
 pub use crate::refusal::Refusal;
+pub use crate::side_by_side::SideSnap;
+pub use crate::side_by_side::TrackDistances;
 pub use crate::sliding::Slide;
 pub use crate::snapping::MovementSnap;
 pub use crate::snapping::Snap;

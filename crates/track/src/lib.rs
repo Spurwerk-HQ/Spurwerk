@@ -36,6 +36,7 @@ mod plan;
 mod refit;
 mod refusal;
 mod reshaping;
+mod side_by_side;
 mod sliding;
 mod snapping;
 mod stock;

@@ -119,7 +119,9 @@ impl Workbench {
                 ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
                 ViewRequest::Place(article) => {
                     self.docks.enter(ui, Panel::TrackPlan);
-                    self.views.take(article);
+                    let state = self.project.state();
+                    let distances = state.project.distances_like(&article, &state.catalogue);
+                    self.views.take(article, distances);
                 }
                 ViewRequest::Annotate(figure, place) => {
                     let project = &self.project.state().project;

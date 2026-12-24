@@ -22,6 +22,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
+use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::GridSnap;
@@ -317,9 +318,9 @@ impl LayoutViews {
         }
     }
 
-    /// Lets the user place a piece of `article`.
-    pub(crate) fn take(&mut self, article: Arc<Article>) {
-        self.canvas.take(article);
+    /// Lets the user place a piece of `article`, whose track system has these `distances`.
+    pub(crate) fn take(&mut self, article: Arc<Article>, distances: TrackDistances) {
+        self.canvas.take(article, distances);
     }
 
     /// Whether the user is about to place a piece.

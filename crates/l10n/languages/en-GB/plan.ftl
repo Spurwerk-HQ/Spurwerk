@@ -54,6 +54,8 @@ plan-hand-free = { $article }: turned { $angle }°
 plan-hand-joining = { $article } at { $piece }: turned { $angle }°, gap { $gap }
 # Label at a turnout that is about to be placed, while it would take the place of a part of straight track. $article is its number, $piece the name of a piece of that track, such as "Straight 3", $angle how far it is turned against the clock.
 plan-hand-in-line = { $article } fits into { $piece }: turned { $angle }°
+# Label at the piece of an article that is about to be placed, while it lies beside another as the track system has it. $article is its number, $piece the name of the other piece, such as "Straight 3", $angle how far it is turned against the clock and $distance how far the two lie apart, with the unit.
+plan-hand-beside = { $article } beside { $piece }: turned { $angle }°, distance { $distance }
 # Name of a free end of track for screen readers. $piece is the name of the piece, such as "Straight 3", $angle the direction in which the end points, against the clock from the right.
 plan-free-end = Free end of { $piece }, { $angle }°
 # Label beside the pointer while a straight is drawn. $length is its length with the unit.

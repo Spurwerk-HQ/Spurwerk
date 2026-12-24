@@ -692,6 +692,10 @@ msgid "Click on the plan to place it. Near a free end of other track the piece j
 msgstr "Klicke auf den Plan, um es zu platzieren. In der Nähe eines freien Endes anderer Gleise verbindet es sich damit, und ein Ring markiert dieses Ende. Halte Alt, um es ohne Verbindung abzulegen."
 
 #: src/plan.md
+msgid "**Track side by side:** a straight that you hold near a straight goes to the distance its track system has between two tracks. If the system names none, that is the distance of the standard NEM 112 for the scale. A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the system. The text beside the piece says how far the two lie apart. With the keyboard, use _Track > Parallel track…_."
+msgstr "**Gleis nebeneinander:** Eine Gerade, die du neben eine Gerade hältst, rückt auf den Abstand, den ihr Gleissystem zwischen zwei Gleisen hat. Nennt das System keinen, gilt der Abstand der Norm NEM 112 für den Maßstab. Ein Bogen, den du neben einen Bogen hältst, geht um denselben Mittelpunkt, wenn die beiden benachbarte Radien des Systems haben. Der Text neben dem Stück sagt, wie weit die beiden auseinanderliegen. Mit der Tastatur nimmst du _Gleis > Parallelgleis …_."
+
+#: src/plan.md
 msgid "The next piece of the same article then goes on at the end of the last one. Press Esc when you are done."
 msgstr "Das nächste Stück desselben Artikels geht dann am Ende des letzten weiter. Drücke Esc, wenn du fertig bist."
 
@@ -1025,7 +1029,7 @@ msgstr "Beide Befehle öffnen einen Dialog. Gib die Länge oder den Weg ein, den
 
 #: src/plan.md
 msgid "A track that is part of a loop keeps its length, because the loop would open. For articles that you imported, Spurwerk uses straights of the same brand, scale and gauge, because the files name no track system."
-msgstr "Gleis, das zu einem Kreis gehört, behält seine Länge, weil sich der Kreis öffnen würde. Für importierte Artikel nimmt Spurwerk Geraden derselben Marke, Baugröße und Spurweite, weil die Dateien kein Gleissystem nennen."
+msgstr "Gleis, das zu einem Kreis gehört, behält seine Länge, weil sich der Kreis öffnen würde. Für importierte Artikel nimmt Spurwerk Geraden derselben Marke und Spurweite im selben Maßstab, weil die Dateien kein Gleissystem nennen."
 
 #: src/plan.md
 msgid "Select"

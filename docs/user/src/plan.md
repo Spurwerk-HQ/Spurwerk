@@ -27,6 +27,12 @@ The panel *Catalogue* lists the articles you can lay. How they get there is desc
 3. Click on the plan to place it. Near a free end of other track the piece joins it, and a ring marks
    that end. Hold Alt to place it without joining.
 
+**Track side by side:** a straight that you hold near a straight goes to the distance its track system has
+between two tracks. If the system names none, that is the distance of the standard NEM 112 for the scale.
+A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the
+system. The text beside the piece says how far the two lie apart. With the keyboard, use
+*Track > Parallel track…*.
+
 The next piece of the same article then goes on at the end of the last one. Press Esc when you are done.
 
 With the keyboard, press the down arrow in the search field to reach the list, and Enter to take an
