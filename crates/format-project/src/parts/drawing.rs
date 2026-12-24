@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The drawing objects of the part `track`.
+
+use serde::Deserialize;
+use serde::Serialize;
+use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Number;
+use spwk_format_article::api::Point;
+use spwk_format_article::api::PoseValue;
+use spwk_format_article::api::Text;
+use spwk_format_article::api::point;
+use spwk_format_article::api::vector;
+use spwk_track::api::Dimension;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Frame;
+use spwk_track::api::Label;
+use spwk_track::api::Note;
+use spwk_track::api::WebAddress;
+
+use crate::parts::id::Id;
+
+/// A drawing object, which explains the plan and is no track.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct DrawingValue {
+    /// The ID, which no layer, piece or other drawing object has.
+    pub(crate) id: Id,
+    /// The layer that the object lies on.
+    layer: Id,
+    /// Whether the object is locked.
+    locked: bool,
+    /// What it shows and where.
+    shape: ShapeValue,
+}
+
+/// What a drawing object shows.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum ShapeValue {
+    /// A line.
+    Line {
+        /// The two ends, which lie apart.
+        ends_mm: [Point; 2],
+    },
+    /// A line that gives the distance of two points.
+    Dimension {
+        /// The points, which lie apart.
+        ends_mm: [Point; 2],
+        /// How far the line runs to the left of the points, seen from the first to the second.
+        offset_mm: Number,
+        /// The font size of the figures, above 0.
+        text_size_mm: Number,
+    },
+    /// A rectangle.
+    Rectangle {
+        /// The centre, looking along the width.
+        centre: PoseValue,
+        /// The width and the height, both above 0.
+        size_mm: [Number; 2],
+    },
+    /// An ellipse, which is a circle if it is as wide as it is high.
+    Ellipse {
+        /// The centre, looking along the width.
+        centre: PoseValue,
+        /// The width and the height, both above 0.
+        size_mm: [Number; 2],
+    },
+    /// Text on the plan.
+    Text {
+        /// The start of the first line on its baseline, looking along the line.
+        start: PoseValue,
+        /// The font size, above 0.
+        text_size_mm: Number,
+        /// The text, which is not blank. A line feed begins another line.
+        text: Text,
+    },
+    /// A note.
+    Note {
+        /// The point that the note is about.
+        at_mm: Point,
+        /// The text, which may be empty.
+        text: Text,
+        /// The address of a web page, which starts with `https://` or `http://`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        link: Option<Text>,
+    },
+}
+
+impl From<&DrawingObject> for DrawingValue {
+    fn from(drawing: &DrawingObject) -> Self {
+        Self {
+            id: drawing.id.into(),
+            layer: drawing.layer.into(),
+            locked: drawing.is_locked,
+            shape: (&drawing.shape).into(),
+        }
+    }
+}
+
+impl From<&DrawingShape> for ShapeValue {
+    fn from(shape: &DrawingShape) -> Self {
+        let size = |frame: &Frame| [frame.width, frame.height].map(Number::from);
+        match shape {
+            DrawingShape::Line(ends) => Self::Line {
+                ends_mm: ends.map(point),
+            },
+            DrawingShape::Dimension(dimension) => Self::Dimension {
+                ends_mm: dimension.ends.map(point),
+                offset_mm: dimension.offset.into(),
+                text_size_mm: dimension.text_size.into(),
+            },
+            DrawingShape::Rectangle(frame) => Self::Rectangle {
+                centre: frame.centre.into(),
+                size_mm: size(frame),
+            },
+            DrawingShape::Ellipse(frame) => Self::Ellipse {
+                centre: frame.centre.into(),
+                size_mm: size(frame),
+            },
+            DrawingShape::Text(label) => Self::Text {
+                start: label.start.into(),
+                text_size_mm: label.text_size.into(),
+                text: label.text.as_str().into(),
+            },
+            DrawingShape::Note(note) => Self::Note {
+                at_mm: point(note.at),
+                text: note.text.as_str().into(),
+                link: note.link.as_ref().map(|link| link.as_str().into()),
+            },
+        }
+    }
+}
+
+impl TryFrom<DrawingValue> for DrawingObject {
+    type Error = Invalid;
+
+    fn try_from(drawing: DrawingValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            id: drawing.id.try_into()?,
+            layer: drawing.layer.try_into()?,
+            is_locked: drawing.locked,
+            shape: drawing.shape.try_into()?,
+        })
+    }
+}
+
+impl TryFrom<ShapeValue> for DrawingShape {
+    type Error = Invalid;
+
+    fn try_from(shape: ShapeValue) -> Result<Self, Invalid> {
+        let frame = |centre: PoseValue, [width, height]: [Number; 2]| Frame {
+            centre: centre.into(),
+            width: width.length(),
+            height: height.length(),
+        };
+        Ok(match shape {
+            ShapeValue::Line { ends_mm } => Self::Line(ends_mm.map(vector)),
+            ShapeValue::Dimension {
+                ends_mm,
+                offset_mm,
+                text_size_mm,
+            } => Self::Dimension(Dimension {
+                ends: ends_mm.map(vector),
+                offset: offset_mm.length(),
+                text_size: text_size_mm.length(),
+            }),
+            ShapeValue::Rectangle { centre, size_mm } => Self::Rectangle(frame(centre, size_mm)),
+            ShapeValue::Ellipse { centre, size_mm } => Self::Ellipse(frame(centre, size_mm)),
+            ShapeValue::Text {
+                start,
+                text_size_mm,
+                text,
+            } => Self::Text(Label {
+                start: start.into(),
+                text_size: text_size_mm.length(),
+                text: text.0,
+            }),
+            ShapeValue::Note { at_mm, text, link } => Self::Note(Note {
+                at: vector(at_mm),
+                text: text.0,
+                link: match link {
+                    Some(link) => Some(WebAddress::parse(&link.0).ok_or(Invalid)?),
+                    None => None,
+                },
+            }),
+        })
+    }
+}

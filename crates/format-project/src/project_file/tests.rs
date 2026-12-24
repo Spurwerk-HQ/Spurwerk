@@ -231,16 +231,26 @@ fn references_that_lead_nowhere_are_damage() {
     let piece = r#"{"id":ID,"layer":LAYER,"article":"00000000-0000-4000-8000-000000000000","placement":{"atMm":[0,0],"rotationDeg":0,"mirrored":false},"locked":false}"#;
     let with = |id: &str, on: &str| {
         let piece = piece.replace("ID", id).replace("LAYER", on);
-        format!(r#"{{"layers":[{layer}],"pieces":[{piece}],"connections":[]}}"#)
+        format!(r#"{{"layers":[{layer}],"pieces":[{piece}],"connections":[],"drawings":[]}}"#)
     };
-    let none = r#"{"layers":[],"pieces":[],"connections":[]}"#.to_owned();
-    let twice = format!(r#"{{"layers":[{layer},{layer}],"pieces":[],"connections":[]}}"#);
+    let no_layer = r#"{"layers":[],"pieces":[],"connections":[],"drawings":[]}"#.to_owned();
+    let twice =
+        format!(r#"{{"layers":[{layer},{layer}],"pieces":[],"connections":[],"drawings":[]}}"#);
+    let note = r#"{"layers":[LAYER],"pieces":[],"connections":[],"drawings":[{"id":2,"layer":1,"locked":false,"shape":{"kind":"note","atMm":[0,0],"text":"","link":"file:///plan"}}]}"#;
+    let note = note.replace("LAYER", layer);
+    assert_eq!(
+        read(&plan(&note.replace(",\"link\":\"file:///plan\"", "")))
+            .unwrap()
+            .access,
+        Access::Editable
+    );
     for json in [
+        note,
         with("2", "1"),
         with("1", "1"),
         with("2", "3"),
         with("0", "1"),
-        none,
+        no_layer,
         twice,
     ] {
         let opened = read(&plan(&json)).unwrap();

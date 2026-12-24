@@ -27,7 +27,7 @@ impl Curve {
         angle: Angle,
     ) -> Result<Self, GeometryError> {
         let start = centre + DVec2::from_angle(from.radians()) * radius.millimetres();
-        let quarter = Angle::HALF_TURN * (0.5 * side.sign());
+        let quarter = Angle::QUARTER_TURN * side.sign();
         Self::arc(Pose::new(start, from + quarter), radius, side, angle)
     }
 
@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn an_arc_around_a_centre_keeps_its_distance() {
         let radius = Length::from_millimetres(100.0);
-        let quarter = Angle::from_degrees(90.0);
+        let quarter = Angle::QUARTER_TURN;
         for (side, end) in [
             (Side::Left, at(10.0, 100.0)),
             (Side::Right, at(10.0, -100.0)),

@@ -28,7 +28,6 @@ use spwk_ui_kit::api::ParagraphKind;
 
 use crate::choice::Choice;
 use crate::inspector::FARTHEST;
-use crate::inspector::FULL_TURN;
 use crate::inspector::LONGEST_TRACK;
 use crate::inspector::SHORTEST_TRACK;
 use crate::inspector::SMALLEST_TURN;
@@ -39,7 +38,7 @@ use crate::shape_dialog::track_shape::SAME_WAY;
 use crate::shape_dialog::track_shape::TrackShape;
 
 const LENGTHS: RangeInclusive<Length> = SHORTEST_TRACK..=LONGEST_TRACK;
-const ANGLES: RangeInclusive<Angle> = SMALLEST_TURN..=FULL_TURN;
+const ANGLES: RangeInclusive<Angle> = SMALLEST_TURN..=Angle::FULL_TURN;
 
 /// What becomes of the shape.
 #[derive(Clone, Copy, Debug)]
@@ -274,8 +273,8 @@ fn pose(ui: &mut Ui, form: MeasureForm<'_>, pose: &mut Pose) {
 }
 
 fn direction(ui: &mut Ui, form: MeasureForm<'_>, label: MessageId, value: &mut Angle) {
-    let shown = Angle::from_degrees(value.degrees().rem_euclid(FULL_TURN.degrees()));
-    if let Some(typed) = form.show(ui, label, Some(shown), -FULL_TURN..=FULL_TURN) {
+    let shown = Angle::from_degrees(value.degrees().rem_euclid(Angle::FULL_TURN.degrees()));
+    if let Some(typed) = form.show(ui, label, Some(shown), -Angle::FULL_TURN..=Angle::FULL_TURN) {
         *value = typed;
     }
 }

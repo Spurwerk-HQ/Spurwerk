@@ -111,6 +111,8 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Insulate => "insulate",
         EditKind::Reshape => "reshape",
         EditKind::Ease => "ease",
+        EditKind::Annotate => "annotate",
+        EditKind::Redraw => "redraw",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",
         EditKind::MoveToLayer => "move-to-layer",

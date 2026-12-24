@@ -241,8 +241,7 @@ mod tests {
     #[test]
     fn a_closed_circle_has_two_endpoints() {
         let radius = Length::from_millimetres(360.0);
-        let whole = Angle::from_degrees(360.0);
-        let circle = Curve::arc(Pose::default(), radius, Side::Left, whole).unwrap();
+        let circle = Curve::arc(Pose::default(), radius, Side::Left, Angle::FULL_TURN).unwrap();
         let built = TrackGeometry::of_curve(circle);
         let endpoints = built.endpoints().to_vec();
         assert_eq!(

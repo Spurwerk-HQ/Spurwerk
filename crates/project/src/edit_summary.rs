@@ -13,7 +13,11 @@ pub enum EditKind {
     Settings,
     /// Pieces were placed.
     Place,
-    /// Pieces were taken away.
+    /// A drawing object was added.
+    Annotate,
+    /// A drawing object shows something else.
+    Redraw,
+    /// Objects were taken away.
     Remove,
     /// Pieces were moved or turned.
     Move,
@@ -56,7 +60,7 @@ pub enum EditKind {
 pub struct EditSummary {
     /// The kind of the edit.
     pub kind: EditKind,
-    /// How many pieces the user chose or placed; 0 where the edit is about something else.
+    /// How many objects the user chose or placed; 0 where the edit is about something else.
     pub pieces: usize,
 }
 
@@ -68,6 +72,8 @@ impl EditSummary {
             Command::PlaceFree { curves, .. } => (EditKind::Place, curves.len()),
             Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
+            Command::Annotate { .. } => (EditKind::Annotate, 0),
+            Command::Redraw { .. } => (EditKind::Redraw, 0),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
             Command::Arrange(groups) => {

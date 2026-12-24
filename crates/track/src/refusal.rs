@@ -9,8 +9,8 @@ use spwk_geometry::api::GeometryError;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum Refusal {
-    /// The plan has no such piece.
-    #[error("the plan has no such piece")]
+    /// The plan has no such piece, or no such object where drawing objects are meant too.
+    #[error("the plan has no such object")]
     UnknownPiece,
     /// The plan has no such layer.
     #[error("the plan has no such layer")]
@@ -36,7 +36,7 @@ pub enum Refusal {
     /// No article is known that looks like the mirror image of this one.
     #[error("the article has no mirrored counterpart")]
     NoCounterpart,
-    /// The layer still holds pieces, or it is the last one.
+    /// The layer still holds objects, or it is the last one.
     #[error("the layer is in use")]
     LayerInUse,
     /// The value is infinite, undefined or out of range.

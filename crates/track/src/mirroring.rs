@@ -13,6 +13,7 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::annotating::redrawn;
 use crate::connecting::Parting;
 use crate::connecting::Partners;
 use crate::connecting::Tolerance;
@@ -21,6 +22,7 @@ use crate::cutting;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::moving::changed;
+use crate::object::Object;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::piece::Source;
@@ -37,7 +39,7 @@ pub struct Counterpart {
 }
 
 impl TrackPlan {
-    /// Mirrors pieces together by `movement`, a mirroring placement of the whole plan.
+    /// Mirrors objects together by `movement`, a mirroring placement of the whole plan.
     ///
     /// Articles that are not their own mirror image become their counterparts. The pieces stay
     /// joined to each other, part from the rest and join what they meet then.
@@ -60,7 +62,13 @@ impl TrackPlan {
         self.part(&mut edit, pieces, Parting::All);
         let mut images = BTreeMap::new();
         for id in pieces {
-            let before = self.editable(*id)?;
+            let before = match self.editable_object(*id)? {
+                Object::Piece(piece) => piece,
+                Object::Drawing(before) => {
+                    edit.push(redrawn(before, before.placed(movement)));
+                    continue;
+                }
+            };
             let (after, image) = mirrored(before, movement, counterparts)?;
             images.insert(*id, image);
             edit.push(changed(before, after));

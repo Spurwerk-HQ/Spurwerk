@@ -20,6 +20,7 @@ use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::DrawingShape;
 
 use super::*;
 use crate::copied::CopyError;
@@ -152,9 +153,9 @@ fn a_command_without_an_effect_is_no_step() {
 #[test]
 fn an_id_is_never_given_again() {
     let mut editor = Editor::new(Project::default());
-    let first: Vec<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
+    let first: Vec<_> = editor.execute(place(0.0)).unwrap().new_objects().collect();
     editor.undo().unwrap();
-    let second: Vec<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
+    let second: Vec<_> = editor.execute(place(0.0)).unwrap().new_objects().collect();
     assert!(first < second);
 }
 
@@ -306,7 +307,7 @@ proptest! {
 #[test]
 fn a_locked_piece_is_not_removed() {
     let mut editor = Editor::new(Project::default());
-    let pieces: BTreeSet<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
+    let pieces: BTreeSet<_> = editor.execute(place(0.0)).unwrap().new_objects().collect();
     let lock = Command::SetLocked {
         pieces: pieces.clone(),
         is_locked: true,
@@ -325,4 +326,25 @@ fn a_recovered_project_is_changed_until_it_is_saved() {
     assert!(editor.is_changed());
     editor.mark_saved(editor.state());
     assert!(!editor.is_changed());
+}
+
+#[test]
+fn a_drawing_object_is_added_changed_and_undone() {
+    let mut editor = Editor::new(Project::default());
+    let line = |length: f64| DrawingShape::Line([DVec2::ZERO, DVec2::new(length, 0.0)]);
+    let layer = ObjectId::FIRST;
+    let command = Command::Annotate {
+        shape: line(100.0),
+        layer,
+    };
+    let object = editor.execute(command).unwrap().new_objects().next();
+    let object = object.unwrap();
+    let shape = line(200.0);
+    editor.execute(Command::Redraw { object, shape }).unwrap();
+    let kinds = |editor: &Editor| editor.next_undo().map(|summary| summary.kind);
+    assert_eq!(kinds(&editor), Some(EditKind::Redraw));
+    editor.undo();
+    assert_eq!(kinds(&editor), Some(EditKind::Annotate));
+    let drawing = editor.project().track().drawing(object).unwrap();
+    assert_eq!(drawing.shape, line(100.0));
 }

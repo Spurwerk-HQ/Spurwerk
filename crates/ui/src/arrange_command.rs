@@ -23,8 +23,6 @@ use crate::project_desk::ProjectAccess;
 use crate::situation::Situation;
 use crate::workspace::Workspace;
 
-const HALF_TURN: Angle = Angle::from_degrees(180.0);
-const QUARTER_TURN: Angle = Angle::from_degrees(90.0);
 /// Pieces that differ by less count as lined up.
 const ROUNDING: Length = Length::from_millimetres(0.001);
 const ROUNDING_TURN: Angle = Angle::from_degrees(0.001);
@@ -182,7 +180,7 @@ fn mirror(situation: &Situation<'_>, flip: Flip) -> Arranged {
 /// The mirroring movement about `centre`.
 fn flipped(centre: DVec2, flip: Flip) -> Placement {
     let (offset, rotation) = match flip {
-        Flip::LeftToRight => (DVec2::X * centre.x * 2.0, HALF_TURN),
+        Flip::LeftToRight => (DVec2::X * centre.x * 2.0, Angle::HALF_TURN),
         Flip::TopToBottom => (DVec2::Y * centre.y * 2.0, Angle::ZERO),
     };
     Placement::new(offset, rotation).mirrored()
@@ -227,8 +225,8 @@ fn lining_up(start: Pose, wanted: Pose, alignment: Alignment) -> Placement {
         Alignment::Direction => {
             let turn = (wanted.direction - start.direction).normalised();
             // Track has no front, so it never turns by more than a quarter.
-            let turn = if turn.abs() > QUARTER_TURN {
-                (turn + HALF_TURN).normalised()
+            let turn = if turn.abs() > Angle::QUARTER_TURN {
+                (turn + Angle::HALF_TURN).normalised()
             } else {
                 turn
             };

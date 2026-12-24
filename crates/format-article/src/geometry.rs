@@ -38,7 +38,7 @@ pub struct GeometryValue {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct PoseValue {
+pub struct PoseValue {
     /// The place, x to the right and y up.
     at_mm: Point,
     /// The direction against the clock from the x axis.

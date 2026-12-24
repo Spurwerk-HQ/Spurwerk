@@ -14,6 +14,115 @@
       "insulated": "left"
     }
   ],
+  "drawings": [
+    {
+      "id": 11,
+      "layer": 2,
+      "locked": true,
+      "shape": {
+        "endsMm": [
+          [
+            0.0,
+            -20.0
+          ],
+          [
+            239.0,
+            -20.0
+          ]
+        ],
+        "kind": "line"
+      }
+    },
+    {
+      "id": 12,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "endsMm": [
+          [
+            0.0,
+            -20.0
+          ],
+          [
+            239.0,
+            -20.0
+          ]
+        ],
+        "kind": "dimension",
+        "offsetMm": -25.0,
+        "textSizeMm": 8.0
+      }
+    },
+    {
+      "id": 13,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "centre": {
+          "atMm": [
+            0.0,
+            500.0
+          ],
+          "directionDeg": 15.0
+        },
+        "kind": "rectangle",
+        "sizeMm": [
+          300.0,
+          120.0
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "centre": {
+          "atMm": [
+            400.0,
+            500.0
+          ],
+          "directionDeg": 15.0
+        },
+        "kind": "ellipse",
+        "sizeMm": [
+          80.0,
+          80.0
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "kind": "text",
+        "start": {
+          "atMm": [
+            0.0,
+            600.0
+          ],
+          "directionDeg": 0.0
+        },
+        "text": "Bahnhof\nSüd",
+        "textSizeMm": 20.0
+      }
+    },
+    {
+      "id": 16,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "atMm": [
+          119.5,
+          0.0
+        ],
+        "kind": "note",
+        "link": "https://example.org/signal",
+        "text": "Hier fehlt noch ein Signal."
+      }
+    }
+  ],
   "layers": [
     {
       "colour": [

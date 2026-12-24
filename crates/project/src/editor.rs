@@ -34,16 +34,19 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    /// The pieces that the command added.
-    pub fn new_pieces(&self) -> impl Iterator<Item = ObjectId> {
+    /// The pieces and drawing objects that the command added.
+    pub fn new_objects(&self) -> impl Iterator<Item = ObjectId> {
         self.track
             .changes()
             .iter()
             .filter_map(|change| match change {
                 Change::Piece {
                     id, before: None, ..
+                }
+                | Change::Drawing {
+                    id, before: None, ..
                 } => Some(*id),
-                Change::Piece { .. } | _ => None,
+                Change::Piece { .. } | Change::Drawing { .. } | _ => None,
             })
     }
 }
@@ -246,6 +249,8 @@ impl Editor {
                 self.use_articles(&copied.articles)?;
                 edit
             }
+            Command::Annotate { shape, layer } => plan.annotate([shape], layer, new_id?)?,
+            Command::Redraw { object, shape } => plan.redraw(object, shape)?,
             Command::Remove(pieces) => plan.remove(&pieces)?,
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
             Command::Arrange(groups) => plan.move_groups(&groups, tolerance)?,

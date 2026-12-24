@@ -13,6 +13,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
@@ -51,7 +52,7 @@ pub enum Command {
         /// The pieces.
         pieces: Vec<NewPiece>,
     },
-    /// Places copies of pieces, joined as they were.
+    /// Places copies of objects, pieces joined as they were.
     Paste {
         /// The copies.
         copied: Copied,
@@ -60,18 +61,32 @@ pub enum Command {
         /// The layer they go on.
         layer: ObjectId,
     },
-    /// Takes pieces away.
+    /// Adds a drawing object.
+    Annotate {
+        /// What it shows and where.
+        shape: DrawingShape,
+        /// The layer it goes on.
+        layer: ObjectId,
+    },
+    /// Lets a drawing object show something else.
+    Redraw {
+        /// The object.
+        object: ObjectId,
+        /// What it shows and where.
+        shape: DrawingShape,
+    },
+    /// Takes objects away.
     Remove(BTreeSet<ObjectId>),
-    /// Moves and turns pieces together.
+    /// Moves and turns objects together.
     Move {
         /// The pieces.
         pieces: BTreeSet<ObjectId>,
         /// The movement of the plan that they follow.
         movement: Placement,
     },
-    /// Moves and turns groups of pieces, each by a movement of its own.
+    /// Moves and turns groups of objects, each by a movement of its own.
     Arrange(Vec<(BTreeSet<ObjectId>, Placement)>),
-    /// Mirrors pieces together.
+    /// Mirrors objects together.
     Mirror {
         /// The pieces.
         pieces: BTreeSet<ObjectId>,
@@ -113,14 +128,14 @@ pub enum Command {
         /// The length of the easement.
         length: Length,
     },
-    /// Locks pieces or releases them.
+    /// Locks objects or releases them.
     SetLocked {
         /// The pieces.
         pieces: BTreeSet<ObjectId>,
         /// Whether they are locked afterwards.
         is_locked: bool,
     },
-    /// Moves pieces to another layer.
+    /// Moves objects to another layer.
     MoveToLayer {
         /// The pieces.
         pieces: BTreeSet<ObjectId>,

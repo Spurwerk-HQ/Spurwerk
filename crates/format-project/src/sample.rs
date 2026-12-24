@@ -36,12 +36,19 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
+use spwk_track::api::Dimension;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Frame;
 use spwk_track::api::Insulation;
+use spwk_track::api::Label;
 use spwk_track::api::Layer;
+use spwk_track::api::Note;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
+use spwk_track::api::WebAddress;
 
 const LENGTH: f64 = 119.5;
 
@@ -169,6 +176,47 @@ fn layers(ground: ObjectId, hidden: ObjectId) -> Vec<Layer> {
     ]
 }
 
+fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
+    let at = |x: f64, y: f64| DVec2::new(x, y);
+    let ends = [at(0.0, -20.0), at(2.0 * LENGTH, -20.0)];
+    let frame = |x: f64, width: f64, height: f64| Frame {
+        centre: Pose::new(at(x, 500.0), Angle::from_degrees(15.0)),
+        width: mm(width),
+        height: mm(height),
+    };
+    let shapes = [
+        DrawingShape::Line(ends),
+        DrawingShape::Dimension(Dimension {
+            ends,
+            offset: mm(-25.0),
+            text_size: mm(8.0),
+        }),
+        DrawingShape::Rectangle(frame(0.0, 300.0, 120.0)),
+        DrawingShape::Ellipse(frame(400.0, 80.0, 80.0)),
+        DrawingShape::Text(Label {
+            start: Pose::new(at(0.0, 600.0), Angle::ZERO),
+            text_size: mm(20.0),
+            text: "Bahnhof\nSüd".to_owned(),
+        }),
+        DrawingShape::Note(Note {
+            at: at(LENGTH, 0.0),
+            text: "Hier fehlt noch ein Signal.".to_owned(),
+            link: WebAddress::parse("https://example.org/signal"),
+        }),
+    ];
+    let ids = (11..).filter_map(ObjectId::new);
+    let drawings = ids.zip(shapes).map(|(id, shape)| DrawingObject {
+        id,
+        layer: ground,
+        is_locked: false,
+        shape,
+    });
+    let mut drawings: Vec<_> = drawings.collect();
+    drawings[0].layer = hidden;
+    drawings[0].is_locked = true;
+    drawings
+}
+
 fn small_layout() -> Project {
     let articles = articles();
     let [
@@ -251,6 +299,7 @@ fn small_layout() -> Project {
         Insulation::Left,
     )];
     let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
+    let track = track.with_drawings(drawings(ground, hidden)).unwrap();
     let settings = ProjectSettings::default()
         .with_scale(Scale::new(87.0))
         .with_title("Beispielanlage „Süd“".to_owned())

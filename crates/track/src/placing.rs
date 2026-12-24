@@ -18,6 +18,7 @@ use crate::connecting::Partners;
 use crate::connecting::Tolerance;
 use crate::edit::Change;
 use crate::edit::Edit;
+use crate::object::Object;
 use crate::piece::Piece;
 use crate::piece::Source;
 use crate::plan::TrackPlan;
@@ -123,23 +124,30 @@ impl TrackPlan {
         Ok((edit, placed))
     }
 
-    /// Takes pieces away, together with their connections.
+    /// Takes objects away, pieces together with their connections.
     ///
     /// # Errors
     ///
-    /// The refusal says that a piece is unknown or locked.
+    /// The refusal says that an object is unknown or locked.
     pub fn remove(&self, pieces: &BTreeSet<ObjectId>) -> Result<Edit, Refusal> {
         let removed = pieces
             .iter()
-            .map(|id| self.editable(*id))
+            .map(|id| self.editable_object(*id))
             .collect::<Result<Vec<_>, _>>()?;
         let mut edit = Edit::default();
         self.part(&mut edit, pieces, Parting::All);
-        for piece in removed {
-            edit.push(Change::Piece {
-                id: piece.id,
-                before: Some(Arc::clone(piece)),
-                after: None,
+        for object in removed {
+            edit.push(match object {
+                Object::Piece(piece) => Change::Piece {
+                    id: piece.id,
+                    before: Some(Arc::clone(piece)),
+                    after: None,
+                },
+                Object::Drawing(drawing) => Change::Drawing {
+                    id: drawing.id,
+                    before: Some(Arc::clone(drawing)),
+                    after: None,
+                },
             });
         }
         Ok(edit)

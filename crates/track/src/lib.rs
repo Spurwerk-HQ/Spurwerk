@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The track plan: its pieces, how they connect and how they are edited.
+//! The track plan: its pieces, how they connect, what is drawn beside them and how all of it is
+//! edited.
 //!
 //! A plan never changes on its own. A command looks at the plan and returns an [`api::Edit`], the
 //! changes with the state before and after each; applying it changes the plan and applying its
@@ -9,17 +10,20 @@
 
 pub mod api;
 
+mod annotating;
 mod beside;
 mod clipping;
 mod connecting;
 mod connection;
 mod cutting;
 mod drawing;
+mod drawing_object;
 mod easing;
 mod edit;
 mod layer;
 mod mirroring;
 mod moving;
+mod object;
 mod piece;
 mod placing;
 mod plan;
@@ -27,6 +31,7 @@ mod refusal;
 mod reshaping;
 mod snapping;
 mod topology;
+mod web_address;
 
 #[cfg(test)]
 mod test_track;

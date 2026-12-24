@@ -13,21 +13,24 @@ use spwk_shared_kernel::api::ObjectId;
 
 use crate::connection::Connection;
 use crate::connection::Insulation;
+use crate::drawing_object::DrawingObject;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::edit::give_shape;
 use crate::layer::Layer;
+use crate::object::Object;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::piece::Source;
 use crate::refusal::Refusal;
 
-/// The track pieces of a layout, their connections and their layers.
+/// The track pieces of a layout with their connections, and the drawing objects, all on layers.
 ///
 /// A clone shares its pieces, so a snapshot for another thread is cheap.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TrackPlan {
     pieces: BTreeMap<ObjectId, Arc<Piece>>,
+    drawings: BTreeMap<ObjectId, Arc<DrawingObject>>,
     /// Each connection from both of its ends.
     connections: BTreeMap<EndpointRef, Partner>,
     layers: Vec<Layer>,
@@ -46,6 +49,7 @@ impl Default for TrackPlan {
     fn default() -> Self {
         Self {
             pieces: BTreeMap::new(),
+            drawings: BTreeMap::new(),
             connections: BTreeMap::new(),
             layers: vec![Layer::new(ObjectId::FIRST, String::new())],
         }
@@ -68,6 +72,7 @@ impl TrackPlan {
         }
         let mut plan = Self {
             pieces: BTreeMap::new(),
+            drawings: BTreeMap::new(),
             connections: BTreeMap::new(),
             layers,
         };
@@ -95,6 +100,28 @@ impl TrackPlan {
         Ok(plan)
     }
 
+    /// The plan with drawing objects, as a file holds them, in place of its own.
+    ///
+    /// # Errors
+    ///
+    /// The error says what contradicts the rest of the plan.
+    pub fn with_drawings(
+        mut self,
+        drawings: impl IntoIterator<Item = DrawingObject>,
+    ) -> Result<Self, Refusal> {
+        self.drawings.clear();
+        for drawing in drawings {
+            if self.layer(drawing.layer).is_none() {
+                return Err(Refusal::UnknownLayer);
+            }
+            if !drawing.shape.is_valid() {
+                return Err(Refusal::OutOfRange);
+            }
+            self.drawings.insert(drawing.id, Arc::new(drawing));
+        }
+        Ok(self)
+    }
+
     /// Every piece in the order of its ID.
     pub fn pieces(&self) -> impl ExactSizeIterator<Item = &Arc<Piece>> {
         self.pieces.values()
@@ -104,6 +131,30 @@ impl TrackPlan {
     #[must_use]
     pub fn piece(&self, id: ObjectId) -> Option<&Arc<Piece>> {
         self.pieces.get(&id)
+    }
+
+    /// Every drawing object in the order of its ID.
+    pub fn drawings(&self) -> impl ExactSizeIterator<Item = &Arc<DrawingObject>> {
+        self.drawings.values()
+    }
+
+    /// The drawing object with this ID.
+    #[must_use]
+    pub fn drawing(&self, id: ObjectId) -> Option<&Arc<DrawingObject>> {
+        self.drawings.get(&id)
+    }
+
+    /// Every piece and then every drawing object.
+    pub fn objects(&self) -> impl Iterator<Item = Object<'_>> {
+        let drawings = self.drawings().map(Object::Drawing);
+        self.pieces().map(Object::Piece).chain(drawings)
+    }
+
+    /// The piece or drawing object with this ID.
+    #[must_use]
+    pub fn object(&self, id: ObjectId) -> Option<Object<'_>> {
+        let piece = self.piece(id).map(Object::Piece);
+        piece.or_else(|| self.drawing(id).map(Object::Drawing))
     }
 
     /// Every layer, the lowest first.
@@ -190,7 +241,8 @@ impl TrackPlan {
     pub fn last_id(&self) -> ObjectId {
         let layers = self.layers.iter().map(|layer| layer.id).max();
         let pieces = self.pieces.last_key_value().map(|(id, _)| *id);
-        layers.max(pieces).unwrap_or(ObjectId::FIRST)
+        let drawings = self.drawings.last_key_value().map(|(id, _)| *id);
+        layers.max(pieces).max(drawings).unwrap_or(ObjectId::FIRST)
     }
 
     /// The plan in which every piece without a shape has the one that `shape` knows for it.
@@ -214,6 +266,13 @@ impl TrackPlan {
                         self.pieces.remove(id);
                     }
                 }
+                Change::Drawing { id, after, .. } => {
+                    if let Some(drawing) = after {
+                        self.drawings.insert(*id, Arc::clone(drawing));
+                    } else {
+                        self.drawings.remove(id);
+                    }
+                }
                 Change::Joined(connection) => self.join(*connection),
                 Change::Parted(connection) => {
                     for end in connection.ends() {
@@ -233,20 +292,28 @@ impl TrackPlan {
         }
     }
 
-    /// Whether there is such a piece and neither it nor its layer is locked.
+    /// Whether there is such an object and neither it nor its layer is locked.
     #[must_use]
     pub fn is_editable(&self, id: ObjectId) -> bool {
-        self.editable(id).is_ok()
+        self.editable_object(id).is_ok()
+    }
+
+    /// The object, if neither it nor its layer is locked.
+    pub(crate) fn editable_object(&self, id: ObjectId) -> Result<Object<'_>, Refusal> {
+        let object = self.object(id).ok_or(Refusal::UnknownPiece)?;
+        let layer = self.layer(object.layer());
+        if object.is_locked() || layer.is_some_and(|layer| layer.is_locked) {
+            return Err(Refusal::Locked);
+        }
+        Ok(object)
     }
 
     /// The piece, if neither it nor its layer is locked.
     pub(crate) fn editable(&self, id: ObjectId) -> Result<&Arc<Piece>, Refusal> {
-        let piece = self.piece(id).ok_or(Refusal::UnknownPiece)?;
-        let is_layer_locked = self.layer(piece.layer).is_some_and(|layer| layer.is_locked);
-        if piece.is_locked || is_layer_locked {
-            return Err(Refusal::Locked);
+        match self.editable_object(id)? {
+            Object::Piece(piece) => Ok(piece),
+            Object::Drawing(_) => Err(Refusal::UnknownPiece),
         }
-        Ok(piece)
     }
 
     fn join(&mut self, connection: Connection) {

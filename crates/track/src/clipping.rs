@@ -17,6 +17,7 @@ use crate::connecting::Partners;
 use crate::connecting::Tolerance;
 use crate::connection::Connection;
 use crate::connection::Insulation;
+use crate::drawing_object::DrawingShape;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::piece::EndpointRef;
@@ -25,11 +26,13 @@ use crate::placing::NewPiece;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
 
-/// Copies of pieces and of the joints between them, which no longer depend on their plan.
+/// Copies of pieces, of the joints between them and of drawing objects, which no longer depend on
+/// their plan.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clipping {
     pieces: Vec<NewPiece>,
     joints: Vec<Joint>,
+    drawings: Vec<DrawingShape>,
 }
 
 /// Two endpoints of copied pieces, each of which is given by its place among the pieces.
@@ -41,10 +44,10 @@ struct Joint {
 }
 
 impl Clipping {
-    /// The number of pieces.
+    /// The number of objects.
     #[must_use]
     pub const fn count(&self) -> usize {
-        self.pieces.len()
+        self.pieces.len() + self.drawings.len()
     }
 
     /// The articles that the pieces use.
@@ -54,23 +57,29 @@ impl Clipping {
         sources.filter_map(Source::article).collect()
     }
 
-    /// The rectangle around the track where it was copied.
+    /// The rectangle around the objects where they were copied.
     #[must_use]
     pub fn bounds(&self) -> Option<Bounds> {
         let curves = self.pieces.iter().flat_map(|piece| {
             let curves = piece.geometry.curves().into_iter();
             curves.map(|curve| curve.placed(piece.placement))
         });
+        let drawings = self.drawings.iter().map(DrawingShape::bounds);
         curves
             .map(|curve| Curve::bounds(&curve))
+            .chain(drawings)
             .reduce(Bounds::union)
     }
 }
 
 impl TrackPlan {
-    /// Copies pieces, or returns `None` if there are none or one of them has no known shape.
+    /// Copies objects, or returns `None` if there are none or a piece among them has no known shape.
     #[must_use]
-    pub fn clipping(&self, pieces: &BTreeSet<ObjectId>) -> Option<Clipping> {
+    pub fn clipping(&self, objects: &BTreeSet<ObjectId>) -> Option<Clipping> {
+        let drawings = objects.iter().filter_map(|id| self.drawing(*id));
+        let drawings: Vec<_> = drawings.map(|drawing| drawing.shape.clone()).collect();
+        let is_piece = |id: &&ObjectId| self.drawing(**id).is_none();
+        let pieces: Vec<_> = objects.iter().filter(is_piece).copied().collect();
         let copies: Option<Vec<_>> = pieces
             .iter()
             .map(|id| {
@@ -98,10 +107,12 @@ impl TrackPlan {
                 insulation: connection.insulation(),
             })
         });
-        Some(Clipping {
+        let clipping = Clipping {
             joints: joints.collect(),
-            pieces: copies.filter(|copies| !copies.is_empty())?,
-        })
+            pieces: copies?,
+            drawings,
+        };
+        (clipping.count() > 0).then_some(clipping)
     }
 
     /// Places copies, moved by `movement` and all on one layer, numbered from `first_id` on.
@@ -135,6 +146,12 @@ impl TrackPlan {
                 let connection = Connection::insulated(one, other, joint.insulation);
                 edit.push(Change::Joined(connection));
             }
+        }
+        if !clipping.drawings.is_empty() {
+            let next = placed.last().map_or(Some(first_id), |id| id.next());
+            let drawings = clipping.drawings.iter().cloned();
+            let drawings = drawings.map(|drawing| drawing.placed(movement));
+            edit.append(self.annotate(drawings, layer, next.ok_or(Refusal::Full)?)?);
         }
         let placed = placed.into_iter().collect();
         self.join_after(&mut edit, &placed, Partners::OutsideGroup, tolerance);

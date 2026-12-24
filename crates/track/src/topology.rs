@@ -57,7 +57,8 @@ impl TrackPlan {
         self.reached(pieces, |_| true)
     }
 
-    /// `pieces` as groups, each of which is joined within itself but to no other one.
+    /// `pieces` as groups, each of which is joined within itself but to no other one. A drawing
+    /// object is a group of its own.
     #[must_use]
     pub fn groups(&self, pieces: &BTreeSet<ObjectId>) -> Vec<BTreeSet<ObjectId>> {
         let mut rest = pieces.clone();
@@ -66,6 +67,9 @@ impl TrackPlan {
             let mut group = self.reached([first], |piece| pieces.contains(&piece.id));
             group.retain(|id| pieces.contains(id));
             rest.retain(|id| !group.contains(id));
+            if self.drawing(first).is_some() {
+                group.insert(first);
+            }
             if !group.is_empty() {
                 groups.push(group);
             }

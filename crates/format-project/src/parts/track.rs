@@ -25,6 +25,7 @@ use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
@@ -32,6 +33,7 @@ use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
+use crate::parts::drawing::DrawingValue;
 use crate::parts::id::Id;
 
 /// The track plan.
@@ -45,6 +47,8 @@ pub(crate) struct TrackPart {
     pieces: Vec<PieceValue>,
     /// The pairs of joined endpoints. No endpoint is in two of them.
     connections: Vec<ConnectionValue>,
+    /// The drawing objects.
+    drawings: Vec<DrawingValue>,
 }
 
 /// Two joined endpoints.
@@ -75,13 +79,13 @@ enum InsulatedValue {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct LayerValue {
-    /// The ID, which no piece or other layer has.
+    /// The ID, which no piece, drawing object or other layer has.
     id: Id,
     /// The name, which may be empty.
     name: Text,
     /// Whether the plan shows the layer.
     visible: bool,
-    /// Whether the pieces of the layer are locked.
+    /// Whether the objects of the layer are locked.
     locked: bool,
     /// Whether the layer is a module.
     module: bool,
@@ -95,7 +99,7 @@ struct LayerValue {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PieceValue {
-    /// The ID, which no layer or other piece has.
+    /// The ID, which no layer, drawing object or other piece has.
     id: Id,
     /// The layer that the piece lies on.
     layer: Id,
@@ -141,6 +145,10 @@ impl From<&TrackPlan> for TrackPart {
             layers: plan.layers().iter().map(LayerValue::from).collect(),
             pieces: plan.pieces().map(|piece| piece.as_ref().into()).collect(),
             connections: plan.connections().map(ConnectionValue::from).collect(),
+            drawings: plan
+                .drawings()
+                .map(|drawing| drawing.as_ref().into())
+                .collect(),
         }
     }
 }
@@ -243,10 +251,16 @@ impl TrackPart {
             .into_iter()
             .map(|piece| piece.into_piece(&shapes))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut ids = BTreeSet::new();
-        let mut all = layers.iter().map(|layer| layer.id);
-        let mut others = pieces.iter().map(|piece| piece.id);
-        if !all.all(|id| ids.insert(id)) || !others.all(|id| ids.insert(id)) {
+        let drawings = self
+            .drawings
+            .into_iter()
+            .map(DrawingObject::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut seen = BTreeSet::new();
+        let ids = layers.iter().map(|layer| layer.id);
+        let ids = ids.chain(pieces.iter().map(|piece| piece.id));
+        let mut ids = ids.chain(drawings.iter().map(|drawing| drawing.id));
+        if !ids.all(|id| seen.insert(id)) {
             return Err(Invalid);
         }
         let connections = self
@@ -254,7 +268,9 @@ impl TrackPart {
             .into_iter()
             .map(Connection::try_from)
             .collect::<Result<Vec<_>, _>>()?;
-        TrackPlan::from_parts(layers, pieces, connections).or(Err(Invalid))
+        TrackPlan::from_parts(layers, pieces, connections)
+            .and_then(|plan| plan.with_drawings(drawings))
+            .or(Err(Invalid))
     }
 }
 

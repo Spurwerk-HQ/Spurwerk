@@ -44,7 +44,6 @@ pub(crate) const FARTHEST: Length = Length::from_millimetres(1_000_000.0);
 pub(crate) const SHORTEST_TRACK: Length = Length::from_millimetres(1.0);
 pub(crate) const LONGEST_TRACK: Length = Length::from_millimetres(100_000.0);
 pub(crate) const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);
-pub(crate) const FULL_TURN: Angle = Angle::from_degrees(360.0);
 
 /// Fills `ui` with the values of the selection and returns the edit that the user asks for.
 ///
@@ -192,9 +191,9 @@ impl<'a> Inspected<'a> {
                 let range = SHORTEST_TRACK..=LONGEST_TRACK;
                 let new_radius = self.form.show(ui, label, Some(radius), range);
                 let label = MessageId::new("inspector-angle");
-                let new_angle = self
-                    .form
-                    .show(ui, label, Some(angle), SMALLEST_TURN..=FULL_TURN);
+                let new_angle =
+                    self.form
+                        .show(ui, label, Some(angle), SMALLEST_TURN..=Angle::FULL_TURN);
                 self.fixed(ui, MessageId::new("inspector-length"), piece.length());
                 (new_radius.is_some() || new_angle.is_some()).then(|| {
                     let radius = new_radius.unwrap_or(radius);
@@ -237,9 +236,12 @@ impl<'a> Inspected<'a> {
         let y = self.form.show(ui, label, at(start.position.y), far);
         let label = MessageId::new("inspector-direction");
         let direction = Angle::from_degrees(start.direction.degrees().rem_euclid(360.0));
-        let turned = self
-            .form
-            .show(ui, label, Some(direction), -FULL_TURN..=FULL_TURN);
+        let turned = self.form.show(
+            ui,
+            label,
+            Some(direction),
+            -Angle::FULL_TURN..=Angle::FULL_TURN,
+        );
 
         if x.is_none() && y.is_none() && turned.is_none() {
             return None;

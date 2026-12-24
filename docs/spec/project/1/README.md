@@ -76,8 +76,8 @@ number back.
 
 Beyond the schemas these rules hold:
 
-- **IDs.** Layers and pieces share one range of IDs, and each ID occurs once.
-- **Layers.** Every piece names a layer that exists.
+- **IDs.** Layers, pieces and drawing objects share one range of IDs, and each ID occurs once.
+- **Layers.** Every piece and every drawing object names a layer that exists.
 - **Articles.** An article that a piece uses is listed in `articles`, each article once. An
   `embedded` article is a copy that no later change of a catalogue reaches. A `referenced` article
   belongs to third-party data: the file holds what names it and nothing of its data. Of a `lost`
@@ -95,6 +95,12 @@ Beyond the schemas these rules hold:
 - **Connections.** An endpoint is part of at most one connection. `insulated` names the rails that the
   joint interrupts, `left`, `right` or `both`, as seen from the first of its `ends` looking away from
   that piece.
+- **Drawing objects.** Every size is above 0, and the two ends of a line or
+  dimension line lie apart. A dimension line shows the distance of its ends, which the file does not
+  repeat. The `link` of a note is the address of a web page: it starts with `https://` or
+  `http://`, names a host without a user name, has at most 2,048 bytes and holds no white space,
+  control characters, quotation marks, angle or curly brackets, backslash, caret, vertical bar or
+  grave accent. A reader never opens it unasked.
 
 ## Limits
 
@@ -124,5 +130,5 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 Each folder holds the entries of one file as readable JSON:
 
 - [`empty`](examples/empty/manifest.json): a new Project;
-- [`small-layout`](examples/small-layout/manifest.json): every kind of piece and article. All
+- [`small-layout`](examples/small-layout/manifest.json): every kind of piece, drawing object and article. All
   articles in it are invented.

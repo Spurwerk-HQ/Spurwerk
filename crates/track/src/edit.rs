@@ -9,6 +9,7 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connection::Connection;
+use crate::drawing_object::DrawingObject;
 use crate::layer::Layer;
 use crate::piece::Piece;
 use crate::piece::Source;
@@ -25,6 +26,15 @@ pub enum Change {
         before: Option<Arc<Piece>>,
         /// The piece after, or `None` if it is gone.
         after: Option<Arc<Piece>>,
+    },
+    /// A drawing object came, went or changed.
+    Drawing {
+        /// The object.
+        id: ObjectId,
+        /// The object before, or `None` if it is new.
+        before: Option<Arc<DrawingObject>>,
+        /// The object after, or `None` if it is gone.
+        after: Option<Arc<DrawingObject>>,
     },
     /// Two endpoints were joined.
     Joined(Connection),
@@ -45,6 +55,11 @@ impl Change {
     fn reversed(self) -> Self {
         match self {
             Self::Piece { id, before, after } => Self::Piece {
+                id,
+                before: after,
+                after: before,
+            },
+            Self::Drawing { id, before, after } => Self::Drawing {
                 id,
                 before: after,
                 after: before,

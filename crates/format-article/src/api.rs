@@ -7,6 +7,7 @@ pub use crate::article::ArticleValue;
 pub use crate::article::NumberValue;
 pub use crate::geometry::GeometryValue;
 pub use crate::geometry::Point;
+pub use crate::geometry::PoseValue;
 pub use crate::geometry::point;
 pub use crate::geometry::vector;
 pub use crate::invalid::Invalid;

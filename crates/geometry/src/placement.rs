@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn a_turn_keeps_its_centre() {
         let centre = DVec2::new(100.0, 50.0);
-        let turn = Placement::turning(centre, Angle::from_degrees(90.0));
+        let turn = Placement::turning(centre, Angle::QUARTER_TURN);
         assert!(turn.point(centre).abs_diff_eq(centre, 1e-9));
         let right = turn.point(centre + DVec2::X);
         assert!(right.abs_diff_eq(centre + DVec2::Y, 1e-9));

@@ -55,6 +55,8 @@ command-undo = { $edit ->
     [merge] Zusammenfügen rückgängig machen
     [insulate] Isolieren rückgängig machen
     [reshape] Umformen rückgängig machen
+    [annotate] Ergänzung der Zeichnung rückgängig machen
+    [redraw] Änderung der Zeichnung rückgängig machen
     [ease] Übergangsbogen rückgängig machen
     [lock] { $count ->
         [one] Sperren von { $count } Stück rückgängig machen
@@ -103,6 +105,8 @@ command-redo = { $edit ->
     [merge] Zusammenfügen wiederholen
     [insulate] Isolieren wiederholen
     [reshape] Umformen wiederholen
+    [annotate] Ergänzung der Zeichnung wiederholen
+    [redraw] Änderung der Zeichnung wiederholen
     [ease] Übergangsbogen wiederholen
     [lock] { $count ->
         [one] Sperren von { $count } Stück wiederholen

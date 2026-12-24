@@ -103,6 +103,35 @@
       "$ref": "#/$defs/Number",
       "description": "An angle in degrees."
     },
+    "DrawingValue": {
+      "additionalProperties": false,
+      "description": "A drawing object, which explains the plan and is no track.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The ID, which no layer, piece or other drawing object has."
+        },
+        "layer": {
+          "$ref": "#/$defs/Id",
+          "description": "The layer that the object lies on."
+        },
+        "locked": {
+          "description": "Whether the object is locked.",
+          "type": "boolean"
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeValue",
+          "description": "What it shows and where."
+        }
+      },
+      "required": [
+        "id",
+        "layer",
+        "locked",
+        "shape"
+      ],
+      "type": "object"
+    },
     "EndpointValue": {
       "additionalProperties": false,
       "description": "An endpoint of a piece.",
@@ -186,10 +215,10 @@
         },
         "id": {
           "$ref": "#/$defs/Id",
-          "description": "The ID, which no piece or other layer has."
+          "description": "The ID, which no piece, drawing object or other layer has."
         },
         "locked": {
-          "description": "Whether the pieces of the layer are locked.",
+          "description": "Whether the objects of the layer are locked.",
           "type": "boolean"
         },
         "module": {
@@ -247,7 +276,7 @@
         },
         "id": {
           "$ref": "#/$defs/Id",
-          "description": "The ID, which no layer or other piece has."
+          "description": "The ID, which no layer, drawing object or other piece has."
         },
         "layer": {
           "$ref": "#/$defs/Id",
@@ -348,6 +377,206 @@
       ],
       "type": "object"
     },
+    "ShapeValue": {
+      "description": "What a drawing object shows.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A line.",
+          "properties": {
+            "endsMm": {
+              "description": "The two ends, which lie apart.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "line",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "endsMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A line that gives the distance of two points.",
+          "properties": {
+            "endsMm": {
+              "description": "The points, which lie apart.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "dimension",
+              "type": "string"
+            },
+            "offsetMm": {
+              "$ref": "#/$defs/Number",
+              "description": "How far the line runs to the left of the points, seen from the first to the second."
+            },
+            "textSizeMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The font size of the figures, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "endsMm",
+            "offsetMm",
+            "textSizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rectangle.",
+          "properties": {
+            "centre": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The centre, looking along the width."
+            },
+            "kind": {
+              "const": "rectangle",
+              "type": "string"
+            },
+            "sizeMm": {
+              "description": "The width and the height, both above 0.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "centre",
+            "sizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An ellipse, which is a circle if it is as wide as it is high.",
+          "properties": {
+            "centre": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The centre, looking along the width."
+            },
+            "kind": {
+              "const": "ellipse",
+              "type": "string"
+            },
+            "sizeMm": {
+              "description": "The width and the height, both above 0.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "centre",
+            "sizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Text on the plan.",
+          "properties": {
+            "kind": {
+              "const": "text",
+              "type": "string"
+            },
+            "start": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The start of the first line on its baseline, looking along the line."
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text, which is not blank. A line feed begins another line."
+            },
+            "textSizeMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The font size, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "start",
+            "textSizeMm",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A note.",
+          "properties": {
+            "atMm": {
+              "description": "The point that the note is about.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "note",
+              "type": "string"
+            },
+            "link": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The address of a web page, which starts with `https://` or `http://`."
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text, which may be empty."
+            }
+          },
+          "required": [
+            "kind",
+            "atMm",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Text": {
       "description": "A text of at most 10,000 characters.",
       "maxLength": 10000,
@@ -371,6 +600,13 @@
       },
       "type": "array"
     },
+    "drawings": {
+      "description": "The drawing objects.",
+      "items": {
+        "$ref": "#/$defs/DrawingValue"
+      },
+      "type": "array"
+    },
     "layers": {
       "description": "The layers, the lowest first; there is at least one.",
       "items": {
@@ -389,7 +625,8 @@
   "required": [
     "layers",
     "pieces",
-    "connections"
+    "connections",
+    "drawings"
   ],
   "title": "TrackPart",
   "type": "object"
