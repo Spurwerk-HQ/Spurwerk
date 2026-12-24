@@ -35,6 +35,12 @@ The installed theme is in the folder `themes` of your [data folder](data.md#cont
 there and choose *Read again* in *File > Themes and languages*. If a file has an error, Spurwerk keeps
 the look from before and shows the reason in the list.
 
+## See it everywhere {#gallery}
+
+Choose *File > Themes and languages*, then *Gallery*. It shows every control, the marks on the plan,
+throttles and all values of a theme side by side. Choose another theme or scale at the top to compare.
+Both change back when you close the gallery. The safety controls there do nothing.
+
 ## Share it {#share}
 
 Pack the folder into a ZIP file. You decide on the licence: name it in `theme.toml`. The template itself

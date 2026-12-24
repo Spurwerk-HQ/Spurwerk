@@ -95,6 +95,7 @@ impl Workbench {
                     self.dialog.take()
                 }
             },
+            OpenDialog::Gallery(gallery) => self.gallery(ui, gallery).map(OpenDialog::Gallery),
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
                 let pieces = self.views.selection().objects();

@@ -50,11 +50,11 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Switches between views of the same level inside a panel or dialog |
 | Anatomy | Tab list, tabs with label and optional icon, selection bar, tab panel |
-| Variants | Panel tabs; document tabs with a close button |
+| Variants | Panel tabs; document tabs with a close button; a page list, which stands in a column beside its page, for the pages of a dialog. Where the page would be narrower than 280 dip, the page list becomes a drop-down list above it |
 | Sizes | Tabs `size.control` high, `space.3` on each side of the label; `space.2` when the row is too narrow for that |
-| States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel; unselected: `text.secondary`; hover, focused |
+| States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel, in a page list at its left; unselected: `text.secondary`; hover, focused |
 | Component tokens | `component.tab.label-rest` → `text.secondary`; `component.tab.label-selected` → `text.primary`; `component.tab.bar-selected` → `selection.indicator` |
-| Keyboard | Arrow keys move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
+| Keyboard | Arrow keys along the row or the column move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
 | Pointer and touch | A click selects on release |
 | Accessibility | Roles `TabList`, `Tab` with the selected state, `TabPanel` |
 | Announcements | None |
@@ -71,8 +71,8 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
-| Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip and with a preview 960 dip where the window has room; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
+| Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both; with pages, which a page list (§2) names |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 360 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |

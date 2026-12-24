@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What stands over the window for a while.
+
+use eframe::egui::Ui;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::ActionKind;
+use spwk_ui_kit::api::Button;
+use spwk_ui_kit::api::Dialog;
+use spwk_ui_kit::api::DialogKind;
+use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::Toast;
+use spwk_ui_kit::api::ToastState;
+
+use crate::stage::Stage;
+
+/// The example that is open.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Overlays {
+    #[default]
+    None,
+    Dialog(DialogKind),
+    Toast,
+}
+
+impl Overlays {
+    /// Adds the buttons that open the examples.
+    pub(crate) fn buttons(&mut self, ui: &mut Ui, stage: Stage<'_>) {
+        stage.section(ui, MessageId::new("gallery-overlays"), |ui| {
+            let examples = [
+                (
+                    MessageId::new("gallery-open-dialog"),
+                    Self::Dialog(DialogKind::Input),
+                ),
+                (
+                    MessageId::new("gallery-open-confirmation"),
+                    Self::Dialog(DialogKind::Confirmation),
+                ),
+                (MessageId::new("gallery-open-toast"), Self::Toast),
+            ];
+            stage.cells(ui, &examples, |ui, (label, example)| {
+                let button = Button::new("open", &stage.text(label)).show(ui, stage.kit);
+                if button.clicked() {
+                    *self = example;
+                }
+            });
+        });
+    }
+
+    /// Shows the open example.
+    pub(crate) fn show(&mut self, ui: &Ui, stage: Stage<'_>) {
+        let close = stage.text(MessageId::new("dialog-close"));
+        let is_open = match *self {
+            Self::None => false,
+            Self::Dialog(kind) => dialog(ui, stage, kind),
+            Self::Toast => {
+                let text = stage.text(MessageId::new("gallery-toast"));
+                let toast = Toast::new("gallery-toast", &text, &close);
+                toast.show(ui, stage.kit) == ToastState::Shown
+            }
+        };
+        if !is_open {
+            *self = Self::None;
+        }
+    }
+}
+
+/// Shows a dialog with every kind of button; returns whether it stays open.
+fn dialog(ui: &Ui, stage: Stage<'_>, kind: DialogKind) -> bool {
+    let text = |id| stage.text(id);
+    let title = text(MessageId::new("gallery-dialog"));
+    let description = text(MessageId::new("gallery-dialog-text"));
+    let cancel = text(MessageId::new("dialog-close"));
+    let default = text(MessageId::new("gallery-dialog-default"));
+    let standard = text(MessageId::new("gallery-dialog-standard"));
+    let destructive = text(MessageId::new("gallery-dialog-destructive"));
+    let mut dialog = Dialog::new("gallery-example", &title, &cancel)
+        .kind(kind)
+        .description(&description)
+        .action(ActionKind::Standard, &standard, ())
+        .action(ActionKind::Destructive, &destructive, ());
+    if kind != DialogKind::Confirmation {
+        dialog = dialog.action(ActionKind::Default, &default, ());
+    }
+    dialog.show(ui, stage.kit, |_| {}) == DialogOutcome::Open
+}

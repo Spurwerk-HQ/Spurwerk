@@ -98,7 +98,9 @@ dimmed themes, the theme editor and the gallery that they need:
    in pattern or symbol.
 6. **Second cue.** Every state and status token has a pattern or symbol token beside its colour
    (R-UI-5).
-7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17).
+7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17). Its page of tokens
+   goes through the token IDs themselves, so that none can be missing; that each component has an
+   entry is a check of its own (`gallery`).
 
 The theme files under `crates/theme/themes/` are the source of the values, and a change to them
 updates the tables in [03](03-colour-and-themes.md) in the same change.

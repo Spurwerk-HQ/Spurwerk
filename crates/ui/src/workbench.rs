@@ -23,6 +23,7 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
+use spwk_ui_theme_tools::api::Gallery;
 
 use crate::article_dialog::ArticleDialog;
 use crate::browser::PageFlow;
@@ -63,6 +64,7 @@ use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
 use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
+use gallery::LookTrial;
 
 /// The name of the program, and the title of the main window until its first frame.
 pub(crate) const TITLE: &str = "Spurwerk";
@@ -97,6 +99,8 @@ enum OpenDialog {
     Cut(CutDialog),
     /// The question before pieces of another scale are pasted.
     Paste(PasteDialog),
+    /// An example of every element.
+    Gallery(Box<Gallery>),
 }
 
 impl OpenDialog {
@@ -114,7 +118,8 @@ impl OpenDialog {
             | Self::Article(_)
             | Self::Update(_)
             | Self::Cut(_)
-            | Self::Paste(_) => &[],
+            | Self::Paste(_)
+            | Self::Gallery(_) => &[],
         }
     }
 }
@@ -129,6 +134,7 @@ pub(crate) struct Workbench {
     store: Box<dyn PreferenceStore>,
     translator: Translator,
     look: Look,
+    trial: LookTrial,
     kit: Kit,
     key_map: KeyMap,
     shown: Workspace,
@@ -185,6 +191,7 @@ impl Workbench {
             store: setup.store,
             translator,
             look,
+            trial: LookTrial::default(),
             kit,
             key_map,
             shown,
@@ -226,8 +233,8 @@ impl Workbench {
     fn apply_look(&mut self, context: &Context) {
         if let [default, others @ ..] = self.themes.as_slice() {
             let platform = self.kit.platform();
-            let preferences = &self.preferences.look;
-            self.kit = self.look.kit(default, others, preferences, platform);
+            let preferences = self.trial.look(&self.preferences.look);
+            self.kit = self.look.kit(default, others, &preferences, platform);
         }
         let fonts = self.fonts.in_order(&self.languages, self.translator.tag());
         self.kit.install(context, &fonts);
@@ -261,7 +268,8 @@ impl Workbench {
 
     /// The factor by which everything in the windows is larger than the display makes it.
     pub(crate) fn zoom(&self) -> f32 {
-        self.preferences.scale.factor() * self.look.zoom()
+        let scale = self.trial.scale.unwrap_or(self.preferences.scale);
+        scale.factor() * self.look.zoom()
     }
 
     /// Draws the window's content and follows what the user does with it.
@@ -407,6 +415,7 @@ impl App for Workbench {
 }
 
 mod commands;
+mod gallery;
 mod help;
 mod packs;
 mod panels;

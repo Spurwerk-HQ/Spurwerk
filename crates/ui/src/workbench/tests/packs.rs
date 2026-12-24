@@ -446,3 +446,32 @@ fn the_present_language_and_its_fallbacks_come_first_with_their_fonts() {
     assert_eq!(fonts.tags(&languages, "hy-AM"), ["hy-AM", "el-GR", "ka-GE"]);
     assert_eq!(fonts.tags(&languages, "en-GB"), ["ka-GE", "el-GR", "hy-AM"]);
 }
+
+#[test]
+fn the_gallery_tries_a_theme_and_a_scale_until_it_closes() {
+    let start = Start {
+        size: Vec2::new(1200.0, 800.0),
+        ..Start::default()
+    };
+    let mut window = open(start, Vec::new());
+    window.activate("gallery-open");
+    let pages = window.text("gallery-pages");
+    assert!(window.harness.query_by_label(&pages).is_some());
+
+    window.pick_text("Theme", "Light");
+    assert!(window.harness.state().kit.theme().is_light());
+    window.pick_text("Scale", "150\u{a0}%");
+    window.harness.run_steps(3);
+    assert_eq!(window.harness.ctx.zoom_factor().to_string(), "1.5");
+
+    window.press(Modifiers::NONE, Key::Escape);
+    window.harness.run_steps(3);
+    assert!(!window.harness.state().kit.theme().is_light());
+    assert_eq!(window.harness.ctx.zoom_factor().to_string(), "1");
+    for saved in window.saved.borrow().iter() {
+        assert_eq!(saved.look, LookPreferences::default());
+        assert_eq!(saved.scale, Preferences::default().scale);
+    }
+    let packs = window.text("packs-install");
+    assert!(window.harness.query_by_label(&packs).is_some());
+}

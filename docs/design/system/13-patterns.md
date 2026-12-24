@@ -323,3 +323,20 @@ updated and removed in the same way.
   over what was changed in the data folder, without a restart.
 - Done work is told by a toast, a failure by a dialog with its reason. Reasons for authors are English
   and name what stands in the file.
+
+## 20. The gallery
+
+The gallery shows every component of `ui-kit` in every state, the overlays of the plan canvas, the
+elements of throttles, safety controls and the control panel, and every token, so that a theme can be
+judged at one glance (R-UI-17).
+
+- "Gallery…" in the dialog "Themes and languages" (§19) opens it, because a theme is judged where it is
+  installed. Closing the gallery leads back there.
+- The theme and the scale at its top take effect in the whole window while the gallery is open, and end
+  with it. They change no setting, so that a theme that cannot be read is left with Escape.
+- A page list ([12](12-components-containers.md) §2) names its pages. Below a heading, each component
+  stands at rest, under the pointer, pressed, focused and unavailable, as far as it has the state. The
+  examples work, so that each can be tried by pointer and keyboard.
+- The controls for safety do nothing, and a sentence above them says so. When one is pressed, the
+  gallery says it again. The throttles say that they drive nothing.
+- A component without an example fails `cargo xtask check`.

@@ -62,7 +62,7 @@ All input components share these rules:
 
 | Field | Content |
 |---|---|
-| Purpose | An option that is on or off and takes effect when its form is saved or at once in settings. Not for an immediate action (toggle button) |
+| Purpose | An option that is on or off and counts when its form is confirmed. Not for a setting that takes effect at once (switch, §9) or an immediate action (toggle button) |
 | Anatomy | Box, check mark, label, hint below |
 | Variants | Two states; mixed for a parent of several boxes |
 | Sizes | Box `size.icon-small` inside a target of `size.target-min`; the label is part of the target |
@@ -186,3 +186,24 @@ Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 | egui | A widget of our own in `ui-kit` |
 | Tests | Standard, plus the refusal of the emergency-stop keys |
 | Sources | R-UI-3; [16](16-safety-controls.md) §5 |
+
+## 9. Switch
+
+| Field | Content |
+|---|---|
+| Purpose | A setting that is on or off and takes effect at once. Not for a choice inside a form that is confirmed (check box, §3) or a tool that is on (toggle button) |
+| Anatomy | Track with a thumb, label, hint below |
+| Variants | None |
+| Sizes | Track `size.icon-small` high and twice as wide, inside a target of `size.target-min`; the label is part of the target |
+| States | Off: an empty track with the thumb at its left end; on: `accent.fill` with the thumb in `accent.on-fill` at its right end, so that the place of the thumb tells the state without colour; hover, focused; disabled, with the reason in the hint |
+| Component tokens | The `component.check.*` tokens: a switch and a check box say the same in two situations |
+| Keyboard | Space toggles |
+| Pointer and touch | A click on the track or the label toggles on release; the thumb is not dragged |
+| Accessibility | Role `Switch` with the toggled state; name from the label |
+| Announcements | None |
+| Platform profile | None |
+| Text | The label says what is so while the switch is on ("Follow the system"), never "On" or "Off" |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` that shares its row with the check box |
+| Tests | Standard |
+| Sources | Read 2026-12-24: Microsoft, "Guidelines for app settings" (2026-12-16); GNOME Human Interface Guidelines, "Switches"; Nielsen Norman Group, "Toggle-Switch Guidelines" (2018-07-29) |

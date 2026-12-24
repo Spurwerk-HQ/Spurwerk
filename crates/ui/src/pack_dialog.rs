@@ -42,6 +42,7 @@ pub(crate) enum PackChoice {
     Install,
     Remove(InstalledPack),
     Reload,
+    Gallery,
     Template(PackKind),
 }
 
@@ -162,6 +163,7 @@ fn author_buttons(ui: &mut Ui, kit: &Kit, translator: &Translator) -> Option<Pac
     Paragraph::new("authors", &hint).show(ui, kit);
     ui.spacing_mut().item_spacing = Vec2::splat(kit.length(LengthToken::Space2));
     let buttons = [
+        (MessageId::new("gallery-open"), PackChoice::Gallery),
         (
             MessageId::new("packs-theme-template"),
             PackChoice::Template(PackKind::Theme),

@@ -40,6 +40,7 @@ spwk-theme.workspace = true
 spwk-track.workspace = true
 spwk-ui-canvas.workspace = true
 spwk-ui-kit.workspace = true
+spwk-ui-theme-tools.workspace = true
 thiserror.workspace = true
 winit.workspace = true
 

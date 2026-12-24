@@ -5,6 +5,7 @@
 
 mod architecture;
 mod format_guard;
+mod gallery;
 mod inline_text;
 mod issue_form;
 mod licence_header;
@@ -61,6 +62,7 @@ enum Step {
     FormatGuard,
     LookLiterals,
     Texts,
+    Gallery,
     Format,
     Clippy,
     Rustdoc,
@@ -142,7 +144,7 @@ pub(crate) fn run(repository: &Repository, out: &mut impl Write) -> io::Result<V
 
 impl Step {
     /// Every check, the quick ones first.
-    const ALL: [Self; 17] = [
+    const ALL: [Self; 18] = [
         Self::LicenceHeaders,
         Self::ChangelogFragments,
         Self::Links,
@@ -152,6 +154,7 @@ impl Step {
         Self::FormatGuard,
         Self::LookLiterals,
         Self::Texts,
+        Self::Gallery,
         Self::Format,
         Self::Clippy,
         Self::Rustdoc,
@@ -173,6 +176,7 @@ impl Step {
             Self::FormatGuard => "format guard",
             Self::LookLiterals => "look literals",
             Self::Texts => "texts",
+            Self::Gallery => "gallery",
             Self::Format => "format",
             Self::Clippy => "clippy",
             Self::Rustdoc => "rustdoc",
@@ -195,6 +199,7 @@ impl Step {
             Self::FormatGuard => into_problems(format_guard::check(repository)?),
             Self::LookLiterals => into_result(view_code::check_looks(repository)?),
             Self::Texts => into_result(view_code::check_texts(repository)?),
+            Self::Gallery => into_result(view_code::check_gallery(repository)?),
             Self::Format => check_format(repository),
             Self::Clippy => cargo(
                 repository,

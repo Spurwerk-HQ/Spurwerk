@@ -282,7 +282,7 @@ fn display_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
 }
 
 /// The scales on offer, with `current` among them.
-fn scales(current: UiScale) -> Vec<UiScale> {
+pub(crate) fn scales(current: UiScale) -> Vec<UiScale> {
     let mut scales = UiScale::STEPS.to_vec();
     if let Err(place) = scales.binary_search(&current) {
         scales.insert(place, current);
@@ -302,7 +302,7 @@ const fn percent(value: f64) -> Number {
     Number { value, decimals: 0 }
 }
 
-fn scale_text(scale: UiScale, translator: &Translator) -> String {
+pub(crate) fn scale_text(scale: UiScale, translator: &Translator) -> String {
     let arguments = Arguments::new().number("percent", percent(scale.percent().into()));
     translator.text_with(MessageId::new("settings-scale-percent"), &arguments)
 }

@@ -4018,6 +4018,7 @@ dependencies = [
  "spwk-track",
  "spwk-ui-canvas",
  "spwk-ui-kit",
+ "spwk-ui-theme-tools",
  "thiserror 2.0.21",
  "winit",
 ]
@@ -4052,6 +4053,26 @@ dependencies = [
  "egui_kittest",
  "spwk-ports-platform",
  "spwk-theme",
+]
+
+[[package]]
+name = "spwk-ui-theme-tools"
+version = "0.0.0"
+dependencies = [
+ "eframe",
+ "egui_kittest",
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-l10n",
+ "spwk-plan-check",
+ "spwk-ports-platform",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-theme",
+ "spwk-track",
+ "spwk-ui-canvas",
+ "spwk-ui-kit",
 ]
 
 [[package]]

@@ -152,6 +152,19 @@ impl Look {
         }
     }
 
+    /// The ID of the theme in use, unless it is made of the platform's colours.
+    pub(crate) fn theme_id<'a>(
+        &self,
+        default: &'a InstalledTheme,
+        themes: &'a [InstalledTheme],
+        preferences: &LookPreferences,
+    ) -> Option<&'a str> {
+        match chosen_theme(default, themes, preferences, &self.platform()) {
+            ChosenTheme::Installed(theme) => Some(theme.id()),
+            ChosenTheme::System(_) => None,
+        }
+    }
+
     /// What the components draw with; the first of `themes` is the default one.
     pub(crate) fn kit(
         &self,
@@ -161,7 +174,7 @@ impl Look {
         platform: Platform,
     ) -> Kit {
         let look = self.platform();
-        let mut theme = theme(default, themes, preferences, &look);
+        let mut theme = chosen_theme(default, themes, preferences, &look).into_theme();
         if preferences.motion == Motion::Reduced || look.motion == PlatformMotion::Reduced {
             theme = theme.without_motion();
         }
@@ -172,13 +185,29 @@ impl Look {
     }
 }
 
+/// The theme in use.
+enum ChosenTheme<'a> {
+    Installed(&'a InstalledTheme),
+    /// The contrast colours of the platform.
+    System(Box<Theme>),
+}
+
+impl ChosenTheme<'_> {
+    fn into_theme(self) -> Theme {
+        match self {
+            Self::Installed(theme) => theme.theme().clone(),
+            Self::System(theme) => *theme,
+        }
+    }
+}
+
 /// The theme for `look`, or the one that the user picks for every look.
-fn theme(
-    default: &InstalledTheme,
-    others: &[InstalledTheme],
+fn chosen_theme<'a>(
+    default: &'a InstalledTheme,
+    others: &'a [InstalledTheme],
     preferences: &LookPreferences,
     look: &PlatformLook,
-) -> Theme {
+) -> ChosenTheme<'a> {
     let find = |id: &str| {
         std::iter::once(default)
             .chain(others)
@@ -191,7 +220,7 @@ fn theme(
     };
     let always = chosen(preferences.theme.as_ref(), default.id());
     if preferences.following == Following::Off {
-        return always.theme().clone();
+        return ChosenTheme::Installed(always);
     }
 
     let [dark, light] = [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT].map(find_or_default);
@@ -202,7 +231,9 @@ fn theme(
     let theme = match (look.contrast, look.scheme) {
         (PlatformContrast::Colours(colours), _) => {
             let theme = spwk_theme::api::system_contrast(&system_colours(colours), dark, light);
-            return theme.unwrap_or_else(|_| high.theme().clone());
+            return theme.map_or(ChosenTheme::Installed(high), |theme| {
+                ChosenTheme::System(Box::new(theme))
+            });
         }
         (PlatformContrast::High, _) => high,
         (PlatformContrast::Normal, Some(ColourScheme::Light)) => {
@@ -213,7 +244,7 @@ fn theme(
         }
         (PlatformContrast::Normal, None) => always,
     };
-    theme.theme().clone()
+    ChosenTheme::Installed(theme)
 }
 
 fn system_colours(colours: ContrastColours) -> SystemColours {
@@ -251,7 +282,7 @@ mod tests {
     fn chosen(preferences: &LookPreferences, look: PlatformLook) -> Option<String> {
         let default = spwk_theme::api::default_theme().unwrap();
         let others = spwk_theme::api::bundled_themes(&default).unwrap();
-        let theme = theme(&default, &others, preferences, &look);
+        let theme = chosen_theme(&default, &others, preferences, &look).into_theme();
         let mut all = std::iter::once(&default).chain(&others);
         let found = all.find(|one| *one.theme() == theme)?;
         Some(found.id().to_owned())
@@ -322,7 +353,8 @@ mod tests {
         let default = spwk_theme::api::default_theme().unwrap();
         let others = spwk_theme::api::bundled_themes(&default).unwrap();
         let look = reporting(None, PlatformContrast::Colours(COLOURS));
-        let theme = theme(&default, &others, &LookPreferences::default(), &look);
+        let theme =
+            chosen_theme(&default, &others, &LookPreferences::default(), &look).into_theme();
         let window = theme.colour(ColourToken::SurfacePanel);
         assert_eq!(window, Colour::opaque(0x20, 0x20, 0x20));
     }

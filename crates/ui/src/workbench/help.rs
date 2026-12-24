@@ -26,6 +26,7 @@ impl OpenDialog {
             Self::Join(_) | Self::Cut(_) => GuideTopic::Joining,
             Self::Refit(_) => GuideTopic::StraightTrack,
             Self::Paste(_) => GuideTopic::Moving,
+            Self::Gallery(_) => GuideTopic::Packs,
         }
     }
 }

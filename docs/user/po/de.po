@@ -2207,6 +2207,14 @@ msgstr "Ändern und gleich ansehen"
 msgid "The installed theme is in the folder `themes` of your [data folder](data.md#content). Change the files there and choose _Read again_ in _File > Themes and languages_. If a file has an error, Spurwerk keeps the look from before and shows the reason in the list."
 msgstr "Das installierte Theme liegt im Ordner `themes` deines [Datenordners](data.md#content). Ändere dort die Dateien und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk das Aussehen von vorher und zeigt den Grund in der Liste."
 
+#: src/themes.md
+msgid "See it everywhere"
+msgstr "Überall ansehen"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Gallery_. It shows every control, the marks on the plan, throttles and all values of a theme side by side. Choose another theme or scale at the top to compare. Both change back when you close the gallery. The safety controls there do nothing."
+msgstr "Wähle *Datei > Themes und Sprachen*, dann *Galerie*. Sie zeigt jedes Bedienelement, die Zeichen auf dem Plan, Fahrregler und alle Werte eines Themes nebeneinander. Wähle oben ein anderes Theme oder eine andere Skalierung zum Vergleichen. Beides wechselt zurück, wenn du die Galerie schließt. Die Sicherheitselemente dort bewirken nichts."
+
 #: src/themes.md src/translations.md
 msgid "Share it"
 msgstr "Weitergeben"

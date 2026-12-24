@@ -71,6 +71,15 @@ pub(crate) struct PackNews {
     pub(crate) loaded: Option<LoadedPacks>,
 }
 
+/// What the workbench has to do for the dialogs.
+#[derive(Debug)]
+pub(crate) enum PackOrder {
+    /// Puts this into effect.
+    Follow(Box<PackNews>),
+    /// Opens the gallery in place of the list.
+    OpenGallery,
+}
+
 /// The dialogs about packs.
 #[derive(Debug)]
 pub(crate) struct PackFlow {
@@ -117,21 +126,30 @@ impl PackFlow {
         context.request_repaint();
     }
 
-    /// Shows what the user has to answer or read; returns what changed.
+    /// Lists the packs as they were read last.
+    pub(crate) fn list(&mut self) {
+        self.step = listing();
+    }
+
+    /// Shows what the user has to answer or read; returns what the workbench has to do.
     pub(crate) fn show(
         &mut self,
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
         files: &mut FileRequest,
-    ) -> Option<PackNews> {
-        let mut news = None;
+    ) -> Option<PackOrder> {
+        let mut order = None;
         self.step = match mem::take(&mut self.step) {
             Step::Idle => return None,
             Step::Listing(mut dialog) => {
                 match dialog.show(ui, kit, translator, self.desk.installed()) {
                     DialogOutcome::Open => return self.stay(Step::Listing(dialog)),
                     DialogOutcome::Cancelled => Step::Idle,
+                    DialogOutcome::Chosen(PackChoice::Gallery) => {
+                        order = Some(PackOrder::OpenGallery);
+                        Step::Idle
+                    }
                     DialogOutcome::Chosen(choice) => self.choose(choice, translator, files),
                 }
             }
@@ -152,7 +170,7 @@ impl PackFlow {
                     return self.stay(Step::Working(done));
                 };
                 let (step, change) = follow(answer, done, translator);
-                news = change;
+                order = change.map(|news| PackOrder::Follow(Box::new(news)));
                 step
             }
             Step::Reporting(mut report) => match report.show(ui, kit, translator) {
@@ -181,10 +199,10 @@ impl PackFlow {
             },
         };
         ui.request_repaint();
-        news
+        order
     }
 
-    fn stay(&mut self, step: Step) -> Option<PackNews> {
+    fn stay(&mut self, step: Step) -> Option<PackOrder> {
         self.step = step;
         None
     }
@@ -202,6 +220,7 @@ impl PackFlow {
     ) -> Step {
         let text = |id| translator.text(id).into_owned();
         let (goal, title, purpose) = match choice {
+            PackChoice::Gallery => return Step::Idle,
             PackChoice::Remove(pack) => return Step::Removing(pack),
             PackChoice::Reload => {
                 self.desk.ask(PackRequest::Reload);

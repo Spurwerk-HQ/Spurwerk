@@ -9,9 +9,11 @@ use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 
+use super::OpenDialog;
 use super::Workbench;
 use crate::language_fonts::LanguageFonts;
 use crate::pack_desk::LoadedPacks;
+use crate::pack_flow::PackOrder;
 use crate::project_desk::ProjectRequest;
 
 impl Workbench {
@@ -22,9 +24,14 @@ impl Workbench {
             self.apply_look(ui);
         }
         let files = self.project.files();
-        let news = self.packs.show(ui, &self.kit, &self.translator, files);
-        let Some(news) = news else {
-            return;
+        let order = self.packs.show(ui, &self.kit, &self.translator, files);
+        let news = match order {
+            None => return,
+            Some(PackOrder::OpenGallery) => {
+                self.dialog = Some(OpenDialog::Gallery(Box::default()));
+                return;
+            }
+            Some(PackOrder::Follow(news)) => *news,
         };
         if let Some(loaded) = news.loaded {
             self.take_packs(ui, loaded);

@@ -49,6 +49,7 @@ spwk-track = { path = "crates/track" }
 spwk-user-packs = { path = "crates/user-packs" }
 spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
+spwk-ui-theme-tools = { path = "crates/ui-theme-tools" }
 spwk-ui = { path = "crates/ui" }
 
 anyhow = "1.0.104"

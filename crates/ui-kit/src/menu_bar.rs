@@ -91,7 +91,8 @@ impl<'a> MenuBar<'a> {
         let id = ui.make_persistent_id(self.key);
         let mut memory: Memory = state::take(ui, id).unwrap_or_default();
         let reachable = ui.memory(|memory| memory.allows_interaction(ui.layer_id()));
-        let called = memory.alt.follow(ui) || keys::is_pressed(ui, Key::F10);
+        let is_example = kit.pose().is_some();
+        let called = !is_example && (memory.alt.follow(ui) || keys::is_pressed(ui, Key::F10));
         if !reachable || self.menus.is_empty() {
             memory.active = None;
         } else if called {
