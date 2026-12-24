@@ -592,6 +592,30 @@ msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and 
 msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
 
 #: src/plan.md
+msgid "Set exact values"
+msgstr "Genaue Werte eingeben"
+
+#: src/plan.md
+msgid "The panel _Inspector_ shows the values of what you selected. Type a new one and press Enter, or change it in steps with the arrow keys and with Page Up and Page Down. Esc takes back what you typed."
+msgstr "Das Panel _Eigenschaften_ zeigt die Werte deiner Auswahl. Tippe einen neuen Wert und drücke Enter, oder ändere ihn schrittweise mit den Pfeiltasten und mit Bild auf und Bild ab. Esc nimmt zurück, was du getippt hast."
+
+#: src/plan.md
+msgid "_Length_, _Radius_ and _Angle_ can be changed for track that is no article of a manufacturer. The piece keeps its start."
+msgstr "_Länge_, _Radius_ und _Winkel_ lassen sich bei Gleisen ändern, die kein Artikel eines Herstellers sind. Der Anfang des Gleises bleibt, wo er ist."
+
+#: src/plan.md
+msgid "_X_ and _Y_ say where the piece starts, and _Direction_ where it leads from there: 0° is to the right, 90° upwards."
+msgstr "_X_ und _Y_ sagen, wo das Gleis anfängt, und _Richtung_, wohin es von dort führt: 0° ist nach rechts, 90° nach oben."
+
+#: src/plan.md
+msgid "_Layer_ and _Locked_ apply to everything that is selected."
+msgstr "_Ebene_ und _Gesperrt_ gelten für alles, was ausgewählt ist."
+
+#: src/plan.md
+msgid "You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2\"`. Choose the unit in which Spurwerk shows lengths under _Lengths_ in the settings."
+msgstr "Du kannst jede Einheit tippen, etwa `25,4 mm`, `3 cm`, `3/4 in` oder `1' 2 1/2\"`. In welcher Einheit Spurwerk Längen zeigt, wählst du in den Einstellungen unter _Längen_."
+
+#: src/plan.md
 msgid "Work with the keyboard or a screen reader"
 msgstr "Mit Tastatur oder Screenreader arbeiten"
 

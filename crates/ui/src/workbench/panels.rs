@@ -59,6 +59,7 @@ impl Workbench {
             translator,
             state: self.project.state(),
             wheel: self.preferences.wheel,
+            lengths: self.preferences.lengths,
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();

@@ -151,7 +151,10 @@ const PAIRS: &[Pairs] = &[
     text(&[C::TextPrimary], &[C::MenuFill, C::MenuItemFillHover]),
     text(&[C::MenuShortcut], &[C::MenuFill, C::MenuItemFillHover]),
     non_text(&[C::MenuBorder], PANEL),
-    text(&[C::FieldText], &[C::FieldFillRest]),
+    text(
+        &[C::FieldText, C::FieldUnit, C::FieldHint],
+        &[C::FieldFillRest],
+    ),
     text(&[C::FieldHint], PANEL_OR_DIALOG),
     non_text(&[C::FieldBorderRest], PANEL_OR_DIALOG),
     non_text(&[C::FieldBorderHover], PANEL_OR_DIALOG),

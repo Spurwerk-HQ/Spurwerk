@@ -11,6 +11,7 @@ mod error;
 mod languages;
 mod limit;
 mod manifest;
+mod measure;
 mod number_mark;
 mod outline;
 mod pack;

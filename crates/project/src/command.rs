@@ -70,6 +70,13 @@ pub enum Command {
     },
     /// Makes one piece of the two that are joined here.
     Merge(EndpointRef),
+    /// Lays free or flex track along other curves of the plan.
+    Reshape {
+        /// The piece.
+        piece: ObjectId,
+        /// The curves, each of which begins where the one before ends.
+        curves: Vec<Curve>,
+    },
     /// Locks pieces or releases them.
     SetLocked {
         /// The pieces.

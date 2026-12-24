@@ -3,8 +3,10 @@
 
 //! Which keys start which command (R-UI-3).
 
+use eframe::egui::Ui;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
+use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
 use crate::command::Command;
@@ -55,6 +57,17 @@ impl KeyMap {
     pub(crate) fn shortcut(&self, command: Command) -> Option<Shortcut> {
         let change = self.changes.get(command.id().as_str());
         change.map_or_else(|| command.default_shortcut(self.platform), |keys| *keys)
+    }
+
+    /// Takes the keys that the user pressed and returns the command that they start.
+    ///
+    /// While the user types text, the keys for editing text belong to the text.
+    pub(crate) fn take_command(&self, ui: &Ui, kit: &Kit) -> Option<Command> {
+        let is_typing = ui.text_edit_focused();
+        spwk_ui_kit::api::take_shortcut(ui, kit, |keys| {
+            let is_for_text = is_typing && reserved_keys::is_text_editing(keys);
+            self.command(keys).filter(|_| !is_for_text)
+        })
     }
 
     /// The command that `keys` start; what the user chose goes before a default.

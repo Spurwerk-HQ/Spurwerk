@@ -24,6 +24,8 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::field;
+use crate::field::FieldLabel;
+use crate::field::LabelPlace;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::floating_list::Row;
@@ -44,9 +46,10 @@ const MAX_ROWS: u8 = 12;
 #[must_use = "a drop-down list does nothing until it is shown"]
 pub struct DropDown<'a> {
     key: IdSalt,
-    label: &'a str,
+    label: FieldLabel<'a>,
     options: &'a [&'a str],
     hint: Option<&'a str>,
+    no_choice: &'a str,
 }
 
 /// The state of the list while it is open.
@@ -69,10 +72,23 @@ impl<'a> DropDown<'a> {
     pub fn new(key: impl AsIdSalt, label: &'a str, options: &'a [&'a str]) -> Self {
         Self {
             key: IdSalt::new(key),
-            label,
+            label: FieldLabel::above(label),
             options,
             hint: None,
+            no_choice: "",
         }
+    }
+
+    /// Sets where the label stands.
+    pub const fn label_place(mut self, place: LabelPlace) -> Self {
+        self.label.place = place;
+        self
+    }
+
+    /// Sets what the field shows for a selection that is none of the options, such as "Mixed".
+    pub const fn no_choice(mut self, no_choice: &'a str) -> Self {
+        self.no_choice = no_choice;
+        self
     }
 
     /// Sets a text below the field that describes it.
@@ -86,11 +102,16 @@ impl<'a> DropDown<'a> {
     /// Returns the index of another option once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, selected: usize) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            let label_id = field::label(ui, kit, id, self.label);
-            let choice = self.options.get(selected).copied().unwrap_or_default();
+        self.label.show(ui, kit, id, |ui, label_id| {
+            let choice = self.options.get(selected).copied();
+            let choice = choice.unwrap_or(self.no_choice);
             let field = choice_field(ui, kit, id, choice);
-            let list = opened(ui, &field, state::take(ui, id), selected);
+            let entry = if selected < self.options.len() {
+                selected
+            } else {
+                0
+            };
+            let list = opened(ui, &field, state::take(ui, id), entry);
             let outcome = list.map_or(Outcome::Closed, |list| {
                 self.list(ui, kit, &field, list, selected)
             });
@@ -109,7 +130,6 @@ impl<'a> DropDown<'a> {
             }
             chosen.filter(|index| *index != selected)
         })
-        .inner
     }
 
     fn list(
@@ -133,7 +153,7 @@ impl<'a> DropDown<'a> {
         let place = Container {
             id: field.id,
             role: Role::ListBox,
-            name: self.label,
+            name: self.label.text,
         };
         let shown = floating_list::show(ui, kit, field, place, |ui| {
             self.rows(ui, kit, field, &list, selected)

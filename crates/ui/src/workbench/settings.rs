@@ -29,6 +29,7 @@ impl Workbench {
             scale: self.preferences.scale,
             display: self.preferences.display,
             wheel: self.preferences.wheel,
+            lengths: self.preferences.lengths,
             key_map: &self.key_map,
             save: self.store.state(),
         };
@@ -61,6 +62,7 @@ impl Workbench {
             }
             Change::Display(path) => self.preferences.display = path,
             Change::Wheel(wheel) => self.preferences.wheel = wheel,
+            Change::Lengths(unit) => self.preferences.lengths = unit,
             Change::Shortcut(command, keys) => self.key_map.set(command, keys),
             Change::RestoreShortcuts => self.key_map.restore(),
         }

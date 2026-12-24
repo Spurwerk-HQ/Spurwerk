@@ -199,7 +199,7 @@ fn cut(mut curves: Vec<Curve>, point: DVec2) -> Result<(Vec<Curve>, Vec<Curve>),
     }
     Ok((curves, back))
 }
-fn of_way(curves: Vec<Curve>) -> Result<TrackGeometry, Refusal> {
+pub(crate) fn of_way(curves: Vec<Curve>) -> Result<TrackGeometry, Refusal> {
     let (Some(first), Some(last)) = (curves.first(), curves.last()) else {
         return Err(GeometryError::NoLength.into());
     };

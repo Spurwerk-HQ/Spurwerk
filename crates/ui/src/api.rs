@@ -57,6 +57,7 @@ pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
+pub use spwk_l10n::api::LengthUnit;
 pub use spwk_ui_canvas::api::Wheel;
 
 /// Why the main window could not run.

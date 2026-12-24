@@ -7,6 +7,7 @@ use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
 use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
+use spwk_ui::api::LengthUnit;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
 use spwk_ui::api::Wheel;
@@ -15,11 +16,28 @@ use spwk_ui::api::Workspace;
 use crate::arrangement_map;
 
 const SCALE: &str = "scale";
+const LENGTHS: &str = "lengths";
 
-/// The preferences in `settings`; a scale out of range gives a problem and the normal size.
-pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<SettingsProblem>) {
+/// The units of lengths by their ID in the settings.
+const LENGTH_UNITS: [(&str, LengthUnit); 3] = [
+    ("mm", LengthUnit::Millimetres),
+    ("in", LengthUnit::Inches),
+    ("in-fraction", LengthUnit::InchFractions),
+];
+
+/// The preferences in `settings`; each value out of range gives a problem and its default.
+pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsProblem>) {
     let scale = settings.scale.map(UiScale::from_percent);
-    let problem = (scale == Some(None)).then_some(SettingsProblem::WrongValue { name: SCALE });
+    let lengths = settings.lengths.as_deref().map(|id| {
+        let mut units = LENGTH_UNITS.iter();
+        units.find(|(known, _)| *known == id).map(|(_, unit)| *unit)
+    });
+    let checks = [
+        (SCALE, scale == Some(None)),
+        (LENGTHS, lengths == Some(None)),
+    ];
+    let problems = checks.into_iter().filter(|(_, is_wrong)| *is_wrong);
+    let problems = problems.map(|(name, _)| SettingsProblem::WrongValue { name });
     let arrangements = Workspace::ALL.into_iter().filter_map(|workspace| {
         let stored = settings
             .arrangements
@@ -46,8 +64,9 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
             Some(true) => Wheel::Zooms,
             Some(false) | None => Wheel::Scrolls,
         },
+        lengths: lengths.flatten().unwrap_or_default(),
     };
-    (preferences, problem)
+    (preferences, problems.collect())
 }
 
 /// The settings that keep `preferences`; the normal size is left to the program.
@@ -78,7 +97,15 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
             Wheel::Scrolls => None,
             Wheel::Zooms => Some(true),
         },
+        lengths: length_id(preferences.lengths),
     }
+}
+
+/// The ID of `unit`, or `None` for the default.
+fn length_id(unit: LengthUnit) -> Option<String> {
+    let mut units = LENGTH_UNITS.iter();
+    let (id, _) = units.find(|(_, known)| *known == unit)?;
+    (unit != LengthUnit::default()).then(|| (*id).to_owned())
 }
 
 #[cfg(test)]
@@ -114,20 +141,23 @@ mod tests {
             floating_notice: Some(false),
             xwayland: Some(true),
             wheel_zooms: Some(true),
+            lengths: Some("in-fraction".to_owned()),
         };
-        let (preferences, problem) = to_preferences(&settings);
-        assert_eq!(problem, None);
+        let (preferences, problems) = to_preferences(&settings);
+        assert_eq!(problems, []);
         assert_eq!(to_settings(&preferences), settings);
     }
 
     #[test]
-    fn a_scale_out_of_range_is_a_problem() {
+    fn a_value_out_of_range_is_a_problem() {
         let settings = Settings {
             scale: Some(300),
+            lengths: Some("league".to_owned()),
             ..Settings::default()
         };
-        let (preferences, problem) = to_preferences(&settings);
+        let (preferences, problems) = to_preferences(&settings);
         assert_eq!(preferences, Preferences::default());
-        assert_eq!(problem, Some(SettingsProblem::WrongValue { name: "scale" }));
+        let expected = ["scale", "lengths"].map(|name| SettingsProblem::WrongValue { name });
+        assert_eq!(problems, expected);
     }
 }

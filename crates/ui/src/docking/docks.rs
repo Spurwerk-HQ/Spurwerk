@@ -205,9 +205,8 @@ impl Docks {
             spwk_ui_kit::api::name_window(ui, &title);
             CentralPanel::default().show(ui, |ui| {
                 if let DockKeys::Commands(key_map) = context.keys {
-                    let command = spwk_ui_kit::api::take_shortcut(ui, context.kit, |keys| {
-                        key_map.command(keys)
-                    });
+                    let command = key_map.take_command(ui, context.kit);
+
                     if command == Some(Command::FullScreen) {
                         self.toggle_full_screen(ui, context, key);
                     } else {

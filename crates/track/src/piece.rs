@@ -11,6 +11,7 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
 /// What a track piece is made of.
@@ -72,6 +73,24 @@ impl Piece {
             .as_deref()?
             .endpoint(index)
             .map(|pose| self.placement.pose(pose))
+    }
+
+    /// Where the piece begins: its first endpoint, looking into the piece, or its origin while its
+    /// shape is not known.
+    #[must_use]
+    pub fn start(&self) -> Pose {
+        let origin = Pose::new(self.placement.offset(), self.placement.rotation());
+        let first = self.endpoint(EndpointIndex(0));
+        first.map_or(origin, Pose::reversed)
+    }
+
+    /// The length of the longest way through the piece.
+    #[must_use]
+    pub fn length(&self) -> Length {
+        let geometry = self.geometry.as_deref();
+        let ways = geometry.into_iter().flat_map(TrackGeometry::routes);
+        let lengths = ways.map(|way| way.curves().iter().map(Curve::length).sum());
+        lengths.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
     }
 
     /// Every curve of the piece on the layout.

@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::NodeT;
+use egui_kittest::kittest::Queryable;
+
+use super::*;
+use crate::platform::Platform;
+use crate::test_kit::harness;
+
+/// Numbers with a comma, in millimetres.
+#[derive(Debug)]
+struct Plain;
+
+impl NumberText for Plain {
+    fn write(&self, value: f64) -> String {
+        value.to_string().replace('.', ",")
+    }
+
+    fn read(&self, typed: &str) -> Option<f64> {
+        typed.replace(',', ".").parse().ok()
+    }
+
+    fn unit(&self) -> &'static str {
+        "mm"
+    }
+}
+
+const MESSAGES: NumberMessages<'static> = NumberMessages {
+    no_value: "Mixed",
+    unreadable: "Not a number",
+    out_of_range: "From 0 to 100",
+};
+
+#[derive(Debug)]
+struct Desk {
+    value: Option<f64>,
+    commits: usize,
+}
+
+fn open<'a>(value: Option<f64>) -> Harness<'a, Desk> {
+    let desk = Desk { value, commits: 0 };
+    let mut harness = harness(Platform::Windows, desk, |ui, kit, desk: &mut Desk| {
+        let field = NumberField::new("radius", "Radius", &Plain, MESSAGES)
+            .range(0.0..=100.0)
+            .step(0.5);
+        if let Some(value) = field.show(ui, kit, desk.value) {
+            desk.value = Some(value);
+            desk.commits += 1;
+        }
+    });
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness
+}
+
+fn type_instead(harness: &mut Harness<'_, Desk>, text: &str) {
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.run();
+    let field = harness.get_by_role(Role::SpinButton);
+    field.type_text(text);
+    harness.run();
+}
+
+#[test]
+fn the_field_tells_its_number_and_its_unit() {
+    let harness = open(Some(16.5));
+    let field = harness.get_by_role_and_label(Role::SpinButton, "Radius");
+    let node = field.accesskit_node();
+    assert_eq!(node.value().as_deref(), Some("16,5 mm"));
+    assert_eq!(node.numeric_value(), Some(16.5));
+    assert_eq!(node.min_numeric_value(), Some(0.0));
+    assert_eq!(node.max_numeric_value(), Some(100.0));
+}
+
+#[test]
+fn a_number_counts_once_it_is_committed() {
+    let mut harness = open(Some(16.5));
+    type_instead(&mut harness, "22,5");
+    assert_eq!(harness.state().commits, 0);
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().value, Some(22.5));
+    type_instead(&mut harness, "30");
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert_eq!(harness.state().value, Some(30.0));
+    assert_eq!(harness.state().commits, 2);
+}
+
+#[test]
+fn escape_goes_back() {
+    let mut harness = open(Some(16.5));
+    type_instead(&mut harness, "22,5");
+    harness.key_press(Key::Escape);
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().commits, 0);
+    harness.get_by_value("16,5 mm");
+}
+
+#[test]
+fn what_is_no_number_stays_with_an_error() {
+    for (typed, message) in [("abc", "Not a number"), ("101", "From 0 to 100")] {
+        let mut harness = open(Some(16.5));
+        type_instead(&mut harness, typed);
+        assert!(harness.query_by_value(message).is_none());
+        harness.key_press(Key::Enter);
+        harness.run();
+        harness.get_by_value(message);
+        let field = harness.get_by_role(Role::SpinButton);
+        assert!(
+            field
+                .accesskit_node()
+                .description()
+                .unwrap()
+                .contains(message)
+        );
+        assert_eq!(harness.state().commits, 0);
+        type_instead(&mut harness, "7");
+        assert!(harness.query_by_value(message).is_none());
+        harness.key_press(Key::Enter);
+        harness.run();
+        assert_eq!(harness.state().value, Some(7.0));
+    }
+}
+
+#[test]
+fn keys_change_the_number_by_steps_within_the_range() {
+    let mut harness = open(Some(16.5));
+    for (key, expected) in [
+        (Key::ArrowUp, 17.0),
+        (Key::ArrowDown, 16.5),
+        (Key::PageUp, 21.5),
+        (Key::PageDown, 16.5),
+    ] {
+        harness.key_press(key);
+        harness.run();
+        assert_eq!(harness.state().value, Some(expected), "{key:?}");
+    }
+    for _ in 0..5 {
+        harness.key_press(Key::PageDown);
+        harness.run();
+    }
+    assert_eq!(harness.state().value, Some(0.0));
+}
+
+#[test]
+fn a_step_starts_from_what_is_typed() {
+    let mut harness = open(Some(16.5));
+    type_instead(&mut harness, "40");
+    harness.key_press(Key::ArrowUp);
+    harness.run();
+    assert_eq!(harness.state().value, Some(40.5));
+}
+
+#[test]
+fn different_values_take_a_new_one() {
+    let mut harness = open(None);
+    let field = harness.get_by_role(Role::SpinButton);
+    assert_eq!(field.accesskit_node().value().as_deref(), Some("Mixed"));
+    type_instead(&mut harness, "5");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().value, Some(5.0));
+}

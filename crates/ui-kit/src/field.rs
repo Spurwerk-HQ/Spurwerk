@@ -11,8 +11,10 @@ use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
+use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Invalid;
 use eframe::egui::accesskit::Live;
+use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -31,6 +33,87 @@ pub(crate) struct FieldBox {
     pub(crate) place: Rect,
     /// The colour of the value.
     pub(crate) colour: Color32,
+}
+
+/// Where the label of a field stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LabelPlace {
+    /// Above the field.
+    #[default]
+    Above,
+    /// Before the field, in a column that the fields of a form share.
+    Beside,
+}
+
+/// The label of a field and its place.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct FieldLabel<'a> {
+    pub(crate) text: &'a str,
+    pub(crate) place: LabelPlace,
+}
+
+/// How much of the width a label takes beside its field.
+const LABEL_SHARE: f32 = 0.4;
+
+impl<'a> FieldLabel<'a> {
+    pub(crate) const fn above(text: &'a str) -> Self {
+        Self {
+            text,
+            place: LabelPlace::Above,
+        }
+    }
+
+    /// Adds the label of the field `id` and, below or beside it, `content`, which gets the label's
+    /// id.
+    pub(crate) fn show<T>(
+        self,
+        ui: &mut Ui,
+        kit: &Kit,
+        id: Id,
+        content: impl FnOnce(&mut Ui, Id) -> T,
+    ) -> T {
+        match self.place {
+            LabelPlace::Above => {
+                let show = |ui: &mut Ui| {
+                    let label_id = label(ui, kit, id, self.text);
+                    content(ui, label_id)
+                };
+                ui.vertical(show).inner
+            }
+            LabelPlace::Beside => {
+                let row = |ui: &mut Ui| {
+                    let label_id = self.beside(ui, kit, id);
+                    let column = |ui: &mut Ui| {
+                        ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
+                        content(ui, label_id)
+                    };
+                    ui.vertical(column).inner
+                };
+                ui.horizontal_top(row).inner
+            }
+        }
+    }
+
+    /// Adds the label in its column, level with the text of the field.
+    fn beside(self, ui: &mut Ui, kit: &Kit, id: Id) -> Id {
+        let gap = kit.length(LengthToken::Space2);
+        ui.spacing_mut().item_spacing.x = gap;
+        let size = vec2(
+            (ui.available_width() - gap) * LABEL_SHARE,
+            kit.length(LengthToken::SizeControl),
+        );
+        let (_, rect) = ui.allocate_space(size);
+        let label_id = id.with("label");
+        let line = text::line(ui, self.text, kit.font(TextToken::Body), rect.width());
+        let is_cut = line.elided;
+        let response = ui.interact(rect, label_id, Sense::hover());
+        response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), self.text));
+        if is_cut {
+            response.on_hover_text(self.text);
+        }
+        text::paint_line(ui, rect, line, kit.colour(ColourToken::TextPrimary));
+        label_id
+    }
 }
 
 /// Adds the label above the field `id` and returns the label's id.

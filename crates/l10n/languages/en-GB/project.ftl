@@ -52,6 +52,7 @@ command-undo = { $edit ->
     [bridge] Undo closing the gap
     [split] Undo split
     [merge] Undo merge
+    [reshape] Undo change of shape
     [lock] { $count ->
         [one] Undo locking { $count } piece
        *[other] Undo locking { $count } pieces
@@ -90,6 +91,7 @@ command-redo = { $edit ->
     [bridge] Redo closing the gap
     [split] Redo split
     [merge] Redo merge
+    [reshape] Redo change of shape
     [lock] { $count ->
         [one] Redo locking { $count } piece
        *[other] Redo locking { $count } pieces

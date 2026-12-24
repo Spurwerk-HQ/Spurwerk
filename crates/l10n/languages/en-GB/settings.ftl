@@ -42,6 +42,14 @@ settings-scale = Scale
 # One size in the list of scales. $percent is a whole number, such as 125.
 settings-scale-percent = { $percent } %
 
+# Setting: the unit in which lengths on the layout are shown and typed.
+settings-lengths = Lengths
+# Choice for the setting "Lengths".
+settings-lengths-millimetres = Millimetres
+# Choice for the setting "Lengths": inches such as 1.5.
+settings-lengths-inches = Inches with decimals
+# Choice for the setting "Lengths": inches such as 1 1/2.
+settings-lengths-fractions = Inches with fractions
 # Check box in the settings: whether the mouse wheel zooms the plan of the layout instead of scrolling it.
 settings-wheel = Mouse wheel zooms
 

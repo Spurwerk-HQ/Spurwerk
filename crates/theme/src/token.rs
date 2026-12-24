@@ -213,6 +213,8 @@ tokens! {
         FieldText field_text = "component.field.text",
         /// The hint below a field.
         FieldHint field_hint = "component.field.hint",
+        /// The unit behind a value in a field.
+        FieldUnit field_unit = "component.field.unit",
         /// The outline of a check box.
         CheckBoxRest check_box_rest = "component.check.box-rest",
         /// The inside of a check box that is on.

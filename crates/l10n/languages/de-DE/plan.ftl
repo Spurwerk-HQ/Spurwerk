@@ -43,3 +43,24 @@ layer-without-name = Ebene { $number }
 objects-state = Zustand
 objects-missing = Artikel fehlt
 objects-missing-and-locked = Artikel fehlt, gesperrt
+
+## The panel "Inspector", a form with the values of the selected objects
+
+inspector-empty = Wähle etwas im Plan aus, um seine Werte zu sehen.
+inspector-several = { $count ->
+    [one] { $count } Objekt
+   *[other] { $count } Objekte
+}
+inspector-track = Gleis
+inspector-length = Länge
+inspector-total-length = Gesamtlänge
+inspector-radius = Radius
+inspector-angle = Winkel
+inspector-smallest-radius = Kleinster Radius
+inspector-position = Lage
+inspector-x = X
+inspector-y = Y
+inspector-direction = Richtung
+inspector-arrangement = Einordnung
+inspector-layer = Ebene
+inspector-locked = Gesperrt

@@ -80,8 +80,6 @@ panel-objects = Objects
 
 # Title of the panel with the values of what is selected.
 panel-inspector = Inspector
-# What belongs in the panel "Inspector". Shown in the panel while it is empty.
-panel-inspector-description = Shows the values of the selection
 
 # Title of the panel with the diagram on which turnouts, routes and signals are operated.
 panel-control-panel = Control panel

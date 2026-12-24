@@ -11,3 +11,21 @@ platform-files-description = Opens files and saves them without damaging the old
 platform-open = Opening files
 # Description of the component "Opening files".
 platform-open-description = Shows files in the program that the user has for them
+
+## Units of measurement
+
+# Symbol of the unit millimetre, shown behind a number.
+unit-millimetre = mm
+# Symbol or short name of the unit inch, shown behind a number.
+unit-inch = in
+# Symbol of the unit degree for angles, shown behind a number.
+unit-degree = °
+
+## Values in fields
+
+# Stands in a field while the selected objects have different values.
+value-mixed = Mixed
+# Error below a field for a number or a length with its unit.
+number-unreadable = This is not a number. Type one such as 25.4 or 3/4 in.
+# Error below a field for a number. $least and $most are the limits with their unit.
+number-out-of-range = The value must lie between { $least } and { $most }.

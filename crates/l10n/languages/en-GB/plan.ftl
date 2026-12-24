@@ -66,3 +66,39 @@ objects-state = State
 objects-missing = Article missing
 # State of a piece of track that is locked against changes and whose article this computer does not have.
 objects-missing-and-locked = Article missing, locked
+
+## The panel "Inspector", a form with the values of the selected objects
+
+# Shown instead of the form while nothing is selected.
+inspector-empty = Select something in the plan to see its values.
+# Heading of the form while several objects are selected. $count is how many.
+inspector-several = { $count ->
+    [one] { $count } object
+   *[other] { $count } objects
+}
+# Name of the first part of the form, with the measures of the track.
+inspector-track = Track
+# Length of a piece of track along its longest way.
+inspector-length = Length
+# Length of all selected pieces of track together.
+inspector-total-length = Total length
+# Radius of a curve of track, up to the middle of the track.
+inspector-radius = Radius
+# Angle by which a curve of track turns.
+inspector-angle = Angle
+# The least radius that a piece of track has along its way.
+inspector-smallest-radius = Smallest radius
+# Heading of the part of the form that says where the object lies.
+inspector-position = Position
+# How far the start of the object lies to the right of the origin of the plan.
+inspector-x = X
+# How far the start of the object lies above the origin of the plan.
+inspector-y = Y
+# Direction of the track at its start, 0 to the right and 90 to the top of the plan.
+inspector-direction = Direction
+# Heading of the part of the form with the layer and the lock.
+inspector-arrangement = Arrangement
+# The layer of the plan on which the object lies.
+inspector-layer = Layer
+# Check box: the object cannot be moved, changed or deleted.
+inspector-locked = Locked

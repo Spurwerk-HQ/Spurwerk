@@ -26,8 +26,7 @@ use crate::workspace::Workspace;
 impl Workbench {
     /// The command whose keys the user pressed.
     pub(super) fn pressed_command(&self, ui: &Ui) -> Option<Command> {
-        let key_map = &self.key_map;
-        spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys))
+        self.key_map.take_command(ui, &self.kit)
     }
 
     /// Shows the menus; returns the command that the user chose.

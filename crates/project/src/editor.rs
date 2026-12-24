@@ -227,6 +227,7 @@ impl Editor {
             Command::Bridge(one, other) => plan.bridge(one, other, new_id?, tolerance)?,
             Command::Split { piece, point } => plan.split(piece, DVec2::from(point), new_id?)?,
             Command::Merge(end) => plan.merge(end)?,
+            Command::Reshape { piece, curves } => plan.reshape(piece, curves, tolerance)?,
             Command::SetLocked { pieces, is_locked } => plan.set_locked(&pieces, is_locked)?,
             Command::MoveToLayer { pieces, layer } => plan.move_to_layer(&pieces, layer)?,
             Command::AddLayer(name) => plan.put_layer(Layer::new(new_id?, name)),

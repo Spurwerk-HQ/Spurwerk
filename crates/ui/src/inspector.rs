@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The exact values of the selected objects (design system 12 §4).
+
+use std::collections::BTreeSet;
+
+use eframe::egui::ScrollArea;
+use eframe::egui::Ui;
+use eframe::egui::UiBuilder;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Shape;
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
+use spwk_ports_platform::api::Marked;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_ui_canvas::api::Selection;
+use spwk_ui_canvas::api::piece_name;
+use spwk_ui_kit::api::CheckBox;
+use spwk_ui_kit::api::CheckState;
+use spwk_ui_kit::api::DropDown;
+use spwk_ui_kit::api::FieldAccess;
+use spwk_ui_kit::api::LabelPlace;
+use spwk_ui_kit::api::Paragraph;
+use spwk_ui_kit::api::Section;
+
+use crate::layer_name::layer_name;
+use crate::layout_views::ViewContext;
+use crate::measure_text::MeasureForm;
+use crate::project_desk::ProjectAccess;
+
+/// No layout reaches further from its origin.
+const FARTHEST: Length = Length::from_millimetres(1_000_000.0);
+const SHORTEST_TRACK: Length = Length::from_millimetres(1.0);
+const LONGEST_TRACK: Length = Length::from_millimetres(100_000.0);
+const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);
+const FULL_TURN: Angle = Angle::from_degrees(360.0);
+
+/// Fills `ui` with the values of the selection and returns the edit that the user asks for.
+pub(crate) fn show(ui: &mut Ui, context: ViewContext<'_>, selection: &Selection) -> Option<Edit> {
+    let track = context.state.project.track();
+    let objects = selection.objects().iter();
+    let pieces: Vec<&Piece> = objects
+        .filter_map(|id| track.piece(*id).map(AsRef::as_ref))
+        .collect();
+    let scroll = ScrollArea::vertical();
+    scroll
+        .show(ui, |ui| match pieces.as_slice() {
+            [] => {
+                let text = context.translator.text(MessageId::new("inspector-empty"));
+                Paragraph::new("empty", &text).show(ui, context.kit);
+                None
+            }
+            [piece] => {
+                // Fields of another object are other fields.
+                ui.scope_builder(UiBuilder::new().id_salt(piece.id), |ui| {
+                    Inspected::new(context, &pieces).show(ui)
+                })
+                .inner
+            }
+            _ => Inspected::new(context, &pieces).show(ui),
+        })
+        .inner
+}
+
+/// The objects that the inspector shows, at least one.
+struct Inspected<'a> {
+    context: ViewContext<'a>,
+    pieces: &'a [&'a Piece],
+    form: MeasureForm<'a>,
+}
+
+impl<'a> Inspected<'a> {
+    fn new(context: ViewContext<'a>, pieces: &'a [&'a Piece]) -> Self {
+        let track = context.state.project.track();
+        let can_edit = context.state.access == ProjectAccess::Editable
+            && pieces.iter().all(|piece| track.is_editable(piece.id));
+        let form = MeasureForm {
+            kit: context.kit,
+            translator: context.translator,
+            unit: context.lengths,
+            access: if can_edit {
+                FieldAccess::Editable
+            } else {
+                FieldAccess::ReadOnly
+            },
+        };
+        Self {
+            context,
+            pieces,
+            form,
+        }
+    }
+
+    fn show(&self, ui: &mut Ui) -> Option<Edit> {
+        let track = self.section(ui, MessageId::new("inspector-track"), |ui| {
+            match self.pieces {
+                [piece] => self.shape(ui, piece),
+                pieces => {
+                    let lengths = pieces.iter().map(|piece| piece.length());
+                    self.fixed(ui, MessageId::new("inspector-total-length"), lengths.sum());
+                    None
+                }
+            }
+        });
+        let position = match self.pieces {
+            [piece] => self.section(ui, MessageId::new("inspector-position"), |ui| {
+                self.position(ui, piece)
+            }),
+            _ => None,
+        };
+        let arrangement = self.section(ui, MessageId::new("inspector-arrangement"), |ui| {
+            let layer = self.layer(ui);
+            let lock = self.lock(ui);
+            layer.or(lock)
+        });
+        track.or(position).or(arrangement)
+    }
+
+    /// Adds a section; the first one is headed by what is selected.
+    fn section<T>(&self, ui: &mut Ui, title: MessageId, content: impl FnOnce(&mut Ui) -> T) -> T {
+        let translator = self.context.translator;
+        let title_text = if title == MessageId::new("inspector-track") {
+            self.name()
+        } else {
+            translator.text(title).into_owned()
+        };
+        Section::new(title.as_str(), &title_text).show(ui, self.context.kit, content)
+    }
+
+    fn name(&self) -> String {
+        let translator = self.context.translator;
+        match self.pieces {
+            [piece] => piece_name(&self.context.state.project, piece, translator),
+            pieces => {
+                let count = Arguments::new().number("count", Number::whole(pieces.len()));
+                translator.text_with(MessageId::new("inspector-several"), &count)
+            }
+        }
+    }
+
+    /// The measures of the track; those of track without a fixed shape can be changed.
+    fn shape(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
+        let curves = piece.curves();
+        let curve = match (piece.source, curves.as_slice()) {
+            (Source::Free | Source::Flex(_), [curve]) => Some(curve),
+            _ => None,
+        };
+        let reshaped = match curve.map(|curve| (curve.start(), curve.shape())) {
+            Some((start, Shape::Straight)) => {
+                let label = MessageId::new("inspector-length");
+                let range = SHORTEST_TRACK..=LONGEST_TRACK;
+                let length = self.form.show(ui, label, Some(piece.length()), range);
+                length.map(|length| Curve::straight(start, length))
+            }
+            Some((
+                start,
+                Shape::Arc {
+                    radius,
+                    side,
+                    angle,
+                },
+            )) => {
+                let label = MessageId::new("inspector-radius");
+                let range = SHORTEST_TRACK..=LONGEST_TRACK;
+                let new_radius = self.form.show(ui, label, Some(radius), range);
+                let label = MessageId::new("inspector-angle");
+                let new_angle = self
+                    .form
+                    .show(ui, label, Some(angle), SMALLEST_TURN..=FULL_TURN);
+                self.fixed(ui, MessageId::new("inspector-length"), piece.length());
+                (new_radius.is_some() || new_angle.is_some()).then(|| {
+                    let radius = new_radius.unwrap_or(radius);
+                    Curve::arc(start, radius, side, new_angle.unwrap_or(angle))
+                })
+            }
+            Some((_, Shape::Clothoid { .. } | Shape::Bezier(_))) | None => {
+                let tightest = curves.iter().filter_map(|curve| curve.tightest().radius());
+                if let Some(radius) = tightest.min_by(Length::total_cmp) {
+                    self.fixed(ui, MessageId::new("inspector-smallest-radius"), radius);
+                }
+                self.fixed(ui, MessageId::new("inspector-length"), piece.length());
+                None
+            }
+        };
+        let curve = reshaped?.ok()?;
+        Some(Edit::Reshape {
+            piece: piece.id,
+            curves: vec![curve],
+        })
+    }
+
+    /// Adds a length that only tells something.
+    fn fixed(&self, ui: &mut Ui, label: MessageId, length: Length) {
+        let form = MeasureForm {
+            access: FieldAccess::ReadOnly,
+            ..self.form
+        };
+        form.show(ui, label, Some(length), Length::ZERO..=LONGEST_TRACK);
+    }
+
+    /// Where the track begins and where it leads from there.
+    fn position(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
+        let start = piece.start();
+        let far = -FARTHEST..=FARTHEST;
+        let at = |value| Some(Length::from_millimetres(value));
+        let label = MessageId::new("inspector-x");
+        let x = self.form.show(ui, label, at(start.position.x), far.clone());
+        let label = MessageId::new("inspector-y");
+        let y = self.form.show(ui, label, at(start.position.y), far);
+        let label = MessageId::new("inspector-direction");
+        let direction = Angle::from_degrees(start.direction.degrees().rem_euclid(360.0));
+        let turned = self
+            .form
+            .show(ui, label, Some(direction), -FULL_TURN..=FULL_TURN);
+
+        if x.is_none() && y.is_none() && turned.is_none() {
+            return None;
+        }
+        let mut target = start;
+        target.position.x = x.map_or(target.position.x, Length::millimetres);
+        target.position.y = y.map_or(target.position.y, Length::millimetres);
+        target.direction = turned.unwrap_or(target.direction);
+        Some(Edit::Move {
+            pieces: self.ids(),
+            movement: Placement::aligning(start, target),
+        })
+    }
+
+    fn layer(&self, ui: &mut Ui) -> Option<Edit> {
+        let translator = self.context.translator;
+        let layers = self.context.state.project.track().layers();
+        let names: Vec<_> = layers
+            .iter()
+            .map(|layer| layer_name(layer, translator))
+            .collect();
+        let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
+        let current = shared(self.pieces, |piece| piece.layer);
+        let shown = layers.iter().position(|layer| Some(layer.id) == current);
+        let label = translator.text(MessageId::new("inspector-layer"));
+        let mixed = translator.text(MessageId::new("value-mixed"));
+        let can_edit = self.form.access == FieldAccess::Editable;
+        let chosen = ui.add_enabled_ui(can_edit, |ui| {
+            DropDown::new("layer", &label, &names)
+                .label_place(LabelPlace::Beside)
+                .no_choice(&mixed)
+                .show(ui, self.context.kit, shown.unwrap_or(names.len()))
+        });
+        let layer = layers.get(chosen.inner?)?.id;
+        Some(Edit::MoveToLayer {
+            pieces: self.ids(),
+            layer,
+        })
+    }
+
+    fn lock(&self, ui: &mut Ui) -> Option<Edit> {
+        let state = match shared(self.pieces, |piece| piece.is_locked) {
+            Some(true) => CheckState::Checked,
+            Some(false) => CheckState::Unchecked,
+            None => CheckState::Mixed,
+        };
+        let label = self
+            .context
+            .translator
+            .text(MessageId::new("inspector-locked"));
+        let can_edit = self.context.state.access == ProjectAccess::Editable;
+        let marked = ui.add_enabled_ui(can_edit, |ui| {
+            CheckBox::new("locked", &label).show(ui, self.context.kit, state)
+        });
+        Some(Edit::SetLocked {
+            pieces: self.ids(),
+            is_locked: marked.inner? == Marked::Yes,
+        })
+    }
+
+    fn ids(&self) -> BTreeSet<ObjectId> {
+        self.pieces.iter().map(|piece| piece.id).collect()
+    }
+}
+
+/// The value that all pieces have, or `None` if they differ.
+fn shared<T: PartialEq>(pieces: &[&Piece], value: impl Fn(&Piece) -> T) -> Option<T> {
+    let mut values = pieces.iter().map(|piece| value(piece));
+    let first = values.next()?;
+    values.all(|value| value == first).then_some(first)
+}

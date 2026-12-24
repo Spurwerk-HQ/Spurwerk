@@ -9,6 +9,7 @@ use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Language;
 use spwk_l10n::api::Languages;
+use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
@@ -65,6 +66,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
     pub(crate) wheel: Wheel,
+    pub(crate) lengths: LengthUnit,
     pub(crate) key_map: &'a KeyMap,
     pub(crate) save: SaveState,
 }
@@ -82,6 +84,8 @@ pub(crate) enum Change {
     Display(DisplayPath),
     /// Another effect of the mouse wheel.
     Wheel(Wheel),
+    /// Another unit for lengths.
+    Lengths(LengthUnit),
     /// Other keys for a command, or none.
     Shortcut(Command, Option<Shortcut>),
     /// The default keys for every command.
@@ -187,6 +191,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
 
+    let lengths = length_choice(ui, view);
     let wheel = wheel_choice(ui, view);
     let mut display = None;
     if view.kit.platform() == Platform::Linux {
@@ -197,8 +202,35 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         .map(|one| Change::Language(one.tag().to_owned()))
         .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
         .or_else(|| scale.map(|one| Change::Scale(*one)))
+        .or(lengths)
         .or(wheel)
         .or(display)
+}
+
+/// The unit in which the user reads lengths.
+fn length_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let units = [
+        (
+            LengthUnit::Millimetres,
+            MessageId::new("settings-lengths-millimetres"),
+        ),
+        (
+            LengthUnit::Inches,
+            MessageId::new("settings-lengths-inches"),
+        ),
+        (
+            LengthUnit::InchFractions,
+            MessageId::new("settings-lengths-fractions"),
+        ),
+    ];
+    let translator = view.translator;
+    let label = translator.text(MessageId::new("settings-lengths"));
+    let names = units.map(|(_, name)| translator.text(name));
+    let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
+    let shown = units.iter().position(|(unit, _)| *unit == view.lengths);
+    let field = DropDown::new("lengths", &label, &names);
+    let chosen = field.show(ui, view.kit, shown.unwrap_or_default())?;
+    units.get(chosen).map(|(unit, _)| Change::Lengths(*unit))
 }
 
 /// Whether the mouse wheel zooms plans instead of scrolling them.

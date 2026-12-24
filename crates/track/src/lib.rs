@@ -18,6 +18,7 @@ mod piece;
 mod placing;
 mod plan;
 mod refusal;
+mod reshaping;
 mod snapping;
 mod topology;
 

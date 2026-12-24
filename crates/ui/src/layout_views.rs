@@ -6,6 +6,7 @@
 use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_canvas::api::PlanAccess;
@@ -19,6 +20,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
 use crate::docking::panel::Panel;
+use crate::inspector;
 use crate::object_list::ObjectList;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
@@ -41,6 +43,7 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) translator: &'a Translator,
     pub(crate) state: &'a ProjectState,
     pub(crate) wheel: Wheel,
+    pub(crate) lengths: LengthUnit,
 }
 
 impl LayoutViews {
@@ -78,6 +81,11 @@ impl LayoutViews {
             self.requests.extend(request);
             return;
         }
+        if panel == Panel::Inspector {
+            let edit = inspector::show(ui, context, &self.selection);
+            self.requests.extend(edit.map(PlanRequest::Edit));
+            return;
+        }
         if let Some(description) = description(panel) {
             ScrollArea::vertical().show(ui, |ui| {
                 let text = context.translator.text(description);
@@ -109,8 +117,7 @@ impl LayoutViews {
 /// What belongs into a panel that has no content yet.
 const fn description(panel: Panel) -> Option<MessageId> {
     let id = match panel {
-        Panel::TrackPlan | Panel::Objects => return None,
-        Panel::Inspector => MessageId::new("panel-inspector-description"),
+        Panel::TrackPlan | Panel::Objects | Panel::Inspector => return None,
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),
         Panel::Parts => MessageId::new("panel-parts-description"),

@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use eframe::egui::accesskit::Toggled;
 use spwk_geometry::api::Curve;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Editor;
@@ -186,4 +187,82 @@ fn an_empty_plan_says_so_in_the_list() {
     let window = open(ProjectState::default());
     let text = window.text("objects-empty");
     window.harness.get_by_label(&text);
+}
+
+#[test]
+fn a_length_is_typed_in_the_inspector() {
+    let mut window = open(two_straights());
+    window.press(Modifiers::COMMAND, Key::A);
+    let total = window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Total length");
+    assert_eq!(total.accesskit_node().value().as_deref(), Some("200 mm"));
+    window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Straight 2")
+        .click();
+    window.harness.run();
+    let field = window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Length");
+    assert_eq!(field.accesskit_node().value().as_deref(), Some("100 mm"));
+    field.focus();
+    window.harness.run();
+    window.press(Modifiers::COMMAND, Key::A);
+    assert_eq!(window.selected_pieces(), 1);
+    window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Length")
+        .type_text("3 in");
+    window.harness.run();
+    window.press(Modifiers::NONE, Key::Enter);
+    let requests = window.files.requests();
+    let [request] = requests.as_slice() else {
+        panic!("{requests:?}");
+    };
+    assert!(request.starts_with("Edit Reshape"), "{request}");
+}
+
+#[test]
+fn the_inspector_turns_a_piece_about_its_start() {
+    let mut window = open(two_straights());
+    window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Straight 3")
+        .click();
+    window.harness.run();
+    window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Direction")
+        .focus();
+    window.harness.run();
+    window.press(Modifiers::NONE, Key::PageUp);
+    let requests = window.files.requests();
+    let [request] = requests.as_slice() else {
+        panic!("{requests:?}");
+    };
+    assert!(request.starts_with("Edit Move"), "{request}");
+}
+
+#[test]
+fn a_locked_piece_can_only_be_unlocked() {
+    let mut project = two_straights();
+    let mut editor = Editor::unsaved(Project::clone(&project.project));
+    let pieces = editor.project().track().pieces().map(|piece| piece.id);
+    let pieces = pieces.take(1).collect();
+    let is_locked = true;
+    editor
+        .execute(Edit::SetLocked { pieces, is_locked })
+        .unwrap();
+    project.project = Arc::new(editor.project().clone());
+    let mut window = open(project);
+    window.press(Modifiers::COMMAND, Key::A);
+    let lock = window
+        .harness
+        .get_by_role_and_label(Role::CheckBox, "Locked");
+    assert_eq!(lock.accesskit_node().toggled(), Some(Toggled::Mixed));
+    let layer = window
+        .harness
+        .get_by_role_and_label(Role::ComboBox, "Layer");
+    assert!(layer.accesskit_node().is_disabled());
 }

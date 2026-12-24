@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
+use spwk_l10n::api::LengthUnit;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ui_canvas::api::Wheel;
 
@@ -40,6 +41,8 @@ pub struct Preferences {
     pub display: DisplayPath,
     /// What the mouse wheel does on plans.
     pub wheel: Wheel,
+    /// How the user reads and types lengths.
+    pub lengths: LengthUnit,
 }
 
 /// Whether a new floating window comes with the notice that docked panels are the accessible way.

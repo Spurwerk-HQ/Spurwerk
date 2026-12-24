@@ -25,6 +25,7 @@ const ARRANGEMENTS: &str = "arrangements";
 const FLOATING_NOTICE: &str = "floating-notice";
 const XWAYLAND: &str = "xwayland";
 const WHEEL_ZOOMS: &str = "wheel-zooms";
+const LENGTHS: &str = "lengths";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
@@ -52,6 +53,8 @@ pub struct Settings {
     pub xwayland: Option<bool>,
     /// Whether the mouse wheel zooms plans instead of scrolling them.
     pub wheel_zooms: Option<bool>,
+    /// The ID of the unit in which the user reads lengths.
+    pub lengths: Option<String>,
 }
 
 impl Settings {
@@ -69,6 +72,7 @@ impl Settings {
             floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
             xwayland: reader.value(XWAYLAND, Value::as_bool),
             wheel_zooms: reader.value(WHEEL_ZOOMS, Value::as_bool),
+            lengths: reader.value(LENGTHS, text),
         }
     }
 
@@ -98,6 +102,7 @@ impl Settings {
             (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
             (XWAYLAND, self.xwayland.map(Value::Boolean)),
             (WHEEL_ZOOMS, self.wheel_zooms.map(Value::Boolean)),
+            (LENGTHS, self.lengths.clone().map(Value::String)),
         ];
         for (name, value) in values {
             match value {

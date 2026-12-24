@@ -42,6 +42,7 @@ command-undo = { $edit ->
     [bridge] Schließen der Lücke rückgängig machen
     [split] Teilen rückgängig machen
     [merge] Zusammenfügen rückgängig machen
+    [reshape] Umformen rückgängig machen
     [lock] { $count ->
         [one] Sperren von { $count } Stück rückgängig machen
        *[other] Sperren von { $count } Stücken rückgängig machen
@@ -79,6 +80,7 @@ command-redo = { $edit ->
     [bridge] Schließen der Lücke wiederholen
     [split] Teilen wiederholen
     [merge] Zusammenfügen wiederholen
+    [reshape] Umformen wiederholen
     [lock] { $count ->
         [one] Sperren von { $count } Stück wiederholen
        *[other] Sperren von { $count } Stücken wiederholen

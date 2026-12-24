@@ -13,6 +13,7 @@ pub use crate::limit::MAX_CATALOGUE_FILES;
 pub use crate::limit::MAX_FILE_BYTES;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
+pub use crate::measure::LengthUnit;
 pub use crate::pack::CatalogueFile;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;

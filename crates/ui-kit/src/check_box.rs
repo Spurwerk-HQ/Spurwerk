@@ -36,6 +36,26 @@ pub struct CheckBox<'a> {
     hint: Option<&'a str>,
 }
 
+/// What a check box shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CheckState {
+    /// On.
+    Checked,
+    /// Off.
+    Unchecked,
+    /// On for some of what it stands for and off for the rest.
+    Mixed,
+}
+
+impl From<Marked> for CheckState {
+    fn from(marked: Marked) -> Self {
+        match marked {
+            Marked::Yes => Self::Checked,
+            Marked::No => Self::Unchecked,
+        }
+    }
+}
+
 impl<'a> CheckBox<'a> {
     /// A box with a key that is unique among the elements beside it and the same in every frame.
     pub fn new(key: impl AsIdSalt, label: &'a str) -> Self {
@@ -52,9 +72,10 @@ impl<'a> CheckBox<'a> {
         self
     }
 
-    /// Adds the box to `ui` in the state `marked` and returns the other state once the user
-    /// chooses it.
-    pub fn show(self, ui: &mut Ui, kit: &Kit, marked: Marked) -> Option<Marked> {
+    /// Adds the box to `ui` in this state and returns the other state once the user chooses
+    /// it. A mixed box becomes checked.
+    pub fn show(self, ui: &mut Ui, kit: &Kit, state: impl Into<CheckState>) -> Option<Marked> {
+        let state = state.into();
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
@@ -71,9 +92,10 @@ impl<'a> CheckBox<'a> {
             }
             response
                 .widget_info(|| WidgetInfo::labeled(Role::CheckBox, ui.is_enabled(), self.label));
-            let toggled = match marked {
-                Marked::Yes => Toggled::True,
-                Marked::No => Toggled::False,
+            let toggled = match state {
+                CheckState::Checked => Toggled::True,
+                CheckState::Unchecked => Toggled::False,
+                CheckState::Mixed => Toggled::Mixed,
             };
             ui.accesskit_node_builder(id, |node| node.set_toggled(toggled));
 
@@ -87,20 +109,29 @@ impl<'a> CheckBox<'a> {
             let corner = rect.left_center() - vec2(0.0, side / 2.0);
             let place = Rect::from_min_size(corner, Vec2::splat(side));
             let radius = kit.radius(LengthToken::RadiusControl);
-            if marked == Marked::Yes && response.enabled() {
+            if state == CheckState::Checked && response.enabled() {
                 let fill = kit.colour(ColourToken::CheckFillChecked);
                 ui.painter().rect_filled(place, radius, fill);
             }
             let outline = kit.stroke(LengthToken::StrokeControl, border);
             ui.painter()
                 .rect_stroke(place, radius, outline, StrokeKind::Inside);
-            if marked == Marked::Yes {
-                let colour = if response.enabled() {
-                    ColourToken::CheckMark
-                } else {
-                    content
-                };
-                mark::paint(ui.painter(), kit, place, Mark::Check, kit.colour(colour));
+            match state {
+                CheckState::Checked => {
+                    let colour = if response.enabled() {
+                        ColourToken::CheckMark
+                    } else {
+                        content
+                    };
+                    mark::paint(ui.painter(), kit, place, Mark::Check, kit.colour(colour));
+                }
+                CheckState::Mixed => {
+                    let bar = kit.stroke(LengthToken::StrokeSelectionIndicator, content);
+                    let inset = kit.length(LengthToken::Space1);
+                    let across = place.x_range().shrink(inset);
+                    ui.painter().hline(across, place.center().y, bar);
+                }
+                CheckState::Unchecked => {}
             }
             let beside = rect.with_min_x(place.right() + gap);
             text::paint_line(ui, beside, label, kit.colour(content));
@@ -108,9 +139,9 @@ impl<'a> CheckBox<'a> {
                 focus::paint_ring(ui, kit, rect);
             }
             field::explain(ui, kit, id, None, self.hint);
-            response.clicked().then_some(match marked {
-                Marked::Yes => Marked::No,
-                Marked::No => Marked::Yes,
+            response.clicked().then_some(match state {
+                CheckState::Checked => Marked::No,
+                CheckState::Unchecked | CheckState::Mixed => Marked::Yes,
             })
         })
         .inner

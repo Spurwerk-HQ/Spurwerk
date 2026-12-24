@@ -26,6 +26,10 @@ settings-scale = Skalierung
 
 settings-scale-percent = { $percent } %
 
+settings-lengths = Längen
+settings-lengths-millimetres = Millimeter
+settings-lengths-inches = Zoll mit Nachkommastellen
+settings-lengths-fractions = Zoll mit Brüchen
 settings-wheel = Mausrad zoomt
 settings-wheel-hint = Auf Plänen verschiebt das Rad dann bei gedrückter Taste { $key }.
 settings-xwayland = Über XWayland ausführen

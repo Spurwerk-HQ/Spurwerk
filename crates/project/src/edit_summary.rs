@@ -27,6 +27,8 @@ pub enum EditKind {
     Split,
     /// Two pieces became one.
     Merge,
+    /// A piece got another shape.
+    Reshape,
     /// Pieces were locked.
     Lock,
     /// Pieces were released.
@@ -64,6 +66,7 @@ impl EditSummary {
             Command::Bridge(..) => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
+            Command::Reshape { .. } => (EditKind::Reshape, 0),
             Command::SetLocked { pieces, is_locked } => {
                 let kind = if *is_locked {
                     EditKind::Lock

@@ -36,8 +36,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         project,
     } = started;
     let theme = spwk_theme::api::default_theme()?;
-    let (preferences, problem) = preference_map::to_preferences(store.settings());
-    let mut problems: Vec<_> = problem.map(StartError::Settings).into_iter().collect();
+    let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
+    let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
     let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
     let mut themes = std::iter::once(&theme).chain(&user_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));

@@ -45,7 +45,6 @@ panel-track-plan = Gleisplan
 panel-objects = Objekte
 
 panel-inspector = Eigenschaften
-panel-inspector-description = Zeigt die Werte der Auswahl
 
 panel-control-panel = Stellpult
 panel-control-panel-description = Hier werden Weichen, Fahrstraßen und Signale gestellt

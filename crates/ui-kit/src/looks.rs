@@ -9,6 +9,7 @@
 use std::borrow::Cow;
 
 use eframe::egui::Key;
+use eframe::egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use spwk_ports_platform::api::Availability;
 use spwk_ports_platform::api::CommandId;
@@ -22,11 +23,17 @@ use spwk_ports_platform::api::MenuItem;
 use crate::button::Button;
 use crate::button::ButtonVariant;
 use crate::check_box::CheckBox;
+use crate::check_box::CheckState;
 use crate::dialog::ActionKind;
 use crate::dialog::Dialog;
 use crate::drop_down::DropDown;
+use crate::field::LabelPlace;
 use crate::menu_bar::MenuBar;
+use crate::number_field::NumberField;
+use crate::number_field::NumberMessages;
+use crate::number_field::NumberText;
 use crate::platform::Platform;
+use crate::section::Section;
 use crate::table::Column;
 use crate::table::ColumnKind;
 use crate::table::SortDirection;
@@ -130,7 +137,7 @@ fn dialog() {
     harness.key_press(Key::Tab);
     harness.run();
     harness
-        .get_by_role_and_label(eframe::egui::accesskit::Role::ComboBox, "Format")
+        .get_by_role_and_label(Role::ComboBox, "Format")
         .click();
     harness.run();
     harness.snapshot("dialog");
@@ -175,4 +182,49 @@ fn table() {
     harness.hover_at(harness.get_by_label("85,5 mm").rect().center());
     harness.run();
     harness.snapshot("table");
+}
+
+#[test]
+fn form() {
+    #[derive(Debug)]
+    struct Millimetres;
+    impl NumberText for Millimetres {
+        fn write(&self, value: f64) -> String {
+            value.to_string()
+        }
+        fn read(&self, _typed: &str) -> Option<f64> {
+            None
+        }
+        fn unit(&self) -> &'static str {
+            "mm"
+        }
+    }
+    let messages = NumberMessages {
+        no_value: "Mixed",
+        unreadable: "This is not a length.",
+        out_of_range: "",
+    };
+    let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
+        Section::new("place", "Position").show(ui, kit, |ui| {
+            for (label, value) in [
+                ("Right", Some(125.5)),
+                ("Up", None),
+                ("Radius", Some(360.0)),
+            ] {
+                let field = NumberField::new(label, label, &Millimetres, messages);
+                field.label_place(LabelPlace::Beside).show(ui, kit, value);
+            }
+            let layers = DropDown::new("layer", "Layer", &["Station"]);
+            layers.label_place(LabelPlace::Beside).show(ui, kit, 0);
+            CheckBox::new("locked", "Locked").show(ui, kit, CheckState::Mixed);
+        });
+    });
+    harness.key_press(Key::Tab);
+    harness.run();
+    let field = harness.get_by_role_and_label(Role::SpinButton, "Right");
+    field.type_text("abc");
+    harness.run();
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness.snapshot("form");
 }

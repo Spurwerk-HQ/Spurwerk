@@ -191,6 +191,8 @@ border-error = "status.error"
 text = "text.primary"
 # The hint below a field.
 hint = "text.secondary"
+# The unit behind a value in a field.
+unit = "text.secondary"
 
 [component.check]
 # The outline of a check box.

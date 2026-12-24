@@ -14,7 +14,6 @@ use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_ui_canvas::api::PieceOrder;
 use spwk_ui_canvas::api::PlanRequest;
@@ -29,6 +28,7 @@ use spwk_ui_kit::api::Table;
 use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
+use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::project_desk::ProjectAccess;
 
@@ -284,18 +284,6 @@ impl TableRows for ShownRows<'_> {
         let object = self.rows.objects.get(row);
         object.is_some_and(|object| self.selection.contains(*object))
     }
-}
-
-/// What the user calls `layer`; a layer without a name goes by its number.
-fn layer_name<'a>(layer: &'a Layer, translator: &Translator) -> Cow<'a, str> {
-    if !layer.name.is_empty() {
-        return layer.name.as_str().into();
-    }
-    let number = layer.id.number().to_string();
-    let arguments = Arguments::new().text("number", &number);
-    translator
-        .text_with(MessageId::new("layer-without-name"), &arguments)
-        .into()
 }
 
 /// What is special about `piece`.
