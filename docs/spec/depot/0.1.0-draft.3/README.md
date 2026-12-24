@@ -128,7 +128,8 @@ Check [OAuth replies](reply-checks.md) from [original bytes](raw-replies.md) aga
 acting on the status, error or replacement nonce. Check [inventory refusal bodies](raw-inventory.md)
 for all 16 problem types, including the 409 restriction on upload append
 and empty HEAD errors. For 401 check the [response shape](inventory-controls.md) and [challenge](inventory-replies.md)
-before scheduling a retry.
+before scheduling a retry. [Match each callback](dispatch-cases.md) to
+its outstanding send before changing either nonce slot.
 
 | Condition | Result |
 |---|---|

@@ -108,8 +108,9 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 ## Require all cases
 
-Check 12 library tests and 101 integration tests with no ignored or
-filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
+Check 12 library tests and 107 integration tests with no ignored or
+filtered tests. Include six [callback checks](dispatch-cases.md) for
+the outstanding send. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
 and 87 inventory tests across six targets, including eight
 [read envelope checks](raw-reads.md), eight [field checks](read-cases.md)
 and eight [write checks](raw-writes.md). Fourteen [sequence tests](page-cases.md)
@@ -146,7 +147,7 @@ $digest = 'sha-256=:' + [Convert]::ToBase64String([Convert]::FromHexString((Get-
 Add-ExampleModule save/queue restart restart-checks
 New-ExampleModule checkpoint-cases save/checkpoint
 New-ExampleModule checks disclosure
-Test-LocalPackage $trial model '12,8,2,3,7,1,11,8,58,3,0'
+Test-LocalPackage $trial model '12,8,2,3,7,1,11,8,64,3,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'

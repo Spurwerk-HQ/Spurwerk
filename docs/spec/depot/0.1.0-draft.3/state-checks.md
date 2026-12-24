@@ -43,6 +43,7 @@ $base = $contract
 [IO.File]::AppendAllText((Join-Path $trial 'src/lib.rs'), [char]10 + 'mod responses;' + [char]10)
 Add-ExampleModule save/challenge signing signing-checks
 Add-ExampleModule save/challenge inventory inventory-replies
+Add-ExampleModule save/inventory dispatch dispatch-cases
 Add-ExampleModule save/queue recovery recovery-checks
 New-ExampleModule recovery-cases save/recovery_cases
 New-ExampleModule collection-cases save/collection_cases

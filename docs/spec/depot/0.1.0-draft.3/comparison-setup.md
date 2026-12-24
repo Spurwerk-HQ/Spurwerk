@@ -156,7 +156,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = 'C060FB276C51E68EFC5129344019659C984491483245C7D74EC73A67F513D1D3'
+$expected = '79378EA42064C56288A232EF735D90AC999D28291B71E9B4C190A5C9C4AE99C6'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -183,7 +183,7 @@ joint comparison. Neither mode accepts external messages.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    'C060FB276C51E68EFC5129344019659C984491483245C7D74EC73A67F513D1D3') { throw 'Comparison changed' }
+    '79378EA42064C56288A232EF735D90AC999D28291B71E9B4C190A5C9C4AE99C6') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
@@ -198,7 +198,9 @@ count. Also remove the Collection module and then restore it with one
 expected test instead of two. Omit each download module and change
 the digest input or receipt test count separately. Omit each page module,
 change its digest and lower the inventory test count. Omit each of the
-read and write fixture modules and change their digests separately. Remove the second
+read and write fixture modules and change their digests separately.
+Omit the dispatch module, move it to the wrong parent and reduce its
+expected test count in three separate trials. Remove the second
 page comparison or switch its project. Remove each inherited inventory call or change its
 project and verify that preparation stops. Each change must fail before creating an
 executable comparison.

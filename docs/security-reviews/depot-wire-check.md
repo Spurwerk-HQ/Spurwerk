@@ -310,6 +310,24 @@ checks 160 decisions and the size of the accepted record set. In a
 temporary copy, all 24 changes to the decision rules failed at test time.
 No production store, proof, external input or client was involved.
 
+### Matching replies to outstanding edits
+
+On 24 December 2026 the implementing session delivered a decoded challenge
+twice without caller correlation. The second callback consumed the final
+retry. The [six dispatch cases](../spec/depot/0.1.0-draft.3/dispatch-cases.md)
+exercise that caller separately from the JSON body checks. Only the joint
+mode runs them.
+
+A separate Codex session identified a missing permission check on a
+matching ticket. An isolated regression reproduced a retry after the
+exact edit lost permission. The revised caller consumes that ticket
+without saving the replacement nonce. The same reviewer found no
+remaining blocker at Git blob `08df3db` and also checked the partially
+spent delivery budget. The implementing session ran all six cases on
+both client models and rejected 18 altered Rust variants. These cases
+assume fresh permission data and disposal of the dispatch on session
+replacement. Real transport and authorisation remain separate.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -360,6 +378,10 @@ No production store, proof, external input or client was involved.
   page cannot take its place. Check cursor cycles on the last page,
   delayed withdrawal, expiry and conflicting kinds across batches.
   A rejected page cannot reserve an ID or advance the read.
+- Replay a reply after a fresh send and after a replacement session.
+  Check the current ticket, delivery count and both nonce slots.
+  Withdraw permission for the saved edit and restore it before a
+  duplicate. Neither the old callback nor the new grant may revive it.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

@@ -1,6 +1,6 @@
 # Inventory authentication replies in draft.3
 
-> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -11,8 +11,9 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 ## Scope
 
-Use only the synthetic fields below. The caller has already correlated
-the response with its outstanding request, checked the origin and
+Use only the synthetic fields below. The [dispatch trial](dispatch-cases.md)
+correlates saved edit callbacks with the outstanding send before invoking
+this decision. The caller has already checked the origin and
 limits, decoded the headers and validated any problem against the
 [exchange schema](exchange.json). Preserve occurrences of each header.
 Nonce markers stand for individually valid values. Compare Depot's
