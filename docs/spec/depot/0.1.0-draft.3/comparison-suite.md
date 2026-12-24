@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '55,3,2,10,26,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '62,3,2,10,26,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -112,6 +112,7 @@ Check 12 library tests and 94 integration tests with no ignored or
 filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
 and 49 inventory tests across seven targets. The fixture run also checks
 eight [OAuth replies](raw-replies.md), nine [inventory refusals](raw-inventory.md),
+seven [mutation receipt checks](raw-receipts.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
 four [proof structure tests](proof-shape.md)
 and the same twelve library tests. Only the joint run

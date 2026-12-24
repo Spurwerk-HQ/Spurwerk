@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
 [Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md) ·
-[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md)
+[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Receipt checks](raw-receipts.md)
 
 This version applies [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 to R-COL-11 through R-COL-13 on desktop and headless. It changes credential

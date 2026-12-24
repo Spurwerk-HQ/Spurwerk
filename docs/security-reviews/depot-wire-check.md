@@ -208,6 +208,24 @@ All 33 assembly controls stopped before writing a comparison script.
 These checks cover decoded structure only. Point validation, signature
 verification and live inputs remain outside the trial.
 
+### Mutation receipts
+
+On 24 December 2026 a separate Codex session without implementation
+context inspected the [receipt reader](../spec/depot/0.1.0-draft.3/raw-receipts.md).
+It requested two more precise controls. A split for a vehicle must fail
+even if both record IDs are valid. A revision ending in a line feed must
+fail even when the JSON correctly escapes it. The reviewer rechecked
+Git blob `38a3928` and independently reproduced the two module digests
+and both procedure pins. No blocking finding remains for this trial.
+
+On Windows x86-64 the seven tests caught twelve changes to the Rust
+checks. All 33 procedure variations failed before script creation.
+The one MiB check precedes decoding. Name matching consumes one slot per
+field. Decoding only descends into the context, then accepts strings
+alone. Escaped text can use decoder scratch space. The caller supplies
+an authorised request and one parsed ETag. These examples do not
+validate transport, current grants or the lifetime of a queued request.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -230,6 +248,10 @@ verification and live inputs remain outside the trial.
 - Check that the closed decoded view excludes private fields and key
   references. Check both coordinates, including the final symbol.
   A shape match cannot establish key validity or authorise a request.
+- Check receipts against the selected inventory, generation, operation
+  and target. Require a matching strong ETag and a distinct second ID
+  only for a lot split. Verify 201 for a direct creation and 200 for
+  its outcome. A match alone cannot settle a pending change.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 
