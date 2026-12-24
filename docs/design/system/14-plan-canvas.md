@@ -34,6 +34,12 @@ Drawn from back to front:
 6. the selection, its handles and snap feedback (§4);
 7. the focus ring.
 
+The panel "Layers" lists the layers, the lowest first, with the number of their pieces and what
+keeps the user from working on them. Its current row is the **active layer**, on which new track goes;
+the form below changes its name, colour, visibility and lock and whether it is a module. A colour is
+entered as `#` and six hexadecimal digits; empty stands for `text.primary`. Only an empty layer that is
+not the last one can be deleted, so no track disappears with its layer.
+
 ## 3. Navigation and tools
 
 | Input | Action |

@@ -16,6 +16,8 @@ pub enum Panel {
     Objects,
     /// What the checks of the plan found.
     Findings,
+    /// The layers of the plan.
+    Layers,
     /// The values of the selection.
     Inspector,
     /// The diagram that turnouts, routes and signals are operated on.
@@ -33,10 +35,11 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::TrackPlan,
         Self::Objects,
         Self::Findings,
+        Self::Layers,
         Self::Inspector,
         Self::ControlPanel,
         Self::Throttles,
@@ -59,6 +62,7 @@ impl Panel {
             Self::TrackPlan => "track-plan",
             Self::Objects => "objects",
             Self::Findings => "findings",
+            Self::Layers => "layers",
             Self::Inspector => "inspector",
             Self::ControlPanel => "control-panel",
             Self::Throttles => "throttles",
@@ -75,6 +79,7 @@ impl Panel {
             Self::TrackPlan => MessageId::new("panel-track-plan"),
             Self::Objects => MessageId::new("panel-objects"),
             Self::Findings => MessageId::new("panel-findings"),
+            Self::Layers => MessageId::new("panel-layers"),
             Self::Inspector => MessageId::new("panel-inspector"),
             Self::ControlPanel => MessageId::new("panel-control-panel"),
             Self::Throttles => MessageId::new("panel-throttles"),
@@ -88,7 +93,7 @@ impl Panel {
     /// The panel whose place this one shares unless the user moves it.
     pub(crate) const fn companion(self) -> Option<Self> {
         match self {
-            Self::Findings => Some(Self::Objects),
+            Self::Findings | Self::Layers => Some(Self::Objects),
             Self::TrackPlan
             | Self::Objects
             | Self::Inspector
@@ -108,6 +113,7 @@ impl Panel {
                 Self::TrackPlan,
                 Self::Objects,
                 Self::Findings,
+                Self::Layers,
                 Self::Inspector,
             ],
             Workspace::Simulate | Workspace::Operate => &[Self::ControlPanel, Self::Throttles],

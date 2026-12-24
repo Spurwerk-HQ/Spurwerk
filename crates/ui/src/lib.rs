@@ -18,6 +18,7 @@ mod help;
 mod inspector;
 mod key_map;
 mod layer_name;
+mod layer_panel;
 mod layout_views;
 mod measure_text;
 mod menus;

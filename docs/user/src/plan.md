@@ -82,6 +82,18 @@ it in steps with the arrow keys and with Page Up and Page Down. Esc takes back w
 You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2"`. Choose the unit in which
 Spurwerk shows lengths under *Lengths* in the settings.
 
+## Work with layers {#layers}
+
+Layers keep parts of a layout apart, such as its levels. The panel *Layers* lists them with the
+number of their pieces. The selected layer is the active one, and new track goes on it.
+
+- *Add layer* makes a new layer. *Delete layer* works only while the layer is empty.
+- *Visible* shows or hides the layer. *Locked* protects its pieces, and no new track goes on it.
+- *Module* marks a part of the layout that can be used on its own.
+- *Colour of the track* takes a colour such as `#C62828`. Leave it empty for the colour of the theme.
+
+Move pieces to another layer in the inspector.
+
 ## Check the plan {#check}
 
 While you work, Spurwerk checks the plan and marks what it finds:

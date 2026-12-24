@@ -46,7 +46,7 @@ fn a_workspace_starts_with_its_view_beside_its_tools() {
 #[test]
 fn a_panel_that_a_new_version_brings_joins_its_companion() {
     let plan = Panel::of(Workspace::Plan);
-    let shared = vec![Panel::Objects, Panel::Findings];
+    let shared = vec![Panel::Objects, Panel::Findings, Panel::Layers];
     let initial = Arrangement::initial(Workspace::Plan);
     let expected = [
         vec![Panel::TrackPlan],

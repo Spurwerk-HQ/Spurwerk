@@ -43,7 +43,7 @@ impl Window {
     fn press_on_plan(&mut self, key: Key) {
         let plan = self
             .harness
-            .get_by_role_and_label(Role::GraphicsDocument, "Plan");
+            .get_by_role_and_label(Role::GraphicsDocument, "Plan, layer 1");
         plan.focus();
         self.harness.run();
         self.press(Modifiers::NONE, key);

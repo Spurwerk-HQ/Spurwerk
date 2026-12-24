@@ -5,6 +5,8 @@
 
 # Name of the drawing of the layout, read by screen readers.
 plan-canvas = Plan
+# The same name with the layer that new track goes on. $layer is its name, or its number if it has none.
+plan-canvas-on-layer = Plan, layer { $layer }
 
 # Name of a piece of track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it. "Easement" is track whose curve gets tighter evenly; "bent" is track in any other shape.
 piece-name = { $kind ->
@@ -70,6 +72,45 @@ objects-state = State
 objects-missing = Article missing
 # State of a piece of track that is locked against changes and whose article this computer does not have.
 objects-missing-and-locked = Article missing, locked
+
+## The panel "Layers", a table of the layers of the plan with a form for the active one
+
+# Title of the column with the names of the layers.
+layers-name = Layer
+# Title of the column with the number of pieces of track on each layer.
+layers-pieces = Pieces
+# Title of the column that says what is special about a layer, such as "Locked".
+layers-state = State
+# Read aloud with the row of the layer that the user works on; new track goes on it.
+layers-active = active
+# State of a layer that the plan does not show.
+layers-hidden = Hidden
+# State of a layer whose pieces cannot be changed.
+layers-locked = Locked
+# State of a layer that the plan does not show and whose pieces cannot be changed.
+layers-hidden-and-locked = Hidden, locked
+# Label of the field for the name of the active layer.
+layer-name = Name
+# Check box: the plan shows the layer.
+layer-visible = Visible
+# Check box: the pieces of the layer cannot be changed, and no new track goes on it.
+layer-locked = Locked
+# Check box: the layer holds a module, a part of the layout that can be used on its own.
+layer-module = Module
+# Hint below that check box.
+layer-module-hint = A part of the layout that can be used on its own.
+# Label of the field for the colour of the track of the layer.
+layer-colour = Colour of the track
+# Hint below that field. The value is a colour as in web pages.
+layer-colour-hint = Such as #C62828. Leave it empty for the colour of the theme.
+# Error below that field.
+layer-colour-wrong = Enter # and six digits from 0 to 9 and A to F, such as #C62828.
+# Hint below that field: the colour differs little from the ground of the plan.
+layer-colour-faint = This colour is hard to see on the plan.
+# Button that adds a layer on top of the others.
+layer-add = Add layer
+# Button that deletes the active layer. It works only while the layer is empty.
+layer-remove = Delete layer
 
 ## The panel "Inspector", a form with the values of the selected objects
 

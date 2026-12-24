@@ -40,6 +40,7 @@ mod exports;
 mod findings;
 mod full_screen;
 mod help;
+mod layers;
 mod parts;
 mod plan;
 mod project;
@@ -301,7 +302,12 @@ fn the_tree_names_everything_in_both_languages() {
             assert_eq!(selected, Some(index == 0), "{name}");
         }
         assert_eq!(window.shown_panel().as_deref(), names.first().copied());
-        harness.get_by_role_and_label(Role::GraphicsDocument, &window.text("plan-canvas"));
+        let plan = harness.get_by_role(Role::GraphicsDocument).accesskit_node();
+        let name = plan.label().unwrap();
+        assert!(
+            name.starts_with(&*window.text("plan-canvas")) && name.ends_with('1'),
+            "{name}"
+        );
     }
 }
 

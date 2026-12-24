@@ -82,6 +82,8 @@ panel-track-plan = Track plan
 panel-objects = Objects
 # Title of the panel that lists what the checks of the plan found.
 panel-findings = Findings
+# Title of the panel that lists the layers of the plan.
+panel-layers = Layers
 
 # Title of the panel with the values of what is selected.
 panel-inspector = Inspector

@@ -291,7 +291,7 @@ fn alt_and_the_arrows_nudge_the_selection() {
 fn assistive_technology_finds_names_and_chooses_pieces() {
     let mut harness = shown(three());
     let name = format!("Straight {}", harness.state().id(1).number());
-    let canvas = harness.get_by_label("Plan");
+    let canvas = harness.get_by_label("Plan, layer 1");
     let role = canvas.accesskit_node().role();
     assert_eq!(role, Role::GraphicsDocument);
     let pieces = canvas.children_recursive();
@@ -313,7 +313,7 @@ fn assistive_technology_finds_names_and_chooses_pieces() {
     assert!(harness.get_by_label(&other).accesskit_node().is_focused());
 
     let before = harness.state().camera();
-    harness.get_by_label("Plan").scroll_up();
+    harness.get_by_label("Plan, layer 1").scroll_up();
     harness.run();
     assert!(harness.state().camera().centre.y > before.centre.y);
 }

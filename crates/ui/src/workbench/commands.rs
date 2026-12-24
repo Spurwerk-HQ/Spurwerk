@@ -15,7 +15,6 @@ use super::Workbench;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
-use crate::layout_views;
 use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::plan_command::PlanCommand;
@@ -122,6 +121,6 @@ fn situation<'a>(
         project,
         selection: views.selection(),
         tool: views.tool(),
-        layer: layout_views::layer_of_new_track(project.project.track()),
+        layer: views.layer_of_new_track(&project.project),
     }
 }

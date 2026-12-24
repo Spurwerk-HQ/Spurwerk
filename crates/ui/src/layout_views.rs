@@ -10,6 +10,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
@@ -29,6 +30,7 @@ use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
 use crate::inspector;
+use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
 use crate::project_desk::ProjectAccess;
@@ -40,6 +42,7 @@ pub(crate) struct LayoutViews {
     canvas: PlanCanvas,
     objects: ObjectList,
     findings: FindingList,
+    layers: LayerPanel,
     parts: PartList,
     selection: Selection,
     /// The Project that the views were last shown for.
@@ -85,6 +88,7 @@ impl LayoutViews {
             self.selection = Selection::default();
             self.canvas.show_all();
             self.awaited = None;
+            self.layers = LayerPanel::default();
         }
         let track = state.project.track();
         if self.awaited.is_some_and(|before| track.last_id() > before) {
@@ -92,6 +96,7 @@ impl LayoutViews {
         }
         self.selection.keep_known(state.project.track());
         self.findings.follow(&state.findings);
+        self.layers.follow(track);
     }
 
     /// Selects the pieces that the next edit makes.
@@ -126,6 +131,11 @@ impl LayoutViews {
         self.canvas.zoom(zoom);
     }
 
+    /// The layer that takes new track, or `None` while none can.
+    pub(crate) fn layer_of_new_track(&self, project: &Project) -> Option<ObjectId> {
+        self.layers.of_new_track(project.track())
+    }
+
     /// Fills `ui` with the content of `panel`.
     pub(crate) fn show(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
         if panel == Panel::Objects {
@@ -136,6 +146,11 @@ impl LayoutViews {
         if panel == Panel::Findings {
             let request = self.findings.show(ui, context);
             self.follow_finding(request, context.state);
+            return;
+        }
+        if panel == Panel::Layers {
+            let edit = self.layers.show(ui, context);
+            self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
         if panel == Panel::Inspector {
@@ -165,7 +180,7 @@ impl LayoutViews {
                 PlanAccess::ReadOnly
             },
             lengths: context.lengths,
-            layer: layer_of_new_track(context.state.project.track()),
+            layer: self.layer_of_new_track(&context.state.project),
             findings: &context.state.findings,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
@@ -215,17 +230,15 @@ impl LayoutViews {
     }
 }
 
-/// The layer that takes new track: the first one that is shown and not locked.
-pub(crate) fn layer_of_new_track(track: &TrackPlan) -> Option<ObjectId> {
-    let mut layers = track.layers().iter();
-    let open = layers.find(|layer| layer.is_visible && !layer.is_locked);
-    open.map(|layer| layer.id)
-}
-
 /// What belongs into a panel that has no content yet.
 const fn description(panel: Panel) -> Option<MessageId> {
     let id = match panel {
-        Panel::TrackPlan | Panel::Objects | Panel::Findings | Panel::Inspector | Panel::Parts => {
+        Panel::TrackPlan
+        | Panel::Objects
+        | Panel::Findings
+        | Panel::Layers
+        | Panel::Inspector
+        | Panel::Parts => {
             return None;
         }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),

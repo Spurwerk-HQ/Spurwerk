@@ -131,7 +131,7 @@ fn a_title_dropped_on_another_group_joins_it() {
     window.drag("Objects", middle);
     let expected = [
         vec![Panel::TrackPlan],
-        vec![Panel::Findings],
+        vec![Panel::Findings, Panel::Layers],
         vec![Panel::Inspector, Panel::Objects],
     ];
     assert_eq!(window.groups(), expected);
@@ -169,7 +169,10 @@ fn a_title_released_over_another_window_goes_into_it() {
     let (mut window, _) = open(objects_float());
     window.drag("Inspector", pos2(950.0, 150.0));
     assert_eq!(window.floating(), [[Panel::Objects, Panel::Inspector]]);
-    assert_eq!(window.groups(), [[Panel::TrackPlan], [Panel::Findings]]);
+    assert_eq!(
+        window.groups(),
+        [vec![Panel::TrackPlan], vec![Panel::Findings, Panel::Layers]]
+    );
 }
 
 #[test]
@@ -223,7 +226,7 @@ fn closing_a_floating_window_brings_its_panel_back() {
         window.groups(),
         [
             vec![Panel::TrackPlan, Panel::Objects],
-            vec![Panel::Findings],
+            vec![Panel::Findings, Panel::Layers],
             vec![Panel::Inspector]
         ]
     );
@@ -278,10 +281,10 @@ fn a_panel_moves_with_the_keyboard_and_keeps_the_focus() {
     assert_eq!(
         window.groups(),
         [
-            [Panel::Objects],
-            [Panel::TrackPlan],
-            [Panel::Findings],
-            [Panel::Inspector]
+            vec![Panel::Objects],
+            vec![Panel::TrackPlan],
+            vec![Panel::Findings, Panel::Layers],
+            vec![Panel::Inspector]
         ]
     );
     assert_eq!(window.focused().as_deref(), Some("Objects"));

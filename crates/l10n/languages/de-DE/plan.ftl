@@ -4,6 +4,7 @@
 ## The plan of the layout and the pieces of track on it
 
 plan-canvas = Plan
+plan-canvas-on-layer = Plan, Ebene { $layer }
 
 piece-name = { $kind ->
     [straight] Gerade { $number }
@@ -45,6 +46,27 @@ layer-without-name = Ebene { $number }
 objects-state = Zustand
 objects-missing = Artikel fehlt
 objects-missing-and-locked = Artikel fehlt, gesperrt
+
+## The panel "Layers", a table of the layers of the plan with a form for the active one
+
+layers-name = Ebene
+layers-pieces = Stücke
+layers-state = Zustand
+layers-active = aktiv
+layers-hidden = Ausgeblendet
+layers-locked = Gesperrt
+layers-hidden-and-locked = Ausgeblendet, gesperrt
+layer-name = Name
+layer-visible = Sichtbar
+layer-locked = Gesperrt
+layer-module = Modul
+layer-module-hint = Ein Teil der Anlage, der sich allein verwenden lässt.
+layer-colour = Farbe der Gleise
+layer-colour-hint = Zum Beispiel #C62828. Leer gilt die Farbe des Themes.
+layer-colour-wrong = Gib # und sechs Zeichen von 0 bis 9 und A bis F ein, zum Beispiel #C62828.
+layer-colour-faint = Diese Farbe ist auf dem Plan schlecht zu sehen.
+layer-add = Ebene hinzufügen
+layer-remove = Ebene löschen
 
 ## The panel "Inspector", a form with the values of the selected objects
 

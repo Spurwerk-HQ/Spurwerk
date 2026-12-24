@@ -3,6 +3,8 @@
 
 //! The plan for assistive technology (design system 14 §6).
 
+use std::borrow::Cow;
+
 use eframe::egui::Id;
 use eframe::egui::Rect;
 use eframe::egui::Response;
@@ -13,6 +15,7 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
+use spwk_l10n::api::Arguments;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::has_assistive_technology;
@@ -59,7 +62,7 @@ pub(crate) enum NodeAction {
 impl Nodes<'_> {
     /// Describes the canvas with the pieces and markers in view; returns what was asked of them.
     pub(crate) fn show(&self, ui: &mut Ui, canvas: &Response) -> Option<NodeAction> {
-        let name = self.view.translator.text(MessageId::new("plan-canvas"));
+        let name = self.name();
         canvas.widget_info(|| WidgetInfo::labeled(Role::GraphicsDocument, true, &*name));
         if !has_assistive_technology(ui) {
             return None;
@@ -79,6 +82,25 @@ impl Nodes<'_> {
         }
         self.show_canvas(ui, canvas);
         asked
+    }
+
+    /// The name of the plan with the layer that takes new track.
+    fn name(&self) -> Cow<'_, str> {
+        let translator = self.view.translator;
+        let track = self.view.project.track();
+        let Some(layer) = self.view.layer.and_then(|layer| track.layer(layer)) else {
+            return translator.text(MessageId::new("plan-canvas"));
+        };
+        let number = layer.id.number().to_string();
+        let name = if layer.name.is_empty() {
+            &number
+        } else {
+            &layer.name
+        };
+        let layer = Arguments::new().text("layer", name);
+        translator
+            .text_with(MessageId::new("plan-canvas-on-layer"), &layer)
+            .into()
     }
 
     fn show_canvas(&self, ui: &Ui, canvas: &Response) {

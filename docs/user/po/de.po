@@ -772,6 +772,34 @@ msgid "You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2\"
 msgstr "Du kannst jede Einheit tippen, etwa `25,4 mm`, `3 cm`, `3/4 in` oder `1' 2 1/2\"`. In welcher Einheit Spurwerk Längen zeigt, wählst du in den Einstellungen unter _Längen_."
 
 #: src/plan.md
+msgid "Work with layers"
+msgstr "Mit Ebenen arbeiten"
+
+#: src/plan.md
+msgid "Layers keep parts of a layout apart, such as its levels. The panel _Layers_ lists them with the number of their pieces. The selected layer is the active one, and new track goes on it."
+msgstr "Ebenen trennen Teile einer Anlage, etwa ihre Stockwerke. Der Bereich _Ebenen_ listet sie mit der Zahl ihrer Stücke auf. Die ausgewählte Ebene ist die aktive, und neue Gleise kommen auf sie."
+
+#: src/plan.md
+msgid "_Add layer_ makes a new layer. _Delete layer_ works only while the layer is empty."
+msgstr "_Ebene hinzufügen_ legt eine neue Ebene an. _Ebene löschen_ geht nur, solange die Ebene leer ist."
+
+#: src/plan.md
+msgid "_Visible_ shows or hides the layer. _Locked_ protects its pieces, and no new track goes on it."
+msgstr "_Sichtbar_ zeigt die Ebene oder blendet sie aus. _Gesperrt_ schützt ihre Stücke, und es kommen keine neuen Gleise auf sie."
+
+#: src/plan.md
+msgid "_Module_ marks a part of the layout that can be used on its own."
+msgstr "_Modul_ kennzeichnet einen Teil der Anlage, der sich allein verwenden lässt."
+
+#: src/plan.md
+msgid "_Colour of the track_ takes a colour such as `#C62828`. Leave it empty for the colour of the theme."
+msgstr "_Farbe der Gleise_ nimmt eine Farbe wie `#C62828`. Lass das Feld leer, damit die Farbe des Themes gilt."
+
+#: src/plan.md
+msgid "Move pieces to another layer in the inspector."
+msgstr "Auf eine andere Ebene verschiebst du Stücke im Bereich _Eigenschaften_."
+
+#: src/plan.md
 msgid "Check the plan"
 msgstr "Den Plan prüfen"
 
