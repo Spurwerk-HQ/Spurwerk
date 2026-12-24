@@ -75,7 +75,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 360 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
-| Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
+| Keyboard | Focus starts on the first field, which in a dialog with pages is their list, or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
 | Pointer and touch | Buttons as in [10](10-components-actions.md) §1; a click outside does nothing |
 | Accessibility | Role `Dialog`, `AlertDialog` for a confirmation; name from the title; the content's first paragraph as description |
 | Announcements | The title and description are read when it opens |

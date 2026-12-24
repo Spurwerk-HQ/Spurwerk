@@ -18,15 +18,16 @@ use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui_canvas::api::Wheel;
-use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
+use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::PageList;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::Platform;
-use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::Switch;
 
 use crate::autosave::Autosave;
 use crate::autosave_page;
@@ -56,16 +57,23 @@ pub(crate) struct SettingsDialog {
 enum Page {
     #[default]
     General,
+    Appearance,
     Saving,
     Shortcuts,
 }
 
 impl Page {
-    const ALL: [Self; 3] = [Self::General, Self::Saving, Self::Shortcuts];
+    const ALL: [Self; 4] = [
+        Self::General,
+        Self::Appearance,
+        Self::Saving,
+        Self::Shortcuts,
+    ];
 
     const fn title(self) -> MessageId {
         match self {
             Self::General => MessageId::new("settings-general"),
+            Self::Appearance => MessageId::new("settings-appearance"),
             Self::Saving => MessageId::new("settings-saving"),
             Self::Shortcuts => MessageId::new("settings-shortcuts"),
         }
@@ -126,7 +134,7 @@ impl SettingsDialog {
         let title = translator.text_with(MessageId::new("settings-title"), &platform);
         let close = translator.text(MessageId::new("dialog-close"));
         let mut change = None;
-        let dialog = Dialog::new("settings", &title, &close);
+        let dialog = Dialog::new("settings", &title, &close).kind(DialogKind::Pages);
         let outcome = dialog.show(ui, view.kit, |ui| {
             show_save_state(ui, view);
             let label = translator.text(MessageId::new("settings-pages"));
@@ -134,11 +142,12 @@ impl SettingsDialog {
             let names = names.each_ref().map(AsRef::as_ref);
             let mut pages = Page::ALL.iter();
             let selected = pages.position(|page| *page == self.page);
-            let tabs = Tabs::new("pages", &label, &names);
+            let list = PageList::new("pages", &label, &names);
             let page = self.page;
-            let chosen = tabs.show(ui, view.kit, selected.unwrap_or_default(), |ui, _| {
+            let chosen = list.show(ui, view.kit, selected.unwrap_or_default(), |ui| {
                 change = match page {
                     Page::General => general_page(ui, view),
+                    Page::Appearance => appearance_page(ui, view),
                     Page::Saving => autosave_page::show(ui, view.kit, translator, view.autosave)
                         .map(Change::Autosave),
                     Page::Shortcuts => self.shortcuts.show(ui, view),
@@ -165,7 +174,7 @@ fn show_save_state(ui: &mut Ui, view: &SettingsView<'_>) {
     problem.show(ui, view.kit);
 }
 
-/// Language, theme and scale, and on Linux the way to the desktop.
+/// Language, lengths and the mouse wheel, and on Linux the way to the desktop.
 fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let translator = view.translator;
 
@@ -183,6 +192,23 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let language = field.show(ui, view.kit, current.unwrap_or_default());
     let language = language.and_then(|index| languages.clone().nth(index));
 
+    let lengths = length_choice(ui, view);
+    let wheel = wheel_choice(ui, view);
+    let mut display = None;
+    if view.kit.platform() == Platform::Linux {
+        display = display_choice(ui, view);
+    }
+
+    language
+        .map(|one| Change::Language(one.tag().to_owned()))
+        .or(lengths)
+        .or(wheel)
+        .or(display)
+}
+
+/// Theme, motion and scale.
+fn appearance_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let translator = view.translator;
     let look = look_fields::show(ui, view);
 
     let label = translator.text(MessageId::new("settings-scale"));
@@ -197,20 +223,8 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
 
-    let lengths = length_choice(ui, view);
-    let wheel = wheel_choice(ui, view);
-    let mut display = None;
-    if view.kit.platform() == Platform::Linux {
-        display = display_choice(ui, view);
-    }
-
-    language
-        .map(|one| Change::Language(one.tag().to_owned()))
-        .or_else(|| look.map(Change::Look))
+    look.map(Change::Look)
         .or_else(|| scale.map(|one| Change::Scale(*one)))
-        .or(lengths)
-        .or(wheel)
-        .or(display)
 }
 
 /// The unit in which the user reads lengths.
@@ -255,7 +269,7 @@ fn wheel_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         Wheel::Scrolls => Marked::No,
         Wheel::Zooms => Marked::Yes,
     };
-    let field = CheckBox::new("wheel", &label).hint(&hint);
+    let field = Switch::new("wheel", &label).hint(&hint);
     let wheel = match field.show(ui, view.kit, marked)? {
         Marked::Yes => Wheel::Zooms,
         Marked::No => Wheel::Scrolls,
@@ -273,7 +287,7 @@ fn display_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         DisplayPath::Native => Marked::No,
         DisplayPath::XWayland => Marked::Yes,
     };
-    let field = CheckBox::new("xwayland", &label).hint(&hint);
+    let field = Switch::new("xwayland", &label).hint(&hint);
     let path = match field.show(ui, view.kit, marked)? {
         Marked::Yes => DisplayPath::XWayland,
         Marked::No => DisplayPath::Native,

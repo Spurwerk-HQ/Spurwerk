@@ -54,6 +54,65 @@ const FILE_MENU: [Option<Command>; 20] = [
     Some(Command::Quit),
 ];
 
+/// A menu by its title, with its commands in their order; between two groups stands nothing.
+pub(crate) type MenuContent = (MessageId, Vec<Option<Command>>);
+
+/// What each menu holds, with the workspaces among `commands`.
+pub(crate) fn contents(commands: &[Command]) -> [MenuContent; 6] {
+    let workspaces = commands.iter().copied();
+    let workspaces = workspaces.filter(|command| matches!(command, Command::Show(_)));
+    [
+        (MessageId::new("menu-file"), FILE_MENU.into()),
+        (
+            MessageId::new("menu-edit"),
+            apart([
+                vec![Command::Undo, Command::Redo],
+                PlanCommand::SELECTIONS.map(Command::Plan).into(),
+                PlanCommand::EDITS.map(Command::Plan).into(),
+            ]),
+        ),
+        (
+            MessageId::new("menu-track"),
+            apart([
+                Tool::TRACK.map(Command::Use).into(),
+                TrackCommand::ADDITIONS.map(Command::Track).into(),
+                TrackCommand::TURNS.map(Command::Track).into(),
+                ArrangeCommand::ALL.map(Command::Arrange).into(),
+                TrackCommand::JOINTS.map(Command::Track).into(),
+            ]),
+        ),
+        (
+            MessageId::new("menu-drawing"),
+            apart([
+                DRAWING_TOOLS.map(Command::Use).into(),
+                MEASURING_TOOLS.map(Command::Use).into(),
+                DrawingCommand::ALL.map(Command::Drawing).into(),
+            ]),
+        ),
+        (
+            MessageId::new("menu-view"),
+            apart([
+                workspaces.collect(),
+                PlanCommand::VIEWS.map(Command::Plan).into(),
+                PlanCommand::GRID.map(Command::Plan).into(),
+                vec![Command::FullScreen],
+            ]),
+        ),
+        (MessageId::new("menu-help"), vec![Some(Command::Guide)]),
+    ]
+}
+
+/// The commands of all `groups`, with nothing between two of them.
+fn apart<const N: usize>(groups: [Vec<Command>; N]) -> Vec<Option<Command>> {
+    let mut entries = Vec::new();
+    for group in groups {
+        if !entries.is_empty() {
+            entries.push(None);
+        }
+        entries.extend(group.into_iter().map(Some));
+    }
+    entries
+}
 /// Describes the menus in the language of `translator`.
 pub(crate) fn describe(
     translator: &Translator,
@@ -79,70 +138,14 @@ pub(crate) fn describe(
         })
     };
     let entry = |command: Option<Command>| command.map_or(MenuEntry::Separator, item);
-    let menu = |title: MessageId, entries: Vec<MenuEntry>| Menu {
-        title: translator.text(title).into_owned(),
-        entries,
-    };
-    let commands = key_map.commands().iter().copied();
-    let workspaces = commands.filter(|command| matches!(command, Command::Show(_)));
-    vec![
-        menu(MessageId::new("menu-file"), FILE_MENU.map(entry).into()),
-        menu(
-            MessageId::new("menu-edit"),
-            [
-                item(Command::Undo),
-                item(Command::Redo),
-                MenuEntry::Separator,
-            ]
-            .into_iter()
-            .chain(PlanCommand::SELECTIONS.map(Command::Plan).map(item))
-            .chain([MenuEntry::Separator])
-            .chain(PlanCommand::EDITS.map(Command::Plan).map(item))
-            .collect(),
-        ),
-        menu(
-            MessageId::new("menu-track"),
-            Tool::TRACK
-                .map(Command::Use)
-                .into_iter()
-                .map(item)
-                .chain([MenuEntry::Separator])
-                .chain(TrackCommand::ADDITIONS.map(Command::Track).map(item))
-                .chain([MenuEntry::Separator])
-                .chain(TrackCommand::TURNS.map(Command::Track).map(item))
-                .chain([MenuEntry::Separator])
-                .chain(ArrangeCommand::ALL.map(Command::Arrange).map(item))
-                .chain([MenuEntry::Separator])
-                .chain(TrackCommand::JOINTS.map(Command::Track).map(item))
-                .collect(),
-        ),
-        menu(
-            MessageId::new("menu-drawing"),
-            DRAWING_TOOLS
-                .map(Command::Use)
-                .into_iter()
-                .map(item)
-                .chain([MenuEntry::Separator])
-                .chain(MEASURING_TOOLS.map(Command::Use).map(item))
-                .chain([MenuEntry::Separator])
-                .chain(DrawingCommand::ALL.map(Command::Drawing).map(item))
-                .collect(),
-        ),
-        menu(
-            MessageId::new("menu-view"),
-            workspaces
-                .map(item)
-                .chain([MenuEntry::Separator])
-                .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
-                .chain([MenuEntry::Separator])
-                .chain(PlanCommand::GRID.map(Command::Plan).map(item))
-                .chain([MenuEntry::Separator, item(Command::FullScreen)])
-                .collect(),
-        ),
-        menu(MessageId::new("menu-help"), vec![item(Command::Guide)]),
-    ]
+    let menus = contents(key_map.commands()).into_iter();
+    menus
+        .map(|(title, commands)| Menu {
+            title: translator.text(title).into_owned(),
+            entries: commands.into_iter().map(entry).collect(),
+        })
+        .collect()
 }
-
 /// Whether the state that a command stands for holds.
 fn mark(command: Command, state: Situation<'_>) -> ItemMark {
     match command {

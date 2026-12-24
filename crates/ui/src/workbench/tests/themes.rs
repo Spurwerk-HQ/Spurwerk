@@ -25,7 +25,7 @@ fn every_bundled_theme_can_be_chosen() {
         ..Start::default()
     }
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     let names = [
         "Dark",
         "Light",

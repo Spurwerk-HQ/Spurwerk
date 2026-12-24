@@ -62,7 +62,7 @@ All input components share these rules:
 
 | Field | Content |
 |---|---|
-| Purpose | An option that is on or off and counts when its form is confirmed. Not for a setting that takes effect at once (switch, §9) or an immediate action (toggle button) |
+| Purpose | An option that is on or off and counts when its form is confirmed, or a property of the selected objects, which can be mixed. Not for a setting that takes effect at once (switch, §9) or an immediate action (toggle button) |
 | Anatomy | Box, check mark, label, hint below |
 | Variants | Two states; mixed for a parent of several boxes |
 | Sizes | Box `size.icon-small` inside a target of `size.target-min`; the label is part of the target |
@@ -173,7 +173,7 @@ Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 | Purpose | Shows the shortcut of a command and records a new one ([13](13-patterns.md) §4) |
 | Anatomy | Label with the command's name, box with the keys, error message |
 | Variants | None |
-| Sizes | As the text field |
+| Sizes | As the text field; in the list of all commands the name stands before the box over 60 % of the width, and above it where the name or the keys would be cut |
 | States | As the text field; recording, in which the box asks for the new keys; without a shortcut the box is empty |
 | Component tokens | The `component.field.*` tokens |
 | Keyboard | Enter or Space starts recording; the next keys become the shortcut; while recording, Escape keeps the old one, Tab leaves the field, and Delete or Backspace removes the shortcut, which they also do outside recording |

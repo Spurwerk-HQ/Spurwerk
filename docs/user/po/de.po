@@ -616,12 +616,16 @@ msgid "Open the settings with _File > Settings_. On Linux, they are called _Pref
 msgstr "Öffne die Einstellungen mit _Datei > Einstellungen_."
 
 #: src/workbench.md
-msgid "Choose the tab _Shortcuts_."
-msgstr "Wähle den Tab _Tastenkürzel_."
+msgid "Choose the page _Shortcuts_. The commands stand there as in the menus."
+msgstr "Wähle die Seite *Tastenkürzel*. Die Befehle stehen dort wie in den Menüs."
 
 #: src/workbench.md
-msgid "Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it."
-msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
+msgid "Search for a command by its name, or for keys to see what they do."
+msgstr "Suche einen Befehl nach seinem Namen oder nach Tasten, um zu sehen, was sie tun."
+
+#: src/workbench.md
+msgid "Choose the command and press its new keys. Delete removes a shortcut, Esc keeps it."
+msgstr "Wähle den Befehl und drücke die neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
 
 #: src/workbench.md
 msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
@@ -2076,8 +2080,8 @@ msgid "Choose language, theme and scale"
 msgstr "Sprache, Theme und Skalierung wählen"
 
 #: src/languages.md
-msgid "On the tab _General_, choose the language, the theme or the scale."
-msgstr "Wähle auf dem Tab _Allgemein_ die Sprache, das Theme oder die Skalierung."
+msgid "Choose the language on the page _General_, and the theme or the scale on the page _Appearance_."
+msgstr "Wähle die Sprache auf der Seite *Allgemein* und das Theme oder die Skalierung auf der Seite *Aussehen*."
 
 #: src/languages.md
 msgid "A change takes effect at once and is kept for the next start."

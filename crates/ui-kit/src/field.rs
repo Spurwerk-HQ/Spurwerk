@@ -25,6 +25,7 @@ use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
+use crate::state;
 use crate::text;
 
 /// A box that shows a value which is not typed into it.
@@ -44,6 +45,9 @@ pub enum LabelPlace {
     Above,
     /// Before the field, in a column that the fields of a form share.
     Beside,
+    /// Before the field over most of the width, for values that are short; above the field where the
+    /// label would be cut there.
+    Leading,
 }
 
 /// The label of a field and its place.
@@ -55,6 +59,9 @@ pub(crate) struct FieldLabel<'a> {
 
 /// How much of the width a label takes beside its field.
 const LABEL_SHARE: f32 = 0.4;
+
+/// The same before a field with a short value.
+const LEADING_LABEL_SHARE: f32 = 0.6;
 
 impl<'a> FieldLabel<'a> {
     pub(crate) const fn above(text: &'a str) -> Self {
@@ -73,17 +80,17 @@ impl<'a> FieldLabel<'a> {
         id: Id,
         content: impl FnOnce(&mut Ui, Id) -> T,
     ) -> T {
-        match self.place {
-            LabelPlace::Above => {
+        match self.share(ui, kit) {
+            None => {
                 let show = |ui: &mut Ui| {
                     let label_id = label(ui, kit, id, self.text);
                     content(ui, label_id)
                 };
                 ui.vertical(show).inner
             }
-            LabelPlace::Beside => {
+            Some(share) => {
                 let row = |ui: &mut Ui| {
-                    let label_id = self.beside(ui, kit, id);
+                    let label_id = self.beside(ui, kit, id, share);
                     let column = |ui: &mut Ui| {
                         ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
                         content(ui, label_id)
@@ -95,12 +102,26 @@ impl<'a> FieldLabel<'a> {
         }
     }
 
+    /// The part of the width that the label takes before the field, or none above it.
+    fn share(self, ui: &Ui, kit: &Kit) -> Option<f32> {
+        match self.place {
+            LabelPlace::Above => None,
+            LabelPlace::Beside => Some(LABEL_SHARE),
+            LabelPlace::Leading => {
+                let gap = kit.length(LengthToken::Space2);
+                let room = (ui.available_width() - gap) * LEADING_LABEL_SHARE;
+                let line = text::line(ui, self.text, kit.font(TextToken::Body), f32::INFINITY);
+                (line.size().x <= room).then_some(LEADING_LABEL_SHARE)
+            }
+        }
+    }
+
     /// Adds the label in its column, level with the text of the field.
-    fn beside(self, ui: &mut Ui, kit: &Kit, id: Id) -> Id {
+    fn beside(self, ui: &mut Ui, kit: &Kit, id: Id, share: f32) -> Id {
         let gap = kit.length(LengthToken::Space2);
         ui.spacing_mut().item_spacing.x = gap;
         let size = vec2(
-            (ui.available_width() - gap) * LABEL_SHARE,
+            (ui.available_width() - gap) * share,
             kit.length(LengthToken::SizeControl),
         );
         let (_, rect) = ui.allocate_space(size);
@@ -184,6 +205,19 @@ pub(crate) fn error(ui: &mut Ui, kit: &Kit, id: Id, error: &str) {
     });
 }
 
+/// A field showed an error in the pass before.
+#[derive(Clone, Copy)]
+struct ErrorShown;
+
+/// Scrolls once to an error that appears at the focused field.
+fn reveal_new_error(ui: &Ui, field: Id, error: Id, place: Rect) {
+    let shown: Option<ErrorShown> = state::take(ui, error);
+    state::keep(ui, error, ErrorShown);
+    if shown.is_none() && focus::focused(ui) == Some(field) {
+        ui.scroll_to_rect(place, None);
+    }
+}
+
 /// Adds the error and the hint, which also describe the field to assistive technology.
 pub(crate) fn explain(
     ui: &mut Ui,
@@ -193,7 +227,11 @@ pub(crate) fn explain(
     hint: Option<&str>,
 ) {
     if let Some(text) = error_text {
-        error(ui, kit, id.with("error"), text);
+        let error_id = id.with("error");
+        let top = ui.next_widget_position();
+        error(ui, kit, error_id, text);
+        let place = Rect::from_min_max(top, ui.min_rect().max);
+        reveal_new_error(ui, id, error_id, place);
         ui.accesskit_node_builder(id, |node| node.set_invalid(Invalid::True));
     }
     if let Some(hint) = hint {

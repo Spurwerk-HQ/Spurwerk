@@ -3,7 +3,7 @@
 ## Choose language, theme and scale {#choose}
 
 1. Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
-2. On the tab *General*, choose the language, the theme or the scale.
+2. Choose the language on the page *General*, and the theme or the scale on the page *Appearance*.
 
 A change takes effect at once and is kept for the next start.
 

@@ -68,6 +68,7 @@ mod prices;
 mod project;
 mod project_settings;
 mod refitting;
+mod settings_pages;
 mod themes;
 mod track;
 mod track_dialogs;
@@ -329,10 +330,21 @@ impl Window {
     /// Opens the page of the settings that `title` names, with the keyboard alone.
     fn open_settings(&mut self, title: &'static str) {
         self.press(Modifiers::COMMAND, Key::Comma);
+        self.go_to_page(title);
+    }
+
+    /// Goes from the first page of the open settings to another one, whether the window has room
+    /// for the list of pages or shows them in a drop-down list.
+    fn go_to_page(&mut self, title: &'static str) {
+        let pages = self.text("settings-pages");
+        let list = self.harness.query_by_role_and_label(Role::ComboBox, &pages);
+        if list.is_some() {
+            return self.pick("settings-pages", title);
+        }
         let general = self.text("settings-general");
         self.tab_to(&general);
         let page = self.text(title);
-        self.press_until(Key::ArrowRight, &page);
+        self.press_until(Key::ArrowDown, &page);
     }
 }
 
@@ -544,7 +556,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
         window.harness.run();
         let field = window
             .harness
-            .query_by_role_and_label(Role::CheckBox, "Run through XWayland");
+            .query_by_role_and_label(Role::Switch, "Run through XWayland");
         let Some(field) = field else {
             assert_ne!(platform, Platform::Linux);
             continue;
@@ -580,7 +592,7 @@ fn a_theme_of_the_user_changes_the_look_at_once() {
         kit.colour(ColourToken::SurfaceWindow)
     };
     let before = window_colour(&window);
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     window.tab_to("Theme");
     window.press(Modifiers::NONE, Key::Space);
     window
@@ -619,7 +631,7 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
             ..Start::default()
         }
         .open();
-        window.press(Modifiers::COMMAND, Key::Comma);
+        window.open_settings("settings-appearance");
         window.harness.get_by_value(expected);
         let field = window
             .harness
@@ -655,7 +667,7 @@ fn a_scale_takes_effect_at_once_and_is_kept() {
         ..Start::default()
     }
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     window.tab_to("Scale");
     window.press(Modifiers::NONE, Key::Space);
     window.press(Modifiers::NONE, Key::End);
@@ -743,6 +755,9 @@ fn all_shortcuts_can_be_restored() {
     window.open_settings("settings-shortcuts");
     window.tab_to("Restore all shortcuts");
     window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.focused().as_deref(), Some("Cancel"));
+    window.tab_to("Restore shortcuts");
+    window.press(Modifiers::NONE, Key::Enter);
     let saved = window.saved.borrow();
     assert_eq!(saved.last(), Some(&Preferences::default()));
 }
@@ -798,13 +813,12 @@ fn everything_fits_the_smallest_window_at_every_scale() {
             let mut window = window.open();
             let case = format!("{language} at {} %", scale.percent());
             assert_fits(&window, &case);
-            window.press(Modifiers::COMMAND, Key::Comma);
-            assert_fits(&window, &case);
-            let general = window.text("settings-general");
-            window.tab_to(&general);
-            window.press(Modifiers::NONE, Key::ArrowRight);
-            assert_fits(&window, &case);
-            window.press(Modifiers::NONE, Key::ArrowRight);
+            for page in ["settings-general", "settings-appearance", "settings-saving"] {
+                window.open_settings(page);
+                assert_fits(&window, &case);
+                window.press(Modifiers::NONE, Key::Escape);
+            }
+            window.open_settings("settings-shortcuts");
             for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
                 assert_fits(&window, &case);
                 window.press(Modifiers::NONE, Key::Tab);
@@ -865,12 +879,13 @@ fn settings_look() {
         ..Start::default()
     }
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-general");
     window.harness.snapshot("settings-general");
-    window.tab_to("Allgemein");
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.harness.snapshot("settings-appearance");
+    window.press(Modifiers::NONE, Key::ArrowDown);
     window.harness.snapshot("settings-saving");
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::Num1);

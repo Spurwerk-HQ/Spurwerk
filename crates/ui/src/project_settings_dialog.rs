@@ -20,13 +20,13 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Tolerance;
-use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::FieldAccess;
 use spwk_ui_kit::api::LabelPlace;
 use spwk_ui_kit::api::Section;
+use spwk_ui_kit::api::Switch;
 use spwk_ui_kit::api::TextField;
 
 use crate::catalogue_text::scale_name;
@@ -187,7 +187,7 @@ impl Page<'_> {
             Some(_) => Marked::Yes,
             None => Marked::No,
         };
-        let field = CheckBox::new("limit-radius", &label).hint(&hint);
+        let field = Switch::new("limit-radius", &label).hint(&hint);
         let switched = self.enabled(ui, |ui| field.show(ui, self.form.kit, marked));
         let switched = switched.map(|marked| match marked {
             Marked::Yes => Some(ADDED_RADIUS),

@@ -131,7 +131,7 @@ fn the_window_asks_again_when_it_gets_the_focus() {
 #[test]
 fn the_settings_offer_a_theme_for_light_and_one_for_dark() {
     let mut window = start(LIGHT).open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     let light = ["Light", "High contrast light"];
     assert_eq!(window.options("settings-light-theme"), light);
     let dark = ["Dark", "Dimmed", "High contrast dark"];
@@ -140,12 +140,12 @@ fn the_settings_offer_a_theme_for_light_and_one_for_dark() {
     assert_eq!(window.look().dark_theme.as_deref(), Some("dimmed"));
     assert!(window.kit().theme().is_light());
 
-    window.click_on(Role::CheckBox, "Follow the look of the system");
+    window.click_on(Role::Switch, "Follow the look of the system");
     assert_eq!(window.look().following, Following::Off);
     assert!(!window.kit().theme().is_light());
     window.pick_text("Theme", "High contrast light");
     assert!(window.kit().theme().is_light());
-    window.click_on(Role::CheckBox, "Reduce motion");
+    window.click_on(Role::Switch, "Reduce motion");
     let theme = window.kit().theme();
     assert!(theme.duration(DurationToken::MotionNormal).is_zero());
     let tooltip = theme.duration(DurationToken::DelayTooltip);
@@ -185,7 +185,7 @@ fn system_contrast_looks_as_agreed() {
         ..LIGHT
     })
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     window.harness.get_by_label("Reduce motion").hover();
     window.harness.run();
     window.harness.snapshot("theme-system-contrast");
@@ -203,5 +203,6 @@ fn large_text_looks_as_agreed() {
     }
     .open();
     window.press(Modifiers::COMMAND, Key::Comma);
+    window.pick("settings-pages", "settings-appearance");
     window.harness.snapshot("large-text");
 }

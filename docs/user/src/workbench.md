@@ -53,8 +53,9 @@ dialog asks which one to use. The same command ends full screen.
 ## Change the shortcuts {#shortcuts}
 
 1. Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
-2. Choose the tab *Shortcuts*.
-3. Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it.
+2. Choose the page *Shortcuts*. The commands stand there as in the menus.
+3. Search for a command by its name, or for keys to see what they do.
+4. Choose the command and press its new keys. Delete removes a shortcut, Esc keeps it.
 
 Spurwerk refuses keys that another command, the system or the emergency stop needs. *Restore all
 shortcuts* brings the original ones back.

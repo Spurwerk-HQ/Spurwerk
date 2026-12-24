@@ -340,3 +340,34 @@ judged at one glance (R-UI-17).
 - The controls for safety do nothing, and a sentence above them says so. When one is pressed, the
   gallery says it again. The throttles say that they drive nothing.
 - A component without an example fails `cargo xtask check`.
+
+## 21. Settings
+
+The settings hold how the program behaves for this user. What a command does belongs in a menu, and
+what applies to one layout in the settings of the Project.
+
+- **Few and grouped.** A setting exists only where no default suits everyone. The page list names the
+  pages after what they hold, never "Advanced" or "Other": "General", "Appearance", "Saving" and
+  "Shortcuts". A page has at most five settings before a heading divides it; the shortcuts are the
+  exception, as they are a list.
+- **At once.** A change takes effect and is kept at once; there is no "Save" and no "Apply". The hint of
+  a setting that waits for the next start says so. A change moves no focus and opens no window.
+- **The same control for the same question.** On or off is a switch ([11](11-components-input.md) §9),
+  one of several is a drop-down list, and the shortcut of a command a shortcut field.
+- **Nothing disappears.** A setting that has no effect now stays where it is, unavailable, and the
+  hint of the setting that decides it says why. Only fields that stand for each other change places:
+  the theme for light and the one for dark take the place of the one theme.
+- **Labels** begin with the word that people look for. The hint says what follows from the setting, not
+  what the control does.
+- **The dialog keeps its size** from page to page, except where a page needs more height.
+- **Shortcuts** stand below the names of their menus, in the order of the menus. A search finds a
+  command by its name and by its keys. "Restore all shortcuts" is available once one was changed, and
+  asks first, since no undo brings the user's shortcuts back.
+- **What the platform decides** is said where it matters: that the system asks for high contrast or
+  reduced motion, or that it reports no preference.
+
+Sources, read 2026-12-24: Microsoft, "Guidelines for app settings" (2026-12-16); GNOME Human Interface
+Guidelines on boxed lists and switches; KDE Human Interface Guidelines, "Simple by default"; Nielsen
+Norman Group, "Toggle-Switch Guidelines" (2018-07-29); W3C, Understanding WCAG 2.2, criterion 3.2.2
+(2026-06-28). Apple's page about settings could not be read, and none of the pages read says anything
+about restoring defaults or a search over settings; both rules above for shortcuts are our own.

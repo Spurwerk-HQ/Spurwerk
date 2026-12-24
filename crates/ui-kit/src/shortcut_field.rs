@@ -17,6 +17,8 @@ use spwk_ports_platform::api::ShortcutError;
 use spwk_theme::api::TextToken;
 
 use crate::field;
+use crate::field::FieldLabel;
+use crate::field::LabelPlace;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
@@ -40,7 +42,7 @@ pub enum ShortcutInput {
 #[must_use = "a field does nothing until it is shown"]
 pub struct ShortcutField<'a> {
     key: IdSalt,
-    label: &'a str,
+    label: FieldLabel<'a>,
     prompt: &'a str,
     keys: Option<&'a str>,
     error: Option<&'a str>,
@@ -63,7 +65,7 @@ impl<'a> ShortcutField<'a> {
     pub fn new(key: impl AsIdSalt, label: &'a str, prompt: &'a str) -> Self {
         Self {
             key: IdSalt::new(key),
-            label,
+            label: FieldLabel::above(label),
             prompt,
             keys: None,
             error: None,
@@ -76,6 +78,12 @@ impl<'a> ShortcutField<'a> {
         self
     }
 
+    /// Sets where the label stands.
+    pub const fn label_place(mut self, place: LabelPlace) -> Self {
+        self.label.place = place;
+        self
+    }
+
     /// Says below the field what is wrong with the shortcut.
     pub const fn error(mut self, error: Option<&'a str>) -> Self {
         self.error = error;
@@ -85,8 +93,7 @@ impl<'a> ShortcutField<'a> {
     /// Adds the field to `ui` over its whole width and returns what the user did with it.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Option<ShortcutInput> {
         let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            let label_id = field::label(ui, kit, id, self.label);
+        self.label.show(ui, kit, id, |ui, label_id| {
             let (input, recording) = follow(ui, kit, id);
             let field = field::field_box(ui, kit, id, self.error);
             let recording = if field.response.clicked() {
@@ -118,7 +125,6 @@ impl<'a> ShortcutField<'a> {
             }
             input
         })
-        .inner
     }
 }
 

@@ -14,8 +14,8 @@ use spwk_ports_platform::api::PlatformMotion;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::LIGHT;
-use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::DropDown;
+use spwk_ui_kit::api::Switch;
 
 use crate::look::Following;
 use crate::look::LookPreferences;
@@ -94,7 +94,7 @@ fn following_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Following> {
         (PlatformContrast::Normal, None) => MessageId::new("settings-follow-system-unknown"),
     };
     let hint = translator.text(hint);
-    let field = CheckBox::new("follow-system", &label);
+    let field = Switch::new("follow-system", &label);
     let (field, marked) = match view.look.following {
         Following::On => (field.hint(&hint), Marked::Yes),
         Following::Off => (field, Marked::No),
@@ -120,7 +120,7 @@ fn motion_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Motion> {
         Motion::Reduced => Marked::Yes,
         Motion::AsPlatform => Marked::No,
     };
-    let mut field = CheckBox::new("reduce-motion", &label);
+    let mut field = Switch::new("reduce-motion", &label);
     if let Some(hint) = &hint {
         field = field.hint(hint);
     }

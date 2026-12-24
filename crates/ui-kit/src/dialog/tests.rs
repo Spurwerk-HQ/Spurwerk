@@ -195,6 +195,35 @@ fn the_focus_ring_of_the_first_field_is_not_cut() {
 }
 
 #[test]
+fn an_error_at_the_focused_field_scrolls_into_view() {
+    const ERROR: &str = "This value cannot be used because it is far too long for the field, so \
+                         choose one that is shorter and try it again";
+    let mut harness = harness(
+        Platform::Windows,
+        None,
+        |ui, kit, error: &mut Option<&str>| {
+            Dialog::<()>::new("long", "Long", "Close").show(ui, kit, |ui| {
+                for number in 0..FIELDS {
+                    let label = format!("Field {number}");
+                    let field = TextField::new(number, &label);
+                    let error = error.filter(|_| number + 1 == FIELDS);
+                    field.error(error).show(ui, kit, "");
+                }
+            });
+        },
+    );
+    for _ in 1..FIELDS {
+        harness.key_press(Key::Tab);
+        harness.run();
+    }
+    *harness.state_mut() = Some(ERROR);
+    harness.run();
+    let error = harness.get_by_value(ERROR).rect();
+    let close = harness.get_by_label("Close").rect();
+    assert!(error.bottom() <= close.top(), "{error} above {close}");
+}
+
+#[test]
 fn the_focused_field_scrolls_into_view() {
     let mut harness = long_dialog();
     let visible = |harness: &Harness<'_, ()>| {

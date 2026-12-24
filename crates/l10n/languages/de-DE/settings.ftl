@@ -10,6 +10,8 @@ settings-pages = Seiten
 
 settings-general = Allgemein
 
+settings-appearance = Aussehen
+
 settings-saving = Sichern
 
 settings-shortcuts = Tastenkürzel
