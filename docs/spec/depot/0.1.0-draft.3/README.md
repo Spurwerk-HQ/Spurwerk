@@ -50,6 +50,8 @@ field grants, client IDs, forms, polling, rotation and expiry. Enforce the
 on the original bytes. Use this directory's schemas, version, security
 requirements, errors and migration rules in place of their predecessors.
 The old bearer examples and approval boundary do not apply.
+For multi-page reads, check [dispatch and durable progress](page-batch.md)
+before returning a continuation or a new watermark.
 For interrupted downloads check the [range and version](download-fields.md)
 before extending a prefix. Verify the entire representation on completion.
 

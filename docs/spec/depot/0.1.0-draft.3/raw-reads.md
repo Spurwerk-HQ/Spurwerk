@@ -32,10 +32,8 @@ The [joint run](comparison-suite.md) separately checks the schema of
 each projected example, including nested fields and category constraints.
 After checking the envelope, check [nested fields](read-fields.md) and
 the decoded value rules before changing the selection. The [eight
-field tests](read-cases.md) exercise both paths. They assume an authorised,
-current dispatch. Returning
-markers never triggers a save or a follow-up read. Check the remaining
-page budget, dispatch identity and durable local outcome separately.
+field tests](read-cases.md) exercise both paths. The [sequence trial](page-batch.md)
+checks access, dispatch, budget and durability before advancing.
 External inputs still require bounded field decoding and fuzz coverage.
 
 ```rust
@@ -48,6 +46,8 @@ External inputs still require bounded field decoding and fuzz coverage.
 mod clearance;
 #[path = "identifier.rs"]
 mod identifier;
+#[path = "page_batch.rs"]
+mod page_batch;
 #[path = "read_cases.rs"]
 mod read_cases;
 #[path = "read_fields.rs"]
@@ -151,6 +151,11 @@ impl Reply {
         fixed: Option<&str>,
         visited: &[&str],
     ) -> Option<Markers<'a>> {
+        let markers = self.markers(fixed, visited)?;
+        reads.page(&self.0).then_some(markers)
+    }
+
+    fn markers(&self, fixed: Option<&str>, visited: &[&str]) -> Option<Markers<'_>> {
         let items = self.0["items"].as_array()?;
         let after = id(&self.0["changesAfter"])?;
         let marker = self.0.get("next")?;
@@ -165,7 +170,6 @@ impl Reply {
             || next.is_some_and(|marker| visited.contains(&marker))
             || !items.iter().all(item_envelope)
             || !review::accepts(&self.0, custom_grants::SELECTED)
-            || !reads.page(&self.0)
         {
             return None;
         }

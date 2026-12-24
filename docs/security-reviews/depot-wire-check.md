@@ -291,6 +291,25 @@ reject shorter and longer pieces even with matching range fields.
 The [regression cases](../spec/depot/0.1.0-draft.3/download-cases.md#regression-checks)
 catch both omissions. The separate owner review remains open.
 
+### Page sequences
+
+The [page batch](../spec/depot/0.1.0-draft.3/page-batch.md) tests only
+bounded synthetic pages, previously checked access decisions and local
+outcomes. A batch ID is unique to an authorised read in this test.
+It has no authentication value. The trial models expiry after validation.
+The caller must supply the same immutable object while a page is held.
+
+On 24 December 2026 an independent session identified gaps in the
+handling of held pages, late denials and marker checks on the final
+available page. A second review identified that a volatile page with a
+conflicting kind could prevent acceptance of a corrected page. The
+[regression tests](../spec/depot/0.1.0-draft.3/page-cases.md) failed
+before the respective corrections. The final review found no remaining
+issue in the isolated sequence. The new [comparison](../spec/depot/0.1.0-draft.3/page-matrix.md)
+checks 160 decisions and the size of the accepted record set. In a
+temporary copy, all 24 changes to the decision rules failed at test time.
+No production store, proof, external input or client was involved.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -337,6 +356,10 @@ catch both omissions. The separate owner review remains open.
   Reject a changed version on 206, repeated fields and a digest over
   only the suffix. Recheck access after interruption. Damaged partial
   contents must never produce a completed file.
+- Verify that a volatile page can still be saved, while a different
+  page cannot take its place. Check cursor cycles on the last page,
+  delayed withdrawal, expiry and conflicting kinds across batches.
+  A rejected page cannot reserve an ID or advance the read.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 
