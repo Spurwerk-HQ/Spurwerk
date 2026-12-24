@@ -16,6 +16,7 @@ use spwk_shared_kernel::api::MessageId;
 
 use crate::finding::Finding;
 use crate::finding::Severity;
+use crate::report::Report;
 use crate::rule::CheckRule;
 
 const ID: ComponentId = ComponentId::new("check-minimum-radius");
@@ -41,7 +42,7 @@ impl CheckRule for MinimumRadius {
         }
     }
 
-    fn check(&self, project: &Project, findings: &mut Vec<Finding>) {
+    fn check(&self, project: &Project, report: &mut Report<'_>) {
         let Some(minimum) = project.settings().minimum_radius() else {
             return;
         };
@@ -55,7 +56,7 @@ impl CheckRule for MinimumRadius {
                 continue;
             };
             if radius + TOLERANCE < minimum {
-                findings.push(Finding {
+                report.add(Finding {
                     rule: ID,
                     severity: Severity::Error,
                     message: MessageId::new("finding-radius"),

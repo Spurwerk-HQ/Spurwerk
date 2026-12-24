@@ -36,7 +36,12 @@ fn findings_follow_every_edit() {
         assert_eq!(severities(&state), [Severity::Note; 2]);
         let request = straight(desk, 102.0, 200.0);
         let state = checked(desk, request);
-        let expected = [Severity::Warning, Severity::Note, Severity::Note];
+        let expected = [
+            Severity::Warning,
+            Severity::Note,
+            Severity::Note,
+            Severity::Note,
+        ];
         assert_eq!(severities(&state), expected);
         let state = checked(desk, ProjectRequest::Undo);
         assert_eq!(severities(&state), [Severity::Note; 2]);

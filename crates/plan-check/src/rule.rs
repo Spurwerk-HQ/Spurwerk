@@ -8,7 +8,7 @@ use std::fmt::Debug;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_project::api::Project;
 
-use crate::finding::Finding;
+use crate::report::Report;
 
 /// A check of a Project (07 §3.1).
 ///
@@ -17,6 +17,6 @@ pub trait CheckRule: Debug + Send {
     /// What the check says about itself.
     fn descriptor(&self) -> ComponentDescriptor;
 
-    /// Adds what it finds in `project` to `findings`.
-    fn check(&self, project: &Project, findings: &mut Vec<Finding>);
+    /// Adds what it finds in `project` to `report`.
+    fn check(&self, project: &Project, report: &mut Report<'_>);
 }

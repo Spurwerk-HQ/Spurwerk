@@ -217,7 +217,10 @@ While you work, Spurwerk checks the plan and marks what it finds:
 |---|---|
 | Error: Radius | The track is curved more tightly than the minimum radius of the project allows |
 | Warning: Gap | Two ends of track nearly meet but are not joined |
+| Warning: Lies on other track | Two pieces of the same layer cover each other or cross without a crossing |
+| Note: Lies on track of another layer | Track of two layers crosses. That is fine where one passes over the other |
 | Note: Free end | Nothing is joined to this end. That is fine for the end of a siding |
+| Note: Not joined to the rest | No train gets from this track to the longest part of the layout |
 
 The panel *Findings*, behind the panel *Objects*, lists all of them. Choose a row to select the
 track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row.

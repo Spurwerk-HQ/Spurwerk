@@ -276,6 +276,12 @@ finding-radius = Radius { $radius } is below the minimum of { $minimum }
 finding-gap = Gap of { $gap }
 # Finding: nothing is joined to an end of track.
 finding-loose-end = Free end
+# Finding: two pieces of the same layer lie on each other or cross without a crossing.
+finding-overlap = Lies on other track
+# Finding: two pieces of different layers lie on each other. That is right where one passes over the other.
+finding-overlap-layers = Lies on track of another layer
+# Finding: this part of the track is not joined to the longest part of the layout. $length is a length with its unit.
+finding-stranded = Not joined to the rest, { $length } long
 # Name of the check that compares radii with the minimum of the project.
 check-minimum-radius-name = Minimum radius
 # What the check "Minimum radius" does.
@@ -284,6 +290,14 @@ check-minimum-radius-description = Finds track with a radius below the minimum o
 check-loose-ends-name = Free ends and gaps
 # What the check "Free ends and gaps" does.
 check-loose-ends-description = Finds ends of track that nothing is joined to.
+# Name of the check that looks for track on top of other track.
+check-overlaps-name = Track on other track
+# What the check "Track on other track" does.
+check-overlaps-description = Finds track that lies on other track or crosses it without a crossing.
+# Name of the check that looks for parts of the track without a connection to the rest.
+check-stranded-track-name = Separate track
+# What the check "Separate track" does.
+check-stranded-track-description = Finds parts of the track that are not joined to the longest one.
 
 ## The panel "Findings", a table of what the checks found
 

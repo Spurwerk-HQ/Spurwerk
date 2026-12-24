@@ -86,7 +86,7 @@ pub(crate) fn curve_article() -> Arc<Article> {
 /// What the checks of loose ends and of the smallest radius find.
 pub(crate) fn found_in(project: &Project) -> Vec<Finding> {
     let rules: Vec<Box<dyn CheckRule>> = vec![Box::new(MinimumRadius), Box::new(LooseEnds)];
-    PlanCheck::new(rules).findings(project)
+    PlanCheck::new(rules).findings(project, &|| false).unwrap()
 }
 
 /// A straight with a drawing object of every kind above it.

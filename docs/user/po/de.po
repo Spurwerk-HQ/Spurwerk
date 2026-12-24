@@ -1096,12 +1096,36 @@ msgid "Two ends of track nearly meet but are not joined"
 msgstr "Zwei Gleisenden treffen sich fast, sind aber nicht verbunden"
 
 #: src/plan.md
+msgid "Warning: Lies on other track"
+msgstr "Warnung: Liegt auf anderem Gleis"
+
+#: src/plan.md
+msgid "Two pieces of the same layer cover each other or cross without a crossing"
+msgstr "Zwei Gleise derselben Ebene liegen übereinander oder kreuzen sich ohne Kreuzung"
+
+#: src/plan.md
+msgid "Note: Lies on track of another layer"
+msgstr "Hinweis: Liegt auf dem Gleis einer anderen Ebene"
+
+#: src/plan.md
+msgid "Track of two layers crosses. That is fine where one passes over the other"
+msgstr "Gleise zweier Ebenen kreuzen sich. Das ist in Ordnung, wo eines über das andere führt"
+
+#: src/plan.md
 msgid "Note: Free end"
 msgstr "Hinweis: Freies Ende"
 
 #: src/plan.md
 msgid "Nothing is joined to this end. That is fine for the end of a siding"
 msgstr "Mit diesem Ende ist nichts verbunden. Am Ende eines Abstellgleises ist das in Ordnung"
+
+#: src/plan.md
+msgid "Note: Not joined to the rest"
+msgstr "Hinweis: Nicht mit dem Rest verbunden"
+
+#: src/plan.md
+msgid "No train gets from this track to the longest part of the layout"
+msgstr "Von diesem Gleis kommt kein Zug zum längsten Teil der Anlage"
 
 #: src/plan.md
 msgid "The panel _Findings_, behind the panel _Objects_, lists all of them. Choose a row to select the track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row. If marks would cover each other, you see only the worst one. Zoom in to see the others."

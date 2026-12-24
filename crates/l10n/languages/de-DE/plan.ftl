@@ -161,10 +161,17 @@ finding-pieces = { $one } und { $other }
 finding-radius = Radius { $radius } unter dem Mindestradius { $minimum }
 finding-gap = Lücke von { $gap }
 finding-loose-end = Freies Ende
+finding-overlap = Liegt auf anderem Gleis
+finding-overlap-layers = Liegt auf dem Gleis einer anderen Ebene
+finding-stranded = Nicht mit dem Rest verbunden, { $length } lang
 check-minimum-radius-name = Mindestradius
 check-minimum-radius-description = Findet Gleise, deren Radius unter dem Mindestradius des Projekts liegt.
 check-loose-ends-name = Freie Enden und Lücken
 check-loose-ends-description = Findet Gleisenden, mit denen nichts verbunden ist.
+check-overlaps-name = Gleis auf anderem Gleis
+check-overlaps-description = Findet Gleis, das auf anderem Gleis liegt oder es ohne Kreuzung kreuzt.
+check-stranded-track-name = Getrenntes Gleis
+check-stranded-track-description = Findet Teile des Gleises, die nicht mit dem längsten verbunden sind.
 
 ## The panel "Findings", a table of what the checks found
 

@@ -15,6 +15,7 @@ use spwk_shared_kernel::api::ObjectId;
 
 use crate::finding::Finding;
 use crate::finding::Severity;
+use crate::report::Report;
 use crate::rule::CheckRule;
 
 const ID: ComponentId = ComponentId::new("check-loose-ends");
@@ -47,7 +48,7 @@ impl CheckRule for LooseEnds {
         }
     }
 
-    fn check(&self, project: &Project, findings: &mut Vec<Finding>) {
+    fn check(&self, project: &Project, report: &mut Report<'_>) {
         let ends = project.track().open_endpoints().map(|(end, pose)| End {
             piece: end.piece,
             place: pose.position,
@@ -68,7 +69,7 @@ impl CheckRule for LooseEnds {
             let (Some(one), Some(other)) = (ends.get(one), ends.get(other)) else {
                 continue;
             };
-            findings.push(Finding {
+            report.add(Finding {
                 rule: ID,
                 severity: Severity::Warning,
                 message: MessageId::new("finding-gap"),
@@ -79,15 +80,17 @@ impl CheckRule for LooseEnds {
             });
         }
         let lonely = ends.iter().zip(is_near).filter(|(_, is_near)| !is_near);
-        findings.extend(lonely.map(|(end, _)| Finding {
-            rule: ID,
-            severity: Severity::Note,
-            message: MessageId::new("finding-loose-end"),
-            lengths: Vec::new(),
-            piece: end.piece,
-            other: None,
-            place: end.place,
-        }));
+        for (end, _) in lonely {
+            report.add(Finding {
+                rule: ID,
+                severity: Severity::Note,
+                message: MessageId::new("finding-loose-end"),
+                lengths: Vec::new(),
+                piece: end.piece,
+                other: None,
+                place: end.place,
+            });
+        }
     }
 }
 
