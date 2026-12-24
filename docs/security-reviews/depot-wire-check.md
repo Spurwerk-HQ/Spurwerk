@@ -235,6 +235,14 @@ The joint comparison reconstructs the synthetic document's digest. The
 photo fixture checks equality alone. The origin, parsed headers, pairing,
 request lifetime and authorised file are inputs to this isolated test.
 
+### Inventory read envelopes
+
+The [eight read checks](../spec/depot/0.1.0-draft.3/raw-reads.md) run
+inside the temporary selection test. Check the bounded syntax pass
+before tree allocation, the closed response and the selected generation.
+Inspect the staging boundary on the last record. Nested field semantics,
+access rights and durable cursor advancement need separate evidence.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -265,6 +273,9 @@ request lifetime and authorised file are inputs to this isolated test.
   operation, file ID, media type, length or digest separately. Check
   both category limits, escaped duplicate names and fractional sizes.
   A match cannot attach a file or prove the payload's actual type.
+- Swap record and page replies. Check the target, strong tag, escaped
+  duplicates, explicit end marker and fixed watermark. A conflict at
+  item 100 must leave the namespace unchanged and return no markers.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

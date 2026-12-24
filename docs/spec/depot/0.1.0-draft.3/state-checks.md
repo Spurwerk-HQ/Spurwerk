@@ -215,6 +215,8 @@ function New-InventoryTrial {
         proof = Get-ExampleBlock proof-shape rust
         raw_replies = Get-ExampleBlock raw-replies rust
         receipt = Get-ExampleBlock raw-receipts rust
+        reads = Get-ExampleBlock raw-reads rust
+        identifier = Get-ExampleBlock identifiers rust
         receipt_fields = Get-ExampleBlock receipt-fields rust
         upload = Get-ExampleBlock raw-uploads rust
         refusal = Get-ExampleBlock raw-inventory rust
@@ -230,7 +232,9 @@ function New-InventoryTrial {
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
-        receipt_fields = '0E3D0DA56692AC5BA4AB99859A9FB94859F110FB00DC76EC8F28A9B24D7C0785'
+        reads = 'FD3DB745234236B115A304C918BB0487AE52EE56F4CBE3C024B549B45BAC58FA'
+        identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
+        receipt_fields = 'E0EE9ED1BAC0E926AFAA6B19EE172A03A2D5E8B3975B4D80D9FC86AE0F60DDED'
         upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
         refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
@@ -256,6 +260,7 @@ function New-InventoryTrial {
     }
     $current = $original.Replace($match, 'context["version"] == "0.1.0-draft.3"').Replace(
         $refusal, '("version", "0.1.0-draft.2")')
+    $current = $current.TrimEnd() + [char]10 + [char]10 + '#[path = "../../src/reads.rs"]' + [char]10 + 'mod reads;' + [char]10
     [IO.File]::WriteAllText($selection, $current)
     if ([IO.File]::ReadAllText($selection) -cne $current) { throw 'Inventory version mismatch' }
     $wire
@@ -271,6 +276,10 @@ Check authorisation and proof verification separately.
 
 The 23 December 2026 Windows x86-64 trial failed the selection check
 with the old version and passed all 49 tests with the projected cases.
+
+In the temporary selection module also run eight [read envelope tests](raw-reads.md)
+against the same record namespace. The shared [identifier rule](identifiers.md)
+covers these reads, record receipts and upload receipts.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
 

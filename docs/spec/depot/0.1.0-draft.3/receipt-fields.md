@@ -16,7 +16,8 @@ select their required fields before reading any reply. Consume each name
 exactly once after JSON unescaping, in any order. Only the context can
 contain another map. The one MiB budget includes trailing whitespace.
 Decoding uses bounded field slots and may allocate scratch space for
-escaped text. Reject further JSON values.
+escaped text. Reject further JSON values. Use the same
+[identifier rule](identifiers.md) as the read envelopes.
 
 Checked [RFC 7493 §2.3](https://www.rfc-editor.org/rfc/rfc7493.html#section-2.3)
 on 24 December 2026.
@@ -31,23 +32,19 @@ use std::fmt::{self, Formatter};
 
 use serde_core::de::{DeserializeSeed, Deserializer, Error, MapAccess, Visitor};
 
+#[path = "identifier.rs"]
+mod identifier;
+
 use crate::wire;
+pub(super) use identifier::valid_id;
 
 const BODY_LIMIT: usize = 1 << 20;
-const MAX_ID_BYTES: usize = 64;
 
 #[derive(Clone, Copy)]
 pub(super) struct Context<'a> {
     pub(super) instance: &'a str,
     pub(super) inventory: &'a str,
     pub(super) generation: &'a str,
-}
-
-pub(super) fn valid_id(id: &str) -> bool {
-    (1..=MAX_ID_BYTES).contains(&id.len())
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
 pub(super) enum Rule<'a> {
