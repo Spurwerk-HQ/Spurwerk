@@ -1,6 +1,6 @@
 # Inventory refusal bodies in draft.3
 
-> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-24.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -33,7 +33,7 @@ unchanged. For example, 401.0 still represents an integer under JSON Schema.
 The separate [OAuth seconds rule](../0.1.0-draft.2/authorisation.md#seconds-in-json-replies)
 does not govern inventory status codes.
 
-Check headers, request correlation and retry decisions separately.
+Check [append progress](upload-progress.md), request correlation and retry decisions separately.
 Passing the body check alone never authorises a retry or nonce update.
 The reader builds no JSON tree. The decoder can still allocate temporary
 space for escaped strings and number tokens before a visitor sees them.
@@ -392,4 +392,7 @@ fn permits_exactly_one_mebibyte_including_whitespace() {
         Err(Failure::Envelope)
     );
 }
+
+#[path = "progress.rs"]
+mod progress;
 ```

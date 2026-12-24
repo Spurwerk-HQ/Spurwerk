@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '69,3,2,74,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '77,3,2,74,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -118,6 +118,7 @@ include a second comparison of the [160 page decisions](page-matrix.md).
 The fixture run also checks
 eight [OAuth replies](raw-replies.md), nine [inventory refusals](raw-inventory.md),
 seven [mutation receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
+eight [upload progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
 four [proof structure tests](proof-shape.md)
 and the same twelve library tests. Only the joint run
@@ -130,7 +131,8 @@ visibility before and after editing a retained value. Require all sixteen
 writer exits and the damaged fixture. Compare the inventory responses,
 [exchange examples and rejection controls](exchange-checks.md),
 [378 request decisions](request-checks.md#independent-request-comparison),
-[512 coordinate decisions](proof-shape.md#coordinate-comparison), [inventory challenges](inventory-controls.md),
+[512 coordinate decisions](proof-shape.md#coordinate-comparison),
+[27 upload positions and conflicts](upload-progress.md#joint-comparison), [inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all
 [12,000 polling, 84 inactivity and 480 grant decisions](device-states.md) and
@@ -151,7 +153,7 @@ Test-LocalPackage $trial model '12,8,2,3,7,1,11,8,64,3,0'
 $folders = @(Get-ChildItem -LiteralPath $trial -Directory -Filter 'interruption-*')
 if ($folders.Count -ne 17) { throw 'Incomplete interruption evidence' }
 'Checked 16 writer exits and the damaged fixture.'
-Test-Profile
+Test-Profile $observed['upload-recovery']
 $env:CARGO_TARGET_DIR = Join-Path $outputRoot 'depot'
 Test-Pairing
 Assert-Samples

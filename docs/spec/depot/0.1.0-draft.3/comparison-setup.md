@@ -99,13 +99,14 @@ $sections = @(
     Get-Helpers $common[5] Assert-SuiteTotals,Test-LocalPackage,Assert-DepotReport
     Get-Helpers $traces[1] Write-DepotSample
     $traces[0]
-    'function Test-Profile {'
+    'function Test-Profile([string]$uploadTrace) {'
     Get-Sections $contract checks 2
     Get-Sections $contract exchange-checks 1
     $checks[2]
     Get-Sections $contract inventory-controls 2
     Get-Sections $contract request-checks 2
     Get-Sections $contract proof-shape 1
+    Get-Sections $contract upload-progress 1
     Get-Sections $contract reply-checks 1
     Get-Sections $contract reply-cases 1
     '}'
@@ -156,7 +157,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '79378EA42064C56288A232EF735D90AC999D28291B71E9B4C190A5C9C4AE99C6'
+$expected = '2C5E490B28E99E5D7214C84C930C806D02C55C1F668AC15E9C021271457C2244'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -183,7 +184,7 @@ joint comparison. Neither mode accepts external messages.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '79378EA42064C56288A232EF735D90AC999D28291B71E9B4C190A5C9C4AE99C6') { throw 'Comparison changed' }
+    '2C5E490B28E99E5D7214C84C930C806D02C55C1F668AC15E9C021271457C2244') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
@@ -199,7 +200,8 @@ expected test instead of two. Omit each download module and change
 the digest input or receipt test count separately. Omit each page module,
 change its digest and lower the inventory test count. Omit each of the
 read and write fixture modules and change their digests separately.
-Omit the dispatch module, move it to the wrong parent and reduce its
+Omit the upload progress module, change its digest and remove its joint
+comparison separately. Omit the dispatch module, move it to the wrong parent and reduce its
 expected test count in three separate trials. Remove the second
 page comparison or switch its project. Remove each inherited inventory call or change its
 project and verify that preparation stops. Each change must fail before creating an

@@ -358,12 +358,12 @@ second PowerShell block after the first in the same scope. Fixture mode
 checks the four Rust tests independently of the schema comparison.
 
 ```powershell
-function Assert-ProofReport([string]$Case, [string]$Prefix, [string]$Expected) {
+function Assert-WireReport([string]$Case, [string]$Prefix, [string]$Expected) {
     $target = Join-Path $outputRoot 'wire'
     Push-Location -LiteralPath $inventoryTrial
     try {
         $out = cargo +1.100.1 test --locked --offline --target-dir $target --lib -- $Case --exact --quiet
-        if ($LASTEXITCODE) { throw "Failed proof check $Case" }
+        if ($LASTEXITCODE) { throw "Failed wire check $Case" }
     } finally {
         Pop-Location
     }
@@ -371,9 +371,9 @@ function Assert-ProofReport([string]$Case, [string]$Prefix, [string]$Expected) {
     if (@($out -cmatch '^test result: ok\. 1 passed; 0 failed; 0 ignored;').Count -ne 1 -or
         $report.Count -ne 1 -or
         ![string]::Equals($report[0], $Prefix + $Expected, [StringComparison]::Ordinal)) {
-        throw "Unexpected proof report for $Case"
+        throw "Unexpected wire report for $Case"
     }
 }
-Assert-ProofReport 'binding::request_decisions' 'binding-v3 ' $decisions.ToString()
+Assert-WireReport 'binding::request_decisions' 'binding-v3 ' $decisions.ToString()
 'Matched 378 request binding decisions.'
 ```

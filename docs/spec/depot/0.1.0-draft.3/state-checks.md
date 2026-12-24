@@ -251,6 +251,7 @@ function New-InventoryTrial {
         receipt_fields = Get-ExampleBlock receipt-fields rust
         upload = Get-ExampleBlock raw-uploads rust
         refusal = Get-ExampleBlock raw-inventory rust
+        progress = Get-ExampleBlock upload-progress rust
         surface = Get-ExampleBlock surface rust
         response_cases = Get-ExampleBlock reply-cases rust
         responses = (Get-ExampleBlock reply-checks rust) + [char]10 + '#[path = "raw_replies.rs"]' + [char]10 + 'mod raw_replies;' + [char]10
@@ -276,7 +277,8 @@ function New-InventoryTrial {
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
         receipt_fields = 'E0EE9ED1BAC0E926AFAA6B19EE172A03A2D5E8B3975B4D80D9FC86AE0F60DDED'
         upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
-        refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
+        refusal = 'CA5CB8115C13E03368E74633823B3989D5642A441DCEBD333EB1DD54CC7DDCAD'
+        progress = 'D038344F875F61AA11749F3F72C24E2E7C65AA3E28DF2A6AD0782FC27568E9AE'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
         responses = '5E5D4049D0B1C94F4091DC68B8A88A5621701870158723EC45FBB2EF7E199264'
         authorisation = 'F8639B48BC558208AE057BD14438407AF05C9A60B5BE4B9D1749CE2F963ED176'
@@ -332,10 +334,11 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 69 library tests before
+and its grammar, limit and fixture tests. Require 77 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
 seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
+eight [progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
 four [proof structure tests](proof-shape.md)
 and the twelve decoded cases shared

@@ -281,6 +281,6 @@ $pattern = $coordinateTrace.ToString()
 if ($pattern.Length -ne 512 -or ($pattern -replace '0','').Length -ne 160) {
     throw 'Unexpected coordinate coverage'
 }
-Assert-ProofReport 'binding::proof::coordinate_decisions' 'coordinates-v3 ' $pattern
+Assert-WireReport 'binding::proof::coordinate_decisions' 'coordinates-v3 ' $pattern
 'Matched 512 coordinate decisions with 160 valid encodings.'
 ```

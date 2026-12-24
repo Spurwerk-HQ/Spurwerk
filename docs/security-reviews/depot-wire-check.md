@@ -328,6 +328,21 @@ both client models and rejected 18 altered Rust variants. These cases
 assume fresh permission data and disposal of the dispatch on session
 replacement. Real transport and authorisation remain separate.
 
+### Positions after an interrupted upload
+
+On 24 December 2026 the independent static review of the
+[progress checks](../spec/depot/0.1.0-draft.3/upload-progress.md)
+requested two regression cases. A valid 401 or 410 body must never
+allow reconciliation, even with plausible progress fields. An
+acknowledgement at full length can still be pending. The reviewer
+confirmed both changes at Git blob `6cc1150` and independently
+reproduced the four affected module hashes and the procedure digest.
+
+The implementing session passed 77 library tests and checked the
+rejection of 23 altered Rust variants, five changed reports and 66
+assembly changes. The trial assumes an authorised request, checked
+limits and decoded headers. It cannot grant access or confirm storage.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -354,6 +369,10 @@ replacement. Real transport and authorisation remain separate.
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for
   its outcome. A match alone cannot settle a pending change.
+- Check the [upload progress cases](../spec/depot/0.1.0-draft.3/upload-progress.md).
+  Require a matching offset problem and one different position on a
+  mismatch. A 204 cannot contain bytes or confirm final storage.
+  Compare a full prefix, repeated fields and contradictory positions.
 - Verify 201 and a single true completion flag. Change the inventory,
   operation, file ID, media type, length or digest separately. Check
   both category limits, escaped duplicate names and fractional sizes.
