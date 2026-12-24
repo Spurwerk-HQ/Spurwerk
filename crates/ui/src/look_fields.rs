@@ -10,8 +10,11 @@ use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::PlatformContrast;
+use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::PlatformScheme;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::ColourToken;
 use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::LIGHT;
 use spwk_ui_kit::api::DropDown;
@@ -32,7 +35,7 @@ pub(crate) fn show(ui: &mut Ui, view: &SettingsView<'_>) -> Option<LookPreferenc
             ..look.clone()
         });
     }
-    let has_scheme = view.platform_look.scheme.is_some();
+    let has_scheme = view.platform_look.scheme.preferred().is_some();
     if look.following == Following::On && has_scheme {
         let light = Slot {
             key: "light-theme",
@@ -83,21 +86,28 @@ pub(crate) fn show(ui: &mut Ui, view: &SettingsView<'_>) -> Option<LookPreferenc
 
 /// Whether the look follows the platform, with what the platform reports.
 fn following_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Following> {
-    let translator = view.translator;
-    let label = translator.text(MessageId::new("settings-follow-system"));
-    let look = view.platform_look;
-    let hint = match (look.contrast, look.scheme) {
-        (PlatformContrast::High | PlatformContrast::Colours(_), _) => {
-            MessageId::new("settings-follow-system-contrast")
-        }
-        (PlatformContrast::Normal, Some(_)) => MessageId::new("settings-follow-system-hint"),
-        (PlatformContrast::Normal, None) => MessageId::new("settings-follow-system-unknown"),
-    };
-    let hint = translator.text(hint);
-    let field = Switch::new("follow-system", &label);
-    let (field, marked) = match view.look.following {
-        Following::On => (field.hint(&hint), Marked::Yes),
-        Following::Off => (field, Marked::No),
+    let label = view
+        .translator
+        .text(MessageId::new("settings-follow-system"));
+    let notes = platform_notes(view.look.following, view.platform_look);
+    let notes = notes.into_iter().flatten();
+    let mut hints: Vec<_> = notes
+        .map(|note| view.translator.text(note).into_owned())
+        .collect();
+    if !view.replaced.is_empty() {
+        let tokens = token_names(&view.replaced);
+        let arguments = Arguments::new().text("tokens", &tokens);
+        let id = MessageId::new("settings-system-safety-colours");
+        hints.push(view.translator.text_with(id, &arguments));
+    }
+    let hint = hints.join("\n");
+    let mut field = Switch::new("follow-system", &label);
+    if !hint.is_empty() {
+        field = field.hint(&hint);
+    }
+    let marked = match view.look.following {
+        Following::On => Marked::Yes,
+        Following::Off => Marked::No,
     };
     let marked = field.show(ui, view.kit, marked)?;
     Some(match marked {
@@ -106,12 +116,41 @@ fn following_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Following> {
     })
 }
 
+/// What the user has to know about light or dark and about high contrast. What the platform does
+/// not report is said also while the look does not follow it.
+fn platform_notes(following: Following, look: PlatformLook) -> [Option<MessageId>; 2] {
+    let is_high = matches!(
+        look.contrast,
+        PlatformContrast::High | PlatformContrast::Colours(_)
+    );
+    let scheme = match (following, look.scheme) {
+        (Following::On, _) if is_high => Some(MessageId::new("settings-follow-system-contrast")),
+        (_, PlatformScheme::Unreported) => Some(MessageId::new("settings-follow-system-no-scheme")),
+        (Following::On, PlatformScheme::NoPreference) => {
+            Some(MessageId::new("settings-follow-system-unknown"))
+        }
+        (Following::On, PlatformScheme::Prefers(_)) => Some(match look.contrast {
+            PlatformContrast::Unreported => MessageId::new("settings-follow-system-scheme"),
+            PlatformContrast::Normal | PlatformContrast::High | PlatformContrast::Colours(_) => {
+                MessageId::new("settings-follow-system-hint")
+            }
+        }),
+        (Following::Off, PlatformScheme::NoPreference | PlatformScheme::Prefers(_)) => None,
+    };
+    let contrast = (look.contrast == PlatformContrast::Unreported)
+        .then(|| MessageId::new("settings-follow-system-no-contrast"));
+    [scheme, contrast]
+}
+
 /// Whether things move as little as possible.
 fn motion_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Motion> {
     let translator = view.translator;
     let label = translator.text(MessageId::new("settings-reduce-motion"));
     let hint = match view.platform_look.motion {
         PlatformMotion::Full => None,
+        PlatformMotion::Unreported => {
+            Some(translator.text(MessageId::new("settings-reduce-motion-unreported")))
+        }
         PlatformMotion::Reduced => {
             Some(translator.text(MessageId::new("settings-reduce-motion-system")))
         }
@@ -166,11 +205,16 @@ fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>, slot: &Slot<'_>) -> Option
     let chosen = field.show(ui, view.kit, current)?;
     Some(themes.get(chosen)?.id().to_owned())
 }
+/// The technical names of `tokens` as a list.
+fn token_names(tokens: &[ColourToken]) -> String {
+    let names: Vec<_> = tokens.iter().map(|token| token.name()).collect();
+    names.join(", ")
+}
+
 /// Says which colours of a theme are hard to see, once some are.
 fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
-    let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
-    if !replaced.is_empty() {
-        let tokens = replaced.join(", ");
+    if !theme.replaced().is_empty() {
+        let tokens = token_names(theme.replaced());
         let arguments = Arguments::new().text("tokens", &tokens);
         let id = MessageId::new("settings-theme-safety-colours");
         return Some(translator.text_with(id, &arguments));

@@ -6,6 +6,7 @@
 
 use crate::colour::Colour;
 use crate::contrast;
+use crate::contrast::SAFETY_TOKENS;
 use crate::error::ThemeError;
 use crate::installed::InstalledTheme;
 use crate::manifest::Mode;
@@ -129,6 +130,16 @@ const STATES: [ColourToken; 18] = [
     C::ControlPanelSignalCaution,
 ];
 
+/// A theme made of the colours of the platform.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SystemContrast {
+    /// Its values.
+    pub theme: Theme,
+    /// The safety colours that are not those of the theme that suits the ground, because they would
+    /// be too hard to see there.
+    pub replaced: Vec<ColourToken>,
+}
+
 /// Gives the roles of the interface the colours of the platform and takes those of states and of
 /// safety from the high-contrast theme that suits the ground, `dark` or `light`.
 ///
@@ -142,7 +153,7 @@ pub fn system_contrast(
     colours: &SystemColours,
     dark: &InstalledTheme,
     light: &InstalledTheme,
-) -> Result<Theme, ThemeError> {
+) -> Result<SystemContrast, ThemeError> {
     let (first, second) = if colours.window.luminance() < MID_GREY.luminance() {
         (dark, light)
     } else {
@@ -159,6 +170,7 @@ pub fn system_contrast(
     settings.lengths.replace(LengthToken::StrokeHover, outline);
 
     let mut theme = Theme::resolve(Mode::HighContrast, &settings)?;
+    let mut replaced = Vec::new();
     for token in STATES {
         let margin = |colour| contrast::margin(&theme, token, colour);
         let other = second.theme().colour(token);
@@ -166,9 +178,12 @@ pub fn system_contrast(
         if kept < 1.0 && margin(other) > kept {
             settings.colours.replace(token, other);
             theme = Theme::resolve(Mode::HighContrast, &settings)?;
+            if SAFETY_TOKENS.contains(&token) {
+                replaced.push(token);
+            }
         }
     }
-    Ok(theme)
+    Ok(SystemContrast { theme, replaced })
 }
 
 #[cfg(test)]
@@ -203,9 +218,105 @@ mod tests {
             .map(|id| themes.iter().find(|one| one.id() == id).unwrap().clone())
     }
 
-    fn theme(colours: &SystemColours) -> Theme {
+    fn built(colours: &SystemColours) -> SystemContrast {
         let [dark, light] = high_contrast();
         system_contrast(colours, &dark, &light).unwrap()
+    }
+
+    fn theme(colours: &SystemColours) -> Theme {
+        built(colours).theme
+    }
+
+    /// The colours that the four contrast themes of Windows 11 set in their files, window first and
+    /// then in the order of [`SystemColours`].
+    const WINDOWS_11: [(&str, [&str; 8]); 4] = [
+        (
+            "hc1",
+            [
+                "#2D3236", "#FFFFFF", "#70EBDE", "#A6A6A6", "#A1BFDE", "#212D3B", "#2D3236",
+                "#B6F6F0",
+            ],
+        ),
+        (
+            "hc2",
+            [
+                "#000000", "#FFFFFF", "#8080FF", "#A6A6A6", "#D6B4FD", "#2B2B2B", "#000000",
+                "#FFEE32",
+            ],
+        ),
+        (
+            "hcblack",
+            [
+                "#202020", "#FFFFFF", "#75E9FC", "#A6A6A6", "#8EE3F0", "#263B50", "#202020",
+                "#FFFFFF",
+            ],
+        ),
+        (
+            "hcwhite",
+            [
+                "#FFFAEF", "#3D3D3D", "#1C5E75", "#676767", "#903909", "#FFF5E3", "#FFFAEF",
+                "#202020",
+            ],
+        ),
+    ];
+
+    #[test]
+    fn the_contrast_themes_of_windows_11_keep_every_safety_colour_readable() {
+        for (name, values) in WINDOWS_11 {
+            let [
+                window,
+                window_text,
+                hot_light,
+                grey_text,
+                highlight,
+                highlight_text,
+                button_face,
+                button_text,
+            ] = values.map(colour);
+            let built = built(&SystemColours {
+                window,
+                window_text,
+                hot_light,
+                grey_text,
+                highlight,
+                highlight_text,
+                button_face,
+                button_text,
+            });
+            assert_eq!(built.replaced, [], "{name}");
+            for token in SAFETY_TOKENS {
+                let colour = built.theme.colour(token);
+                let is_readable = contrast::is_readable(&built.theme, token, colour);
+                assert!(is_readable, "{} in {name}", token.name());
+            }
+            for (token, expected) in [
+                (C::SurfacePanel, window),
+                (C::TextPrimary, window_text),
+                (C::TextLink, hot_light),
+                (C::TextDisabled, grey_text),
+                (C::AccentFill, highlight),
+                (C::AccentOnFill, highlight_text),
+                (C::ButtonFillRest, button_face),
+                (C::ButtonLabelRest, button_text),
+            ] {
+                assert_eq!(
+                    built.theme.colour(token),
+                    expected,
+                    "{} in {name}",
+                    token.name()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_safety_colour_from_the_other_theme_is_told() {
+        let built = built(&colours("#7F7F7F", "#FFFFFF"));
+        let [dark, _] = high_contrast();
+        for token in &built.replaced {
+            assert_ne!(built.theme.colour(*token), dark.theme().colour(*token));
+        }
+        assert_ne!(built.replaced, []);
     }
 
     #[test]

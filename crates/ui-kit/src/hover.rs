@@ -67,7 +67,9 @@ mod tests {
         let bundled = spwk_theme::api::bundled_themes(&default).unwrap();
         let find = |id| bundled.iter().find(|one| one.id() == id).unwrap();
         let [dark, light] = ["high-contrast-dark", "high-contrast-light"].map(find);
-        let theme = spwk_theme::api::system_contrast(&colours, dark, light).unwrap();
+        let theme = spwk_theme::api::system_contrast(&colours, dark, light)
+            .unwrap()
+            .theme;
         Kit::new(theme, Platform::Windows)
     }
 

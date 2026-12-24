@@ -12,6 +12,7 @@ use eframe::egui::Modifiers;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
+use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
@@ -109,7 +110,7 @@ impl<'a> MenuBar<'a> {
             name: self.label,
         };
         let titles = bar.show(ui, |ui| {
-            ui.horizontal(|ui| self.titles(ui, kit, id, &mut memory.active))
+            ui.horizontal_wrapped(|ui| self.titles(ui, kit, id, &mut memory.active))
                 .inner
         });
         let chosen = memory
@@ -165,7 +166,7 @@ impl<'a> MenuBar<'a> {
 
     /// Draws the titles and follows the pointer on them.
     fn titles(&self, ui: &mut Ui, kit: &Kit, id: Id, active: &mut Option<Active>) -> Vec<Response> {
-        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let before = *active;
         let titles: Vec<Response> = self
             .menus

@@ -114,6 +114,7 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     use spwk_ports_platform::api::ColourScheme;
+    use spwk_ports_platform::api::PlatformScheme;
 
     use super::*;
 
@@ -124,7 +125,7 @@ mod tests {
     impl LookSource for Evening {
         fn follow(&self, asks: &LookAsks, report: &mut dyn FnMut(PlatformLook) -> ControlFlow<()>) {
             let look = |scheme| PlatformLook {
-                scheme: Some(scheme),
+                scheme: PlatformScheme::Prefers(scheme),
                 ..PlatformLook::default()
             };
             let _flow = report(look(ColourScheme::Dark));
@@ -139,7 +140,7 @@ mod tests {
         static WAS_NOTIFIED: AtomicBool = AtomicBool::new(false);
         let mut follower = LookFollower::start(&Evening).unwrap();
         follower.wait_for_first();
-        let scheme = |look: Option<PlatformLook>| look.and_then(|look| look.scheme);
+        let scheme = |look: Option<PlatformLook>| look.and_then(|look| look.scheme.preferred());
         assert_eq!(scheme(follower.latest()), Some(ColourScheme::Dark));
 
         follower.on_change(Box::new(|| WAS_NOTIFIED.store(true, Ordering::SeqCst)));

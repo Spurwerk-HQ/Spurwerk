@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -80,7 +80,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
 | Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
 | Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
-| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
+| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one. Titles of the menu bar that do not fit into the window move to a further row |
 | States | Item rest, hover, focused, disabled (kept visible), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | F10 or Alt focuses the menu bar on Windows and Linux; arrows move; Enter activates; Escape closes one level; an access key jumps to its item |

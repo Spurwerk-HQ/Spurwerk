@@ -186,6 +186,10 @@ impl Workbench {
 
     /// Shows the settings and puts a change into effect at once; `None` once they are closed.
     fn settings_dialog(&mut self, ui: &Ui, mut dialog: SettingsDialog) -> Option<SettingsDialog> {
+        let replaced = match self.themes.as_slice() {
+            [default, others @ ..] => self.look.replaced(default, others, &self.preferences.look),
+            [] => Vec::new(),
+        };
         let view = SettingsView {
             kit: &self.kit,
             translator: &self.translator,
@@ -193,6 +197,7 @@ impl Workbench {
             themes: &self.themes,
             look: &self.preferences.look,
             platform_look: self.look.platform(),
+            replaced,
             scale: self.preferences.scale,
             display: self.preferences.display,
             wheel: self.preferences.wheel,

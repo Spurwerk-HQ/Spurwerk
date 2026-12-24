@@ -16,11 +16,13 @@ use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::Rgb;
 use spwk_ports_platform::api::TextScale;
 use spwk_theme::api::Colour;
+use spwk_theme::api::ColourToken;
 use spwk_theme::api::HIGH_CONTRAST_DARK;
 use spwk_theme::api::HIGH_CONTRAST_LIGHT;
 use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::LIGHT;
 use spwk_theme::api::SystemColours;
+use spwk_theme::api::SystemContrast;
 use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
@@ -165,6 +167,19 @@ impl Look {
         }
     }
 
+    /// The safety colours that differ because they would be too hard to see on the platform's
+    /// colours.
+    pub(crate) fn replaced(
+        &self,
+        default: &InstalledTheme,
+        themes: &[InstalledTheme],
+        preferences: &LookPreferences,
+    ) -> Vec<ColourToken> {
+        match chosen_theme(default, themes, preferences, &self.platform()) {
+            ChosenTheme::Installed(_) => Vec::new(),
+            ChosenTheme::System(built) => built.replaced,
+        }
+    }
     /// What the components draw with; the first of `themes` is the default one.
     pub(crate) fn kit(
         &self,
@@ -189,14 +204,14 @@ impl Look {
 enum ChosenTheme<'a> {
     Installed(&'a InstalledTheme),
     /// The contrast colours of the platform.
-    System(Box<Theme>),
+    System(Box<SystemContrast>),
 }
 
 impl ChosenTheme<'_> {
     fn into_theme(self) -> Theme {
         match self {
             Self::Installed(theme) => theme.theme().clone(),
-            Self::System(theme) => *theme,
+            Self::System(built) => built.theme,
         }
     }
 }
@@ -224,11 +239,12 @@ fn chosen_theme<'a>(
     }
 
     let [dark, light] = [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT].map(find_or_default);
-    let high = match look.scheme {
+    let scheme = look.scheme.preferred();
+    let high = match scheme {
         Some(ColourScheme::Light) => light,
         Some(ColourScheme::Dark) | None => dark,
     };
-    let theme = match (look.contrast, look.scheme) {
+    let theme = match (look.contrast, scheme) {
         (PlatformContrast::Colours(colours), _) => {
             let theme = spwk_theme::api::system_contrast(&system_colours(colours), dark, light);
             return theme.map_or(ChosenTheme::Installed(high), |theme| {
@@ -236,13 +252,9 @@ fn chosen_theme<'a>(
             });
         }
         (PlatformContrast::High, _) => high,
-        (PlatformContrast::Normal, Some(ColourScheme::Light)) => {
-            chosen(preferences.light_theme.as_ref(), LIGHT)
-        }
-        (PlatformContrast::Normal, Some(ColourScheme::Dark)) => {
-            chosen(preferences.dark_theme.as_ref(), default.id())
-        }
-        (PlatformContrast::Normal, None) => always,
+        (_, Some(ColourScheme::Light)) => chosen(preferences.light_theme.as_ref(), LIGHT),
+        (_, Some(ColourScheme::Dark)) => chosen(preferences.dark_theme.as_ref(), default.id()),
+        (_, None) => always,
     };
     ChosenTheme::Installed(theme)
 }
@@ -263,7 +275,7 @@ fn system_colours(colours: ContrastColours) -> SystemColours {
 
 #[cfg(test)]
 mod tests {
-    use spwk_theme::api::ColourToken;
+    use spwk_ports_platform::api::PlatformScheme;
 
     use super::*;
 
@@ -290,7 +302,7 @@ mod tests {
 
     fn reporting(scheme: Option<ColourScheme>, contrast: PlatformContrast) -> PlatformLook {
         PlatformLook {
-            scheme,
+            scheme: scheme.map_or(PlatformScheme::NoPreference, PlatformScheme::Prefers),
             contrast,
             ..PlatformLook::default()
         }

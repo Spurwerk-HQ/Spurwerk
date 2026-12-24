@@ -16,6 +16,7 @@ use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::ColourToken;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui_canvas::api::Wheel;
 use spwk_ui_kit::api::Dialog;
@@ -89,6 +90,8 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) themes: &'a [InstalledTheme],
     pub(crate) look: &'a LookPreferences,
     pub(crate) platform_look: PlatformLook,
+    /// The safety colours that the platform's colours would make too hard to see.
+    pub(crate) replaced: Vec<ColourToken>,
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
     pub(crate) wheel: Wheel,

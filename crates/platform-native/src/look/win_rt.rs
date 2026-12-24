@@ -13,6 +13,7 @@ use spwk_ports_platform::api::LookAsks;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::PlatformScheme;
 use spwk_ports_platform::api::Rgb;
 use spwk_ports_platform::api::TextScale;
 use windows::Foundation::TypedEventHandler;
@@ -67,17 +68,17 @@ impl Settings {
 
     fn read(&self) -> PlatformLook {
         let settings = &self.interface;
-        let has_contrast_theme = self.accessibility.HighContrast().unwrap_or(false);
-        let contrast = if has_contrast_theme {
-            self.contrast_colours()
-                .map_or(PlatformContrast::High, PlatformContrast::Colours)
-        } else {
-            PlatformContrast::Normal
+        let contrast = match self.accessibility.HighContrast() {
+            Ok(true) => self
+                .contrast_colours()
+                .map_or(PlatformContrast::High, PlatformContrast::Colours),
+            Ok(false) => PlatformContrast::Normal,
+            Err(_) => PlatformContrast::Unreported,
         };
-        let motion = if settings.AnimationsEnabled().unwrap_or(true) {
-            PlatformMotion::Full
-        } else {
-            PlatformMotion::Reduced
+        let motion = match settings.AnimationsEnabled() {
+            Ok(true) => PlatformMotion::Full,
+            Ok(false) => PlatformMotion::Reduced,
+            Err(_) => PlatformMotion::Unreported,
         };
         let foreground = settings.GetColorValue(UIColorType::Foreground);
         #[expect(
@@ -89,7 +90,9 @@ impl Settings {
             .map_or(TextScale::NORMAL, |factor| TextScale::new(factor as f32));
         let cursor_width = settings.CaretWidth().ok();
         PlatformLook {
-            scheme: foreground.ok().map(|colour| scheme(rgb(colour))),
+            scheme: foreground.map_or(PlatformScheme::Unreported, |colour| {
+                PlatformScheme::Prefers(scheme(rgb(colour)))
+            }),
             contrast,
             motion,
             text_scale,

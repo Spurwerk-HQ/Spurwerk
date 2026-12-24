@@ -24,6 +24,7 @@ pub use crate::look::LookSource;
 pub use crate::look::PlatformContrast;
 pub use crate::look::PlatformLook;
 pub use crate::look::PlatformMotion;
+pub use crate::look::PlatformScheme;
 pub use crate::look::Rgb;
 pub use crate::look::TextScale;
 pub use crate::menu::Availability;

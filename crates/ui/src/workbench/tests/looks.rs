@@ -7,6 +7,7 @@ use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::PlatformScheme;
 use spwk_ports_platform::api::TextScale;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::Mode;
@@ -15,7 +16,7 @@ use spwk_theme::api::TextToken;
 use super::*;
 
 const LIGHT: PlatformLook = PlatformLook {
-    scheme: Some(ColourScheme::Light),
+    scheme: PlatformScheme::Prefers(ColourScheme::Light),
     contrast: PlatformContrast::Normal,
     motion: PlatformMotion::Full,
     text_scale: TextScale::NORMAL,
@@ -63,7 +64,7 @@ fn the_open_window_changes_with_the_platform() {
     let mut window = start(LIGHT).open();
     assert!(window.kit().theme().is_light());
     window.report(PlatformLook {
-        scheme: Some(ColourScheme::Dark),
+        scheme: PlatformScheme::Prefers(ColourScheme::Dark),
         ..LIGHT
     });
     assert!(!window.kit().theme().is_light());
@@ -177,6 +178,36 @@ fn everything_can_be_reached_with_the_largest_text() {
     }
 }
 
+#[test]
+fn the_largest_text_is_not_cut_in_the_smallest_window() {
+    for language in LANGUAGES {
+        for factor in [2.25, 3.0] {
+            let look = PlatformLook {
+                text_scale: TextScale::new(factor),
+                ..LIGHT
+            };
+            let mut window = Start {
+                preferences: in_language(language),
+                size: smallest(1.0),
+                ..start(look)
+            }
+            .open();
+            let case = format!("{language} with text at {factor}");
+            assert_fits(&window, &case);
+            for page in ["settings-general", "settings-appearance", "settings-saving"] {
+                window.open_settings(page);
+                assert_fits(&window, &format!("{case}, {page}"));
+                window.press(Modifiers::NONE, Key::Escape);
+            }
+            window.open_settings("settings-shortcuts");
+            for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
+                assert_fits(&window, &format!("{case}, shortcuts"));
+                window.press(Modifiers::NONE, Key::Tab);
+            }
+        }
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn system_contrast_looks_as_agreed() {
@@ -205,4 +236,63 @@ fn large_text_looks_as_agreed() {
     window.press(Modifiers::COMMAND, Key::Comma);
     window.pick("settings-pages", "settings-appearance");
     window.harness.snapshot("large-text");
+}
+
+#[test]
+fn the_settings_say_what_the_platform_does_not_report() {
+    let hint = |look: PlatformLook, following: Following, switch: &str| {
+        let mut window = Start {
+            preferences: Preferences {
+                look: LookPreferences {
+                    following,
+                    ..LookPreferences::default()
+                },
+                ..Preferences::default()
+            },
+            ..start(look)
+        }
+        .open();
+        window.open_settings("settings-appearance");
+        let field = window.harness.get_by_role_and_label(Role::Switch, switch);
+        field.accesskit_node().description().unwrap_or_default()
+    };
+    let follow = "Follow the look of the system";
+    for following in [Following::On, Following::Off] {
+        let silent = hint(PlatformLook::default(), following, follow);
+        assert!(silent.contains("does not report light or dark"), "{silent}");
+        assert!(silent.contains("does not report high contrast"), "{silent}");
+    }
+    let only_scheme = PlatformLook {
+        contrast: PlatformContrast::Unreported,
+        ..LIGHT
+    };
+    let partly = hint(only_scheme, Following::On, follow);
+    assert!(partly.contains("Light or dark changes"), "{partly}");
+    assert!(partly.contains("does not report high contrast"), "{partly}");
+    let motion = hint(PlatformLook::default(), Following::On, "Reduce motion");
+    assert!(motion.contains("does not report"), "{motion}");
+    assert!(!hint(LIGHT, Following::On, follow).contains("not report"));
+    assert_eq!(hint(LIGHT, Following::On, "Reduce motion"), "");
+}
+
+#[test]
+fn safety_colours_that_the_system_makes_unreadable_are_replaced_with_a_notice() {
+    let PlatformContrast::Colours(colours) = CONTRAST else {
+        panic!("the example has colours");
+    };
+    for (window_colour, is_told) in [([0x20; 3], false), ([0x7F; 3], true)] {
+        let mut window = start(PlatformLook {
+            contrast: PlatformContrast::Colours(ContrastColours {
+                window: window_colour,
+                ..colours
+            }),
+            ..LIGHT
+        })
+        .open();
+        window.open_settings("settings-appearance");
+        let follow = "Follow the look of the system";
+        let field = window.harness.get_by_role_and_label(Role::Switch, follow);
+        let hint = field.accesskit_node().description().unwrap();
+        assert_eq!(hint.contains("safety colours"), is_told, "{hint}");
+    }
 }

@@ -34,10 +34,18 @@ settings-language-choice = { $name }, { $percent } %
 settings-follow-system = Follow the look of the system
 # Below the switch "Follow the look of the system", while the system says whether it is light or dark.
 settings-follow-system-hint = Light or dark and high contrast change with the system.
+# Below the switch "Follow the look of the system", while the system says whether it is light or dark but nothing about high contrast.
+settings-follow-system-scheme = Light or dark changes with the system.
 # Below the switch "Follow the look of the system", while the system is set to high contrast.
 settings-follow-system-contrast = The system asks for high contrast, so a theme with high contrast takes the place of the ones below.
-# Below the switch "Follow the look of the system", where the system does not say whether it is light or dark.
+# Below the switch "Follow the look of the system", where the user of the system prefers neither light nor dark.
 settings-follow-system-unknown = This system has no preference for light or dark, so the theme below is used.
+# Below the switch "Follow the look of the system", where the system does not tell programs whether it is light or dark.
+settings-follow-system-no-scheme = This system does not report light or dark, so the theme below is used.
+# Below the switch "Follow the look of the system", as a line of its own, where the system does not tell programs whether it asks for high contrast.
+settings-follow-system-no-contrast = This system does not report high contrast. Choose such a theme yourself if you need one.
+# Below the switch "Follow the look of the system", as a line of its own, while the window has the colours of a contrast theme of the system. $tokens lists the technical names of the replaced colours, such as status.error.
+settings-system-safety-colours = Some safety colours would be hard to see on the colours of the system. Spurwerk uses others instead: { $tokens }
 # Label of the list of themes for a system that is set to light.
 settings-light-theme = Light theme
 # Label of the list of themes for a system that is set to dark.
@@ -46,6 +54,8 @@ settings-dark-theme = Dark theme
 settings-reduce-motion = Reduce motion
 # Below the switch "Reduce motion", while the settings of the operating system already ask for it.
 settings-reduce-motion-system = The system asks for it already.
+# Below the switch "Reduce motion", where the system does not tell programs whether it asks for less motion.
+settings-reduce-motion-unreported = This system does not report whether you want less motion.
 
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme

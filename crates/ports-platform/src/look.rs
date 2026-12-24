@@ -14,8 +14,8 @@ use std::time::Duration;
 /// What the platform reports; what it does not report has the default value.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlatformLook {
-    /// Whether the user prefers light or dark programs, where they do.
-    pub scheme: Option<ColourScheme>,
+    /// Whether the user prefers light or dark programs.
+    pub scheme: PlatformScheme,
     /// How strong the user wants differences between colours.
     pub contrast: PlatformContrast,
     /// Whether things may move.
@@ -24,6 +24,29 @@ pub struct PlatformLook {
     pub text_scale: TextScale,
     /// The width of the text cursor in device-independent pixels, where the user has set one.
     pub cursor_width: Option<u16>,
+}
+
+/// Whether the user prefers light or dark programs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PlatformScheme {
+    /// The platform does not say.
+    #[default]
+    Unreported,
+    /// The user likes both.
+    NoPreference,
+    /// The user prefers these.
+    Prefers(ColourScheme),
+}
+
+impl PlatformScheme {
+    /// The programs that the user prefers, where they are known to.
+    #[must_use]
+    pub const fn preferred(self) -> Option<ColourScheme> {
+        match self {
+            Self::Prefers(scheme) => Some(scheme),
+            Self::Unreported | Self::NoPreference => None,
+        }
+    }
 }
 
 /// Light or dark programs.
@@ -38,8 +61,10 @@ pub enum ColourScheme {
 /// How strong differences between colours are.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PlatformContrast {
-    /// As strong as the program makes them.
+    /// The platform does not say.
     #[default]
+    Unreported,
+    /// As strong as the program makes them.
     Normal,
     /// Stronger, in colours of the program.
     High,
@@ -74,8 +99,10 @@ pub struct ContrastColours {
 /// Whether things may move.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PlatformMotion {
-    /// They may.
+    /// The platform does not say.
     #[default]
+    Unreported,
+    /// They may.
     Full,
     /// The user wants as little motion as possible.
     Reduced,

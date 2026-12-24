@@ -11,6 +11,7 @@ use spwk_ports_platform::api::LookAsks;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::PlatformScheme;
 use spwk_ports_platform::api::TextScale;
 use zbus::blocking::Connection;
 use zbus::blocking::Proxy;
@@ -56,20 +57,22 @@ fn look(read: impl Fn(&str, &str) -> Option<OwnedValue>) -> PlatformLook {
         inner(&value).downcast_ref::<u32>().ok()
     };
     let scheme = match choice("color-scheme") {
-        Some(1) => Some(ColourScheme::Dark),
-        Some(2) => Some(ColourScheme::Light),
-        _ => None,
+        Some(1) => PlatformScheme::Prefers(ColourScheme::Dark),
+        Some(2) => PlatformScheme::Prefers(ColourScheme::Light),
+        Some(_) => PlatformScheme::NoPreference,
+        None => PlatformScheme::Unreported,
     };
     let contrast = match choice("contrast") {
         Some(1) => PlatformContrast::High,
-        _ => PlatformContrast::Normal,
+        Some(_) => PlatformContrast::Normal,
+        None => PlatformContrast::Unreported,
     };
     let animations = read(GNOME_INTERFACE, "enable-animations");
     let has_animations = animations.and_then(|value| inner(&value).downcast_ref::<bool>().ok());
-    let motion = if choice("reduced-motion") == Some(1) || has_animations == Some(false) {
-        PlatformMotion::Reduced
-    } else {
-        PlatformMotion::Full
+    let motion = match (choice("reduced-motion"), has_animations) {
+        (Some(1), _) | (_, Some(false)) => PlatformMotion::Reduced,
+        (None, None) => PlatformMotion::Unreported,
+        (Some(_), _) | (None, Some(true)) => PlatformMotion::Full,
     };
     let factor = read(GNOME_INTERFACE, "text-scaling-factor");
     let factor = factor.and_then(|value| inner(&value).downcast_ref::<f64>().ok());
@@ -122,7 +125,7 @@ mod tests {
                 })))
             });
             let expected = PlatformLook {
-                scheme: Some(ColourScheme::Dark),
+                scheme: PlatformScheme::Prefers(ColourScheme::Dark),
                 contrast: PlatformContrast::High,
                 motion: PlatformMotion::Reduced,
                 text_scale: TextScale::new(1.5),
@@ -130,6 +133,18 @@ mod tests {
             };
             assert_eq!(look, expected);
         }
+    }
+
+    #[test]
+    fn no_preference_is_not_the_same_as_no_report() {
+        let look = look(|namespace, _| (namespace == APPEARANCE).then(|| owned(Value::U32(0))));
+        let expected = PlatformLook {
+            scheme: PlatformScheme::NoPreference,
+            contrast: PlatformContrast::Normal,
+            motion: PlatformMotion::Full,
+            ..PlatformLook::default()
+        };
+        assert_eq!(look, expected);
     }
 
     #[test]

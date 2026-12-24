@@ -34,6 +34,7 @@ pub use crate::print::PrintColour;
 pub use crate::print::PrintLine;
 pub use crate::print::PrintText;
 pub use crate::system_contrast::SystemColours;
+pub use crate::system_contrast::SystemContrast;
 pub use crate::system_contrast::system_contrast;
 pub use crate::template::TemplateFile;
 pub use crate::template::template;
