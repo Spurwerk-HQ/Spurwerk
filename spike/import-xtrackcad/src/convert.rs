@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod corners;
 mod curves;
 mod drawings;
 mod frame;
@@ -16,13 +17,15 @@ use std::collections::BTreeMap;
 use crate::error::RecordError;
 use crate::finding::{Finding, FindingReason};
 use crate::geometry::Point;
-use crate::plan::{ArticleRef, Attachment, ImportPlan, Label, PlanLayer};
+use crate::plan::{
+    ArticleRef, Attachment, ImportPlan, Label, LayerSettings, PlanLayer, SleeperMeasures,
+};
 use crate::scales::ScaleTable;
-use crate::source::{Content, InchPoint, Layer, Layout, Note, NoteTarget, Object, Title};
+use crate::source::{self, Content, InchPoint, Layer, Layout, Note, NoteTarget, Object, Title};
 
 pub use self::library::convert_library;
 
-use self::frame::Frame;
+use self::frame::{Frame, millimetres};
 
 /// How far two points may lie apart and still count as one: the distance within which `XTrackCAD`
 /// joins two ends, 0.1 inch.
@@ -50,9 +53,9 @@ pub fn convert(layout: &Layout, scales: &ScaleTable) -> ImportPlan {
             Content::Structure(structure) => {
                 drawings::add_structure(&mut plan, object.line, layer, structure);
             }
-            Content::Drawing { origin, rotation_deg, segments } => {
+            Content::Drawing { origin, rotation_deg, line_type, segments } => {
                 let frame = Frame::new(*origin, *rotation_deg);
-                drawings::add(&mut plan, object.line, layer, &frame, segments);
+                drawings::add(&mut plan, object.line, layer, &frame, *line_type, segments);
             }
             Content::Note(note) => add_note(&mut plan, object.line, layer, note),
             Content::Vehicle(record) => plan.vehicles.push(vehicles::owned(object.line, record)),
@@ -113,6 +116,19 @@ fn add_note(plan: &mut ImportPlan, line: usize, layer: usize, note: &Note) {
     }
 }
 
+fn layer_settings(settings: &source::LayerSettings) -> LayerSettings {
+    let limit = |value: f64| (value > 0.0).then_some(value);
+    LayerSettings {
+        smallest_radius_mm: limit(settings.smallest_radius).map(millimetres),
+        largest_grade_percent: limit(settings.largest_grade),
+        sleepers: SleeperMeasures {
+            length_mm: millimetres(settings.sleeper_length),
+            width_mm: millimetres(settings.sleeper_width),
+            spacing_mm: millimetres(settings.sleeper_spacing),
+        },
+    }
+}
+
 /// The last part of a path of any system.
 fn file_name(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
@@ -167,6 +183,7 @@ impl LayerNumbers {
                     is_module: layer.is_some_and(|layer| layer.is_module),
                     colour: layer.and_then(|layer| layer.colour),
                     linked: layer.map_or_else(Vec::new, |layer| self.places(&layer.linked)),
+                    settings: layer.and_then(|layer| layer.settings.as_ref()).map(layer_settings),
                 }
             })
             .collect()

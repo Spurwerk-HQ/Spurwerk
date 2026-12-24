@@ -8,7 +8,7 @@ use std::io::{Cursor, Write};
 use proptest::prelude::{ProptestConfig, any, proptest};
 use spwk_spike_import_xtrackcad::{
     ArticleRef, Attachment, CalendarDate, Colour, DrawingUse, EndRef, FindingReason, ImportError,
-    ImportPlan, ImportSummary, Joint, Limits, LineWidth, Omission, Point, RecordProblem,
+    ImportPlan, ImportSummary, Joint, Limits, LineType, LineWidth, Omission, Point, RecordProblem,
     ScaleTable, Segment, TimberProfile, TrackKind, TrackSource, VehicleKind, import_layout,
 };
 use thiserror as _;
@@ -143,12 +143,56 @@ fn drawings_keep_colour_line_width_and_filling() {
     let roof = shape(1, 0);
     assert_eq!(roof.style.colour, Colour { red: 255, green: 0, blue: 0 });
     assert!(roof.style.is_filled);
-    assert_eq!(roof.segments.len(), 4);
+    let curves =
+        roof.segments.iter().filter(|curve| matches!(curve, Segment::Bezier { .. })).count();
+    assert_eq!((roof.segments.len(), curves), (5, 1));
     let circle = shape(2, 0);
     assert_eq!(circle.style.colour, Colour { red: 0, green: 255, blue: 0 });
     assert_eq!((circle.style.width, circle.style.is_filled), (LineWidth::Millimetres(12.7), true));
     let edge = shape(3, 0);
     assert_eq!((edge.style.width, edge.style.is_filled), (LineWidth::Heavy, false));
+}
+
+#[test]
+fn the_line_type_of_a_drawing_or_building_holds_for_its_shapes() {
+    let line_type =
+        |plan: &ImportPlan, drawing: usize| plan.drawings[drawing].shapes[0].style.line_type;
+    let ten = plan(VERSION_10);
+    assert_eq!(
+        [1, 2, 3].map(|drawing| line_type(&ten, drawing)),
+        [LineType::Solid, LineType::DashDot, LineType::DashDot,]
+    );
+    // 16 marks a mirrored building.
+    let dashed = plan(&VERSION_10.replace("STRUCTURE 5 7 0", "STRUCTURE 5 7 17"));
+    assert_eq!(line_type(&dashed, 1), LineType::Dashed);
+}
+
+#[test]
+fn an_unknown_line_type_becomes_solid_and_is_counted() {
+    let unknown = plan(&VERSION_10.replace("DRAW 6 0 3", "DRAW 6 0 7"));
+    assert_eq!(unknown.drawings[2].shapes[0].style.line_type, LineType::Solid);
+    assert!(unknown.omitted.iter().any(|omitted| omitted == (Omission::DisplayOption, 1)));
+}
+
+#[test]
+fn an_unknown_corner_type_is_a_finding() {
+    let unknown = plan(&VERSION_10.replace("\t\t2.000000 1.000000 2", "\t\t2.000000 1.000000 5"));
+    assert_eq!(reasons(&unknown), [&FindingReason::Damaged(RecordProblem::Number("corner type"))]);
+}
+
+#[test]
+fn a_layer_has_settings_only_where_it_does_not_inherit_them() {
+    let layers = plan(VERSION_12).layers;
+    assert_eq!(layers[0].settings, None);
+    let settings = layers[1].settings.unwrap();
+    assert!((settings.smallest_radius_mm.unwrap() - 304.8).abs() < NEAR_MM);
+    assert_eq!(settings.largest_grade_percent, Some(2.5));
+    let sleepers = settings.sleepers;
+    for (measure, expected) in
+        [(sleepers.length_mm, 15.24), (sleepers.width_mm, 2.54), (sleepers.spacing_mm, 5.08)]
+    {
+        assert!((measure - expected).abs() < NEAR_MM, "{measure}, not {expected}");
+    }
 }
 
 #[test]
@@ -251,8 +295,6 @@ fn what_is_left_out_on_purpose_is_counted() {
             (Omission::MapScale, 1),
             (Omission::ActiveLayer, 1),
             (Omission::LayerOffMap, 1),
-            (Omission::DisplayOption, 1),
-            (Omission::RoundedCorner, 1),
             (Omission::VehiclePosition, 1),
         ]
     );

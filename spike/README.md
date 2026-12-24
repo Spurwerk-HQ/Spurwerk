@@ -14,8 +14,8 @@ A library with an example program, meant as the starting point of the crate `imp
 
 - `import_layout` reads a layout (`.xtc`, or the archive `.xtce`) into an `ImportPlan`: layers with
   colour and links, track with ends, paths and turnout positions, joints, heights, turntables with
-  their pit, drawings with colours, areas and line widths, labels with their look and attachments, and
-  the user's vehicles as candidates for the Collection.
+  their pit, drawings with colours, areas, line widths and line types, labels with their look and
+  attachments, and the user's vehicles as candidates for the Collection.
 - `import_library` reads a parameter file (`.xtp`) into Catalogue entries: track articles,
   structures with their pier heights, and vehicles.
 - `match_articles` finds the article of each track piece by manufacturer, number and scale, and
@@ -77,8 +77,8 @@ summary.
 
 ### The format, as observed
 
-Learnt from the project wiki and from the files, not from XTrackCAD's source code. Versions 7, 10 and
-12 occur in the files; 8, 9 and 11 are accepted but untested.
+Learnt from the project wiki, the manual installed with XTrackCAD and the files, not from its source
+code. Versions 7, 10 and 12 occur in the files; 8, 9 and 11 are accepted but untested.
 
 - **Basics:** lengths in inches, y up; angles in degrees clockwise from north. The angle of an end is
   the direction in which a train leaves the piece. Older files mix UTF-8 with lines in Windows-1252.
@@ -96,7 +96,15 @@ Learnt from the project wiki and from the files, not from XTrackCAD's source cod
 - **Texts in drawings:** the font size is in points, of which 144 are an inch on the layout. A text is
   turned clockwise, as turned texts beside turned track in the installed layouts show.
 - **Areas:** `F` is a filled polygon, `G` a filled circle, `Y` a polygon without filling, of type 2 an
-  open line. The third field of a corner is 0 sharp, 1 smooth or 2 rounded.
+  open line. The third field of a corner is 0 sharp, 1 smooth or 2 rounded. As the manual describes
+  them, both are Bézier curves: a smooth corner runs from the middle of one side to the middle of the
+  other with both control points at the corner; a rounded one starts and ends half the shorter side
+  away from the corner, with its control points half-way to it. The ends of an open line stay sharp.
+- **Line types:** the third field of `DRAW` and the lowest three bits of the same field of `STRUCTURE`,
+  for all lines of the object: 0 solid, 1 dashed, 2 dotted, 3 dash-dot, 4 dash-dot-dot. The wiki ends
+  there; 5 and 6 occur in the installed layouts and are read as centre and phantom line, after the
+  order of the names in the program's texts. No source states the lengths of the dashes. On track,
+  the field holds the line width and whether the label is shown.
 - **Benchwork:** the last field of `B` holds the profile from bit 24 (0 rectangular; 1 and 2 read as L-
   and T-girder, unverified), the nominal width from bit 17 and height from bit 9 in inches, and the
   position in the lowest bits (0 on edge, 1 flat).
@@ -118,6 +126,11 @@ Learnt from the project wiki and from the files, not from XTrackCAD's source cod
   point.
 - **Layers:** objects may use layers that the file does not define. `LAYERS LINK` counts the linked
   layers from 1, while every other record counts them from 0.
+- **Layer settings:** since version 5.3 of the program, the name of a layer is followed by whether it
+  inherits the settings of the layout, a number for the scale, the smallest radius, the largest grade
+  in percent, and length, width and spacing of the sleepers. The wiki gives only the names; inches are
+  assumed for the lengths. All 22 layers with these fields inherit, so their values have no effect and
+  a layer with settings of its own is covered by a synthetic file only.
 
 ### Left out on purpose
 
@@ -126,26 +139,26 @@ Decided by @greluc on 2026-12-24. The example names each of these in its preview
 | Data | Reason |
 |---|---|
 | Computed heights, grades and ignored heights | Spurwerk computes them itself |
-| Scale of the overview map, active layer, layers hidden on that map, further layer settings | They concern the program, not the layout |
-| Colour and line width of track, line type, position and display of an article's label | The design tokens decide how track looks (R-UI-14) |
+| Scale of the overview map, active layer, layers hidden on that map, and a layer's settings file, colour flags and missing button | They concern the program, not the layout |
+| The scale of a layer that does not inherit it | The file holds a number, and no document says which scale it means |
+| Colour and line width of track, position and display of an article's label | The design tokens decide how track looks (R-UI-14) |
 | Position of a vehicle on the track | Later, with the operation of the layout |
 | Colour and coupler mounting of a vehicle | They describe XTrackCAD's symbol |
 | Input of the turnout designer (`U`) | The calculated geometry is imported |
 | `CARPROTO` | Later; the entries hold a drawing of the prototype |
 | Control elements (`BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`, `CONTROL`) | Later; none of the files read has one |
 
-`CARPROTO` and the control elements are findings with their line. Smooth and rounded corners of areas
-become sharp ones and are counted too; this was found while implementing and is not decided yet. The
-further layer settings (scale, smallest radius, largest grade, sleeper measures) occur in 22 layers.
+`CARPROTO` and the control elements are findings with their line.
 
 ### Before adoption
 
 - **Edits:** the result becomes the edits of the extension interface
-  ([`edits.wit`](../docs/spec/extension/1.0.0-draft.1/wit/edits.wit)). These have no
-  place there yet: free track with more than one path, which R-IO-17 needs for a turnout without a
-  Catalogue article; colour, area and line width of a drawing; the timber of benchwork; size, direction
-  and frame of a label, and its link or document; colour, links and module flag of a layer; roadbed,
-  bridge and missing sleepers of a track piece; and a turntable.
+  ([`edits.wit`](../docs/spec/extension/1.0.0-draft.1/wit/edits.wit)). These have no place there
+  yet: free track with more than one path, which R-IO-17 needs for a turnout without a Catalogue
+  article; colour, area, line width and line type of a drawing; the timber of benchwork; size,
+  direction and frame of a label, and its link or document; colour, links, module flag, limits and
+  sleeper measures of a layer; roadbed, bridge and missing sleepers of a track piece; and a
+  turntable.
 - **Third-party data:** a turnout or building in a layout holds geometry copied from a parameter file. A Project
   embeds it where no article matches ([ADR-0061](../docs/adr/0061-a-project-embeds-the-geometry-of-an-imported-layout.md)).
   `match_articles` covers track only, so matching buildings is still to be written.
@@ -154,9 +167,9 @@ further layer settings (scale, smallest radius, largest grade, sleeper measures)
   recognises such duplicates yet.
 - **Documents of notes:** only the file name is kept, never the path, and the finding asks the user to
   attach the file.
-- **Not tested with real files:** `.xtce`, quoted notes of version 12 with their links and documents,
-  the record `BEZIER`, and girder profiles. They follow the wiki and are covered by synthetic files
-  only.
+- **Not tested with real files:** `.xtce`, quoted notes of version 12 with their links and
+  documents, the record `BEZIER`, girder profiles, and layers with settings of their own. They
+  follow the wiki and are covered by synthetic files only.
 - **Untrusted input:** a property test damages the synthetic files; the fuzz targets that R-SEC-2 asks
   for are still to be written. Joining two pieces costs the product of their numbers of ends, so the
   crate needs a limit for the ends of one object.

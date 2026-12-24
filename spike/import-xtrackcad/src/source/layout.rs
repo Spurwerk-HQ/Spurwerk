@@ -36,6 +36,23 @@ pub struct Layer {
     pub colour: Option<Colour>,
     /// The numbers of the layers that are shown and hidden with it.
     pub linked: Vec<u32>,
+    /// Its own settings; `None` where those of the layout hold.
+    pub settings: Option<LayerSettings>,
+}
+
+/// The settings of a layer that differ from those of the layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LayerSettings {
+    /// The smallest radius in inches; 0 for none.
+    pub smallest_radius: f64,
+    /// The largest grade in percent; 0 for none.
+    pub largest_grade: f64,
+    /// The length of a sleeper in inches.
+    pub sleeper_length: f64,
+    /// The width of a sleeper in inches.
+    pub sleeper_width: f64,
+    /// The spacing of the sleepers in inches.
+    pub sleeper_spacing: f64,
 }
 
 /// A layout file.
@@ -187,7 +204,8 @@ fn layer(number: u32, fields: &mut Fields, omitted: &mut Omissions) -> Result<La
     let has_colour_flags = fields.whole("colour flags")? != 0;
     let is_button_off = fields.whole("button off")? != 0;
     let name = fields.text("layer name")?;
-    if has_colour_flags || is_button_off || fields.remaining() > 0 {
+    let settings = layer_settings(fields)?;
+    if has_colour_flags || is_button_off || settings.is_some() {
         omitted.add(Omission::LayerSetting);
     }
     Ok(Layer {
@@ -198,5 +216,24 @@ fn layer(number: u32, fields: &mut Fields, omitted: &mut Omissions) -> Result<La
         is_module,
         colour: is_colour_used.then_some(colour),
         linked: Vec::new(),
+        settings,
     })
+}
+
+/// Reads `inherit scale-index radius grade sleeper-length sleeper-width sleeper-spacing`, which files
+/// of version 5.3 of the program have.
+///
+/// The scale is left out, because no document says which scale a number means.
+fn layer_settings(fields: &mut Fields) -> Result<Option<LayerSettings>, RecordError> {
+    if fields.remaining() == 0 || fields.whole("inherit")? != 0 {
+        return Ok(None);
+    }
+    fields.skip(1);
+    Ok(Some(LayerSettings {
+        smallest_radius: fields.number("smallest radius")?,
+        largest_grade: fields.number("largest grade")?,
+        sleeper_length: fields.number("sleeper length")?,
+        sleeper_width: fields.number("sleeper width")?,
+        sleeper_spacing: fields.number("sleeper spacing")?,
+    }))
 }

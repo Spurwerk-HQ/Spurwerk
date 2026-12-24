@@ -18,13 +18,13 @@ pub enum Omission {
     /// A layer that the overview map does not show.
     #[error("layer hidden on the overview map")]
     LayerOffMap,
-    /// Further settings of a layer, such as its smallest radius or its settings file.
+    /// Further settings of a layer: its scale, its settings file, and how its button looks.
     #[error("further settings of a layer")]
     LayerSetting,
     /// A height or grade the program derives, or one the user excluded.
     #[error("derived or ignored height of an end")]
     DerivedHeight,
-    /// Line type, line width or label display of an object.
+    /// Label display, line width of track, or an editing mark of an object.
     #[error("display option of an object")]
     DisplayOption,
     /// Colour or line width of a stretch of track.
@@ -33,9 +33,6 @@ pub enum Omission {
     /// Where the label of an article was moved to.
     #[error("position of an article's label")]
     LabelPlacement,
-    /// A smooth or rounded corner, which becomes a sharp one.
-    #[error("rounding of a corner")]
-    RoundedCorner,
     /// Where a vehicle stands on the track.
     #[error("position of a vehicle on the track")]
     VehiclePosition,

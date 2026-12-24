@@ -40,11 +40,12 @@ pub use limits::Limits;
 pub use matching::{ArticleMatch, match_articles};
 pub use omission::{Omission, Omissions};
 pub use plan::{
-    ArticleRef, Attachment, Drawing, DrawingUse, End, EndRef, ImportPlan, Joint, Label, PlanLayer,
-    Track, TrackKind, TrackLook, TrackPath, TrackSource, Turntable,
+    ArticleRef, Attachment, Drawing, DrawingUse, End, EndRef, ImportPlan, Joint, Label,
+    LayerSettings, PlanLayer, SleeperMeasures, Track, TrackKind, TrackLook, TrackPath, TrackSource,
+    Turntable,
 };
 pub use scales::{Scale, ScaleTable};
-pub use style::{Colour, LineWidth, Shape, ShapeStyle, TextStyle, Timber, TimberProfile};
+pub use style::{Colour, LineType, LineWidth, Shape, ShapeStyle, TextStyle, Timber, TimberProfile};
 pub use summary::ImportSummary;
 pub use vehicle::{CalendarDate, OwnedVehicle, VehicleKind, VehicleModel};
 

@@ -4,7 +4,6 @@
 use std::vec;
 
 use crate::error::{RecordError, RecordProblem};
-use crate::omission::{Omission, Omissions};
 use crate::style::Colour;
 use crate::text::Fields;
 
@@ -49,6 +48,26 @@ pub enum LineUse {
     Dimension,
 }
 
+/// How the corner of a line is drawn.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Rounding {
+    /// As it is.
+    Sharp,
+    /// As a curve from the middle of one side to the middle of the other.
+    Smooth,
+    /// As a curve that starts and ends half the shorter side away from the corner.
+    Rounded,
+}
+
+/// A corner of a line through several points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Corner {
+    /// Where it lies.
+    pub position: InchPoint,
+    /// How it is drawn.
+    pub rounding: Rounding,
+}
+
 /// The form of a drawn shape.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ShapeForm {
@@ -61,7 +80,7 @@ pub enum ShapeForm {
     /// A line through several points.
     Polyline {
         /// The corners in their order.
-        corners: Vec<InchPoint>,
+        corners: Vec<Corner>,
         /// Whether the last corner joins the first.
         closed: bool,
     },
@@ -120,7 +139,6 @@ impl ObjectSegment {
     pub(super) fn read(
         line: BodyLine,
         following: &mut vec::IntoIter<BodyLine>,
-        omitted: &mut Omissions,
     ) -> Result<Option<Self>, RecordError> {
         let BodyLine { keyword, mut fields } = line;
         let letter = keyword.trim_end_matches(|digit: char| digit.is_ascii_digit());
@@ -156,7 +174,7 @@ impl ObjectSegment {
             "A" => ShapeForm::Arc(arc(fields, height)?),
             "G" => ShapeForm::Arc(circle(fields)?),
             "H" => ShapeForm::Bezier(control_points(fields)?),
-            _ => polygon(fields, following, omitted)?,
+            _ => polygon(fields, following)?,
         };
         let is_filled = matches!(letter, "F" | "G");
         Ok(Some(Self::Drawing(DrawingSegment::Shape(DrawnShape { form, stroke, is_filled }))))
@@ -223,7 +241,6 @@ fn circle(fields: &mut Fields) -> Result<CompassArc, RecordError> {
 fn polygon(
     fields: &mut Fields,
     following: &mut vec::IntoIter<BodyLine>,
-    omitted: &mut Omissions,
 ) -> Result<ShapeForm, RecordError> {
     const OPEN_POLYLINE: i64 = 2;
     let count = fields.index("corners")?;
@@ -233,12 +250,23 @@ fn polygon(
         let BodyLine { keyword, mut fields } =
             following.next().ok_or(fields.error(RecordProblem::Missing("corner")))?;
         let x = Fields::split(&keyword, fields.line())?.number("x")?;
-        corners.push(InchPoint { x, y: fields.number("y")? });
-        if fields.remaining() > 0 && fields.number("corner type")? != 0.0 {
-            omitted.add(Omission::RoundedCorner);
-        }
+        let position = InchPoint { x, y: fields.number("y")? };
+        corners.push(Corner { position, rounding: rounding(&mut fields)? });
     }
     Ok(ShapeForm::Polyline { corners, closed })
+}
+
+/// Reads the type of a corner; older formats have none.
+fn rounding(fields: &mut Fields) -> Result<Rounding, RecordError> {
+    if fields.remaining() == 0 {
+        return Ok(Rounding::Sharp);
+    }
+    match fields.whole("corner type")? {
+        0 => Ok(Rounding::Sharp),
+        1 => Ok(Rounding::Smooth),
+        2 => Ok(Rounding::Rounded),
+        _ => Err(fields.error(RecordProblem::Number("corner type"))),
+    }
 }
 
 /// Reads `x y rotation frame size "text"`.

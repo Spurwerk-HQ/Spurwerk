@@ -57,6 +57,30 @@ pub struct PlanLayer {
     pub colour: Option<Colour>,
     /// The numbers of the layers that are shown and hidden with it.
     pub linked: Vec<usize>,
+    /// Its own settings; `None` where those of the layout hold.
+    pub settings: Option<LayerSettings>,
+}
+
+/// The settings of a layer that differ from those of the layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LayerSettings {
+    /// The radius below which a check warns; `None` where the file says 0.
+    pub smallest_radius_mm: Option<f64>,
+    /// The grade above which a check warns; `None` where the file says 0.
+    pub largest_grade_percent: Option<f64>,
+    /// The sleepers of its track.
+    pub sleepers: SleeperMeasures,
+}
+
+/// The measures of sleepers on the layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SleeperMeasures {
+    /// Across the track.
+    pub length_mm: f64,
+    /// Along the track.
+    pub width_mm: f64,
+    /// The spacing of the sleepers along the track, as the file states it.
+    pub spacing_mm: f64,
 }
 
 /// The article a piece was built from, as the file names it.

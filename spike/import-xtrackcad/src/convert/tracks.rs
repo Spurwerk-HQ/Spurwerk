@@ -8,6 +8,7 @@ use crate::plan::{
 };
 use crate::scales::ScaleTable;
 use crate::source::{self, Compound, Elevation, Endpoint, ObjectSegment, TrackShape};
+use crate::style::LineType;
 
 use super::JOIN_TOLERANCE_MM;
 use super::curves;
@@ -130,5 +131,5 @@ fn add_drawing(plan: &mut ImportPlan, line: usize, layer: usize, compound: &Comp
         ObjectSegment::Drawing(segment) => Some(segment),
         ObjectSegment::Track(..) => None,
     });
-    drawings::add(plan, line, layer, &frame, segments);
+    drawings::add(plan, line, layer, &frame, LineType::Solid, segments);
 }

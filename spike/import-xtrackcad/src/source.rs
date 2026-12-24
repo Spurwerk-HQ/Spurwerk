@@ -18,12 +18,13 @@ mod vehicle;
 
 pub use body::{Adjustable, Pier};
 pub use endpoint::{Elevation, Endpoint};
-pub use layout::{Layer, Layout};
+pub use layout::{Layer, LayerSettings, Layout};
 pub use library::{Library, LibraryContent, LibraryItem};
 pub use note::{Note, NoteTarget};
 pub use object::{Compound, Content, Object, Structure, Title, Track, TrackFlags, TrackShape};
 pub use segment::{
-    DrawingSegment, DrawnShape, DrawnText, LineUse, ObjectSegment, ShapeForm, Stroke, TrackSegment,
+    Corner, DrawingSegment, DrawnShape, DrawnText, LineUse, ObjectSegment, Rounding, ShapeForm,
+    Stroke, TrackSegment,
 };
 pub use shape::{CompassArc, Easement, EasementForm, InchPoint, Side};
 pub use vehicle::{InventoryRecord, VehicleRecord};

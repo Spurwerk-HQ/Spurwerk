@@ -4,7 +4,8 @@
 use std::fmt::{self, Display, Formatter};
 
 use spwk_spike_import_xtrackcad::{
-    Colour, ImportPlan, LineWidth, Point, Segment, ShapeStyle, Track, TrackKind, Turntable,
+    Colour, ImportPlan, LineType, LineWidth, Point, Segment, ShapeStyle, Track, TrackKind,
+    Turntable,
 };
 
 const MARGIN_MM: f64 = 50.0;
@@ -53,7 +54,21 @@ fn shape_style(style: &ShapeStyle) -> String {
         LineWidth::Millimetres(width_mm) => width_mm,
         LineWidth::Heavy => HEAVY_LINE_MM,
     };
-    format!("fill=\"none\" stroke=\"{colour}\" stroke-width=\"{width_mm:.2}\"")
+    let dashes = dashes(style.line_type);
+    format!("fill=\"none\" stroke=\"{colour}\" stroke-width=\"{width_mm:.2}\"{dashes}")
+}
+
+/// The dashes and gaps of a line type in millimetres; the files do not state their lengths.
+fn dashes(line_type: LineType) -> &'static str {
+    match line_type {
+        LineType::Solid => "",
+        LineType::Dashed => " stroke-dasharray=\"20 10\"",
+        LineType::Dotted => " stroke-dasharray=\"3 8\"",
+        LineType::DashDot => " stroke-dasharray=\"20 8 3 8\"",
+        LineType::DashDotDot => " stroke-dasharray=\"20 8 3 8 3 8\"",
+        LineType::Centre => " stroke-dasharray=\"40 8 3 8\"",
+        LineType::Phantom => " stroke-dasharray=\"40 8 3 8 3 8\"",
+    }
 }
 
 fn pit(Turntable { centre, radius_mm, .. }: &Turntable) -> String {

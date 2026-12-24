@@ -9,8 +9,9 @@ use crate::source::{
     Compound, DrawingSegment, DrawnShape, DrawnText, LineUse, ObjectSegment, ShapeForm, Stroke,
     Structure, TrackSegment,
 };
-use crate::style::{LineWidth, Shape, ShapeStyle, TextStyle, Timber, TimberProfile};
+use crate::style::{LineType, LineWidth, Shape, ShapeStyle, TextStyle, Timber, TimberProfile};
 
+use super::corners;
 use super::frame::{Frame, millimetres};
 
 /// Adds the segments of a drawing, one drawing per use, and its texts as labels.
@@ -19,6 +20,7 @@ pub(super) fn add<'a>(
     line: usize,
     layer: usize,
     frame: &Frame,
+    line_type: LineType,
     segments: impl IntoIterator<Item = &'a DrawingSegment>,
 ) {
     let mut by_use: BTreeMap<DrawingUse, Vec<Shape>> = BTreeMap::new();
@@ -26,7 +28,10 @@ pub(super) fn add<'a>(
         match segment {
             DrawingSegment::Text(text) => add_label(plan, layer, frame, text),
             DrawingSegment::Shape(drawn) => {
-                by_use.entry(purpose(&drawn.form)).or_default().push(shape(drawn, frame));
+                by_use
+                    .entry(purpose(&drawn.form))
+                    .or_default()
+                    .push(shape(drawn, frame, line_type));
             }
         }
     }
@@ -44,7 +49,7 @@ pub(super) fn add_structure(
     plan: &mut ImportPlan,
     line: usize,
     layer: usize,
-    Structure { compound }: &Structure,
+    Structure { compound, line_type }: &Structure,
 ) {
     let frame = Frame::new(compound.origin, compound.rotation_deg);
     for segment in &compound.segments {
@@ -52,19 +57,21 @@ pub(super) fn add_structure(
             add_label(plan, layer, &frame, text);
         }
     }
-    let shapes = structure_shapes(compound);
+    let shapes = structure_shapes(compound, *line_type);
     let article = super::article(&compound.title);
     plan.drawings.push(Drawing { line, purpose: DrawingUse::Structure, article, layer, shapes });
 }
 
 /// The shapes of an article without track. Track segments in it are drawn like lines.
-pub(super) fn structure_shapes(compound: &Compound) -> Vec<Shape> {
+pub(super) fn structure_shapes(compound: &Compound, line_type: LineType) -> Vec<Shape> {
     let frame = Frame::new(compound.origin, compound.rotation_deg);
     compound
         .segments
         .iter()
         .filter_map(|segment| match segment {
-            ObjectSegment::Drawing(DrawingSegment::Shape(drawn)) => Some(shape(drawn, &frame)),
+            ObjectSegment::Drawing(DrawingSegment::Shape(drawn)) => {
+                Some(shape(drawn, &frame, line_type))
+            }
             ObjectSegment::Drawing(DrawingSegment::Text(_)) => None,
             ObjectSegment::Track(segment, stroke) => {
                 let curve = match segment {
@@ -72,14 +79,18 @@ pub(super) fn structure_shapes(compound: &Compound) -> Vec<Shape> {
                     TrackSegment::Curve(arc) => frame.arc(arc),
                     TrackSegment::Bezier(points) => frame.bezier(*points),
                 };
-                Some(Shape { segments: vec![curve], style: line_style(*stroke), timber: None })
+                Some(Shape {
+                    segments: vec![curve],
+                    style: line_style(*stroke, line_type),
+                    timber: None,
+                })
             }
         })
         .collect()
 }
 
 /// The shape of a drawing segment on the layout.
-pub(super) fn shape(drawn: &DrawnShape, frame: &Frame) -> Shape {
+pub(super) fn shape(drawn: &DrawnShape, frame: &Frame, line_type: LineType) -> Shape {
     let timber = match drawn.form {
         ShapeForm::Line(LineUse::Benchwork(code), ..) => code.and_then(timber),
         ShapeForm::Line(..)
@@ -89,7 +100,7 @@ pub(super) fn shape(drawn: &DrawnShape, frame: &Frame) -> Shape {
     };
     Shape {
         segments: curves(&drawn.form, frame),
-        style: ShapeStyle { is_filled: drawn.is_filled, ..line_style(drawn.stroke) },
+        style: ShapeStyle { is_filled: drawn.is_filled, ..line_style(drawn.stroke, line_type) },
         timber,
     }
 }
@@ -130,7 +141,7 @@ fn purpose(form: &ShapeForm) -> DrawingUse {
     }
 }
 
-fn line_style(stroke: Stroke) -> ShapeStyle {
+fn line_style(stroke: Stroke, line_type: LineType) -> ShapeStyle {
     let width = if stroke.width > 0.0 {
         LineWidth::Millimetres(millimetres(stroke.width))
     } else if stroke.width < 0.0 {
@@ -138,7 +149,7 @@ fn line_style(stroke: Stroke) -> ShapeStyle {
     } else {
         LineWidth::Hairline
     };
-    ShapeStyle { colour: stroke.colour, width, is_filled: false }
+    ShapeStyle { colour: stroke.colour, width, line_type, is_filled: false }
 }
 
 /// Decodes a timber code: the profile from bit 24, the width from bit 17, the height from bit 9 and
@@ -171,10 +182,7 @@ fn curves(form: &ShapeForm, frame: &Frame) -> Vec<Segment> {
         ShapeForm::Line(_, start, end) => vec![frame.line(*start, *end)],
         ShapeForm::Arc(arc) => vec![frame.arc(arc)],
         ShapeForm::Bezier(points) => vec![frame.bezier(*points)],
-        ShapeForm::Polyline { corners, closed } => {
-            let next = corners.iter().skip(1).chain(corners.first().filter(|_| *closed));
-            corners.iter().zip(next).map(|(start, end)| frame.line(*start, *end)).collect()
-        }
+        ShapeForm::Polyline { corners, closed } => corners::polyline(corners, *closed, frame),
     }
 }
 

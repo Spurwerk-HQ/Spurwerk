@@ -10,7 +10,7 @@ use crate::source::{
     Adjustable, Compound, DrawingSegment, Endpoint, Library, LibraryContent, LibraryItem,
     ObjectSegment,
 };
-use crate::style::Shape;
+use crate::style::{LineType, Shape};
 
 use super::damage;
 use super::drawings;
@@ -37,7 +37,7 @@ pub fn convert_library(library: &Library, scales: &ScaleTable) -> CatalogueImpor
                 let title = &compound.title;
                 import.structures.push(StructureEntry {
                     label: label(item, &title.manufacturer, &title.description, &title.part),
-                    outline: drawings::structure_shapes(compound),
+                    outline: drawings::structure_shapes(compound, LineType::Solid),
                     texts: texts(compound),
                     pier_heights: piers
                         .iter()
@@ -99,7 +99,9 @@ fn add_track(
 fn outline(compound: &Compound) -> Vec<Shape> {
     drawing_segments(compound)
         .filter_map(|segment| match segment {
-            DrawingSegment::Shape(drawn) => Some(drawings::shape(drawn, &Frame::LAYOUT)),
+            DrawingSegment::Shape(drawn) => {
+                Some(drawings::shape(drawn, &Frame::LAYOUT, LineType::Solid))
+            }
             DrawingSegment::Text(_) => None,
         })
         .collect()

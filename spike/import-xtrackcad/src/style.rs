@@ -26,6 +26,26 @@ pub enum LineWidth {
     Heavy,
 }
 
+/// The pattern of a line.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum LineType {
+    /// Without gaps.
+    #[default]
+    Solid,
+    /// Dashes.
+    Dashed,
+    /// Dots.
+    Dotted,
+    /// A dash and a dot in turn.
+    DashDot,
+    /// A dash and two dots in turn.
+    DashDotDot,
+    /// The pattern of a centre line.
+    Centre,
+    /// The pattern of a phantom line.
+    Phantom,
+}
+
 /// How a shape is drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ShapeStyle {
@@ -33,6 +53,8 @@ pub struct ShapeStyle {
     pub colour: Colour,
     /// The width of the line; without meaning for a filled shape.
     pub width: LineWidth,
+    /// The pattern of the line; without meaning for a filled shape.
+    pub line_type: LineType,
     /// Whether the area within the curves is filled.
     pub is_filled: bool,
 }

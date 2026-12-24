@@ -3,7 +3,7 @@
 
 use crate::error::{RecordError, RecordProblem};
 use crate::omission::{Omission, Omissions};
-use crate::style::Colour;
+use crate::style::{Colour, LineType};
 use crate::text::Fields;
 
 use super::body::Body;
@@ -144,6 +144,8 @@ pub struct Track {
 pub struct Structure {
     /// The object as a placed group of segments.
     pub compound: Compound,
+    /// The pattern of its lines.
+    pub line_type: LineType,
 }
 
 /// What an object is.
@@ -159,6 +161,8 @@ pub enum Content {
         origin: InchPoint,
         /// By how much the segments are turned clockwise.
         rotation_deg: f64,
+        /// The pattern of its lines.
+        line_type: LineType,
         /// The segments.
         segments: Vec<DrawingSegment>,
     },
@@ -203,9 +207,6 @@ impl Object {
             | "STRUCTURE" | "DRAW" | "BZRLIN" | "TABLEEDGE" | "TEXT" => {
                 let index = fields.index("index")?;
                 let layer = fields.index("layer")?;
-                if fields.number("display options")? != 0.0 {
-                    omitted.add(Omission::DisplayOption);
-                }
                 let content = placed_content(&keyword, &mut fields, body, &mut omitted)?;
                 (index, layer, content)
             }
@@ -215,14 +216,23 @@ impl Object {
     }
 }
 
-/// Reads what follows `index layer options`: colour and line width, which only `BZRLIN` uses, and
-/// the content.
+/// Reads what follows `index layer`: display options, colour and line width, which only `BZRLIN`
+/// uses, and the content.
 fn placed_content(
     keyword: &str,
     fields: &mut Fields,
     body: Vec<BodyLine>,
     omitted: &mut Omissions,
 ) -> Result<Content, RecordError> {
+    let options = fields.whole("display options")?;
+    let line_type = match keyword {
+        "DRAW" | "STRUCTURE" => line_type(options),
+        _ => None,
+    };
+    if options != 0 && line_type.is_none_or(|(_, has_more)| has_more) {
+        omitted.add(Omission::DisplayOption);
+    }
+    let line_type = line_type.map_or(LineType::Solid, |(line_type, _)| line_type);
     let stroke = Stroke { colour: segment::colour(fields)?, width: fields.number("line width")? };
     match keyword {
         "DRAW" => {
@@ -230,7 +240,7 @@ fn placed_content(
             fields.skip(1);
             let rotation_deg = fields.number("angle")?;
             let segments = Body::read(body, omitted)?.into_drawing();
-            return Ok(Content::Drawing { origin, rotation_deg, segments });
+            return Ok(Content::Drawing { origin, rotation_deg, line_type, segments });
         }
         "TABLEEDGE" => {
             let (start, end) = (InchPoint::read(fields)?, InchPoint::read(fields)?);
@@ -245,7 +255,7 @@ fn placed_content(
         "BZRLIN" => return Ok(shape(ShapeForm::Bezier(segment::control_points(fields)?), stroke)),
         "STRUCTURE" => {
             let compound = compound(fields, Body::read(body, omitted)?)?;
-            return Ok(Content::Structure(Structure { compound }));
+            return Ok(Content::Structure(Structure { compound, line_type }));
         }
         _ => {}
     }
@@ -254,6 +264,23 @@ fn placed_content(
     }
     let (ends, shape) = track(keyword, fields, body, omitted)?;
     Ok(Content::Track(Track { scale, flags, ends, shape }))
+}
+
+/// Takes the line type from the lowest bits of the display options, and tells whether other bits
+/// are set. Returns `None` for an unknown type.
+fn line_type(options: i64) -> Option<(LineType, bool)> {
+    const TYPE_MASK: i64 = 0b111;
+    let line_type = match options & TYPE_MASK {
+        0 => LineType::Solid,
+        1 => LineType::Dashed,
+        2 => LineType::Dotted,
+        3 => LineType::DashDot,
+        4 => LineType::DashDotDot,
+        5 => LineType::Centre,
+        6 => LineType::Phantom,
+        _ => return None,
+    };
+    Some((line_type, options & !TYPE_MASK != 0))
 }
 
 /// Reads the ends and the curve of a track object.
@@ -314,7 +341,12 @@ fn text(fields: &mut Fields, colour: Colour) -> Result<Content, RecordError> {
 }
 
 fn unplaced(segment: DrawingSegment) -> Content {
-    Content::Drawing { origin: InchPoint::default(), rotation_deg: 0.0, segments: vec![segment] }
+    Content::Drawing {
+        origin: InchPoint::default(),
+        rotation_deg: 0.0,
+        line_type: LineType::Solid,
+        segments: vec![segment],
+    }
 }
 
 /// Reads `x y [height] rotation "title"`; version 7 has no height.

@@ -70,7 +70,7 @@ impl Body {
                     }
                 }
                 "U" => omitted.add(Omission::DesignerInput),
-                _ => body.segments.extend(ObjectSegment::read(line, &mut lines, omitted)?),
+                _ => body.segments.extend(ObjectSegment::read(line, &mut lines)?),
             }
         }
         Ok(body)
