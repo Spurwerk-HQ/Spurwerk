@@ -342,6 +342,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-document"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-shared-kernel",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -364,7 +372,9 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "spwk-format-project",
+ "spwk-import-xtrackcad",
  "spwk-l10n",
+ "spwk-ports-interchange",
  "spwk-ports-storage",
  "spwk-shared-kernel",
  "spwk-theme",
@@ -381,6 +391,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-xtrackcad"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+]
+
+[[package]]
 name = "spwk-l10n"
 version = "0.0.0"
 dependencies = [
@@ -389,6 +411,25 @@ dependencies = [
  "spwk-shared-kernel",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "spwk-ports-component"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+]
+
+[[package]]
+name = "spwk-ports-interchange"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-ports-component",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "thiserror",
 ]
 
 [[package]]

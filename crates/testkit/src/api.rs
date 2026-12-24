@@ -3,6 +3,8 @@
 
 //! The interface of this crate.
 
+pub use crate::catalogue_importer_contract::ImportSample;
+pub use crate::catalogue_importer_contract::check_catalogue_importer;
 pub use crate::check_rule_contract::check_check_rule;
 pub use crate::contract::Violation;
 pub use crate::document_exporter_contract::check_document_exporter;

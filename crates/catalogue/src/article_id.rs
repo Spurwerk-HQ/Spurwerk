@@ -13,6 +13,10 @@ use crate::sha1;
 /// Where the groups of a written UUID begin after a hyphen, counted in bytes (RFC 9562 §4).
 const GROUPS: [usize; 4] = [4, 6, 8, 10];
 const WRITTEN_LENGTH: usize = 36;
+/// The namespace of the articles of other programs (ADR-0054 rule 3).
+const IMPORTED: ArticleId = ArticleId([
+    0x01, 0xa2, 0xa6, 0x42, 0x95, 0xed, 0x7f, 0x99, 0xac, 0xa3, 0xb0, 0x7a, 0xaf, 0x0b, 0x2d, 0x01,
+]);
 
 /// The UUID of an article or a track system. It never changes and is never given again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -52,6 +56,13 @@ impl ArticleId {
             *byte = from;
         }
         Self::with_version(bytes, 5)
+    }
+
+    /// The ID of an article of another program, from the names that tell it apart there: the
+    /// program, the maker and the number, or more where the number does not suffice.
+    #[must_use]
+    pub fn imported(names: &[&str]) -> Self {
+        Self::named(IMPORTED, &names.join("\t"))
     }
 
     const fn with_version(mut bytes: [u8; 16], version: u8) -> Self {

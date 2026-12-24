@@ -3634,6 +3634,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-xtrackcad"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-l10n"
 version = "0.0.0"
 dependencies = [
@@ -3680,6 +3694,7 @@ dependencies = [
 name = "spwk-ports-interchange"
 version = "0.0.0"
 dependencies = [
+ "spwk-catalogue",
  "spwk-document",
  "spwk-ports-component",
  "spwk-project",

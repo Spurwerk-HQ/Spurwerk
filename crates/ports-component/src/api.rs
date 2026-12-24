@@ -35,6 +35,8 @@ pub enum ExtensionPoint {
     CheckRule,
     /// The writing of a file that others read.
     Exporter,
+    /// The reading of files of other programs.
+    Importer,
     /// A part of the user interface, such as a workspace.
     UiContribution,
 }

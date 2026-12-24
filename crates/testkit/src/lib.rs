@@ -4,6 +4,7 @@
 //! Contract suites and fakes of the extension points, for tests only (07 §3.2).
 
 pub mod api;
+mod catalogue_importer_contract;
 mod check_rule_contract;
 mod contract;
 mod document_exporter_contract;
