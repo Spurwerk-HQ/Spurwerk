@@ -100,7 +100,8 @@ impl Marks<'_> {
 fn graduation(unit: LengthUnit, gap: f64) -> Graduation {
     let inch = Length::from_inches(1.0).millimetres();
     let base = match unit {
-        LengthUnit::Millimetres => 1.0,
+        // A ruler in centimetres is divided into millimetres.
+        LengthUnit::Millimetres | LengthUnit::Centimetres => 1.0,
         LengthUnit::InchFractions if gap <= inch / 2.0 => {
             let marks_per_inch = (inch / gap).log2().floor().exp2();
             return Graduation {
@@ -133,6 +134,7 @@ mod tests {
             (LengthUnit::Millimetres, 0.7, 1.0, 10),
             (LengthUnit::Millimetres, 3.0, 10.0, 10),
             (LengthUnit::Millimetres, 0.02, 0.1, 10),
+            (LengthUnit::Centimetres, 0.7, 1.0, 10),
             (LengthUnit::Inches, 3.0, 25.4, 10),
             (LengthUnit::Inches, 2.0, 2.54, 10),
             (LengthUnit::InchFractions, 3.0, 3.175, 8),

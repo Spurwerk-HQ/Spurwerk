@@ -219,6 +219,8 @@ joint-insulated-right = Right rail insulated
 joint-insulated-both = Both rails insulated
 # Heading of the part of the form with the layer and the lock.
 inspector-arrangement = Arrangement
+# Label of the field that turns all selected objects about their middle by the angle typed into it, against the clock. Beside the field, so it has to be short.
+inspector-turn-by = Turn by
 # The layer of the plan on which the object lies.
 inspector-layer = Layer
 # Check box: the object cannot be moved, changed or deleted.

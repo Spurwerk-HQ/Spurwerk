@@ -9,6 +9,7 @@ use std::sync::Arc;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
@@ -117,6 +118,7 @@ impl Inspector {
 
 /// The key of the first section, which is headed by what is selected.
 const OBJECT: MessageId = MessageId::new("inspector-track");
+const ARRANGEMENT: MessageId = MessageId::new("inspector-arrangement");
 
 /// The objects that the inspector shows.
 struct Inspected<'a> {
@@ -175,16 +177,36 @@ impl<'a> Inspected<'a> {
                 self.fixed(ui, MessageId::new("inspector-way-between"), way.length);
             }
         });
-        self.arrangement(ui)
+        self.section(ui, ARRANGEMENT, |ui| {
+            let turn = self.turn(ui);
+            let layer = self.layer(ui);
+            let lock = self.lock(ui);
+            turn.or(layer).or(lock)
+        })
     }
 
     fn arrangement(&self, ui: &mut Ui) -> Option<Edit> {
-        self.section(ui, MessageId::new("inspector-arrangement"), |ui| {
+        self.section(ui, ARRANGEMENT, |ui| {
             let layer = self.layer(ui);
             let lock = self.lock(ui);
             layer.or(lock)
         })
     }
+
+    /// Lets the user turn all objects about their middle by an angle.
+    fn turn(&self, ui: &mut Ui) -> Option<Edit> {
+        let bounds = self.objects.iter().map(|object| object.bounds());
+        let bounds: Option<Vec<_>> = bounds.collect();
+        let middle = bounds?.into_iter().reduce(Bounds::union)?.centre();
+        let label = MessageId::new("inspector-turn-by");
+        let range = -Angle::FULL_TURN..=Angle::FULL_TURN;
+        let angle = self.form.show(ui, label, Some(Angle::ZERO), range)?;
+        Some(Edit::Move {
+            pieces: self.objects.iter().map(|object| object.id()).collect(),
+            movement: Placement::turning(middle, angle),
+        })
+    }
+
     /// Adds a section; the first one is headed by what is selected.
     fn section<T>(&self, ui: &mut Ui, title: MessageId, content: impl FnOnce(&mut Ui) -> T) -> T {
         let translator = self.context.translator;

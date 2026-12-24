@@ -216,7 +216,8 @@ Drag a selected piece to move everything that is selected. Near a free end of ot
 turn and join it when you let go. A ring marks that end, and a label says how far the pieces turn and
 which gap closes. Hold Alt to place them without joining.
 
-*Track > Turn left* and *Turn right* turn the selected pieces by 15° about their middle.
+*Track > Turn left* and *Turn right* turn the selected pieces by 15° about their middle. To turn several by
+another angle, enter it at *Turn by* in the panel *Inspector*; a positive angle turns against the clock.
 
 *Track > Mirror left to right* and *Mirror top to bottom* mirror the selected pieces about their middle.
 A left turnout then becomes the right turnout of the same brand. If the Catalogue holds none, nothing

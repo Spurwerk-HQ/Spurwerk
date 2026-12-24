@@ -129,7 +129,9 @@ impl MeasureText<'_> {
 
     const fn step(&self) -> f64 {
         match self.unit {
-            MeasureUnit::Length(LengthUnit::Millimetres) => MILLIMETRE_STEP.millimetres(),
+            MeasureUnit::Length(LengthUnit::Millimetres | LengthUnit::Centimetres) => {
+                MILLIMETRE_STEP.millimetres()
+            }
             MeasureUnit::Length(LengthUnit::Inches | LengthUnit::InchFractions) => {
                 INCH_STEP.millimetres()
             }

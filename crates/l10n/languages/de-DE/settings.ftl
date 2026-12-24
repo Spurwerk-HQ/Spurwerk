@@ -30,6 +30,7 @@ settings-scale-percent = { $percent } %
 
 settings-lengths = Längen
 settings-lengths-millimetres = Millimeter
+settings-lengths-centimetres = Zentimeter
 settings-lengths-inches = Zoll mit Nachkommastellen
 settings-lengths-fractions = Zoll mit Brüchen
 settings-wheel = Mausrad zoomt

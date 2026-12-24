@@ -132,6 +132,7 @@ joint-insulated-left = Links isoliert
 joint-insulated-right = Rechts isoliert
 joint-insulated-both = Beidseitig isoliert
 inspector-arrangement = Einordnung
+inspector-turn-by = Drehen
 inspector-layer = Ebene
 inspector-locked = Gesperrt
 

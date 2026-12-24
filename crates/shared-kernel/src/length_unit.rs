@@ -9,6 +9,8 @@ pub enum LengthUnit {
     /// Millimetres.
     #[default]
     Millimetres,
+    /// Centimetres.
+    Centimetres,
     /// Inches with decimals.
     Inches,
     /// Inches with fractions of up to 1/64.

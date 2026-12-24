@@ -49,6 +49,8 @@ settings-scale-percent = { $percent } %
 settings-lengths = Lengths
 # Choice for the setting "Lengths".
 settings-lengths-millimetres = Millimetres
+# Choice for the setting "Lengths".
+settings-lengths-centimetres = Centimetres
 # Choice for the setting "Lengths": inches such as 1.5.
 settings-lengths-inches = Inches with decimals
 # Choice for the setting "Lengths": inches such as 1 1/2.

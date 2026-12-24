@@ -1088,8 +1088,8 @@ msgid "Drag a selected piece to move everything that is selected. Near a free en
 msgstr "Ziehe ein ausgewähltes Gleis, um alles Ausgewählte zu verschieben. In der Nähe eines freien Endes anderer Gleise drehen sich die Gleise und verbinden sich damit, wenn du loslässt. Ein Ring markiert dieses Ende, und eine Beschriftung sagt, wie weit sich die Gleise drehen und welche Lücke sich schließt. Halte Alt, um sie ohne Verbindung abzulegen."
 
 #: src/plan.md
-msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° about their middle."
-msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte."
+msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° about their middle. To turn several by another angle, enter it at _Turn by_ in the panel _Inspector_; a positive angle turns against the clock."
+msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte. Um mehrere um einen anderen Winkel zu drehen, gibst du ihn im Bereich _Eigenschaften_ bei _Drehen_ ein; ein positiver Winkel dreht gegen den Uhrzeigersinn."
 
 #: src/plan.md
 msgid "_Track > Mirror left to right_ and _Mirror top to bottom_ mirror the selected pieces about their middle. A left turnout then becomes the right turnout of the same brand. If the Catalogue holds none, nothing changes, and Spurwerk tells you which article is concerned."

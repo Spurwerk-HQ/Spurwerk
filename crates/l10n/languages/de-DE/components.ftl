@@ -9,6 +9,7 @@ platform-open-elsewhere-description = Zeigt Dateien und Webseiten in dem Program
 ## Units of measurement
 
 unit-millimetre = mm
+unit-centimetre = cm
 unit-inch = Zoll
 unit-degree = °
 

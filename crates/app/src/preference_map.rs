@@ -25,8 +25,9 @@ const AUTOSAVE_MINUTES: &str = "autosave-minutes";
 const AUTOSAVE_VERSIONS: &str = "autosave-versions";
 
 /// The units of lengths by their ID in the settings.
-const LENGTH_UNITS: [(&str, LengthUnit); 3] = [
+const LENGTH_UNITS: [(&str, LengthUnit); 4] = [
     ("mm", LengthUnit::Millimetres),
+    ("cm", LengthUnit::Centimetres),
     ("in", LengthUnit::Inches),
     ("in-fraction", LengthUnit::InchFractions),
 ];
