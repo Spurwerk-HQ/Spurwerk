@@ -92,6 +92,8 @@ impl Command {
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
             Self::File(FileCommand::DataSets),
+            Self::File(FileCommand::Projects),
+            Self::File(FileCommand::Close),
             Self::UpdateArticles,
             Self::ProjectSettings,
             Self::Undo,
@@ -127,6 +129,8 @@ impl Command {
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::DataSets) => "data-sets",
+            Self::File(FileCommand::Projects) => "projects",
+            Self::File(FileCommand::Close) => "close",
             Self::UpdateArticles => "update-articles",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
@@ -158,6 +162,8 @@ impl Command {
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
+            Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
+            Self::File(FileCommand::Close) => MessageId::new("command-close"),
             Self::UpdateArticles => MessageId::new("command-update-articles"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
@@ -192,6 +198,7 @@ impl Command {
                 state.access == ProjectAccess::Editable
             }
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
+            Self::File(FileCommand::Projects) => state.open.len() > 1,
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
             Self::File(FileCommand::Export) => {
@@ -201,7 +208,8 @@ impl Command {
                 FileCommand::New
                 | FileCommand::Open
                 | FileCommand::Versions
-                | FileCommand::DataSets,
+                | FileCommand::DataSets
+                | FileCommand::Close,
             )
             | Self::ProjectSettings
             | Self::Show(_)
@@ -220,6 +228,8 @@ impl Command {
             (Self::File(FileCommand::Open), _) => (PRIMARY, Key::O),
             (Self::File(FileCommand::Save), _) => (PRIMARY, Key::S),
             (Self::File(FileCommand::SaveAs), _) => (PRIMARY_SHIFT, Key::S),
+            (Self::File(FileCommand::Projects), _) => (PRIMARY_SHIFT, Key::O),
+            (Self::File(FileCommand::Close), _) => (PRIMARY, Key::W),
             (Self::Track(TrackCommand::Turn(Side::Right)), _) => (PRIMARY, Key::R),
             (Self::Track(TrackCommand::Turn(Side::Left)), _) => (PRIMARY_SHIFT, Key::R),
             (Self::Undo, _) => (PRIMARY, Key::Z),

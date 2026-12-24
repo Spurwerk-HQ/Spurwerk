@@ -237,9 +237,10 @@ While *View > Snap to grid* is on, pieces that join nothing go to the nearest do
 you move, place or draw them. You set the distance of the dots in the settings of the Project.
 
 *Edit > Copy* and *Cut* remember the selected pieces, and *Paste* places copies of them on the active
-layer: beside the originals, or in the same place if you have opened another Project since. That Project
-gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and
-Spurwerk tells you which.
+layer: beside the originals, or in the same place if you have gone to another Project since. That
+Project gets the articles of the pieces too. If it uses another version of one of them, nothing is
+pasted, and Spurwerk tells you which. If it has another scale, Spurwerk asks first, because the pieces
+keep their size.
 
 *Edit > Lock* keeps the selected pieces from being moved or deleted, and *Unlock* frees them again.
 *Edit > Undo* takes back every change. If Spurwerk cannot make a change, a message at the corner of the

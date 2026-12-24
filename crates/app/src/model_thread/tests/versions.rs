@@ -4,6 +4,7 @@
 //! Earlier versions and what is left after a crash. A desk that is dropped with unsaved changes
 //! stands for a window that ended without asking.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -118,7 +119,7 @@ fn changes_that_the_user_discards_are_not_offered() {
     places.run(|desk| {
         ask(desk, ProjectRequest::Open(places.file()));
         ask(desk, add_layer("two"));
-        ask(desk, ProjectRequest::New);
+        ask(desk, ProjectRequest::CloseAll);
     });
     places.run(|desk| assert_eq!(settled(desk).left_unsaved, None));
 }
@@ -138,7 +139,7 @@ fn a_save_keeps_what_it_replaces() {
         assert_eq!(ask(desk, ProjectRequest::Save).versions.len(), 1);
         let state = ask(desk, ProjectRequest::OpenVersion(version.key));
         assert_eq!((layers(&state), state.changes), (2, Changes::Unsaved));
-        ask(desk, ProjectRequest::New);
+        ask(desk, ProjectRequest::CloseAll);
     });
     places.run(|desk| assert_eq!(settled(desk).left_unsaved, None));
 }
@@ -165,14 +166,14 @@ fn versions_that_cannot_be_kept_are_told_once() {
     });
     let mut model = Model::default();
     let failure = |model: &mut Model| {
-        let Some(FileJob::Keep { state, .. }) = model.autosave() else {
+        let Some(FileJob::Keep { opening, state, .. }) = model.autosave().pop() else {
             panic!("nothing to keep");
         };
         let problem = FileProblem::File(FileError::NoSpace);
-        let result = FileResult::Kept(state, Err(problem));
+        let result = FileResult::Kept(opening, state, Err(problem));
         model.file_done(result, Arc::default()).messages.pop()
     };
-    assert!(model.autosave().is_none());
+    assert!(model.autosave().is_empty());
     model.request(add_layer("one"));
     let told = Some(ProjectNotice::NotKept(SaveProblem::NoSpace).into());
     assert_eq!(failure(&mut model), told);
@@ -183,12 +184,15 @@ fn versions_that_cannot_be_kept_are_told_once() {
 fn the_same_state_is_kept_once_and_forgotten_when_undone() {
     let mut model = Model::default();
     model.request(add_layer("one"));
-    assert!(matches!(model.autosave(), Some(FileJob::Keep { .. })));
-    assert!(model.autosave().is_none());
+    assert!(matches!(model.autosave()[..], [FileJob::Keep { .. }]));
+    assert!(model.autosave().is_empty());
     model.request(ProjectRequest::Undo);
     let undone = model.autosave();
-    assert!(matches!(undone, Some(FileJob::Note(VersionNote::Undone))));
-    assert!(model.autosave().is_none());
+    assert!(matches!(
+        undone[..],
+        [FileJob::Note(VersionNote::Undone(_))]
+    ));
+    assert!(model.autosave().is_empty());
 }
 
 #[test]
@@ -205,4 +209,42 @@ fn a_version_is_due_after_each_interval() {
     schedule.follow(None);
     drop(sender);
     assert!(schedule.next(&waiting).is_err());
+}
+
+#[test]
+fn a_crash_loses_nothing_of_any_open_project() {
+    let places = Places::new();
+    places.save();
+    places.run(|desk| {
+        ask(desk, ProjectRequest::Open(places.file()));
+        ask(desk, add_layer("two"));
+        ask(desk, ProjectRequest::New);
+        ask(desk, add_layer("in the other"));
+    });
+    places.run(|desk| {
+        let state = settled(desk);
+        let left = unsaved(&state).into_iter();
+        let names: BTreeSet<_> = left.map(|version| version.name.as_deref()).collect();
+        assert_eq!(names, BTreeSet::from([None, Some("Harbour")]));
+    });
+}
+
+#[test]
+fn discarding_one_project_keeps_the_versions_of_the_other() {
+    let places = Places::new();
+    places.save();
+    places.run(|desk| {
+        ask(desk, ProjectRequest::Open(places.file()));
+        ask(desk, add_layer("two"));
+        ask(desk, ProjectRequest::New);
+        ask(desk, add_layer("unwanted"));
+        ask(desk, ProjectRequest::Close);
+    });
+    places.run(|desk| {
+        let state = settled(desk);
+        let [left] = unsaved(&state)[..] else {
+            panic!("{:?}", state.versions);
+        };
+        assert_eq!(left.name.as_deref(), Some("Harbour"));
+    });
 }

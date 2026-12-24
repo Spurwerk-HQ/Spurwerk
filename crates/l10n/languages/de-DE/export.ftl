@@ -66,5 +66,5 @@ export-failed-title = Nicht exportiert
 export-no-folder = Den Ordner für { $file } gibt es nicht. Exportiere in einen anderen Ordner.
 export-denied = { $file } oder der Ordner ist geschützt. Exportiere in einen anderen Ordner oder unter einem anderen Namen.
 export-no-space = Für { $file } ist kein Platz mehr. Schaffe Platz oder exportiere auf ein anderes Laufwerk.
-export-own-file = { $file } enthält das Projekt selbst und wird nicht ersetzt. Exportiere unter einem anderen Namen.
+export-open-project = { $file } enthält ein offenes Projekt und wird nicht ersetzt. Exportiere unter einem anderen Namen.
 export-not-written = { $file } kann nicht geschrieben werden. Exportiere in einen anderen Ordner.

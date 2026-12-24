@@ -92,8 +92,8 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - Commands in operation, such as switching a turnout or setting a route, are never confirmed;
   they can only be countered. The emergency stop needs no confirmation (R-SAFE-8).
 
-- A Project with unsaved changes is put away only after a question: at "New", "Open…" and "Quit",
-  and when the desktop closes the window. The dialog "Save changes?" names the Project and offers
+- A Project with unsaved changes is put away only after a question: at "Close Project" and "Quit",
+  and when the desktop closes the window, then for each such Project in turn (§16). The dialog "Save changes?" names the Project and offers
   "Save", the default, "Discard changes", which is destructive (§7), and "Cancel". After "Save" the
   wish follows only once the file is written; if that fails, the Project stays open and a dialog says
   why.
@@ -225,3 +225,20 @@ on the disk again (R-TRK-12, ADR-0005 rule 3).
 - The same dialog says what happens to the metadata: an image is stored without them, any other file
   keeps its own, which whoever gets the Project can read (R-SEC-3).
 - A file that cannot be attached is named with the reason, and nothing has changed.
+
+## 16. Several open Projects
+
+- "New", "Open…" and an earlier version open a further Project and put nothing away. The window shows
+  one Project; the others keep their undo history, their unsaved changes and their earlier versions.
+  An empty Project with which nothing was done makes way. A file is open once: opening it again shows
+  its Project, and another Project is not saved over it.
+- "Open Projects…" in the menu "File" lists them by name, with "Not saved" where that is so, and is
+  unavailable while there is only one. "Show" is the default button.
+- "Close Project" leads back to the Project shown before; after the last one, an empty Project is
+  shown. The window closes only with "Quit".
+- Each Project comes back as the user left it: the part of the plan in view, the selection and the
+  choice in the layer panel.
+- "Quit" shows each Project with unsaved changes and asks about it; "Cancel" stays with the one shown.
+- Track copied in a Project of another scale is pasted only after a confirmation that names both
+  scales and says that the track keeps its size (R-TRK-20). Its button is "Paste"; undo takes the
+  track away again.

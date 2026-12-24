@@ -58,7 +58,8 @@ pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)
-        | FileProblem::Protected => OpenFailure::Unreadable,
+        | FileProblem::Protected
+        | FileProblem::OtherProject => OpenFailure::Unreadable,
     }
 }
 
@@ -70,6 +71,7 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         FileProblem::Write(WriteError::TooLarge)
         | FileProblem::Catalogue(CatalogueError::TooLarge) => SaveProblem::TooLarge,
         FileProblem::Protected => SaveProblem::OwnFile,
+        FileProblem::OtherProject => SaveProblem::OtherProject,
         FileProblem::File(_)
         | FileProblem::Read(_)
         | FileProblem::Write(_)
@@ -99,7 +101,8 @@ pub(super) const fn import_failure(problem: &FileProblem) -> ImportFailure {
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)
-        | FileProblem::Protected => ImportFailure::Unreadable,
+        | FileProblem::Protected
+        | FileProblem::OtherProject => ImportFailure::Unreadable,
     }
 }
 
@@ -117,6 +120,7 @@ pub(super) fn attach_failure(problem: &FileProblem) -> AttachFailure {
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)
-        | FileProblem::Protected => AttachFailure::Unreadable,
+        | FileProblem::Protected
+        | FileProblem::OtherProject => AttachFailure::Unreadable,
     }
 }

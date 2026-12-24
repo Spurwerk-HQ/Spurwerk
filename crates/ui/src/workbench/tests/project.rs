@@ -29,6 +29,7 @@ use crate::project_desk::ExportJob;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
 use crate::project_desk::OpenFailure;
+use crate::project_desk::OpenedProject;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
@@ -107,6 +108,28 @@ impl Files {
 }
 
 impl Content {
+    /// Shows one of the open Projects.
+    fn show(&mut self, opening: u64) {
+        let open = self.state.open.iter();
+        let shown = open.clone().find(|one| one.opening == opening).unwrap();
+        self.state.opening = shown.opening;
+        self.state.file = shown.file.clone();
+        self.state.changes = shown.changes;
+    }
+
+    /// Puts the shown Project away and shows the last of the others, or an empty one.
+    fn close(&mut self) {
+        let closed = self.state.opening;
+        let others = self.state.open.iter().filter(|one| one.opening != closed);
+        self.state.open = others.cloned().collect();
+        if let Some(last) = self.state.open.last().map(|last| last.opening) {
+            self.show(last);
+        } else {
+            self.state.file = None;
+            self.state.changes = Changes::None;
+        }
+    }
+
     pub(super) fn execute(&mut self, edit: Edit) {
         if let Some(editor) = &mut self.editor {
             editor.execute(edit).unwrap();
@@ -147,6 +170,15 @@ impl ProjectDesk for FakeDesk {
                 format!("read an image of type {}", image.media_type().name())
             }
             ProjectRequest::New => "New".to_owned(),
+            ProjectRequest::Show(opening) => {
+                self.files.change(|content| content.show(opening));
+                format!("show {opening}")
+            }
+            ProjectRequest::Close => {
+                self.files.change(Content::close);
+                "Close".to_owned()
+            }
+            ProjectRequest::CloseAll => "Close all".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
             ProjectRequest::Edit(edit) => {
                 let text = format!("Edit {edit:?}");
@@ -235,7 +267,7 @@ impl Window {
         self.harness.run();
     }
 
-    fn is_asking(&self) -> bool {
+    pub(super) fn is_asking(&self) -> bool {
         self.harness.query_by_role(Role::AlertDialog).is_some()
     }
 
@@ -344,7 +376,7 @@ fn nothing_is_undone_without_an_edit() {
 #[test]
 fn unsaved_changes_are_lost_only_on_request() {
     let mut window = open(unsaved(Some("Harbour.spwk")));
-    window.press(Modifiers::COMMAND, Key::N);
+    window.press(Modifiers::COMMAND, Key::W);
     assert!(window.is_asking());
     window
         .harness
@@ -356,15 +388,15 @@ fn unsaved_changes_are_lost_only_on_request() {
     assert!(!window.is_asking());
     assert_eq!(window.files.requests(), [""; 0]);
 
-    window.press(Modifiers::COMMAND, Key::N);
+    window.press(Modifiers::COMMAND, Key::W);
     window.click("Discard changes");
-    assert_eq!(window.files.requests(), ["New"]);
+    assert_eq!(window.files.requests(), ["Close"]);
 }
 
 #[test]
 fn saving_goes_first_and_the_wish_follows() {
     let mut window = open(unsaved(Some("Harbour.spwk")));
-    window.press(Modifiers::COMMAND, Key::N);
+    window.press(Modifiers::COMMAND, Key::W);
     window
         .files
         .change(|content| content.state.work = Work::Busy);
@@ -376,13 +408,13 @@ fn saving_goes_first_and_the_wish_follows() {
         content.state.changes = Changes::None;
     });
     window.harness.run_steps(3);
-    assert_eq!(window.files.requests(), ["Save", "New"]);
+    assert_eq!(window.files.requests(), ["Save", "Close"]);
 }
 
 #[test]
 fn a_failed_save_keeps_the_project_open() {
     let mut window = open(unsaved(Some("Harbour.spwk")));
-    window.press(Modifiers::COMMAND, Key::N);
+    window.press(Modifiers::COMMAND, Key::W);
     window.files.change(|content| {
         let problem = SaveProblem::NoSpace;
         let message = ProjectNotice::NotSaved("Harbour.spwk".to_owned(), problem).into();
@@ -498,6 +530,7 @@ fn every_message_names_the_file_in_both_languages() {
         SaveProblem::NoSpace,
         SaveProblem::TooLarge,
         SaveProblem::OwnFile,
+        SaveProblem::OtherProject,
         SaveProblem::NotWritten,
     ];
     let name = || "Harbour.spwk".to_owned();
@@ -562,4 +595,87 @@ fn a_refused_edit_says_why_in_every_language() {
     window.harness.get_by_value(
         "Nothing was changed: something in the selection or its layer is locked. Unlock it first.",
     );
+}
+
+/// A window with two open Projects, of which the second one is shown.
+fn two_projects(changes: [Changes; 2]) -> Window {
+    let open = |(opening, name): (u64, &str), changes| OpenedProject {
+        opening,
+        file: Some(file(name)),
+        name: None,
+        changes,
+    };
+    let [first, second] = changes;
+    let projects = [
+        open((1, "Harbour.spwk"), first),
+        open((2, "Depot.spwk"), second),
+    ];
+    let mut state = ProjectState {
+        open: projects.into(),
+        ..ProjectState::default()
+    };
+    state.opening = 2;
+    state.file = Some(file("Depot.spwk"));
+    state.changes = second;
+    self::open(state)
+}
+
+#[test]
+fn the_list_of_open_projects_leads_to_another_one() {
+    let mut window = open(ProjectState::default());
+    assert!(!window.is_item_enabled("File", "Open Projects…"));
+    let mut window = two_projects([Changes::Unsaved, Changes::None]);
+    window.press(Modifiers::COMMAND | Modifiers::SHIFT, Key::O);
+    let rows = window.harness.get_all_by_role(Role::Row);
+    let names: Vec<_> = rows
+        .filter_map(|row| row.accesskit_node().label())
+        .collect();
+    assert_eq!(names, ["Harbour, Not saved", "Depot, "]);
+    window.press(Modifiers::NONE, Key::ArrowUp);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.files.requests(), ["show 1"]);
+    assert!(!window.has_dialog());
+    assert_eq!(
+        window.title().as_deref(),
+        Some("Harbour (changed) – Spurwerk")
+    );
+}
+
+#[test]
+fn quitting_asks_about_every_project_with_unsaved_changes() {
+    let mut window = two_projects([Changes::Unsaved, Changes::None]);
+    window.close();
+    window
+        .harness
+        .get_by_value("Harbour has changes that are not saved.");
+    window.press(Modifiers::NONE, Key::Escape);
+    assert_eq!(window.files.requests(), ["show 1"]);
+
+    let mut window = two_projects([Changes::Unsaved, Changes::Unsaved]);
+    window.close();
+    window
+        .harness
+        .get_by_value("Depot has changes that are not saved.");
+    window.click("Discard changes");
+    window
+        .harness
+        .get_by_value("Harbour has changes that are not saved.");
+    assert_eq!(window.files.requests(), ["Close"]);
+    let button = Role::Button;
+    let discard = window
+        .harness
+        .get_by_role_and_label(button, "Discard changes");
+    discard.click();
+    window.harness.step();
+    window.harness.step();
+    window.harness.step();
+    assert_eq!(window.files.requests(), ["Close", "Close", "Close all"]);
+}
+
+#[test]
+fn a_new_project_takes_nothing_away() {
+    let mut window = open(unsaved(Some("Harbour.spwk")));
+    window.press(Modifiers::COMMAND, Key::N);
+    assert!(!window.is_asking());
+    assert_eq!(window.files.requests(), ["New"]);
 }

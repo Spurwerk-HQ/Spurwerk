@@ -62,6 +62,7 @@ pub use crate::project_desk::KeptVersion;
 pub use crate::project_desk::MissingPart;
 pub use crate::project_desk::MissingReason;
 pub use crate::project_desk::OpenFailure;
+pub use crate::project_desk::OpenedProject;
 pub use crate::project_desk::ProjectAccess;
 pub use crate::project_desk::ProjectDesk;
 pub use crate::project_desk::ProjectMessage;

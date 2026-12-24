@@ -25,6 +25,7 @@ pub use crate::object_name::object_name;
 pub use crate::object_name::object_state;
 pub use crate::plan_canvas::PlanAccess;
 pub use crate::plan_canvas::PlanCanvas;
+pub use crate::plan_canvas::PlanPlace;
 pub use crate::plan_canvas::PlanRequest;
 pub use crate::plan_canvas::PlanView;
 pub use crate::selection::Selection;

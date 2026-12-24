@@ -14,6 +14,7 @@ use spwk_project::api::Copied;
 use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::Scale;
 use spwk_ui_canvas::api::object_name;
 
 use crate::project_desk::ProjectState;
@@ -27,10 +28,19 @@ pub(crate) struct Clipboard {
 #[derive(Debug)]
 struct Held {
     copied: Copied,
+    /// The scale of the Project that it was copied from, if that has one.
+    scale: Option<Scale>,
     /// The Project that the next copies lie beside the last ones in.
     opening: u64,
     /// How many copies or originals lie there already.
     count: u32,
+}
+
+/// Whether the user knows that copies come from a Project of another scale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ScaleCheck {
+    Needed,
+    Answered,
 }
 
 /// What comes of pasting.
@@ -38,6 +48,8 @@ struct Held {
 pub(crate) enum Pasting {
     /// Copies go to this place, whose middle is worth showing.
     Edit { edit: Edit, middle: DVec2 },
+    /// The pieces were copied in the first scale and the Project has the second one.
+    OtherScale([Scale; 2]),
     /// The Project uses other versions of these articles.
     OtherVersion(BTreeSet<ArticleId>),
     /// Nothing was copied.
@@ -64,6 +76,7 @@ impl Clipboard {
         let copied = project.copy(objects, &state.catalogue)?;
         self.held = Some(Held {
             copied,
+            scale: project.settings().scale(),
             opening: state.opening,
             count: 1,
         });
@@ -74,7 +87,12 @@ impl Clipboard {
 
     /// Places copies on `layer`: where the originals lie, or beside them and earlier copies in
     /// steps of the grid.
-    pub(crate) fn paste(&mut self, state: &ProjectState, layer: ObjectId) -> Pasting {
+    pub(crate) fn paste(
+        &mut self,
+        state: &ProjectState,
+        layer: ObjectId,
+        check: ScaleCheck,
+    ) -> Pasting {
         let Some(held) = &mut self.held else {
             return Pasting::Nothing;
         };
@@ -84,6 +102,12 @@ impl Clipboard {
         let others: BTreeSet<_> = others.map(|article| article.id).collect();
         if !others.is_empty() {
             return Pasting::OtherVersion(others);
+        }
+        if check == ScaleCheck::Needed
+            && let (Some(from), Some(to)) = (held.scale, project.settings().scale())
+            && from != to
+        {
+            return Pasting::OtherScale([from, to]);
         }
         if held.opening != state.opening {
             held.opening = state.opening;

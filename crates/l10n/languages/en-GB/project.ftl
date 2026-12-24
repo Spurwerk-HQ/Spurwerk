@@ -33,6 +33,10 @@ command-versions = Earlier versions…
 command-save = Save
 # Command in the menu "File" that writes the Project to another file. It asks for the file.
 command-save-as = Save as…
+# Command in the menu "File" that lists the Projects that are open, to go to another one.
+command-projects = Open Projects…
+# Command in the menu "File" that puts the shown Project away. The program goes on.
+command-close = Close Project
 # Command in the menu "File" that writes something of the Project for other programs, such as the parts
 # list. It opens a dialog.
 command-export = Export…
@@ -156,7 +160,7 @@ command-redo = { $edit ->
 
 ## Unsaved changes: the question before a Project is put away
 
-# Title of the dialog that asks before unsaved changes are lost: when the user begins a new Project, opens another one or quits.
+# Title of the dialog that asks before unsaved changes are lost: when the user closes a Project or quits.
 project-unsaved-title = Save changes?
 # Text of that dialog. $name is the name of the Project.
 project-unsaved = { $name } has changes that are not saved.
@@ -199,6 +203,12 @@ path-dialog-replace-title = Replace the file?
 path-dialog-replace-text = “{ $file }” exists already. Its content will be lost.
 # Button that writes over the file.
 path-dialog-replace = Replace
+# Title of the question before track from a Project of another scale is pasted.
+paste-scale-title = Paste track of another scale?
+# Text of that question. $from is the scale of the copied track and $to that of this Project, each with its usual name or ratio, such as "H0" or "1:64".
+paste-scale-text = The copied track is of scale { $from }, and this Project is of scale { $to }. The track keeps its size.
+# Button that pastes the track nevertheless.
+paste-scale-apply = Paste
 # Title of a dialog, shown when copied track could not be placed in the Project.
 paste-failed-title = Track not pasted
 # Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. A Project uses each article in one version only.
@@ -287,6 +297,8 @@ project-save-denied = { $file } or its folder is protected. Save the Project in 
 project-save-no-space = There is no space left for { $file }. Free some space or save the Project on another drive.
 # The Project is larger than the format allows.
 project-save-too-large = The Project is too large for a file. { $file } was not changed.
+# The user chose the file of another Project that is open.
+project-save-other-project = { $file } belongs to another open Project and is not replaced. Save under another name.
 # The user chose the damaged file itself for the copy.
 project-save-damaged-original = { $file } is the damaged file itself and is not replaced. Save the copy under another name.
 # Another reason, such as a drive that was removed.
@@ -332,7 +344,11 @@ versions-project = Project
 versions-kept = Kept
 # Title of the column that says whether the version holds changes that were never saved.
 versions-changes = Changes
-# In that column: the version holds changes that were never saved.
+# Title of the dialog that lists the open Projects, and the name of the list. Its columns are those of the earlier versions: "Project" and "Changes".
+projects-title = Open Projects
+# Button of that dialog: goes to the selected Project.
+projects-show = Show
+# In the column "Changes": the Project or the version holds changes that were never saved.
 versions-unsaved = Not saved
 # Button that opens the selected version.
 versions-open = Open

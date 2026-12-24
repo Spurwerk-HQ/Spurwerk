@@ -23,6 +23,8 @@ command-open = Öffnen …
 command-versions = Frühere Versionen …
 command-save = Speichern
 command-save-as = Speichern unter …
+command-projects = Offene Projekte …
+command-close = Projekt schließen
 command-export = Exportieren …
 command-project-settings = Projekteinstellungen …
 
@@ -159,6 +161,9 @@ path-dialog-unreachable = Dieser Ort ist nicht erreichbar. Wähle einen anderen 
 path-dialog-replace-title = Datei ersetzen?
 path-dialog-replace-text = „{ $file }“ gibt es schon. Der Inhalt geht verloren.
 path-dialog-replace = Ersetzen
+paste-scale-title = Gleise eines anderen Maßstabs einfügen?
+paste-scale-text = Die kopierten Gleise haben den Maßstab { $from }, dieses Projekt den Maßstab { $to }. Die Gleise behalten ihre Größe.
+paste-scale-apply = Einfügen
 paste-failed-title = Gleise nicht eingefügt
 paste-failed = { $count ->
     [one] Dieses Projekt verwendet eine andere Version des Artikels { $articles }. Nichts wurde geändert.
@@ -213,6 +218,7 @@ project-save-no-folder = Den Ordner für { $file } gibt es nicht. Speichere das 
 project-save-denied = { $file } oder der Ordner ist geschützt. Speichere das Projekt in einem anderen Ordner oder unter einem anderen Namen.
 project-save-no-space = Für { $file } ist kein Platz mehr. Schaffe Platz oder speichere das Projekt auf einem anderen Laufwerk.
 project-save-too-large = Das Projekt ist zu groß für eine Datei. { $file } wurde nicht verändert.
+project-save-other-project = { $file } gehört zu einem anderen offenen Projekt und wird nicht ersetzt. Speichere unter einem anderen Namen.
 project-save-damaged-original = { $file } ist die beschädigte Datei selbst und wird nicht ersetzt. Speichere die Kopie unter einem anderen Namen.
 project-save-not-written = { $file } kann nicht geschrieben werden. Speichere das Projekt in einem anderen Ordner.
 
@@ -244,6 +250,8 @@ versions-list = Versionen
 versions-project = Projekt
 versions-kept = Gesichert
 versions-changes = Änderungen
+projects-title = Offene Projekte
+projects-show = Anzeigen
 versions-unsaved = Nicht gespeichert
 versions-open = Öffnen
 autosave-failed-title = Keine Version gesichert

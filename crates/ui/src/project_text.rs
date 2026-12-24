@@ -9,6 +9,7 @@ use spwk_catalogue::api::ArticleId;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
@@ -37,14 +38,20 @@ pub(crate) struct NoticeText {
     pub(crate) paragraphs: Vec<String>,
 }
 
-/// The name of the Project: that of its file, or what an unsaved one is called.
+/// The name of the shown Project.
 pub(crate) fn name(state: &ProjectState, translator: &Translator) -> String {
-    let stem = state
-        .file
-        .as_ref()
-        .and_then(|file| file.as_path().file_stem());
+    name_of(state.file.as_ref(), state.name.as_deref(), translator)
+}
+
+/// The name of a Project: that of its file, or what one without a file is called.
+pub(crate) fn name_of(
+    file: Option<&FileLocation>,
+    name: Option<&str>,
+    translator: &Translator,
+) -> String {
+    let stem = file.and_then(|file| file.as_path().file_stem());
     let stem = stem.map(|stem| stem.to_string_lossy().into_owned());
-    stem.or_else(|| state.name.clone()).unwrap_or_else(|| {
+    stem.or_else(|| name.map(str::to_owned)).unwrap_or_else(|| {
         let untitled = MessageId::new("project-untitled");
         translator.text(untitled).into_owned()
     })
@@ -192,7 +199,9 @@ pub(crate) fn notice(
                 SaveProblem::NoFolder => MessageId::new("export-no-folder"),
                 SaveProblem::Denied => MessageId::new("export-denied"),
                 SaveProblem::NoSpace => MessageId::new("export-no-space"),
-                SaveProblem::OwnFile => MessageId::new("export-own-file"),
+                SaveProblem::OwnFile | SaveProblem::OtherProject => {
+                    MessageId::new("export-open-project")
+                }
                 SaveProblem::TooLarge | SaveProblem::NotWritten => {
                     MessageId::new("export-not-written")
                 }
@@ -208,6 +217,7 @@ pub(crate) fn notice(
                 SaveProblem::NoFolder
                 | SaveProblem::Denied
                 | SaveProblem::OwnFile
+                | SaveProblem::OtherProject
                 | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
             };
             let text = translator.text(id).into_owned();
@@ -298,6 +308,7 @@ const fn not_saved_id(problem: SaveProblem) -> MessageId {
         SaveProblem::NoSpace => MessageId::new("project-save-no-space"),
         SaveProblem::TooLarge => MessageId::new("project-save-too-large"),
         SaveProblem::OwnFile => MessageId::new("project-save-damaged-original"),
+        SaveProblem::OtherProject => MessageId::new("project-save-other-project"),
         SaveProblem::NotWritten => MessageId::new("project-save-not-written"),
     }
 }

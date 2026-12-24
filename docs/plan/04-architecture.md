@@ -447,7 +447,8 @@ The Project, Collection and Catalogue aggregates are owned by the **model thread
 from the UI, an assistant, an extension, the Depot workflow, the integration API or
 `session-log`, arrives as a command on its channel. After each applied command the model
 thread publishes an immutable snapshot for the UI, the workers, autosave, the runtime and
-`server`. The UI thread owns only the view state.
+`server`. The UI thread owns only the view state. Several Projects can be open at once, each with its
+own undo history and unsaved changes; commands of the UI go to the one that is shown (R-TRK-20).
 Derived data (topology, electrical analysis, findings, tessellation) is recomputed from snapshots
 on a bounded worker pool and returned by channel, followed by a repaint request. A recomputation
 that is overtaken by a newer edit is cancelled. In the server variant the same model thread runs

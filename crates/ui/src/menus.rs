@@ -67,6 +67,8 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::New)),
                 item(Command::File(FileCommand::Open)),
                 item(Command::File(FileCommand::Versions)),
+                item(Command::File(FileCommand::Projects)),
+                item(Command::File(FileCommand::Close)),
                 MenuEntry::Separator,
                 item(Command::File(FileCommand::Save)),
                 item(Command::File(FileCommand::SaveAs)),

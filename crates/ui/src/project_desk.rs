@@ -30,7 +30,7 @@ use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
 use crate::catalogue_desk::UnreadSets;
 
-/// Holds the open Project outside the window's thread. No call waits.
+/// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
     /// Asks for something to be done after everything asked before.
     fn ask(&mut self, request: ProjectRequest);
@@ -46,10 +46,16 @@ pub trait ProjectDesk: Debug {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum ProjectRequest {
-    /// Puts the open Project away, whose changes are saved or not wanted, and begins an empty one.
+    /// Begins an empty Project and shows it.
     New,
-    /// Puts the Project of a file in place of the open one.
+    /// Opens the Project of a file and shows it.
     Open(FileLocation),
+    /// Shows the open Project with this number.
+    Show(u64),
+    /// Puts the shown Project away, whose changes are saved or not wanted, and shows another one.
+    Close,
+    /// Puts every open Project away like that.
+    CloseAll,
     /// Writes the Project over its file.
     Save,
     /// Writes the Project into another file, which then is its file.
@@ -68,7 +74,7 @@ pub enum ProjectRequest {
     Redo,
     /// Changes how the program keeps earlier versions.
     Autosave(Autosave),
-    /// Puts an earlier version, as a Project without a file, in place of the open one.
+    /// Opens an earlier version as a Project without a file and shows it.
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
@@ -125,13 +131,28 @@ pub struct KeptVersion {
     pub is_unsaved: bool,
 }
 
-/// The open Project at one moment.
+/// One of the open Projects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenedProject {
+    /// Tells it from every other Project that was open since the start.
+    pub opening: u64,
+    /// Its file, if there is one.
+    pub file: Option<FileLocation>,
+    /// What it is called without a file, if it had a name before.
+    pub name: Option<String>,
+    /// Whether it differs from its file.
+    pub changes: Changes,
+}
+
+/// The shown Project at one moment.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectState {
     /// The Project, a new one after every edit.
     pub project: Arc<Project>,
-    /// Counts the Projects that took the place of another.
+    /// Tells it from every other Project that was open since the start.
     pub opening: u64,
+    /// All open Projects, in the order in which they were opened.
+    pub open: Arc<[OpenedProject]>,
     /// Its file, if there is one.
     pub file: Option<FileLocation>,
     /// What a Project without a file is called, if it had a name before.
@@ -156,6 +177,17 @@ pub struct ProjectState {
     pub left_unsaved: Option<KeptVersion>,
     /// The articles that a layout can be planned with.
     pub catalogue: Arc<Catalogue>,
+}
+
+impl ProjectState {
+    /// Another open Project whose closing would lose something.
+    #[must_use]
+    pub fn other_unsaved(&self) -> Option<u64> {
+        let mut others = self.open.iter();
+        let other = others
+            .find(|other| other.opening != self.opening && other.changes == Changes::Unsaved)?;
+        Some(other.opening)
+    }
 }
 
 /// Whether a Project differs from its file.
@@ -325,6 +357,8 @@ pub enum SaveProblem {
     TooLarge,
     /// The file is that of the open Project, which this must not replace.
     OwnFile,
+    /// The file is that of another open Project.
+    OtherProject,
     /// The platform cannot write the file.
     NotWritten,
 }

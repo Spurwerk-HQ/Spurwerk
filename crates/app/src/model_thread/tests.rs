@@ -22,6 +22,7 @@ mod attachments;
 mod catalogue;
 mod checks;
 mod exports;
+mod several;
 mod versions;
 
 const VERSION: &str = "1.0.0";
@@ -106,7 +107,7 @@ fn a_saved_project_opens_again_unchanged() {
         ask(desk, ProjectRequest::Save);
         assert_eq!(fs::read(file.as_path()).unwrap(), first);
 
-        let empty = ask(desk, ProjectRequest::New);
+        let empty = ask(desk, ProjectRequest::Close);
         assert_eq!((layers(&empty), empty.file), (1, None));
         let opened = ask(desk, ProjectRequest::Open(file.clone()));
         assert_eq!(opened.project.track(), saved.project.track());

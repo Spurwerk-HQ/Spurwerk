@@ -117,7 +117,7 @@ export-no-folder = The folder for { $file } does not exist. Export into another 
 export-denied = { $file } or its folder is protected. Export into another folder or under another name.
 # The disk is full.
 export-no-space = There is no space left for { $file }. Free some space or export to another drive.
-# The user chose the file of the Project itself.
-export-own-file = { $file } holds the Project itself and is not replaced. Export under another name.
+# The user chose the file of a Project that is open.
+export-open-project = { $file } holds an open Project and is not replaced. Export under another name.
 # Another reason, such as a drive that was removed.
 export-not-written = { $file } cannot be written. Export into another folder.

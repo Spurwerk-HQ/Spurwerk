@@ -28,6 +28,7 @@ use crate::project_flow::Next;
 use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
 use crate::project_flow::Step;
+use crate::project_list_dialog::ProjectListDialog;
 use crate::project_text;
 use crate::version_dialog;
 use crate::version_dialog::Recovery;
@@ -90,7 +91,7 @@ impl ProjectFlow {
         match outcome {
             DialogOutcome::Open => Step::Asking(next),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(Answer::Discard) => self.go_on(ui, next, translator),
+            DialogOutcome::Chosen(Answer::Discard) => self.discard(ui, next),
             DialogOutcome::Chosen(Answer::Save) => {
                 if self.desk.state().file.is_some() {
                     self.desk.ask(ProjectRequest::Save);
@@ -115,7 +116,26 @@ impl ProjectFlow {
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(version) => {
                 ui.request_repaint();
-                Step::Settling(Next::Version(version))
+                self.desk.ask(ProjectRequest::OpenVersion(version));
+                Step::Opening
+            }
+        }
+    }
+
+    pub(super) fn project_list(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        mut dialog: ProjectListDialog,
+    ) -> Step {
+        match dialog.show(ui, kit, translator, self.desk.state()) {
+            DialogOutcome::Open => Step::Switching(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(opening) => {
+                ui.request_repaint();
+                self.desk.ask(ProjectRequest::Show(opening));
+                Step::Opening
             }
         }
     }
@@ -132,7 +152,8 @@ impl ProjectFlow {
             DialogOutcome::Open => return true,
             DialogOutcome::Cancelled => {}
             DialogOutcome::Chosen(Recovery::Open) => {
-                self.step = Step::Settling(Next::Version(version.key));
+                self.desk.ask(ProjectRequest::OpenVersion(version.key));
+                self.step = Step::Opening;
             }
             DialogOutcome::Chosen(Recovery::GiveUp) => {
                 self.desk.ask(ProjectRequest::GiveUp(version.key));

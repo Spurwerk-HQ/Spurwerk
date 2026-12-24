@@ -56,18 +56,29 @@ pub(crate) struct NotePlace {
 /// Something to do with a file.
 #[derive(Debug)]
 pub(crate) enum FileJob {
-    /// Reads a Project.
-    Read(FileLocation),
-    /// Reads an earlier version of a Project.
-    ReadVersion(KeptVersion),
+    /// Reads a Project, unless it is open already.
+    Read {
+        /// The number that the Project gets.
+        opening: u64,
+        /// Its file.
+        file: FileLocation,
+        /// The open Projects that have a file.
+        open: Vec<(u64, FileLocation)>,
+    },
+    /// Reads an earlier version of a Project, which gets this number.
+    ReadVersion(u64, KeptVersion),
     /// Writes a Project.
     Write {
+        /// The number of the Project.
+        opening: u64,
         /// The file to write.
         file: FileLocation,
         /// The name of the Project in that file.
         name: String,
         /// A file that is never replaced.
         protected: Option<FileLocation>,
+        /// The files of the other open Projects, which are never replaced either.
+        others: Vec<FileLocation>,
         /// What to write.
         project: Box<Project>,
         /// The number of the state that `project` is.
@@ -77,15 +88,17 @@ pub(crate) enum FileJob {
     Export {
         /// The file to write.
         file: FileLocation,
-        /// The file of the Project itself, which is never replaced.
-        protected: Option<FileLocation>,
+        /// The files of the open Projects, which are never replaced.
+        protected: Vec<FileLocation>,
         /// What to write.
         job: ExportJob,
         /// The open Project.
         project: Arc<Project>,
     },
-    /// Keeps a version of the open Project, which has unsaved changes.
+    /// Keeps a version of an open Project, which has unsaved changes.
     Keep {
+        /// The number of the Project.
+        opening: u64,
         /// Its file, if it has one.
         file: Option<FileLocation>,
         /// Its name, if it has one.
@@ -112,10 +125,12 @@ pub(crate) enum FileJob {
 pub(crate) enum VersionNote {
     /// The user keeps versions in another way.
     Autosave(Autosave),
-    /// The open Project is put away, with its changes saved or not wanted.
-    Left,
-    /// The open Project is again as its file holds it.
-    Undone,
+    /// The Project with this number is put away, with its changes saved or not wanted.
+    Left(u64),
+    /// Every open Project is put away like that.
+    AllLeft,
+    /// The Project with this number is again as its file holds it.
+    Undone(u64),
     /// The unsaved changes of a version are not wanted.
     GivenUp(VersionKey),
 }
@@ -126,16 +141,18 @@ pub(crate) enum FileResult {
     /// The thread begins and knows the earlier versions and the Catalogue, of which this number of
     /// files cannot be used.
     Started(Arc<Catalogue>, UnreadSets),
-    /// A Project was read or not.
-    Read(FileLocation, Result<Opened<Project>, FileProblem>),
-    /// An earlier version was read or not.
-    ReadVersion(KeptVersion, Result<Opened<Project>, FileProblem>),
-    /// The state with this number was written or not.
-    Written(FileLocation, u64, Result<(), FileProblem>),
+    /// The Project with this number was read or not.
+    Read(u64, FileLocation, Result<Opened<Project>, FileProblem>),
+    /// The file is that of the open Project with this number.
+    IsOpen(u64),
+    /// An earlier version, which gets this number, was read or not.
+    ReadVersion(u64, KeptVersion, Result<Opened<Project>, FileProblem>),
+    /// A state of the Project with the first number was written or not.
+    Written(u64, FileLocation, u64, Result<(), FileProblem>),
     /// The file was written for other programs or not.
     Exported(FileLocation, Result<(), FileProblem>),
-    /// The state with this number was kept or not.
-    Kept(u64, Result<(), FileProblem>),
+    /// A state of the Project with the first number was kept or not.
+    Kept(u64, u64, Result<(), FileProblem>),
     /// A file for this note was read or not.
     Attached(NotePlace, FileLocation, Result<Attachment, FileProblem>),
     /// The image with this content is ready for the screen or cannot be read.
@@ -181,6 +198,9 @@ pub(crate) enum FileProblem {
     /// The file is the one that the job protects.
     #[error("a protected file would be replaced")]
     Protected,
+    /// The file is that of another open Project.
+    #[error("the file of another open Project would be replaced")]
+    OtherProject,
 }
 
 impl Loggable for FileProblem {}
@@ -235,32 +255,47 @@ impl FileWorker<'_> {
 
     fn run(&mut self, job: FileJob) -> FileResult {
         match job {
-            FileJob::Read(file) => {
+            FileJob::Read {
+                opening,
+                file,
+                open,
+            } => {
+                let mut open = open.into_iter();
+                let known = open.find(|(_, other)| self.files.is_same_file(&file, other));
+                if let Some((known, _)) = known {
+                    return FileResult::IsOpen(known);
+                }
                 let opened = self.read(&file);
                 self.note("not opened", opened.as_ref().err());
                 if opened.is_ok() {
-                    self.versions.opened(&file);
+                    self.versions.opened(opening, &file);
                 }
-                FileResult::Read(file, opened)
+                FileResult::Read(opening, file, opened)
             }
-            FileJob::ReadVersion(version) => {
+            FileJob::ReadVersion(opening, version) => {
                 let opened = self.read_version(version.key);
                 self.note("earlier version not opened", opened.as_ref().err());
                 if opened.is_ok() {
-                    self.versions.opened_version(version.key);
+                    self.versions.opened_version(opening, version.key);
                 }
-                FileResult::ReadVersion(version, opened)
+                FileResult::ReadVersion(opening, version, opened)
             }
             FileJob::Write {
+                opening,
                 file,
                 name,
                 protected,
+                others,
                 project,
                 state,
             } => {
-                let written = self.write(&file, &name, protected.as_ref(), &project);
+                let written = if self.is_among(&file, &others) {
+                    Err(FileProblem::OtherProject)
+                } else {
+                    self.write((opening, &file), &name, protected.as_slice(), &project)
+                };
                 self.note("not saved", written.as_ref().err());
-                FileResult::Written(file, state, written)
+                FileResult::Written(opening, file, state, written)
             }
             FileJob::Export {
                 file,
@@ -268,19 +303,20 @@ impl FileWorker<'_> {
                 job,
                 project,
             } => {
-                let exported = self.export(&file, protected.as_ref(), &job, &project);
+                let exported = self.export(&file, &protected, &job, &project);
                 self.note("not exported", exported.as_ref().err());
                 FileResult::Exported(file, exported)
             }
             FileJob::Keep {
+                opening,
                 file,
                 name,
                 project,
                 state,
             } => {
-                let kept = self.keep(file.as_ref(), name.as_deref(), &project);
+                let kept = self.keep(opening, file.as_ref(), name.as_deref(), &project);
                 self.note("no version kept", kept.as_ref().err());
-                FileResult::Kept(state, kept)
+                FileResult::Kept(opening, state, kept)
             }
             FileJob::Attach(note, file) => {
                 let read = self.read_attachment(&file);
@@ -294,8 +330,9 @@ impl FileWorker<'_> {
             FileJob::Note(note) => {
                 match note {
                     VersionNote::Autosave(autosave) => self.versions.set(autosave),
-                    VersionNote::Left => self.versions.leave(),
-                    VersionNote::Undone => self.versions.undone(),
+                    VersionNote::Left(opening) => self.versions.leave(opening),
+                    VersionNote::AllLeft => self.versions.leave_all(),
+                    VersionNote::Undone(opening) => self.versions.undone(opening),
                     VersionNote::GivenUp(version) => self.versions.give_up(version),
                 }
                 FileResult::Noted
@@ -343,9 +380,9 @@ impl FileWorker<'_> {
 
     fn write(
         &mut self,
-        file: &FileLocation,
+        (opening, file): (u64, &FileLocation),
         name: &str,
-        protected: Option<&FileLocation>,
+        protected: &[FileLocation],
         project: &Project,
     ) -> Result<(), FileProblem> {
         self.refuse_protected(file, protected)?;
@@ -354,14 +391,15 @@ impl FileWorker<'_> {
         let replaced = self.files.read(file, self.limit()).ok();
         let replaced = replaced.filter(|replaced| *replaced != content);
         self.files.save(file, &mut |out| out.write_all(&content))?;
-        self.versions.saved(file, name, replaced.as_deref());
+        self.versions
+            .saved((opening, file), name, replaced.as_deref());
         Ok(())
     }
 
     fn export(
         &self,
         file: &FileLocation,
-        protected: Option<&FileLocation>,
+        protected: &[FileLocation],
         job: &ExportJob,
         project: &Project,
     ) -> Result<(), FileProblem> {
@@ -373,21 +411,27 @@ impl FileWorker<'_> {
     fn refuse_protected(
         &self,
         file: &FileLocation,
-        protected: Option<&FileLocation>,
+        protected: &[FileLocation],
     ) -> Result<(), FileProblem> {
-        if protected.is_some_and(|protected| self.files.is_same_file(file, protected)) {
+        if self.is_among(file, protected) {
             return Err(FileProblem::Protected);
         }
         Ok(())
     }
 
+    fn is_among(&self, file: &FileLocation, others: &[FileLocation]) -> bool {
+        let mut others = others.iter();
+        others.any(|other| self.files.is_same_file(file, other))
+    }
+
     fn keep(
         &mut self,
+        opening: u64,
         file: Option<&FileLocation>,
         name: Option<&str>,
         project: &Project,
     ) -> Result<(), FileProblem> {
         let content = self.storage.write(project)?;
-        Ok(self.versions.keep(file, name, &content)?)
+        Ok(self.versions.keep(opening, file, name, &content)?)
     }
 }

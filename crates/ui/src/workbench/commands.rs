@@ -25,6 +25,7 @@ use crate::arrange_command::Arranged;
 use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
+use crate::clipboard::ScaleCheck;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
@@ -35,6 +36,7 @@ use crate::joining::Joining;
 use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::parallel_dialog::ParallelDialog;
+use crate::paste_dialog::PasteDialog;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ArticleObstacle;
@@ -162,7 +164,7 @@ impl Workbench {
                 self.copy(context);
             }
             PlanCommand::Cut => self.cut(context),
-            PlanCommand::Paste => self.paste(context),
+            PlanCommand::Paste => self.paste(context, ScaleCheck::Needed),
             PlanCommand::SelectAll
             | PlanCommand::SelectConnected
             | PlanCommand::SelectRun
@@ -209,16 +211,19 @@ impl Workbench {
     }
 
     /// Places copies of what was copied last, shows them and selects them.
-    fn paste(&mut self, context: &Context) {
+    pub(super) fn paste(&mut self, context: &Context, check: ScaleCheck) {
         let state = self.project.state();
         let Some(layer) = self.views.layer_of_new_track(&state.project) else {
             return;
         };
-        match self.clipboard.paste(state, layer) {
+        match self.clipboard.paste(state, layer, check) {
             Pasting::Edit { edit, middle } => {
                 self.views.await_new(state);
                 self.views.reveal(middle);
                 self.project.ask(context, ProjectRequest::Edit(edit));
+            }
+            Pasting::OtherScale(scales) => {
+                self.dialog = Some(OpenDialog::Paste(PasteDialog { scales }));
             }
             Pasting::OtherVersion(articles) => {
                 let obstacle = ArticleObstacle::OtherVersion;

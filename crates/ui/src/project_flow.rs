@@ -43,8 +43,8 @@ use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::ProjectState;
-use crate::project_desk::VersionKey;
 use crate::project_desk::Work;
+use crate::project_list_dialog::ProjectListDialog;
 use crate::situation::ExportState;
 use crate::version_dialog::VersionDialog;
 
@@ -64,14 +64,18 @@ pub(crate) enum FileCommand {
     Export,
     /// Lists what was imported into the Catalogue.
     DataSets,
+    /// Lists the open Projects.
+    Projects,
+    /// Puts the shown Project away.
+    Close,
 }
 
-/// What puts the open Project away.
+/// What puts Projects away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Next {
-    New,
-    Open,
-    Version(VersionKey),
+    /// Closes the shown one.
+    Close,
+    /// Closes all of them with the window.
     Quit,
 }
 
@@ -101,6 +105,8 @@ enum Step {
     Choosing(Goal),
     /// Lets the user choose an earlier version.
     Listing(VersionDialog),
+    /// Lets the user choose which open Project is shown.
+    Switching(ProjectListDialog),
     /// Lets the user choose what is exported.
     Exporting(Box<ExportDialog>),
     /// Shows what was imported.
@@ -228,8 +234,15 @@ impl ProjectFlow {
     /// Begins what the user wants to do.
     pub(crate) fn run(&mut self, context: &Context, command: FileCommand, translator: &Translator) {
         match command {
-            FileCommand::New => self.step = Step::Settling(Next::New),
-            FileCommand::Open => self.step = Step::Settling(Next::Open),
+            FileCommand::New => {
+                self.desk.ask(ProjectRequest::New);
+                self.step = Step::Opening;
+            }
+            FileCommand::Open => self.step = self.choose(Goal::Open, translator),
+            FileCommand::Close => self.step = Step::Settling(Next::Close),
+            FileCommand::Projects => {
+                self.step = Step::Switching(ProjectListDialog::default());
+            }
             FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
             FileCommand::Export => {
                 let dialog = ExportDialog::new(&self.exporters);
@@ -253,7 +266,8 @@ impl ProjectFlow {
             return;
         }
         let state = self.desk.state();
-        let is_settled = state.work == Work::Done && state.changes == Changes::None;
+        let is_saved = state.changes == Changes::None && state.other_unsaved().is_none();
+        let is_settled = state.work == Work::Done && is_saved;
         if is_settled && self.is_idle() {
             return;
         }
@@ -276,10 +290,11 @@ impl ProjectFlow {
         if self.notice.is_none() {
             self.notice = self.next_notice();
         }
-        self.step = match self.advance(ui, translator) {
+        self.step = match self.advance(ui) {
             Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
             Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
             Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
+            Step::Switching(dialog) => self.project_list(ui, kit, translator, dialog),
             Step::Exporting(dialog) => {
                 self.export_dialog(ui, kit, (translator, lengths, languages), dialog)
             }
@@ -311,14 +326,14 @@ impl ProjectFlow {
         }
     }
 
-    fn advance(&mut self, context: &Context, translator: &Translator) -> Step {
+    fn advance(&mut self, context: &Context) -> Step {
         let state = self.desk.state();
         let (is_busy, is_unsaved) = (state.work == Work::Busy, state.changes == Changes::Unsaved);
         match mem::take(&mut self.step) {
             Step::Settling(next) if !is_busy && is_unsaved => Step::Asking(next),
-            Step::Settling(next) if !is_busy => self.go_on(context, next, translator),
+            Step::Settling(next) if !is_busy => self.go_on(context, next),
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
-            Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
+            Step::Saving(next) if !is_busy => self.go_on(context, next),
             Step::Opening if !is_busy => Step::Idle,
             Step::Attaching(note) if !is_busy && self.notice.is_none() => {
                 Step::ShowingAttachments(AttachmentDialog::new(note))
@@ -328,6 +343,7 @@ impl ProjectFlow {
             | Step::Asking(_)
             | Step::Choosing(_)
             | Step::Listing(_)
+            | Step::Switching(_)
             | Step::Exporting(_)
             | Step::ShowingDataSets(_)
             | Step::Removing(_)
@@ -340,23 +356,35 @@ impl ProjectFlow {
         }
     }
 
-    /// Puts the open Project away, whose changes are saved or not wanted.
-    fn go_on(&mut self, context: &Context, next: Next, translator: &Translator) -> Step {
+    /// Does what puts Projects away, once the changes of the shown one are saved.
+    fn go_on(&mut self, context: &Context, next: Next) -> Step {
+        context.request_repaint();
         match next {
-            Next::New => self.desk.ask(ProjectRequest::New),
-            Next::Open => return self.choose(Goal::Open, translator),
-            Next::Version(version) => {
-                self.desk.ask(ProjectRequest::OpenVersion(version));
-                return Step::Opening;
+            Next::Close => {
+                self.desk.ask(ProjectRequest::Close);
+                Step::Opening
             }
             Next::Quit => {
+                if let Some(other) = self.desk.state().other_unsaved() {
+                    self.desk.ask(ProjectRequest::Show(other));
+                    return Step::Settling(next);
+                }
                 // Tells an end that the user wanted from a crash.
-                self.desk.ask(ProjectRequest::New);
+                self.desk.ask(ProjectRequest::CloseAll);
                 self.is_leaving = true;
                 context.send_viewport_cmd(ViewportCommand::Close);
+                Step::Idle
             }
         }
+    }
+
+    /// Puts the shown Project away without its changes.
+    fn discard(&mut self, context: &Context, next: Next) -> Step {
         context.request_repaint();
-        Step::Idle
+        self.desk.ask(ProjectRequest::Close);
+        match next {
+            Next::Close => Step::Opening,
+            Next::Quit => Step::Settling(next),
+        }
     }
 }

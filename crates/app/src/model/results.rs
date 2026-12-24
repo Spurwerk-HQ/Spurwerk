@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! What the open Project takes over from the file thread.
+//! What the open Projects take over from the file thread.
 
 use std::mem;
 use std::sync::Arc;
@@ -25,6 +25,7 @@ use spwk_ui::api::UnreadSets;
 
 use super::Model;
 use super::Reaction;
+use super::open_project::OpenProject;
 use super::problems::attach_failure;
 use super::problems::import_failure;
 use super::problems::missing_part;
@@ -56,9 +57,11 @@ impl Model {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
             }
             FileResult::Changed(change, Ok(catalogue)) => {
+                for project in self.projects() {
+                    project.editor.resolve(&catalogue);
+                    project.snapshot.state = None;
+                }
                 self.catalogue = catalogue;
-                self.editor.resolve(&self.catalogue);
-                self.snapshot.is_outdated = true;
                 match change {
                     CatalogueChange::Import(set) => Some(ProjectMessage::Imported(set)),
                     CatalogueChange::Remove(_) => None,
@@ -71,12 +74,13 @@ impl Model {
             FileResult::Image(hash, image) => {
                 Some(ProjectMessage::Image(hash, image.map(Arc::new)))
             }
-            FileResult::Attached(place, ..) if place.opening != self.opening => None,
-            FileResult::Attached(NotePlace { note, .. }, _, Ok(attachment)) => {
-                let attached = self.editor.execute(Command::Attach { note, attachment });
-                Some(match attached {
-                    Ok(_) => ProjectMessage::Attached(note),
-                    Err(reason) => ProjectMessage::Refused(reason),
+            FileResult::Attached(NotePlace { opening, note }, _, Ok(attachment)) => {
+                self.opened(opening).map(|project| {
+                    let attach = Command::Attach { note, attachment };
+                    match project.editor.execute(attach) {
+                        Ok(_) => ProjectMessage::Attached(note),
+                        Err(reason) => ProjectMessage::Refused(reason),
+                    }
                 })
             }
             FileResult::Attached(_, file, Err(problem)) => {
@@ -86,66 +90,81 @@ impl Model {
             FileResult::Exported(file, Err(problem)) => {
                 Some(Notice::NotExported(file.name(), save_problem(&problem)).into())
             }
-            FileResult::Kept(_, Ok(())) => {
+            FileResult::Kept(_, _, Ok(())) => {
                 self.has_told_failure = false;
                 None
             }
-            FileResult::Kept(state, Err(problem)) => {
-                // The next attempt may succeed with the same state.
-                self.kept = self.kept.filter(|kept| *kept != state);
+            FileResult::Kept(opening, state, Err(problem)) => {
+                if let Some(project) = self.opened(opening) {
+                    // The next attempt may succeed with the same state.
+                    project.kept = project.kept.filter(|kept| *kept != state);
+                }
                 let is_told = mem::replace(&mut self.has_told_failure, true);
                 (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
             }
-            FileResult::ReadVersion(version, Ok(opened)) => {
-                return self.open_version(version, opened);
+            FileResult::ReadVersion(opening, version, Ok(opened)) => {
+                return self.open_version(opening, version, opened);
             }
-            FileResult::ReadVersion(version, Err(problem)) => Some(
+            FileResult::ReadVersion(_, version, Err(problem)) => Some(
                 Notice::NotOpened(version.name.unwrap_or_default(), open_failure(problem)).into(),
             ),
-            FileResult::Read(file, Ok(opened)) => return self.open(file, opened),
-            FileResult::Read(file, Err(problem)) => {
-                Some(Notice::NotOpened(file.name(), open_failure(problem)).into())
-            }
-            FileResult::Written(file, state, Ok(())) => {
-                self.file = Some(file);
-                self.access = ProjectAccess::Editable;
-                self.editor.mark_saved(state);
-                self.kept = None;
+            FileResult::IsOpen(opening) => {
+                self.show(opening);
                 None
             }
-            FileResult::Written(file, _, Err(problem)) => {
+            FileResult::Read(opening, file, Ok(opened)) => {
+                return self.open(opening, file, opened);
+            }
+            FileResult::Read(_, file, Err(problem)) => {
+                Some(Notice::NotOpened(file.name(), open_failure(problem)).into())
+            }
+            FileResult::Written(opening, file, state, Ok(())) => {
+                if let Some(project) = self.opened(opening) {
+                    project.file = Some(file);
+                    project.access = ProjectAccess::Editable;
+                    project.editor.mark_saved(state);
+                    project.kept = None;
+                }
+                None
+            }
+            FileResult::Written(_, file, _, Err(problem)) => {
                 Some(Notice::NotSaved(file.name(), save_problem(&problem)).into())
             }
         };
         Reaction {
-            job: None,
+            jobs: Vec::new(),
             messages: message.into_iter().collect(),
         }
     }
 
-    fn open(&mut self, file: FileLocation, opened: Opened<Project>) -> Reaction {
+    fn open(&mut self, opening: u64, file: FileLocation, opened: Opened<Project>) -> Reaction {
         let project = opened.scope.resolved(&self.catalogue);
-        self.replace(Editor::new(project), Some(file));
+        self.add(OpenProject::new(opening, Editor::new(project), Some(file)));
         self.tell_limits(opened.access)
     }
 
-    fn open_version(&mut self, version: KeptVersion, opened: Opened<Project>) -> Reaction {
+    fn open_version(
+        &mut self,
+        opening: u64,
+        version: KeptVersion,
+        opened: Opened<Project>,
+    ) -> Reaction {
         let project = opened.scope.resolved(&self.catalogue);
-        self.replace(Editor::recovered(project), None);
-        self.name = version.name;
-        self.kept = version.is_unsaved.then(|| self.editor.state());
+        let mut project = OpenProject::new(opening, Editor::recovered(project), None);
+        project.name = version.name;
+        project.kept = version.is_unsaved.then(|| project.editor.state());
+        self.add(project);
         self.tell_limits(opened.access)
     }
-
     /// Limits what the user can do with the Project just opened, and tells what is missing.
     fn tell_limits(&mut self, access: Access) -> Reaction {
         let mut messages = Vec::new();
         if let Access::ReadOnly(parts) = access {
             let parts = parts.into_iter().filter_map(missing_part);
-            self.access = ProjectAccess::ReadOnly(parts.collect());
+            self.shown.access = ProjectAccess::ReadOnly(parts.collect());
             messages.push(Notice::OpenedReadOnly.into());
         }
-        let missing = self.editor.project().missing_sources().into_iter();
+        let missing = self.shown.editor.project().missing_sources().into_iter();
         let missing: Vec<_> = missing
             .map(|source| MissingCollection {
                 source: source.clone(),
@@ -156,7 +175,7 @@ impl Model {
             messages.push(Notice::MissingArticles(missing).into());
         }
         Reaction {
-            job: None,
+            jobs: Vec::new(),
             messages,
         }
     }
@@ -202,7 +221,7 @@ mod tests {
     fn a_file_that_comes_late_goes_into_no_other_project() {
         let mut model = Model::default();
         let place = NotePlace {
-            opening: model.opening,
+            opening: model.shown.opening,
             note: ObjectId::new(2).unwrap(),
         };
         let shape = DrawingShape::Note(Note {
@@ -215,13 +234,13 @@ mod tests {
         for expected in [true, false] {
             let shape = shape.clone();
             model.request(ProjectRequest::Edit(Command::Annotate { shape, layer }));
-            assert_eq!(model.editor.project().last_id(), place.note);
+            assert_eq!(model.shown.editor.project().last_id(), place.note);
             let file = FileLocation::new("plan.txt".into());
             let read = Ok(Attachment::new(b"plan", "txt").unwrap());
             let result = FileResult::Attached(place, file, read);
             let told = model.file_done(result, Arc::default()).messages;
             assert_eq!(told == [ProjectMessage::Attached(place.note)], expected);
-            model.request(ProjectRequest::New);
+            model.request(ProjectRequest::Close);
         }
     }
 }

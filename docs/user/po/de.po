@@ -468,8 +468,44 @@ msgid "⇧⌘S"
 msgstr "⇧⌘S"
 
 #: src/projects.md
-msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you begin or open another Project or quit then, Spurwerk asks whether to save."
-msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ bedeutet, dass etwas noch nicht gespeichert ist. Wenn du dann ein anderes Projekt beginnst oder öffnest oder das Programm beendest, fragt Spurwerk, ob es speichern soll."
+msgid "Go to another open Project"
+msgstr "Zu einem anderen offenen Projekt wechseln"
+
+#: src/projects.md
+msgid "_Open Projects…_"
+msgstr "_Offene Projekte …_"
+
+#: src/projects.md
+msgid "Ctrl+Shift+O"
+msgstr "Strg+Umschalt+O"
+
+#: src/projects.md
+msgid "⇧⌘O"
+msgstr "⇧⌘O"
+
+#: src/projects.md
+msgid "Put the Project away"
+msgstr "Das Projekt schließen"
+
+#: src/projects.md
+msgid "_Close Project_"
+msgstr "_Projekt schließen_"
+
+#: src/projects.md
+msgid "Ctrl+W"
+msgstr "Strg+W"
+
+#: src/projects.md
+msgid "⌘W"
+msgstr "⌘W"
+
+#: src/projects.md
+msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you close the Project or quit then, Spurwerk asks whether to save."
+msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ heißt, dass etwas noch nicht gespeichert ist. Schließt du dann das Projekt oder beendest das Programm, fragt Spurwerk, ob es speichern soll."
+
+#: src/projects.md
+msgid "Several Projects can be open at once. The window shows one of them, and each keeps its own undo history and its own unsaved changes. This way you can copy track from one Project and paste it into another."
+msgstr "Mehrere Projekte können gleichzeitig offen sein. Das Fenster zeigt eines davon, und jedes behält seinen eigenen Verlauf zum Rückgängigmachen und seine eigenen ungespeicherten Änderungen. So kannst du Gleise aus einem Projekt kopieren und in ein anderes einfügen."
 
 #: src/projects.md
 msgid "You can keep working while a file is written. If the program or the computer stops at that moment, the old file stays as it was."
@@ -560,8 +596,8 @@ msgid "Earlier versions"
 msgstr "Frühere Versionen"
 
 #: src/projects.md
-msgid "Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When you save, it also keeps what the file held before. These versions are in the data folder; your file changes only when you save."
-msgstr "Alle 10 Minuten sichert Spurwerk eine Version des offenen Projekts, wenn darin etwas nicht gespeichert ist. Beim Speichern sichert es auch, was vorher in der Datei stand. Diese Versionen liegen im Datenordner; deine Datei ändert sich nur, wenn du speicherst."
+msgid "Every 10 minutes Spurwerk keeps a version of each open Project if something in it is not saved. When you save, it also keeps what the file held before. These versions are in the data folder; your file changes only when you save."
+msgstr "Alle 10 Minuten bewahrt Spurwerk eine Version jedes offenen Projekts auf, in dem etwas nicht gespeichert ist. Beim Speichern bewahrt es auch auf, was vorher in der Datei stand. Diese Versionen liegen im Datenordner; deine Datei ändert sich nur, wenn du speicherst."
 
 #: src/projects.md
 msgid "If the program ends without saving, for example after a power cut, the next start offers the last version:"
@@ -1112,8 +1148,8 @@ msgid "While _View > Snap to grid_ is on, pieces that join nothing go to the nea
 msgstr "Solange _Ansicht > Am Raster fangen_ eingeschaltet ist, gehen Stücke, die nichts verbinden, zum nächsten Punkt des Rasters, ob du sie verschiebst, einfügst oder zeichnest. Den Abstand der Punkte stellst du in den Projekteinstellungen ein."
 
 #: src/plan.md
-msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places copies of them on the active layer: beside the originals, or in the same place if you have opened another Project since. That Project gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and Spurwerk tells you which."
-msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale oder an dieselbe Stelle, wenn du inzwischen ein anderes Projekt geöffnet hast. Dieses Projekt erhält auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist."
+msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places copies of them on the active layer: beside the originals, or in the same place if you have gone to another Project since. That Project gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and Spurwerk tells you which. If it has another scale, Spurwerk asks first, because the pieces keep their size."
+msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale, oder an dieselbe Stelle, wenn du inzwischen zu einem anderen Projekt gewechselt bist. Dieses Projekt bekommt auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist. Hat es einen anderen Maßstab, fragt Spurwerk vorher nach, denn die Stücke behalten ihre Größe."
 
 #: src/plan.md
 msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change. If Spurwerk cannot make a change, a message at the corner of the window says why."

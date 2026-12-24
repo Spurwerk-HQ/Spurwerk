@@ -13,6 +13,8 @@ use spwk_project::api::Project;
 use spwk_ui_canvas::api::Wheel;
 
 use super::*;
+use crate::project_desk::Changes;
+use crate::project_desk::OpenedProject;
 use crate::project_desk::ProjectAccess;
 
 /// A Project with two straights.
@@ -85,6 +87,27 @@ fn another_project_starts_without_a_selection() {
     window.files.change(|content| content.state.opening += 1);
     window.harness.run();
     assert_eq!(window.selected_pieces(), 0);
+}
+
+#[test]
+fn the_user_comes_back_to_the_selection_of_each_project() {
+    let project = |opening| OpenedProject {
+        opening,
+        file: None,
+        name: None,
+        changes: Changes::None,
+    };
+    let mut state = two_straights();
+    state.open = [project(0), project(1)].into();
+    let mut window = open(state);
+    window.press(Modifiers::COMMAND, Key::A);
+    for (opening, count) in [(1, 0), (0, 2)] {
+        window
+            .files
+            .change(|content| content.state.opening = opening);
+        window.harness.run();
+        assert_eq!(window.selected_pieces(), count);
+    }
 }
 
 #[test]

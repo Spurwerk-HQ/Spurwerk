@@ -124,6 +124,10 @@ pub enum PlanRequest {
     },
 }
 
+/// What is seen of a plan; at first all of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlanPlace(Option<Camera>);
+
 /// How long the view stands still before it counts as resting, in seconds: longer than the pause
 /// between two turns of the wheel.
 const REST: f64 = 0.2;
@@ -187,9 +191,15 @@ impl PlanCanvas {
         self.revealed = Some(place);
     }
 
-    /// Shows all of another Project in the next frame.
-    pub fn show_all(&mut self) {
-        self.camera = None;
+    /// What is seen of the plan, to come back to it.
+    #[must_use]
+    pub const fn seen_place(&self) -> PlanPlace {
+        PlanPlace(self.camera)
+    }
+
+    /// Goes to a place in another Project and drops what the user was doing.
+    pub fn go_to(&mut self, PlanPlace(camera): PlanPlace) {
+        self.camera = camera;
         self.revealed = None;
         self.glide = None;
         self.gesture = None;

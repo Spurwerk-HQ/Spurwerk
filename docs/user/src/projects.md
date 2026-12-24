@@ -11,9 +11,14 @@ copy, move and back up like any other file.
 | Open a file | *Open…* | Ctrl+O | ⌘O |
 | Write to the same file | *Save* | Ctrl+S | ⌘S |
 | Write to another file | *Save as…* | Ctrl+Shift+S | ⇧⌘S |
+| Go to another open Project | *Open Projects…* | Ctrl+Shift+O | ⇧⌘O |
+| Put the Project away | *Close Project* | Ctrl+W | ⌘W |
 
 The title of the window shows the name of the Project. *(changed)* means that something is not saved
-yet. If you begin or open another Project or quit then, Spurwerk asks whether to save.
+yet. If you close the Project or quit then, Spurwerk asks whether to save.
+
+Several Projects can be open at once. The window shows one of them, and each keeps its own undo history
+and its own unsaved changes. This way you can copy track from one Project and paste it into another.
 
 You can keep working while a file is written. If the program or the computer stops at that moment,
 the old file stays as it was.
@@ -63,7 +68,7 @@ undo every change since you opened the Project, also after saving.
 
 ## Earlier versions {#versions}
 
-Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When
+Every 10 minutes Spurwerk keeps a version of each open Project if something in it is not saved. When
 you save, it also keeps what the file held before. These versions are in the data folder; your file
 changes only when you save.
 

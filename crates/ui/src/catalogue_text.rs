@@ -10,6 +10,7 @@ use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::Scale;
 
 use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::KnownImport;
@@ -66,6 +67,7 @@ pub(crate) fn not_changed(problem: SaveProblem, translator: &Translator) -> Stri
         SaveProblem::NoFolder
         | SaveProblem::Denied
         | SaveProblem::OwnFile
+        | SaveProblem::OtherProject
         | SaveProblem::NotWritten => MessageId::new("catalogue-not-written"),
     };
     translator.text(id).into_owned()
@@ -85,19 +87,24 @@ pub(crate) fn unread(sets: UnreadSets, translator: &Translator) -> Vec<String> {
     found.map(text).collect()
 }
 
-/// The size with its usual name, such as "H0, 16.5 mm".
-pub(crate) fn size_name(size: TrackSize, translator: &Translator, unit: LengthUnit) -> String {
-    let scale = NominalSize::of(size.scale).map_or_else(
+/// The usual name of a scale, or its ratio, such as "H0" or "1:64".
+pub(crate) fn scale_name(scale: Scale, translator: &Translator) -> String {
+    NominalSize::of(scale).map_or_else(
         || {
             let ratio = Number {
-                value: size.scale.ratio(),
+                value: scale.ratio(),
                 decimals: 1,
             };
             let ratio = Arguments::new().number("ratio", ratio);
             translator.text_with(MessageId::new("catalogue-scale"), &ratio)
         },
         |size| size.name().to_owned(),
-    );
+    )
+}
+
+/// The size with its usual name, such as "H0, 16.5 mm".
+pub(crate) fn size_name(size: TrackSize, translator: &Translator, unit: LengthUnit) -> String {
+    let scale = scale_name(size.scale, translator);
     let gauge = translator.length_with_unit(size.gauge, unit);
     let values = Arguments::new().text("scale", &scale).text("gauge", &gauge);
     translator.text_with(MessageId::new("catalogue-size-name"), &values)

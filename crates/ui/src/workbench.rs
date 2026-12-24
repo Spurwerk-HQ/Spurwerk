@@ -47,6 +47,7 @@ use crate::join_dialog::JoinDialog;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
 use crate::parallel_dialog::ParallelDialog;
+use crate::paste_dialog::PasteDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
@@ -93,6 +94,8 @@ enum OpenDialog {
     Refit(RefitDialog),
     /// The question before an article is cut.
     Cut(CutDialog),
+    /// The question before pieces of another scale are pasted.
+    Paste(PasteDialog),
 }
 
 impl OpenDialog {
@@ -109,7 +112,8 @@ impl OpenDialog {
             | Self::Drawing(_)
             | Self::Article(_)
             | Self::Update(_)
-            | Self::Cut(_) => &[],
+            | Self::Cut(_)
+            | Self::Paste(_) => &[],
         }
     }
 }
@@ -332,6 +336,7 @@ impl Workbench {
                 | OpenDialog::Join(_)
                 | OpenDialog::Refit(_)
                 | OpenDialog::Cut(_)
+                | OpenDialog::Paste(_)
                 | OpenDialog::Parallel(_)
                 | OpenDialog::Easement(_)
                 | OpenDialog::Shape(_)

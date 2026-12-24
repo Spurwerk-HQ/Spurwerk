@@ -88,6 +88,14 @@ impl Workbench {
                 let is_open = self.is_undecided(ui, outcome);
                 is_open.then_some(OpenDialog::Cut(dialog))
             }
+            OpenDialog::Paste(dialog) => match dialog.show(ui, &self.kit, &self.translator) {
+                DialogOutcome::Open => Some(OpenDialog::Paste(dialog)),
+                DialogOutcome::Cancelled => None,
+                DialogOutcome::Chosen(check) => {
+                    self.paste(ui, check);
+                    self.dialog.take()
+                }
+            },
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
                 let pieces = self.views.selection().objects();

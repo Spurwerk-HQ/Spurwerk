@@ -3,7 +3,9 @@
 
 //! What the panels show of the layout.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::mem;
 use std::sync::Arc;
 
 use eframe::egui::Context;
@@ -28,6 +30,7 @@ use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::GridView;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
+use spwk_ui_canvas::api::PlanPlace;
 use spwk_ui_canvas::api::PlanRequest;
 use spwk_ui_canvas::api::PlanView;
 use spwk_ui_canvas::api::Selection;
@@ -67,11 +70,21 @@ pub(crate) struct LayoutViews {
     grid: GridView,
     /// The Project that the views were last shown for.
     opening: u64,
+    /// Where the user left the other open Projects.
+    left: BTreeMap<u64, LeftView>,
     requests: Vec<ViewRequest>,
     /// The last ID before pieces were asked for that are to be selected.
     awaited: Option<ObjectId>,
     /// Track that a dialog would lay.
     preview: Vec<Curve>,
+}
+
+/// What the user comes back to in a Project.
+#[derive(Debug, Default)]
+struct LeftView {
+    place: PlanPlace,
+    selection: Selection,
+    layers: LayerPanel,
 }
 
 /// What the user wants beyond the views.
@@ -118,11 +131,7 @@ impl LayoutViews {
     /// Follows the Project before any view is shown.
     pub(crate) fn follow(&mut self, state: &ProjectState) {
         if self.opening != state.opening {
-            self.opening = state.opening;
-            self.selection = Selection::default();
-            self.canvas.show_all();
-            self.awaited = None;
-            self.layers = LayerPanel::default();
+            self.go_to(state);
         }
         let track = state.project.track();
         if self.awaited.is_some_and(|before| track.last_id() > before) {
@@ -132,6 +141,22 @@ impl LayoutViews {
         self.way.follow(&state.project, &self.selection);
         self.findings.follow(&state.findings);
         self.layers.follow(track);
+    }
+
+    /// Goes to another Project, to where the user left it.
+    fn go_to(&mut self, state: &ProjectState) {
+        let next = self.left.remove(&state.opening).unwrap_or_default();
+        let before = mem::replace(&mut self.opening, state.opening);
+        let left = LeftView {
+            place: self.canvas.seen_place(),
+            selection: mem::replace(&mut self.selection, next.selection),
+            layers: mem::replace(&mut self.layers, next.layers),
+        };
+        self.left.insert(before, left);
+        let is_open = |opening: &u64| state.open.iter().any(|open| open.opening == *opening);
+        self.left.retain(|opening, _| is_open(opening));
+        self.canvas.go_to(next.place);
+        self.awaited = None;
     }
 
     /// Selects the objects that the next edit makes.
@@ -346,7 +371,7 @@ impl LayoutViews {
 
     /// What the user wants since the last call.
     pub(crate) fn take_requests(&mut self) -> Vec<ViewRequest> {
-        std::mem::take(&mut self.requests)
+        mem::take(&mut self.requests)
     }
 }
 

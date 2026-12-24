@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The thread that owns the open Project, and the window's end of its channels (04 §5.4).
+//! The thread that owns the open Projects, and the window's end of its channels (04 §5.4).
 
 use std::collections::VecDeque;
 use std::io;
@@ -211,16 +211,16 @@ struct Others {
     window: Sender<Published>,
 }
 
-/// Handles messages in their order and publishes the state after each. In between, it hands over a
-/// version of the Project whenever one is due.
+/// Handles messages in their order and publishes the state after each. In between, it hands over
+/// versions of the open Projects whenever they are due.
 fn run(waiting: &Receiver<Message>, others: &Others) {
     let mut model = Model::default();
     let mut schedule = Schedule::default();
     let mut handled = 0;
     while let Ok(message) = schedule.next(waiting) {
-        let Reaction { job, messages } = match message {
+        let Reaction { jobs, messages } = match message {
             None => Reaction {
-                job: model.autosave(),
+                jobs: model.autosave(),
                 messages: Vec::new(),
             },
             Some(Message::Request(request)) => {
@@ -234,12 +234,14 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
             }
             Some(Message::End) => {
                 // Changes are left only if the window ended without asking the user.
-                let _received = model.autosave().map(|job| others.jobs.send(job));
+                for job in model.autosave() {
+                    let _received = others.jobs.send(job);
+                }
                 return;
             }
         };
         schedule.follow(model.autosave_interval());
-        if let Some(job) = job {
+        for job in jobs {
             // The file thread ends only after this one.
             let _received = others.jobs.send(job);
         }
