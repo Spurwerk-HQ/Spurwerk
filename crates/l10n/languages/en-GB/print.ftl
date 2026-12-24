@@ -16,12 +16,23 @@ print-plan-alternative = { $count ->
     [one] Track plan, { $width } by { $height }, with { $count } piece of track
    *[other] Track plan, { $width } by { $height }, with { $count } pieces of track
  }
+# Read aloud in place of the drawing, where the user wrote texts on the plan. $count is how many pieces of track it shows, $width and $height are how large the layout is, with their unit, and $texts are the texts, separated by semicolons.
+print-plan-alternative-with-texts = { $count ->
+    [one] Track plan, { $width } by { $height }, with { $count } piece of track. Texts on the plan: { $texts }
+   *[other] Track plan, { $width } by { $height }, with { $count } pieces of track. Texts on the plan: { $texts }
+ }
+# The heading above the user's notes, which follow a plan as a numbered list.
+print-notes = Notes
+# A note of the user in the list below a plan. $text is what the user wrote, $link the address of the web page that the note leads to.
+print-note-with-link = { $text } ({ $link })
 # In the legend of a plan, next to a line of track.
 print-legend-track = Track
 # In the legend of a plan, next to the mark where two pieces of track meet.
 print-legend-joint = Joint
 # In the legend of a plan, next to the mark of a joint that interrupts rails electrically.
 print-legend-insulated-joint = Insulated joint
+# In the legend of a plan, next to the cross that marks the place of a note. The number beside a cross on the plan leads to the text in the list of notes.
+print-legend-note = Note with its number
 # In the legend of a plan, next to a line of the grid. $spacing is the distance between two lines on the layout, with its unit.
 print-legend-grid = Grid, { $spacing }
 # In the title block at the foot of a page. $page is its number, $pages how many there are.

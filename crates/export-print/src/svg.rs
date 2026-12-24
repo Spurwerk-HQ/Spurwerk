@@ -31,6 +31,7 @@ use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
 use spwk_ports_interchange::api::PageCount;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
 use spwk_theme::api::PRINT_DASH;
@@ -140,13 +141,19 @@ fn write_text(out: &mut String, run: &TextRun) -> fmt::Result {
         Weight::Regular => 400,
         Weight::SemiBold => 600,
     };
-    let size = rounded(run.size());
+    let size = rounded(run.size);
     let fill = hex(run.colour);
     let text = escaped(run.text.trim_end());
-    writeln!(
+    write!(
         out,
-        r#"<text x="{x}" y="{y}" font-family="{family}" font-weight="{weight}" font-size="{size}" fill="{fill}">{text}</text>"#
-    )
+        r#"<text x="{x}" y="{y}" font-family="{family}" font-weight="{weight}" font-size="{size}" fill="{fill}""#
+    )?;
+    if run.turn != Angle::ZERO {
+        // SVG turns to the right.
+        let turn = rounded(-run.turn.degrees());
+        write!(out, r#" transform="rotate({turn} {x} {y})""#)?;
+    }
+    writeln!(out, ">{text}</text>")
 }
 
 fn write_line(out: &mut String, line: &Line) -> fmt::Result {

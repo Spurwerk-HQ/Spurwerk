@@ -27,6 +27,8 @@ use super::font::FontSet;
 use super::points;
 
 const FULL_CHANNEL: f32 = 255.0;
+/// Shares are written to a hundred-thousandth, a hundredth of a millimetre at the end of a metre.
+const STEPS_PER_SHARE: f64 = 100_000.0;
 
 /// What a page shows.
 #[derive(Debug)]
@@ -98,13 +100,13 @@ impl Pen<'_> {
         let (font, codes) = self.fonts.encode(run.style, &run.text)?;
         let [red, green, blue] = channels(run.colour);
         let [x, y] = self.place(run.at);
-        #[expect(clippy::cast_possible_truncation, reason = "sizes have few digits")]
-        let size = run.style.points() as f32;
+        let (sine, cosine) = run.turn.radians().sin_cos();
+        let [sine, cosine] = [sine, cosine].map(share);
         self.content
             .set_fill_rgb(red, green, blue)
             .begin_text()
-            .set_font(Name(font::resource_name(font).as_bytes()), size)
-            .next_line(x, y)
+            .set_font(Name(font::resource_name(font).as_bytes()), points(run.size))
+            .set_text_matrix([cosine, sine, -sine, cosine, x, y])
             .show(Str(&codes))
             .end_text();
         Ok(())
@@ -138,6 +140,17 @@ impl Pen<'_> {
         }
         self.content.stroke();
     }
+}
+
+/// A share between -1 and 1 with the digits that a page needs.
+fn share(value: f64) -> f32 {
+    let steps = (value * STEPS_PER_SHARE).round();
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a position on a page needs no more digits"
+    )]
+    let share = (steps / STEPS_PER_SHARE) as f32;
+    share
 }
 
 fn channels(colour: Colour) -> [f32; 3] {

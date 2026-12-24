@@ -1368,6 +1368,10 @@ msgid "Choose the size and the orientation of the paper. For the track plan, _Sc
 msgstr "Wähle Größe und Ausrichtung des Papiers. Für den Gleisplan bietet _Maßstab_ nur die Maßstäbe an, in denen der ganze Plan auf eine Seite passt. Brauchst du einen größeren, dann wähle größeres Papier oder die andere Ausrichtung. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende."
 
 #: src/export.md
+msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it. SVG and PNG hold only one page and leave the notes out."
+msgstr "Linien, Formen und Texte, die du auf den Plan gezeichnet hast, gehören dazu. Texte behalten ihre Größe im Maßstab, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und führt die Texte der Notizen darunter auf. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
+
+#: src/export.md
 msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
 msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
 

@@ -7,8 +7,13 @@
 //! pointing down.
 
 use glam::DVec2;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
 
 use crate::text::Text;
+
+/// The usual size of a label, below which none is easy to read (design system 17 §3).
+pub const LABEL_SIZE: Length = Length::from_inches(8.0 / 72.0);
 
 /// Lines and labels on an area of paper.
 #[derive(Clone, Debug, PartialEq)]
@@ -70,7 +75,7 @@ pub enum Segment {
     Cubic([DVec2; 3]),
 }
 
-/// A text in a drawing in the size of labels.
+/// A text in a drawing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Label {
     /// Where its baseline is held.
@@ -81,6 +86,25 @@ pub struct Label {
     pub text: Text,
     /// Its colour.
     pub ink: Ink,
+    /// The size of the font on paper.
+    pub size: Length,
+    /// How far the baseline is turned to the left from running to the right.
+    pub turn: Angle,
+}
+
+impl Label {
+    /// A level text in the usual size.
+    #[must_use]
+    pub const fn new(at: DVec2, anchor: Anchor, text: Text, ink: Ink) -> Self {
+        Self {
+            at,
+            anchor,
+            text,
+            ink,
+            size: LABEL_SIZE,
+            turn: Angle::ZERO,
+        }
+    }
 }
 
 /// The point of a text that stands at a place.

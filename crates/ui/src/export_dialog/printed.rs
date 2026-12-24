@@ -10,8 +10,8 @@ use spwk_document::api::Document;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Text;
 use spwk_document_builder::api::DocumentRequest;
-use spwk_document_builder::api::PlanColours;
 use spwk_document_builder::api::PlanOptions;
+use spwk_document_builder::api::PlanStyle;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
@@ -32,7 +32,7 @@ pub(super) struct PrintJob {
     pub(super) content: ExportedContent,
     pub(super) page: PageFormat,
     pub(super) scale: Option<Scale>,
-    pub(super) colours: PlanColours,
+    pub(super) style: PlanStyle,
     /// Stands on the document in place of the title of the Project.
     pub(super) title: Option<String>,
 }
@@ -40,7 +40,7 @@ pub(super) struct PrintJob {
 impl PartialEq for PrintJob {
     /// The same state of the Project is the same object.
     fn eq(&self, other: &Self) -> bool {
-        let choices = |one: &Self| (one.content, one.page, one.scale, one.colours);
+        let choices = |one: &Self| (one.content, one.page, one.scale, one.style);
         Arc::ptr_eq(&self.project, &other.project)
             && choices(self) == choices(other)
             && self.title == other.title
@@ -70,13 +70,13 @@ impl Printed {
         let mut document = match job.content {
             ExportedContent::PartsList => parts_list(&job.project, &request),
             ExportedContent::TrackPlan => {
-                scales = plan_scales(&job.project, job.page, job.colours);
+                scales = plan_scales(&job.project, job.page, job.style);
                 let chosen = job.scale.filter(|scale| scales.contains(scale));
                 let options = PlanOptions {
                     scale: chosen
                         .or(scales.first().copied())
                         .unwrap_or(Scale::FULL_SIZE),
-                    colours: job.colours,
+                    style: job.style,
                 };
                 track_plan(&job.project, &request, options)
             }

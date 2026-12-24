@@ -29,11 +29,18 @@ use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::Colour;
+use spwk_track::api::Dimension;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Frame;
 use spwk_track::api::Insulation;
+use spwk_track::api::Label;
+use spwk_track::api::Note;
 
-/// A circle of free track around a straight article, on a layer with a name and a colour.
+/// A circle of free track around a straight article, on a layer with a name and a colour, with some
+/// drawing objects and two notes inside it.
 ///
 /// # Panics
 ///
@@ -78,7 +85,46 @@ pub fn sample_project() -> Project {
     };
     let insulate = Command::Insulate(joint, Insulation::Left);
     editor.execute(insulate).unwrap();
+    for shape in drawings() {
+        let layer = layer.id;
+        editor.execute(Command::Annotate { shape, layer }).unwrap();
+    }
     editor.project().clone()
+}
+
+fn drawings() -> [DrawingShape; 5] {
+    let at = |x, y| DVec2 { x, y };
+    let size = Length::from_millimetres(40.0);
+    let note = |at, text: &str, link| {
+        DrawingShape::Note(Note {
+            at,
+            text: text.to_owned(),
+            link,
+        })
+    };
+    [
+        DrawingShape::Ellipse(Frame {
+            centre: Pose::new(at(100.0, 200.0), Angle::from_degrees(30.0)),
+            width: size * 4.0,
+            height: size * 2.0,
+        }),
+        DrawingShape::Dimension(Dimension {
+            ends: [at(0.0, 0.0), at(230.0, 0.0)],
+            offset: size,
+            text_size: size,
+        }),
+        DrawingShape::Text(Label {
+            start: Pose::new(at(-100.0, -200.0), Angle::from_degrees(-15.0)),
+            text_size: size,
+            text: "Siding for\ntwo wagons".to_owned(),
+        }),
+        note(at(-150.0, 100.0), "Buy a signal", None),
+        note(
+            at(300.0, -100.0),
+            "Drawing of the depot",
+            WebAddress::parse("https://spurwerk.example/plan"),
+        ),
+    ]
 }
 
 fn straight_article() -> Arc<Article> {

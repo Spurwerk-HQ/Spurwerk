@@ -24,7 +24,7 @@ pub(crate) fn outline(run: &TextRun) -> Result<BezPath, MissingGlyph> {
     let font = FontRef::new(file).map_err(|_unreadable| MissingGlyph)?;
     let location = LocationRef::default();
     let units_per_em = font.metrics(Size::unscaled(), location).units_per_em;
-    let scale = run.size() / f64::from(units_per_em);
+    let scale = run.size / f64::from(units_per_em);
     let characters = font.charmap();
     let widths = font.glyph_metrics(Size::unscaled(), location);
     let outlines = font.outline_glyphs();
@@ -42,7 +42,8 @@ pub(crate) fn outline(run: &TextRun) -> Result<BezPath, MissingGlyph> {
         pen_position += f64::from(widths.advance_width(glyph).ok_or(MissingGlyph)?);
     }
     // A font counts upwards, a page downwards.
-    let place = Affine::translate((run.at.x, run.at.y));
+    let turn = Affine::rotate(-run.turn.radians());
+    let place = Affine::translate((run.at.x, run.at.y)) * turn;
     Ok(place * Affine::scale_non_uniform(scale, -scale) * words)
 }
 
@@ -71,5 +72,34 @@ impl OutlinePen for Pen {
 
     fn close(&mut self) {
         self.0.close_path();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::DVec2;
+    use kurbo::Shape as _;
+    use spwk_shared_kernel::api::Angle;
+    use spwk_theme::api::Colour;
+    use spwk_theme::api::PrintText;
+
+    use super::*;
+
+    #[test]
+    fn turned_words_run_upwards_from_their_place() {
+        let run = |turn| TextRun {
+            at: DVec2::new(50.0, 50.0),
+            text: "Siding".to_owned(),
+            style: PrintText::Label,
+            size: 10.0,
+            turn,
+            colour: Colour::opaque(0, 0, 0),
+        };
+        let bounds = |turn| outline(&run(turn)).unwrap().bounding_box();
+        let level = bounds(Angle::ZERO);
+        let upwards = bounds(Angle::QUARTER_TURN);
+        assert!((level.width() - upwards.height()).abs() < 1e-6);
+        assert!(level.x0 > 50.0 && level.width() > 20.0, "{level:?}");
+        assert!(upwards.y1 < 50.0 && upwards.x0 < 50.0, "{upwards:?}");
     }
 }

@@ -14,6 +14,7 @@ pub use crate::document::Section;
 pub use crate::drawing::Anchor;
 pub use crate::drawing::Drawing;
 pub use crate::drawing::Ink;
+pub use crate::drawing::LABEL_SIZE;
 pub use crate::drawing::Label;
 pub use crate::drawing::LineKind;
 pub use crate::drawing::LineWeight;

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_document::api::Date;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
@@ -23,7 +24,12 @@ use spwk_ports_platform::api::FilePurpose;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Label;
+use spwk_track::api::Note;
 
 use super::*;
 use crate::project_desk::ProjectAccess;
@@ -312,6 +318,48 @@ fn the_preview_says_what_the_plan_shows() {
     assert_eq!(description, expected);
 }
 
+/// `project` with a text that runs upwards and `notes` notes.
+fn annotated(project: &ProjectState, notes: u32) -> ProjectState {
+    let mut editor = Editor::new((*project.project).clone());
+    let text = DrawingShape::Text(Label {
+        start: Pose::new((250.0, -80.0).into(), Angle::QUARTER_TURN),
+        text_size: Length::from_millimetres(30.0),
+        text: "Harbour".to_owned(),
+    });
+    let notes = (0..notes).map(|number| {
+        DrawingShape::Note(Note {
+            at: (f64::from(number), 100.0).into(),
+            text: format!("Part {number}"),
+            link: None,
+        })
+    });
+    for shape in std::iter::once(text).chain(notes) {
+        let layer = ObjectId::FIRST;
+        editor.execute(Edit::Annotate { shape, layer }).unwrap();
+    }
+    ProjectState {
+        project: Arc::new(editor.project().clone()),
+        ..ProjectState::default()
+    }
+}
+
+#[test]
+fn only_a_format_with_several_pages_has_the_notes() {
+    let project = annotated(&titled(&parts::mixed_track()), 80);
+    let mut window = open_with(project, "en-GB", smallest(1.0));
+    let (name, description) = window.preview();
+    assert!(
+        name.starts_with("Preview of page 1 of ") && !name.ends_with("of 1"),
+        "{name}"
+    );
+    assert!(
+        description.ends_with("Texts on the plan: Harbour"),
+        "{description}"
+    );
+    window.pick("export-format", "export-svg-name");
+    assert_eq!(window.preview().0, "Preview of page 1 of 1");
+}
+
 #[test]
 fn every_page_of_a_long_list_can_be_seen() {
     let mut window = open_with(titled(&parts::many_articles(80)), "en-GB", smallest(1.0));
@@ -437,7 +485,7 @@ fn a_failed_export_says_why() {
 #[test]
 fn the_dialog_looks_as_designed() {
     let size = Vec2::new(1100.0, 720.0);
-    let mut window = open_with(titled(&parts::mixed_track()), "en-GB", size);
+    let mut window = open_with(titled(&annotated(&parts::mixed_track(), 2)), "en-GB", size);
     window.harness.snapshot("export-dialog");
     window.pick("export-what", "export-parts-list");
     window.harness.snapshot("export-dialog-parts");

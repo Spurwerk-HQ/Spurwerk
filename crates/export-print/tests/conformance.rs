@@ -26,8 +26,9 @@ use spwk_document::api::Table;
 use spwk_document::api::TableColumn;
 use spwk_document::api::Text;
 use spwk_document_builder::api::DocumentRequest;
-use spwk_document_builder::api::PlanColours;
+use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
+use spwk_document_builder::api::PlanStyle;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
@@ -57,13 +58,14 @@ fn request(language: &str, paper: Paper) -> DocumentRequest {
     }
 }
 
-fn plan(request: &DocumentRequest) -> Document {
+fn plan(request: &DocumentRequest, notes: PlanNotes) -> Document {
     let project = sample_project();
-    let colours = PlanColours::Layers;
-    let scale = *plan_scales(&project, request.page, colours)
-        .first()
-        .unwrap();
-    track_plan(&project, request, PlanOptions { scale, colours })
+    let style = PlanStyle {
+        notes,
+        ..PlanStyle::default()
+    };
+    let scale = *plan_scales(&project, request.page, style).first().unwrap();
+    track_plan(&project, request, PlanOptions { scale, style })
 }
 
 /// Every block that a document can hold, over several pages.
@@ -100,8 +102,11 @@ fn documents() -> [(&'static str, Document); 5] {
             parts_list(&project, &request("en-GB", Paper::A4)),
         ),
         ("parts-list-de", parts_list(&project, &german)),
-        ("track-plan", plan(&request("en-GB", Paper::A4))),
-        ("track-plan-de", plan(&german)),
+        (
+            "track-plan",
+            plan(&request("en-GB", Paper::A4), PlanNotes::Listed),
+        ),
+        ("track-plan-de", plan(&german, PlanNotes::Listed)),
         ("every-block", long_document()),
     ]
 }
@@ -132,15 +137,20 @@ fn a_language_that_nobody_installed_is_refused() {
 #[test]
 fn a_plan_becomes_an_svg_with_title_language_and_alternative() {
     let exporter = SvgExporter::new(Languages::bundled().unwrap());
-    let german = plan(&request("de-DE", Paper::A3));
-    let plans = [plan(&request("en-GB", Paper::A4)), german.clone()];
+    let german = plan(&request("de-DE", Paper::A3), PlanNotes::LeftOut);
+    let plans = [
+        plan(&request("en-GB", Paper::A4), PlanNotes::LeftOut),
+        german.clone(),
+    ];
     check_document_exporter(&exporter, &plans).unwrap();
     let file = String::from_utf8(exporter.export(&german).unwrap()).unwrap();
     for part in [
         r#" width="420mm" height="297mm" viewBox="0 0 420 297" xml:lang="de-DE">"#,
         "<title>Harbour – Gleisplan</title>",
-        "<desc>Gleisplan, 800\u{a0}mm mal 800\u{a0}mm, mit 3 Gleisstücken</desc>",
+        "<desc>Gleisplan, 800\u{a0}mm mal 800\u{a0}mm, mit 3 Gleisstücken. Texte im Plan: Siding for two wagons</desc>",
         ">Maßstab 1:5</text>",
+        ">two wagons</text>",
+        " transform=\"rotate(15 ",
     ] {
         assert!(file.contains(part), "{part} is not in {file}");
     }

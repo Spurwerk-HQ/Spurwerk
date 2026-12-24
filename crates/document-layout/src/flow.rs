@@ -168,12 +168,7 @@ impl<'a> Flow<'a> {
             return;
         }
         let at = self.place(x) + DVec2::Y * font::baseline(style);
-        let run = TextRun {
-            at,
-            text,
-            style,
-            colour: PrintColour::Ink.colour(),
-        };
+        let run = TextRun::new(at, text, style, PrintColour::Ink.colour());
         self.draw(owner, Mark::Text(run));
     }
 
@@ -322,11 +317,16 @@ impl<'a> Flow<'a> {
                     Anchor::Middle => 0.5,
                     Anchor::Right => 1.0,
                 };
-                let before = before * self.fonts.width(&text, style);
+                let size = label.size.millimetres();
+                let zoom = size / font::size(style);
+                let before = before * zoom * self.fonts.width(&text, style);
+                let along = DVec2::from_angle(-label.turn.radians());
                 Mark::Text(TextRun {
-                    at: at + label.at - DVec2::X * before,
+                    at: at + label.at - along * before,
                     text,
                     style,
+                    size,
+                    turn: label.turn,
                     colour: layout::colour(label.ink),
                 })
             }

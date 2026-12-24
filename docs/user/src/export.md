@@ -28,6 +28,10 @@ Choose the size and the orientation of the paper. For the track plan, *Scale* of
 which the whole plan fits on one page. If you need a larger one, choose larger paper or the other
 orientation. The plan shows all visible layers, its dimensions, the grid and a legend.
 
+Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are
+never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes
+below it. SVG and PNG hold only one page and leave the notes out.
+
 Switch *Layers in their colours* off for a printer without colour. All track is black then.
 
 ## The title {#title}

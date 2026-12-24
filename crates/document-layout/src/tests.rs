@@ -12,6 +12,7 @@ use spwk_document::api::Document;
 use spwk_document::api::Drawing;
 use spwk_document::api::Figure;
 use spwk_document::api::Ink;
+use spwk_document::api::LABEL_SIZE;
 use spwk_document::api::LEGEND_SAMPLE;
 use spwk_document::api::Label;
 use spwk_document::api::LegendEntry;
@@ -25,6 +26,7 @@ use spwk_document::api::TableColumn;
 use spwk_document::api::Text;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::Scale;
 
@@ -193,12 +195,9 @@ fn every_page_has_its_title_block() {
 #[test]
 fn a_figure_says_what_it_shows_unless_it_decorates() {
     let mut drawing = Drawing::new(DVec2::new(50.0, 20.0));
-    drawing.shapes.push(Shape::Label(Label {
-        at: DVec2::new(50.0, 10.0),
-        anchor: Anchor::Right,
-        text: plain("W3"),
-        ink: Ink::Primary,
-    }));
+    let place = DVec2::new(50.0, 10.0);
+    let label = Label::new(place, Anchor::Right, plain("W3"), Ink::Primary);
+    drawing.shapes.push(Shape::Label(label));
     let figure = |alternative| {
         Block::Figure(Figure {
             drawing: drawing.clone(),
@@ -214,6 +213,41 @@ fn a_figure_says_what_it_shows_unless_it_decorates() {
     assert_eq!(figures.next(), None);
     let decoration = texts(&layout, |owner| owner == Owner::Artifact(Artifact::Layout));
     assert_eq!(decoration, ["W3"]);
+}
+
+#[test]
+fn a_label_keeps_its_size_and_ends_at_its_place_however_it_is_turned() {
+    let place = DVec2::new(40.0, 40.0);
+    let run = |label: Label| {
+        let mut drawing = Drawing::new(DVec2::splat(80.0));
+        drawing.shapes.push(Shape::Label(label));
+        let alternative = Alternative::Decorative;
+        let figure = Figure {
+            drawing,
+            alternative,
+        };
+        let layout = set(&document(vec![Block::Figure(figure)])).unwrap();
+        let items = layout.pages.into_iter().flat_map(|page| page.items);
+        let mut runs = items.filter_map(|item| match item.mark {
+            Mark::Text(run) if run.text == "Siding" => Some(run),
+            Mark::Text(_) | Mark::Line(_) => None,
+        });
+        runs.next().unwrap()
+    };
+    let label = |anchor| Label::new(place, anchor, plain("Siding"), Ink::Primary);
+    let start = run(label(Anchor::Left));
+    assert!((start.size - LABEL_SIZE.millimetres()).abs() < 1e-9);
+    let level = run(label(Anchor::Right));
+    let width = start.at.x - level.at.x;
+    let upwards = run(Label {
+        size: LABEL_SIZE * 3.0,
+        turn: Angle::QUARTER_TURN,
+        ..label(Anchor::Right)
+    });
+    assert!((upwards.size - 3.0 * start.size).abs() < 1e-9);
+    assert_eq!(upwards.turn, Angle::QUARTER_TURN);
+    let expected = start.at + DVec2::Y * 3.0 * width;
+    assert!(upwards.at.distance(expected) < 1e-9, "{upwards:?}");
 }
 
 #[test]
@@ -235,12 +269,9 @@ fn a_figure_has_to_fit_its_page() {
 #[test]
 fn a_legend_is_a_list_of_meanings() {
     let mut sample = Drawing::new(LEGEND_SAMPLE);
-    sample.shapes.push(Shape::Label(Label {
-        at: DVec2::ONE,
-        anchor: Anchor::Left,
-        text: plain("sample"),
-        ink: Ink::Layer([200, 0, 0]),
-    }));
+    let ink = Ink::Layer([200, 0, 0]);
+    let label = Label::new(DVec2::ONE, Anchor::Left, plain("sample"), ink);
+    sample.shapes.push(Shape::Label(label));
     let entry = |meaning: &str| LegendEntry {
         sample: sample.clone(),
         meaning: plain(meaning),

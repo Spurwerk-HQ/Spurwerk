@@ -104,12 +104,9 @@ impl TitleBlock<'_> {
         ];
         let ends = ends.into_iter().filter(|(text, _)| !text.is_empty());
         ends.map(move |(text, x)| {
-            artifact(Mark::Text(TextRun {
-                at: DVec2::new(x, y),
-                text,
-                style: STYLE,
-                colour: PrintColour::InkSecondary.colour(),
-            }))
+            let colour = PrintColour::InkSecondary.colour();
+            let run = TextRun::new(DVec2::new(x, y), text, STYLE, colour);
+            artifact(Mark::Text(run))
         })
     }
 }

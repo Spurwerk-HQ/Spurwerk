@@ -74,6 +74,11 @@ focus on the field for the title, which says what is missing.
 - On a track plan a joint is a thin mark across the track, and an insulated one adds a thick mark
   beside it over each rail that is interrupted. The grid is the Project's, in steps of 2, 5, 10 and
   so on where its lines would stand closer than 5 mm.
+- Drawing objects of the plan have fine lines in the colour of their layer, dimension lines in
+  `print.ink-secondary`; their words are always `print.ink` or `print.ink-secondary`, in their size to
+  scale but never below 8 pt. A note is a small cross with a number, and the texts of the notes follow
+  the legend as a numbered list. A file that holds one page leaves the notes out, because their list may
+  need more pages.
 - No user names, host names or absolute local paths on the page or in the metadata (privacy gate);
   the PDF names Spurwerk and its version as the producer in its metadata only.
 

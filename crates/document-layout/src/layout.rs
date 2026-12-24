@@ -12,6 +12,7 @@ use spwk_document::api::Path;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
 use spwk_theme::api::PrintColour;
@@ -90,17 +91,27 @@ pub struct TextRun {
     pub at: DVec2,
     /// The words.
     pub text: String,
-    /// Font and size.
+    /// Its role, which gives the font.
     pub style: PrintText,
+    /// The size of the font in millimetres.
+    pub size: f64,
+    /// How far the baseline is turned to the left from running to the right.
+    pub turn: Angle,
     /// The colour.
     pub colour: Colour,
 }
 
 impl TextRun {
-    /// The size of the font in millimetres.
-    #[must_use]
-    pub const fn size(&self) -> f64 {
-        font::size(self.style)
+    /// Level words in the size of their role.
+    pub(crate) const fn new(at: DVec2, text: String, style: PrintText, colour: Colour) -> Self {
+        Self {
+            at,
+            text,
+            style,
+            size: font::size(style),
+            turn: Angle::ZERO,
+            colour,
+        }
     }
 }
 

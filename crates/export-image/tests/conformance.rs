@@ -18,8 +18,9 @@ use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
 use spwk_document_builder::api::DocumentRequest;
-use spwk_document_builder::api::PlanColours;
+use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
+use spwk_document_builder::api::PlanStyle;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
@@ -48,10 +49,13 @@ fn request(language: &str, paper: Paper) -> DocumentRequest {
 
 fn plan(request: &DocumentRequest) -> Document {
     let project = sample_project();
-    let colours = PlanColours::Layers;
-    let scales = plan_scales(&project, request.page, colours);
+    let style = PlanStyle {
+        notes: PlanNotes::LeftOut,
+        ..PlanStyle::default()
+    };
+    let scales = plan_scales(&project, request.page, style);
     let scale = *scales.first().unwrap();
-    track_plan(&project, request, PlanOptions { scale, colours })
+    track_plan(&project, request, PlanOptions { scale, style })
 }
 
 /// What the file of `document` says about itself, with its pixels.
@@ -83,7 +87,7 @@ fn a_plan_becomes_a_png_with_title_and_alternative_in_its_language() {
             )
         })
         .collect();
-    let alternative = "Gleisplan, 800\u{a0}mm mal 800\u{a0}mm, mit 3 Gleisstücken";
+    let alternative = "Gleisplan, 800\u{a0}mm mal 800\u{a0}mm, mit 3 Gleisstücken. Texte im Plan: Siding for two wagons";
     assert_eq!(
         texts,
         [

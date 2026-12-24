@@ -30,7 +30,7 @@ pub(crate) fn request() -> DocumentRequest {
     }
 }
 
-/// The circle on a layer that is not shown.
+/// Everything on a layer that is not shown.
 pub(crate) fn hidden_circle() -> Project {
     let mut editor = Editor::new(sample_project());
     let mut layer = editor.project().track().layers().first().cloned().unwrap();

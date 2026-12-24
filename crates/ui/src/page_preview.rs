@@ -14,8 +14,10 @@ use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
+use eframe::egui::emath::Rot2;
 use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::CubicBezierShape;
+use eframe::egui::epaint::TextShape;
 use glam::DVec2;
 use spwk_document::api::LineKind;
 use spwk_document::api::Path;
@@ -104,13 +106,20 @@ impl Sheet<'_> {
     }
 
     fn text(&self, run: &TextRun) {
-        let font = print_font(run.style, self.length(run.size()));
+        let font = print_font(run.style, self.length(run.size));
         let colour = screen_colour(run.colour);
         let galley = self.painter.layout_no_wrap(run.text.clone(), font, colour);
         let row = galley.rows.first();
         let baseline = row.and_then(|row| Some(row.pos.y + row.glyphs.first()?.pos.y));
         let above = Vec2::Y * baseline.unwrap_or_default();
-        self.painter.galley(self.at(run.at) - above, galley, colour);
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the screen has no finer angles"
+        )]
+        let angle = -run.turn.radians() as f32;
+        let corner = self.at(run.at) - Rot2::from_angle(angle) * above;
+        let words = TextShape::new(corner, galley, colour).with_angle(angle);
+        self.painter.add(words);
     }
 
     fn line(&self, line: &Line) {

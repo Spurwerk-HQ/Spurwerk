@@ -15,11 +15,14 @@ use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
 use spwk_document_builder::api::PlanColours;
+use spwk_document_builder::api::PlanNotes;
+use spwk_document_builder::api::PlanStyle;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
@@ -303,15 +306,22 @@ impl ExportDialog {
 
     /// The document that is printed now.
     fn printed(&mut self, context: ExportContext<'_>) -> Option<&Printed> {
-        if !matches!(self.format(context.exporters), Some(Format::Document(_))) {
+        let Some(Format::Document(exporter)) = self.format(context.exporters) else {
             return None;
-        }
+        };
+        let notes = match exporter.pages {
+            PageCount::Any => PlanNotes::Listed,
+            PageCount::One => PlanNotes::LeftOut,
+        };
         let job = PrintJob {
             project: Arc::clone(context.project),
             content: self.content,
             page: self.page,
             scale: self.scale,
-            colours: self.colours,
+            style: PlanStyle {
+                colours: self.colours,
+                notes,
+            },
             title: self.title.clone(),
         };
         let kept = self.printed.take().filter(|kept| kept.job == job);

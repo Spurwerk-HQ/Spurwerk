@@ -17,13 +17,14 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 
+use crate::annotation_drawing::note_mark;
 use crate::plan_document::PlanOptions;
-use crate::plan_document::PlannedTrack;
-use crate::plan_drawing::grid_step;
 use crate::plan_drawing::joint;
-use crate::plan_drawing::straight;
+use crate::sheet::grid_step;
+use crate::sheet::straight;
+use crate::shown_plan::ShownPlan;
 
-impl PlannedTrack<'_> {
+impl ShownPlan<'_> {
     /// The entries for everything that the plan shows.
     pub(crate) fn legend(&self, project: &Project, options: PlanOptions) -> Vec<LegendEntry> {
         let middle = LEGEND_SAMPLE / 2.0;
@@ -32,22 +33,27 @@ impl PlannedTrack<'_> {
         let track = |ink| line(ink, LineWeight::Track);
         let mut entries = Vec::new();
         for layer in self.layers.values() {
-            entries.push(entry(
-                track(options.colours.ink(layer)),
-                self.track_name(layer),
-            ));
+            if let Some(name) = self.layer_name(layer) {
+                entries.push(entry(track(options.style.colours.ink(layer)), name));
+            }
         }
         let joined = |insulation| {
             let mut shapes = track(Ink::Primary);
             shapes.extend(joint(middle, DVec2::NEG_Y, insulation));
             shapes
         };
-        let joints = MessageId::new("print-legend-joint").into();
-        entries.push(entry(joined(Insulation::None), joints));
+        if !self.pieces.is_empty() {
+            let joints = MessageId::new("print-legend-joint").into();
+            entries.push(entry(joined(Insulation::None), joints));
+        }
         let is_insulated = |one: spwk_track::api::Connection| one.insulation() != Insulation::None;
         if project.track().connections().any(is_insulated) {
             let insulated = MessageId::new("print-legend-insulated-joint").into();
             entries.push(entry(joined(Insulation::Both), insulated));
+        }
+        if !self.notes.is_empty() {
+            let notes = MessageId::new("print-legend-note").into();
+            entries.push(entry(note_mark(middle).to_vec(), notes));
         }
         let step = vec![(
             "spacing",
@@ -58,17 +64,19 @@ impl PlannedTrack<'_> {
         entries
     }
 
-    /// What the track of `layer` is called; a single layer without a colour needs no name.
-    fn track_name(&self, layer: &Layer) -> Text {
+    /// What is on `layer`; a single layer without a colour needs no name, and nothing at all if it
+    /// holds no track.
+    fn layer_name(&self, layer: &Layer) -> Option<Text> {
         if self.layers.len() == 1 && layer.colour.is_none() {
-            return MessageId::new("print-legend-track").into();
+            let track = MessageId::new("print-legend-track");
+            return (!self.pieces.is_empty()).then_some(track.into());
         }
         if layer.name.is_empty() {
             let number = Argument::Text(layer.id.number().to_string());
             let id = MessageId::new("layer-without-name");
-            return Text::Message(id, vec![("number", number)]);
+            return Some(Text::Message(id, vec![("number", number)]));
         }
-        Text::Plain(layer.name.clone())
+        Some(Text::Plain(layer.name.clone()))
     }
 }
 
