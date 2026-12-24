@@ -12,6 +12,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 Use the projected article, lot, edit and stock examples to check
 [write requests](raw-writes.md). Insert the technical counts as raw
 tokens so the fixture generator cannot normalise their spelling.
+Use the same [825 inputs](read-cases.md#equipment-count-matrix) for each
+request shape as for a preview or a full page.
 Exercise both allowed and rejected cases before evaluating permissions.
 The synthetic requests make no reservation and change no inventory.
 
@@ -217,29 +219,8 @@ fn require_exact_equipment_tokens_on_creation_and_edit() {
     for (request, kind, source, group) in changes() {
         for key in ["axles", "bogies", "tractionTyres"] {
             let mut body = super::sample(source).0;
-            body[group]["technical"] = json!({key:255});
-            let original = body.to_string();
-            assert!(valid(request, kind, original.as_bytes()));
-            for token in [
-                "0",
-                "1",
-                "2",
-                "2.0",
-                "2e0",
-                "-0",
-                "02",
-                "\"2\"",
-                "1.999999999999999999",
-                "256",
-            ] {
-                let bytes = original.replace("255", token);
-                let expected = matches!(token, "1" | "2") || (token == "0" && key != "axles");
-                assert_eq!(
-                    valid(request, kind, bytes.as_bytes()),
-                    expected,
-                    "{key} {token}"
-                );
-            }
+            body[group]["technical"] = json!({(key):"COUNT"});
+            super::read_cases::check_counts(key, &body, |bytes| valid(request, kind, bytes));
         }
     }
 }

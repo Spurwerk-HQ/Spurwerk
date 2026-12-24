@@ -16,6 +16,16 @@ A failed page must return no markers and retain the prior selection.
 The valid controls prevent rejection of an entire group from passing
 as a field check. These inputs are local synthetic data.
 
+## Equipment count matrix
+
+Use one [digit rule](README.md#equipment-counts) for the single preview,
+record 100, article creation and object editing. Each route checks the
+three fields individually. For each field try 0 through 256 inclusive,
+then 18 more tokens including a sign, a quoted number, a non-ASCII digit,
+a fraction near an integer and an exponent. Replace only the named marker
+in the serialised body. Check all 825 cases per route without issuing a
+grant. A rejected read must leave the set of known records empty.
+
 ```rust
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: The Spurwerk contributors
@@ -195,38 +205,72 @@ fn invalid_nested_data_keeps_an_existing_selection_intact() {
     assert!(reads.known.contains_key(&super::RecordId(TARGET)));
 }
 
+/// Exercises each spelling at the single marked position in a synthetic body.
+pub(super) fn check_counts(key: &str, body: &Value, mut accepts: impl FnMut(&[u8]) -> bool) {
+    const INVALID: [&str; 18] = [
+        "-1",
+        "-0",
+        "+2",
+        "02",
+        "2.0",
+        "2e0",
+        "2E+0",
+        "1.999999999999999999",
+        "2.000000000000000001",
+        "0.0",
+        "0e0",
+        "\"2\"",
+        "null",
+        "true",
+        "{}",
+        "[]",
+        "２",
+        "256.0",
+    ];
+    let template = body.to_string();
+    let marker = format!(r#""{key}":"COUNT""#);
+    assert_eq!(template.matches(&marker).count(), 1);
+    let mut probe = |token: &str| {
+        let message = template.replace(&marker, &format!(r#""{key}":{token}"#));
+        accepts(message.as_bytes())
+    };
+    let minimum = match key {
+        "axles" => 1,
+        "bogies" | "tractionTyres" => 0,
+        _ => panic!("unexpected equipment field"),
+    };
+    for count in 0..=256 {
+        let expected = (minimum..=255).contains(&count);
+        assert_eq!(probe(&count.to_string()), expected, "{key} {count}");
+    }
+    for token in INVALID {
+        assert!(!probe(token), "{key} {token}");
+    }
+}
+
 #[test]
 fn technical_counts_use_unsigned_digit_tokens() {
     for key in ["axles", "bogies", "tractionTyres"] {
-        let mut valid = record(&json!({"technical":{(key):2}}));
-        accept(&valid["item"]["fields"]);
-        let page = review::full_page(valid["item"].clone());
-        let pattern = format!(r#""{key}":2"#);
-        for body in [&valid, &page] {
-            let text = body
-                .to_string()
-                .replace(&pattern, &format!(r#""{key}":02"#));
-            assert!(super::Reply::decode(super::OK, text.as_bytes()).is_none());
-        }
-        for token in [
-            "2.0",
-            "2e0",
-            "256",
-            "-0",
-            "1.999999999999999999",
-            "2.000000000000000001",
-        ] {
-            let swap = |body: &Value| {
-                let mut text = body.to_string();
-                assert_eq!(text.matches(&pattern).count(), 1);
-                text = text.replace(&pattern, &format!(r#""{key}":{token}"#));
-                super::sample(&text)
+        let mut record = record(&json!({"technical":{(key):"COUNT"}}));
+        check_counts(key, &record, |bytes| {
+            let Some(reply) = super::Reply::decode(super::OK, bytes) else {
+                return false;
             };
-            super::rejected_preview(&swap(&valid), TARGET, TAG);
-            super::rejected_page(&swap(&page));
-        }
-        valid["item"]["fields"]["technical"][key] = json!("2");
-        refuse(&valid["item"]["fields"]);
+            let mut reads = ReadSet::new(SELECTED);
+            let accepted = reply.preview(&mut reads, TARGET, TAG);
+            assert_eq!(reads.known.len(), usize::from(accepted));
+            accepted
+        });
+        let page = review::full_page(record["item"].take());
+        check_counts(key, &page, |bytes| {
+            let Some(reply) = super::Reply::decode(super::OK, bytes) else {
+                return false;
+            };
+            let mut reads = ReadSet::new(SELECTED);
+            let accepted = reply.page(&mut reads, None, &[]).is_some();
+            assert_eq!(reads.known.len(), if accepted { PAGE_LIMIT } else { 0 });
+            accepted
+        });
     }
 }
 ```

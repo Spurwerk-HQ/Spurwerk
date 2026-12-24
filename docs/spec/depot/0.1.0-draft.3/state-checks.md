@@ -267,11 +267,11 @@ function New-InventoryTrial {
         page_cases = '48B6DD670CE9FE20E44C9FA1F8BD2B51410DB891DD6006539E7EA5DB19CB8B4E'
         page_matrix = 'EC9B30F24FE1FD777DC0B8A48A2595AFD6D8A02D3B6722DCB6F3948AD24C593D'
         writes = 'E90849FB90F23A80F3BF6E59E6C63A9DA2EEDDE83111CD619130FF04A1AF9F04'
-        write_cases = '7EBA637C7D225F5A2359DE9892A6A8C0006FB6196822321985AD80D4E4957469'
+        write_cases = '3AFEBAD1DA0F277A0DB416D4A70A77BEF0DC2034E39EEF95729F051BC940B912'
         read_fields = '926F2C1E8DBB2EC6516E22EF7F7C9C8019DFB4573AE03211A3FD75C968B43B4E'
         scalar = '403B85EF59F5F04553C222C9B669DBE1EBB3E9673ED3DD1A1CC709186BC67F70'
         clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
-        read_cases = 'F3304D0F62AEDB029FEC666F5FE9E15EB2A21550B7D8B125E2075932655738B8'
+        read_cases = 'AB3364A403A79B97C774C49EC33BED1B849861E9A6E7D776829C468BBB8A89FF'
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
         receipt_fields = 'E0EE9ED1BAC0E926AFAA6B19EE172A03A2D5E8B3975B4D80D9FC86AE0F60DDED'
         upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
@@ -322,7 +322,8 @@ namespace. Check twelve [page sequences](page-cases.md) and
 [expiry during a hold](page-matrix.md). Compare the [160 ordered decisions](page-matrix.md)
 with the existing Depot page result in the joint run.
 Check eight [write cases](write-cases.md) through the same
-bounded reader. The shared [identifier rule](identifiers.md) covers
+bounded reader. Both sets use the [equipment count matrix](read-cases.md#equipment-count-matrix)
+to check 3,300 raw inputs. The shared [identifier rule](identifiers.md) covers
 these reads and writes, record receipts and upload receipts.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.

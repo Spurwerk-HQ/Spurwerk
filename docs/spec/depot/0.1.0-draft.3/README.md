@@ -34,7 +34,7 @@ quoted digits. Check this before any numeric conversion that could
 discard the spelling. The unchanged [schema](exchange.json) checks
 the range. [JSON Schema integers](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.1.1)
 also include numbers with a zero fractional part. See the additional
-[field checks](read-fields.md), [read fixtures](read-cases.md) and
+[field checks](read-fields.md), [equipment count matrix](read-cases.md#equipment-count-matrix) and
 [write fixtures](write-cases.md).
 Checked the schema and [JSON grammar](https://www.rfc-editor.org/rfc/rfc8259#section-6)
 on 24 December 2026.
