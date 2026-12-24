@@ -156,7 +156,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '1D8391F1162BB2476C2E5BB366F552A84E794E447EC64E921D2F9DE4F8B14E59'
+$expected = '591656BD17C083CE02171E8D7AD78C50393ED869BB83CE84D41424E15D9A47E0'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -183,7 +183,7 @@ joint comparison. Neither mode accepts external messages.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '1D8391F1162BB2476C2E5BB366F552A84E794E447EC64E921D2F9DE4F8B14E59') { throw 'Comparison changed' }
+    '591656BD17C083CE02171E8D7AD78C50393ED869BB83CE84D41424E15D9A47E0') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

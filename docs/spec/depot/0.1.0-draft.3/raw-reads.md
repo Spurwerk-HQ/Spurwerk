@@ -9,6 +9,9 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [Run the fixtures](comparison-setup.md#run) · [Examples and schema checks](exchange-checks.md) · [Page recovery](../0.1.0-draft.2/pages-trial.md)
 
+The [write checks](raw-writes.md) share the byte reader, context
+shape and field checks in the temporary record module.
+
 ## Read one response
 
 Use only the projected synthetic examples and their local variations.
@@ -39,7 +42,7 @@ External inputs still require bounded field decoding and fuzz coverage.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Bind synthetic read envelopes to the selected inventory and request.
+//! Check record envelopes and bind synthetic read replies to their request.
 
 #[path = "clearance.rs"]
 mod clearance;
@@ -53,6 +56,10 @@ mod read_fields;
 mod scalar;
 #[path = "wire.rs"]
 mod wire;
+#[path = "write_cases.rs"]
+mod write_cases;
+#[path = "writes.rs"]
+mod writes;
 
 use serde_json::{Value, json};
 
@@ -104,21 +111,29 @@ fn item_envelope(item: &Value) -> bool {
         && fields.is_none_or(|value| !archived && read_fields::valid(item, value))
 }
 
+fn decode(body: &[u8]) -> Option<Value> {
+    wire::check(body).ok()?;
+    serde_json::from_slice(body).ok()
+}
+
+fn closed_context(body: &Value) -> bool {
+    let context = &body["context"];
+    closed(context, ["version", "instance", "inventory", "generation"])
+        && ["instance", "inventory", "generation"]
+            .iter()
+            .all(|key| id(&context[*key]).is_some())
+}
+
 impl Reply {
     fn decode(status: u16, body: &[u8]) -> Option<Self> {
         if status != OK {
             return None;
         }
-        wire::check(body).ok()?;
-        serde_json::from_slice(body).ok().map(Self)
+        decode(body).map(Self)
     }
 
     fn envelope<const N: usize>(&self, names: [&str; N]) -> bool {
-        closed(&self.0, names)
-            && closed(
-                &self.0["context"],
-                ["version", "instance", "inventory", "generation"],
-            )
+        closed(&self.0, names) && closed_context(&self.0)
     }
 
     fn preview<'a>(&'a self, reads: &mut ReadSet<'a>, target: &str, tag: Option<&str>) -> bool {

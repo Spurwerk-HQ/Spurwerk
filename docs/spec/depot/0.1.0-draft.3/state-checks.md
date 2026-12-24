@@ -234,7 +234,9 @@ function New-InventoryTrial {
         proof = Get-ExampleBlock proof-shape rust
         raw_replies = Get-ExampleBlock raw-replies rust
         receipt = Get-ExampleBlock raw-receipts rust
-        reads = Get-ExampleBlock raw-reads rust
+        records = Get-ExampleBlock raw-reads rust
+        writes = Get-ExampleBlock raw-writes rust
+        write_cases = Get-ExampleBlock write-cases rust
         read_fields = Get-ExampleBlock read-fields rust
         scalar = Get-ExampleBlock read-fields rust 1
         clearance = Get-ExampleBlock read-clearance rust
@@ -255,8 +257,10 @@ function New-InventoryTrial {
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
-        reads = 'E71BA16F12D1E8596E02146AA7CED884A32C23D199E5F2943C0A1ACC41396E46'
-        read_fields = 'DA7C105756E42747A39CAFE991F753BB3146D653A712CA6CDA98C32D6E5F087E'
+        records = '92017A62ECA7B0C4D37DE0B15E93F5B6AD9C54163E46F250778001CE0B846ED3'
+        writes = 'E90849FB90F23A80F3BF6E59E6C63A9DA2EEDDE83111CD619130FF04A1AF9F04'
+        write_cases = '7EBA637C7D225F5A2359DE9892A6A8C0006FB6196822321985AD80D4E4957469'
+        read_fields = '926F2C1E8DBB2EC6516E22EF7F7C9C8019DFB4573AE03211A3FD75C968B43B4E'
         scalar = '403B85EF59F5F04553C222C9B669DBE1EBB3E9673ED3DD1A1CC709186BC67F70'
         clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
         read_cases = 'F3304D0F62AEDB029FEC666F5FE9E15EB2A21550B7D8B125E2075932655738B8'
@@ -287,7 +291,7 @@ function New-InventoryTrial {
     }
     $current = $original.Replace($match, 'context["version"] == "0.1.0-draft.3"').Replace(
         $refusal, '("version", "0.1.0-draft.2")')
-    $current = $current.TrimEnd() + [char]10 + [char]10 + '#[path = "../../src/reads.rs"]' + [char]10 + 'mod reads;' + [char]10
+    $current = $current.TrimEnd() + [char]10 + [char]10 + '#[path = "../../src/records.rs"]' + [char]10 + 'mod records;' + [char]10
     [IO.File]::WriteAllText($selection, $current)
     if ([IO.File]::ReadAllText($selection) -cne $current) { throw 'Inventory version mismatch' }
     $wire
@@ -306,8 +310,9 @@ with the old version and passed all 49 tests with the projected cases.
 
 In the temporary selection module also run eight [read envelope tests](raw-reads.md)
 and eight [nested field tests](read-cases.md) against the same record
-namespace. The shared [identifier rule](identifiers.md)
-covers these reads, record receipts and upload receipts.
+namespace. Check eight [write cases](write-cases.md) through the same
+bounded reader. The shared [identifier rule](identifiers.md) covers
+these reads and writes, record receipts and upload receipts.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
 

@@ -260,7 +260,20 @@ spellings. The independent recheck found no remaining blocker.
 All 15 altered Rust variants failed as intended on Windows x86-64.
 The restored field tests passed. All 33 changes to the assembly failed
 before the comparison could run. The trial covers synthetic read replies.
-External messages, write validation and authorisation remain separate.
+The field review covered read projections only.
+
+### Record write requests
+
+The [write checks](../spec/depot/0.1.0-draft.3/raw-writes.md) use the
+same bounded reader for creation, editing and stock changes. The
+[eight cases](../spec/depot/0.1.0-draft.3/write-cases.md) compare synthetic
+requests before permission checks. No request is sent or committed.
+
+On 24 December 2026 an independent session reviewed the write checks
+without implementation context and found no blocker. It identified
+two gaps in the test cases. Check valid maintenance, custom fields and
+documents on both paths. Reject zero and fractional piece quantities
+when moving or allocating stock as well as splitting a lot.
 
 ### Owner checklist for draft.3
 
@@ -299,6 +312,11 @@ External messages, write validation and authorisation remain separate.
   and misplaced clears fail before recording an ID. Check both the
   preview and item 100. Require unsigned digit tokens for all three
   technical counts and verify valid positive controls.
+- Check creation and editing with unsigned equipment counts, including
+  zero bogies and tyres. Reject fractional and exponent tokens, changes
+  to financial and warranty fields, empty patches and equipment on lots.
+  Verify the route and strong revision condition, closed stock actions
+  and positive quantities. A shape match grants no permission.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

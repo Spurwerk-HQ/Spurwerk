@@ -37,7 +37,7 @@ reader update. Authorisation, dispatch and recovery checks remain separate.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Validate projected record shapes before applying the decoded value rules.
+//! Validate inventory field shapes before applying the decoded value rules.
 
 use serde_json::Value;
 
@@ -72,17 +72,20 @@ fn quantity(value: &Value) -> bool {
         }
 }
 
+pub(super) fn positive_quantity(value: &Value) -> bool {
+    quantity(value) && scalar::positive(&value["amount"])
+}
+
 fn placement(value: &Value) -> bool {
     super::closed(value, ["locationId", "quantity"])
         && identifier(&value["locationId"])
-        && quantity(&value["quantity"])
-        && scalar::positive(&value["quantity"]["amount"])
+        && positive_quantity(&value["quantity"])
 }
 
 fn movement(value: &Value) -> bool {
     object(value, &["from", "to", "quantity"], |key, entry| match key {
         "from" | "to" | "operation" => identifier(entry),
-        "quantity" => quantity(entry) && scalar::positive(&entry["amount"]),
+        "quantity" => positive_quantity(entry),
         _ => false,
     })
 }

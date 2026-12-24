@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 [OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
 [Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md) ·
 [Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Receipt checks](raw-receipts.md) ·
-[Upload checks](raw-uploads.md) · [Shared fields](receipt-fields.md) · [Read checks](raw-reads.md)
+[Upload checks](raw-uploads.md) · [Shared fields](receipt-fields.md) · [Read checks](raw-reads.md) · [Write checks](raw-writes.md)
 
 This version applies [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 to R-COL-11 through R-COL-13 on desktop and headless. It changes credential
@@ -34,7 +34,8 @@ quoted digits. Check this before any numeric conversion that could
 discard the spelling. The unchanged [schema](exchange.json) checks
 the range. [JSON Schema integers](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.1.1)
 also include numbers with a zero fractional part. See the additional
-[read checks](read-fields.md) and [byte fixtures](read-cases.md).
+[field checks](read-fields.md), [read fixtures](read-cases.md) and
+[write fixtures](write-cases.md).
 Checked the schema and [JSON grammar](https://www.rfc-editor.org/rfc/rfc8259#section-6)
 on 24 December 2026.
 
