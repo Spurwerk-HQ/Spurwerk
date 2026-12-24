@@ -32,7 +32,9 @@ An article from another program names no sources.
 ## Remove imported articles {#remove}
 
 *File > Imported articles…* lists every data set with its program and the number of its articles.
-*Remove…* takes the selected one out of the Catalogue after a question.
+*Remove data set* takes the selected one out of the Catalogue. Every Project then shows its pieces from
+it as placeholders. *Undo removal* brings the data set back, and *Undo import* takes the last import
+back, until you close Spurwerk.
 
 If you import a newer version of a file, the older one stays in the list as *Earlier version*. The
 Projects planned with it still need it.

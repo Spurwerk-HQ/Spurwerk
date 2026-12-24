@@ -36,6 +36,7 @@ use spwk_ui::api::VersionKey;
 
 use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::CatalogueKeeper;
+use crate::catalogue_keeper::ChangedCatalogue;
 use crate::exporters::Exporters;
 use crate::log::event::Event;
 use crate::log::event::Loggable;
@@ -162,7 +163,7 @@ pub(crate) enum FileResult {
     /// This is what an import would bring.
     Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
     /// The Catalogue after a change, if it was made.
-    Changed(CatalogueChange, Result<Arc<Catalogue>, FileProblem>),
+    Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
 }
 
 /// Why a job was not done.

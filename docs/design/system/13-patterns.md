@@ -174,8 +174,10 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
 
 - "Imported articles…" in the menu "File" opens the list of the data sets that were imported
   into the Catalogue: the name of each, its program, the number of its articles and whether a later
-  import has taken its place. Its default button "Import…" asks for a file; "Remove…" is destructive
-  and asks once more, because undo does not bring a data set back.
+  import has taken its place. Its default button "Import…" asks for a file; "Remove data
+  set" is destructive and acts at once. The list keeps the history of its own changes until the
+  program ends: buttons named "Undo removal" and "Redo import" take the last import or removal back
+  and do it again, and are missing while there is nothing to take back.
 - After the file is chosen, a dialog with a table shows every entry that is track with its number and
   its result, those that are left out first, each with the reason and its line. The text above says
   how many entries are left out and whether the Catalogue has the data set already. The default button

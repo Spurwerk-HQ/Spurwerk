@@ -21,10 +21,15 @@ data-sets-articles = Artikel
 data-sets-state = Zustand
 data-sets-earlier = Frühere Version
 data-sets-import = Importieren …
-data-sets-remove = Entfernen …
-data-set-remove-title = Datensatz entfernen?
-data-set-remove-text = Jedes Projekt zeigt seine Stücke aus { $name } ohne Gleis, bis du die Datei wieder importierst.
 data-set-remove = Datensatz entfernen
+data-sets-undo = { $edit ->
+    [import] Import rückgängig machen
+   *[removal] Entfernen rückgängig machen
+}
+data-sets-redo = { $edit ->
+    [import] Import wiederholen
+   *[removal] Entfernen wiederholen
+}
 
 ## What an import would bring, before it changes anything
 

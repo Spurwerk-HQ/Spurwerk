@@ -7,6 +7,9 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::CatalogueEdit;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_l10n::api::Arguments;
@@ -47,10 +50,29 @@ pub(crate) enum ImportOffer {
 }
 
 /// What the user wants to do with the data sets.
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum DataSetChoice {
     Import,
-    Remove(Arc<ImportedSet>),
+    Remove(DataSetId),
+    Undo,
+    Redo,
+}
+
+/// What the dialog shows and offers.
+#[derive(Clone, Debug)]
+pub(crate) struct DataSets {
+    pub(crate) catalogue: Arc<Catalogue>,
+    pub(crate) history: CatalogueHistory,
+    pub(crate) offer: ImportOffer,
+}
+
+/// The label of the button that takes back or repeats `edit`.
+fn history_label(translator: &Translator, id: &'static str, edit: CatalogueEdit) -> String {
+    let edit = match edit {
+        CatalogueEdit::Import => "import",
+        CatalogueEdit::Removal => "removal",
+    };
+    translator.text_with(MessageId::new(id), &Arguments::new().text("edit", edit))
 }
 
 /// The list of the data sets.
@@ -120,30 +142,39 @@ fn sorted(imports: &[Arc<ImportedSet>]) -> Vec<Listed<'_>> {
 }
 
 impl DataSetDialog {
-    /// Shows the list of `imports`, the latest of which is the last.
+    /// Shows the list of the imported data sets.
     pub(crate) fn show(
         &mut self,
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
-        (imports, offer): (&[Arc<ImportedSet>], ImportOffer),
+        shown: &DataSets,
     ) -> DialogOutcome<DataSetChoice> {
         let text = |id| translator.text(id);
-        let sets = sorted(imports);
+        let sets = sorted(shown.catalogue.imports());
         let mut places = sets.iter();
         let place = places.position(|one| Some(one.set.id()) == self.selected);
         let current = place.unwrap_or_default();
         let title = text(MessageId::new("data-sets-title"));
         let close = text(MessageId::new("dialog-close"));
         let import = text(MessageId::new("data-sets-import"));
-        let remove = text(MessageId::new("data-sets-remove"));
+        let remove = text(MessageId::new("data-set-remove"));
+        let label = |id, edit: Option<_>| edit.map(|edit| history_label(translator, id, edit));
+        let undo = label("data-sets-undo", shown.history.undo);
+        let redo = label("data-sets-redo", shown.history.redo);
         let mut dialog = Dialog::new("data-sets", &title, &close).kind(DialogKind::List);
-        if offer == ImportOffer::Offered {
+        if shown.offer == ImportOffer::Offered {
             dialog = dialog.action(ActionKind::Default, &import, DataSetChoice::Import);
         }
         if let Some(one) = sets.get(current) {
-            let choice = DataSetChoice::Remove(Arc::clone(one.set));
+            let choice = DataSetChoice::Remove(one.set.id());
             dialog = dialog.action(ActionKind::Destructive, &remove, choice);
+        }
+        if let Some(undo) = &undo {
+            dialog = dialog.action(ActionKind::Standard, undo, DataSetChoice::Undo);
+        }
+        if let Some(redo) = &redo {
+            dialog = dialog.action(ActionKind::Standard, redo, DataSetChoice::Redo);
         }
         dialog.show(ui, kit, |ui| {
             if sets.is_empty() {
@@ -169,24 +200,4 @@ impl DataSetDialog {
             }
         })
     }
-}
-
-/// Asks before `set` is removed.
-pub(crate) fn confirm_removal(
-    ui: &Ui,
-    kit: &Kit,
-    translator: &Translator,
-    set: &ImportedSet,
-) -> DialogOutcome<()> {
-    let text = |id| translator.text(id);
-    let arguments = Arguments::new().text("name", &set.source().collection);
-    let description = translator.text_with(MessageId::new("data-set-remove-text"), &arguments);
-    let title = text(MessageId::new("data-set-remove-title"));
-    let cancel = text(MessageId::new("dialog-cancel"));
-    let remove = text(MessageId::new("data-set-remove"));
-    Dialog::new("data-set-removal", &title, &cancel)
-        .kind(DialogKind::Confirmation)
-        .description(&description)
-        .action(ActionKind::Destructive, &remove, ())
-        .show(ui, kit, |_| ())
 }

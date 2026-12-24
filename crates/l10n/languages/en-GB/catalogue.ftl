@@ -35,14 +35,18 @@ data-sets-state = State
 data-sets-earlier = Earlier version
 # Button that asks for a file and then shows what it would bring. Also in the dialog about missing articles.
 data-sets-import = Import…
-# Button that removes the selected data set after a question.
-data-sets-remove = Remove…
-# Title of that question.
-data-set-remove-title = Remove data set?
-# Text of that question. $name is the name of the data set. Pieces are pieces of track.
-data-set-remove-text = Every Project shows its pieces from { $name } without their track until you import the file again.
-# Button of that question.
+# Button that takes the selected data set out at once; the next button brings it back.
 data-set-remove = Remove data set
+# Button that takes the last change of the list back. $edit is that change: import or removal.
+data-sets-undo = { $edit ->
+    [import] Undo import
+   *[removal] Undo removal
+}
+# Button that does the change again that was taken back last. $edit as above.
+data-sets-redo = { $edit ->
+    [import] Redo import
+   *[removal] Redo removal
+}
 
 ## What an import would bring, before it changes anything
 

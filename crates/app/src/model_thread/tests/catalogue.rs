@@ -4,6 +4,9 @@
 //! Importing articles and Projects that use them.
 
 use glam::DVec2;
+use spwk_catalogue::api::CatalogueCommand;
+use spwk_catalogue::api::CatalogueEdit;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
 use spwk_geometry::api::Placement;
 use spwk_ports_component::api::ComponentId;
@@ -59,7 +62,10 @@ fn preview(desk: &mut ModelThread, file: &FileLocation) -> Arc<ImportPreview> {
 
 fn import(desk: &mut ModelThread, file: &FileLocation) -> ProjectState {
     let set = Arc::clone(&preview(desk, file).set);
-    let state = ask(desk, ProjectRequest::Import(Arc::clone(&set)));
+    let state = ask(
+        desk,
+        ProjectRequest::ChangeCatalogue(CatalogueCommand::Import(Arc::clone(&set))),
+    );
     assert_eq!(desk.take_message(), Some(ProjectMessage::Imported(set)));
     state
 }
@@ -106,9 +112,52 @@ fn an_import_is_shown_before_it_changes_anything() {
     computer.run(|desk| {
         let state = settled(desk);
         let id = state.catalogue.imports()[0].id();
-        let state = ask(desk, ProjectRequest::RemoveImport(id));
+        let remove = CatalogueCommand::RemoveImport(id);
+        let state = ask(desk, ProjectRequest::ChangeCatalogue(remove));
         assert_eq!(state.catalogue.articles().count(), 0);
         assert_eq!(desk.take_message(), None);
+    });
+}
+
+#[test]
+fn a_removed_data_set_comes_back_with_its_track() {
+    let (folder, computer) = (TestFolder::new(), Computer::new());
+    let project = folder.location("Layout.spwk");
+    computer.run(|desk| {
+        let state = import(desk, &write(&folder, FILE));
+        save_with_piece(desk, &project);
+        let remove = CatalogueCommand::RemoveImport(state.catalogue.imports()[0].id());
+        let removal = Some(CatalogueEdit::Removal);
+        for (request, undo, redo, count) in [
+            (ProjectRequest::ChangeCatalogue(remove), removal, None, 0),
+            (
+                ProjectRequest::UndoCatalogue,
+                Some(CatalogueEdit::Import),
+                removal,
+                1,
+            ),
+            (ProjectRequest::RedoCatalogue, removal, None, 0),
+            (
+                ProjectRequest::UndoCatalogue,
+                Some(CatalogueEdit::Import),
+                removal,
+                1,
+            ),
+        ] {
+            let state = ask(desk, request);
+            assert_eq!(state.catalogue_history, CatalogueHistory { undo, redo });
+            assert_eq!(state.catalogue.articles().count(), count);
+            assert_eq!(desk.take_message(), None);
+        }
+        assert_eq!(
+            shapeless(&ask(desk, ProjectRequest::Open(project.clone()))),
+            0
+        );
+    });
+    computer.run(|desk| {
+        let state = settled(desk);
+        assert_eq!(state.catalogue.articles().count(), 1);
+        assert_eq!(state.catalogue_history, CatalogueHistory::default());
     });
 }
 
@@ -186,7 +235,10 @@ fn a_catalogue_that_cannot_be_used_is_told() {
     let file = write(&folder, FILE);
     with_desk(|desk| {
         let set = Arc::clone(&preview(desk, &file).set);
-        ask(desk, ProjectRequest::Import(set));
+        ask(
+            desk,
+            ProjectRequest::ChangeCatalogue(CatalogueCommand::Import(set)),
+        );
         let notice = ProjectNotice::CatalogueNotSaved(SaveProblem::NoFolder);
         assert_eq!(desk.take_message(), Some(notice.into()));
     });

@@ -3,10 +3,9 @@
 
 //! The objects of a parameter file, line by line.
 
-use std::borrow::Cow;
-
 use spwk_ports_interchange::api::ImportError;
 
+use crate::decoding;
 use crate::entry::Entry;
 use crate::words::Words;
 
@@ -33,17 +32,6 @@ pub(crate) struct ParameterFile {
     pub(crate) other_entries: usize,
 }
 
-/// The text of a file; files before UTF-8 are read as Latin-1.
-fn text(file: &[u8]) -> Cow<'_, str> {
-    std::str::from_utf8(file).map_or_else(
-        |_| {
-            let letters: String = file.iter().map(|byte| char::from(*byte)).collect();
-            letters.into()
-        },
-        Cow::from,
-    )
-}
-
 impl ParameterFile {
     /// Reads the objects of `file`.
     ///
@@ -54,7 +42,7 @@ impl ParameterFile {
         if u64::try_from(file.len()).map_or(true, |size| size > MOST_BYTES) {
             return Err(ImportError::TooLarge);
         }
-        let text = text(file);
+        let text = decoding::text(file);
         let lines = text.lines().zip(1..);
         let mut lines = lines.filter(|(line, _)| {
             let line = line.trim_start();
@@ -134,7 +122,7 @@ mod tests {
 
     #[test]
     fn a_file_from_before_utf_8_is_read() {
-        let read = ParameterFile::read(b"CONTENTS M\xe4rklin").unwrap();
-        assert_eq!(read.title, "M\u{e4}rklin");
+        let read = ParameterFile::read(b"CONTENTS B\xf6gen").unwrap();
+        assert_eq!(read.title, "B\u{f6}gen");
     }
 }

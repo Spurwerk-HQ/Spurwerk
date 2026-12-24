@@ -9,6 +9,8 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::CatalogueEdit;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
@@ -209,7 +211,7 @@ fn a_file_without_track_cannot_be_imported() {
 }
 
 #[test]
-fn a_data_set_goes_only_after_a_question() {
+fn a_data_set_goes_and_comes_back() {
     let sets = [
         set("B track", "a"),
         set("A track", "a"),
@@ -220,17 +222,26 @@ fn a_data_set_goes_only_after_a_question() {
     assert!(window.shows("Earlier version"));
     window.tab_to("A track");
     window.press(Modifiers::NONE, Key::ArrowDown);
-    window.enter_on("data-sets-remove");
-    window.press(Modifiers::NONE, Key::Escape);
-    assert_eq!(window.files.requests(), Vec::<String>::new());
-
-    assert!(window.has_dialog());
-    window.tab_to("A track");
-    window.press(Modifiers::NONE, Key::ArrowDown);
-    window.enter_on("data-sets-remove");
+    assert!(!window.shows("Undo") && !window.shows("Redo"));
     window.enter_on("data-set-remove");
     let removed = format!("remove {}", sets[1].id());
-    assert_eq!(window.files.requests(), [removed]);
+    assert_eq!(window.files.requests(), std::slice::from_ref(&removed));
+
+    assert!(window.has_dialog());
+    window.files.change(|content| {
+        content.state.catalogue_history = CatalogueHistory {
+            undo: Some(CatalogueEdit::Removal),
+            redo: Some(CatalogueEdit::Import),
+        };
+    });
+    window.harness.run();
+    for label in ["Undo removal", "Redo import"] {
+        window.tab_to(label);
+        window.press(Modifiers::NONE, Key::Enter);
+        assert!(window.has_dialog());
+    }
+    let [undo, redo] = ["undo", "redo"].map(|step| format!("{step} in the Catalogue"));
+    assert_eq!(window.files.requests(), [removed, undo, redo]);
 }
 
 #[test]
@@ -286,7 +297,9 @@ fn the_dialogs_look_as_designed() {
         set("A track", "a"),
         set("A track", "b"),
     ];
-    let mut window = open(having(&sets), "en-GB", Vec2::new(900.0, 600.0));
+    let mut project = having(&sets);
+    project.catalogue_history.undo = Some(CatalogueEdit::Removal);
+    let mut window = open(project, "en-GB", Vec2::new(900.0, 600.0));
     window.show_data_sets();
     window.harness.snapshot("data-sets");
     window.press(Modifiers::NONE, Key::Escape);

@@ -10,6 +10,7 @@ pub mod api;
 
 mod article;
 mod catalogue;
+mod catalogue_editor;
 mod computed_geometry;
 mod data_set;
 mod ids;

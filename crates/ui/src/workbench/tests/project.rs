@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use spwk_catalogue::api::CatalogueCommand;
 use spwk_geometry::api::GeometryError;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
@@ -193,8 +194,14 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::PreviewImport(importer, file) => {
                 format!("{} reads {}", importer.as_str(), file.name())
             }
-            ProjectRequest::Import(set) => format!("import {}", set.source().collection),
-            ProjectRequest::RemoveImport(id) => format!("remove {id}"),
+            ProjectRequest::ChangeCatalogue(CatalogueCommand::Import(set)) => {
+                format!("import {}", set.source().collection)
+            }
+            ProjectRequest::ChangeCatalogue(CatalogueCommand::RemoveImport(id)) => {
+                format!("remove {id}")
+            }
+            ProjectRequest::UndoCatalogue => "undo in the Catalogue".to_owned(),
+            ProjectRequest::RedoCatalogue => "redo in the Catalogue".to_owned(),
         };
         self.files.change(|content| content.requests.push(text));
     }

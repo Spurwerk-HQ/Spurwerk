@@ -11,14 +11,12 @@ mod messages;
 
 use std::collections::BTreeSet;
 use std::mem;
-use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_catalogue::api::ArticleId;
-use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
@@ -111,8 +109,6 @@ enum Step {
     Exporting(Box<ExportDialog>),
     /// Shows what was imported.
     ShowingDataSets(DataSetDialog),
-    /// Asks whether a data set is to go.
-    Removing(Arc<ImportedSet>),
     /// Shows what an import would bring.
     Importing(ImportDialog),
     /// Shows the files of a note.
@@ -299,7 +295,6 @@ impl ProjectFlow {
                 self.export_dialog(ui, kit, (translator, lengths, languages), dialog)
             }
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
-            Step::Removing(set) => self.removal_dialog(ui, kit, translator, set),
             Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
             Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
             Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
@@ -346,7 +341,6 @@ impl ProjectFlow {
             | Step::Switching(_)
             | Step::Exporting(_)
             | Step::ShowingDataSets(_)
-            | Step::Removing(_)
             | Step::Importing(_)
             | Step::ShowingAttachments(_)
             | Step::Describing(_)

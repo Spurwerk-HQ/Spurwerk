@@ -6,6 +6,7 @@
 use std::mem;
 use std::sync::Arc;
 
+use spwk_catalogue::api::CatalogueCommand;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::FileLocation;
@@ -32,6 +33,7 @@ use super::problems::missing_part;
 use super::problems::open_failure;
 use super::problems::save_problem;
 use crate::catalogue_keeper::CatalogueChange;
+use crate::catalogue_keeper::ChangedCatalogue;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
 
@@ -56,15 +58,21 @@ impl Model {
             FileResult::Previewed(file, Err(problem)) => {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
             }
-            FileResult::Changed(change, Ok(catalogue)) => {
+            FileResult::Changed(change, Ok(changed)) => {
+                let ChangedCatalogue { catalogue, history } = changed;
                 for project in self.projects() {
                     project.editor.resolve(&catalogue);
                     project.snapshot.state = None;
                 }
                 self.catalogue = catalogue;
+                self.catalogue_history = history;
                 match change {
-                    CatalogueChange::Import(set) => Some(ProjectMessage::Imported(set)),
-                    CatalogueChange::Remove(_) => None,
+                    CatalogueChange::Execute(CatalogueCommand::Import(set)) => {
+                        Some(ProjectMessage::Imported(set))
+                    }
+                    CatalogueChange::Execute(CatalogueCommand::RemoveImport(_))
+                    | CatalogueChange::Undo
+                    | CatalogueChange::Redo => None,
                 }
             }
             FileResult::Changed(_, Err(problem)) => {

@@ -1400,8 +1400,8 @@ msgid "Remove imported articles"
 msgstr "Importierte Artikel entfernen"
 
 #: src/articles.md
-msgid "_File > Imported articles…_ lists every data set with its program and the number of its articles. _Remove…_ takes the selected one out of the Catalogue after a question."
-msgstr "_Datei > Importierte Artikel…_ listet jeden Datensatz mit seinem Programm und der Zahl seiner Artikel auf. _Entfernen…_ nimmt den ausgewählten nach einer Rückfrage aus dem Katalog."
+msgid "_File > Imported articles…_ lists every data set with its program and the number of its articles. _Remove data set_ takes the selected one out of the Catalogue. Every Project then shows its pieces from it as placeholders. _Undo removal_ brings the data set back, and _Undo import_ takes the last import back, until you close Spurwerk."
+msgstr "_Datei > Importierte Artikel …_ führt jeden Datensatz mit seinem Programm und der Zahl seiner Artikel auf. _Datensatz entfernen_ nimmt den ausgewählten aus dem Katalog. Jedes Projekt zeigt seine Stücke daraus dann als Platzhalter. _Entfernen rückgängig machen_ holt den Datensatz zurück, und _Import rückgängig machen_ nimmt den letzten Import zurück, bis du Spurwerk schließt."
 
 #: src/articles.md
 msgid "If you import a newer version of a file, the older one stays in the list as _Earlier version_. The Projects planned with it still need it."

@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_plan_check::api::Finding;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Editor;
@@ -71,6 +72,7 @@ pub(crate) struct Model {
     versions: Arc<[KeptVersion]>,
     left_unsaved: Option<KeptVersion>,
     catalogue: Arc<Catalogue>,
+    catalogue_history: CatalogueHistory,
 }
 
 impl Default for Model {
@@ -86,6 +88,7 @@ impl Default for Model {
             versions: Arc::default(),
             left_unsaved: None,
             catalogue: Arc::default(),
+            catalogue_history: CatalogueHistory::default(),
         }
     }
 }
@@ -131,6 +134,7 @@ impl Model {
             versions: Arc::clone(&self.versions),
             left_unsaved: self.left_unsaved.clone(),
             catalogue: Arc::clone(&self.catalogue),
+            catalogue_history: self.catalogue_history,
         }
     }
 
@@ -223,8 +227,11 @@ impl Model {
             }
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
-            ProjectRequest::Import(set) => Some(FileJob::Change(CatalogueChange::Import(set))),
-            ProjectRequest::RemoveImport(id) => Some(FileJob::Change(CatalogueChange::Remove(id))),
+            ProjectRequest::ChangeCatalogue(command) => {
+                Some(FileJob::Change(CatalogueChange::Execute(command)))
+            }
+            ProjectRequest::UndoCatalogue => Some(FileJob::Change(CatalogueChange::Undo)),
+            ProjectRequest::RedoCatalogue => Some(FileJob::Change(CatalogueChange::Redo)),
             ProjectRequest::Save
             | ProjectRequest::SaveAs(_)
             | ProjectRequest::Export(..)

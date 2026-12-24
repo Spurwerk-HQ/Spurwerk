@@ -9,7 +9,8 @@ use std::time::SystemTime;
 
 use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
-use spwk_catalogue::api::DataSetId;
+use spwk_catalogue::api::CatalogueCommand;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
 use spwk_image_decoder::api::Thumbnail;
@@ -80,10 +81,12 @@ pub enum ProjectRequest {
     GiveUp(VersionKey),
     /// Reads what a file of another program would bring into the Catalogue.
     PreviewImport(ComponentId, FileLocation),
-    /// Brings what a preview showed into the Catalogue.
-    Import(Arc<ImportedSet>),
-    /// Takes an import out of the Catalogue.
-    RemoveImport(DataSetId),
+    /// Changes the Catalogue.
+    ChangeCatalogue(CatalogueCommand),
+    /// Takes the last change of the Catalogue back.
+    UndoCatalogue,
+    /// Does the change of the Catalogue again that was taken back last.
+    RedoCatalogue,
 }
 
 /// What is written for other programs and people.
@@ -177,6 +180,8 @@ pub struct ProjectState {
     pub left_unsaved: Option<KeptVersion>,
     /// The articles that a layout can be planned with.
     pub catalogue: Arc<Catalogue>,
+    /// What can be undone and done again in the Catalogue.
+    pub catalogue_history: CatalogueHistory,
 }
 
 impl ProjectState {

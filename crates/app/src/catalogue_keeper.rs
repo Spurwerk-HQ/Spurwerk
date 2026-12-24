@@ -6,8 +6,9 @@
 use std::sync::Arc;
 
 use spwk_catalogue::api::Catalogue;
-use spwk_catalogue::api::DataSetId;
-use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::CatalogueCommand;
+use spwk_catalogue::api::CatalogueEditor;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
@@ -35,8 +36,16 @@ impl Loggable for PublishedError {}
 /// A change of the Catalogue that the user wants.
 #[derive(Clone, Debug)]
 pub(crate) enum CatalogueChange {
-    Import(Arc<ImportedSet>),
-    Remove(DataSetId),
+    Execute(CatalogueCommand),
+    Undo,
+    Redo,
+}
+
+/// The Catalogue after a change.
+#[derive(Clone, Debug)]
+pub(crate) struct ChangedCatalogue {
+    pub(crate) catalogue: Arc<Catalogue>,
+    pub(crate) history: CatalogueHistory,
 }
 
 /// Reads and changes the Catalogue of the user.
@@ -45,6 +54,7 @@ pub(crate) struct CatalogueKeeper<'a> {
     importers: Importers,
     /// `None` if the data root has no folder for the Catalogue.
     store: Option<CatalogueStore>,
+    editor: CatalogueEditor,
     /// The data sets that come with the program.
     shipped: Vec<Arc<PublishedSet>>,
 }
@@ -75,10 +85,12 @@ impl<'a> CatalogueKeeper<'a> {
         };
         let (sets, unread) =
             shipped.map_or_else(Default::default, |folder| read_shipped(files, log, &folder));
+        let imports = store.as_ref().map(CatalogueStore::imports);
         let keeper = Self {
             files,
             importers,
             store,
+            editor: CatalogueEditor::new(imports.unwrap_or_default()),
             shipped: sets,
         };
         let unread = UnreadSets {
@@ -90,8 +102,7 @@ impl<'a> CatalogueKeeper<'a> {
 
     /// Everything that the user imported and that comes with the program.
     pub(crate) fn catalogue(&self) -> Arc<Catalogue> {
-        let imported = self.store.as_ref().map(CatalogueStore::catalogue);
-        let catalogue = imported.unwrap_or_default();
+        let catalogue = Catalogue::of(self.editor.imports().to_vec());
         Arc::new(catalogue.with_published(self.shipped.clone()))
     }
 
@@ -110,13 +121,20 @@ impl<'a> CatalogueKeeper<'a> {
     pub(crate) fn change(
         &mut self,
         change: CatalogueChange,
-    ) -> Result<Arc<Catalogue>, FileProblem> {
+    ) -> Result<ChangedCatalogue, FileProblem> {
         let store = self.store.as_mut().ok_or(FileError::NotFound)?;
+        let mut editor = self.editor.clone();
         match change {
-            CatalogueChange::Import(set) => store.add(self.files, set)?,
-            CatalogueChange::Remove(id) => store.remove(id)?,
+            CatalogueChange::Execute(command) => editor.execute(command),
+            CatalogueChange::Undo => editor.undo(),
+            CatalogueChange::Redo => editor.redo(),
         }
-        Ok(self.catalogue())
+        store.keep(self.files, editor.imports())?;
+        self.editor = editor;
+        Ok(ChangedCatalogue {
+            catalogue: self.catalogue(),
+            history: self.editor.history(),
+        })
     }
 }
 
