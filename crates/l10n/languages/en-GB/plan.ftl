@@ -75,6 +75,10 @@ plan-measured-point = X { $x }, Y { $y }
 plan-measured-way = { $distance } at { $angle }°: right { $right }, up { $up }
 # Label of the protractor. $angle is the angle between the ways from its first point to the two others, up to 180.
 plan-measured-angle = Angle: { $angle }°
+# Label of the tool "Distance along the track". $distance is the length of the shortest way that a train can take between the two points, with its unit.
+plan-measured-track = { $distance } along the track
+# Label of the tool "Distance along the track" when no train can go from one point to the other without turning back, or when a point does not lie on track.
+plan-measured-no-track = No way along the track
 
 # Label beside the pointer while a rectangle or an ellipse is drawn. $width and $height are its size with the unit.
 plan-drawn-frame = { $width } × { $height }
@@ -248,6 +252,8 @@ command-tool-cut = Cut track
 command-tool-ruler = Ruler
 # Tool in the menu "Drawing": measures the angle between two ways from a point of the plan.
 command-tool-protractor = Protractor
+# Tool in the menu "Drawing": measures the shortest way along the track between two points on it.
+command-tool-track-way = Distance along the track
 # Command that adds a straight at the free end of the selected piece.
 command-add-straight = Add straight
 # Command that adds a curve to the left at the free end of the selected piece.

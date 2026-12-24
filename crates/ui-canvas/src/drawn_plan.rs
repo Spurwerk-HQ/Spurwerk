@@ -17,6 +17,8 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Piece;
+use spwk_track::api::TrackPlan;
+use spwk_track::api::TrackPoint;
 
 use crate::annotations::Annotation;
 use crate::annotations::Annotations;
@@ -237,6 +239,31 @@ impl DrawnPlan {
             (distance <= reach + placed.half_gauge()).then_some((placed.drawn.piece.id, distance))
         });
         distances.min_by(|(_, one), (_, other)| one.total_cmp(other))
+    }
+
+    /// The place on the track nearest to `point` within `reach` millimetres of it, also on locked
+    /// layers.
+    pub(crate) fn on_track(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> Option<TrackPoint> {
+        let places = self.places_on_track(track, point, reach);
+        let distance = |place: &TrackPoint| place.position.distance_squared(point);
+        places.min_by(|one, other| distance(one).total_cmp(&distance(other)))
+    }
+
+    /// The place on every piece whose track lies within `reach` millimetres of `point`.
+    pub(crate) fn places_on_track(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> impl Iterator<Item = TrackPoint> {
+        let near = self.near(Bounds::at(point).grown(reach));
+        let places = near.filter_map(move |placed| track.point_on(placed.drawn.piece.id, point));
+        places.filter(move |place| place.position.distance(point) <= reach)
     }
 
     /// A piece that is drawn.

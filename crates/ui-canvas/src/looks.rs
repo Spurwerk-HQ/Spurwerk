@@ -134,6 +134,13 @@ fn ruler() {
 }
 
 #[test]
+fn track_way() {
+    let points = [Pos2::new(200.0, 265.0), Pos2::new(250.0, 36.0)];
+    let tool = Tool::Measure(Instrument::TrackWay);
+    compare_after(oval(), "track-way", tool, &points);
+}
+
+#[test]
 fn protractor() {
     let points = [
         Pos2::new(140.0, 220.0),

@@ -34,6 +34,7 @@ mod drawing;
 mod flex;
 mod hand;
 mod measuring;
+mod names;
 mod navigating;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
@@ -95,9 +96,13 @@ fn three() -> Editor {
 }
 
 fn shown(editor: Editor) -> Harness<'static, Desk> {
+    shown_in("en-GB", editor)
+}
+
+fn shown_in(language: &str, editor: Editor) -> Harness<'static, Desk> {
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
     let installed = kit.clone();
-    let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
+    let translator = Translator::new(&Languages::bundled().unwrap(), language).unwrap();
     let mut project = Arc::new(editor.project().clone());
     let mut harness = Harness::builder()
         .with_size(SIZE)

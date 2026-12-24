@@ -52,6 +52,8 @@ plan-drawn-too-tight = Zu eng: Der Mindestradius beträgt { $radius }
 plan-measured-point = X { $x }, Y { $y }
 plan-measured-way = { $distance } bei { $angle }°: rechts { $right }, oben { $up }
 plan-measured-angle = Winkel: { $angle }°
+plan-measured-track = { $distance } entlang des Gleises
+plan-measured-no-track = Kein Weg entlang des Gleises
 
 plan-drawn-frame = { $width } × { $height }
 
@@ -148,6 +150,7 @@ command-tool-draw = Gleis zeichnen
 command-tool-cut = Gleis schneiden
 command-tool-ruler = Lineal
 command-tool-protractor = Winkelmesser
+command-tool-track-way = Strecke entlang des Gleises
 command-add-straight = Gerade anfügen
 command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen

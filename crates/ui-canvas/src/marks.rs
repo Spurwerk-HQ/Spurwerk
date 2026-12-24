@@ -55,6 +55,15 @@ impl Marks<'_> {
         self.painter.add(Shape::closed_line(outline, stroke));
     }
 
+    /// Points of `curve` on the screen, between which straight lines look like it.
+    pub(crate) fn along(&self, curve: &Curve) -> Vec<Pos2> {
+        let tolerance = Length::from_millimetres(self.camera.reach(OUTLINE_TOLERANCE));
+        let points = curve.polyline(tolerance).into_iter();
+        points
+            .map(|point| self.camera.to_screen(point, self.view))
+            .collect()
+    }
+
     /// The points on both sides of `curve` in the order of a closed line.
     fn around(&self, curve: &Curve, distance: f64) -> Vec<Pos2> {
         let tolerance = Length::from_millimetres(self.camera.reach(OUTLINE_TOLERANCE));

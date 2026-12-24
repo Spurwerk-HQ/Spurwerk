@@ -27,9 +27,10 @@ pub(crate) const DRAWING_TOOLS: [Tool; 6] = {
 };
 
 /// The tools that measure on the plan.
-pub(crate) const MEASURING_TOOLS: [Tool; 2] = [
+pub(crate) const MEASURING_TOOLS: [Tool; 3] = [
     Tool::Measure(Instrument::Ruler),
     Tool::Measure(Instrument::Protractor),
+    Tool::Measure(Instrument::TrackWay),
 ];
 
 /// The name in the settings, which stays the same in every version.
@@ -46,6 +47,7 @@ pub(crate) const fn id(tool: Tool) -> &'static str {
         Tool::Annotate(Figure::Note) => "tool-note",
         Tool::Measure(Instrument::Ruler) => "tool-ruler",
         Tool::Measure(Instrument::Protractor) => "tool-protractor",
+        Tool::Measure(Instrument::TrackWay) => "tool-track-way",
     }
 }
 
@@ -57,6 +59,7 @@ pub(crate) const fn label(tool: Tool) -> MessageId {
         Tool::Annotate(figure) => figure_name(figure),
         Tool::Measure(Instrument::Ruler) => MessageId::new("command-tool-ruler"),
         Tool::Measure(Instrument::Protractor) => MessageId::new("command-tool-protractor"),
+        Tool::Measure(Instrument::TrackWay) => MessageId::new("command-tool-track-way"),
     }
 }
 

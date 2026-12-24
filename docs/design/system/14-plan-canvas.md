@@ -64,11 +64,13 @@ not the last one can be deleted, so no object disappears with its layer.
   and *Note* are placed with a click (crosshair), which opens the dialog for the words. The tool stays
   until Escape. Text begins with letters of 30 mm on the layout, and a dimension line runs 50 mm beside
   its points.
-- **Ruler and protractor** (R-TRK-12) are radio items of the menu "Drawing" too. They measure and
+- **Ruler, protractor and "Distance along the track"** (R-TRK-12, R-TRK-20) are radio items of the menu "Drawing" too. They measure and
   change nothing, so they also work in a read-only Project, and what they show belongs to neither the
   Project nor an export. The ruler takes two points, the protractor its vertex and a point on
-  each side. A click sets a point, a drag one at each of its ends; the points go to free endpoints and
-  the grid like the ends of a drawing object. The result stays until the next point begins anew. The
+  each side. "Distance along the track" takes two points, which go to the nearest track, and shows the
+  shortest way that a train can take between them without turning back, or says that there is none;
+  its arrow keys also go to joints. A click sets a point, a drag one at each of its ends; the points
+  of the other two go to free endpoints and the grid like the ends of a drawing object. The result stays until the next point begins anew. The
   label at the last point is a `Status` node, announced politely while the user works with the
   keyboard. By keyboard, measuring starts at a free end of the focused piece, else at the start of
   the focused object or in the middle of the view:
@@ -200,6 +202,7 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Blocks and feedback sections | A bracket along the track with the block name | The name |
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
+| Distance along the track | The way in `selection.indicator` with `stroke.selection-indicator` along the middle of the track, with the dots of the ruler at the points | The length, or that there is no way, in the label |
 | Ruler, protractor | Line, marks and arc in `text.secondary` with `stroke.control`, dots of `size.handle` in `selection.indicator` at the points. The marks are at least `space.2` apart, at powers of ten of the unit, or at halves, quarters and so on of an inch | The figures in the label |
 
 - The bars of insulated joints belong to the track and show in every view, also without the polarity

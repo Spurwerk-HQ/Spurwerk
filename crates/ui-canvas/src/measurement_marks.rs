@@ -6,6 +6,7 @@
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use glam::DVec2;
+use spwk_geometry::api::Curve;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_theme::api::ColourToken;
@@ -71,6 +72,17 @@ impl Marks<'_> {
             };
             let at = start.position + tangent * (f64::from(mark) * step);
             self.line([at, at + start.left() * size]);
+        }
+    }
+
+    /// The track that a measurement follows.
+    pub(crate) fn followed(&self, curves: &[Curve]) {
+        let stroke = self.kit.stroke(
+            LengthToken::StrokeSelectionIndicator,
+            ColourToken::SelectionIndicator,
+        );
+        for curve in curves {
+            self.painter.add(Shape::line(self.along(curve), stroke));
         }
     }
 
