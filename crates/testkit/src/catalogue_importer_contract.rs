@@ -3,8 +3,6 @@
 
 //! The rules that every importer of articles keeps.
 
-use std::collections::BTreeSet;
-
 use spwk_catalogue::api::Origin;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::CatalogueImporter;
@@ -56,11 +54,9 @@ pub fn check_catalogue_importer(
         let Ok(read) = read else {
             return expect("a file of the format is read", &read.err(), &None);
         };
-        let ids: BTreeSet<_> = read.articles.iter().map(|article| article.id).collect();
-        expect("each ID is given once", &ids.len(), &read.articles.len())?;
         expect(
             "every article of the file is found",
-            &read.articles.len(),
+            &read.set.articles().len(),
             &sample.articles,
         )?;
         let skipped: Vec<_> = read.skipped.iter().map(|entry| entry.line).collect();
@@ -69,14 +65,17 @@ pub fn check_catalogue_importer(
             &skipped.as_slice(),
             &sample.skipped,
         )?;
-        let is_foreign = |origin: &Origin| matches!(origin, Origin::ThirdParty(_));
-        let are_foreign = read
-            .articles
-            .iter()
-            .all(|article| is_foreign(&article.origin));
+        let origin = Origin::ThirdParty(read.set.source().clone());
+        let mut articles = read.set.articles();
         expect(
-            "articles name the program they come from",
-            &are_foreign,
+            "articles name the file they come from",
+            &articles.all(|article| article.origin == origin),
+            &true,
+        )?;
+        let limit = usize::try_from(importer.size_limit());
+        expect(
+            "a file of the format is within the limit",
+            &limit.is_ok_and(|limit| sample.file.len() <= limit),
             &true,
         )?;
     }

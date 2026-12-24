@@ -128,7 +128,12 @@ impl Workbench {
             notices: setup.notices,
             dialog: None,
             help: Help::new(setup.guide),
-            project: ProjectFlow::new(setup.desk, setup.chooser, setup.exporters, setup.today),
+            project: ProjectFlow::new(
+                setup.desk,
+                setup.chooser,
+                (setup.exporters, setup.importers),
+                setup.today,
+            ),
             title: TITLE.to_owned(),
             docks,
             views: LayoutViews::default(),
@@ -213,9 +218,8 @@ impl Workbench {
         self.note_screen(ui, change);
         let lengths = self.preferences.lengths;
         self.project.show(ui, &self.kit, &self.translator, lengths);
-        for file in self.project.take_exported() {
-            self.toasts
-                .push(project_text::exported(&file, &self.translator));
+        for text in self.project.take_done(&self.translator) {
+            self.toasts.push(text);
         }
         self.toasts.show(ui, &self.kit, &self.translator);
         self.help.show(ui, &self.kit, &self.translator);

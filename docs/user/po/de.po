@@ -35,6 +35,10 @@ msgstr "Projekte"
 msgid "The track plan"
 msgstr "Der Gleisplan"
 
+#: src/SUMMARY.md src/articles.md
+msgid "Articles of track"
+msgstr "Gleisartikel"
+
 #: src/SUMMARY.md src/parts.md
 msgid "Parts for the layout"
 msgstr "Teile für die Anlage"
@@ -564,6 +568,10 @@ msgid "**A newer version saved the file:** you can look at the Project if the fi
 msgstr "**Eine neuere Version hat die Datei gespeichert:** Du kannst das Projekt ansehen, wenn die Datei lesbar ist. Aktualisiere Spurwerk, um es zu ändern."
 
 #: src/projects.md
+msgid "**Articles are missing:** the Project opens, but some pieces show without their track. See [Articles are missing](articles.md#missing)."
+msgstr "**Artikel fehlen:** Das Projekt wird geöffnet, aber einige Stücke erscheinen ohne ihr Gleis. Siehe [Artikel fehlen](articles.md#missing)."
+
+#: src/projects.md
 msgid "**A version for testing saved the file:** such versions, whose number has an ending such as `-beta.1`, open only files that they saved themselves."
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
 
@@ -915,6 +923,54 @@ msgstr "Nichts auswählen"
 msgid "Screen readers read the kind and the number of each piece, and whether it is selected or locked."
 msgstr "Screenreader lesen Art und Nummer jedes Gleises vor und ob es ausgewählt oder gesperrt ist."
 
+#: src/articles.md
+msgid "An article is a product, such as a straight, a curve or a turnout of one maker. The Catalogue holds the articles you can plan with. It belongs to this computer and serves all your Projects."
+msgstr "Ein Artikel ist ein Produkt, etwa eine Gerade, ein Bogen oder eine Weiche eines Herstellers. Der Katalog enthält die Artikel, mit denen du planen kannst. Er gehört zu diesem Computer und dient allen deinen Projekten."
+
+#: src/articles.md
+msgid "Import articles from XTrackCAD"
+msgstr "Artikel aus XTrackCAD importieren"
+
+#: src/articles.md
+msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD."
+msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD."
+
+#: src/articles.md
+msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file."
+msgstr "Wähle _Datei > Importierte Artikel…_, dann _Importieren…_, und wähle eine Datei."
+
+#: src/articles.md
+msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported."
+msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert."
+
+#: src/articles.md
+msgid "Choose _Import_. Until then nothing has changed."
+msgstr "Wähle _Importieren_. Bis dahin hat sich nichts geändert."
+
+#: src/articles.md
+msgid "This version cannot show the dialog for choosing a file yet, so _Import…_ only says so."
+msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen; _Importieren…_ sagt das nur."
+
+#: src/articles.md
+msgid "Remove imported articles"
+msgstr "Importierte Artikel entfernen"
+
+#: src/articles.md
+msgid "_File > Imported articles…_ lists every data set with its program and the number of its articles. _Remove…_ takes the selected one out of the Catalogue after a question."
+msgstr "_Datei > Importierte Artikel…_ listet jeden Datensatz mit seinem Programm und der Zahl seiner Artikel auf. _Entfernen…_ nimmt den ausgewählten nach einer Rückfrage aus dem Katalog."
+
+#: src/articles.md
+msgid "If you import a newer version of a file, the older one stays in the list as _Earlier version_. The Projects planned with it still need it."
+msgstr "Importierst du eine neuere Version einer Datei, bleibt die ältere als _Frühere Version_ in der Liste. Die Projekte, die damit geplant sind, brauchen sie noch."
+
+#: src/articles.md
+msgid "Articles are missing"
+msgstr "Artikel fehlen"
+
+#: src/articles.md
+msgid "A Project only refers to articles from other programs; it does not contain their track. If you open it on another computer, the pieces show as placeholders, and Spurwerk names the data sets that are missing. Import the same files there, and the track appears."
+msgstr "Ein Projekt verweist nur auf Artikel aus anderen Programmen; es enthält ihr Gleis nicht. Öffnest du es auf einem anderen Computer, erscheinen die Stücke als Platzhalter, und Spurwerk nennt die Datensätze, die fehlen. Importiere dort dieselben Dateien, und das Gleis erscheint."
+
 #: src/parts.md
 msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."
 msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ listet auf, was der Gleisplan braucht, auf allen Ebenen. Es passt immer zum Plan."
@@ -1250,6 +1306,14 @@ msgstr "`autosave`"
 #: src/data.md
 msgid "Earlier versions of your Projects"
 msgstr "Frühere Versionen deiner Projekte"
+
+#: src/data.md
+msgid "`catalogue`"
+msgstr "`catalogue`"
+
+#: src/data.md
+msgid "Articles that you imported"
+msgstr "Artikel, die du importiert hast"
 
 #: src/data.md
 msgid "`logs`"

@@ -3,7 +3,10 @@
 
 //! Editing a Project with undo and redo.
 
+use std::mem;
+
 use glam::DVec2;
+use spwk_catalogue::api::Catalogue;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
 use spwk_track::api::Edit;
@@ -132,6 +135,16 @@ impl Editor {
     #[must_use]
     pub fn next_redo(&self) -> Option<EditSummary> {
         self.undone.last().map(|step| step.summary)
+    }
+
+    /// Gives the pieces without a shape, also those of the history, the shapes that `catalogue`
+    /// holds for them. That is no edit, because the file of the Project stays the same.
+    pub fn resolve(&mut self, catalogue: &Catalogue) {
+        let shapes = self.project.shapes(catalogue);
+        self.project.track = self.project.track.with_shapes(&shapes);
+        for step in self.done.iter_mut().chain(&mut self.undone) {
+            step.track = mem::take(&mut step.track).with_shapes(&shapes);
+        }
     }
 
     /// Does what a command asks for, as one step of the history.

@@ -23,6 +23,7 @@ spwk-export-lists = { path = "crates/export-lists" }
 spwk-format-article = { path = "crates/format-article" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
+spwk-import-xtrackcad = { path = "crates/import-xtrackcad" }
 spwk-l10n = { path = "crates/l10n" }
 spwk-plan-check = { path = "crates/plan-check" }
 spwk-platform-native = { path = "crates/platform-native" }
@@ -33,6 +34,7 @@ spwk-ports-storage = { path = "crates/ports-storage" }
 spwk-project = { path = "crates/project" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-autosave = { path = "crates/store-autosave" }
+spwk-store-catalogue = { path = "crates/store-catalogue" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }

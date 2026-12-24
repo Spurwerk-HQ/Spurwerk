@@ -29,7 +29,7 @@ impl Catalogue {
         let mut offered = BTreeMap::new();
         for (index, import) in imports.iter().enumerate() {
             let mut later = imports.iter().skip(index + 1);
-            if later.any(|later| later.is_version_of(import)) {
+            if later.any(|later| later.source().is_version_of(import.source())) {
                 continue;
             }
             for article in import.articles() {

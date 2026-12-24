@@ -166,3 +166,21 @@ the rest of the app stays operable.
 
 An empty view says in one sentence what belongs there and offers the one action that starts it,
 such as "No locomotives yet." with "Add locomotive".
+
+## 13. Files of other programs
+
+An import changes nothing before the user has seen what it brings (R-IO-17).
+
+- "Imported articles…" in the menu "File" opens the list of the data sets that were imported
+  into the Catalogue: the name of each, its program, the number of its articles and whether a later
+  import has taken its place. Its default button "Import…" asks for a file; "Remove…" is destructive
+  and asks once more, because undo does not bring a data set back.
+- After the file is chosen, a dialog with a table shows every entry that is track with its number and
+  its result, those that are left out first, each with the reason and its line. The text above says
+  how many entries are left out and whether the Catalogue has the data set already. The default button
+  names the number of articles; without any it is missing. "Cancel" leaves everything as it was.
+- A toast says that the import is done.
+- A Project whose pieces come from a data set that this computer lacks opens all the same; those pieces
+  show as placeholders. A dialog names the missing data sets and offers "Import…"; it says when only
+  another version of one is there. The shapes appear with the import, which is no edit of the
+  Project.

@@ -68,5 +68,7 @@ everything since you last saved.
   never replaced.
 - **A newer version saved the file:** you can look at the Project if the file can be read. Update
   Spurwerk to change it.
+- **Articles are missing:** the Project opens, but some pieces show without their track. See
+  [Articles are missing](articles.md#missing).
 - **A version for testing saved the file:** such versions, whose number has an ending such as
   `-beta.1`, open only files that they saved themselves.

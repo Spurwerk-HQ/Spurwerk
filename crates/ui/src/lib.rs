@@ -6,7 +6,11 @@
 pub mod api;
 mod autosave;
 mod autosave_page;
+mod catalogue_desk;
+mod catalogue_text;
 mod command;
+mod data_set_dialog;
+mod dialog_table;
 #[cfg(any(target_os = "linux", test))]
 mod display;
 pub(crate) mod docking;
@@ -15,6 +19,7 @@ mod exporters;
 mod finding_list;
 mod floating_notice;
 mod help;
+mod import_dialog;
 mod inspector;
 mod key_map;
 mod layer_name;

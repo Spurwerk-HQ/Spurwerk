@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Source;
@@ -94,6 +95,17 @@ impl Project {
     /// piece of an article that is missing there, or is there in another version, stays without.
     #[must_use]
     pub fn resolved(&self, catalogue: &Catalogue) -> Self {
+        Self {
+            track: self.track.with_shapes(&self.shapes(catalogue)),
+            ..self.clone()
+        }
+    }
+
+    /// The shapes that `catalogue` holds for the articles that the Project only refers to.
+    pub(crate) fn shapes(
+        &self,
+        catalogue: &Catalogue,
+    ) -> impl Fn(Source) -> Option<Arc<TrackGeometry>> + use<> {
         let mut shapes: BTreeMap<ArticleId, Arc<TrackGeometry>> = BTreeMap::new();
         for article in self.articles.values() {
             if let ArticleUse::Referenced(reference) = article {
@@ -103,13 +115,29 @@ impl Project {
                 }
             }
         }
-        Self {
-            track: self.track.with_shapes(|source| match source {
-                Source::Article(article) => shapes.get(&article).map(Arc::clone),
-                Source::Flex(_) | Source::Free => None,
-            }),
-            ..self.clone()
+        move |source| match source {
+            Source::Article(article) => shapes.get(&article).map(Arc::clone),
+            Source::Flex(_) | Source::Free => None,
         }
+    }
+
+    /// The third-party data that pieces need to have a shape, each version once.
+    #[must_use]
+    pub fn missing_sources(&self) -> Vec<&ThirdPartySource> {
+        let pieces = self.track.pieces();
+        let shapeless = pieces.filter(|piece| piece.geometry.is_none());
+        let articles: BTreeSet<_> = shapeless
+            .filter_map(|piece| piece.source.article())
+            .collect();
+        let mut sources = Vec::new();
+        for article in articles.iter().filter_map(|id| self.articles.get(id)) {
+            if let ArticleUse::Referenced(reference) = article
+                && !sources.contains(&&reference.source)
+            {
+                sources.push(&reference.source);
+            }
+        }
+        sources
     }
 
     /// The greatest ID in use.

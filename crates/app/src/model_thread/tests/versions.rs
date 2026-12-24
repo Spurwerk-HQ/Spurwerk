@@ -170,7 +170,7 @@ fn versions_that_cannot_be_kept_are_told_once() {
         };
         let problem = FileProblem::File(FileError::NoSpace);
         let result = FileResult::Kept(state, Err(problem));
-        model.file_done(result, Arc::default()).message
+        model.file_done(result, Arc::default()).messages.pop()
     };
     assert!(model.autosave().is_none());
     model.request(add_layer("one"));

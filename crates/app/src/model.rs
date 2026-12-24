@@ -3,39 +3,41 @@
 
 //! The open Project with its file, as the model thread owns it (04 §5.1).
 
+mod problems;
+
 use std::mem;
 use std::sync::Arc;
 use std::time::Duration;
 
+use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::ThirdPartySource;
 use spwk_plan_check::api::Finding;
-use spwk_ports_platform::api::FileError;
+use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::Opened;
-use spwk_ports_storage::api::PartProblem;
-use spwk_ports_storage::api::PartReport;
-use spwk_ports_storage::api::ReadError;
-use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
 use spwk_ui::api::Autosave;
 use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::Changes;
+use spwk_ui::api::ImportPreview;
 use spwk_ui::api::KeptVersion;
-use spwk_ui::api::MissingPart;
-use spwk_ui::api::MissingReason;
-use spwk_ui::api::OpenFailure;
+use spwk_ui::api::KnownImport;
+use spwk_ui::api::MissingCollection;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::ProjectMessage;
 use spwk_ui::api::ProjectNotice as Notice;
-use spwk_ui::api::ProjectPart;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::ProjectState;
-use spwk_ui::api::SaveProblem;
 use spwk_ui::api::Work;
 
+use self::problems::import_failure;
+use self::problems::missing_part;
+use self::problems::open_failure;
+use self::problems::save_problem;
+use crate::catalogue_keeper::CatalogueChange;
 use crate::project_files::FileJob;
-use crate::project_files::FileProblem;
 use crate::project_files::FileResult;
 use crate::project_files::VersionNote;
 
@@ -58,7 +60,7 @@ pub(crate) struct Reaction {
     /// What the file thread has to do.
     pub(crate) job: Option<FileJob>,
     /// What the user has to know.
-    pub(crate) message: Option<ProjectMessage>,
+    pub(crate) messages: Vec<ProjectMessage>,
 }
 
 /// The open Project with its file.
@@ -80,6 +82,7 @@ pub(crate) struct Model {
     has_told_failure: bool,
     versions: Arc<[KeptVersion]>,
     left_unsaved: Option<KeptVersion>,
+    catalogue: Arc<Catalogue>,
     snapshot: Snapshot,
     findings: Arc<[Finding]>,
     checks: Work,
@@ -91,6 +94,8 @@ struct Snapshot {
     project: Arc<Project>,
     /// The opening and the state of the editor that it shows.
     of: (u64, u64),
+    /// Whether pieces may have shapes that it does not show.
+    is_outdated: bool,
 }
 
 impl Default for Model {
@@ -108,6 +113,7 @@ impl Default for Model {
             has_told_failure: false,
             versions: Arc::default(),
             left_unsaved: None,
+            catalogue: Arc::default(),
             snapshot: Snapshot::default(),
             findings: Arc::default(),
             checks: Work::Done,
@@ -119,12 +125,16 @@ impl Model {
     /// Takes a new snapshot if the Project has changed; returns it for the checks.
     pub(crate) fn refresh(&mut self) -> Option<Arc<Project>> {
         let of = (self.opening, self.editor.state());
-        if self.snapshot.of == of {
+        if self.snapshot.of == of && !self.snapshot.is_outdated {
             return None;
         }
         let project = Arc::new(self.editor.project().clone());
         self.checks = Work::Busy;
-        self.snapshot = Snapshot { project, of };
+        self.snapshot = Snapshot {
+            project,
+            of,
+            is_outdated: false,
+        };
         Some(Arc::clone(&self.snapshot.project))
     }
 
@@ -160,6 +170,7 @@ impl Model {
             checks: self.checks,
             versions: Arc::clone(&self.versions),
             left_unsaved: self.left_unsaved.clone(),
+            catalogue: Arc::clone(&self.catalogue),
         }
     }
 
@@ -208,6 +219,9 @@ impl Model {
                 version.cloned().map(FileJob::ReadVersion)
             }
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
+            ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
+            ProjectRequest::Import(set) => Some(FileJob::Change(CatalogueChange::Import(set))),
+            ProjectRequest::RemoveImport(id) => Some(FileJob::Change(CatalogueChange::Remove(id))),
             ProjectRequest::Save
             | ProjectRequest::SaveAs(_)
             | ProjectRequest::Export(..)
@@ -215,7 +229,10 @@ impl Model {
             | _ => None,
         };
         self.jobs += usize::from(job.is_some());
-        Reaction { job, message: None }
+        Reaction {
+            job,
+            messages: Vec::new(),
+        }
     }
 
     /// The time between two versions, or `None` while the user wants none.
@@ -282,10 +299,27 @@ impl Model {
         let is_awaited = !matches!(result, FileResult::Kept(..));
         self.jobs = self.jobs.saturating_sub(is_awaited.into());
         let message = match result {
-            FileResult::Started => {
+            FileResult::Started(catalogue, unread) => {
                 let mut versions = self.versions.iter();
                 self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
-                None
+                self.catalogue = catalogue;
+                (unread > 0).then(|| Notice::CatalogueUnread(unread).into())
+            }
+            FileResult::Previewed(_, Ok(read)) => Some(self.preview(read)),
+            FileResult::Previewed(file, Err(problem)) => {
+                Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
+            }
+            FileResult::Changed(change, Ok(catalogue)) => {
+                self.catalogue = catalogue;
+                self.editor.resolve(&self.catalogue);
+                self.snapshot.is_outdated = true;
+                match change {
+                    CatalogueChange::Import(set) => Some(ProjectMessage::Imported(set)),
+                    CatalogueChange::Remove(_) => None,
+                }
+            }
+            FileResult::Changed(_, Err(problem)) => {
+                Some(Notice::CatalogueNotSaved(save_problem(&problem)).into())
             }
             FileResult::Noted => None,
             FileResult::Exported(file, Ok(())) => Some(ProjectMessage::Exported(file.name())),
@@ -302,11 +336,13 @@ impl Model {
                 let is_told = mem::replace(&mut self.has_told_failure, true);
                 (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
             }
-            FileResult::ReadVersion(version, Ok(opened)) => self.open_version(version, opened),
+            FileResult::ReadVersion(version, Ok(opened)) => {
+                return self.open_version(version, opened);
+            }
             FileResult::ReadVersion(version, Err(problem)) => Some(
                 Notice::NotOpened(version.name.unwrap_or_default(), open_failure(problem)).into(),
             ),
-            FileResult::Read(file, Ok(opened)) => self.open(file, opened),
+            FileResult::Read(file, Ok(opened)) => return self.open(file, opened),
             FileResult::Read(file, Err(problem)) => {
                 Some(Notice::NotOpened(file.name(), open_failure(problem)).into())
             }
@@ -321,92 +357,77 @@ impl Model {
                 Some(Notice::NotSaved(file.name(), save_problem(&problem)).into())
             }
         };
-        Reaction { job: None, message }
+        Reaction {
+            job: None,
+            messages: message.into_iter().collect(),
+        }
     }
 
-    fn open(&mut self, file: FileLocation, opened: Opened<Project>) -> Option<ProjectMessage> {
-        self.replace(Editor::new(opened.scope), Some(file));
-        self.limit(opened.access)
+    fn open(&mut self, file: FileLocation, opened: Opened<Project>) -> Reaction {
+        let project = opened.scope.resolved(&self.catalogue);
+        self.replace(Editor::new(project), Some(file));
+        self.tell_limits(opened.access)
     }
 
-    fn open_version(
-        &mut self,
-        version: KeptVersion,
-        opened: Opened<Project>,
-    ) -> Option<ProjectMessage> {
-        self.replace(Editor::recovered(opened.scope), None);
+    fn open_version(&mut self, version: KeptVersion, opened: Opened<Project>) -> Reaction {
+        let project = opened.scope.resolved(&self.catalogue);
+        self.replace(Editor::recovered(project), None);
         self.name = version.name;
         self.kept = version.is_unsaved.then(|| self.editor.state());
-        self.limit(opened.access)
+        self.tell_limits(opened.access)
     }
 
-    /// Limits what the user can do with the Project just opened; returns what there is to say.
-    fn limit(&mut self, access: Access) -> Option<ProjectMessage> {
-        self.access = match access {
-            Access::Editable => return None,
-            Access::ReadOnly(parts) => {
-                ProjectAccess::ReadOnly(parts.into_iter().filter_map(missing_part).collect())
-            }
-        };
-        Some(Notice::OpenedReadOnly.into())
+    /// Limits what the user can do with the Project just opened, and tells what is missing.
+    fn tell_limits(&mut self, access: Access) -> Reaction {
+        let mut messages = Vec::new();
+        if let Access::ReadOnly(parts) = access {
+            let parts = parts.into_iter().filter_map(missing_part);
+            self.access = ProjectAccess::ReadOnly(parts.collect());
+            messages.push(Notice::OpenedReadOnly.into());
+        }
+        let missing = self.editor.project().missing_sources().into_iter();
+        let missing: Vec<_> = missing
+            .map(|source| MissingCollection {
+                source: source.clone(),
+                known: self.known(source),
+            })
+            .collect();
+        if !missing.is_empty() {
+            messages.push(Notice::MissingArticles(missing).into());
+        }
+        Reaction {
+            job: None,
+            messages,
+        }
+    }
+
+    fn preview(&self, read: ImportedArticles) -> ProjectMessage {
+        ProjectMessage::Preview(Arc::new(ImportPreview {
+            known: self.known(read.set.source()),
+            set: Arc::new(read.set),
+            skipped: read.skipped,
+            other_entries: read.other_entries,
+        }))
+    }
+
+    /// What the Catalogue has of the collection of `source`.
+    fn known(&self, source: &ThirdPartySource) -> KnownImport {
+        let mut imports = self
+            .catalogue
+            .imports()
+            .iter()
+            .map(|import| import.source());
+        if imports.clone().any(|known| known == source) {
+            KnownImport::SameVersion
+        } else if imports.any(|known| known.is_version_of(source)) {
+            KnownImport::OtherVersion
+        } else {
+            KnownImport::None
+        }
     }
 }
-
 /// The name of the Project in `file`.
 fn file_stem(file: &FileLocation) -> String {
     let stem = file.as_path().file_stem().unwrap_or_default();
     stem.to_string_lossy().into_owned()
-}
-
-fn missing_part(report: PartReport) -> Option<MissingPart> {
-    let part = match report.part {
-        spwk_format_project::api::PROJECT => ProjectPart::Settings,
-        spwk_format_project::api::ARTICLES => ProjectPart::Articles,
-        spwk_format_project::api::TRACK => ProjectPart::Track,
-        _ => return None,
-    };
-    let reason = match report.problem {
-        PartProblem::Damaged => MissingReason::Damaged,
-        PartProblem::Newer => MissingReason::Newer,
-    };
-    Some(MissingPart { part, reason })
-}
-
-fn open_failure(problem: FileProblem) -> OpenFailure {
-    match problem {
-        FileProblem::File(FileError::NotFound) => OpenFailure::Missing,
-        FileProblem::File(FileError::Denied) => OpenFailure::Denied,
-        FileProblem::File(FileError::TooLarge) | FileProblem::Read(ReadError::TooLarge) => {
-            OpenFailure::TooLarge
-        }
-        FileProblem::Read(ReadError::NotThisKind) => OpenFailure::NoProject,
-        FileProblem::Read(ReadError::Refused(_)) => OpenFailure::Broken,
-        FileProblem::Read(ReadError::OtherPreRelease(version)) => {
-            OpenFailure::OtherPreRelease(version)
-        }
-        FileProblem::Read(ReadError::Newer) => OpenFailure::Newer,
-        FileProblem::File(_)
-        | FileProblem::Read(_)
-        | FileProblem::Write(_)
-        | FileProblem::Export(_)
-        | FileProblem::NoExporter(_)
-        | FileProblem::Versions(_)
-        | FileProblem::Protected => OpenFailure::Unreadable,
-    }
-}
-
-fn save_problem(problem: &FileProblem) -> SaveProblem {
-    match problem {
-        FileProblem::File(FileError::NotFound) => SaveProblem::NoFolder,
-        FileProblem::File(FileError::Denied) => SaveProblem::Denied,
-        FileProblem::File(FileError::NoSpace) => SaveProblem::NoSpace,
-        FileProblem::Write(WriteError::TooLarge) => SaveProblem::TooLarge,
-        FileProblem::Protected => SaveProblem::OwnFile,
-        FileProblem::File(_)
-        | FileProblem::Read(_)
-        | FileProblem::Write(_)
-        | FileProblem::Export(_)
-        | FileProblem::NoExporter(_)
-        | FileProblem::Versions(_) => SaveProblem::NotWritten,
-    }
 }

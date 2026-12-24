@@ -152,8 +152,22 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     let other = imported(&article(third_party("two")));
     let catalogue = Catalogue::of(vec![Arc::clone(&other)]);
     assert_eq!(read.resolved(&catalogue), read);
+    assert_eq!(read.missing_sources().len(), 1);
     let catalogue = Catalogue::of(vec![imported(&known), other]);
     assert_eq!(&read.resolved(&catalogue), project);
+
+    // An edit that was made before the import is undone with the shape.
+    let mut editor = Editor::new(read);
+    let piece = editor.project().track().last_id();
+    editor
+        .execute(Command::Remove(BTreeSet::from([piece])))
+        .unwrap();
+    editor.mark_saved(editor.state());
+    editor.resolve(&catalogue);
+    assert!(!editor.is_changed());
+    editor.undo().unwrap();
+    assert_eq!(editor.project(), project);
+    assert_eq!(editor.project().missing_sources().len(), 0);
 }
 
 fn any_command() -> impl Strategy<Value = Command> {

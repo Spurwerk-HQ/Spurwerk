@@ -19,6 +19,7 @@ Spurwerk keeps everything it stores for you in one folder, the data folder.
 | `languages` | Language packs that you added |
 | `themes` | Themes that you added |
 | `autosave` | Earlier versions of your Projects |
+| `catalogue` | Articles that you imported |
 | `logs` | What the program noted about problems, for example a file it could not read |
 
 ## Use another folder {#other}

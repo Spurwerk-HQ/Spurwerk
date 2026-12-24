@@ -54,11 +54,4 @@ impl ImportedSet {
     pub fn article(&self, id: ArticleId) -> Option<&Arc<Article>> {
         self.articles.get(&id)
     }
-
-    /// Whether both are versions of one collection.
-    #[must_use]
-    pub fn is_version_of(&self, other: &Self) -> bool {
-        let (one, other) = (&self.source, &other.source);
-        one.tool == other.tool && one.collection == other.collection
-    }
 }

@@ -4,11 +4,11 @@
 //! The importer behind its port.
 
 use std::collections::BTreeMap;
-use std::collections::BTreeSet;
 
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin as ArticleOrigin;
 use spwk_catalogue::api::ThirdPartySource;
@@ -28,6 +28,7 @@ use spwk_shared_kernel::api::MessageId;
 
 use crate::digest;
 use crate::entry::Entry;
+use crate::parameter_file::MOST_BYTES;
 use crate::parameter_file::ParameterFile;
 use crate::scales;
 use crate::shape;
@@ -57,6 +58,10 @@ impl CatalogueImporter for XtrackcadImporter {
         }
     }
 
+    fn size_limit(&self) -> u64 {
+        MOST_BYTES
+    }
+
     fn read(&self, file: &[u8]) -> Result<ImportedArticles, ImportError> {
         let version = digest::hexadecimal(file);
         let ParameterFile {
@@ -64,25 +69,19 @@ impl CatalogueImporter for XtrackcadImporter {
             entries,
             other_entries,
         } = ParameterFile::read(file)?;
-        let origin = ArticleOrigin::ThirdParty(ThirdPartySource {
+        let source = ThirdPartySource {
             tool: TOOL.to_owned(),
-            collection: title.clone(),
+            collection: title,
             licence: None,
             version,
-        });
+        };
+        let origin = ArticleOrigin::ThirdParty(source.clone());
         let ids = Ids::of(&entries);
-        let mut known = BTreeSet::new();
         let mut articles = Vec::new();
         let mut skipped = Vec::new();
         for entry in &entries {
             match track(entry) {
-                Ok(track) => {
-                    let id = ids.id(entry);
-                    // The same entry a second time says nothing new.
-                    if known.insert(id) {
-                        articles.push(article(entry, id, track, origin.clone()));
-                    }
-                }
+                Ok(track) => articles.push(article(entry, ids.id(entry), track, origin.clone())),
                 Err(reason) => skipped.push(SkippedEntry {
                     name: [&*entry.brand, &*entry.description, &*entry.number]
                         .join(" ")
@@ -94,8 +93,7 @@ impl CatalogueImporter for XtrackcadImporter {
             }
         }
         Ok(ImportedArticles {
-            title,
-            articles,
+            set: ImportedSet::new(source, articles),
             skipped,
             other_entries,
         })

@@ -5,11 +5,13 @@
 
 use std::sync::Arc;
 
+use spwk_catalogue::api::TrackGeometry;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connection::Connection;
 use crate::layer::Layer;
 use crate::piece::Piece;
+use crate::piece::Source;
 
 /// One change of a plan with the state on both sides of it.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,7 +96,32 @@ impl Edit {
         }
     }
 
+    /// The edit in which every piece without a shape has the one that `shape` knows for it.
+    #[must_use]
+    pub fn with_shapes(mut self, shape: &impl Fn(Source) -> Option<Arc<TrackGeometry>>) -> Self {
+        for change in &mut self.changes {
+            if let Change::Piece { before, after, .. } = change {
+                for piece in [before, after].into_iter().flatten() {
+                    give_shape(piece, shape);
+                }
+            }
+        }
+        self
+    }
+
     pub(crate) fn push(&mut self, change: Change) {
         self.changes.push(change);
+    }
+}
+
+/// Gives a piece without a shape the one that `shape` knows for it.
+pub(crate) fn give_shape(
+    piece: &mut Arc<Piece>,
+    shape: &impl Fn(Source) -> Option<Arc<TrackGeometry>>,
+) {
+    if piece.geometry.is_none()
+        && let Some(geometry) = shape(piece.source)
+    {
+        Arc::make_mut(piece).geometry = Some(geometry);
     }
 }

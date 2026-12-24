@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the user learns about the problems of the file thread.
+
+use spwk_ports_interchange::api::ImportError;
+use spwk_ports_platform::api::FileError;
+use spwk_ports_storage::api::PartProblem;
+use spwk_ports_storage::api::PartReport;
+use spwk_ports_storage::api::ReadError;
+use spwk_ports_storage::api::WriteError;
+use spwk_store_catalogue::api::CatalogueError;
+use spwk_ui::api::ImportFailure;
+use spwk_ui::api::MissingPart;
+use spwk_ui::api::MissingReason;
+use spwk_ui::api::OpenFailure;
+use spwk_ui::api::ProjectPart;
+use spwk_ui::api::SaveProblem;
+
+use crate::project_files::FileProblem;
+pub(super) fn missing_part(report: PartReport) -> Option<MissingPart> {
+    let part = match report.part {
+        spwk_format_project::api::PROJECT => ProjectPart::Settings,
+        spwk_format_project::api::ARTICLES => ProjectPart::Articles,
+        spwk_format_project::api::TRACK => ProjectPart::Track,
+        _ => return None,
+    };
+    let reason = match report.problem {
+        PartProblem::Damaged => MissingReason::Damaged,
+        PartProblem::Newer => MissingReason::Newer,
+    };
+    Some(MissingPart { part, reason })
+}
+
+pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
+    match problem {
+        FileProblem::File(FileError::NotFound) => OpenFailure::Missing,
+        FileProblem::File(FileError::Denied) => OpenFailure::Denied,
+        FileProblem::File(FileError::TooLarge) | FileProblem::Read(ReadError::TooLarge) => {
+            OpenFailure::TooLarge
+        }
+        FileProblem::Read(ReadError::NotThisKind) => OpenFailure::NoProject,
+        FileProblem::Read(ReadError::Refused(_)) => OpenFailure::Broken,
+        FileProblem::Read(ReadError::OtherPreRelease(version)) => {
+            OpenFailure::OtherPreRelease(version)
+        }
+        FileProblem::Read(ReadError::Newer) => OpenFailure::Newer,
+        FileProblem::File(_)
+        | FileProblem::Read(_)
+        | FileProblem::Write(_)
+        | FileProblem::Export(_)
+        | FileProblem::Import(_)
+        | FileProblem::NoComponent(_)
+        | FileProblem::Catalogue(_)
+        | FileProblem::Versions(_)
+        | FileProblem::Protected => OpenFailure::Unreadable,
+    }
+}
+
+pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
+    match problem {
+        FileProblem::File(FileError::NotFound) => SaveProblem::NoFolder,
+        FileProblem::File(FileError::Denied) => SaveProblem::Denied,
+        FileProblem::File(FileError::NoSpace) => SaveProblem::NoSpace,
+        FileProblem::Write(WriteError::TooLarge)
+        | FileProblem::Catalogue(CatalogueError::TooLarge) => SaveProblem::TooLarge,
+        FileProblem::Protected => SaveProblem::OwnFile,
+        FileProblem::File(_)
+        | FileProblem::Read(_)
+        | FileProblem::Write(_)
+        | FileProblem::Export(_)
+        | FileProblem::Import(_)
+        | FileProblem::NoComponent(_)
+        | FileProblem::Catalogue(_)
+        | FileProblem::Versions(_) => SaveProblem::NotWritten,
+    }
+}
+
+pub(super) const fn import_failure(problem: &FileProblem) -> ImportFailure {
+    match problem {
+        FileProblem::File(FileError::NotFound) => ImportFailure::Missing,
+        FileProblem::File(FileError::Denied) => ImportFailure::Denied,
+        FileProblem::File(FileError::TooLarge) | FileProblem::Import(ImportError::TooLarge) => {
+            ImportFailure::TooLarge
+        }
+        FileProblem::Import(ImportError::OtherKind) => ImportFailure::OtherKind,
+        FileProblem::File(_)
+        | FileProblem::Read(_)
+        | FileProblem::Write(_)
+        | FileProblem::Export(_)
+        | FileProblem::Import(_)
+        | FileProblem::NoComponent(_)
+        | FileProblem::Catalogue(_)
+        | FileProblem::Versions(_)
+        | FileProblem::Protected => ImportFailure::Unreadable,
+    }
+}

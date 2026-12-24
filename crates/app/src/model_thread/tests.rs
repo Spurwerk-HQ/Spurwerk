@@ -18,6 +18,7 @@ use spwk_ui::api::SaveProblem;
 
 use super::*;
 
+mod catalogue;
 mod checks;
 mod exports;
 mod versions;
@@ -26,19 +27,30 @@ const VERSION: &str = "1.0.0";
 
 /// Runs `test` with a desk, and ends once its threads have.
 fn with_desk(test: impl FnOnce(&mut ModelThread)) {
-    with_versions(None, |desk| {
-        test(desk);
-    });
+    with_folders(Folders::default(), test);
 }
 
 /// Runs `test` with a desk that keeps earlier versions in `folder`.
-fn with_versions(folder: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
+fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
+    let catalogue = None;
+    let folders = Folders {
+        catalogue,
+        versions,
+    };
+    with_folders(folders, test);
+}
+
+/// Runs `test` with a desk that keeps its files in `folders`.
+fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
     let log = Logger::silent();
     thread::scope(|scope| {
-        let storage = Box::new(ProjectFile::new(VERSION));
+        let formats = Formats {
+            storage: Box::new(ProjectFile::new(VERSION)),
+            exporters: Exporters::built_in(&Languages::bundled().unwrap()),
+            importers: Importers::built_in(),
+        };
         let files = &NativeFileService;
-        let exporters = Exporters::built_in(&Languages::bundled().unwrap());
-        let mut desk = ModelThread::start(scope, files, storage, exporters, &log, folder).unwrap();
+        let mut desk = ModelThread::start(scope, files, formats, folders, &log).unwrap();
         ask(&mut desk, ProjectRequest::Autosave(Autosave::default()));
         test(&mut desk);
     });

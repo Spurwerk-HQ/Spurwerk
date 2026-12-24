@@ -158,12 +158,11 @@ impl ProjectFlow {
             }
         };
         let close = translator.text(MessageId::new("dialog-close"));
-        let copy = translator.text(MessageId::new("project-save-copy"));
+        let remedy = self.remedy(&notice);
+        let label = remedy.as_ref().map(|(label, _)| translator.text(*label));
         let mut dialog = Dialog::new("project-notice", &text.title, &close);
-        let is_copy_offered = matches!(&notice, Notice::Project(ProjectNotice::OpenedReadOnly))
-            && self.desk.state().access.allows_copy();
-        if is_copy_offered {
-            dialog = dialog.action(ActionKind::Default, &copy, ());
+        if let Some(label) = &label {
+            dialog = dialog.action(ActionKind::Default, label, ());
         }
         let outcome = dialog.show(ui, kit, |ui| {
             for (index, paragraph) in text.paragraphs.iter().enumerate() {
@@ -174,9 +173,36 @@ impl ProjectFlow {
             DialogOutcome::Open => Some(notice),
             DialogOutcome::Cancelled => None,
             DialogOutcome::Chosen(()) => {
-                self.step = self.choose(Goal::Save(None), translator);
+                if let Some((_, goal)) = remedy {
+                    self.step = self.choose(goal, translator);
+                }
                 None
             }
+        }
+    }
+
+    /// What the user can do at once about `notice`, with the label of its button.
+    fn remedy(&mut self, notice: &Notice) -> Option<(MessageId, Goal)> {
+        let Notice::Project(notice) = notice else {
+            return None;
+        };
+        match notice {
+            ProjectNotice::OpenedReadOnly => {
+                let is_copy_offered = self.desk.state().access.allows_copy();
+                let save_copy = (MessageId::new("project-save-copy"), Goal::Save(None));
+                is_copy_offered.then_some(save_copy)
+            }
+            ProjectNotice::MissingArticles(_) => {
+                let goal = self.import_goal()?;
+                Some((MessageId::new("data-sets-import"), goal))
+            }
+            ProjectNotice::NotOpened(..)
+            | ProjectNotice::NotSaved(..)
+            | ProjectNotice::NotExported(..)
+            | ProjectNotice::NotKept(_)
+            | ProjectNotice::NotImported(..)
+            | ProjectNotice::CatalogueNotSaved(_)
+            | ProjectNotice::CatalogueUnread(_) => None,
         }
     }
 }

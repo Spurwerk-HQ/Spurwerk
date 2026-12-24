@@ -7,29 +7,29 @@ use std::borrow::Cow;
 use std::time::SystemTime;
 
 use eframe::egui::Ui;
-use eframe::egui::Vec2;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
-use spwk_theme::api::LengthToken;
 use spwk_ui_kit::api::ActionKind;
-use spwk_ui_kit::api::Column;
-use spwk_ui_kit::api::ColumnKind;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
-use spwk_ui_kit::api::Table;
-use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
+use crate::dialog_table::DialogColumn;
+use crate::dialog_table::DialogTable;
+use crate::dialog_table::RowRequest;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::VersionKey;
 use crate::version_text;
 
-/// How many rows the list shows without scrolling, its header included.
-const ROWS_IN_VIEW: u8 = 9;
+const COLUMNS: [DialogColumn; 3] = [
+    DialogColumn::text(MessageId::new("versions-project"), 1.0),
+    DialogColumn::text(MessageId::new("versions-kept"), 1.0),
+    DialogColumn::text(MessageId::new("versions-changes"), 1.0),
+];
 
 /// What the user wants to do with changes that the program kept before it ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,45 +138,18 @@ impl VersionDialog {
                 translator,
                 now: SystemTime::now(),
             };
-            match table(ui, kit, &rows) {
-                Some(TableRequest::Open(row)) => {
-                    opened = versions.get(row).map(|version| version.key);
-                }
-                Some(
-                    TableRequest::Focus(row)
-                    | TableRequest::Choose(row)
-                    | TableRequest::Toggle(row)
-                    | TableRequest::Extend { focused: row, .. },
-                ) => self.selected = versions.get(row).map(|version| version.key),
-                Some(TableRequest::Remove | TableRequest::Sort(_) | _) | None => {}
+            let table = DialogTable {
+                id: "versions",
+                label: MessageId::new("versions-list"),
+                columns: &COLUMNS,
+            };
+            let key = |row: usize| versions.get(row).map(|version| version.key);
+            match table.show(ui, (kit, translator), &rows, selected) {
+                Some(RowRequest::Open(row)) => opened = key(row),
+                Some(RowRequest::Select(row)) => self.selected = key(row),
+                None => {}
             }
         });
         opened.map_or(outcome, DialogOutcome::Chosen)
     }
-}
-
-fn table(ui: &mut Ui, kit: &Kit, rows: &Rows<'_>) -> Option<TableRequest> {
-    let translator = rows.translator;
-    let label = translator.text(MessageId::new("versions-list"));
-    let selected = translator.text(MessageId::new("piece-selected"));
-    let titles = [
-        MessageId::new("versions-project"),
-        MessageId::new("versions-kept"),
-        MessageId::new("versions-changes"),
-    ]
-    .map(|title| translator.text(title));
-    let columns = titles.each_ref().map(|title| Column {
-        title,
-        kind: ColumnKind::Text,
-        share: 1.0,
-    });
-    let lines = u8::try_from(rows.count()).unwrap_or(u8::MAX);
-    let lines = lines.saturating_add(1).min(ROWS_IN_VIEW);
-    let height = kit.length(LengthToken::SizeRowDense) * f32::from(lines);
-    let size = Vec2::new(ui.available_width(), height);
-    ui.allocate_ui(size, |ui| {
-        ui.set_max_height(height);
-        Table::new("versions", &label, &columns, &selected).show(ui, kit, rows, Some(rows.selected))
-    })
-    .inner
 }

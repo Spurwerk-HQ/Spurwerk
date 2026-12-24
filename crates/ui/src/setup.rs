@@ -5,6 +5,7 @@
 
 use spwk_document::api::Date;
 use spwk_l10n::api::Languages;
+use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
@@ -36,6 +37,8 @@ pub struct Setup {
     pub chooser: Box<dyn FileChooser>,
     /// The exporters of this build.
     pub exporters: Exporters,
+    /// The importers of this build, in the order in which the user sees them.
+    pub importers: Vec<CatalogueImporterDescriptor>,
     /// The day that documents name.
     pub today: fn() -> Option<Date>,
     /// Opens the user guide.

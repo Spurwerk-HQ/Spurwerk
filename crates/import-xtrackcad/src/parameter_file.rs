@@ -11,7 +11,7 @@ use crate::entry::Entry;
 use crate::words::Words;
 
 /// The largest file is ten times as large as the largest that XTrackCAD brings.
-pub(crate) const MOST_BYTES: usize = 4 * 1024 * 1024;
+pub(crate) const MOST_BYTES: u64 = 4 * 1024 * 1024;
 /// The most track entries of a file.
 pub(crate) const MOST_ENTRIES: usize = 20_000;
 
@@ -51,7 +51,7 @@ impl ParameterFile {
     ///
     /// The error says that the file is no parameter file or too large.
     pub(crate) fn read(file: &[u8]) -> Result<Self, ImportError> {
-        if file.len() > MOST_BYTES {
+        if u64::try_from(file.len()).map_or(true, |size| size > MOST_BYTES) {
             return Err(ImportError::TooLarge);
         }
         let text = text(file);
@@ -120,7 +120,7 @@ mod tests {
             let refused = ParameterFile::read(file.as_bytes()).unwrap_err();
             assert_eq!(refused, ImportError::OtherKind, "{file:?}");
         }
-        let large = vec![b'#'; MOST_BYTES + 1];
+        let large = vec![b'#'; usize::try_from(MOST_BYTES).unwrap() + 1];
         assert_eq!(
             ParameterFile::read(&large).unwrap_err(),
             ImportError::TooLarge

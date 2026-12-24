@@ -120,6 +120,11 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::Autosave(autosave) => format!("{autosave:?}"),
             ProjectRequest::OpenVersion(key) => format!("open version {}", key.number),
             ProjectRequest::GiveUp(key) => format!("give up version {}", key.number),
+            ProjectRequest::PreviewImport(importer, file) => {
+                format!("{} reads {}", importer.as_str(), file.name())
+            }
+            ProjectRequest::Import(set) => format!("import {}", set.source().collection),
+            ProjectRequest::RemoveImport(id) => format!("remove {id}"),
         };
         self.files.change(|content| content.requests.push(text));
     }

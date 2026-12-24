@@ -54,7 +54,7 @@ impl Exporters {
         job: &ExportJob,
         project: &Project,
     ) -> Result<Vec<u8>, FileProblem> {
-        let missing = |id: ComponentId| FileProblem::NoExporter(id.as_str());
+        let missing = |id: ComponentId| FileProblem::NoComponent(id.as_str());
         let content = match job {
             ExportJob::Project { exporter, language } => {
                 let mut all = self.projects.iter();

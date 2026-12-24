@@ -8,3 +8,81 @@
 import-xtrackcad-name = XTrackCAD
 import-xtrackcad-description = Liest die Gleise aus den Parameterdateien von XTrackCAD.
 file-type-xtp = XTrackCAD-Parameterdatei
+
+## The dialog with the data sets that were imported from other programs
+
+command-data-sets = Importierte Artikel …
+data-sets-title = Importierte Artikel
+data-sets-hint = Jeder Datensatz stammt aus einer Datei eines anderen Programms. Er bleibt auf diesem Computer; Projekte verweisen nur auf seine Artikel.
+data-sets-empty = Noch ist nichts importiert. Importiere eine Datei, die ein Programm auf diesem Computer mitbringt, etwa eine Parameterdatei von XTrackCAD.
+data-sets-name = Datensatz
+data-sets-program = Programm
+data-sets-articles = Artikel
+data-sets-state = Zustand
+data-sets-earlier = Frühere Version
+data-sets-import = Importieren …
+data-sets-remove = Entfernen …
+data-set-remove-title = Datensatz entfernen?
+data-set-remove-text = Jedes Projekt zeigt seine Stücke aus { $name } ohne Gleis, bis du die Datei wieder importierst.
+data-set-remove = Datensatz entfernen
+
+## What an import would bring, before it changes anything
+
+import-title = Artikel importieren
+import-found = { $count ->
+    [one] { $name } enthält { $count } Artikel, der importiert werden kann.
+   *[other] { $name } enthält { $count } Artikel, die importiert werden können.
+}
+import-nothing = { $name } enthält keinen Artikel, der importiert werden kann.
+import-other-version = Eine andere Version dieses Datensatzes ist schon importiert. Projekte behalten die Version, die sie verwenden.
+import-same-version = Diese Datei ist schon importiert.
+import-left-out = { $count ->
+    [one] { $count } Eintrag wird ausgelassen. Er steht am Anfang der Liste.
+   *[other] { $count } Einträge werden ausgelassen. Sie stehen am Anfang der Liste.
+}
+import-other-entries = { $count ->
+    [one] { $count } Eintrag ist kein Gleis, etwa ein Gebäude oder Fahrzeug, und wird nicht importiert.
+   *[other] { $count } Einträge sind keine Gleise, etwa Gebäude und Fahrzeuge, und werden nicht importiert.
+}
+import-list = Einträge
+import-entry = Eintrag
+import-number = Nummer
+import-result = Ergebnis
+import-taken = Wird importiert
+import-no-scale = Maßstab unbekannt (Zeile { $line })
+import-unreadable-entry = Nicht lesbar (Zeile { $line })
+import-no-shape = Gleis hat Lücken (Zeile { $line })
+import-action = { $count ->
+    [one] { $count } Artikel importieren
+   *[other] { $count } Artikel importieren
+}
+import-done = { $name } ist importiert.
+
+## A file that cannot be imported
+
+import-failed-title = Datei nicht importiert
+import-missing = Es gibt keine Datei { $file }. Vielleicht wurde sie verschoben oder umbenannt.
+import-denied = { $file } ist geschützt und kann nicht gelesen werden.
+import-other-kind = { $file } ist eine Datei anderer Art. Wähle eine Parameterdatei.
+import-too-large = { $file } ist größer, als eine solche Datei sein kann. Sie wird nicht importiert.
+import-unreadable = { $file } kann nicht gelesen werden.
+
+## Articles that a Project refers to and this computer does not have
+
+missing-articles-title = Artikel fehlen
+missing-articles = Einige Stücke erscheinen ohne ihr Gleis, weil diese Datensätze nicht auf diesem Computer sind:
+missing-data-set = { $name } ({ $program })
+missing-data-set-version = { $name } ({ $program }), in anderer Version importiert
+missing-articles-advice = Importiere dieselben Dateien, mit denen das Projekt geplant wurde. Die Stücke bleiben in jedem Fall im Projekt.
+
+## The Catalogue on the disk
+
+catalogue-not-changed-title = Katalog nicht geändert
+catalogue-no-space = Auf dem Datenträger ist kein Platz mehr. Nichts wurde geändert.
+catalogue-too-large = Der Datensatz ist größer, als der Katalog aufnehmen kann. Nichts wurde geändert.
+catalogue-not-written = Spurwerk kann seinen Katalog nicht schreiben. Nichts wurde geändert.
+catalogue-unread-title = Katalog unvollständig
+catalogue-unread = { $count ->
+    [one] { $count } importierter Datensatz ist beschädigt oder stammt aus einer neueren Version von Spurwerk. Er bleibt, wie er ist, und wird nicht verwendet. Fehlen Artikel, importiere ihre Datei erneut.
+   *[other] { $count } importierte Datensätze sind beschädigt oder stammen aus einer neueren Version von Spurwerk. Sie bleiben, wie sie sind, und werden nicht verwendet. Fehlen Artikel, importiere ihre Dateien erneut.
+}

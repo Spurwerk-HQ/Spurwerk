@@ -18,6 +18,9 @@ use spwk_ui::api::Setup;
 
 use crate::exporters::Exporters;
 use crate::guide_opener::GuideOpener;
+use crate::importers::Importers;
+use crate::model_thread::Folders;
+use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
 use crate::preference_map;
@@ -46,21 +49,30 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
     let mut themes = std::iter::once(&theme).chain(&user_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
-    let versions = session.data_root.section(Section::Autosave);
-    let versions = versions.map_err(|error| problems.push(StartError::DataRoot(error)));
+    let mut folder = |section| {
+        let folder = session.data_root.section(section);
+        let folder = folder.map_err(|error| problems.push(StartError::DataRoot(error)));
+        folder.ok()
+    };
+    let folders = Folders {
+        catalogue: folder(Section::Catalogue),
+        versions: folder(Section::Autosave),
+    };
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
     let guide = GuideOpener::new(guide, &NativeFileOpener);
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
-        let storage = Box::new(ProjectFile::new(VERSION_NAME));
+        let formats = Formats {
+            storage: Box::new(ProjectFile::new(VERSION_NAME)),
+            exporters: Exporters::built_in(&languages),
+            importers: Importers::built_in(),
+        };
+        let exporters = formats.exporters.descriptors();
+        let importers = formats.importers.descriptors();
         let files = &NativeFileService;
-        let exporters = Exporters::built_in(&languages);
-        let descriptors = exporters.descriptors();
-        let versions = versions.ok();
-        let mut desk =
-            ModelThread::start(scope, files, storage, exporters, &session.log, versions)?;
+        let mut desk = ModelThread::start(scope, files, formats, folders, &session.log)?;
         desk.ask(ProjectRequest::Autosave(preferences.autosave));
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
@@ -74,7 +86,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             chooser: Box::new(NoFileChooser),
-            exporters: descriptors,
+            exporters,
+            importers,
             today,
             guide: Box::new(guide),
             has_x11,

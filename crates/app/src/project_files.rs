@@ -7,7 +7,11 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_catalogue::api::Catalogue;
+use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
+use spwk_ports_interchange::api::ImportError;
+use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
@@ -18,11 +22,14 @@ use spwk_ports_storage::api::Storage;
 use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Project;
 use spwk_store_autosave::api::AutosaveError;
+use spwk_store_catalogue::api::CatalogueError;
 use spwk_ui::api::Autosave;
 use spwk_ui::api::ExportJob;
 use spwk_ui::api::KeptVersion;
 use spwk_ui::api::VersionKey;
 
+use crate::catalogue_keeper::CatalogueChange;
+use crate::catalogue_keeper::CatalogueKeeper;
 use crate::exporters::Exporters;
 use crate::log::event::Event;
 use crate::log::event::Loggable;
@@ -74,6 +81,10 @@ pub(crate) enum FileJob {
     },
     /// Notes something about earlier versions.
     Note(VersionNote),
+    /// Reads what a file of another program would bring into the Catalogue.
+    Preview(ComponentId, FileLocation),
+    /// Changes the Catalogue.
+    Change(CatalogueChange),
 }
 
 /// What the earlier versions have to follow.
@@ -92,8 +103,9 @@ pub(crate) enum VersionNote {
 /// What became of a job.
 #[derive(Debug)]
 pub(crate) enum FileResult {
-    /// The thread begins and knows the earlier versions.
-    Started,
+    /// The thread begins and knows the earlier versions and the Catalogue, of which this number of
+    /// files cannot be used.
+    Started(Arc<Catalogue>, usize),
     /// A Project was read or not.
     Read(FileLocation, Result<Opened<Project>, FileProblem>),
     /// An earlier version was read or not.
@@ -106,6 +118,10 @@ pub(crate) enum FileResult {
     Kept(u64, Result<(), FileProblem>),
     /// The versions follow what was noted.
     Noted,
+    /// This is what an import would bring.
+    Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
+    /// The Catalogue after a change, if it was made.
+    Changed(CatalogueChange, Result<Arc<Catalogue>, FileProblem>),
 }
 
 /// Why a job was not done.
@@ -123,9 +139,15 @@ pub(crate) enum FileProblem {
     /// The format cannot hold the Project.
     #[error(transparent)]
     Export(#[from] ExportError),
-    /// This build has no such exporter.
-    #[error("there is no exporter {0}")]
-    NoExporter(&'static str),
+    /// The file is not imported.
+    #[error(transparent)]
+    Import(#[from] ImportError),
+    /// This build has no such exporter or importer.
+    #[error("there is no component {0}")]
+    NoComponent(&'static str),
+    /// The Catalogue cannot hold an import.
+    #[error(transparent)]
+    Catalogue(CatalogueError),
     /// The earlier versions cannot be reached.
     #[error(transparent)]
     Versions(AutosaveError),
@@ -145,6 +167,15 @@ impl From<AutosaveError> for FileProblem {
     }
 }
 
+impl From<CatalogueError> for FileProblem {
+    fn from(error: CatalogueError) -> Self {
+        match error {
+            CatalogueError::File(error) => Self::File(error),
+            CatalogueError::TooLarge | _ => Self::Catalogue(error),
+        }
+    }
+}
+
 /// What the thread works with.
 pub(crate) struct FileWorker<'a> {
     pub(crate) files: &'a dyn FileService,
@@ -152,12 +183,19 @@ pub(crate) struct FileWorker<'a> {
     pub(crate) exporters: Exporters,
     pub(crate) log: &'a Logger,
     pub(crate) versions: VersionKeeper<'a>,
+    pub(crate) catalogue: CatalogueKeeper<'a>,
 }
 
 impl FileWorker<'_> {
-    /// Does the waiting jobs in their order until no more can come.
-    pub(crate) fn work(mut self, waiting: &Receiver<FileJob>, done: &Sender<Message>) {
-        let mut result = FileResult::Started;
+    /// Tells that `unread` files of the Catalogue cannot be used, and does the waiting jobs in their
+    /// order until no more can come.
+    pub(crate) fn work(
+        mut self,
+        unread: usize,
+        waiting: &Receiver<FileJob>,
+        done: &Sender<Message>,
+    ) {
+        let mut result = FileResult::Started(self.catalogue.catalogue(), unread);
         loop {
             // The program may be ending.
             let _received = done.send(Message::File(result, self.versions.versions()));
@@ -225,6 +263,16 @@ impl FileWorker<'_> {
                     VersionNote::GivenUp(version) => self.versions.give_up(version),
                 }
                 FileResult::Noted
+            }
+            FileJob::Preview(importer, file) => {
+                let read = self.catalogue.preview(importer, &file);
+                self.note("not imported", read.as_ref().err());
+                FileResult::Previewed(file, read)
+            }
+            FileJob::Change(change) => {
+                let changed = self.catalogue.change(change.clone());
+                self.note("Catalogue not changed", changed.as_ref().err());
+                FileResult::Changed(change, changed)
             }
         }
     }

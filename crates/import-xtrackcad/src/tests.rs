@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use proptest::prelude::*;
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Measures;
@@ -21,6 +22,13 @@ fn read(file: &str) -> ImportedArticles {
     XtrackcadImporter.read(file.as_bytes()).unwrap()
 }
 
+fn article<'a>(read: &'a ImportedArticles, number: &str) -> &'a Article {
+    let mut articles = read.set.articles();
+    articles
+        .find(|article| article.number().unwrap().number == number)
+        .unwrap()
+}
+
 #[test]
 fn keeps_the_contract_of_importers() {
     let samples = [ImportSample {
@@ -34,7 +42,7 @@ fn keeps_the_contract_of_importers() {
 #[test]
 fn the_preview_tells_everything_that_the_file_holds() {
     let read = read(SAMPLE);
-    assert_eq!(read.title, "Example track in N");
+    assert_eq!(read.set.source().collection, "Example track in N");
     assert_eq!(read.other_entries, 1);
     let skipped: Vec<_> = read
         .skipped
@@ -54,9 +62,7 @@ fn the_preview_tells_everything_that_the_file_holds() {
 #[test]
 fn single_curves_have_measures() {
     let read = read(SAMPLE);
-    let [straight, curve, turnout] = read.articles.as_slice() else {
-        panic!("{read:?}");
-    };
+    let [straight, curve, turnout] = ["S4", "C10", "T1"].map(|number| article(&read, number));
     assert_eq!(straight.name("en"), Some("Straight 4\""));
     let Measures::Straight { length } = &straight.track.measures else {
         panic!("{straight:?}");
@@ -73,7 +79,7 @@ fn single_curves_have_measures() {
 #[test]
 fn the_ways_of_a_turnout_lead_to_its_endpoints() {
     let read = read(SAMPLE);
-    let geometry = &read.articles[2].track.geometry;
+    let geometry = &article(&read, "T1").track.geometry;
     let ends: Vec<_> = geometry
         .routes()
         .map(|route| (route.from().unwrap(), route.to().unwrap()))
@@ -97,18 +103,17 @@ fn articles_keep_their_ids_when_the_file_changes() {
     let before = read(SAMPLE);
     let after = read(&SAMPLE.replace("Sectional track", "Track"));
     let ids = |read: &ImportedArticles| -> Vec<ArticleId> {
-        read.articles.iter().map(|article| article.id).collect()
+        read.set.articles().map(|article| article.id).collect()
     };
     assert_eq!(ids(&before), ids(&after));
-    assert_ne!(before.articles[0].origin, after.articles[0].origin);
+    assert_ne!(before.set.id(), after.set.id());
 }
 
 #[test]
 fn articles_with_one_number_are_told_apart() {
     let twice = SAMPLE.replace("Curve\tC10", "Curve\tS4");
     let read = read(&twice);
-    assert_eq!(read.articles.len(), 3);
-    assert_ne!(read.articles[0].id, read.articles[1].id);
+    assert_eq!(read.set.articles().len(), 3);
 }
 
 proptest! {

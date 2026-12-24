@@ -109,7 +109,7 @@ impl CatalogueStore {
     pub fn add(
         &mut self,
         files: &dyn FileService,
-        import: ImportedSet,
+        import: Arc<ImportedSet>,
     ) -> Result<(), CatalogueError> {
         let last = self.sets.last().map_or(0, |set| set.order);
         let order = last.saturating_add(1);
@@ -120,10 +120,7 @@ impl CatalogueStore {
         let id = import.id();
         files.save(&self.file(id), &mut |out| out.write_all(&json))?;
         self.sets.retain(|set| set.import.id() != id);
-        self.sets.push(Stored {
-            order,
-            import: Arc::new(import),
-        });
+        self.sets.push(Stored { order, import });
         Ok(())
     }
 
@@ -173,9 +170,8 @@ mod tests {
         let (mut store, unread) = open(&folder);
         assert_eq!(unread, []);
         for version in ['a', 'b', 'a'] {
-            store
-                .add(&DiskFileService, sample::import(version))
-                .unwrap();
+            let import = Arc::new(sample::import(version));
+            store.add(&DiskFileService, import).unwrap();
         }
         let expected = ['b', 'a'].map(|version| Arc::new(sample::import(version)));
         assert_eq!(store.catalogue().imports(), expected);
@@ -188,7 +184,7 @@ mod tests {
     fn a_removed_import_is_gone() {
         let folder = TestFolder::new();
         let (mut store, _) = open(&folder);
-        let import = sample::import('a');
+        let import = Arc::new(sample::import('a'));
         let id = import.id();
         store.add(&DiskFileService, import).unwrap();
         store.remove(id).unwrap();

@@ -5,7 +5,7 @@
 
 use std::fmt::Debug;
 
-use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ImportedSet;
 use spwk_ports_component::api::ComponentDescriptor;
 
 use crate::exporter::FileType;
@@ -44,10 +44,8 @@ pub struct SkippedEntry {
 /// What a file holds, for the preview before anything changes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportedArticles {
-    /// What the file calls itself.
-    pub title: String,
-    /// The articles, each ID once, in the order of the file.
-    pub articles: Vec<Article>,
+    /// The articles with the file that they come from.
+    pub set: ImportedSet,
     /// The entries that are left out.
     pub skipped: Vec<SkippedEntry>,
     /// The number of entries that are no track, such as buildings and vehicles.
@@ -70,6 +68,9 @@ pub enum ImportError {
 pub trait CatalogueImporter: Debug + Send {
     /// What the importer says about itself.
     fn descriptor(&self) -> CatalogueImporterDescriptor;
+
+    /// The size in bytes above which [`read`](Self::read) refuses a file.
+    fn size_limit(&self) -> u64;
 
     /// Reads a file; the same bytes always give the same articles with the same IDs.
     ///

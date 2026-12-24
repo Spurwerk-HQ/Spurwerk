@@ -6,6 +6,8 @@
 pub mod api;
 #[cfg(feature = "desktop")]
 mod arrangement_map;
+#[cfg(feature = "desktop")]
+mod catalogue_keeper;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
@@ -13,6 +15,8 @@ mod desktop;
 mod exporters;
 #[cfg(feature = "desktop")]
 mod guide_opener;
+#[cfg(feature = "desktop")]
+mod importers;
 mod log;
 #[cfg(feature = "desktop")]
 mod model;

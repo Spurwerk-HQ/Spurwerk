@@ -11,6 +11,7 @@ use spwk_project::api::EditSummary;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
+use crate::catalogue_text;
 use crate::command;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
@@ -172,6 +173,22 @@ pub(crate) fn notice(
             let text = translator.text(id).into_owned();
             (MessageId::new("autosave-failed-title"), vec![text])
         }
+        ProjectNotice::MissingArticles(missing) => (
+            MessageId::new("missing-articles-title"),
+            catalogue_text::missing(missing, translator),
+        ),
+        ProjectNotice::NotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![catalogue_text::not_imported(file, *failure, translator)],
+        ),
+        ProjectNotice::CatalogueNotSaved(problem) => (
+            MessageId::new("catalogue-not-changed-title"),
+            vec![catalogue_text::not_changed(*problem, translator)],
+        ),
+        ProjectNotice::CatalogueUnread(count) => (
+            MessageId::new("catalogue-unread-title"),
+            vec![catalogue_text::unread(*count, translator)],
+        ),
     };
     NoticeText {
         title: translator.text(title).into_owned(),

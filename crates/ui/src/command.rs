@@ -76,6 +76,7 @@ impl Command {
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
+            Self::File(FileCommand::DataSets),
             Self::ProjectSettings,
             Self::Undo,
             Self::Redo,
@@ -102,6 +103,7 @@ impl Command {
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
+            Self::File(FileCommand::DataSets) => "data-sets",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
             Self::Redo => "redo",
@@ -128,6 +130,7 @@ impl Command {
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
+            Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
@@ -158,7 +161,12 @@ impl Command {
             Self::File(FileCommand::Export) => {
                 situation.export == ExportState::Possible && state.access == ProjectAccess::Editable
             }
-            Self::File(FileCommand::New | FileCommand::Open | FileCommand::Versions)
+            Self::File(
+                FileCommand::New
+                | FileCommand::Open
+                | FileCommand::Versions
+                | FileCommand::DataSets,
+            )
             | Self::ProjectSettings
             | Self::Show(_)
             | Self::FullScreen
@@ -186,7 +194,7 @@ impl Command {
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
             (
                 Self::Track(_)
-                | Self::File(FileCommand::Versions | FileCommand::Export)
+                | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
                 | Self::ProjectSettings,
                 _,
             )

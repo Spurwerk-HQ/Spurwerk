@@ -40,6 +40,7 @@ mod exports;
 mod findings;
 mod full_screen;
 mod help;
+mod imports;
 mod layers;
 mod parts;
 mod plan;
@@ -159,6 +160,7 @@ impl Start {
             desk: files.desk(),
             chooser: files.chooser(),
             exporters: self.exporters,
+            importers: vec![imports::IMPORTER],
             today: exports::today,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),

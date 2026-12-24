@@ -15,6 +15,7 @@ use crate::connection::Connection;
 use crate::connection::Insulation;
 use crate::edit::Change;
 use crate::edit::Edit;
+use crate::edit::give_shape;
 use crate::layer::Layer;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
@@ -194,14 +195,10 @@ impl TrackPlan {
 
     /// The plan in which every piece without a shape has the one that `shape` knows for it.
     #[must_use]
-    pub fn with_shapes(&self, shape: impl Fn(Source) -> Option<Arc<TrackGeometry>>) -> Self {
+    pub fn with_shapes(&self, shape: &impl Fn(Source) -> Option<Arc<TrackGeometry>>) -> Self {
         let mut plan = self.clone();
         for piece in plan.pieces.values_mut() {
-            if piece.geometry.is_none()
-                && let Some(geometry) = shape(piece.source)
-            {
-                Arc::make_mut(piece).geometry = Some(geometry);
-            }
+            give_shape(piece, shape);
         }
         plan
     }

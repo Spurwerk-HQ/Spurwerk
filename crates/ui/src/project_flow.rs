@@ -3,28 +3,31 @@
 
 //! New, Open, Save and closing the window, with every question they ask before something is lost.
 
+mod chooser;
 mod dialogs;
+mod imports;
 
 use std::mem;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
 use spwk_l10n::api::Translator;
-use spwk_ports_platform::api::FileAnswer;
+use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
-use spwk_ports_platform::api::FileKind;
-use spwk_ports_platform::api::FilePurpose;
-use spwk_ports_platform::api::FileQuestion;
 use spwk_shared_kernel::api::LengthUnit;
-use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 
+use crate::catalogue_text;
+use crate::data_set_dialog::DataSetDialog;
 use crate::export_dialog::Export;
 use crate::export_dialog::ExportDialog;
 use crate::exporters::Exporters;
+use crate::import_dialog::ImportDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
@@ -37,9 +40,6 @@ use crate::project_desk::Work;
 use crate::project_text;
 use crate::situation::ExportState;
 use crate::version_dialog::VersionDialog;
-
-/// The extension of a Project's file.
-const EXTENSION: &str = "spwk";
 
 /// How often the window asks whether a file is read, written or chosen.
 const POLL: Duration = Duration::from_millis(50);
@@ -55,6 +55,8 @@ pub(crate) enum FileCommand {
     SaveAs,
     /// Writes the Project for other programs and people.
     Export,
+    /// Lists what was imported into the Catalogue.
+    DataSets,
 }
 
 /// What puts the open Project away.
@@ -73,6 +75,7 @@ enum Goal {
     /// Saving, and then what waits for it.
     Save(Option<Next>),
     Export(Export),
+    Import(CatalogueImporterDescriptor),
 }
 
 /// How far the user has come. Until the way is done, the window takes no other command.
@@ -89,6 +92,12 @@ enum Step {
     Listing(VersionDialog),
     /// Lets the user choose what is exported.
     Exporting(ExportDialog),
+    /// Shows what was imported.
+    ShowingDataSets(DataSetDialog),
+    /// Asks whether a data set is to go.
+    Removing(Arc<ImportedSet>),
+    /// Shows what an import would bring.
+    Importing(ImportDialog),
     Opening,
     Saving(Next),
 }
@@ -101,6 +110,14 @@ enum Notice {
     LeftUnsaved(KeptVersion),
     /// The platform shows no dialog for files.
     NoChooser,
+}
+
+/// Work that went well in the background.
+#[derive(Debug)]
+enum Done {
+    /// The export into the file with this name.
+    Export(String),
+    Import(Arc<ImportedSet>),
 }
 
 /// What the user answers to unsaved changes.
@@ -116,11 +133,12 @@ pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
     chooser: Box<dyn FileChooser>,
     exporters: Exporters,
+    importers: Vec<CatalogueImporterDescriptor>,
     today: fn() -> Option<Date>,
     step: Step,
     notice: Option<Notice>,
-    /// The names of the files whose export is done, until the user is told.
-    exported: Vec<String>,
+    /// What is done in the background, until the user is told.
+    done: Vec<Done>,
     /// Whether the window may close without another question.
     is_leaving: bool,
     /// Whether the user has seen what is left from the time before this start.
@@ -128,20 +146,21 @@ pub(crate) struct ProjectFlow {
 }
 
 impl ProjectFlow {
-    pub(crate) const fn new(
+    pub(crate) fn new(
         desk: Box<dyn ProjectDesk>,
         chooser: Box<dyn FileChooser>,
-        exporters: Exporters,
+        (exporters, importers): (Exporters, Vec<CatalogueImporterDescriptor>),
         today: fn() -> Option<Date>,
     ) -> Self {
         Self {
             desk,
             chooser,
             exporters,
+            importers,
             today,
             step: Step::Idle,
             notice: None,
-            exported: Vec::new(),
+            done: Vec::new(),
             is_leaving: false,
             is_recovery_offered: false,
         }
@@ -184,6 +203,9 @@ impl ProjectFlow {
             FileCommand::Export => {
                 self.step = Step::Exporting(ExportDialog::new(&self.exporters));
             }
+            FileCommand::DataSets => {
+                self.step = Step::ShowingDataSets(DataSetDialog::default());
+            }
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -218,25 +240,28 @@ impl ProjectFlow {
         translator: &Translator,
         lengths: LengthUnit,
     ) {
+        if self.notice.is_none() {
+            self.notice = self.next_notice();
+        }
         self.step = match self.advance(ui, translator) {
             Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
             Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
             Step::Exporting(dialog) => self.export_dialog(ui, kit, (translator, lengths), dialog),
+            Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
+            Step::Removing(set) => self.removal_dialog(ui, kit, translator, set),
+            Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Choosing(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         };
-        if self.notice.is_none() {
-            self.notice = self.next_notice();
-        }
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
         }
-        let is_waiting = !matches!(
+        let is_waiting = matches!(
             self.step,
-            Step::Idle | Step::Asking(_) | Step::Listing(_) | Step::Exporting(_)
+            Step::Settling(_) | Step::Choosing(_) | Step::Opening | Step::Saving(_)
         );
         let state = self.desk.state();
         if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
@@ -244,15 +269,24 @@ impl ProjectFlow {
         }
     }
 
-    /// The names of the files whose export is done since the last call.
-    pub(crate) fn take_exported(&mut self) -> Vec<String> {
-        mem::take(&mut self.exported)
+    /// Says what is done in the background since the last call.
+    pub(crate) fn take_done(&mut self, translator: &Translator) -> Vec<String> {
+        let done = mem::take(&mut self.done).into_iter();
+        done.map(|done| match done {
+            Done::Export(file) => project_text::exported(&file, translator),
+            Done::Import(set) => catalogue_text::imported(&set, translator),
+        })
+        .collect()
     }
 
     fn next_notice(&mut self) -> Option<Notice> {
         while let Some(message) = self.desk.take_message() {
             match message {
-                ProjectMessage::Exported(file) => self.exported.push(file),
+                ProjectMessage::Exported(file) => self.done.push(Done::Export(file)),
+                ProjectMessage::Imported(set) => self.done.push(Done::Import(set)),
+                ProjectMessage::Preview(preview) => {
+                    self.step = Step::Importing(ImportDialog::new(preview));
+                }
                 ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
             }
         }
@@ -279,6 +313,9 @@ impl ProjectFlow {
             | Step::Asking(_)
             | Step::Listing(_)
             | Step::Exporting(_)
+            | Step::ShowingDataSets(_)
+            | Step::Removing(_)
+            | Step::Importing(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         }
@@ -302,59 +339,5 @@ impl ProjectFlow {
         }
         context.request_repaint();
         Step::Idle
-    }
-
-    fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
-        let state = self.desk.state();
-        let project_kind = (MessageId::new("project-file-kind"), EXTENSION);
-        let (title, (kind, extension)) = match &goal {
-            Goal::Open => (MessageId::new("project-open-title"), project_kind),
-            Goal::Save(_) => (MessageId::new("project-save-title"), project_kind),
-            Goal::Export(export) => {
-                let file = export.format.file();
-                (MessageId::new("export-title"), (file.name, file.extension))
-            }
-        };
-        let purpose = match goal {
-            Goal::Open => FilePurpose::Open,
-            Goal::Save(_) | Goal::Export(_) => FilePurpose::Save {
-                suggested_name: project_text::name(state, translator),
-            },
-        };
-        self.chooser.ask(FileQuestion {
-            purpose,
-            title: translator.text(title).into_owned(),
-            kind: FileKind {
-                name: translator.text(kind).into_owned(),
-                extension,
-            },
-        });
-        Step::Choosing(goal)
-    }
-
-    fn follow_chooser(&mut self, goal: Goal) -> Step {
-        let file = match self.chooser.answer() {
-            FileAnswer::Waiting => return Step::Choosing(goal),
-            FileAnswer::Cancelled => return Step::Idle,
-            FileAnswer::Failed => {
-                self.notice = Some(Notice::NoChooser);
-                return Step::Idle;
-            }
-            FileAnswer::Chosen(file) => file,
-        };
-        match goal {
-            Goal::Open => {
-                self.desk.ask(ProjectRequest::Open(file));
-                Step::Opening
-            }
-            Goal::Save(next) => {
-                self.desk.ask(ProjectRequest::SaveAs(file));
-                next.map_or(Step::Idle, Step::Saving)
-            }
-            Goal::Export(export) => {
-                self.desk.ask(ProjectRequest::Export(file, export.job));
-                Step::Idle
-            }
-        }
     }
 }

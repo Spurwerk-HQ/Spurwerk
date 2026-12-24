@@ -1,0 +1,30 @@
+# Articles of track
+
+An article is a product, such as a straight, a curve or a turnout of one maker. The Catalogue holds
+the articles you can plan with. It belongs to this computer and serves all your Projects.
+
+## Import articles from XTrackCAD {#import}
+
+XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer,
+Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
+
+1. Choose *File > Imported articles…*, then *Import…*, and choose a file.
+2. Look at the list. It shows every article that comes in. Entries that are left out stand first, with
+   the reason and their line in the file. Buildings and vehicles are not imported.
+3. Choose *Import*. Until then nothing has changed.
+
+This version cannot show the dialog for choosing a file yet, so *Import…* only says so.
+
+## Remove imported articles {#remove}
+
+*File > Imported articles…* lists every data set with its program and the number of its articles.
+*Remove…* takes the selected one out of the Catalogue after a question.
+
+If you import a newer version of a file, the older one stays in the list as *Earlier version*. The
+Projects planned with it still need it.
+
+## Articles are missing {#missing}
+
+A Project only refers to articles from other programs; it does not contain their track. If you open
+it on another computer, the pieces show as placeholders, and Spurwerk names the data sets that are
+missing. Import the same files there, and the track appears.

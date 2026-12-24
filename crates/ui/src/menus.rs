@@ -85,6 +85,7 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::SaveAs)),
                 item(Command::File(FileCommand::Export)),
                 MenuEntry::Separator,
+                item(Command::File(FileCommand::DataSets)),
                 item(Command::ProjectSettings),
                 item(Command::Settings),
                 MenuEntry::Separator,

@@ -7,6 +7,9 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::DataSetId;
+use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
@@ -16,6 +19,9 @@ use spwk_project::api::EditSummary;
 use spwk_project::api::Project;
 
 use crate::autosave::Autosave;
+use crate::catalogue_desk::ImportFailure;
+use crate::catalogue_desk::ImportPreview;
+use crate::catalogue_desk::MissingCollection;
 
 /// Holds the open Project outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -55,6 +61,12 @@ pub enum ProjectRequest {
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
+    /// Reads what a file of another program would bring into the Catalogue.
+    PreviewImport(ComponentId, FileLocation),
+    /// Brings what a preview showed into the Catalogue.
+    Import(Arc<ImportedSet>),
+    /// Takes an import out of the Catalogue.
+    RemoveImport(DataSetId),
 }
 
 /// What is written for other programs and people.
@@ -127,6 +139,8 @@ pub struct ProjectState {
     pub versions: Arc<[KeptVersion]>,
     /// The newest changes that the program kept before it ended without saving them.
     pub left_unsaved: Option<KeptVersion>,
+    /// The articles that a layout can be planned with.
+    pub catalogue: Arc<Catalogue>,
 }
 
 /// Whether a Project differs from its file.
@@ -206,10 +220,14 @@ pub enum MissingReason {
 }
 
 /// What the user learns about the work with files.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ProjectMessage {
     /// The export into the file with this name is done.
     Exported(String),
+    /// This is what an import would bring.
+    Preview(Arc<ImportPreview>),
+    /// These articles are in the Catalogue now.
+    Imported(Arc<ImportedSet>),
     /// Something that the user has to read.
     Notice(ProjectNotice),
 }
@@ -234,6 +252,14 @@ pub enum ProjectNotice {
     NotExported(String, SaveProblem),
     /// The program could not keep a version of the open Project.
     NotKept(SaveProblem),
+    /// Pieces of the opened Project have no shape until this data is imported.
+    MissingArticles(Vec<MissingCollection>),
+    /// The file with this name cannot be imported.
+    NotImported(String, ImportFailure),
+    /// The Catalogue could not be changed.
+    CatalogueNotSaved(SaveProblem),
+    /// This number of files of the Catalogue cannot be used.
+    CatalogueUnread(usize),
 }
 
 /// Why a file was not opened.

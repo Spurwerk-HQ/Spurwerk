@@ -26,7 +26,9 @@ use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::ProjectState;
 use spwk_ui::api::Work;
 
+use crate::catalogue_keeper::CatalogueKeeper;
 use crate::exporters::Exporters;
+use crate::importers::Importers;
 use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::model::Model;
@@ -36,13 +38,30 @@ use crate::project_files::FileJob;
 use crate::project_files::FileWorker;
 use crate::version_keeper::VersionKeeper;
 
+/// What reads and writes the files of the user.
+#[derive(Debug)]
+pub(crate) struct Formats {
+    pub(crate) storage: Box<dyn Storage<Scope = Project>>,
+    pub(crate) exporters: Exporters,
+    pub(crate) importers: Importers,
+}
+
+/// The folders of the data root, as far as they can be used.
+#[derive(Debug, Default)]
+pub(crate) struct Folders {
+    /// Holds the Catalogue.
+    pub(crate) catalogue: Option<FileLocation>,
+    /// Holds earlier versions of Projects.
+    pub(crate) versions: Option<FileLocation>,
+}
+
 /// What the model thread tells the window after a message.
 #[derive(Debug)]
 struct Published {
     state: ProjectState,
     /// How many requests of the window are done or handed to the file thread.
     handled: u64,
-    message: Option<ProjectMessage>,
+    messages: Vec<ProjectMessage>,
 }
 
 /// The window's end; the threads finish what was asked for and end once it is dropped.
@@ -57,15 +76,14 @@ pub(crate) struct ModelThread {
 }
 
 impl ModelThread {
-    /// Starts the model thread, the thread of the checks and the file thread, which keeps earlier
-    /// versions in the folder `versions`; `scope` ends only after the last file is written.
+    /// Starts the model thread, the thread of the checks and the file thread, which keeps its files in
+    /// `folders`; `scope` ends only after the last file is written.
     pub(crate) fn start<'scope>(
         scope: &'scope Scope<'scope, '_>,
         files: &'scope dyn FileService,
-        storage: Box<dyn Storage<Scope = Project>>,
-        exporters: Exporters,
+        formats: Formats,
+        folders: Folders,
         log: &'scope Logger,
-        versions: Option<FileLocation>,
     ) -> io::Result<Self> {
         let (requests, waiting) = mpsc::channel();
         let (window, published) = mpsc::channel();
@@ -75,14 +93,19 @@ impl ModelThread {
         thread::Builder::new()
             .name("project files".to_owned())
             .spawn_scoped(scope, move || {
+                let versions = VersionKeeper::open(files, log, folders.versions);
+                let importers = formats.importers;
+                let (catalogue, unread) =
+                    CatalogueKeeper::open(files, log, importers, folders.catalogue);
                 let worker = FileWorker {
                     files,
-                    storage,
-                    exporters,
+                    storage: formats.storage,
+                    exporters: formats.exporters,
                     log,
-                    versions: VersionKeeper::open(files, log, versions),
+                    versions,
+                    catalogue,
                 };
-                worker.work(&waiting_jobs, &done);
+                worker.work(unread, &waiting_jobs, &done);
             })?;
         thread::Builder::new()
             .name("plan checks".to_owned())
@@ -111,7 +134,7 @@ impl ModelThread {
         for published in self.published.try_iter() {
             self.state = published.state;
             self.handled = published.handled;
-            self.messages.extend(published.message);
+            self.messages.extend(published.messages);
         }
         if self.handled < self.asked {
             self.state.work = Work::Busy;
@@ -193,10 +216,10 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
     let mut schedule = Schedule::default();
     let mut handled = 0;
     while let Ok(message) = schedule.next(waiting) {
-        let Reaction { job, message } = match message {
+        let Reaction { job, messages } = match message {
             None => Reaction {
                 job: model.autosave(),
-                message: None,
+                messages: Vec::new(),
             },
             Some(Message::Request(request)) => {
                 handled += 1;
@@ -225,7 +248,7 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
         let published = Published {
             state: model.state(),
             handled,
-            message,
+            messages,
         };
         // The window may be gone while the last files are written.
         let _received = others.window.send(published);

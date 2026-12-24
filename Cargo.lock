@@ -3462,6 +3462,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "glam",
+ "spwk-catalogue",
  "spwk-data-root",
  "spwk-document",
  "spwk-export-image",
@@ -3469,6 +3470,7 @@ dependencies = [
  "spwk-export-print",
  "spwk-format-project",
  "spwk-geometry",
+ "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-plan-check",
  "spwk-platform-native",
@@ -3479,6 +3481,7 @@ dependencies = [
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-autosave",
+ "spwk-store-catalogue",
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
