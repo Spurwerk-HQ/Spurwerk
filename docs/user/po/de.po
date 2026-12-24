@@ -1476,6 +1476,14 @@ msgid "_Language of the file_ sets the language of everything that Spurwerk writ
 msgstr "_Sprache der Datei_ bestimmt die Sprache von allem, was Spurwerk selbst schreibt, etwa Überschriften und die Namen der Artikel. Deine eigenen Texte bleiben, wie sie sind."
 
 #: src/export.md
+msgid "Data inside a PDF"
+msgstr "Daten in einem PDF"
+
+#: src/export.md
+msgid "A parts list as PDF can hold its data as well. Choose under _Data in the file_ the format _CSV for spreadsheets_ or _JSON for programs_. The PDF looks the same. PDF viewers list the data as an attachment that you can save."
+msgstr "Eine Stückliste als PDF kann auch ihre Daten enthalten. Wähle unter _Daten in der Datei_ das Format _CSV für Tabellenprogramme_ oder _JSON für Programme_. Das PDF sieht gleich aus. PDF-Betrachter führen die Daten als Anhang auf, den du speichern kannst."
+
+#: src/export.md
 msgid "The parts list in a spreadsheet"
 msgstr "Die Stückliste im Tabellenprogramm"
 

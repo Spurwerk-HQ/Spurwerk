@@ -95,6 +95,8 @@ pub enum ExportJob {
         exporter: ComponentId,
         /// The document.
         document: Arc<Document>,
+        /// The exporter of the Project whose file goes into the document.
+        data: Option<ComponentId>,
     },
     /// A file that belongs to a note, as the Project holds it.
     Attachment(Box<Attachment>),

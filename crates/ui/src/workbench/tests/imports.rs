@@ -50,6 +50,7 @@ pub(super) const IMPORTER: CatalogueImporterDescriptor = CatalogueImporterDescri
     file: FileType {
         name: MessageId::new("file-type-xtp"),
         extension: "xtp",
+        media_type: "text/plain",
     },
 };
 

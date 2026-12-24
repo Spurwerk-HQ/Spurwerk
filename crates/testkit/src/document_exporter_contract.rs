@@ -3,11 +3,14 @@
 
 //! The rules of the port for documents.
 
+use spwk_document::api::DataFile;
 use spwk_document::api::Document;
 use spwk_ports_component::api::ExtensionPoint;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_shared_kernel::api::MessageId;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -48,6 +51,24 @@ pub fn check_document_exporter(
             "open findings are refused where the exporter says so",
             &is_refused,
             &(descriptor.findings == FindingPolicy::Refuse),
+        )?;
+        let mut with_data = document.clone();
+        with_data.data = Some(DataFile {
+            name: "Data.csv".to_owned(),
+            media_type: "text/csv",
+            description: MessageId::new("dialog-close"),
+            content: b"one".to_vec(),
+        });
+        let with_data = exporter.export(&with_data);
+        expect(
+            "data of a document are never dropped",
+            &(with_data == file),
+            &false,
+        )?;
+        expect(
+            "a document with data is written where the exporter says so",
+            &with_data.is_ok(),
+            &(descriptor.data == DataPolicy::Embed),
         )?;
     }
     Ok(())

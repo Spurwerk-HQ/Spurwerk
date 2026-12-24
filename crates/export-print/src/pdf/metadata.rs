@@ -13,6 +13,25 @@ pub(super) struct Metadata<'a> {
     pub(super) title: &'a str,
     pub(super) language: &'a str,
     pub(super) date: Option<Date>,
+    pub(super) profile: Profile,
+}
+
+/// The kind of PDF/A-4 that the file claims.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Profile {
+    /// PDF/A-4, which holds no other file.
+    Plain,
+    /// PDF/A-4f, which holds at least one (ISO 19005-4 annex A).
+    WithFiles,
+}
+
+impl Profile {
+    const fn conformance(self) -> &'static str {
+        match self {
+            Self::Plain => "",
+            Self::WithFiles => "\n   <pdfaid:conformance>F</pdfaid:conformance>",
+        }
+    }
 }
 
 /// The packet: PDF/A-4 (ISO 19005-4 §6.6.4), PDF/UA-2 (ISO 14289-2 §5) and the PDF Declarations
@@ -38,7 +57,7 @@ pub(super) fn packet(metadata: Metadata<'_>) -> String {
    <xmp:CreatorTool>Spurwerk</xmp:CreatorTool>
    <pdf:Producer>Spurwerk</pdf:Producer>
    <pdfaid:part>4</pdfaid:part>
-   <pdfaid:rev>2020</pdfaid:rev>
+   <pdfaid:rev>2020</pdfaid:rev>{conformance}
    <pdfuaid:part>2</pdfuaid:part>
    <pdfuaid:rev>2024</pdfuaid:rev>
    <pdfd:declarations>
@@ -52,6 +71,7 @@ pub(super) fn packet(metadata: Metadata<'_>) -> String {
 </x:xmpmeta>
 <?xpacket end="r"?>"#,
         begin = '\u{feff}',
+        conformance = metadata.profile.conformance(),
     )
 }
 

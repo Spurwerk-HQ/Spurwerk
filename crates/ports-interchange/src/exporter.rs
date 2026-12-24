@@ -17,6 +17,8 @@ pub struct FileType {
     pub name: MessageId,
     /// The extension without its dot, in lower case.
     pub extension: &'static str,
+    /// The media type, such as `text/csv`.
+    pub media_type: &'static str,
 }
 
 /// What the user takes out of a Project.

@@ -5,6 +5,7 @@
 
 pub use crate::document::Alternative;
 pub use crate::document::Block;
+pub use crate::document::DataFile;
 pub use crate::document::Document;
 pub use crate::document::Figure;
 pub use crate::document::FigureContent;

@@ -57,6 +57,7 @@ fn document(blocks: Vec<Block>) -> Document {
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
         blocks,
+        data: None,
     }
 }
 

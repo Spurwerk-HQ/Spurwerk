@@ -108,6 +108,7 @@ mod tests {
                     } else {
                         "txt"
                     },
+                    media_type: "text/plain",
                 },
             }
         }

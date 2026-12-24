@@ -47,6 +47,7 @@ impl Exporter for PartsCsv {
             file: FileType {
                 name: MessageId::new("file-type-csv"),
                 extension: "csv",
+                media_type: "text/csv",
             },
         }
     }

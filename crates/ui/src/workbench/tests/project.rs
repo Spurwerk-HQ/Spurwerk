@@ -124,9 +124,20 @@ impl ProjectDesk for FakeDesk {
                 let exporter = exporter.as_str();
                 format!("{exporter} into {} in {language}", file.name())
             }
-            ProjectRequest::Export(file, ExportJob::Document { exporter, document }) => {
+            ProjectRequest::Export(
+                file,
+                ExportJob::Document {
+                    exporter,
+                    document,
+                    data,
+                },
+            ) => {
                 let (exporter, title) = (exporter.as_str(), &document.title);
-                format!("{exporter} into {} with the title '{title}'", file.name())
+                let text = format!("{exporter} into {} with the title '{title}'", file.name());
+                match data {
+                    Some(data) => format!("{text} and the data of {}", data.as_str()),
+                    None => text,
+                }
             }
             ProjectRequest::Export(file, ExportJob::Attachment(attachment)) => {
                 format!("{} into {}", attachment.media_type().name(), file.name())

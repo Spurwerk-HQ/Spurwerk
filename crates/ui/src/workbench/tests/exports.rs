@@ -12,6 +12,7 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
@@ -55,6 +56,7 @@ const fn file(name: &'static str, extension: &'static str) -> FileType {
     FileType {
         name: MessageId::new(name),
         extension,
+        media_type: "text/plain",
     }
 }
 
@@ -72,12 +74,14 @@ pub(super) fn exporters() -> Exporters {
                 file: file("file-type-pdf", "pdf"),
                 pages: PageCount::Any,
                 findings: FindingPolicy::Refuse,
+                data: DataPolicy::Embed,
             },
             DocumentExporterDescriptor {
                 component: component("svg", "export-svg-name", "export-svg-description"),
                 file: file("file-type-svg", "svg"),
                 pages: PageCount::One,
                 findings: FindingPolicy::Write,
+                data: DataPolicy::Refuse,
             },
         ],
         projects: vec![
@@ -230,6 +234,27 @@ fn the_chosen_exporter_writes_the_chosen_file() {
     let expected = ["parts-json into Parts.json in de-DE"];
     assert_eq!(window.files.requests(), expected);
     assert!(!window.has_dialog());
+}
+
+#[test]
+fn a_list_as_pdf_can_hold_its_data() {
+    let mut window = open("en-GB");
+    let label = window.text("export-data");
+    let plan = window
+        .harness
+        .query_by_role_and_label(Role::ComboBox, &label);
+    assert!(plan.is_none(), "no format holds the data of a plan");
+    window.pick("export-what", "export-parts-list");
+    let offered = window.options("export-data");
+    assert_eq!(
+        offered,
+        ["None", "CSV for spreadsheets", "JSON for programs"]
+    );
+    window.pick("export-data", "export-json-name");
+    window.choose_file();
+    window.answer_with("pdf", "/lists/Parts.pdf");
+    let expected = ["pdf into Parts.pdf with the title 'Harbour' and the data of parts-json"];
+    assert_eq!(window.files.requests(), expected);
 }
 
 #[test]

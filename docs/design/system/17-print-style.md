@@ -102,6 +102,9 @@ fix; a PDF is written only when none is open, an SVG or PNG also with open findi
 SVG carries the title, the language and the alternative texts, a PNG the title and the alternative
 text (rule 12). Colour never carries a meaning alone (R-UI-5).
 
+A list can carry its data as a CSV or JSON file inside the PDF, which is then PDF/A-4f (rule 3). The
+dialog offers this only where a format for the data exists, with "None" at first.
+
 ## 7. Tests
 
 - The contrast check runs over the print tokens.

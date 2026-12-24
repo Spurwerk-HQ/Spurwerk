@@ -25,6 +25,7 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
@@ -72,9 +73,11 @@ impl DocumentExporter for SvgExporter {
             file: FileType {
                 name: MessageId::new("file-type-svg"),
                 extension: "svg",
+                media_type: "image/svg+xml",
             },
             pages: PageCount::One,
             findings: FindingPolicy::Write,
+            data: DataPolicy::Refuse,
         }
     }
 
@@ -84,6 +87,10 @@ impl DocumentExporter for SvgExporter {
             let reason = "an SVG file holds only one page".to_owned();
             return Err(ExportError::NotRepresentable(reason));
         };
+        if document.data.is_some() {
+            let reason = "an SVG file holds no data beside its page".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
         if layout.pictures().next().is_some() {
             let reason = "an SVG file holds no image of the user".to_owned();
             return Err(ExportError::NotRepresentable(reason));

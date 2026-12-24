@@ -44,6 +44,9 @@ use spwk_track::api::Note;
 use crate::sample_jpeg::sample_jpeg;
 use crate::sample_photo::sample_photo;
 
+/// The distance between two rows of articles in millimetres.
+const ROW: f64 = 60.0;
+
 /// A circle of free track around a straight article, on a layer with a name and a colour, with some
 /// drawing objects and two notes inside it.
 ///
@@ -73,7 +76,7 @@ pub fn sample_project() -> Project {
         Command::ChangeSettings(title.unwrap()),
         Command::ChangeLayer(layer.clone()),
         Command::PlaceArticle {
-            article: straight_article(),
+            article: straight(1, 230.0),
             placement: Placement::new(DVec2::ZERO, Angle::ZERO),
             layer: layer.id,
         },
@@ -134,6 +137,30 @@ pub fn sample_photos(said: [Alternative; 2]) -> Project {
     editor.project().clone()
 }
 
+/// A Project with `count` straight articles of different lengths side by side.
+///
+/// # Panics
+///
+/// Panics if the domain refuses one of the fixed values.
+#[must_use]
+pub fn sample_articles(count: u8) -> Project {
+    let mut editor = Editor::new(Project::default());
+    let title = ProjectSettings::default().with_title("Harbour".to_owned());
+    editor
+        .execute(Command::ChangeSettings(title.unwrap()))
+        .unwrap();
+    let layer = editor.project().track().layers().first().unwrap().id;
+    for key in 1..=count {
+        let place = Command::PlaceArticle {
+            article: straight(key, 100.0 + f64::from(key)),
+            placement: Placement::new((0.0, f64::from(key) * ROW).into(), Angle::ZERO),
+            layer,
+        };
+        editor.execute(place).unwrap();
+    }
+    editor.project().clone()
+}
+
 fn drawings() -> [DrawingShape; 5] {
     let at = |x, y| DVec2 { x, y };
     let size = Length::from_millimetres(40.0);
@@ -170,15 +197,16 @@ fn drawings() -> [DrawingShape; 5] {
     ]
 }
 
-fn straight_article() -> Arc<Article> {
+/// A straight article with the number `G<key>`.
+fn straight(key: u8, length: f64) -> Arc<Article> {
     let measures = Measures::Straight {
-        length: Value::plain(Length::from_millimetres(230.0)),
+        length: Value::plain(Length::from_millimetres(length)),
     };
     Arc::new(Article {
-        id: ArticleId::from_random([1; 16]),
+        id: ArticleId::from_random([key; 16]),
         numbers: vec![ArticleNumber {
             brand: "Example".to_owned(),
-            number: "G1".to_owned(),
+            number: format!("G{key}"),
             status: NumberStatus::Current,
         }],
         names: BTreeMap::from([("en-GB".to_owned(), "Example straight".to_owned())]),

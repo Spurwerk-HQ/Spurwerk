@@ -49,6 +49,12 @@ has one or the other. The Project keeps what you enter, so you are asked only on
 *Language of the file* sets the language of everything that Spurwerk writes itself, such as headings and
 the names of articles. Your own texts stay as they are.
 
+## Data inside a PDF {#data}
+
+A parts list as PDF can hold its data as well. Choose under *Data in the file* the format *CSV for
+spreadsheets* or *JSON for programs*. The PDF looks the same. PDF viewers list the data as an attachment
+that you can save.
+
 ## The parts list in a spreadsheet {#spreadsheet}
 The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that
 article numbers keep their zeros and decimal points stay what they are:

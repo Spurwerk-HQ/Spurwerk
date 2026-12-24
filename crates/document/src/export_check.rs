@@ -71,6 +71,7 @@ mod tests {
             lengths: LengthUnit::Millimetres,
             page: PageFormat::default(),
             blocks,
+            data: None,
         }
     }
 

@@ -33,6 +33,12 @@ export-title-needed = Enter a title. This format is written only with one.
 export-title-advised = Screen readers read the title first. The Project keeps it.
 # Label of the choice of the language in which the exported file is written. The options are the names of languages.
 export-language = Language of the file
+# Label of the choice of the data that a PDF holds as a file inside it, beside its pages. The options are export-data-none and formats such as export-csv-name.
+export-data = Data in the file
+# The first option: the file holds only its pages.
+export-data-none = None
+# Hint below the choice.
+export-data-hint = Other programs can take the list out of the file. PDF viewers show it as an attachment.
 # Label of a box in the export dialog. When ticked, the images that the user attached to notes are printed below the plan.
 export-pictures = Images of the notes
 # Label of a field for the description of an image. $picture is the line above the image, such as "Image to note 3: Depot".

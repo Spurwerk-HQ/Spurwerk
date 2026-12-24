@@ -42,6 +42,7 @@ impl DocumentRequest {
             lengths: self.lengths,
             page: self.page,
             blocks,
+            data: None,
         }
     }
 }

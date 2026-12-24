@@ -14,6 +14,7 @@ pub use crate::file_service_contract::FileServiceFixture;
 pub use crate::file_service_contract::check_file_service;
 pub use crate::sample_jpeg::sample_jpeg;
 pub use crate::sample_photo::sample_photo;
+pub use crate::sample_project::sample_articles;
 pub use crate::sample_project::sample_photos;
 pub use crate::sample_project::sample_project;
 pub use crate::specification::Specification;

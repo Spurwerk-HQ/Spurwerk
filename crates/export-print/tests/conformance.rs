@@ -16,6 +16,7 @@ use std::path::Path;
 use spwk_attachment::api::Attachment;
 use spwk_document::api::Alternative;
 use spwk_document::api::Block;
+use spwk_document::api::DataFile;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Figure;
@@ -43,6 +44,7 @@ use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::MessageId;
 use spwk_testkit::api::check_document_exporter;
 use spwk_testkit::api::sample_jpeg;
 use spwk_testkit::api::sample_photos;
@@ -50,6 +52,8 @@ use spwk_testkit::api::sample_project;
 use spwk_track::api::Alternative as Said;
 
 const SAMPLE_FOLDER: &str = "SPWK_PDF_SAMPLES";
+/// The files that hold another one claim a profile of their own and lie in a folder of their own.
+const FOLDER_WITH_DATA: &str = "with-data";
 
 fn request(language: &str, paper: Paper) -> DocumentRequest {
     DocumentRequest {
@@ -163,6 +167,41 @@ fn every_kind_of_document_becomes_a_pdf() {
     for (name, document) in &documents {
         let file = Path::new(&folder).join(name).with_extension("pdf");
         std::fs::write(file, exporter.export(document).unwrap()).unwrap();
+    }
+}
+
+#[test]
+fn a_list_holds_its_data_as_a_file() {
+    let exporter = PdfExporter::new(Languages::bundled().unwrap());
+    let mut document = parts_list(&sample_project(), &request("de-DE", Paper::A4));
+    let content = b"kind,quantity\nstraight,1\n".repeat(9);
+    document.data = Some(DataFile {
+        name: "parts-list.csv".to_owned(),
+        media_type: "text/csv",
+        description: MessageId::new("export-csv-name"),
+        content: content.clone(),
+    });
+    let file = exporter.export(&document).unwrap();
+    let text = String::from_utf8_lossy(&file);
+    for part in [
+        "/AFRelationship /Data",
+        "/F (parts-list.csv)",
+        "/Subtype /text#2Fcsv",
+        "<pdfaid:conformance>F</pdfaid:conformance>",
+    ] {
+        assert!(text.contains(part), "{part} is missing");
+    }
+    let place = |from: usize, part: &[u8]| {
+        let found = file[from..].windows(part.len()).position(|one| one == part);
+        from + found.unwrap() + part.len()
+    };
+    let start = place(place(0, b"/Type /EmbeddedFile"), b"stream\n");
+    let embedded = miniz_oxide::inflate::decompress_to_vec_zlib(&file[start..]).unwrap();
+    assert_eq!(embedded, content);
+    if let Some(folder) = std::env::var_os(SAMPLE_FOLDER) {
+        let folder = Path::new(&folder).join(FOLDER_WITH_DATA);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("parts-list.pdf"), file).unwrap();
     }
 }
 

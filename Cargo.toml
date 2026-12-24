@@ -62,6 +62,7 @@ fluent-bundle = "0.16.0"
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
 lyon = "1.0.19"
+insta = { version = "1.49.0", default-features = false }
 jsonschema = { version = "0.67.0", default-features = false }
 miniz_oxide = "0.9.1"
 pdf-writer = "0.16.0"

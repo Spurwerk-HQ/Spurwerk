@@ -54,6 +54,7 @@ impl CatalogueImporter for XtrackcadImporter {
             file: FileType {
                 name: MessageId::new("file-type-xtp"),
                 extension: "xtp",
+                media_type: "text/plain",
             },
         }
     }

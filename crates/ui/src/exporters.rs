@@ -57,6 +57,12 @@ impl Exporters {
             .collect()
     }
 
+    /// The exporters whose files hold the data of `content`.
+    pub(crate) fn data(&self, content: ExportedContent) -> Vec<ExporterDescriptor> {
+        let all = self.projects.iter().copied();
+        all.filter(|one| one.content == content).collect()
+    }
+
     /// The exporters that write `content`.
     pub(crate) fn formats(&self, content: ExportedContent) -> Vec<Format> {
         // A plan has one page, and a list as many as it needs.

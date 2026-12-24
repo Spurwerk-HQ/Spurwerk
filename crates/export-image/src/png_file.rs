@@ -20,6 +20,7 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
@@ -58,9 +59,11 @@ impl DocumentExporter for PngExporter {
             file: FileType {
                 name: MessageId::new("file-type-png"),
                 extension: "png",
+                media_type: "image/png",
             },
             pages: PageCount::One,
             findings: FindingPolicy::Write,
+            data: DataPolicy::Refuse,
         }
     }
 
@@ -70,6 +73,9 @@ impl DocumentExporter for PngExporter {
         let [page] = layout.pages.as_slice() else {
             return Err(refused("a PNG file holds only one page"));
         };
+        if document.data.is_some() {
+            return Err(refused("a PNG file holds no data beside its page"));
+        }
         if layout.pictures().next().is_some() {
             return Err(refused("a PNG file holds no image of the user"));
         }

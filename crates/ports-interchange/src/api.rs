@@ -9,6 +9,7 @@ pub use crate::catalogue_importer::ImportError;
 pub use crate::catalogue_importer::ImportedArticles;
 pub use crate::catalogue_importer::SkipReason;
 pub use crate::catalogue_importer::SkippedEntry;
+pub use crate::document_exporter::DataPolicy;
 pub use crate::document_exporter::DocumentExporter;
 pub use crate::document_exporter::DocumentExporterDescriptor;
 pub use crate::document_exporter::FindingPolicy;

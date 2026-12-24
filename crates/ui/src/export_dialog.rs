@@ -3,6 +3,7 @@
 
 //! The dialog that asks what is exported and how (design system 12 §3, 17 §4).
 
+mod page_fields;
 mod pictures;
 mod preview;
 mod preview_images;
@@ -15,17 +16,17 @@ use std::sync::Arc;
 use eframe::egui::Ui;
 use spwk_attachment::api::Attachment;
 use spwk_document::api::Date;
-use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
-use spwk_document::api::Paper;
 use spwk_document_builder::api::PlanColours;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanStyle;
-use spwk_document_builder::api::note_pictures;
 use spwk_image_decoder::api::Thumbnail;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
+use spwk_ports_component::api::ComponentId;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::ExportedContent;
+use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FindingPolicy;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
@@ -38,7 +39,6 @@ use spwk_shared_kernel::api::Scale;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
 use spwk_ui_kit::api::ActionKind;
-use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
@@ -97,6 +97,8 @@ pub(crate) struct ExportDialog {
     language: Option<String>,
     /// Whether the images of the notes are on a plan of several pages.
     has_pictures: Marked,
+    /// The exporter of the data that go into a document.
+    data: Option<ComponentId>,
     descriptions: Descriptions,
     images: PreviewImages,
     shown_page: usize,
@@ -116,6 +118,7 @@ impl ExportDialog {
             title: None,
             language: None,
             has_pictures: Marked::Yes,
+            data: None,
             descriptions: Descriptions::default(),
             images: PreviewImages::default(),
             shown_page: 0,
@@ -181,6 +184,7 @@ impl ExportDialog {
         if let Some(content) = Choice::new(label).show(ui, context.look(), contents, self.content) {
             self.content = content;
             self.format = 0;
+            self.data = None;
             self.shown_page = 0;
         }
         let formats = context.exporters.formats(self.content);
@@ -196,6 +200,7 @@ impl ExportDialog {
             self.format = format;
         }
         self.language_field(ui, context);
+        self.data_field(ui, context);
 
         if let Some(Format::Document(_)) = self.format(context.exporters) {
             self.paper(ui, context);
@@ -257,74 +262,40 @@ impl ExportDialog {
         chosen.unwrap_or_else(|| context.translator.tag())
     }
 
+    /// Asks for the data that the file is to hold beside its pages (ADR-0013 rule 3).
+    fn data_field(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        let offered = self.offered_data(context.exporters);
+        if offered.is_empty() {
+            return;
+        }
+        let text = |id| context.translator.text(id).into_owned();
+        let none = (text(MessageId::new("export-data-none")), None);
+        let formats = offered.iter().map(|one| one.component);
+        let formats = formats.map(|one| (text(one.name), Some(one.id)));
+        let options = std::iter::once(none).chain(formats);
+        let hint = text(MessageId::new("export-data-hint"));
+        let field = Choice::new(MessageId::new("export-data")).hint(Some(&hint));
+        if let Some(data) = field.show(ui, context.look(), options, self.data) {
+            self.data = data;
+        }
+    }
+
+    /// The exporters whose file can go into the chosen format.
+    fn offered_data(&self, exporters: &Exporters) -> Vec<ExporterDescriptor> {
+        match self.format(exporters) {
+            Some(Format::Document(one)) if one.data == DataPolicy::Embed => {
+                exporters.data(self.content)
+            }
+            _ => Vec::new(),
+        }
+    }
+
     /// How a format with `pages` shows the notes on a plan.
     const fn notes(&self, pages: PageCount) -> PlanNotes {
         match (pages, self.has_pictures) {
             (PageCount::Any, Marked::Yes) => PlanNotes::WithPictures,
             (PageCount::Any, Marked::No) => PlanNotes::Listed,
             (PageCount::One, _) => PlanNotes::LeftOut,
-        }
-    }
-
-    fn paper(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
-        let text = |id| context.translator.text(id).into_owned();
-        let papers = Paper::ALL.map(|paper| (paper.name().to_owned(), paper));
-        let label = MessageId::new("export-paper");
-        if let Some(paper) = Choice::new(label).show(ui, context.look(), papers, self.page.paper) {
-            self.page.paper = paper;
-        }
-        let orientations = [
-            (MessageId::new("export-portrait"), Orientation::Portrait),
-            (MessageId::new("export-landscape"), Orientation::Landscape),
-        ];
-        let orientations = orientations.map(|(name, orientation)| (text(name), orientation));
-        let label = MessageId::new("export-orientation");
-        if let Some(chosen) =
-            Choice::new(label).show(ui, context.look(), orientations, self.page.orientation)
-        {
-            self.page.orientation = chosen;
-        }
-    }
-
-    /// The scale, of which only those are offered that fit, and the colours of the plan.
-    fn plan(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
-        let translator = context.translator;
-        let printed = self.printed(context);
-        let chosen = printed.and_then(|printed| {
-            let scales = printed.scales.iter();
-            let scales = scales.map(|scale| (printed::scale_name(*scale, context), *scale));
-            let label = MessageId::new("export-scale");
-            Choice::new(label).show(ui, context.look(), scales, printed.document.scale?)
-        });
-        self.scale = chosen.or(self.scale);
-        let label = translator.text(MessageId::new("export-layer-colours"));
-        let hint = translator.text(MessageId::new("export-layer-colours-hint"));
-        let marked = match self.colours {
-            PlanColours::Layers => Marked::Yes,
-            PlanColours::Black => Marked::No,
-        };
-        let field = CheckBox::new("colours", &label).hint(&hint);
-        if let Some(marked) = field.show(ui, context.kit, marked) {
-            self.colours = match marked {
-                Marked::Yes => PlanColours::Layers,
-                Marked::No => PlanColours::Black,
-            };
-        }
-        self.pictures(ui, context);
-    }
-
-    /// Asks whether the images of the notes are to be printed, if there are any.
-    fn pictures(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
-        let Some(Format::Document(exporter)) = self.format(context.exporters) else {
-            return;
-        };
-        if exporter.pages == PageCount::One || note_pictures(context.project).is_empty() {
-            return;
-        }
-        let label = context.translator.text(MessageId::new("export-pictures"));
-        let field = CheckBox::new("pictures", &label);
-        if let Some(marked) = field.show(ui, context.kit, self.has_pictures) {
-            self.has_pictures = marked;
         }
     }
 
@@ -366,6 +337,7 @@ impl ExportDialog {
 
     /// What is exported, unless something is missing that the format demands.
     fn export(&mut self, context: ExportContext<'_>) -> Option<Export> {
+        let data = self.data;
         let format = self.format(context.exporters)?;
         let job = match format {
             Format::Project(exporter) => ExportJob::Project {
@@ -382,6 +354,7 @@ impl ExportDialog {
                 ExportJob::Document {
                     exporter: exporter.component.id,
                     document: Arc::clone(&printed.document),
+                    data: data.filter(|_| exporter.data == DataPolicy::Embed),
                 }
             }
         };

@@ -49,10 +49,12 @@ fn a_document_is_written_as_the_user_saw_it() {
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
         blocks: vec![Block::Paragraph(Text::Plain("No parts".to_owned()))],
+        data: None,
     };
     let job = ExportJob::Document {
         exporter: ComponentId::new("export-pdf"),
         document: Arc::new(document),
+        data: Some(PARTS_CSV),
     };
     with_desk(|desk| {
         ask(desk, ProjectRequest::Export(file.clone(), job));
@@ -61,6 +63,8 @@ fn a_document_is_written_as_the_user_saw_it() {
     });
     let written = fs::read(file.as_path()).unwrap();
     assert!(written.starts_with(b"%PDF-2.0"));
+    let written = String::from_utf8_lossy(&written);
+    assert!(written.contains("(parts-list.csv)"), "the data are missing");
 }
 
 #[test]

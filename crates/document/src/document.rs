@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 
 use crate::drawing::Drawing;
@@ -33,6 +34,21 @@ pub struct Document {
     pub page: PageFormat,
     /// Its content in reading order.
     pub blocks: Vec<Block>,
+    /// What the document says, as a file for programs that goes with it (ADR-0013 rule 3).
+    pub data: Option<DataFile>,
+}
+
+/// A file inside another one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DataFile {
+    /// Its name with the extension, in ASCII.
+    pub name: String,
+    /// Its media type, such as `text/csv`.
+    pub media_type: &'static str,
+    /// What it is, for people.
+    pub description: MessageId,
+    /// What it holds.
+    pub content: Vec<u8>,
 }
 
 /// A part of the content.
