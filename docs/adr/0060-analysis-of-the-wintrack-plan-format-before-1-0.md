@@ -1,10 +1,9 @@
 # ADR-0060 — Analysis of the WinTrack plan format before 1.0
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-24.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
 
-- **Status:** Proposed. @greluc approved rules 1 and 2 on 2026-12-24 for the spike; the record itself
-  waits for his acceptance. Once accepted, it is the ADR that ADR-0021 rule 1 asks for, and it
-  replaces "not before 1.0" there for the analysis of this one format
+- **Status:** Accepted on 2026-12-24 by @greluc. It is the ADR that ADR-0021 rule 1 asks for, and
+  for the analysis of this one format it is an exception from that rule's wait for O-21 and 1.0
 - **Date:** 2026-12-24
 - **Deciders:** @greluc
 - **Related:** R-IO-8a · R-IO-17 · R-LIB-1 · R-SEC-2 · O-21 · ADR-0004 · ADR-0007 · ADR-0020 ·

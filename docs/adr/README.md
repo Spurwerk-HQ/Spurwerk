@@ -73,7 +73,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0057](0057-extensions-as-webassembly-components-in-processes-of-their-own.md) | Extensions as WebAssembly components on `wasmtime` LTS, each in a process of its own, with a Python subset as the script language | Accepted; its rule 2 changed for the bundled interpreter, and its rules 3, 4 and 10 completed, by ADR-0058; its rules 8 and 9 completed by ADR-0059 | – |
 | [0058](0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) | Monty shipped as bytecode, and extension processes on a local socket | Accepted; its rule 8 completed by ADR-0059 | O-95 |
 | [0059](0059-version-1-of-the-extension-interface.md) | Version 1 of the extension interface: stage 1 only, a typed view, proposed edits, scripts that take trains over, and the Python subset | Accepted | O-95 (values of the limits) |
-| [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Proposed | O-21 |
+| [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Accepted | O-21 |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the
