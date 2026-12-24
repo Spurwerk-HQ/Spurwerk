@@ -7,7 +7,7 @@ use crate::error::ThemeError;
 use crate::installed::InstalledTheme;
 use crate::pack::Pack;
 use crate::pack::PackSource;
-use crate::pack::TokenFile;
+use crate::token_file::TokenFile;
 
 /// The ID of the bundled theme Light.
 pub const LIGHT: &str = "light";

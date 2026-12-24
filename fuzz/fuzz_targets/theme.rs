@@ -12,6 +12,7 @@ use std::hint;
 use std::str;
 
 use libfuzzer_sys::fuzz_target;
+use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::Pack;
 use spwk_theme::api::PackSource;
 use spwk_theme::api::TokenFile;
@@ -38,17 +39,21 @@ fn read(text: &str) {
         manifest: manifest.unwrap_or(MANIFEST),
         token_files: &token_files,
     };
-    match Pack::parse(&source) {
-        Ok(pack) => install(pack),
+    let default = spwk_theme::api::default_theme().expect("the default theme is valid");
+    let check = spwk_theme::api::check(&source, &default, &[], &[]);
+    let is_usable = match Pack::parse(&source) {
+        Ok(pack) => install(&default, pack),
         Err(error) => {
             hint::black_box(error.to_string());
+            false
         }
-    }
+    };
+    assert_eq!(check.theme.is_some(), is_usable, "the check disagrees");
 }
 
-fn install(pack: Pack) {
-    let default = spwk_theme::api::default_theme().expect("the default theme is valid");
-    let (themes, refused) = spwk_theme::api::install(&default, vec![pack]);
+/// Installs the theme and tells whether it can be chosen.
+fn install(default: &InstalledTheme, pack: Pack) -> bool {
+    let (themes, refused) = spwk_theme::api::install(default, &[], vec![pack]);
     assert_eq!(themes.len() + refused.len(), 1, "a theme was lost");
     for theme in &themes {
         // Taking the values of the base themes once has to be enough.
@@ -59,4 +64,5 @@ fn install(pack: Pack) {
     for one in &refused {
         hint::black_box(one.error.to_string());
     }
+    !themes.is_empty()
 }

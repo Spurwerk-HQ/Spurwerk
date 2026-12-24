@@ -5,7 +5,7 @@
 
 use crate::pack::Pack;
 use crate::pack::PackSource;
-use crate::pack::TokenFile;
+use crate::token_file::TokenFile;
 
 pub(crate) const MANIFEST: &str = "schema = 1\nid = \"test\"\nversion = \"1.0.0\"\n\
     mode = \"dark\"\nauthor = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"Test\"\n";

@@ -3,12 +3,8 @@
 
 //! Reading a theme pack: its manifest and its token files.
 
-use std::ops::Range;
+use std::collections::BTreeMap;
 
-use toml::de::DeTable;
-use toml::de::DeValue;
-
-use crate::error;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
 use crate::limit::MAX_TOKEN_FILES;
@@ -17,10 +13,13 @@ use crate::manifest;
 use crate::manifest::Manifest;
 use crate::setting;
 use crate::setting::Palette;
+use crate::token_file::Document;
+use crate::token_file::Entry;
+use crate::token_file::ThemePlace;
+use crate::token_file::TokenFile;
 use crate::token_settings::TokenSettings;
 
 const PALETTE: &str = "palette";
-const COMPONENT: &str = "component";
 
 /// The texts of a theme pack, which can come from anyone.
 #[derive(Clone, Copy, Debug)]
@@ -29,15 +28,6 @@ pub struct PackSource<'a> {
     pub manifest: &'a str,
     /// The files that set tokens.
     pub token_files: &'a [TokenFile<'a>],
-}
-
-/// One file that sets tokens.
-#[derive(Clone, Copy, Debug)]
-pub struct TokenFile<'a> {
-    /// The name that messages use.
-    pub name: &'a str,
-    /// The text, in TOML.
-    pub text: &'a str,
 }
 
 /// A theme pack that was read: well formed, though not yet complete.
@@ -54,34 +44,11 @@ impl Pack {
     ///
     /// Returns [`ThemeError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, ThemeError> {
-        let manifest = manifest::parse(source.manifest)?;
-        if source.token_files.len() > MAX_TOKEN_FILES {
-            return Err(ThemeError::TooManyFiles);
+        let reading = Reading::of(source)?;
+        match reading.problems.into_iter().next() {
+            Some(problem) => Err(problem),
+            None => Ok(reading.pack),
         }
-        let documents = source
-            .token_files
-            .iter()
-            .map(Document::parse)
-            .collect::<Result<Vec<_>, _>>()?;
-        check_count(&documents)?;
-        let palette = read_palette(&documents)?;
-        let mut pack = Self {
-            manifest,
-            settings: TokenSettings::default(),
-        };
-
-        for document in &documents {
-            for entry in document.entries()? {
-                if entry.group == PALETTE {
-                    continue;
-                }
-
-                pack.settings
-                    .set(entry.name(), entry.value, &palette)
-                    .map_err(|problem| document.error(entry.span, problem))?;
-            }
-        }
-        Ok(pack)
     }
 
     /// What the pack says about itself.
@@ -95,118 +62,85 @@ impl Pack {
     }
 }
 
-/// One line that sets a value.
-struct Entry<'a> {
-    group: &'a str,
-    /// The component whose part the value is for, in the group of component tokens.
-    component: Option<&'a str>,
-    key: &'a str,
-    value: &'a DeValue<'a>,
-    span: Range<usize>,
+/// A pack as far as it can be read.
+pub(crate) struct Reading {
+    pub(crate) pack: Pack,
+    /// What is wrong with it, by file and line.
+    pub(crate) problems: Vec<ThemeError>,
+    /// Where each token of the pack is set.
+    pub(crate) places: BTreeMap<String, ThemePlace>,
 }
 
-impl Entry<'_> {
-    /// The full name of the token.
-    fn name(&self) -> String {
-        match self.component {
-            Some(component) => format!("{}.{component}.{}", self.group, self.key),
-            None => format!("{}.{}", self.group, self.key),
+impl Reading {
+    /// Reads as much of a pack as its problems allow.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ThemeError`] for a wrong manifest and for more files or values than allowed.
+    pub(crate) fn of(source: &PackSource<'_>) -> Result<Self, ThemeError> {
+        let manifest = manifest::parse(source.manifest)?;
+        if source.token_files.len() > MAX_TOKEN_FILES {
+            return Err(ThemeError::TooManyFiles);
         }
-    }
-}
-
-/// A token file whose TOML is sound.
-struct Document<'a> {
-    file: &'a TokenFile<'a>,
-    table: DeTable<'a>,
-}
-
-impl<'a> Document<'a> {
-    fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
-        error::check_size(file.name, file.text)?;
-        let table = DeTable::parse(file.text)
-            .map_err(|error| error::syntax(file.name, file.text, &error))?
-            .into_inner();
-        Ok(Self { file, table })
-    }
-
-    fn error(&self, span: Range<usize>, problem: ThemeProblem) -> ThemeError {
-        error::at(self.file.name, self.file.text, span.start, problem)
-    }
-
-    /// Every value of the file with its group, or an error for a value outside a group.
-    fn entries(&self) -> Result<Vec<Entry<'_>>, ThemeError> {
-        let mut entries = Vec::new();
-        for (group, content) in &self.table {
-            let Some(roles) = content.get_ref().as_table() else {
-                let problem = ThemeProblem::Value("a group of tokens, such as `[surface]`");
-                return Err(self.error(group.span(), problem));
-            };
-            if group.get_ref() != COMPONENT {
-                entries.extend(group_entries(group.get_ref(), None, roles));
-                continue;
-            }
-
-            for (component, content) in roles {
-                let Some(parts) = content.get_ref().as_table() else {
-                    let problem = ThemeProblem::Value(
-                        "the tokens of a component, such as `[component.button]`",
-                    );
-                    return Err(self.error(component.span(), problem));
-                };
-                entries.extend(group_entries(
-                    group.get_ref(),
-                    Some(component.get_ref()),
-                    parts,
-                ));
+        let mut problems = Vec::new();
+        let mut documents = Vec::new();
+        for file in source.token_files {
+            match Document::parse(file) {
+                Ok(document) => documents.push(document),
+                Err(problem) => problems.push(problem),
             }
         }
-        Ok(entries)
-    }
-}
-
-fn group_entries<'a>(
-    group: &'a str,
-    component: Option<&'a str>,
-    values: &'a DeTable<'a>,
-) -> impl Iterator<Item = Entry<'a>> {
-    values.iter().map(move |(key, value)| Entry {
-        group,
-        component,
-        key: key.get_ref(),
-        value: value.get_ref(),
-        span: key.span(),
-    })
-}
-
-fn check_count(documents: &[Document<'_>]) -> Result<(), ThemeError> {
-    let mut count = 0;
-    for document in documents {
-        let entries = document.entries()?;
-        count += entries.len();
-        if count > MAX_VALUES {
-            return Err(document.error(0..0, ThemeProblem::TooManyValues));
+        let entries: Vec<_> = documents
+            .iter()
+            .flat_map(|document| document.entries(&mut problems))
+            .collect();
+        if let Some(entry) = entries.get(MAX_VALUES) {
+            return Err(entry.error(ThemeProblem::TooManyValues));
         }
+
+        let palette = read_palette(&entries, &mut problems);
+        let mut settings = TokenSettings::default();
+        let mut places = BTreeMap::new();
+        for entry in entries.iter().filter(|entry| entry.group != PALETTE) {
+            match settings.set(entry.name(), entry.value, &palette) {
+                Ok(()) => {
+                    places.insert(entry.name(), entry.place());
+                }
+                Err(problem) => problems.push(entry.error(problem)),
+            }
+        }
+        problems.sort_by_key(|problem| place_of(problem, source.token_files));
+        Ok(Self {
+            pack: Pack { manifest, settings },
+            problems,
+            places,
+        })
     }
-    Ok(())
 }
 
-fn read_palette(documents: &[Document<'_>]) -> Result<Palette, ThemeError> {
+/// The number of the file and the line of a problem, for the order in which an author meets them.
+fn place_of(problem: &ThemeError, files: &[TokenFile<'_>]) -> Option<(usize, usize)> {
+    let ThemeError::At { file, line, .. } = problem else {
+        return None;
+    };
+    let index = files.iter().position(|one| one.name == file)?;
+    Some((index, *line))
+}
+
+fn read_palette(entries: &[Entry<'_>], problems: &mut Vec<ThemeError>) -> Palette {
     let mut palette = Palette::new();
-    for document in documents {
-        for entry in document.entries()? {
-            if entry.group != PALETTE {
-                continue;
+    for entry in entries.iter().filter(|entry| entry.group == PALETTE) {
+        match setting::raw_colour(entry.value) {
+            Ok(colour) => {
+                if palette.insert(entry.key.to_owned(), colour).is_some() {
+                    let name = format!("{PALETTE}.{}", entry.key);
+                    problems.push(entry.error(ThemeProblem::Duplicate(name)));
+                }
             }
-            let colour = setting::raw_colour(entry.value)
-                .map_err(|problem| document.error(entry.span.clone(), problem))?;
-            if palette.insert(entry.key.to_owned(), colour).is_some() {
-                let problem = ThemeProblem::Duplicate(format!("{PALETTE}.{}", entry.key));
-                return Err(document.error(entry.span, problem));
-            }
+            Err(problem) => problems.push(entry.error(problem)),
         }
     }
-    Ok(palette)
+    palette
 }
 
 #[cfg(test)]

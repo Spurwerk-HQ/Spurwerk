@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# Every token of the group with what it is for. To set one, remove the # before its name and write a
+# value behind the =. A token that stays as it is comes from the base theme.
+#
+# A colour is written "#RRGGBB", a length 4 (in pixels at a UI scale of 100 %), a duration 200 (in
+# milliseconds), a curve [0.42, 0, 0.58, 1], a line pattern [9, 6] and a text style
+# { face = "sans", weight = 400, size = 14, line-height = 20 }.
+# Instead of a value, a token can name another token of its kind, such as "text.primary", or a colour
+# of your own that you list as name = "#RRGGBB" below a line [palette], such as "palette.night".

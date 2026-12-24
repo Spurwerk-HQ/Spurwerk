@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Looking a theme pack through for its author (R-UI-17).
+
+use std::collections::BTreeMap;
+
+use crate::contrast::ContrastProblem;
+use crate::error::ThemeError;
+use crate::installed::InstalledTheme;
+use crate::pack::PackSource;
+use crate::pack::Reading;
+use crate::token::ColourToken;
+use crate::token_file::ThemePlace;
+
+/// What the look at a theme pack found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThemeCheck {
+    /// Everything that is wrong, the reasons to refuse the theme first.
+    pub findings: Vec<ThemeFinding>,
+    /// The complete theme, unless it is refused.
+    pub theme: Option<InstalledTheme>,
+}
+
+/// Something that the author of a theme has to know.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ThemeFinding {
+    /// The theme cannot be used.
+    Refused(ThemeError),
+    /// A base theme gives this safety colour, because that of the theme is unreadable.
+    Replaced {
+        /// The safety colour.
+        token: ColourToken,
+        /// Where the theme sets it.
+        place: Option<ThemePlace>,
+    },
+    /// Two colours are too hard to tell apart.
+    Contrast {
+        /// The pair with its ratio.
+        problem: ContrastProblem,
+        /// Where the theme sets one of the two.
+        place: Option<ThemePlace>,
+    },
+}
+
+/// Looks for everything that is wrong with the pack in `source`.
+///
+/// Its base theme may be the `default` one, one of the other `bundled` ones or one of `users`.
+#[must_use]
+pub fn check(
+    source: &PackSource<'_>,
+    default: &InstalledTheme,
+    bundled: &[InstalledTheme],
+    users: &[InstalledTheme],
+) -> ThemeCheck {
+    let refused = |problems: Vec<ThemeError>| ThemeCheck {
+        findings: problems.into_iter().map(ThemeFinding::Refused).collect(),
+        theme: None,
+    };
+    let Reading {
+        pack,
+        mut problems,
+        places,
+    } = match Reading::of(source) {
+        Ok(reading) => reading,
+        Err(problem) => return refused(vec![problem]),
+    };
+    let manifest = pack.manifest();
+    let mut own = std::iter::once(default).chain(bundled);
+    if own.clone().any(|theme| theme.id() == manifest.id) {
+        problems.push(ThemeError::Taken(manifest.id.clone()));
+    }
+    let base = manifest.base.as_deref().unwrap_or(default.id());
+    let other_users = users.iter().filter(|theme| theme.id() != manifest.id);
+    let Some(base) = own.by_ref().chain(other_users).find(|one| one.id() == base) else {
+        problems.push(ThemeError::NoBase(base.to_owned()));
+        return refused(problems);
+    };
+    match InstalledTheme::based_on(base, pack) {
+        Ok(theme) if problems.is_empty() => ThemeCheck {
+            findings: warnings(&theme, &places),
+            theme: Some(theme),
+        },
+        Ok(_) => refused(problems),
+        Err(problem) => {
+            problems.push(problem);
+            refused(problems)
+        }
+    }
+}
+
+fn warnings(theme: &InstalledTheme, places: &BTreeMap<String, ThemePlace>) -> Vec<ThemeFinding> {
+    let place = |token: ColourToken| places.get(token.name()).cloned();
+    let replaced = theme.replaced().iter().map(|token| ThemeFinding::Replaced {
+        token: *token,
+        place: place(*token),
+    });
+    let contrast = theme.contrast_problems().into_iter().map(|problem| {
+        let foreground = problem.foreground.iter().copied();
+        let mut tokens = foreground.chain([problem.background]);
+        ThemeFinding::Contrast {
+            place: tokens.find_map(place),
+            problem,
+        }
+    });
+    replaced.chain(contrast).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bundled::bundled_themes;
+    use crate::error::ThemeProblem;
+    use crate::installed::default_theme;
+    use crate::test_pack::MANIFEST;
+    use crate::token_file::TokenFile;
+
+    fn checked(manifest: &str, tokens: &str) -> ThemeCheck {
+        let dark = default_theme().unwrap();
+        let bundled = bundled_themes(&dark).unwrap();
+        let source = PackSource {
+            manifest,
+            token_files: &[TokenFile {
+                name: "a.toml",
+                text: tokens,
+            }],
+        };
+        check(&source, &dark, &bundled, &[])
+    }
+
+    fn place(line: usize) -> ThemePlace {
+        let file = "a.toml".to_owned();
+        ThemePlace { file, line }
+    }
+
+    #[test]
+    fn every_problem_is_found_at_once() {
+        let check = checked(
+            MANIFEST,
+            "[text]\nprimry = \"#FFFFFF\"\nlink = \"blue\"\n[space]\n1 = \"wide\"\n",
+        );
+        let lines: Vec<_> = check
+            .findings
+            .iter()
+            .filter_map(|finding| match finding {
+                ThemeFinding::Refused(ThemeError::At { line, .. }) => Some(*line),
+                ThemeFinding::Refused(_)
+                | ThemeFinding::Replaced { .. }
+                | ThemeFinding::Contrast { .. } => None,
+            })
+            .collect();
+        assert_eq!(lines, [2, 3, 5]);
+        assert_eq!(check.theme, None);
+    }
+
+    #[test]
+    fn a_syntax_error_has_its_file_and_line() {
+        let check = checked(MANIFEST, "[text]\nprimary = \n");
+        let [
+            ThemeFinding::Refused(ThemeError::At {
+                file,
+                line,
+                problem,
+            }),
+        ] = &check.findings[..]
+        else {
+            panic!("{:?}", check.findings);
+        };
+        assert_eq!((file.as_str(), *line), ("a.toml", 2));
+        assert!(matches!(problem, ThemeProblem::Syntax(_)));
+    }
+
+    #[test]
+    fn an_unreadable_safety_colour_and_a_weak_text_are_warnings() {
+        let check = checked(
+            MANIFEST,
+            "[status]\nerror = \"surface.panel\"\n[text]\nsecondary = \"#404040\"\n",
+        );
+        assert!(check.theme.is_some());
+        let replaced = ThemeFinding::Replaced {
+            token: ColourToken::StatusError,
+            place: Some(place(2)),
+        };
+        assert_eq!(check.findings[0], replaced);
+        let weak = check.findings[1..].iter().find(|finding| {
+            let foreground: &[_] = &[ColourToken::TextSecondary];
+            matches!(finding, ThemeFinding::Contrast { problem, .. } if problem.foreground == foreground)
+        });
+        let Some(ThemeFinding::Contrast { place: found, .. }) = weak else {
+            panic!("{:?}", check.findings);
+        };
+        assert_eq!(*found, Some(place(4)));
+    }
+
+    #[test]
+    fn an_id_that_is_taken_and_a_missing_base_are_told() {
+        let taken = checked(&MANIFEST.replace("\"test\"", "\"light\""), "");
+        let error = ThemeError::Taken("light".to_owned());
+        assert_eq!(taken.findings, [ThemeFinding::Refused(error)]);
+        let manifest = MANIFEST.replace("mode", "base = \"gone\"\nmode");
+        let error = ThemeError::NoBase("gone".to_owned());
+        assert_eq!(
+            checked(&manifest, "").findings,
+            [ThemeFinding::Refused(error)]
+        );
+    }
+}
