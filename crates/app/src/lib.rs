@@ -31,6 +31,7 @@ mod session;
 mod settings_writer;
 mod start_error;
 mod user_packs;
+mod utc_time;
 #[cfg(feature = "desktop")]
 mod version_keeper;
 #[cfg(feature = "desktop")]

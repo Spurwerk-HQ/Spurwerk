@@ -54,7 +54,14 @@ With the colour switched off, or on a printer without colour:
 - layer colours print as `print.ink`, and layers are told apart by their names in the legend;
 - every state, finding and overlay keeps its pattern, symbol or label, so nothing is lost.
 
-The print preview shows the output as it will print (R-UI-7).
+The print preview shows the output as it will print (R-UI-7). It stands in the dialog that asks what
+is exported and how ([12](12-components-containers.md) §3) and shows one whole page on `print.paper`
+with a border in `border.control`, in every screen theme. A choice below it leads to the other pages.
+Its role is `GraphicsDocument`, its name "Preview of page 1 of 3" and its description the
+alternative texts of the figures on the page. Only the scales are offered in which the plan fits on
+the paper; where none does, an error says so in place of the page. A format without pages, such as
+CSV, has a hint there. An action that a missing title prevents leaves the dialog open and puts the
+focus on the field for the title, which says what is missing.
 
 ## 5. Page furniture
 

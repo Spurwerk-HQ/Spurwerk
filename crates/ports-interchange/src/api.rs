@@ -9,6 +9,7 @@ pub use crate::document_exporter::FindingPolicy;
 pub use crate::document_exporter::PageCount;
 pub use crate::exporter::ExportError;
 pub use crate::exporter::ExportSource;
+pub use crate::exporter::ExportedContent;
 pub use crate::exporter::Exporter;
 pub use crate::exporter::ExporterDescriptor;
 pub use crate::exporter::FileType;

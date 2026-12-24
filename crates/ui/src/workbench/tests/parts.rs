@@ -47,8 +47,27 @@ fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Art
     })
 }
 
+/// A Project that needs `count` different articles.
+pub(super) fn many_articles(count: u8) -> ProjectState {
+    let mut editor = Editor::new(Project::default());
+    for key in 1..=count {
+        let length = Value::plain(Length::from_millimetres(100.0));
+        let measures = Measures::Straight { length };
+        let place = Edit::PlaceArticle {
+            article: article(key, &format!("G{key}"), measures, Origin::Own),
+            placement: Placement::new((0.0, f64::from(key) * 60.0).into(), Angle::ZERO),
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+    }
+    ProjectState {
+        project: Arc::new(editor.project().clone()),
+        ..ProjectState::default()
+    }
+}
+
 /// A Project with own, flexible, third-party and free track.
-fn mixed_track() -> ProjectState {
+pub(super) fn mixed_track() -> ProjectState {
     let length = |value| Value::plain(Length::from_millimetres(value));
     let straight = |value| Measures::Straight {
         length: length(value),

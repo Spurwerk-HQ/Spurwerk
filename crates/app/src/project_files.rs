@@ -7,10 +7,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
-use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
-use spwk_ports_interchange::api::ExportSource;
-use spwk_ports_interchange::api::Exporter;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
@@ -22,9 +19,11 @@ use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Project;
 use spwk_store_autosave::api::AutosaveError;
 use spwk_ui::api::Autosave;
+use spwk_ui::api::ExportJob;
 use spwk_ui::api::KeptVersion;
 use spwk_ui::api::VersionKey;
 
+use crate::exporters::Exporters;
 use crate::log::event::Event;
 use crate::log::event::Loggable;
 use crate::log::logger::Logger;
@@ -51,8 +50,17 @@ pub(crate) enum FileJob {
         /// The number of the state that `project` is.
         state: u64,
     },
-    /// Writes a Project for other programs.
-    Export(ExportJob),
+    /// Writes a file for other programs and people.
+    Export {
+        /// The file to write.
+        file: FileLocation,
+        /// The file of the Project itself, which is never replaced.
+        protected: Option<FileLocation>,
+        /// What to write.
+        job: ExportJob,
+        /// The open Project.
+        project: Arc<Project>,
+    },
     /// Keeps a version of the open Project, which has unsaved changes.
     Keep {
         /// Its file, if it has one.
@@ -66,21 +74,6 @@ pub(crate) enum FileJob {
     },
     /// Notes something about earlier versions.
     Note(VersionNote),
-}
-
-/// A Project to write for other programs.
-#[derive(Debug)]
-pub(crate) struct ExportJob {
-    /// The exporter to use.
-    pub(crate) exporter: ComponentId,
-    /// The file to write.
-    pub(crate) file: FileLocation,
-    /// The file of the Project itself, which is never replaced.
-    pub(crate) protected: Option<FileLocation>,
-    /// The tag of the language in which articles are named.
-    pub(crate) language: String,
-    /// What to write.
-    pub(crate) project: Arc<Project>,
 }
 
 /// What the earlier versions have to follow.
@@ -156,7 +149,7 @@ impl From<AutosaveError> for FileProblem {
 pub(crate) struct FileWorker<'a> {
     pub(crate) files: &'a dyn FileService,
     pub(crate) storage: Box<dyn Storage<Scope = Project>>,
-    pub(crate) exporters: Vec<Box<dyn Exporter>>,
+    pub(crate) exporters: Exporters,
     pub(crate) log: &'a Logger,
     pub(crate) versions: VersionKeeper<'a>,
 }
@@ -204,10 +197,15 @@ impl FileWorker<'_> {
                 self.note("not saved", written.as_ref().err());
                 FileResult::Written(file, state, written)
             }
-            FileJob::Export(job) => {
-                let exported = self.export(&job);
+            FileJob::Export {
+                file,
+                protected,
+                job,
+                project,
+            } => {
+                let exported = self.export(&file, protected.as_ref(), &job, &project);
                 self.note("not exported", exported.as_ref().err());
-                FileResult::Exported(job.file, exported)
+                FileResult::Exported(file, exported)
             }
             FileJob::Keep {
                 file,
@@ -269,18 +267,16 @@ impl FileWorker<'_> {
         Ok(())
     }
 
-    fn export(&self, job: &ExportJob) -> Result<(), FileProblem> {
-        self.refuse_protected(&job.file, job.protected.as_ref())?;
-        let mut exporters = self.exporters.iter();
-        let exporter = exporters.find(|one| one.descriptor().component.id == job.exporter);
-        let exporter = exporter.ok_or(FileProblem::NoExporter(job.exporter.as_str()))?;
-        let content = exporter.export(ExportSource {
-            project: &job.project,
-            language: &job.language,
-        })?;
-        Ok(self
-            .files
-            .save(&job.file, &mut |out| out.write_all(&content))?)
+    fn export(
+        &self,
+        file: &FileLocation,
+        protected: Option<&FileLocation>,
+        job: &ExportJob,
+        project: &Project,
+    ) -> Result<(), FileProblem> {
+        self.refuse_protected(file, protected)?;
+        let content = self.exporters.export(job, project)?;
+        Ok(self.files.save(file, &mut |out| out.write_all(&content))?)
     }
 
     fn refuse_protected(

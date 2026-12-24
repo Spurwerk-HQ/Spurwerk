@@ -19,6 +19,7 @@ use spwk_project::api::Editor;
 
 use super::*;
 use crate::project_desk::Changes;
+use crate::project_desk::ExportJob;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
 use crate::project_desk::OpenFailure;
@@ -98,13 +99,13 @@ impl ProjectDesk for FakeDesk {
         let text = match request {
             ProjectRequest::Open(file) => format!("open {}", file.name()),
             ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
-            ProjectRequest::Export {
-                exporter,
-                file,
-                language,
-            } => {
+            ProjectRequest::Export(file, ExportJob::Project { exporter, language }) => {
                 let exporter = exporter.as_str();
                 format!("{exporter} into {} in {language}", file.name())
+            }
+            ProjectRequest::Export(file, ExportJob::Document { exporter, document }) => {
+                let (exporter, title) = (exporter.as_str(), &document.title);
+                format!("{exporter} into {} with the title '{title}'", file.name())
             }
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),

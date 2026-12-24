@@ -19,12 +19,12 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
-use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
+use crate::exporters::Exporters;
 use crate::help::Guide;
 use crate::help::GuideState;
 use crate::help::GuideTopic;
@@ -100,7 +100,7 @@ struct Start {
     save: SaveState,
     guide: GuideState,
     project: ProjectState,
-    exporters: Vec<ExporterDescriptor>,
+    exporters: Exporters,
     size: Vec2,
     monitors: Vec<Monitor>,
 }
@@ -158,6 +158,7 @@ impl Start {
             desk: files.desk(),
             chooser: files.chooser(),
             exporters: self.exporters,
+            today: exports::today,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
                 state: self.guide,

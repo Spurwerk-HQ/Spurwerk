@@ -20,6 +20,7 @@ eframe.workspace = true
 egui_tiles.workspace = true
 glam.workspace = true
 spwk-catalogue.workspace = true
+spwk-document.workspace = true
 spwk-document-builder.workspace = true
 spwk-document-layout.workspace = true
 spwk-geometry.workspace = true

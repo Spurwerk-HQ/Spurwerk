@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Points in time as the log writes them.
+//! Points in time in UTC.
 
 use std::time::Duration;
 use std::time::SystemTime;
+
+#[cfg(feature = "desktop")]
+use spwk_document::api::Date;
 
 const SECONDS_PER_DAY: u64 = 24 * 60 * 60;
 /// Days in 400 years, after which the Gregorian calendar repeats.
@@ -25,8 +28,19 @@ pub(crate) fn rfc_3339(time: SystemTime) -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milliseconds:03}Z")
 }
 
-/// Year, month and day of the Gregorian calendar.
-///
+/// The day of `time` in UTC, or `None` before 1970 and after what a [`Date`] holds.
+#[cfg(feature = "desktop")]
+pub(crate) fn date(time: SystemTime) -> Option<Date> {
+    let since_epoch = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    let (year, month, day) = civil_date(since_epoch.as_secs() / SECONDS_PER_DAY);
+    Some(Date {
+        year: year.try_into().ok()?,
+        month: month.try_into().ok()?,
+        day: day.try_into().ok()?,
+    })
+}
+
+/// Year, month and day of the Gregorian calendar.///
 /// Counts in years that begin on 1 March, so that the leap day is the last day of its year.
 fn civil_date(days_since_epoch: u64) -> (u64, u64, u64) {
     let days = days_since_epoch.saturating_add(DAYS_BEFORE_EPOCH);
@@ -66,6 +80,21 @@ mod tests {
     fn a_clock_before_1970_is_no_failure() {
         let time = SystemTime::UNIX_EPOCH - Duration::from_secs(1);
         assert_eq!(rfc_3339(time), "1970-01-01T00:00:00.000Z");
+    }
+
+    #[cfg(feature = "desktop")]
+    #[test]
+    fn a_day_begins_at_midnight_in_utc() {
+        let day = |seconds| date(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds));
+        let february = |day| Date {
+            year: 2000,
+            month: 2,
+            day,
+        };
+        assert_eq!(day(951_782_399), Some(february(28)));
+        assert_eq!(day(951_782_400), Some(february(29)));
+        let before = SystemTime::UNIX_EPOCH - Duration::from_secs(1);
+        assert_eq!(date(before), None);
     }
 
     #[test]

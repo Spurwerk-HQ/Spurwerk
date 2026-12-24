@@ -3,11 +3,12 @@
 
 //! What the main window is given at the start.
 
+use spwk_document::api::Date;
 use spwk_l10n::api::Languages;
-use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
+use crate::exporters::Exporters;
 use crate::help::Guide;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
@@ -34,7 +35,9 @@ pub struct Setup {
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// The exporters of this build.
-    pub exporters: Vec<ExporterDescriptor>,
+    pub exporters: Exporters,
+    /// The day that documents name.
+    pub today: fn() -> Option<Date>,
     /// Opens the user guide.
     pub guide: Box<dyn Guide>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.

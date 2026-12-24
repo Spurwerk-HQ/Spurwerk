@@ -63,6 +63,7 @@ mod tests {
     use spwk_ports_component::api::ComponentId;
     use spwk_ports_component::api::Origin;
     use spwk_ports_interchange::api::ExportError;
+    use spwk_ports_interchange::api::ExportedContent;
     use spwk_ports_interchange::api::ExporterDescriptor;
     use spwk_shared_kernel::api::MessageId;
 
@@ -99,6 +100,7 @@ mod tests {
                     },
                     origin: Origin::BuiltIn,
                 },
+                content: ExportedContent::PartsList,
                 file: FileType {
                     name: id,
                     extension: if self.fault == Fault::HasADot {

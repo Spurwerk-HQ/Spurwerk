@@ -4,8 +4,10 @@
 //! The program with a window.
 
 use std::thread;
+use std::time::SystemTime;
 
 use spwk_data_root::api::Section;
+use spwk_document::api::Date;
 use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
@@ -14,7 +16,7 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
-use crate::exporters;
+use crate::exporters::Exporters;
 use crate::guide_opener::GuideOpener;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
@@ -25,6 +27,7 @@ use crate::session::VERSION_NAME;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
 use crate::user_packs;
+use crate::utc_time;
 use crate::workspaces;
 #[cfg(target_os = "linux")]
 use crate::x11_check::has_x11;
@@ -53,8 +56,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
         let files = &NativeFileService;
-        let exporters = exporters::built_in();
-        let descriptors = exporters.iter().map(|one| one.descriptor()).collect();
+        let exporters = Exporters::built_in(&languages);
+        let descriptors = exporters.descriptors();
         let versions = versions.ok();
         let mut desk =
             ModelThread::start(scope, files, storage, exporters, &session.log, versions)?;
@@ -72,10 +75,16 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             desk: Box::new(desk),
             chooser: Box::new(NoFileChooser),
             exporters: descriptors,
+            today,
             guide: Box::new(guide),
             has_x11,
         })?)
     })
+}
+
+/// The day in UTC, since the platform services tell no time zone.
+fn today() -> Option<Date> {
+    utc_time::date(SystemTime::now())
 }
 
 #[cfg(not(target_os = "linux"))]

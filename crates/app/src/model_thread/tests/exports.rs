@@ -3,18 +3,21 @@
 
 //! Writing the Project for other programs.
 
+use spwk_document::api::Block;
+use spwk_document::api::Document;
+use spwk_document::api::PageFormat;
+use spwk_document::api::Text;
 use spwk_ports_component::api::ComponentId;
+use spwk_shared_kernel::api::LengthUnit;
+use spwk_ui::api::ExportJob;
 
 use super::*;
 
 const PARTS_CSV: ComponentId = ComponentId::new("export-parts-csv");
 
 fn export(exporter: ComponentId, file: &FileLocation) -> ProjectRequest {
-    ProjectRequest::Export {
-        exporter,
-        file: file.clone(),
-        language: "en-GB".to_owned(),
-    }
+    let language = "en-GB".to_owned();
+    ProjectRequest::Export(file.clone(), ExportJob::Project { exporter, language })
 }
 
 #[test]
@@ -29,6 +32,32 @@ fn an_export_writes_its_file_and_leaves_the_project_as_it_is() {
     });
     let written = fs::read_to_string(file.as_path()).unwrap();
     assert!(written.starts_with("kind,quantity,"), "{written}");
+}
+
+#[test]
+fn a_document_is_written_as_the_user_saw_it() {
+    let folder = TestFolder::new();
+    let file = folder.location("Parts.pdf");
+    let document = Document {
+        title: "Harbour".to_owned(),
+        kind: Text::Plain("Parts list".to_owned()),
+        language: Some("en-GB".to_owned()),
+        date: None,
+        scale: None,
+        lengths: LengthUnit::Millimetres,
+        page: PageFormat::default(),
+        blocks: vec![Block::Paragraph(Text::Plain("No parts".to_owned()))],
+    };
+    let job = ExportJob::Document {
+        exporter: ComponentId::new("export-pdf"),
+        document: Arc::new(document),
+    };
+    with_desk(|desk| {
+        ask(desk, ProjectRequest::Export(file.clone(), job));
+        assert_eq!(desk.take_message(), None);
+    });
+    let written = fs::read(file.as_path()).unwrap();
+    assert!(written.starts_with(b"%PDF-2.0"));
 }
 
 #[test]

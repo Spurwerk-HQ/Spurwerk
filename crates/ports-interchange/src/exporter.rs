@@ -19,11 +19,27 @@ pub struct FileType {
     pub extension: &'static str,
 }
 
+/// What the user takes out of a Project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExportedContent {
+    /// The track plan.
+    TrackPlan,
+    /// The parts that the layout needs.
+    PartsList,
+}
+
+impl ExportedContent {
+    /// Everything that can be taken out, in the order in which the user sees it.
+    pub const ALL: [Self; 2] = [Self::TrackPlan, Self::PartsList];
+}
+
 /// What an exporter says about itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExporterDescriptor {
-    /// What every component says; its name tells what is exported and how.
+    /// What every component says; its name tells the format and what it is for.
     pub component: ComponentDescriptor,
+    /// What it takes out of a Project.
+    pub content: ExportedContent,
     /// What it writes.
     pub file: FileType,
 }

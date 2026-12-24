@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! A page as it will be printed (R-UI-7, design system 17 §4).
+
+use eframe::egui::Align2;
+use eframe::egui::Color32;
+use eframe::egui::Painter;
+use eframe::egui::Pos2;
+use eframe::egui::Sense;
+use eframe::egui::Shape;
+use eframe::egui::Stroke;
+use eframe::egui::StrokeKind;
+use eframe::egui::Ui;
+use eframe::egui::Vec2;
+use eframe::egui::accesskit::Role;
+use eframe::egui::emath::TSTransform;
+use eframe::egui::epaint::CubicBezierShape;
+use glam::DVec2;
+use spwk_document::api::LineKind;
+use spwk_document::api::Path;
+use spwk_document::api::Segment;
+use spwk_document_layout::api::Layout;
+use spwk_document_layout::api::Line;
+use spwk_document_layout::api::Mark;
+use spwk_document_layout::api::Owner;
+use spwk_document_layout::api::Page;
+use spwk_document_layout::api::Role as ElementRole;
+use spwk_document_layout::api::TextRun;
+use spwk_theme::api::ColourToken;
+use spwk_theme::api::LengthToken;
+use spwk_theme::api::PRINT_DASH;
+use spwk_theme::api::PrintColour;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::print_font;
+use spwk_ui_kit::api::screen_colour;
+
+/// Draws `page` of `layout`, called `name`, as large as it fits into `size`.
+pub(crate) fn show(
+    ui: &mut Ui,
+    kit: &Kit,
+    name: &str,
+    (layout, page): (&Layout, &Page),
+    size: Vec2,
+) {
+    let (place, response) = ui.allocate_exact_size(size, Sense::empty());
+    let page_size = screen(layout.page_size);
+    let zoom = (size / page_size).min_elem();
+    let paper = Align2::CENTER_CENTER.align_size_within_rect(page_size * zoom, place);
+    let alternatives = alternatives(layout, page);
+    ui.accesskit_node_builder(response.id, |node| {
+        node.set_role(Role::GraphicsDocument);
+        node.set_label(name);
+        if !alternatives.is_empty() {
+            node.set_description(alternatives);
+        }
+    });
+    let painter = ui.painter_at(paper);
+    painter.rect_filled(paper, 0.0, screen_colour(PrintColour::Paper.colour()));
+    let sheet = Sheet {
+        painter: &painter,
+        place: TSTransform::new(paper.min.to_vec2(), zoom),
+    };
+    for item in &page.items {
+        match &item.mark {
+            Mark::Text(run) => sheet.text(run),
+            Mark::Line(line) => sheet.line(line),
+        }
+    }
+    let border = kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl);
+    painter.rect_stroke(paper, 0.0, border, StrokeKind::Inside);
+}
+
+/// What someone hears who does not see the figures of `page`.
+fn alternatives(layout: &Layout, page: &Page) -> String {
+    let owners = page.items.chunk_by(|one, other| one.owner == other.owner);
+    let owners = owners.filter_map(|items| items.first());
+    let figures = owners.filter_map(|item| {
+        let Owner::Element(element) = item.owner else {
+            return None;
+        };
+        let role = &layout.elements.get(element.index())?.role;
+        let ElementRole::Figure { alternative, .. } = role else {
+            return None;
+        };
+        Some(alternative.as_str())
+    });
+    figures.collect::<Vec<_>>().join(" ")
+}
+
+/// Where marks in millimetres are drawn on the screen.
+struct Sheet<'a> {
+    painter: &'a Painter,
+    place: TSTransform,
+}
+
+impl Sheet<'_> {
+    fn at(&self, point: DVec2) -> Pos2 {
+        self.place * screen(point).to_pos2()
+    }
+
+    fn length(&self, millimetres: f64) -> f32 {
+        screen(DVec2::splat(millimetres)).x * self.place.scaling
+    }
+
+    fn text(&self, run: &TextRun) {
+        let font = print_font(run.style, self.length(run.size()));
+        let colour = screen_colour(run.colour);
+        let galley = self.painter.layout_no_wrap(run.text.clone(), font, colour);
+        let row = galley.rows.first();
+        let baseline = row.and_then(|row| Some(row.pos.y + row.glyphs.first()?.pos.y));
+        let above = Vec2::Y * baseline.unwrap_or_default();
+        self.painter.galley(self.at(run.at) - above, galley, colour);
+    }
+
+    fn line(&self, line: &Line) {
+        let points = self.course(&line.path);
+        let width = line.weight.millimetres();
+        let stroke = Stroke::new(self.length(width), screen_colour(line.colour));
+        match line.kind {
+            LineKind::Solid => {
+                self.painter.add(Shape::line(points, stroke));
+            }
+            LineKind::Dashed => {
+                let [dash, gap] = PRINT_DASH.map(|share| self.length(share * width));
+                self.painter
+                    .extend(Shape::dashed_line(&points, stroke, dash, gap));
+            }
+        }
+    }
+
+    fn course(&self, path: &Path) -> Vec<Pos2> {
+        let mut points = vec![self.at(path.start)];
+        for segment in &path.segments {
+            match segment {
+                Segment::Line(end) => points.push(self.at(*end)),
+                Segment::Cubic(controls) => {
+                    let [first, second, end] = controls.map(|point| self.at(point));
+                    let start = points.last().copied().unwrap_or(first);
+                    let curve = CubicBezierShape::from_points_stroke(
+                        [start, first, second, end],
+                        false,
+                        Color32::TRANSPARENT,
+                        Stroke::NONE,
+                    );
+                    points.extend(curve.flatten(None).into_iter().skip(1));
+                }
+            }
+        }
+        points
+    }
+}
+
+fn screen(millimetres: DVec2) -> Vec2 {
+    let [x, y] = millimetres.as_vec2().to_array();
+    Vec2::new(x, y)
+}

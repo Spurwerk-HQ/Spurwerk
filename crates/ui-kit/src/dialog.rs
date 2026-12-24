@@ -21,6 +21,7 @@ use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
+use spwk_theme::api::PREVIEW_DIALOG_WIDTH;
 use spwk_theme::api::TABLE_DIALOG_WIDTH;
 use spwk_theme::api::TextToken;
 
@@ -42,6 +43,8 @@ pub enum DialogKind {
     Input,
     /// A choice from a table, which has more width; the focus starts on the table.
     List,
+    /// Choices beside a preview, which has much more width; the focus starts on the first field.
+    Preview,
     /// Consent to something that undo cannot reverse; the focus starts on Cancel.
     Confirmation,
 }
@@ -208,7 +211,7 @@ impl<'a, A> Dialog<'a, A> {
         content: impl FnOnce(&mut Ui),
     ) -> Option<Answer> {
         let role = match self.kind {
-            DialogKind::Input | DialogKind::List => Role::Dialog,
+            DialogKind::Input | DialogKind::List | DialogKind::Preview => Role::Dialog,
             DialogKind::Confirmation => Role::AlertDialog,
         };
         let place = Container {
@@ -238,7 +241,8 @@ impl<'a, A> Dialog<'a, A> {
         })
     }
 
-    /// The width that shows all buttons in one row, and a table well, where the window is wide enough.
+    /// The width that shows all buttons in one row, and a table or a preview well, where the
+    /// window is wide enough.
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
@@ -246,6 +250,7 @@ impl<'a, A> Dialog<'a, A> {
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
         let content = match self.kind {
             DialogKind::List => TABLE_DIALOG_WIDTH.get(),
+            DialogKind::Preview => PREVIEW_DIALOG_WIDTH.get(),
             DialogKind::Input | DialogKind::Confirmation => 0.0,
         };
         buttons

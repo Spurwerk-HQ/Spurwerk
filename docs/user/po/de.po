@@ -39,6 +39,10 @@ msgstr "Der Gleisplan"
 msgid "Parts for the layout"
 msgstr "Teile für die Anlage"
 
+#: src/SUMMARY.md src/export.md
+msgid "Print and export"
+msgstr "Drucken und exportieren"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -944,38 +948,126 @@ msgid "Many makers already fit rail joiners to their track. Then you need fewer 
 msgstr "Viele Hersteller stecken schon Schienenverbinder an ihre Gleise. Dann brauchst du weniger, als die Liste sagt."
 
 #: src/parts.md
-msgid "Export the list"
-msgstr "Die Liste exportieren"
+msgid "You can print the list or write it as a file: [Print and export](export.md)."
+msgstr "Du kannst die Liste drucken oder als Datei schreiben: [Drucken und exportieren](export.md)."
 
-#: src/parts.md
+#: src/export.md
+msgid "_File_ › _Export…_ writes the track plan or the parts list as a file for paper, for other people or for other programs. The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
+msgstr "_Datei_ › _Exportieren …_ schreibt den Gleisplan oder die Stückliste als Datei für Papier, für andere Menschen oder für andere Programme. Das Projekt selbst bleibt, wie es ist. Ein schreibgeschützt geöffnetes Projekt lässt sich nicht exportieren, weil Teile davon fehlen können."
+
+#: src/export.md
 msgid "Choose _File_ › _Export…_."
 msgstr "Wähle _Datei_ › _Exportieren …_."
 
-#: src/parts.md
-msgid "Choose the parts list for spreadsheets or for programs."
-msgstr "Wähle die Stückliste für Tabellenprogramme oder für Programme."
+#: src/export.md
+msgid "Choose under _What to export_ the track plan or the parts list."
+msgstr "Wähle unter _Was exportieren_ den Gleisplan oder die Stückliste."
 
-#: src/parts.md
+#: src/export.md
+msgid "Choose the format. The preview shows each page as it will print."
+msgstr "Wähle das Format. Die Vorschau zeigt jede Seite so, wie sie gedruckt wird."
+
+#: src/export.md
 msgid "Choose _Choose file…_ and give the file a name."
 msgstr "Wähle _Datei wählen …_ und gib der Datei einen Namen."
 
-#: src/parts.md
-msgid "The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
-msgstr "Das Projekt selbst bleibt, wie es ist. Ein schreibgeschützt geöffnetes Projekt lässt sich nicht exportieren, weil Teile davon fehlen können."
+#: src/export.md
+msgid "Format"
+msgstr "Format"
 
-#: src/parts.md
+#: src/export.md
+msgid "For"
+msgstr "Für"
+
+#: src/export.md
+msgid "Holds"
+msgstr "Enthält"
+
+#: src/export.md
+msgid "PDF"
+msgstr "PDF"
+
+#: src/export.md
+msgid "Printing and passing on"
+msgstr "Drucken und Weitergeben"
+
+#: src/export.md
+msgid "Track plan or parts list, with a structure that screen readers follow"
+msgstr "Gleisplan oder Stückliste, mit einer Struktur, der Screenreader folgen"
+
+#: src/export.md
+msgid "SVG"
+msgstr "SVG"
+
+#: src/export.md
+msgid "Drawing programs and web pages"
+msgstr "Zeichenprogramme und Webseiten"
+
+#: src/export.md
+msgid "Track plan"
+msgstr "Gleisplan"
+
+#: src/export.md
+msgid "CSV"
+msgstr "CSV"
+
+#: src/export.md
+msgid "Spreadsheets"
+msgstr "Tabellenprogramme"
+
+#: src/export.md
+msgid "Parts list"
+msgstr "Stückliste"
+
+#: src/export.md
+msgid "JSON"
+msgstr "JSON"
+
+#: src/export.md
+msgid "Other programs"
+msgstr "Andere Programme"
+
+#: src/export.md
+msgid "To print, write a PDF and print it from your PDF viewer. Choose there the size _100 %_ or _Actual size_, so that the scale on the paper is right."
+msgstr "Zum Drucken schreibst du ein PDF und druckst es aus deinem PDF-Programm. Wähle dort die Größe _100 %_ oder _Tatsächliche Größe_, damit der Maßstab auf dem Papier stimmt."
+
+#: src/export.md
+msgid "Paper and scale"
+msgstr "Papier und Maßstab"
+
+#: src/export.md
+msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ offers only the scales in which the whole plan fits on one page. If you need a larger one, choose larger paper or the other orientation. The plan shows all visible layers, its dimensions, the grid and a legend."
+msgstr "Wähle Größe und Ausrichtung des Papiers. Für den Gleisplan bietet _Maßstab_ nur die Maßstäbe an, in denen der ganze Plan auf eine Seite passt. Brauchst du einen größeren, dann wähle größeres Papier oder die andere Ausrichtung. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende."
+
+#: src/export.md
+msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
+msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
+
+#: src/export.md
+msgid "The title"
+msgstr "Der Titel"
+
+#: src/export.md
+msgid "A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks for it, and the Project keeps it. You can change it later under _File_ › _Project settings…_."
+msgstr "Ein PDF braucht einen Titel, weil Screenreader ihn zuerst vorlesen. Hat dein Projekt noch keinen, fragt der Dialog danach, und das Projekt behält ihn. Du kannst ihn später unter _Datei_ › _Projekteinstellungen …_ ändern."
+
+#: src/export.md
+msgid "The parts list in a spreadsheet"
+msgstr "Die Stückliste im Tabellenprogramm"
+
+#: src/export.md
 msgid "The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that article numbers keep their zeros and decimal points stay what they are:"
 msgstr "Die Liste für Tabellenprogramme ist eine CSV-Datei. Importiere sie, statt sie mit einem Doppelklick zu öffnen. So behalten Artikelnummern ihre Nullen, und Dezimalpunkte werden richtig gelesen:"
 
-#: src/parts.md
+#: src/export.md
 msgid "**Microsoft Excel:** Choose _Data_ › _From Text/CSV_, then the file and the delimiter _Comma_. Choose _Transform Data_. Right-click the heading _number_ and choose _Change Type_ › _Text_. Right-click _track laid (mm)_, choose _Change Type_ › _Using Locale_, then _Decimal number_ and _English (United Kingdom)_."
 msgstr "**Microsoft Excel:** Wähle _Daten_ › _Aus Text/CSV_, dann die Datei und das Trennzeichen _Komma_. Wähle _Daten transformieren_. Klicke mit der rechten Maustaste auf die Überschrift _number_ und wähle _Typ ändern_ › _Text_. Klicke mit der rechten Maustaste auf _track laid (mm)_, wähle _Typ ändern_ › _Gebietsschema verwenden_, dann _Dezimalzahl_ und _Englisch (Vereinigtes Königreich)_."
 
-#: src/parts.md
+#: src/export.md
 msgid "**LibreOffice Calc:** Open the file. In the dialog _Text Import_, choose the character set _Unicode (UTF-8)_, the language _English (UK)_ and the separator _Comma_. Click the column _number_ and set its type to _Text_."
 msgstr "**LibreOffice Calc:** Öffne die Datei. Wähle im Dialog _Textimport_ den Zeichensatz _Unicode (UTF-8)_, die Sprache _Englisch (GB)_ und den Trenner _Komma_. Klicke auf die Spalte _number_ und setze ihren Typ auf _Text_."
 
-#: src/parts.md
+#: src/export.md
 msgid "The list for programs is a JSON file. Its [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the source code of Spurwerk."
 msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) auf Englisch gehört zum Quelltext von Spurwerk."
 

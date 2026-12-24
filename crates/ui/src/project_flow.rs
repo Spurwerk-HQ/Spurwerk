@@ -4,18 +4,21 @@
 //! New, Open, Save and closing the window, with every question they ask before something is lost.
 
 use std::mem;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_document::api::Date;
 use spwk_l10n::api::Translator;
-use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileKind;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Dialog;
@@ -24,7 +27,10 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
+use crate::export_dialog::Export;
+use crate::export_dialog::ExportContext;
 use crate::export_dialog::ExportDialog;
+use crate::exporters::Exporters;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
@@ -68,17 +74,16 @@ enum Next {
 }
 
 /// What a file is chosen for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 enum Goal {
     Open,
     /// Saving, and then what waits for it.
     Save(Option<Next>),
-    /// Writing with the exporter at this place of the list.
-    Export(usize),
+    Export(Export),
 }
 
 /// How far the user has come. Until the way is done, the window takes no other command.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default)]
 enum Step {
     #[default]
     Idle,
@@ -117,7 +122,8 @@ enum Answer {
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
     chooser: Box<dyn FileChooser>,
-    exporters: Vec<ExporterDescriptor>,
+    exporters: Exporters,
+    today: fn() -> Option<Date>,
     step: Step,
     notice: Option<Notice>,
     /// Whether the window may close without another question.
@@ -130,12 +136,14 @@ impl ProjectFlow {
     pub(crate) const fn new(
         desk: Box<dyn ProjectDesk>,
         chooser: Box<dyn FileChooser>,
-        exporters: Vec<ExporterDescriptor>,
+        exporters: Exporters,
+        today: fn() -> Option<Date>,
     ) -> Self {
         Self {
             desk,
             chooser,
             exporters,
+            today,
             step: Step::Idle,
             notice: None,
             is_leaving: false,
@@ -148,8 +156,8 @@ impl ProjectFlow {
         self.desk.state()
     }
 
-    pub(crate) const fn export_state(&self) -> ExportState {
-        if self.exporters.is_empty() {
+    pub(crate) fn export_state(&self) -> ExportState {
+        if self.exporters.contents().is_empty() {
             ExportState::Missing
         } else {
             ExportState::Possible
@@ -164,7 +172,11 @@ impl ProjectFlow {
 
     /// Whether the window has to wait for the user or a file.
     pub(crate) fn is_modal(&self) -> bool {
-        self.step != Step::Idle || self.notice.is_some()
+        !self.is_idle() || self.notice.is_some()
+    }
+
+    const fn is_idle(&self) -> bool {
+        matches!(self.step, Step::Idle)
     }
 
     /// Begins what the user wants to do.
@@ -173,7 +185,9 @@ impl ProjectFlow {
             FileCommand::New => self.step = Step::Settling(Next::New),
             FileCommand::Open => self.step = Step::Settling(Next::Open),
             FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
-            FileCommand::Export => self.step = Step::Exporting(ExportDialog::default()),
+            FileCommand::Export => {
+                self.step = Step::Exporting(ExportDialog::new(&self.exporters));
+            }
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -190,29 +204,34 @@ impl ProjectFlow {
         }
         let state = self.desk.state();
         let is_settled = state.work == Work::Done && state.changes == Changes::None;
-        if is_settled && self.step == Step::Idle {
+        if is_settled && self.is_idle() {
             return;
         }
         context.send_viewport_cmd(ViewportCommand::CancelClose);
-        if self.step == Step::Idle {
+        if self.is_idle() {
             self.step = Step::Settling(Next::Quit);
         }
         context.request_repaint();
     }
 
     /// Goes on as far as possible and shows what the user has to answer or read.
-    pub(crate) fn show(&mut self, ui: &Ui, kit: &Kit, translator: &Translator) {
-        self.step = self.advance(ui, translator);
-        match self.step {
-            Step::Asking(next) => self.step = self.unsaved_dialog(ui, kit, translator, next),
-            Step::Listing(dialog) => self.step = self.version_dialog(ui, kit, translator, dialog),
-            Step::Exporting(dialog) => self.step = self.export_dialog(ui, kit, translator, dialog),
-            Step::Idle
+    pub(crate) fn show(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        lengths: LengthUnit,
+    ) {
+        self.step = match self.advance(ui, translator) {
+            Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
+            Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
+            Step::Exporting(dialog) => self.export_dialog(ui, kit, (translator, lengths), dialog),
+            step @ (Step::Idle
             | Step::Settling(_)
             | Step::Choosing(_)
             | Step::Opening
-            | Step::Saving(_) => {}
-        }
+            | Step::Saving(_)) => step,
+        };
         if self.notice.is_none() {
             self.notice = self.next_notice();
         }
@@ -250,7 +269,7 @@ impl ProjectFlow {
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
             Step::Opening if !is_busy => Step::Idle,
-            Step::Choosing(goal) => self.follow_chooser(goal, translator),
+            Step::Choosing(goal) => self.follow_chooser(goal),
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
@@ -284,15 +303,12 @@ impl ProjectFlow {
     fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
         let state = self.desk.state();
         let project_kind = (MessageId::new("project-file-kind"), EXTENSION);
-        let (title, (kind, extension)) = match goal {
+        let (title, (kind, extension)) = match &goal {
             Goal::Open => (MessageId::new("project-open-title"), project_kind),
             Goal::Save(_) => (MessageId::new("project-save-title"), project_kind),
-            Goal::Export(place) => {
-                let Some(exporter) = self.exporters.get(place) else {
-                    return Step::Idle;
-                };
-                let kind = (exporter.file.name, exporter.file.extension);
-                (MessageId::new("export-title"), kind)
+            Goal::Export(export) => {
+                let file = export.format.file();
+                (MessageId::new("export-title"), (file.name, file.extension))
             }
         };
         let purpose = match goal {
@@ -312,7 +328,7 @@ impl ProjectFlow {
         Step::Choosing(goal)
     }
 
-    fn follow_chooser(&mut self, goal: Goal, translator: &Translator) -> Step {
+    fn follow_chooser(&mut self, goal: Goal) -> Step {
         let file = match self.chooser.answer() {
             FileAnswer::Waiting => return Step::Choosing(goal),
             FileAnswer::Cancelled => return Step::Idle,
@@ -331,14 +347,8 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::SaveAs(file));
                 next.map_or(Step::Idle, Step::Saving)
             }
-            Goal::Export(place) => {
-                if let Some(exporter) = self.exporters.get(place) {
-                    self.desk.ask(ProjectRequest::Export {
-                        exporter: exporter.component.id,
-                        file,
-                        language: translator.tag().to_owned(),
-                    });
-                }
+            Goal::Export(export) => {
+                self.desk.ask(ProjectRequest::Export(file, export.job));
                 Step::Idle
             }
         }
@@ -348,15 +358,30 @@ impl ProjectFlow {
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        translator: &Translator,
+        (translator, lengths): (&Translator, LengthUnit),
         mut dialog: ExportDialog,
     ) -> Step {
-        match dialog.show(ui, kit, translator, &self.exporters) {
+        let project = Arc::clone(&self.desk.state().project);
+        let context = ExportContext {
+            kit,
+            translator,
+            lengths,
+            project: &project,
+            exporters: &self.exporters,
+            today: (self.today)(),
+        };
+        match dialog.show(ui, context) {
             DialogOutcome::Open => Step::Exporting(dialog),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(place) => {
+            DialogOutcome::Chosen(export) => {
                 ui.request_repaint();
-                self.choose(Goal::Export(place), translator)
+                if let Some(title) = &export.title
+                    && let Ok(settings) = project.settings().clone().with_title(title.clone())
+                {
+                    let edit = Edit::ChangeSettings(settings);
+                    self.desk.ask(ProjectRequest::Edit(edit));
+                }
+                self.choose(Goal::Export(export), translator)
             }
         }
     }

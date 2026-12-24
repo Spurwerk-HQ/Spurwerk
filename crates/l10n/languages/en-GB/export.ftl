@@ -7,20 +7,60 @@
 export-title = Export
 # Label of the choice of what is exported and in which format.
 export-what = What to export
+# Label of the choice of the format of the file.
+export-format = Format
+# Label of the choice of the size of the paper, such as A4.
+export-paper = Paper
+# Label of the choice how the paper is held.
+export-orientation = Orientation
+# The longer side of the paper is upright.
+export-portrait = Portrait
+# The longer side of the paper is level.
+export-landscape = Landscape
+# Label of the choice of the scale of the plan on paper. Only scales are offered that fit on the paper.
+export-scale = Scale
+# A scale in that choice. $ratio is the number behind the colon.
+export-scale-ratio = 1:{ $ratio }
+# Check box: the track of each layer has the colour of the layer.
+export-layer-colours = Layers in their colours
+# Hint below the check box.
+export-layer-colours-hint = Switch this off for a printer without colour. All track is black then.
+# Label of the field for the title of the Project, shown only where the Project has none.
+export-document-title = Title
+# Error below the field: the chosen format, a PDF, is only written with a title.
+export-title-needed = Enter a title. This format is written only with one.
+# Hint below the field where the format is also written without a title.
+export-title-advised = Screen readers read the title first. The Project keeps it.
+# Error in place of the preview: no scale is small enough for the chosen paper.
+export-no-fit = The plan is too large for this paper. Choose a larger one.
+# In place of the preview, for a format such as CSV.
+export-no-preview = This format has no pages to preview.
+# Read aloud as the name of the picture of a page. $page is its number, $pages how many there are.
+export-preview = Preview of page { $page } of { $pages }
+# Label of the choice of the page that the preview shows.
+export-shown-page = Page in the preview
+# A page in that choice. $page is its number, $pages how many there are.
+export-page = { $page } of { $pages }
 # Button of the dialog; the platform's dialog for the file follows.
 export-choose-file = Choose file…
 
 ## What can be exported
 
-# The parts list as a CSV file, which spreadsheet programs open.
-export-parts-csv-name = Parts list for spreadsheets (CSV)
-# Hint below the choice.
-export-parts-csv-description = Each part is a row. The columns have English names.
-# The parts list as a JSON file.
-export-parts-json-name = Parts list for programs (JSON)
-# Hint below the choice.
-export-parts-json-description = The user guide links to the description of this format.
+# The plan of the track, on paper or as a picture.
+export-track-plan = Track plan
+# The list of the parts that the layout needs.
+export-parts-list = Parts list
 
+## The formats
+
+# A list as a CSV file, which spreadsheet programs open.
+export-csv-name = CSV for spreadsheets
+# Hint below the choice.
+export-csv-description = Each part is a row. The columns have English names.
+# A list as a JSON file.
+export-json-name = JSON for programs
+# Hint below the choice.
+export-json-description = The user guide links to the description of this format.
 # A plan as an SVG file.
 export-svg-name = SVG for drawing programs
 # Hint below the choice.

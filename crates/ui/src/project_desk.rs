@@ -7,6 +7,7 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use spwk_document::api::Document;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
@@ -40,15 +41,8 @@ pub enum ProjectRequest {
     Save,
     /// Writes the Project into another file, which then is its file.
     SaveAs(FileLocation),
-    /// Writes the Project with an exporter; it stays as it is and keeps its file.
-    Export {
-        /// The exporter.
-        exporter: ComponentId,
-        /// The file to write.
-        file: FileLocation,
-        /// The tag of the language in which articles are named.
-        language: String,
-    },
+    /// Writes a file for other programs and people; the Project keeps its own.
+    Export(FileLocation, ExportJob),
     /// Edits the Project.
     Edit(Command),
     /// Undoes the last edit.
@@ -61,6 +55,25 @@ pub enum ProjectRequest {
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
+}
+
+/// What is written for other programs and people.
+#[derive(Clone, Debug)]
+pub enum ExportJob {
+    /// The Project as it is when its turn comes.
+    Project {
+        /// The exporter.
+        exporter: ComponentId,
+        /// The tag of the language in which articles are named.
+        language: String,
+    },
+    /// A document as the user saw it.
+    Document {
+        /// The exporter.
+        exporter: ComponentId,
+        /// The document.
+        document: Arc<Document>,
+    },
 }
 
 /// Tells an earlier version from all others.

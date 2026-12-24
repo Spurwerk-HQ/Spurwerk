@@ -1,0 +1,49 @@
+# Print and export
+
+*File* › *Export…* writes the track plan or the parts list as a file for paper, for other people or for
+other programs. The Project itself stays as it is. A Project that is open as read-only cannot be
+exported, because parts of it may be missing.
+
+1. Choose *File* › *Export…*.
+2. Choose under *What to export* the track plan or the parts list.
+3. Choose the format. The preview shows each page as it will print.
+4. Choose *Choose file…* and give the file a name.
+
+| Format | For | Holds |
+|---|---|---|
+| PDF | Printing and passing on | Track plan or parts list, with a structure that screen readers follow |
+| SVG | Drawing programs and web pages | Track plan |
+| CSV | Spreadsheets | Parts list |
+| JSON | Other programs | Parts list |
+
+To print, write a PDF and print it from your PDF viewer. Choose there the size *100 %* or *Actual size*, so
+that the scale on the paper is right.
+
+## Paper and scale {#paper}
+
+Choose the size and the orientation of the paper. For the track plan, *Scale* offers only the scales in
+which the whole plan fits on one page. If you need a larger one, choose larger paper or the other
+orientation. The plan shows all visible layers, its dimensions, the grid and a legend.
+
+Switch *Layers in their colours* off for a printer without colour. All track is black then.
+
+## The title {#title}
+
+A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks
+for it, and the Project keeps it. You can change it later under *File* › *Project settings…*.
+
+## The parts list in a spreadsheet {#spreadsheet}
+The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that
+article numbers keep their zeros and decimal points stay what they are:
+
+- **Microsoft Excel:** Choose *Data* › *From Text/CSV*, then the file and the delimiter *Comma*. Choose
+  *Transform Data*. Right-click the heading *number* and choose *Change Type* › *Text*. Right-click
+  *track laid (mm)*, choose *Change Type* › *Using Locale*, then *Decimal number* and *English (United
+  Kingdom)*.
+- **LibreOffice Calc:** Open the file. In the dialog *Text Import*, choose the character set *Unicode
+  (UTF-8)*, the language *English (UK)* and the separator *Comma*. Click the column *number* and set its
+  type to *Text*.
+
+The list for programs is a JSON file. Its
+[description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the
+source code of Spurwerk.

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the exporters of this build offer.
+
+use spwk_ports_interchange::api::DocumentExporterDescriptor;
+use spwk_ports_interchange::api::ExportedContent;
+use spwk_ports_interchange::api::ExporterDescriptor;
+use spwk_ports_interchange::api::FileType;
+use spwk_ports_interchange::api::PageCount;
+use spwk_shared_kernel::api::MessageId;
+
+/// The exporters of this build, each kind in the order in which the user sees them.
+#[derive(Clone, Debug, Default)]
+pub struct Exporters {
+    /// Those that write documents.
+    pub documents: Vec<DocumentExporterDescriptor>,
+    /// Those that read the Project themselves.
+    pub projects: Vec<ExporterDescriptor>,
+}
+
+/// An exporter for some content.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Format {
+    Document(DocumentExporterDescriptor),
+    Project(ExporterDescriptor),
+}
+
+impl Format {
+    pub(crate) const fn name(self) -> MessageId {
+        match self {
+            Self::Document(exporter) => exporter.component.name,
+            Self::Project(exporter) => exporter.component.name,
+        }
+    }
+
+    pub(crate) const fn description(self) -> MessageId {
+        match self {
+            Self::Document(exporter) => exporter.component.description,
+            Self::Project(exporter) => exporter.component.description,
+        }
+    }
+
+    pub(crate) const fn file(self) -> FileType {
+        match self {
+            Self::Document(exporter) => exporter.file,
+            Self::Project(exporter) => exporter.file,
+        }
+    }
+}
+
+impl Exporters {
+    /// What at least one exporter writes.
+    pub(crate) fn contents(&self) -> Vec<ExportedContent> {
+        let all = ExportedContent::ALL.into_iter();
+        all.filter(|content| !self.formats(*content).is_empty())
+            .collect()
+    }
+
+    /// The exporters that write `content`.
+    pub(crate) fn formats(&self, content: ExportedContent) -> Vec<Format> {
+        // A plan has one page, and a list as many as it needs.
+        let holds = |pages| pages == PageCount::Any || content == ExportedContent::TrackPlan;
+        let documents = self.documents.iter().filter(|one| holds(one.pages));
+        let projects = self.projects.iter().filter(|one| one.content == content);
+        documents
+            .map(|one| Format::Document(*one))
+            .chain(projects.map(|one| Format::Project(*one)))
+            .collect()
+    }
+}

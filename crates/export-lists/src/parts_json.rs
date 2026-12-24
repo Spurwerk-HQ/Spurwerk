@@ -10,6 +10,7 @@ use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::ExportSource;
+use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::Exporter;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
@@ -45,11 +46,12 @@ impl Exporter for PartsJson {
         ExporterDescriptor {
             component: ComponentDescriptor {
                 id: ComponentId::new("export-parts-json"),
-                name: MessageId::new("export-parts-json-name"),
-                description: MessageId::new("export-parts-json-description"),
+                name: MessageId::new("export-json-name"),
+                description: MessageId::new("export-json-description"),
                 extension_point: ExtensionPoint::Exporter,
                 origin: Origin::BuiltIn,
             },
+            content: ExportedContent::PartsList,
             file: FileType {
                 name: MessageId::new("file-type-json"),
                 extension: "json",

@@ -5,15 +5,36 @@
 
 export-title = Exportieren
 export-what = Was exportieren
+export-format = Format
+export-paper = Papier
+export-orientation = Ausrichtung
+export-portrait = Hochformat
+export-landscape = Querformat
+export-scale = Maßstab
+export-scale-ratio = 1:{ $ratio }
+export-layer-colours = Ebenen in ihren Farben
+export-layer-colours-hint = Schalte das für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz.
+export-document-title = Titel
+export-title-needed = Gib einen Titel ein. Dieses Format wird nur mit Titel geschrieben.
+export-title-advised = Screenreader lesen den Titel zuerst vor. Das Projekt behält ihn.
+export-no-fit = Der Plan ist zu groß für dieses Papier. Wähle ein größeres.
+export-no-preview = Dieses Format hat keine Seiten für eine Vorschau.
+export-preview = Vorschau von Seite { $page } von { $pages }
+export-shown-page = Seite in der Vorschau
+export-page = { $page } von { $pages }
 export-choose-file = Datei wählen …
 
 ## What can be exported
 
-export-parts-csv-name = Stückliste für Tabellenprogramme (CSV)
-export-parts-csv-description = Jedes Teil ist eine Zeile. Die Spalten haben englische Namen.
-export-parts-json-name = Stückliste für Programme (JSON)
-export-parts-json-description = Das Handbuch verweist auf die Beschreibung dieses Formats.
+export-track-plan = Gleisplan
+export-parts-list = Stückliste
 
+## The formats
+
+export-csv-name = CSV für Tabellenprogramme
+export-csv-description = Jedes Teil ist eine Zeile. Die Spalten haben englische Namen.
+export-json-name = JSON für Programme
+export-json-description = Das Handbuch verweist auf die Beschreibung dieses Formats.
 export-svg-name = SVG für Zeichenprogramme
 export-svg-description = Der Plan als Linien und Text, die sich bearbeiten lassen. Eine Einheit ist ein Millimeter auf dem Papier.
 export-pdf-name = PDF zum Drucken und Weitergeben

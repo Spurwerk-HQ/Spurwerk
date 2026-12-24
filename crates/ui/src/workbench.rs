@@ -126,7 +126,7 @@ impl Workbench {
             notices: setup.notices,
             dialog: None,
             help: Help::new(setup.guide),
-            project: ProjectFlow::new(setup.desk, setup.chooser, setup.exporters),
+            project: ProjectFlow::new(setup.desk, setup.chooser, setup.exporters, setup.today),
             title: TITLE.to_owned(),
             docks,
             views: LayoutViews::default(),
@@ -208,7 +208,8 @@ impl Workbench {
 
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
-        self.project.show(ui, &self.kit, &self.translator);
+        let lengths = self.preferences.lengths;
+        self.project.show(ui, &self.kit, &self.translator, lengths);
         self.help.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);

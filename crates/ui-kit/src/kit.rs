@@ -59,13 +59,7 @@ impl Kit {
     /// The colour of `token`.
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Color32 {
-        let Colour {
-            red,
-            green,
-            blue,
-            alpha,
-        } = self.theme.colour(token);
-        Color32::from_rgba_unmultiplied(red, green, blue, alpha)
+        screen_colour(self.theme.colour(token))
     }
 
     /// The length of `token` in points.
@@ -104,4 +98,16 @@ impl Kit {
     pub fn seconds(&self, token: DurationToken) -> f32 {
         self.theme.duration(token).as_secs_f32()
     }
+}
+
+/// `colour` as egui draws it.
+#[must_use]
+pub fn screen_colour(colour: Colour) -> Color32 {
+    let Colour {
+        red,
+        green,
+        blue,
+        alpha,
+    } = colour;
+    Color32::from_rgba_unmultiplied(red, green, blue, alpha)
 }

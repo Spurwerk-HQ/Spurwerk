@@ -4,6 +4,7 @@
 use std::fs;
 
 use spwk_format_project::api::ProjectFile;
+use spwk_l10n::api::Languages;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
@@ -15,7 +16,6 @@ use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::SaveProblem;
 
 use super::*;
-use crate::exporters;
 
 mod checks;
 mod exports;
@@ -36,7 +36,7 @@ fn with_versions(folder: Option<FileLocation>, test: impl FnOnce(&mut ModelThrea
     thread::scope(|scope| {
         let storage = Box::new(ProjectFile::new(VERSION));
         let files = &NativeFileService;
-        let exporters = exporters::built_in();
+        let exporters = Exporters::built_in(&Languages::bundled().unwrap());
         let mut desk = ModelThread::start(scope, files, storage, exporters, &log, folder).unwrap();
         ask(&mut desk, ProjectRequest::Autosave(Autosave::default()));
         test(&mut desk);

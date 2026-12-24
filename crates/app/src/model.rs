@@ -33,7 +33,6 @@ use spwk_ui::api::ProjectState;
 use spwk_ui::api::SaveProblem;
 use spwk_ui::api::Work;
 
-use crate::project_files::ExportJob;
 use crate::project_files::FileJob;
 use crate::project_files::FileProblem;
 use crate::project_files::FileResult;
@@ -179,17 +178,12 @@ impl Model {
                 let original = self.file.clone().filter(|_| !is_editable);
                 Some(self.write(file, original))
             }
-            ProjectRequest::Export {
-                exporter,
-                file,
-                language,
-            } if is_editable => Some(FileJob::Export(ExportJob {
-                exporter,
+            ProjectRequest::Export(file, job) if is_editable => Some(FileJob::Export {
                 file,
                 protected: self.file.clone(),
-                language,
+                job,
                 project: Arc::clone(&self.snapshot.project),
-            })),
+            }),
             ProjectRequest::Edit(command) if is_editable => {
                 // The plan stays as it is when it refuses the command.
                 let _refused = self.editor.execute(command);
@@ -215,7 +209,7 @@ impl Model {
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::Save
             | ProjectRequest::SaveAs(_)
-            | ProjectRequest::Export { .. }
+            | ProjectRequest::Export(..)
             | ProjectRequest::Edit(_)
             | _ => None,
         };
