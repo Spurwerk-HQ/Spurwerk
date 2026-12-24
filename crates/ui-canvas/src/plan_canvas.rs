@@ -32,6 +32,7 @@ use crate::figure::Figure;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
 use crate::glide::Glide;
+use crate::gpu::CanvasKey;
 use crate::grid::Grid;
 use crate::grid_view::GridDots;
 use crate::grid_view::GridView;
@@ -133,6 +134,7 @@ const REST: f64 = 0.2;
 /// The plan of the layout as the user sees it, kept from frame to frame.
 #[derive(Debug, Default)]
 pub struct PlanCanvas {
+    key: CanvasKey,
     plan: DrawnPlan,
     /// `None` until the first frame, which shows the whole layout.
     camera: Option<Camera>,
@@ -355,12 +357,12 @@ impl PlanCanvas {
             pixels_per_point: ui.pixels_per_point(),
         };
         let painter = ui.painter_at(rect);
-        painter.add(painting::ground(ground, grid, view));
+        painter.add(painting::ground(&self.key, ground, grid, view));
         for annotation in self.plan.annotations_in(camera.seen(rect.size())) {
             if let Some((area, colour)) = &annotation.area {
                 painter.add(area.shape(*colour, |point| camera.to_screen(point, rect)));
             }
         }
-        painter.add(painting::track(&self.plan, view));
+        painter.add(painting::track(&self.key, &self.plan, view));
     }
 }
