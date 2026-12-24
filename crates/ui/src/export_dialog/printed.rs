@@ -8,6 +8,7 @@ use std::sync::Arc;
 use spwk_document::api::Argument;
 use spwk_document::api::Document;
 use spwk_document::api::PageFormat;
+use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
 use spwk_document_builder::api::DocumentRequest;
 use spwk_document_builder::api::PlanNotes;
@@ -37,6 +38,7 @@ pub(super) struct PrintJob {
     /// The tag of the language of the document.
     pub(super) language: String,
     pub(super) page: PageFormat,
+    pub(super) density: PixelDensity,
     pub(super) scale: Option<Scale>,
     /// How many pages the file can hold.
     pub(super) pages: PageCount,
@@ -50,7 +52,10 @@ pub(super) struct PrintJob {
 impl PartialEq for PrintJob {
     /// The same state of the Project is the same object.
     fn eq(&self, other: &Self) -> bool {
-        let choices = |one: &Self| (one.content, one.page, one.scale, one.pages, one.style);
+        let choices = |one: &Self| {
+            let paper = (one.page, one.density, one.pages);
+            (one.content, paper, one.scale, one.style)
+        };
         Arc::ptr_eq(&self.project, &other.project)
             && choices(self) == choices(other)
             && self.title == other.title
@@ -93,6 +98,7 @@ impl Printed {
                 track_plan(&job.project, &request, options)
             }
         };
+        document.density = job.density;
         if let Some(title) = &job.title {
             document.title.clone_from(title);
         }
@@ -119,6 +125,21 @@ fn scale_of(offered: &[PlanScale], chosen: Option<Scale>) -> Scale {
     let whole = || offered.iter().find(|one| one.pages == 1);
     let found = found.or_else(whole).or(offered.last());
     found.map_or(Scale::FULL_SIZE, |found| found.scale)
+}
+
+/// How the user reads the size of `page` in pixels, such as "3,508 × 2,480 pixels".
+pub(super) fn picture_size(
+    density: PixelDensity,
+    page: PageFormat,
+    context: ExportContext<'_>,
+) -> String {
+    let [width, height] = density.size(page).map(|count| {
+        let count = usize::try_from(count).unwrap_or(usize::MAX);
+        Argument::Count(count)
+    });
+    let sides = vec![("width", width), ("height", height)];
+    let text = Text::Message(MessageId::new("export-pixels"), sides);
+    Wording::new(context.translator, context.lengths).words(&text)
 }
 
 /// How the user reads `scale`, such as "1:10" or "1:5 on 7 pages".

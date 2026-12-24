@@ -157,7 +157,11 @@ impl ProjectDesk for FakeDesk {
                 },
             ) => {
                 let (exporter, title) = (exporter.as_str(), &document.title);
-                let text = format!("{exporter} into {} with the title '{title}'", file.name());
+                let mut text = format!("{exporter} into {} with the title '{title}'", file.name());
+                if exporter == "png" {
+                    let [width, _] = document.density.size(document.page);
+                    text = format!("{text}, {width} pixels wide");
+                }
                 match data {
                     Some(data) => format!("{text} and the data of {}", data.as_str()),
                     None => text,

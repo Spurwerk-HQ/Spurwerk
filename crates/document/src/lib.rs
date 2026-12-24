@@ -14,5 +14,6 @@ mod export_check;
 mod legend;
 mod page;
 mod picture;
+mod pixel_density;
 mod table;
 mod text;

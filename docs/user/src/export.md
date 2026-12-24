@@ -39,7 +39,8 @@ put the parts together:
    belongs there.
 4. Glue the parts.
 
-SVG and PNG hold one page. Choose larger paper for them if you need a larger scale.
+SVG and PNG hold one page. Choose larger paper for them if you need a larger scale. For a PNG, choose also
+the *Size of the picture*. The largest is sharp enough to print, the smallest makes the smallest file.
 
 A letter behind an article number, such as *(A)*, means that the article comes from the files of another
 program. The legend names it. A crossed square stands for a piece whose article is

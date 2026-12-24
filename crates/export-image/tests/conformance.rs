@@ -18,6 +18,7 @@ use spwk_document::api::Document;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
+use spwk_document::api::PixelDensity;
 use spwk_document_builder::api::DocumentRequest;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
@@ -107,6 +108,18 @@ fn a_picture_has_the_size_of_its_paper() {
     assert_eq!((density.xppu, density.yppu), (11_811, 11_811));
     let inked = pixels.iter().filter(|channel| **channel < 128).count();
     assert!((pixels.len() / 1_000..pixels.len() / 10).contains(&inked));
+}
+
+#[test]
+fn a_picture_has_the_chosen_size() {
+    let mut document = plan(&request("en-GB", Paper::A4));
+    document.density = PixelDensity::Screen;
+    let (info, _) = read(&document);
+    assert_eq!(
+        [info.width, info.height],
+        PixelDensity::Screen.size(document.page)
+    );
+    assert_eq!(info.pixel_dims.unwrap().xppu, 3_780);
 }
 
 #[test]

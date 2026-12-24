@@ -23,6 +23,10 @@ export-scale = Scale
 export-scale-ratio = 1:{ $ratio }
 # The same where the plan is larger than the paper and is split into parts. $pages is how many pages it takes, at least two.
 export-scale-ratio-on-pages = 1:{ $ratio } on { $pages } pages
+# Label of the choice of the size in pixels, shown only for a format such as PNG.
+export-picture-size = Size of the picture
+# A size in that choice.
+export-pixels = { $width } × { $height } pixels
 # Check box: the track of each layer has the colour of the layer.
 export-layer-colours = Layers in their colours
 # Hint below the check box.
@@ -88,7 +92,7 @@ export-svg-description = The plan as lines and text that can be edited. One unit
 # A plan as a PNG file.
 export-png-name = PNG for web pages and messages
 # Hint below the choice.
-export-png-description = The plan as a picture, sharp enough to print. Every device can show it.
+export-png-description = The plan as a picture that every device can show.
 # A document as a PDF file.
 export-pdf-name = PDF for printing and passing on
 # Hint below the choice.

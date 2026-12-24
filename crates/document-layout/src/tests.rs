@@ -24,6 +24,7 @@ use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Picture;
+use spwk_document::api::PixelDensity;
 use spwk_document::api::Section;
 use spwk_document::api::Shape;
 use spwk_document::api::Table;
@@ -58,6 +59,7 @@ fn document(blocks: Vec<Block>) -> Document {
         scale: None,
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
+        density: PixelDensity::default(),
         blocks,
         data: None,
     }

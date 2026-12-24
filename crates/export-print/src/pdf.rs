@@ -36,6 +36,7 @@ use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::MessageId;
 
@@ -119,6 +120,7 @@ impl DocumentExporter for PdfExporter {
                 media_type: "application/pdf",
             },
             pages: PageCount::Any,
+            graphics: Graphics::Vector,
             findings: FindingPolicy::Refuse,
             data: DataPolicy::Embed,
         }

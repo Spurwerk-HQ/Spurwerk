@@ -20,6 +20,8 @@ pub struct DocumentExporterDescriptor {
     pub file: FileType,
     /// How many pages a file holds.
     pub pages: PageCount,
+    /// How it draws them.
+    pub graphics: Graphics,
     /// What it does with a document that lacks something.
     pub findings: FindingPolicy,
     /// What it does with the data of a document.
@@ -33,6 +35,15 @@ pub enum PageCount {
     One,
     /// As many as the document needs.
     Any,
+}
+
+/// How a format draws a page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Graphics {
+    /// With lines that are sharp at every size.
+    Vector,
+    /// With as many pixels as the document says.
+    Pixels,
 }
 
 /// What happens to a document whose check has an open finding (ADR-0013 rule 9).

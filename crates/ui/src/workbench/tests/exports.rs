@@ -18,6 +18,7 @@ use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
@@ -73,6 +74,7 @@ pub(super) fn exporters() -> Exporters {
                 component: component("pdf", "export-pdf-name", "export-pdf-description"),
                 file: file("file-type-pdf", "pdf"),
                 pages: PageCount::Any,
+                graphics: Graphics::Vector,
                 findings: FindingPolicy::Refuse,
                 data: DataPolicy::Embed,
             },
@@ -80,6 +82,15 @@ pub(super) fn exporters() -> Exporters {
                 component: component("svg", "export-svg-name", "export-svg-description"),
                 file: file("file-type-svg", "svg"),
                 pages: PageCount::One,
+                graphics: Graphics::Vector,
+                findings: FindingPolicy::Write,
+                data: DataPolicy::Refuse,
+            },
+            DocumentExporterDescriptor {
+                component: component("png", "export-png-name", "export-png-description"),
+                file: file("file-type-png", "png"),
+                pages: PageCount::One,
+                graphics: Graphics::Pixels,
                 findings: FindingPolicy::Write,
                 data: DataPolicy::Refuse,
             },
@@ -298,7 +309,7 @@ fn a_picture_is_written_without_a_title() {
 #[test]
 fn each_content_has_its_formats() {
     let mut window = open("en-GB");
-    assert_eq!(window.options("export-format").len(), 2);
+    assert_eq!(window.options("export-format").len(), 3);
     window.pick("export-what", "export-parts-list");
     let names = ["export-pdf-name", "export-csv-name", "export-json-name"];
     let names = names.map(|name| window.text(name));
@@ -336,6 +347,25 @@ fn a_picture_is_offered_only_the_scales_of_one_page() {
         "{scales:?}"
     );
 }
+#[test]
+fn the_size_of_a_picture_is_chosen_in_pixels() {
+    let mut window = open_with(titled(&parts::mixed_track()), "en-GB", smallest(1.0));
+    let label = window.text("export-picture-size");
+    let field = window
+        .harness
+        .query_by_role_and_label(Role::ComboBox, &label);
+    assert!(field.is_none(), "a PDF has no pixels");
+    window.pick("export-format", "export-png-name");
+    let sizes = window.options("export-picture-size");
+    let expected = ["2,480 × 3,508", "1,240 × 1,754", "794 × 1,123"];
+    assert_eq!(sizes, expected.map(|size| format!("{size} pixels")));
+    window.pick_text(&label, &format!("{} pixels", expected[1]));
+    window.choose_file();
+    window.answer_with("png", "/plans/Plan.png");
+    let expected = "png into Plan.png with the title 'Harbour', 1240 pixels wide";
+    assert_eq!(window.files.requests(), [expected]);
+}
+
 #[test]
 fn a_plan_larger_than_the_paper_is_not_written() {
     let mut window = open_with(titled(&long_track(1e8)), "en-GB", smallest(1.0));

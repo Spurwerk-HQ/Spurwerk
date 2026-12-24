@@ -34,6 +34,7 @@ pub use crate::page::Orientation;
 pub use crate::page::PageFormat;
 pub use crate::page::Paper;
 pub use crate::picture::Picture;
+pub use crate::pixel_density::PixelDensity;
 pub use crate::table::Table;
 pub use crate::table::TableColumn;
 pub use crate::text::Argument;

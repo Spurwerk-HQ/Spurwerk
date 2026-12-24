@@ -12,6 +12,7 @@ use crate::drawing::Drawing;
 use crate::legend::LegendEntry;
 use crate::page::PageFormat;
 use crate::picture::Picture;
+use crate::pixel_density::PixelDensity;
 use crate::table::Table;
 use crate::text::Date;
 use crate::text::Text;
@@ -33,6 +34,8 @@ pub struct Document {
     pub lengths: LengthUnit,
     /// The paper.
     pub page: PageFormat,
+    /// How sharp it is in a format of pixels.
+    pub density: PixelDensity,
     /// Its content in reading order.
     pub blocks: Vec<Block>,
     /// What the document says, as a file for programs that goes with it (ADR-0013 rule 3).

@@ -18,6 +18,7 @@ use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::PageFormat;
+use spwk_document::api::PixelDensity;
 use spwk_document_builder::api::PlanColours;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanStyle;
@@ -91,6 +92,7 @@ pub(crate) struct ExportDialog {
     /// The place among the formats of the content.
     format: usize,
     page: PageFormat,
+    density: PixelDensity,
     /// The chosen scale; the largest that fits takes its place where it does not.
     scale: Option<Scale>,
     colours: PlanColours,
@@ -115,6 +117,7 @@ impl ExportDialog {
             content: first.unwrap_or(ExportedContent::TrackPlan),
             format: 0,
             page: PageFormat::default(),
+            density: PixelDensity::default(),
             scale: None,
             colours: PlanColours::default(),
             title: None,
@@ -322,6 +325,7 @@ impl ExportDialog {
             content: self.content,
             language: self.language(context).to_owned(),
             page: self.page,
+            density: self.density,
             scale: self.scale,
             pages: exporter.pages,
             style: PlanStyle {

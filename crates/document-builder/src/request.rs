@@ -7,6 +7,7 @@ use spwk_document::api::Block;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::PageFormat;
+use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
@@ -41,6 +42,7 @@ impl DocumentRequest {
             scale,
             lengths: self.lengths,
             page: self.page,
+            density: PixelDensity::default(),
             blocks,
             data: None,
         }

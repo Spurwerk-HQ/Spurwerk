@@ -6,8 +6,10 @@
 use eframe::egui::Ui;
 use spwk_document::api::Orientation;
 use spwk_document::api::Paper;
+use spwk_document::api::PixelDensity;
 use spwk_document_builder::api::PlanColours;
 use spwk_document_builder::api::note_pictures;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
 use spwk_shared_kernel::api::MessageId;
@@ -37,6 +39,23 @@ impl ExportDialog {
             Choice::new(label).show(ui, context.look(), orientations, self.page.orientation)
         {
             self.page.orientation = chosen;
+        }
+        self.picture_size(ui, context);
+    }
+
+    /// Asks for the size of a picture; a drawing of lines has none.
+    fn picture_size(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        let Some(Format::Document(exporter)) = self.format(context.exporters) else {
+            return;
+        };
+        if exporter.graphics == Graphics::Vector {
+            return;
+        }
+        let sizes = PixelDensity::ALL
+            .map(|density| (printed::picture_size(density, self.page, context), density));
+        let field = Choice::new(MessageId::new("export-picture-size"));
+        if let Some(density) = field.show(ui, context.look(), sizes, self.density) {
+            self.density = density;
         }
     }
 

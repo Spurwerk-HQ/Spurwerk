@@ -3,6 +3,8 @@
 
 //! The rules of the port for documents.
 
+use std::env;
+
 use spwk_document::api::DataFile;
 use spwk_document::api::Document;
 use spwk_ports_component::api::ExtensionPoint;
@@ -41,6 +43,12 @@ pub fn check_document_exporter(
             &exporter.export(document),
             &file,
         )?;
+        let named = file.as_ref().map(|content| names_of_the_computer(content));
+        expect(
+            "no file names the user, the computer or a folder",
+            &named.unwrap_or_default(),
+            &Vec::new(),
+        )?;
         let mut untitled = document.clone();
         untitled.title.clear();
         let is_refused = matches!(
@@ -72,4 +80,31 @@ pub fn check_document_exporter(
         )?;
     }
     Ok(())
+}
+
+/// A shorter name can be part of any word.
+const SHORTEST: usize = 4;
+
+/// What in `content` tells whose computer wrote it.
+fn names_of_the_computer(content: &[u8]) -> Vec<String> {
+    let variables = [
+        "USERNAME",
+        "USER",
+        "COMPUTERNAME",
+        "HOSTNAME",
+        "USERPROFILE",
+        "HOME",
+    ];
+    let mut names: Vec<_> = variables
+        .into_iter()
+        .filter_map(|variable| env::var(variable).ok())
+        .collect();
+    let folders = [env::current_dir().ok(), Some(env::temp_dir())];
+    let folders = folders.into_iter().flatten();
+    names.extend(folders.map(|folder| folder.to_string_lossy().into_owned()));
+    names.retain(|name| {
+        let name = name.as_bytes();
+        name.len() >= SHORTEST && content.windows(name.len()).any(|part| part == name)
+    });
+    names
 }

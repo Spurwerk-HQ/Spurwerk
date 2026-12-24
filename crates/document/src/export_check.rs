@@ -51,6 +51,7 @@ mod tests {
     use crate::document::Section;
     use crate::drawing::Drawing;
     use crate::page::PageFormat;
+    use crate::pixel_density::PixelDensity;
     use crate::text::Text;
 
     fn figure(alternative: Alternative) -> Block {
@@ -70,6 +71,7 @@ mod tests {
             scale: None,
             lengths: LengthUnit::Millimetres,
             page: PageFormat::default(),
+            density: PixelDensity::default(),
             blocks,
             data: None,
         }

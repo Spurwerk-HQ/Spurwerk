@@ -1640,8 +1640,8 @@ msgid "Glue the parts."
 msgstr "Klebe die Teile zusammen."
 
 #: src/export.md
-msgid "SVG and PNG hold one page. Choose larger paper for them if you need a larger scale."
-msgstr "SVG und PNG enthalten eine Seite. Wähle für sie größeres Papier, wenn du einen größeren Maßstab brauchst."
+msgid "SVG and PNG hold one page. Choose larger paper for them if you need a larger scale. For a PNG, choose also the _Size of the picture_. The largest is sharp enough to print, the smallest makes the smallest file."
+msgstr "SVG und PNG enthalten eine Seite. Wähle für sie größeres Papier, wenn du einen größeren Maßstab brauchst. Wähle für ein PNG auch die _Größe des Bilds_. Die größte ist scharf genug zum Drucken, die kleinste ergibt die kleinste Datei."
 
 #: src/export.md
 msgid "A letter behind an article number, such as _(A)_, means that the article comes from the files of another program. The legend names it. A crossed square stands for a piece whose article is [missing on your computer](articles.md#missing)."

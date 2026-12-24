@@ -13,6 +13,8 @@ export-landscape = Querformat
 export-scale = Maßstab
 export-scale-ratio = 1:{ $ratio }
 export-scale-ratio-on-pages = 1:{ $ratio } auf { $pages } Seiten
+export-picture-size = Größe des Bilds
+export-pixels = { $width } × { $height } Pixel
 export-layer-colours = Ebenen in ihren Farben
 export-layer-colours-hint = Schalte das für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz.
 export-document-title = Titel
@@ -48,7 +50,7 @@ export-json-description = Das Handbuch verweist auf die Beschreibung dieses Form
 export-svg-name = SVG für Zeichenprogramme
 export-svg-description = Der Plan als Linien und Text, die sich bearbeiten lassen. Eine Einheit ist ein Millimeter auf dem Papier.
 export-png-name = PNG für Webseiten und Nachrichten
-export-png-description = Der Plan als Bild, scharf genug zum Drucken. Jedes Gerät kann es zeigen.
+export-png-description = Der Plan als Bild, das jedes Gerät zeigen kann.
 export-pdf-name = PDF zum Drucken und Weitergeben
 export-pdf-description = Alle Seiten, mit einer Struktur, der Screenreader folgen.
 

@@ -31,6 +31,7 @@ use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
@@ -76,6 +77,7 @@ impl DocumentExporter for SvgExporter {
                 media_type: "image/svg+xml",
             },
             pages: PageCount::One,
+            graphics: Graphics::Vector,
             findings: FindingPolicy::Write,
             data: DataPolicy::Refuse,
         }

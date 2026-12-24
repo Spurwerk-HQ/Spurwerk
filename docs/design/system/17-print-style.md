@@ -63,7 +63,8 @@ Its role is `GraphicsDocument`, its name "Preview of page 1 of 3" and its descri
 alternative texts of the figures on the page. A scale that needs more
 than one page says so, "1:5 on 7 pages", and is offered only for a format that holds several; at first
 the largest of one page is chosen. Where even the smallest scale needs too much paper, an error says so
-in place of the page. A format without pages, such as
+in place of the page. A format of pixels has a
+choice of its size, "3,508 × 2,480 pixels", with 300 pixels per inch first. A format without pages, such as
 CSV, has a hint there. An image of the user's shows its frame until it is decoded.
 
 The first fields of the dialog mend what the export check finds: the title that the Project lacks, and

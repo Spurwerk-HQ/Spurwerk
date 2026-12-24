@@ -334,6 +334,24 @@ fn a_plan_becomes_an_svg_with_title_language_and_alternative() {
     }
 }
 
+/// The elements that the writer needs, all of SVG 1.1, and none that loads something.
+#[test]
+fn an_svg_uses_only_elements_of_its_edition() {
+    const KNOWN: [&str; 9] = [
+        "svg", "title", "desc", "defs", "g", "path", "rect", "text", "tspan",
+    ];
+    let exporter = SvgExporter::new(Languages::bundled().unwrap());
+    let document = plan(&request("en-GB", Paper::A4), PlanNotes::LeftOut);
+    let file = String::from_utf8(exporter.export(&document).unwrap()).unwrap();
+    let elements = file.split('<').skip(1);
+    let elements = elements.filter(|tag| !tag.starts_with(['/', '?', '!']));
+    for element in elements {
+        let name = element.split(['>', ' ', '/']).next().unwrap();
+        assert!(KNOWN.contains(&name), "{name}");
+    }
+    assert!(!file.contains("href") && !file.contains("url("));
+}
+
 #[test]
 fn an_svg_holds_no_document_of_several_pages() {
     let exporter = SvgExporter::new(Languages::bundled().unwrap());
