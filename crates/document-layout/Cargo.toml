@@ -23,3 +23,7 @@ spwk-l10n.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+spwk-attachment.workspace = true
+spwk-testkit.workspace = true

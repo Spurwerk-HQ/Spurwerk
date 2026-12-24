@@ -10,6 +10,7 @@ use std::sync::mpsc::Sender;
 use spwk_attachment::api::Attachment;
 use spwk_attachment::api::AttachmentError;
 use spwk_catalogue::api::Catalogue;
+use spwk_image_decoder::api::Thumbnail;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::ImportError;
@@ -23,6 +24,7 @@ use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::Storage;
 use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_store_autosave::api::AutosaveError;
 use spwk_store_catalogue::api::CatalogueError;
@@ -39,6 +41,9 @@ use crate::log::event::Loggable;
 use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::version_keeper::VersionKeeper;
+
+/// The most columns and rows of an image on the screen.
+const IMAGE_SIDE: usize = 1_024;
 
 /// A note of the Project that was opened as this one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +96,8 @@ pub(crate) enum FileJob {
     },
     /// Reads a file that is to belong to this note.
     Attach(NotePlace, FileLocation),
+    /// Makes an image ready for the screen.
+    ReadImage(Box<Attachment>),
     /// Notes something about earlier versions.
     Note(VersionNote),
     /// Reads what a file of another program would bring into the Catalogue.
@@ -130,6 +137,8 @@ pub(crate) enum FileResult {
     Kept(u64, Result<(), FileProblem>),
     /// A file for this note was read or not.
     Attached(NotePlace, FileLocation, Result<Attachment, FileProblem>),
+    /// The image with this content is ready for the screen or cannot be read.
+    Image(ContentHash, Option<Thumbnail>),
     /// The versions follow what was noted.
     Noted,
     /// This is what an import would bring.
@@ -276,6 +285,10 @@ impl FileWorker<'_> {
                 let read = self.read_attachment(&file);
                 self.note("not attached", read.as_ref().err());
                 FileResult::Attached(note, file, read)
+            }
+            FileJob::ReadImage(image) => {
+                let thumbnail = spwk_image_decoder::api::thumbnail(&image, IMAGE_SIDE);
+                FileResult::Image(image.hash(), thumbnail.ok())
             }
             FileJob::Note(note) => {
                 match note {

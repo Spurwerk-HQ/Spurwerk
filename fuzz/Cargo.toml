@@ -15,6 +15,7 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 attachment = ["crates/attachment/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
@@ -24,6 +25,7 @@ xtrackcad = ["crates/import-xtrackcad/"]
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
+spwk-image-decoder = { path = "../crates/image-decoder" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
@@ -48,6 +50,13 @@ bench = false
 [[bin]]
 name = "catalogue"
 path = "fuzz_targets/catalogue.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "image"
+path = "fuzz_targets/image.rs"
 test = false
 doc = false
 bench = false

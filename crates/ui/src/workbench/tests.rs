@@ -41,6 +41,7 @@ mod clipboard;
 mod desktop;
 mod docking;
 mod drawing;
+mod export_pictures;
 mod exports;
 mod findings;
 mod full_screen;

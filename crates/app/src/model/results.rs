@@ -67,6 +67,9 @@ impl Model {
                 Some(Notice::CatalogueNotSaved(save_problem(&problem)).into())
             }
             FileResult::Noted => None,
+            FileResult::Image(hash, image) => {
+                Some(ProjectMessage::Image(hash, image.map(Arc::new)))
+            }
             FileResult::Attached(place, ..) if place.opening != self.opening => None,
             FileResult::Attached(NotePlace { note, .. }, _, Ok(attachment)) => {
                 let attached = self.editor.execute(Command::Attach { note, attachment });

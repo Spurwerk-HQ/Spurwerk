@@ -12,6 +12,7 @@ use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
+use spwk_image_decoder::api::Thumbnail;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
@@ -19,6 +20,7 @@ use spwk_project::api::Command;
 use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::attachment_desk::AttachFailure;
@@ -57,6 +59,8 @@ pub enum ProjectRequest {
     Edit(Command),
     /// Reads a file and adds it to this note.
     Attach(ObjectId, FileLocation),
+    /// Makes an image ready for the screen.
+    ReadImage(Box<Attachment>),
     /// Undoes the last edit.
     Undo,
     /// Does the last undone edit again.
@@ -240,6 +244,8 @@ pub enum ProjectMessage {
     Preview(Arc<ImportPreview>),
     /// A file belongs to this note now, as its last one.
     Attached(ObjectId),
+    /// The image with this content is ready for the screen, or cannot be read.
+    Image(ContentHash, Option<Arc<Thumbnail>>),
     /// The Project did not take the last edit.
     Refused(CommandError),
     /// These articles are in the Catalogue now.

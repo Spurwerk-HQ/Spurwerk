@@ -185,6 +185,7 @@ impl Model {
                 let opening = self.opening;
                 Some(FileJob::Attach(NotePlace { opening, note }, file))
             }
+            ProjectRequest::ReadImage(image) => Some(FileJob::ReadImage(image)),
             ProjectRequest::Export(file, job) if is_editable || is_whole(&job) => {
                 Some(FileJob::Export {
                     file,

@@ -3471,6 +3471,7 @@ dependencies = [
  "spwk-export-print",
  "spwk-format-project",
  "spwk-geometry",
+ "spwk-image-decoder",
  "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-plan-check",
@@ -3526,6 +3527,7 @@ name = "spwk-document"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
  "spwk-shared-kernel",
 ]
 
@@ -3534,6 +3536,7 @@ name = "spwk-document-builder"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
  "spwk-document",
  "spwk-geometry",
  "spwk-project",
@@ -3548,9 +3551,11 @@ version = "0.0.0"
 dependencies = [
  "glam",
  "skrifa 0.50.0",
+ "spwk-attachment",
  "spwk-document",
  "spwk-l10n",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "thiserror 2.0.21",
 ]
@@ -3601,16 +3606,21 @@ dependencies = [
  "glam",
  "miniz_oxide 0.9.1",
  "pdf-writer",
+ "png",
  "skrifa 0.50.0",
+ "spwk-attachment",
  "spwk-document",
  "spwk-document-builder",
  "spwk-document-layout",
+ "spwk-image-decoder",
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "subsetter",
  "thiserror 2.0.21",
 ]
@@ -3662,6 +3672,17 @@ dependencies = [
  "proptest",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-image-decoder"
+version = "0.0.0"
+dependencies = [
+ "png",
+ "spwk-attachment",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -3810,6 +3831,7 @@ dependencies = [
  "glam",
  "schemars",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-document",
  "spwk-geometry",
@@ -3860,6 +3882,7 @@ dependencies = [
  "spwk-document-builder",
  "spwk-document-layout",
  "spwk-geometry",
+ "spwk-image-decoder",
  "spwk-l10n",
  "spwk-plan-check",
  "spwk-ports-component",

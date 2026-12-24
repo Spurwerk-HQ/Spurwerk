@@ -13,14 +13,19 @@
 
 use std::path::Path;
 
+use spwk_attachment::api::Attachment;
+use spwk_document::api::Alternative;
 use spwk_document::api::Block;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
+use spwk_document::api::Figure;
+use spwk_document::api::FigureContent;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
+use spwk_document::api::Picture;
 use spwk_document::api::Section;
 use spwk_document::api::Table;
 use spwk_document::api::TableColumn;
@@ -36,9 +41,13 @@ use spwk_export_print::api::PdfExporter;
 use spwk_export_print::api::SvgExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_testkit::api::check_document_exporter;
+use spwk_testkit::api::sample_jpeg;
+use spwk_testkit::api::sample_photos;
 use spwk_testkit::api::sample_project;
+use spwk_track::api::Alternative as Said;
 
 const SAMPLE_FOLDER: &str = "SPWK_PDF_SAMPLES";
 
@@ -59,15 +68,45 @@ fn request(language: &str, paper: Paper) -> DocumentRequest {
 }
 
 fn plan(request: &DocumentRequest, notes: PlanNotes) -> Document {
-    let project = sample_project();
+    plan_of(&sample_project(), request, notes)
+}
+
+fn plan_of(project: &Project, request: &DocumentRequest, notes: PlanNotes) -> Document {
     let style = PlanStyle {
         notes,
         ..PlanStyle::default()
     };
-    let scale = *plan_scales(&project, request.page, style).first().unwrap();
-    track_plan(&project, request, PlanOptions { scale, style })
+    let scale = *plan_scales(project, request.page, style).first().unwrap();
+    track_plan(project, request, PlanOptions { scale, style })
 }
 
+/// A plan with a photo, a decorative image and one that is partly transparent.
+fn photos() -> Document {
+    let said = [Said::Text("A depot".to_owned()), Said::Decorative];
+    let request = request("en-GB", Paper::A4);
+    let mut document = plan_of(&sample_photos(said), &request, PlanNotes::WithPictures);
+    let picture = Picture::fitting(transparent(), request.page.content_size()).unwrap();
+    document.blocks.push(Block::Figure(Figure {
+        content: FigureContent::Picture(picture),
+        caption: None,
+        alternative: Alternative::Text(Text::Plain("Red that fades".to_owned())),
+    }));
+    document
+}
+
+fn transparent() -> Attachment {
+    const SIDE: u8 = 16;
+    let mut file = Vec::new();
+    let mut encoder = png::Encoder::new(&mut file, SIDE.into(), SIDE.into());
+    encoder.set_color(png::ColorType::Rgba);
+    let mut writer = encoder.write_header().unwrap();
+    let pixels = (0..SIDE).flat_map(|_| (0..SIDE).flat_map(|x| [200, 0, 0, x * SIDE]));
+    writer
+        .write_image_data(&pixels.collect::<Vec<_>>())
+        .unwrap();
+    writer.finish().unwrap();
+    Attachment::new(&file, "").unwrap()
+}
 /// Every block that a document can hold, over several pages.
 fn long_document() -> Document {
     let plain = |text: &str| Text::Plain(text.to_owned());
@@ -93,7 +132,7 @@ fn long_document() -> Document {
     document
 }
 
-fn documents() -> [(&'static str, Document); 5] {
+fn documents() -> [(&'static str, Document); 6] {
     let project = sample_project();
     let german = request("de-DE", Paper::A3);
     [
@@ -108,6 +147,7 @@ fn documents() -> [(&'static str, Document); 5] {
         ),
         ("track-plan-de", plan(&german, PlanNotes::Listed)),
         ("every-block", long_document()),
+        ("photos", photos()),
     ]
 }
 
@@ -163,4 +203,28 @@ fn a_plan_becomes_an_svg_with_title_language_and_alternative() {
 fn an_svg_holds_no_document_of_several_pages() {
     let exporter = SvgExporter::new(Languages::bundled().unwrap());
     assert!(exporter.export(&long_document()).is_err());
+}
+
+#[test]
+fn a_photo_is_embedded_once_and_a_jpeg_as_it_is() {
+    let exporter = PdfExporter::new(Languages::bundled().unwrap());
+    let mut document = photos();
+    let figures: Vec<_> = document.figures().cloned().collect();
+    document
+        .blocks
+        .extend(figures.into_iter().map(Block::Figure));
+    let file = exporter.export(&document).unwrap();
+    let count = |part: &[u8]| file.windows(part.len()).filter(|one| *one == part).count();
+    // Three images, and the opacity of one of them.
+    assert_eq!(count(b"/Subtype /Image"), 4);
+    assert_eq!(count(&sample_jpeg()), 1);
+}
+
+#[test]
+fn an_svg_holds_no_image_of_the_user() {
+    let exporter = SvgExporter::new(Languages::bundled().unwrap());
+    let mut document = photos();
+    document.blocks.truncate(1);
+    document.blocks.extend(photos().blocks.pop());
+    assert!(exporter.export(&document).is_err());
 }

@@ -30,7 +30,8 @@ orientation. The plan shows all visible layers, its dimensions, the grid and a l
 
 Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are
 never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes
-below it. SVG and PNG hold only one page and leave the notes out.
+below it, followed by the images that you attached to them. If you do not want the images, switch *Images
+of the notes* off. SVG and PNG hold only one page and leave the notes out.
 
 Switch *Layers in their colours* off for a printer without colour. All track is black then.
 
@@ -38,6 +39,15 @@ Switch *Layers in their colours* off for a printer without colour. All track is 
 
 A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks
 for it, and the Project keeps it. You can change it later under *File* › *Project settings…*.
+
+## Images and language {#images}
+
+Someone who does not see an image needs words for it. The dialog asks for a description of every image that
+has none. If an image tells nothing, tick *Only decoration* instead. A PDF is written only when each image
+has one or the other. The Project keeps what you enter, so you are asked only once.
+
+*Language of the file* sets the language of everything that Spurwerk writes itself, such as headings and
+the names of articles. Your own texts stay as they are.
 
 ## The parts list in a spreadsheet {#spreadsheet}
 The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that

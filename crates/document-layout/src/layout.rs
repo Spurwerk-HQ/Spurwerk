@@ -9,6 +9,7 @@ use spwk_document::api::Ink;
 use spwk_document::api::LineKind;
 use spwk_document::api::LineWeight;
 use spwk_document::api::Path;
+use spwk_document::api::Picture;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
@@ -39,6 +40,17 @@ pub struct Layout {
     pub pages: Vec<Page>,
     /// The structure, beginning with the document itself.
     pub elements: Vec<Element>,
+}
+
+impl Layout {
+    /// The images on the pages, in reading order.
+    pub fn pictures(&self) -> impl Iterator<Item = &PlacedPicture> {
+        let items = self.pages.iter().flat_map(|page| &page.items);
+        items.filter_map(|item| match &item.mark {
+            Mark::Picture(picture) => Some(picture),
+            Mark::Text(_) | Mark::Line(_) => None,
+        })
+    }
 }
 
 /// A page with its marks, the lowest first and those of the structure in reading order.
@@ -82,6 +94,17 @@ pub enum Mark {
     Text(TextRun),
     /// A line.
     Line(Line),
+    /// An image of the user's.
+    Picture(PlacedPicture),
+}
+
+/// An image, upright on the page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacedPicture {
+    /// Its top left corner.
+    pub at: DVec2,
+    /// The image and its size.
+    pub picture: Picture,
 }
 
 /// Words on one line in one font, which has a glyph for each character.

@@ -3,28 +3,35 @@
 
 //! The dialog that asks what is exported and how (design system 12 §3, 17 §4).
 
+mod pictures;
+mod preview;
+mod preview_images;
 mod printed;
+
+pub(crate) use self::preview_images::PreviewImages;
 
 use std::sync::Arc;
 
 use eframe::egui::Ui;
-use eframe::egui::Vec2;
+use spwk_attachment::api::Attachment;
 use spwk_document::api::Date;
-use spwk_document::api::ExportFinding;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
 use spwk_document_builder::api::PlanColours;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanStyle;
-use spwk_l10n::api::Arguments;
-use spwk_l10n::api::Number;
+use spwk_document_builder::api::note_pictures;
+use spwk_image_decoder::api::Thumbnail;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::FindingPolicy;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
+use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -36,22 +43,18 @@ use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
-use spwk_ui_kit::api::Paragraph;
-use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::TextField;
 
 use crate::choice::Choice;
+use crate::export_dialog::pictures::Descriptions;
 use crate::export_dialog::printed::PrintJob;
 use crate::export_dialog::printed::Printed;
 use crate::exporters::Exporters;
 use crate::exporters::Format;
-use crate::page_preview;
 use crate::project_desk::ExportJob;
 
 /// The width of the choices beside the preview.
 const CHOICES_WIDTH: f32 = 296.0;
-/// The share of the window's height that the preview takes.
-const PREVIEW_HEIGHT: f32 = 0.65;
 
 /// What the dialog shows and with what.
 #[derive(Clone, Copy)]
@@ -62,6 +65,7 @@ pub(crate) struct ExportContext<'a> {
     pub(crate) project: &'a Arc<Project>,
     pub(crate) exporters: &'a Exporters,
     pub(crate) today: Option<Date>,
+    pub(crate) languages: &'a Languages,
 }
 
 impl<'a> ExportContext<'a> {
@@ -76,8 +80,6 @@ impl<'a> ExportContext<'a> {
 pub(crate) struct Export {
     pub(crate) format: Format,
     pub(crate) job: ExportJob,
-    /// The title that the user gave a Project without one.
-    pub(crate) title: Option<String>,
 }
 
 /// What the user has chosen so far.
@@ -91,6 +93,12 @@ pub(crate) struct ExportDialog {
     scale: Option<Scale>,
     colours: PlanColours,
     title: Option<String>,
+    /// The tag of the language that the user chose in place of that of the window.
+    language: Option<String>,
+    /// Whether the images of the notes are on a plan of several pages.
+    has_pictures: Marked,
+    descriptions: Descriptions,
+    images: PreviewImages,
     shown_page: usize,
     /// The document as it is now; kept, since every frame shows it.
     printed: Option<Printed>,
@@ -106,6 +114,10 @@ impl ExportDialog {
             scale: None,
             colours: PlanColours::default(),
             title: None,
+            language: None,
+            has_pictures: Marked::Yes,
+            descriptions: Descriptions::default(),
+            images: PreviewImages::default(),
             shown_page: 0,
             printed: None,
         }
@@ -160,6 +172,7 @@ impl ExportDialog {
         let translator = context.translator;
         let text = |id| translator.text(id).into_owned();
         self.title_field(ui, context);
+        self.descriptions(ui, context);
         let contents = context.exporters.contents();
         let contents = contents
             .into_iter()
@@ -182,6 +195,7 @@ impl ExportDialog {
         {
             self.format = format;
         }
+        self.language_field(ui, context);
 
         if let Some(Format::Document(_)) = self.format(context.exporters) {
             self.paper(ui, context);
@@ -210,6 +224,45 @@ impl ExportDialog {
             .error(is_refused.then_some(needed.as_ref()));
         if let Some(title) = field.show(ui, context.kit, shown) {
             self.title = Some(title);
+        }
+    }
+
+    /// Asks for what stands for the images on the plan (ADR-0013 rule 9).
+    fn descriptions(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        if let Some(Format::Document(exporter)) = self.format(context.exporters)
+            && self.notes(exporter.pages) == PlanNotes::WithPictures
+            && self.content == ExportedContent::TrackPlan
+        {
+            let is_needed = match exporter.findings {
+                FindingPolicy::Refuse => Marked::Yes,
+                FindingPolicy::Write => Marked::No,
+            };
+            self.descriptions.fields(ui, context, is_needed);
+        }
+    }
+
+    /// The language of what is exported, which need not be that of the window.
+    fn language_field(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        let languages = context.languages.iter();
+        let names = languages.map(|one| (one.native_name().to_owned(), one.tag()));
+        let chosen = self.language(context);
+        let label = MessageId::new("export-language");
+        if let Some(tag) = Choice::new(label).show(ui, context.look(), names, chosen) {
+            self.language = Some(tag.to_owned());
+        }
+    }
+
+    fn language<'a>(&'a self, context: ExportContext<'a>) -> &'a str {
+        let chosen = self.language.as_deref();
+        chosen.unwrap_or_else(|| context.translator.tag())
+    }
+
+    /// How a format with `pages` shows the notes on a plan.
+    const fn notes(&self, pages: PageCount) -> PlanNotes {
+        match (pages, self.has_pictures) {
+            (PageCount::Any, Marked::Yes) => PlanNotes::WithPictures,
+            (PageCount::Any, Marked::No) => PlanNotes::Listed,
+            (PageCount::One, _) => PlanNotes::LeftOut,
         }
     }
 
@@ -257,46 +310,21 @@ impl ExportDialog {
                 Marked::No => PlanColours::Black,
             };
         }
+        self.pictures(ui, context);
     }
 
-    fn preview(&mut self, ui: &mut Ui, context: ExportContext<'_>, width: f32) {
-        let ExportContext {
-            kit, translator, ..
-        } = context;
-        let size = Vec2::new(width, ui.content_rect().height() * PREVIEW_HEIGHT);
-        let is_document = matches!(self.format(context.exporters), Some(Format::Document(_)));
-        let shown_page = self.shown_page;
-        let layout = self.printed(context).and_then(|one| one.layout.as_ref());
-        let layout = layout.filter(|_| is_document);
-        let Some((layout, page)) = layout.and_then(|one| Some((one, one.pages.get(shown_page)?)))
-        else {
-            let (text, kind) = if is_document {
-                (MessageId::new("export-no-fit"), ParagraphKind::Error)
-            } else {
-                (MessageId::new("export-no-preview"), ParagraphKind::Hint)
-            };
-            Paragraph::new("no-preview", &translator.text(text))
-                .kind(kind)
-                .show(ui, kit);
+    /// Asks whether the images of the notes are to be printed, if there are any.
+    fn pictures(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        let Some(Format::Document(exporter)) = self.format(context.exporters) else {
             return;
         };
-        let count = layout.pages.len();
-        let numbered = |id, place: usize| {
-            let arguments = Arguments::new()
-                .number("page", Number::whole(place + 1))
-                .number("pages", Number::whole(count));
-            translator.text_with(id, &arguments)
-        };
-        let name = numbered(MessageId::new("export-preview"), shown_page);
-        page_preview::show(ui, kit, &name, (layout, page), size);
-        if count > 1 {
-            let pages =
-                (0..count).map(|place| (numbered(MessageId::new("export-page"), place), place));
-            let pages: Vec<_> = pages.collect();
-            let label = MessageId::new("export-shown-page");
-            if let Some(page) = Choice::new(label).show(ui, context.look(), pages, shown_page) {
-                self.shown_page = page;
-            }
+        if exporter.pages == PageCount::One || note_pictures(context.project).is_empty() {
+            return;
+        }
+        let label = context.translator.text(MessageId::new("export-pictures"));
+        let field = CheckBox::new("pictures", &label);
+        if let Some(marked) = field.show(ui, context.kit, self.has_pictures) {
+            self.has_pictures = marked;
         }
     }
 
@@ -306,29 +334,34 @@ impl ExportDialog {
 
     /// The document that is printed now.
     fn printed(&mut self, context: ExportContext<'_>) -> Option<&Printed> {
+        self.print(context);
+        self.printed.as_ref()
+    }
+
+    /// Prints the document again if a choice or the Project has changed.
+    fn print(&mut self, context: ExportContext<'_>) {
+        let kept = self.printed.take();
         let Some(Format::Document(exporter)) = self.format(context.exporters) else {
-            return None;
-        };
-        let notes = match exporter.pages {
-            PageCount::Any => PlanNotes::Listed,
-            PageCount::One => PlanNotes::LeftOut,
+            return;
         };
         let job = PrintJob {
             project: Arc::clone(context.project),
             content: self.content,
+            language: self.language(context).to_owned(),
             page: self.page,
             scale: self.scale,
             style: PlanStyle {
                 colours: self.colours,
-                notes,
+                notes: self.notes(exporter.pages),
             },
             title: self.title.clone(),
+            descriptions: self.descriptions.clone(),
         };
-        let kept = self.printed.take().filter(|kept| kept.job == job);
+        let kept = kept.filter(|kept| kept.job == job);
         let printed = kept.unwrap_or_else(|| Printed::new(job, context));
         let pages = printed.layout.as_ref().map_or(0, |one| one.pages.len());
         self.shown_page = self.shown_page.min(pages.saturating_sub(1));
-        Some(self.printed.insert(printed))
+        self.printed = Some(printed);
     }
 
     /// What is exported, unless something is missing that the format demands.
@@ -337,28 +370,44 @@ impl ExportDialog {
         let job = match format {
             Format::Project(exporter) => ExportJob::Project {
                 exporter: exporter.component.id,
-                language: context.translator.tag().to_owned(),
+                language: self.language(context).to_owned(),
             },
             Format::Document(exporter) => {
                 let printed = self.printed(context)?;
                 printed.layout.as_ref()?;
-                let lacks_title = printed.document.check().contains(&ExportFinding::NoTitle);
-                if exporter.findings == FindingPolicy::Refuse && lacks_title {
+                let is_open = !printed.document.check().is_empty();
+                if exporter.findings == FindingPolicy::Refuse && is_open {
                     return None;
                 }
-
                 ExportJob::Document {
                     exporter: exporter.component.id,
                     document: Arc::clone(&printed.document),
                 }
             }
         };
+        Some(Export { format, job })
+    }
+
+    /// The edits by which `project` keeps what the user entered for this and every later export.
+    pub(crate) fn edits(&self, project: &Project) -> Vec<Edit> {
         let title = self.title.clone();
         let title = title.filter(|title| !title.trim().is_empty());
-        Some(Export { format, job, title })
+        let settings = title.and_then(|title| project.settings().clone().with_title(title).ok());
+        let mut edits: Vec<Edit> = settings.map(Edit::ChangeSettings).into_iter().collect();
+        edits.extend(self.descriptions.edits(project));
+        edits
+    }
+
+    /// The images that the preview needs, each once.
+    pub(crate) fn take_wanted_images(&mut self) -> Vec<Attachment> {
+        self.images.take_wanted()
+    }
+
+    /// Takes over an image for the preview, or `None` for one that cannot be read.
+    pub(crate) fn receive_image(&mut self, hash: ContentHash, image: Option<Arc<Thumbnail>>) {
+        self.images.receive(hash, image);
     }
 }
-
 const fn content_name(content: ExportedContent) -> MessageId {
     match content {
         ExportedContent::TrackPlan => MessageId::new("export-track-plan"),

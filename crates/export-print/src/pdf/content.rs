@@ -17,6 +17,7 @@ use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Owner;
 use spwk_document_layout::api::Page;
+use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::TextRun;
 use spwk_theme::api::Colour;
 use spwk_theme::api::PRINT_DASH;
@@ -24,11 +25,20 @@ use spwk_theme::api::PRINT_DASH;
 use super::PdfError;
 use super::font;
 use super::font::FontSet;
+use super::image;
+use super::image::ImageSet;
 use super::points;
 
 const FULL_CHANNEL: f32 = 255.0;
 /// Shares are written to a hundred-thousandth, a hundredth of a millimetre at the end of a metre.
 const STEPS_PER_SHARE: f64 = 100_000.0;
+
+/// What the pages of a document share.
+#[derive(Default)]
+pub(super) struct Resources {
+    pub(super) fonts: FontSet,
+    pub(super) images: ImageSet,
+}
 
 /// What a page shows.
 #[derive(Debug)]
@@ -39,12 +49,16 @@ pub(super) struct PageContent {
     pub(super) owners: Vec<ElementId>,
 }
 
-/// Draws `page`, which is `height` millimetres high, and notes the characters in `fonts`.
-pub(super) fn draw(page: &Page, height: f64, fonts: &mut FontSet) -> Result<PageContent, PdfError> {
+/// Draws `page`, which is `height` millimetres high, and notes what it needs in `resources`.
+pub(super) fn draw(
+    page: &Page,
+    height: f64,
+    resources: &mut Resources,
+) -> Result<PageContent, PdfError> {
     let mut pen = Pen {
         content: Content::new(),
         height,
-        fonts,
+        resources,
     };
     let mut owners = Vec::new();
     for items in page.items.chunk_by(|one, other| one.owner == other.owner) {
@@ -74,6 +88,7 @@ pub(super) fn draw(page: &Page, height: f64, fonts: &mut FontSet) -> Result<Page
             match &item.mark {
                 Mark::Text(run) => pen.text(run)?,
                 Mark::Line(line) => pen.line(line),
+                Mark::Picture(placed) => pen.picture(placed),
             }
         }
         pen.content.end_marked_content();
@@ -88,7 +103,7 @@ pub(super) fn draw(page: &Page, height: f64, fonts: &mut FontSet) -> Result<Page
 struct Pen<'a> {
     content: Content,
     height: f64,
-    fonts: &'a mut FontSet,
+    resources: &'a mut Resources,
 }
 
 impl Pen<'_> {
@@ -97,7 +112,7 @@ impl Pen<'_> {
     }
 
     fn text(&mut self, run: &TextRun) -> Result<(), PdfError> {
-        let (font, codes) = self.fonts.encode(run.style, &run.text)?;
+        let (font, codes) = self.resources.fonts.encode(run.style, &run.text)?;
         let [red, green, blue] = channels(run.colour);
         let [x, y] = self.place(run.at);
         let (sine, cosine) = run.turn.radians().sin_cos();
@@ -110,6 +125,27 @@ impl Pen<'_> {
             .show(Str(&codes))
             .end_text();
         Ok(())
+    }
+
+    fn picture(&mut self, placed: &PlacedPicture) {
+        let PlacedPicture { at, picture } = placed;
+        let image = self.resources.images.place(picture);
+        let corner = self.place(*at + DVec2::Y * picture.size.y);
+        let size = picture.size.to_array().map(points);
+        let matrix = image::upright(picture.image.orientation);
+        let [right, up, origin] = matrix.map(|point| [point[0] * size[0], point[1] * size[1]]);
+        self.content
+            .save_state()
+            .transform([
+                right[0],
+                right[1],
+                up[0],
+                up[1],
+                origin[0] + corner[0],
+                origin[1] + corner[1],
+            ])
+            .x_object(Name(image::resource_name(image).as_bytes()))
+            .restore_state();
     }
 
     fn line(&mut self, line: &Line) {

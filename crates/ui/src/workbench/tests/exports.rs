@@ -135,7 +135,7 @@ fn long_track(length: f64) -> ProjectState {
 
 impl Window {
     /// Chooses the option called `option` from the field called `field`, both by their messages.
-    fn pick(&mut self, field: &'static str, option: &'static str) {
+    pub(super) fn pick(&mut self, field: &'static str, option: &'static str) {
         let (field, option) = (self.text(field), self.text(option));
         self.pick_text(&field, &option);
     }
@@ -166,7 +166,7 @@ impl Window {
         names
     }
 
-    fn choose_file(&mut self) {
+    pub(super) fn choose_file(&mut self) {
         let button = self.text("export-choose-file");
         let button = self
             .harness
@@ -176,7 +176,7 @@ impl Window {
     }
 
     /// Answers the platform's dialog, which asks for a file of the type `extension`.
-    fn answer_with(&mut self, extension: &str, path: &str) {
+    pub(super) fn answer_with(&mut self, extension: &str, path: &str) {
         self.files.change(|content| {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
@@ -189,7 +189,7 @@ impl Window {
     }
 
     /// The name and the description of the preview.
-    fn preview(&self) -> (String, String) {
+    pub(super) fn preview(&self) -> (String, String) {
         let role = Role::GraphicsDocument;
         let mut found = self.harness.query_all_by_role(role).filter_map(|node| {
             let node = node.accesskit_node();

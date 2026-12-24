@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
@@ -30,6 +31,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::Alternative;
 use spwk_track::api::Colour;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingShape;
@@ -38,6 +40,9 @@ use spwk_track::api::Frame;
 use spwk_track::api::Insulation;
 use spwk_track::api::Label;
 use spwk_track::api::Note;
+
+use crate::sample_jpeg::sample_jpeg;
+use crate::sample_photo::sample_photo;
 
 /// A circle of free track around a straight article, on a layer with a name and a colour, with some
 /// drawing objects and two notes inside it.
@@ -89,6 +94,43 @@ pub fn sample_project() -> Project {
         let layer = layer.id;
         editor.execute(Command::Annotate { shape, layer }).unwrap();
     }
+    editor.project().clone()
+}
+
+/// The sample Project with two images that belong to its first note: a photo with the title
+/// "Depot", which has to be turned, and a JPEG without a title. The user has `said` this of them.
+///
+/// # Panics
+///
+/// Panics if the domain refuses one of the fixed values.
+#[must_use]
+pub fn sample_photos(said: [Alternative; 2]) -> Project {
+    let mut editor = Editor::new(sample_project());
+    let drawings = editor.project().track().drawings();
+    let is_note = |shape: &DrawingShape| matches!(shape, DrawingShape::Note(_));
+    let note = drawings.into_iter().find(|drawing| is_note(&drawing.shape));
+    let note = note.unwrap().id;
+    for photo in [sample_photo("someone"), sample_jpeg()] {
+        let attachment = Attachment::new(&photo, "").unwrap();
+        editor
+            .execute(Command::Attach { note, attachment })
+            .unwrap();
+    }
+    let mut shape = editor
+        .project()
+        .track()
+        .drawing(note)
+        .unwrap()
+        .shape
+        .clone();
+    if let DrawingShape::Note(note) = &mut shape {
+        for ((file, alternative), title) in note.files.iter_mut().zip(said).zip(["Depot", ""]) {
+            file.alternative = alternative;
+            title.clone_into(&mut file.title);
+        }
+    }
+    let object = note;
+    editor.execute(Command::Redraw { object, shape }).unwrap();
     editor.project().clone()
 }
 

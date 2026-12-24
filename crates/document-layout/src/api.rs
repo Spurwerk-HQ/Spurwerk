@@ -14,6 +14,7 @@ pub use crate::layout::Line;
 pub use crate::layout::Mark;
 pub use crate::layout::Owner;
 pub use crate::layout::Page;
+pub use crate::layout::PlacedPicture;
 pub use crate::layout::TextRun;
 pub use crate::layout::lay_out;
 pub use crate::layout::lay_out_in_own_language;

@@ -90,7 +90,7 @@ pub(crate) fn draw(
     for drawing in &shown.drawings {
         shapes.extend(sheet.drawing(&drawing.shape, ink(drawing.layer)));
     }
-    for (number, note) in (1..).zip(&shown.notes) {
+    for (number, (_, note)) in (1..).zip(&shown.notes) {
         shapes.extend(sheet.note(note, number));
     }
     sheet.dimensions(shapes);

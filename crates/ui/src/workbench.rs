@@ -234,7 +234,9 @@ impl Workbench {
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
         let lengths = self.preferences.lengths;
-        self.project.show(ui, &self.kit, &self.translator, lengths);
+        let (kit, translator) = (&self.kit, &self.translator);
+        self.project
+            .show(ui, kit, translator, lengths, &self.languages);
         for text in self.project.take_done(&self.translator) {
             self.toasts.push(text);
         }

@@ -1448,8 +1448,8 @@ msgid "Choose the size and the orientation of the paper. For the track plan, _Sc
 msgstr "Wähle Größe und Ausrichtung des Papiers. Für den Gleisplan bietet _Maßstab_ nur die Maßstäbe an, in denen der ganze Plan auf eine Seite passt. Brauchst du einen größeren, dann wähle größeres Papier oder die andere Ausrichtung. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende."
 
 #: src/export.md
-msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it. SVG and PNG hold only one page and leave the notes out."
-msgstr "Linien, Formen und Texte, die du auf den Plan gezeichnet hast, gehören dazu. Texte behalten ihre Größe im Maßstab, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und führt die Texte der Notizen darunter auf. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
+msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it, followed by the images that you attached to them. If you do not want the images, switch _Images of the notes_ off. SVG and PNG hold only one page and leave the notes out."
+msgstr "Linien, Formen und Texte, die du im Plan gezeichnet hast, gehören dazu. Texte behalten ihre maßstäbliche Größe, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und nennt darunter die Texte der Notizen, gefolgt von den Bildern, die du angehängt hast. Wenn du die Bilder nicht willst, schalte _Bilder der Notizen_ aus. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
 
 #: src/export.md
 msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
@@ -1462,6 +1462,18 @@ msgstr "Der Titel"
 #: src/export.md
 msgid "A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks for it, and the Project keeps it. You can change it later under _File_ › _Project settings…_."
 msgstr "Ein PDF braucht einen Titel, weil Screenreader ihn zuerst vorlesen. Hat dein Projekt noch keinen, fragt der Dialog danach, und das Projekt behält ihn. Du kannst ihn später unter _Datei_ › _Projekteinstellungen …_ ändern."
+
+#: src/export.md
+msgid "Images and language"
+msgstr "Bilder und Sprache"
+
+#: src/export.md
+msgid "Someone who does not see an image needs words for it. The dialog asks for a description of every image that has none. If an image tells nothing, tick _Only decoration_ instead. A PDF is written only when each image has one or the other. The Project keeps what you enter, so you are asked only once."
+msgstr "Wer ein Bild nicht sieht, braucht Worte dafür. Der Dialog fragt nach einer Beschreibung für jedes Bild, das noch keine hat. Sagt ein Bild nichts aus, hake stattdessen _Nur Schmuck_ an. Ein PDF wird nur geschrieben, wenn jedes Bild das eine oder das andere hat. Das Projekt behält deine Angaben, du wirst also nur einmal gefragt."
+
+#: src/export.md
+msgid "_Language of the file_ sets the language of everything that Spurwerk writes itself, such as headings and the names of articles. Your own texts stay as they are."
+msgstr "_Sprache der Datei_ bestimmt die Sprache von allem, was Spurwerk selbst schreibt, etwa Überschriften und die Namen der Artikel. Deine eigenen Texte bleiben, wie sie sind."
 
 #: src/export.md
 msgid "The parts list in a spreadsheet"

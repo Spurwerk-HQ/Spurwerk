@@ -25,6 +25,7 @@ spwk-document.workspace = true
 spwk-document-builder.workspace = true
 spwk-document-layout.workspace = true
 spwk-geometry.workspace = true
+spwk-image-decoder.workspace = true
 spwk-l10n.workspace = true
 spwk-plan-check.workspace = true
 spwk-ports-component.workspace = true

@@ -132,6 +132,9 @@ impl ProjectDesk for FakeDesk {
                 format!("{} into {}", attachment.media_type().name(), file.name())
             }
             ProjectRequest::Attach(note, file) => format!("attach {} to {note:?}", file.name()),
+            ProjectRequest::ReadImage(image) => {
+                format!("read an image of type {}", image.media_type().name())
+            }
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
             ProjectRequest::Edit(edit) => {

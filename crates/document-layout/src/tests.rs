@@ -4,6 +4,7 @@
 //! Tests of whole documents.
 
 use glam::DVec2;
+use spwk_attachment::api::Attachment;
 use spwk_document::api::Alternative;
 use spwk_document::api::Anchor;
 use spwk_document::api::Block;
@@ -11,6 +12,7 @@ use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Drawing;
 use spwk_document::api::Figure;
+use spwk_document::api::FigureContent;
 use spwk_document::api::Ink;
 use spwk_document::api::LABEL_SIZE;
 use spwk_document::api::LEGEND_SAMPLE;
@@ -19,6 +21,7 @@ use spwk_document::api::LegendEntry;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
+use spwk_document::api::Picture;
 use spwk_document::api::Section;
 use spwk_document::api::Shape;
 use spwk_document::api::Table;
@@ -29,6 +32,7 @@ use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::Scale;
+use spwk_testkit::api::sample_photo;
 
 use crate::element::Role;
 use crate::layout::Artifact;
@@ -73,7 +77,7 @@ fn table(rows: usize) -> Block {
 fn text(item: &Item) -> Option<&str> {
     match &item.mark {
         Mark::Text(run) => Some(&run.text),
-        Mark::Line(_) => None,
+        Mark::Line(_) | Mark::Picture(_) => None,
     }
 }
 
@@ -200,7 +204,8 @@ fn a_figure_says_what_it_shows_unless_it_decorates() {
     drawing.shapes.push(Shape::Label(label));
     let figure = |alternative| {
         Block::Figure(Figure {
-            drawing: drawing.clone(),
+            content: FigureContent::Drawing(drawing.clone()),
+            caption: None,
             alternative,
         })
     };
@@ -223,14 +228,15 @@ fn a_label_keeps_its_size_and_ends_at_its_place_however_it_is_turned() {
         drawing.shapes.push(Shape::Label(label));
         let alternative = Alternative::Decorative;
         let figure = Figure {
-            drawing,
+            content: FigureContent::Drawing(drawing),
+            caption: None,
             alternative,
         };
         let layout = set(&document(vec![Block::Figure(figure)])).unwrap();
         let items = layout.pages.into_iter().flat_map(|page| page.items);
         let mut runs = items.filter_map(|item| match item.mark {
             Mark::Text(run) if run.text == "Siding" => Some(run),
-            Mark::Text(_) | Mark::Line(_) => None,
+            Mark::Text(_) | Mark::Line(_) | Mark::Picture(_) => None,
         });
         runs.next().unwrap()
     };
@@ -257,7 +263,8 @@ fn a_figure_has_to_fit_its_page() {
         let drawing = Drawing::new(size);
         let alternative = Alternative::Decorative;
         document(vec![Block::Figure(Figure {
-            drawing,
+            content: FigureContent::Drawing(drawing),
+            caption: None,
             alternative,
         })])
     };
@@ -291,4 +298,31 @@ fn a_document_without_a_title_goes_by_its_kind() {
     let mut document = document(Vec::new());
     document.title.clear();
     assert_eq!(set(&document).unwrap().title, "Parts list");
+}
+
+#[test]
+fn an_image_stands_below_its_caption_on_the_same_page() {
+    let photo = Attachment::new(&sample_photo("someone"), "").unwrap();
+    let room = DVec2::new(100.0, 8.0);
+    let picture = Picture::fitting(photo, room).unwrap();
+    let figure = Block::Figure(Figure {
+        content: FigureContent::Picture(picture),
+        caption: Some(plain("Note 1: the depot")),
+        alternative: Alternative::Text(plain("A depot with two tracks")),
+    });
+    let layout = set(&document(vec![figure; 40])).unwrap();
+    assert!(layout.pages.len() > 1);
+    let mut count = 0;
+    for page in &layout.pages {
+        for (item, before) in page.items.iter().skip(1).zip(&page.items) {
+            let Mark::Picture(placed) = &item.mark else {
+                continue;
+            };
+            assert_eq!(text(before), Some("Note 1: the depot"));
+            let bottom = placed.at.y + placed.picture.size.y;
+            assert!(bottom <= layout.page_size.y, "{bottom}");
+            count += 1;
+        }
+    }
+    assert_eq!(count, 40);
 }

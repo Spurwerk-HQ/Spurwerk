@@ -31,6 +31,18 @@ export-document-title = Title
 export-title-needed = Enter a title. This format is written only with one.
 # Hint below the field where the format is also written without a title.
 export-title-advised = Screen readers read the title first. The Project keeps it.
+# Label of the choice of the language in which the exported file is written. The options are the names of languages.
+export-language = Language of the file
+# Label of a box in the export dialog. When ticked, the images that the user attached to notes are printed below the plan.
+export-pictures = Images of the notes
+# Label of a field for the description of an image. $picture is the line above the image, such as "Image to note 3: Depot".
+export-picture-description = Description: { $picture }
+# Below that field: what the description is for.
+export-picture-hint = Say what can be seen. Screen readers read it out. The Project keeps it.
+# Below that field while it is empty and the format demands a description.
+export-picture-needed = Describe the image or mark it as decoration. This format is written only then.
+# Label of a box below that field. Ticked for an image that tells the reader nothing. $picture is the same as in the label of the field.
+export-picture-decorative = Only decoration: { $picture }
 # Error in place of the preview: no scale is small enough for the chosen paper.
 export-no-fit = The plan is too large for this paper. Choose a larger one.
 # In place of the preview, for a format such as CSV.

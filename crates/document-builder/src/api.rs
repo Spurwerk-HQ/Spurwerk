@@ -3,6 +3,8 @@
 
 //! The interface of this crate.
 
+pub use crate::note_picture::NotePicture;
+pub use crate::note_picture::note_pictures;
 pub use crate::part_text::part_name;
 pub use crate::part_text::part_quantity;
 pub use crate::parts_document::parts_list;

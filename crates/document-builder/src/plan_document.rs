@@ -8,6 +8,7 @@ use spwk_document::api::Argument;
 use spwk_document::api::Block;
 use spwk_document::api::Document;
 use spwk_document::api::Figure;
+use spwk_document::api::FigureContent;
 use spwk_document::api::Ink;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
@@ -20,6 +21,7 @@ use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Layer;
 use spwk_track::api::Note;
 
+use crate::note_picture::NotePicture;
 use crate::plan_drawing;
 use crate::request::DocumentRequest;
 use crate::shown_plan::ShownPlan;
@@ -45,8 +47,11 @@ pub struct PlanStyle {
 /// Whether a plan has the notes of the user.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum PlanNotes {
-    /// Each has a number on the plan and its text in a list below, which may need more pages.
+    /// Each has a number on the plan and its text in a list below, which may need more pages. The
+    /// images that belong to the notes follow the list.
     #[default]
+    WithPictures,
+    /// Each has its number and its text, but no image.
     Listed,
     /// None, for a file that holds one page.
     LeftOut,
@@ -81,18 +86,26 @@ pub fn track_plan(project: &Project, request: &DocumentRequest, options: PlanOpt
         return request.document(project, kind, None, vec![empty]);
     };
     let figure = Figure {
-        drawing: plan_drawing::draw(project, &shown, request.page, options),
+        content: FigureContent::Drawing(plan_drawing::draw(project, &shown, request.page, options)),
+        caption: None,
         alternative: Alternative::Text(alternative(&shown, options.scale)),
     };
     let legend = shown.legend(project, options);
     let mut blocks = vec![Block::Figure(figure), Block::Legend(legend)];
     if !shown.notes.is_empty() {
+        let texts = shown.notes.iter().map(|(_, note)| note_text(note));
+        let mut content = vec![Block::List(List {
+            kind: ListKind::Numbered,
+            items: texts.collect(),
+        })];
+        if options.style.notes == PlanNotes::WithPictures {
+            let pictures = NotePicture::of(project, &shown);
+            let figures = pictures.filter_map(|picture| picture.figure(request.page));
+            content.extend(figures.map(Block::Figure));
+        }
         blocks.push(Block::Section(Section {
             heading: MessageId::new("print-notes").into(),
-            blocks: vec![Block::List(List {
-                kind: ListKind::Numbered,
-                items: shown.notes.iter().map(|note| note_text(note)).collect(),
-            })],
+            blocks: content,
         }));
     }
     request.document(project, kind, Some(options.scale), blocks)
@@ -130,20 +143,25 @@ fn note_text(note: &Note) -> Text {
     ];
     Text::Message(MessageId::new("print-note-with-link"), arguments)
 }
+
 const fn length(millimetres: f64) -> Argument {
     Argument::Length(Length::from_millimetres(millimetres))
 }
 
 #[cfg(test)]
 mod tests {
+    use spwk_document::api::Drawing;
+    use spwk_document::api::ExportFinding;
     use spwk_document::api::Orientation;
     use spwk_document::api::PageFormat;
     use spwk_document::api::Paper;
     use spwk_document::api::Shape;
-
+    use spwk_testkit::api::sample_photos;
     use spwk_testkit::api::sample_project;
+    use spwk_track::api::Alternative as Said;
 
     use super::*;
+    use crate::note_picture::note_pictures;
     use crate::plan_scale::plan_scales;
     use crate::test_project;
 
@@ -151,6 +169,13 @@ mod tests {
         colours: PlanColours::Layers,
         notes: PlanNotes::Listed,
     };
+
+    fn drawing(figure: &Figure) -> &Drawing {
+        let FigureContent::Drawing(drawing) = &figure.content else {
+            panic!("no drawing: {figure:?}");
+        };
+        drawing
+    }
 
     #[test]
     fn a_plan_without_visible_track_says_so() {
@@ -190,9 +215,10 @@ mod tests {
                     else {
                         panic!("another order: {:?}", document.blocks);
                     };
-                    let size = figure.drawing.size;
+                    let drawing = drawing(figure);
+                    let size = drawing.size;
                     assert!(size.cmple(page.figure_size(legend.len())).all(), "{size}");
-                    test_project::assert_inside(&figure.drawing);
+                    test_project::assert_inside(drawing);
                 }
             }
         }
@@ -221,7 +247,7 @@ mod tests {
             let options = PlanOptions { scale, style };
             let document = track_plan(&project, &test_project::request(), options);
             let figure = document.figures().next().unwrap();
-            let has_colour = figure.drawing.shapes.iter().any(|shape| match shape {
+            let has_colour = drawing(figure).shapes.iter().any(|shape| match shape {
                 Shape::Stroke(stroke) => matches!(stroke.ink, Ink::Layer(_)),
                 Shape::Label(_) => false,
             });
@@ -235,6 +261,7 @@ mod tests {
             assert_eq!(legend.iter().filter(names).count(), 1);
         }
     }
+
     #[test]
     fn notes_are_listed_by_their_numbers_or_left_out() {
         let project = sample_project();
@@ -261,7 +288,7 @@ mod tests {
         assert!(list.items.last().is_some_and(has_link));
         let count = |document: &Document| {
             let figure = document.figures().next().unwrap();
-            figure.drawing.shapes.len()
+            drawing(figure).shapes.len()
         };
         let left_out = plan(PlanNotes::LeftOut);
         assert_eq!(left_out.blocks.len(), 2);
@@ -284,5 +311,37 @@ mod tests {
         };
         let texts = Argument::Text("Siding for two wagons".to_owned());
         assert!(values.contains(&("texts", texts)), "{values:?}");
+    }
+
+    #[test]
+    fn images_follow_the_notes_with_what_the_user_says_about_them() {
+        let said = [Said::Text("A depot".to_owned()), Said::Missing];
+        let project = sample_photos(said);
+        let scale = Scale::new(10.0).unwrap();
+        let plan = |notes| {
+            let style = PlanStyle { notes, ..STYLE };
+            let options = PlanOptions { scale, style };
+            track_plan(&project, &test_project::request(), options)
+        };
+        assert_eq!(plan(PlanNotes::Listed).figures().count(), 1);
+        assert_eq!(plan(PlanNotes::LeftOut).figures().count(), 1);
+
+        let document = plan(PlanNotes::WithPictures);
+        let pictures = note_pictures(&project);
+        assert_eq!(pictures.len(), 2);
+        let figures: Vec<_> = document.figures().collect();
+        for (picture, title) in pictures.iter().zip(["Depot", ""]) {
+            let figure = figures.get(picture.figure).unwrap();
+            let FigureContent::Picture(shown) = &figure.content else {
+                panic!("no image: {figure:?}");
+            };
+            assert_eq!(shown.attachment.hash(), picture.file.content);
+            assert_eq!(figure.caption, Some(picture.caption()));
+            assert_eq!(picture.file.title, title);
+            assert_eq!(picture.number, 1);
+        }
+        let expected = Text::Plain("A depot".to_owned());
+        assert_eq!(figures[1].alternative, Alternative::Text(expected));
+        assert_eq!(document.check(), [ExportFinding::NoAlternative(2)]);
     }
 }

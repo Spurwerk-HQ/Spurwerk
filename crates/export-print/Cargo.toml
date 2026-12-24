@@ -20,8 +20,10 @@ glam.workspace = true
 miniz_oxide.workspace = true
 pdf-writer.workspace = true
 skrifa.workspace = true
+spwk-attachment.workspace = true
 spwk-document.workspace = true
 spwk-document-layout.workspace = true
+spwk-image-decoder.workspace = true
 spwk-l10n.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-interchange.workspace = true
@@ -31,5 +33,8 @@ subsetter.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+png.workspace = true
 spwk-document-builder.workspace = true
+spwk-project.workspace = true
 spwk-testkit.workspace = true
+spwk-track.workspace = true

@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1d. Last reviewed: 2026-12-24.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -60,8 +60,14 @@ with a border in `border.control`, in every screen theme. A choice below it lead
 Its role is `GraphicsDocument`, its name "Preview of page 1 of 3" and its description the
 alternative texts of the figures on the page. Only the scales are offered in which the plan fits on
 the paper; where none does, an error says so in place of the page. A format without pages, such as
-CSV, has a hint there. An action that a missing title prevents leaves the dialog open and puts the
-focus on the field for the title, which says what is missing.
+CSV, has a hint there. An image of the user's shows its frame until it is decoded.
+
+The first fields of the dialog mend what the export check finds: the title that the Project lacks, and
+for each image without a description a field "Description: Image to note 3: Depot" with a check box
+that marks it as decoration. The language of the file is always chosen, at first that of the window. An
+action that a finding prevents leaves the dialog open and puts the focus on the first of these fields,
+which says what is missing. What is entered goes into the Project by commands that can be undone, so
+that no later export asks again.
 
 ## 5. Page furniture
 
@@ -77,8 +83,10 @@ focus on the field for the title, which says what is missing.
 - Drawing objects of the plan have fine lines in the colour of their layer, dimension lines in
   `print.ink-secondary`; their words are always `print.ink` or `print.ink-secondary`, in their size to
   scale but never below 8 pt. A note is a small cross with a number, and the texts of the notes follow
-  the legend as a numbered list. A file that holds one page leaves the notes out, because their list may
-  need more pages.
+  the legend as a numbered list. The images of the notes follow it, unless the user leaves them out, each
+  below a line such as "Image to note 3: Depot", never enlarged below 4 pixels per millimetre and at
+  most 40 % of a page high. A file that holds one page leaves the notes out, because their list may need
+  more pages.
 - No user names, host names or absolute local paths on the page or in the metadata (privacy gate);
   the PDF names Spurwerk and its version as the producer in its metadata only.
 

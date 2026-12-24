@@ -76,7 +76,7 @@ impl Window {
         self.press(Modifiers::NONE, Key::Tab);
     }
 
-    fn dialog_fits(&self, case: &str) {
+    pub(super) fn dialog_fits(&self, case: &str) {
         let dialog = self.harness.get_by_role(Role::Dialog).rect();
         assert_fits_in(self, dialog, case);
     }

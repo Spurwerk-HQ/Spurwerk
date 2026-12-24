@@ -52,6 +52,7 @@ pub(crate) fn draw(page: &Page, size: DVec2) -> Result<Picture, MissingGlyph> {
         let (mut shape, colour) = match &item.mark {
             Mark::Text(run) => (glyphs::outline(run)?, run.colour),
             Mark::Line(line) => (outline(line), line.colour),
+            Mark::Picture(_) => continue,
         };
         shape.apply_affine(Affine::scale(scale));
         canvas.fill(&shape, colour);

@@ -70,6 +70,9 @@ impl DocumentExporter for PngExporter {
         let [page] = layout.pages.as_slice() else {
             return Err(refused("a PNG file holds only one page"));
         };
+        if layout.pictures().next().is_some() {
+            return Err(refused("a PNG file holds no image of the user"));
+        }
         let picture = picture::draw(page, layout.page_size)
             .map_err(|_missing| refused("a bundled font lacks a character"))?;
         let texts = [

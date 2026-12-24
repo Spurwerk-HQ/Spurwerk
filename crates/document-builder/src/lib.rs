@@ -10,6 +10,7 @@ pub mod api;
 
 mod annotation_drawing;
 mod legend;
+mod note_picture;
 mod part_text;
 mod parts_document;
 mod plan_document;

@@ -17,6 +17,8 @@ print-plan-alternative-with-texts = { $count ->
  }
 print-notes = Notizen
 print-note-with-link = { $text } ({ $link })
+print-picture = Bild zu Notiz { $number }
+print-picture-with-title = Bild zu Notiz { $number }: { $title }
 print-legend-track = Gleis
 print-legend-joint = Stoß
 print-legend-insulated-joint = Isolierter Stoß

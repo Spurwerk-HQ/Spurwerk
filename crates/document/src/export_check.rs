@@ -47,6 +47,7 @@ mod tests {
     use super::*;
     use crate::document::Block;
     use crate::document::Figure;
+    use crate::document::FigureContent;
     use crate::document::Section;
     use crate::drawing::Drawing;
     use crate::page::PageFormat;
@@ -54,7 +55,8 @@ mod tests {
 
     fn figure(alternative: Alternative) -> Block {
         Block::Figure(Figure {
-            drawing: Drawing::new(DVec2::ONE),
+            content: FigureContent::Drawing(Drawing::new(DVec2::ONE)),
+            caption: None,
             alternative,
         })
     }
@@ -89,7 +91,8 @@ mod tests {
             ],
         });
         let blank = figure(Alternative::Text(Text::Plain(" ".to_owned())));
-        let found = document(" ", None, vec![nested, blank]).check();
+        let mut document = document(" ", None, vec![nested, blank]);
+        let found = document.check();
         let expected = [
             ExportFinding::NoTitle,
             ExportFinding::NoLanguage,
@@ -97,5 +100,10 @@ mod tests {
             ExportFinding::NoAlternative(2),
         ];
         assert_eq!(found, expected);
+
+        document.describe(1, Alternative::Decorative);
+        document.describe(3, Alternative::Decorative);
+        let [title, language, _, last] = expected;
+        assert_eq!(document.check(), [title, language, last]);
     }
 }

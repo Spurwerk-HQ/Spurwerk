@@ -25,6 +25,10 @@ print-plan-alternative-with-texts = { $count ->
 print-notes = Notes
 # A note of the user in the list below a plan. $text is what the user wrote, $link the address of the web page that the note leads to.
 print-note-with-link = { $text } ({ $link })
+# Above an image that the user attached to a note, below the list of notes. $number is the number of the note.
+print-picture = Image to note { $number }
+# The same where the user gave the image a title. $title is that title.
+print-picture-with-title = Image to note { $number }: { $title }
 # In the legend of a plan, next to a line of track.
 print-legend-track = Track
 # In the legend of a plan, next to the mark where two pieces of track meet.

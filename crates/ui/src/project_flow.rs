@@ -7,6 +7,7 @@ mod attachments;
 mod chooser;
 mod dialogs;
 mod imports;
+mod messages;
 
 use std::collections::BTreeSet;
 use std::mem;
@@ -19,17 +20,17 @@ use eframe::egui::ViewportCommand;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
-use spwk_project::api::CommandError;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Kit;
 
 use self::attachments::AttachmentCopy;
+use self::messages::Done;
 use crate::attachment_dialog::AttachmentDialog;
 use crate::attachment_form::AttachmentForm;
-use crate::catalogue_text;
 use crate::data_set_dialog::DataSetDialog;
 use crate::export_dialog::Export;
 use crate::export_dialog::ExportDialog;
@@ -39,14 +40,11 @@ use crate::import_dialog::ImportDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
-use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::ProjectState;
 use crate::project_desk::VersionKey;
 use crate::project_desk::Work;
-use crate::project_text;
-use crate::refusal_text;
 use crate::situation::ExportState;
 use crate::version_dialog::VersionDialog;
 
@@ -104,7 +102,7 @@ enum Step {
     /// Lets the user choose an earlier version.
     Listing(VersionDialog),
     /// Lets the user choose what is exported.
-    Exporting(ExportDialog),
+    Exporting(Box<ExportDialog>),
     /// Shows what was imported.
     ShowingDataSets(DataSetDialog),
     /// Asks whether a data set is to go.
@@ -140,16 +138,6 @@ enum Notice {
     LeftUnsaved(KeptVersion),
     /// These articles keep a command from being carried out.
     Articles(ArticleObstacle, BTreeSet<ArticleId>),
-}
-
-/// Work that went well in the background.
-#[derive(Debug)]
-enum Done {
-    /// The export into the file with this name.
-    Export(String),
-    Import(Arc<ImportedSet>),
-    /// An edit that the Project did not take.
-    Refused(CommandError),
 }
 
 /// What the user answers to unsaved changes.
@@ -244,7 +232,8 @@ impl ProjectFlow {
             FileCommand::Open => self.step = Step::Settling(Next::Open),
             FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
             FileCommand::Export => {
-                self.step = Step::Exporting(ExportDialog::new(&self.exporters));
+                let dialog = ExportDialog::new(&self.exporters);
+                self.step = Step::Exporting(Box::new(dialog));
             }
             FileCommand::DataSets => {
                 self.step = Step::ShowingDataSets(DataSetDialog::default());
@@ -282,6 +271,7 @@ impl ProjectFlow {
         kit: &Kit,
         translator: &Translator,
         lengths: LengthUnit,
+        languages: &Languages,
     ) {
         if self.notice.is_none() {
             self.notice = self.next_notice();
@@ -290,7 +280,9 @@ impl ProjectFlow {
             Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
             Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
             Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
-            Step::Exporting(dialog) => self.export_dialog(ui, kit, (translator, lengths), dialog),
+            Step::Exporting(dialog) => {
+                self.export_dialog(ui, kit, (translator, lengths, languages), dialog)
+            }
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
             Step::Removing(set) => self.removal_dialog(ui, kit, translator, set),
             Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
@@ -317,38 +309,6 @@ impl ProjectFlow {
         if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
             ui.request_repaint_after(POLL);
         }
-    }
-
-    /// Says what is done in the background since the last call.
-    pub(crate) fn take_done(&mut self, translator: &Translator) -> Vec<String> {
-        let done = mem::take(&mut self.done).into_iter();
-        done.map(|done| match done {
-            Done::Export(file) => project_text::exported(&file, translator),
-            Done::Import(set) => catalogue_text::imported(&set, translator),
-            Done::Refused(reason) => refusal_text::refused(reason, translator),
-        })
-        .collect()
-    }
-
-    fn next_notice(&mut self) -> Option<Notice> {
-        while let Some(message) = self.desk.take_message() {
-            match message {
-                ProjectMessage::Exported(file) => self.done.push(Done::Export(file)),
-                ProjectMessage::Imported(set) => self.done.push(Done::Import(set)),
-                ProjectMessage::Attached(note) => self.describe_last(note),
-                ProjectMessage::Refused(reason) => self.done.push(Done::Refused(reason)),
-                ProjectMessage::Preview(preview) => {
-                    self.step = Step::Importing(ImportDialog::new(preview));
-                }
-                ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
-            }
-        }
-        if self.is_recovery_offered {
-            return None;
-        }
-        let version = self.desk.state().left_unsaved.clone()?;
-        self.is_recovery_offered = true;
-        Some(Notice::LeftUnsaved(version))
     }
 
     fn advance(&mut self, context: &Context, translator: &Translator) -> Step {

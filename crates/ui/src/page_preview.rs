@@ -7,10 +7,12 @@ use eframe::egui::Align2;
 use eframe::egui::Color32;
 use eframe::egui::Painter;
 use eframe::egui::Pos2;
+use eframe::egui::Rect;
 use eframe::egui::Sense;
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use eframe::egui::StrokeKind;
+use eframe::egui::TextureId;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -27,22 +29,31 @@ use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Owner;
 use spwk_document_layout::api::Page;
+use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::Role as ElementRole;
 use spwk_document_layout::api::TextRun;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
+use spwk_theme::api::PrintLine;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::print_font;
 use spwk_ui_kit::api::screen_colour;
 
-/// Draws `page` of `layout`, called `name`, as large as it fits into `size`.
+use crate::export_dialog::PreviewImages;
+
+const WHOLE_TEXTURE: Rect = Rect {
+    min: Pos2::ZERO,
+    max: Pos2::new(1.0, 1.0),
+};
+
+/// Draws `page` of `layout` with `images`, called `name`, as large as it fits into `size`.
 pub(crate) fn show(
     ui: &mut Ui,
     kit: &Kit,
     name: &str,
-    (layout, page): (&Layout, &Page),
+    (layout, page, images): (&Layout, &Page, &PreviewImages),
     size: Vec2,
 ) {
     let (place, response) = ui.allocate_exact_size(size, Sense::empty());
@@ -67,6 +78,9 @@ pub(crate) fn show(
         match &item.mark {
             Mark::Text(run) => sheet.text(run),
             Mark::Line(line) => sheet.line(line),
+            Mark::Picture(placed) => {
+                sheet.picture(placed, images.texture(placed.picture.attachment.hash()));
+            }
         }
     }
     let border = kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl);
@@ -136,6 +150,21 @@ impl Sheet<'_> {
                     .extend(Shape::dashed_line(&points, stroke, dash, gap));
             }
         }
+    }
+
+    /// An image, or its frame in place of one that is not decoded.
+    fn picture(&self, placed: &PlacedPicture, texture: Option<TextureId>) {
+        let end = placed.at + placed.picture.size;
+        let place = Rect::from_two_pos(self.at(placed.at), self.at(end));
+        if let Some(texture) = texture {
+            self.painter
+                .image(texture, place, WHOLE_TEXTURE, Color32::WHITE);
+            return;
+        }
+        let width = self.length(PrintLine::Fine.millimetres());
+        let stroke = Stroke::new(width, screen_colour(PrintColour::InkSecondary.colour()));
+        self.painter
+            .rect_stroke(place, 0.0, stroke, StrokeKind::Inside);
     }
 
     fn course(&self, path: &Path) -> Vec<Pos2> {

@@ -9,6 +9,7 @@
 pub mod api;
 
 mod element;
+mod figure_flow;
 mod flow;
 mod font;
 mod furniture;

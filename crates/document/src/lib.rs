@@ -12,5 +12,6 @@ mod document;
 mod drawing;
 mod export_check;
 mod page;
+mod picture;
 mod table;
 mod text;

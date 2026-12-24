@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
-use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
@@ -38,8 +38,8 @@ impl ProjectFlow {
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        (translator, lengths): (&Translator, LengthUnit),
-        mut dialog: ExportDialog,
+        (translator, lengths, languages): (&Translator, LengthUnit, &Languages),
+        mut dialog: Box<ExportDialog>,
     ) -> Step {
         let project = Arc::clone(&self.desk.state().project);
         let context = ExportContext {
@@ -49,16 +49,18 @@ impl ProjectFlow {
             project: &project,
             exporters: &self.exporters,
             today: (self.today)(),
+            languages,
         };
-        match dialog.show(ui, context) {
+        let outcome = dialog.show(ui, context);
+        for image in dialog.take_wanted_images() {
+            self.desk.ask(ProjectRequest::ReadImage(Box::new(image)));
+        }
+        match outcome {
             DialogOutcome::Open => Step::Exporting(dialog),
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(export) => {
                 ui.request_repaint();
-                if let Some(title) = &export.title
-                    && let Ok(settings) = project.settings().clone().with_title(title.clone())
-                {
-                    let edit = Edit::ChangeSettings(settings);
+                for edit in dialog.edits(&project) {
                     self.desk.ask(ProjectRequest::Edit(edit));
                 }
                 self.choose(Goal::Export(export), translator)

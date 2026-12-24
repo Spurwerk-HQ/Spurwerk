@@ -29,7 +29,7 @@ pub(crate) struct ShownPlan<'a> {
     /// The drawing objects other than notes.
     pub(crate) drawings: Vec<&'a DrawingObject>,
     /// The notes in the order of their numbers.
-    pub(crate) notes: Vec<&'a Note>,
+    pub(crate) notes: Vec<(ObjectId, &'a Note)>,
     /// The visible layers that hold a piece or a drawing object, except a note.
     pub(crate) layers: BTreeMap<ObjectId, &'a Layer>,
     /// The extent of everything in the sizes of the layout.
@@ -58,8 +58,8 @@ impl<'a> ShownPlan<'a> {
                 continue;
             };
             if let DrawingShape::Note(note) = &drawing.shape {
-                if notes == PlanNotes::Listed {
-                    shown_notes.push(note);
+                if notes != PlanNotes::LeftOut {
+                    shown_notes.push((drawing.id, note));
                 }
             } else {
                 layers.insert(layer.id, layer);
@@ -70,7 +70,7 @@ impl<'a> ShownPlan<'a> {
         let extent = curves
             .map(Curve::bounds)
             .chain(drawings.iter().map(|drawing| drawing.shape.bounds()))
-            .chain(shown_notes.iter().map(|note| Bounds::at(note.at)))
+            .chain(shown_notes.iter().map(|(_, note)| Bounds::at(note.at)))
             .reduce(Bounds::union)?;
         Some(Self {
             pieces,

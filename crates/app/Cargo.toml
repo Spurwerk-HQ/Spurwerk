@@ -47,6 +47,7 @@ desktop = [
     "dep:spwk-export-lists",
     "dep:spwk-export-print",
     "dep:spwk-format-project",
+    "dep:spwk-image-decoder",
     "dep:spwk-import-xtrackcad",
     "dep:spwk-plan-check",
     "dep:spwk-ports-component",
@@ -73,6 +74,7 @@ spwk-export-image = { workspace = true, optional = true }
 spwk-export-lists = { workspace = true, optional = true }
 spwk-export-print = { workspace = true, optional = true }
 spwk-format-project = { workspace = true, optional = true }
+spwk-image-decoder = { workspace = true, optional = true }
 spwk-import-xtrackcad = { workspace = true, optional = true }
 spwk-l10n.workspace = true
 spwk-plan-check = { workspace = true, optional = true }

@@ -5,6 +5,8 @@
 
 mod content;
 mod font;
+mod icc_profile;
+mod image;
 mod metadata;
 mod structure;
 
@@ -33,7 +35,7 @@ use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::MessageId;
 
 use self::content::PageContent;
-use self::font::FontSet;
+use self::content::Resources;
 use self::metadata::Metadata;
 use crate::setting;
 
@@ -61,6 +63,8 @@ enum PdfError {
     Font,
     #[error("the document is too large for a PDF")]
     TooLarge,
+    #[error("an image is damaged")]
+    Image,
 }
 
 impl PdfExporter {
@@ -106,9 +110,9 @@ impl DocumentExporter for PdfExporter {
 }
 
 fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
-    let mut fonts = FontSet::default();
+    let mut resources = Resources::default();
     let pages = layout.pages.iter();
-    let pages = pages.map(|page| content::draw(page, layout.page_size.y, &mut fonts));
+    let pages = pages.map(|page| content::draw(page, layout.page_size.y, &mut resources));
     let pages = pages.collect::<Result<Vec<PageContent>, _>>()?;
     let packet = metadata::packet(metadata);
 
@@ -116,7 +120,12 @@ fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
     let mut pdf = Pdf::new();
     pdf.set_version(2, 0);
     let contents = pages.iter().map(|page| page.operators.as_slice());
-    let id = fingerprint(std::iter::once(packet.as_bytes()).chain(contents)).to_vec();
+    let images = resources.images.hashes();
+    let images = images.iter().map(String::as_bytes);
+    let parts = std::iter::once(packet.as_bytes())
+        .chain(contents)
+        .chain(images);
+    let id = fingerprint(parts).to_vec();
     pdf.set_file_id((id.clone(), id));
 
     let objects = Objects {
@@ -132,7 +141,8 @@ fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
         .n(SRGB_COMPONENTS)
         .filter(Filter::FlateDecode);
 
-    let fonts = fonts.write(&mut pdf, &mut next)?;
+    let fonts = resources.fonts.write(&mut pdf, &mut next)?;
+    let images = resources.images.write(&mut pdf, &mut next)?;
     let size = Rect::new(
         0.0,
         0.0,
@@ -157,6 +167,11 @@ fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
         let mut names = resources.fonts();
         for (font, id) in fonts.iter().enumerate() {
             names.pair(Name(font::resource_name(font).as_bytes()), *id);
+        }
+        names.finish();
+        let mut names = resources.x_objects();
+        for (image, id) in images.iter().enumerate() {
+            names.pair(Name(image::resource_name(image).as_bytes()), *id);
         }
         names.finish();
         resources.finish();

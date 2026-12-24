@@ -3,11 +3,13 @@
 
 //! The structure of a document.
 
+use glam::DVec2;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::Scale;
 
 use crate::drawing::Drawing;
 use crate::page::PageFormat;
+use crate::picture::Picture;
 use crate::table::Table;
 use crate::text::Date;
 use crate::text::Text;
@@ -44,7 +46,7 @@ pub enum Block {
     List(List),
     /// Rows and columns.
     Table(Table),
-    /// A drawing.
+    /// A drawing or an image.
     Figure(Figure),
     /// What the lines of a drawing mean.
     Legend(Vec<LegendEntry>),
@@ -77,13 +79,35 @@ pub enum ListKind {
     Marked,
 }
 
-/// A drawing in the text.
+/// Something to look at in the text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Figure {
-    /// What is drawn.
-    pub drawing: Drawing,
+    /// What is seen.
+    pub content: FigureContent,
+    /// The words above it.
+    pub caption: Option<Text>,
     /// What someone hears who does not see it.
     pub alternative: Alternative,
+}
+
+/// What a figure shows.
+#[derive(Clone, Debug, PartialEq)]
+pub enum FigureContent {
+    /// Lines and words to scale.
+    Drawing(Drawing),
+    /// An image of the user's.
+    Picture(Picture),
+}
+
+impl FigureContent {
+    /// The width and height in millimetres.
+    #[must_use]
+    pub const fn size(&self) -> DVec2 {
+        match self {
+            Self::Drawing(drawing) => drawing.size,
+            Self::Picture(picture) => picture.size,
+        }
+    }
 }
 
 /// What a line or a mark in a drawing means.
@@ -113,6 +137,14 @@ impl Document {
         collect_figures(&self.blocks, &mut figures);
         figures.into_iter()
     }
+
+    /// Says what stands for the figure with this place in the reading order.
+    pub fn describe(&mut self, place: usize, alternative: Alternative) {
+        let mut left = place;
+        if let Some(figure) = figure_mut(&mut self.blocks, &mut left) {
+            figure.alternative = alternative;
+        }
+    }
 }
 
 fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
@@ -123,4 +155,19 @@ fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
             Block::Paragraph(_) | Block::List(_) | Block::Table(_) | Block::Legend(_) => {}
         }
     }
+}
+
+/// The figure that follows `left` others, which counts those before it down.
+fn figure_mut<'a>(blocks: &'a mut [Block], left: &mut usize) -> Option<&'a mut Figure> {
+    blocks.iter_mut().find_map(|block| match block {
+        Block::Section(section) => figure_mut(&mut section.blocks, left),
+        Block::Figure(figure) => {
+            if *left == 0 {
+                return Some(figure);
+            }
+            *left -= 1;
+            None
+        }
+        Block::Paragraph(_) | Block::List(_) | Block::Table(_) | Block::Legend(_) => None,
+    })
 }

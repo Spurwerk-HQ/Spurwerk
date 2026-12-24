@@ -19,6 +19,7 @@ workspace = true
 glam.workspace = true
 schemars.workspace = true
 serde_json.workspace = true
+spwk-attachment.workspace = true
 spwk-catalogue.workspace = true
 spwk-document.workspace = true
 spwk-geometry.workspace = true

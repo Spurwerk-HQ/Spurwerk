@@ -46,6 +46,15 @@ impl Orientation {
         Self::LeftBottom,
     ];
 
+    /// Whether the columns of the stored image are the rows of the upright one.
+    #[must_use]
+    pub const fn is_sideways(self) -> bool {
+        match self {
+            Self::TopLeft | Self::TopRight | Self::BottomRight | Self::BottomLeft => false,
+            Self::LeftTop | Self::RightTop | Self::RightBottom | Self::LeftBottom => true,
+        }
+    }
+
     /// The value of the tag.
     fn value(self) -> u16 {
         (1..)

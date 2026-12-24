@@ -84,6 +84,10 @@ impl DocumentExporter for SvgExporter {
             let reason = "an SVG file holds only one page".to_owned();
             return Err(ExportError::NotRepresentable(reason));
         };
+        if layout.pictures().next().is_some() {
+            let reason = "an SVG file holds no image of the user".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
         let mut file = String::new();
         write(&mut file, &layout, page, document.language.as_deref())
             .map_err(|error| ExportError::NotRepresentable(error.to_string()))?;
@@ -123,6 +127,7 @@ fn write(out: &mut String, layout: &Layout, page: &Page, language: Option<&str>)
             match &item.mark {
                 Mark::Text(run) => write_text(out, run)?,
                 Mark::Line(line) => write_line(out, line)?,
+                Mark::Picture(_) => {}
             }
         }
         writeln!(out, "</g>")?;
