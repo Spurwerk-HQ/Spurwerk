@@ -76,6 +76,14 @@ receipt bodies against the complete representation digests.
 ```powershell
 Compare-ClientCase pages wire record_values 'selection::records::page_batch::matrix::page_matrix'
 'Matched 160 ordered page decisions from the bounded reader.'
+$case = 'selection::records::write_cases::write_receipts::receipt_access'
+$access = Get-DepotTrace $wire record_values $case 'receipt-access-v1 ' @() wire
+$targets = $observed['receipt-targets']
+$perKind = 6
+$writable = $targets.Substring(0, 3 * $perKind)
+$split = $targets.Substring(5 * $perKind, $perKind)
+Assert-DepotTraces 'receipt access' $access (($writable + $split) * 2) ((('CCDDCC' * 3) + 'CCDDDD') * 2)
+'Matched 48 client receipt access decisions against 24 Depot outcomes.'
 if ($service -cne $observed.queue) { throw 'Queue drift' }
 $reviews = Get-DepotTrace $trial pages 'notes::snapshot_notes' 'note-review-v1 ' @()
 $current = 'CXKXKKKKSXXK' + ('K' * 36)
@@ -266,20 +274,20 @@ function New-InventoryTrial {
         proof_input = '97AB4AA101AF2921CFDF92F71B4D6D011524AB8A56E54E26DA4118792C2B069E'
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
-        receipt = 'F18D552F8491F0BBDD6EC17E6340EB1E4C2E3B87E7D3373D38126A8CCF10E75F'
+        receipt = '050BDA9EFE551499DDC004E5EBA7C5E47F79BE45BD298B1720CAE223A302C28A'
         records = '73541C6BDF00EDAC708F6C3F77864292DFBB5849A9E5258B2C9B3DBD325EB8E4'
         page_batch = '644D9D24913D1395F5D0BDDC20925C1F2BC08288B67DF721F84DCF5EA8D0C36A'
         page_cases = '48B6DD670CE9FE20E44C9FA1F8BD2B51410DB891DD6006539E7EA5DB19CB8B4E'
         page_matrix = 'EC9B30F24FE1FD777DC0B8A48A2595AFD6D8A02D3B6722DCB6F3948AD24C593D'
-        writes = '1932B3115901415EB783E54A19A8CEFCAAEE928DCC3D3F8DF0DBB67ED73D6CED'
+        writes = '64B3400F22AA043774D02AE2E447D59B675D802BDDE66DA130BD7A8FFB56AFCC'
         write_cases = 'B567C70CA4F302BD456E9CFEBDBEE61F45CD760F44EFB385475B3DF7F7176DA7'
-        write_receipts = 'A2D1F0D1F9F8C384DF6A8E302BB3198BDE6EFD13A68A0D72B8011140258E23E0'
+        write_receipts = 'A330F62C367120210F8506E15D6EAED0D93F03C6D0B9D94903C5796F1E16C61E'
         read_fields = '926F2C1E8DBB2EC6516E22EF7F7C9C8019DFB4573AE03211A3FD75C968B43B4E'
         scalar = '403B85EF59F5F04553C222C9B669DBE1EBB3E9673ED3DD1A1CC709186BC67F70'
         clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
         read_cases = 'AB3364A403A79B97C774C49EC33BED1B849861E9A6E7D776829C468BBB8A89FF'
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
-        receipt_fields = '2DB24901A9A7B7D01B050FFDF1B9C34E6AA1948F68B009C6C197C2D930F9EABC'
+        receipt_fields = 'F95ABB47D4AA325B1AF83B466359AD68854FC139EB7502669923156B62E80720'
         upload = 'ACA97660FE9468D9092E2DA5FC38579EB6516BA763D3C2A0AE63111353D96AB1'
         refusal = 'CA5CB8115C13E03368E74633823B3989D5642A441DCEBD333EB1DD54CC7DDCAD'
         progress = 'D038344F875F61AA11749F3F72C24E2E7C65AA3E28DF2A6AD0782FC27568E9AE'
@@ -327,7 +335,9 @@ In the temporary selection module also run eight [read envelope tests](raw-reads
 and eight [nested field tests](read-cases.md) against the same record
 namespace. Check twelve [page sequences](page-cases.md) and
 [expiry during a hold](page-matrix.md). Compare the [160 ordered decisions](page-matrix.md)
-with the existing Depot page result in the joint run.
+with the existing Depot page result in the joint run. Compare the 48
+[receipt access decisions](write-receipts.md#record-access) against both
+the checked service result and the expected order for both routes.
 Check eight [write cases](write-cases.md) through the same
 bounded reader. Both sets use the [equipment count matrix](read-cases.md#equipment-count-matrix)
 to check 3,300 raw inputs. The shared [identifier rule](identifiers.md) covers
@@ -335,7 +345,7 @@ these reads and writes, record receipts and upload receipts.
 The record target also runs four
 [receipt budget checks](receipt-fields.md#token-limits-before-decoding),
 seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md)
-and six [request and response checks](write-receipts.md). It requires 98 tests.
+and nine [request and response checks](write-receipts.md). It requires 101 tests.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
 

@@ -393,6 +393,27 @@ The reader compares the checked request and the returned fields only.
 The outstanding callback, pairing and rights for each affected record
 still require a separate check. This grants no external input access.
 
+### Access to the returned records
+
+On 24 December 2026 two of the nine [paired cases](../spec/depot/0.1.0-draft.3/write-receipts.md#record-access)
+failed when the reader returned only a shape decision. Verify the actual
+decoded ID on creation and both IDs on a split. Require current member
+and installation access. An unrelated denial must leave other records
+available. No access callback may run before the end of the message.
+
+A separate reviewer identified a missing negative control. Trailing
+`false` failed the byte filter and could not exercise the decoder's end
+check. Removing that check still passed the nine cases. Adding a second
+object exposed the error. Also omit the second ID and check both routes.
+The independent follow-up verified Git blob `0138b0e`, all four changed
+module hashes and both procedure pins with no remaining finding.
+
+All 182 fixture tests passed on Windows x86-64. The nine paired cases
+detected 17 altered Rust variants. Preparation rejected 81 changes to
+the procedure. The joint test compares 24 Depot outcome decisions with
+each of two response routes. This is a synthetic record access check.
+The current pairing, outstanding send and field grants remain separate.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -424,6 +445,9 @@ still require a separate check. This grants no external input access.
   eight and nine digits and padding at the one MiB message limit.
 - Use the checked write to select the expected kind for an archive.
   Check a single target for a move and both targets for a split.
+- Deny member and installation access to the assigned record or either
+  lot. Check the original first. Verify that trailing input or a missing
+  second ID prevents any lookup, even for an otherwise valid split.
 - Check receipts against the selected inventory, generation, operation
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for

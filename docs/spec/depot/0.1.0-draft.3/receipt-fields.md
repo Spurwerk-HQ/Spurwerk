@@ -18,6 +18,11 @@ contain another map. The one MiB budget includes trailing whitespace.
 Reject further JSON values. Use the same
 [identifier rule](identifiers.md) as the read envelopes.
 
+Only a new record or a split can supply an assigned identifier. Retain
+that one validated value locally for [access review](write-receipts.md#record-access).
+Drop it on any later error, including a repeated field or trailing input.
+A file receipt still compares its ID to the expected location.
+
 ## Token limits before decoding
 
 On 24 December 2026 the field tests exposed a missing limit before
@@ -208,7 +213,7 @@ impl<'de> DeserializeSeed<'de> for Rule<'_> {
 
 pub(super) enum Text<'a> {
     Exact(&'a str),
-    Assigned(Option<&'a str>),
+    Assigned(&'a mut Option<String>),
 }
 
 impl Visitor<'_> for Text<'_> {
@@ -219,19 +224,19 @@ impl Visitor<'_> for Text<'_> {
     }
 
     fn visit_str<E: Error>(self, value: &str) -> Result<(), E> {
-        let matches = match self {
-            Text::Exact(expected) => expected == value,
-            Text::Assigned(previous) => previous != Some(value) && valid_id(value),
-        };
-        if matches {
-            Ok(())
-        } else {
-            Err(Error::custom("receipt mismatch"))
+        match self {
+            Text::Exact(expected) if value == expected => Ok(()),
+            Text::Assigned(slot) if valid_id(value) => {
+                *slot = Some(value.to_owned());
+                Ok(())
+            }
+            Text::Exact(_) | Text::Assigned(_) => Err(E::custom("receipt mismatch")),
         }
     }
 }
 
 /// Requires a single complete JSON message within the inventory budget.
+#[must_use]
 pub(super) fn matches<const N: usize>(
     body: &[u8],
     expected: [(&'static str, Rule<'_>); N],

@@ -51,6 +51,15 @@ use super::receipt_fields::Context;
 use super::{closed, closed_context, decode, id, read_fields};
 use crate::{Method, Request, agrees, custom_grants, review};
 
+/// Current record access under the selected member and installation.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum Grant {
+    Both,
+    MemberDenied,
+    InstallationDenied,
+    BothDenied,
+}
+
 #[derive(Clone, Copy)]
 enum Target<'a> {
     New,
