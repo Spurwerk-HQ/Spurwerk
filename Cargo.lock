@@ -3489,6 +3489,7 @@ dependencies = [
  "spwk-format-project",
  "spwk-geometry",
  "spwk-image-decoder",
+ "spwk-import-wintrack",
  "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-layout-import",
@@ -3720,6 +3721,22 @@ dependencies = [
  "spwk-testkit",
  "thiserror 2.0.21",
  "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-wintrack"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
 ]
 
 [[package]]

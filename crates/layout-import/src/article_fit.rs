@@ -29,10 +29,15 @@ pub(crate) struct ArticleFit {
     error: f64,
 }
 
-/// Lays `article` where `piece` lies; `None` if it has another shape.
+/// Lays `article` where `piece` lies; `None` if it has another shape, or if ends of the piece are
+/// missing and the others allow more than one place for the article.
 pub(crate) fn fit(piece: &ImportedShape, article: &TrackGeometry) -> Option<ArticleFit> {
     let first = piece.ends().first()?;
-    if piece.ends().len() != article.endpoints().len() {
+    let missing = match piece {
+        ImportedShape::Ways(_) | ImportedShape::Ends(_) => 0,
+        ImportedShape::SomeEnds { missing, .. } => *missing,
+    };
+    if piece.ends().len() + missing != article.endpoints().len() {
         return None;
     }
     let fits = article.endpoints().iter().filter_map(|endpoint| {
@@ -40,13 +45,26 @@ pub(crate) fn fit(piece: &ImportedShape, article: &TrackGeometry) -> Option<Arti
         let fit = laid(piece.ends(), article, placement)?;
         has_same_ways(piece, article, &fit.ends).then_some(fit)
     });
-    fits.reduce(|best, fit| {
+    let fits: Vec<_> = fits.collect();
+    let is_certain = |best: &ArticleFit| {
+        let mut places = fits.iter().map(|fit| fit.placement);
+        missing == 0 || places.all(|place| is_same_place(article, best.placement, place))
+    };
+    let best = fits.iter().reduce(|best, fit| {
         if fit.error + BETTER < best.error {
             fit
         } else {
             best
         }
-    })
+    });
+    best.filter(|best| is_certain(best)).cloned()
+}
+
+/// Whether the article has its endpoints at the same points in both placements.
+fn is_same_place(article: &TrackGeometry, one: Placement, other: Placement) -> bool {
+    let ends = article.endpoints();
+    let one: Vec<_> = ends.iter().map(|end| one.pose(*end)).collect();
+    laid(&one, article, other).is_some()
 }
 
 /// The article in this place, if each of its endpoints is at an end of the piece.
@@ -138,6 +156,29 @@ mod tests {
         ends.rotate_left(1);
         let fit = fit(&ImportedShape::Ends(ends), &article).unwrap();
         assert_eq!(fit.ends, [1, 2, 0].map(EndpointIndex));
+    }
+
+    #[test]
+    fn missing_ends_come_from_an_article_that_fits_in_one_way_only() {
+        let some = |number: &str, known: &[usize]| {
+            let ends = shape(number).placed(there()).endpoints().to_vec();
+            ImportedShape::SomeEnds {
+                missing: ends.len() - known.len(),
+                known: known.iter().map(|end| ends[*end]).collect(),
+            }
+        };
+        for (number, known, is_certain) in [
+            ("G230", [0].as_slice(), true),
+            ("WL", &[0, 2], true),
+            // The turnout could also begin at the other end of its straight track.
+            ("WL", &[0, 1], false),
+            // The curve could turn to either side of the end that is known.
+            ("R360", &[0], false),
+        ] {
+            let fit = fit(&some(number, known), &shape(number));
+            assert_eq!(fit.is_some(), is_certain, "{number}: {fit:?}");
+        }
+        assert_eq!(fit(&some("WL", &[0, 2]), &shape("G230")), None);
     }
 
     #[test]

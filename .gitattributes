@@ -25,6 +25,7 @@ docs/spec/**/*.csv text eol=crlf
 *.spwk binary
 *.spwkpkg binary
 *.msi binary
+*.tra binary
 *.pdf binary
 *.db binary
 *.sqlite binary

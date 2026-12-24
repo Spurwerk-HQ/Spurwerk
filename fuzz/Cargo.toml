@@ -19,6 +19,7 @@ image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
+wintrack = ["crates/import-wintrack/", "crates/layout-import/"]
 xtrackcad = ["crates/import-xtrackcad/"]
 xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
 
@@ -28,6 +29,7 @@ spwk-attachment = { path = "../crates/attachment" }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
+spwk-import-wintrack = { path = "../crates/import-wintrack" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-layout-import = { path = "../crates/layout-import" }
@@ -81,6 +83,13 @@ bench = false
 [[bin]]
 name = "theme"
 path = "fuzz_targets/theme.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wintrack"
+path = "fuzz_targets/wintrack.rs"
 test = false
 doc = false
 bench = false

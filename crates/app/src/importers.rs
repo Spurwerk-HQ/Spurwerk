@@ -3,6 +3,7 @@
 
 //! The importers that this build holds.
 
+use spwk_import_wintrack::api::WintrackImporter;
 use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
 use spwk_ports_component::api::ComponentId;
@@ -27,7 +28,10 @@ impl Importers {
     pub(crate) fn built_in() -> Self {
         Self {
             articles: vec![Box::new(XtrackcadImporter)],
-            layouts: vec![Box::new(XtrackcadLayoutImporter)],
+            layouts: vec![
+                Box::new(XtrackcadLayoutImporter),
+                Box::new(WintrackImporter),
+            ],
         }
     }
 

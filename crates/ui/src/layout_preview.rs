@@ -4,6 +4,7 @@
 //! What the window learns about a layout of another program (R-IO-2, R-IO-17).
 
 use spwk_layout_import::api::LayoutImport;
+use spwk_layout_import::api::Suggestions;
 
 /// A layout that was read and is not open yet.
 #[derive(Clone, Debug, PartialEq)]
@@ -12,4 +13,17 @@ pub struct LayoutPreview {
     pub name: String,
     /// The Project that it would become, with everything that the user has to know.
     pub import: LayoutImport,
+    /// The same with the articles that the importer suggests, if it suggests any.
+    pub confirmed: Option<LayoutImport>,
+}
+
+impl LayoutPreview {
+    /// The Project that the layout becomes with or without the suggested articles.
+    #[must_use]
+    pub fn chosen(&self, suggestions: Suggestions) -> &LayoutImport {
+        match (suggestions, &self.confirmed) {
+            (Suggestions::Confirmed, Some(confirmed)) => confirmed,
+            _ => &self.import,
+        }
+    }
 }

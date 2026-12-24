@@ -75,8 +75,9 @@ impl ProjectFlow {
         match dialog.show(ui, kit, language) {
             DialogOutcome::Open => Step::PreviewingLayout(dialog),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(preview) => {
-                self.desk.ask(ProjectRequest::OpenLayout(preview));
+            DialogOutcome::Chosen((preview, suggestions)) => {
+                self.desk
+                    .ask(ProjectRequest::OpenLayout(preview, suggestions));
                 ui.request_repaint();
                 Step::Opening
             }

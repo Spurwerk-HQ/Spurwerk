@@ -6,8 +6,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use spwk_catalogue::api::Article;
-use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
@@ -20,14 +18,15 @@ use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
 use spwk_ports_interchange::api::ImportedShape;
 use spwk_ports_interchange::api::LayoutProblem;
+use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::Places;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_project::api::ProjectError;
 use spwk_project::api::ProjectSettings;
 use spwk_project::api::ProjectSettingsError;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Connection;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
@@ -40,26 +39,21 @@ use spwk_track::api::Refusal;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
-use crate::article_fit;
 use crate::article_fit::ArticleFit;
 use crate::derived_ways;
+use crate::matcher::Matcher;
+use crate::matcher::Recognition;
 
-/// How far two scales may differ and still be one, as a share, since H0 is 1:87 and 1:87.1.
-const SAME_SCALE: f64 = 0.02;
 /// The most characters of the title of a Project.
 const LONGEST_TITLE: usize = 200;
 
-/// What the Catalogue knows of an imported piece.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Recognition {
-    /// The article has the same shape, so the piece refers to it.
-    Article(ArticleId),
-    /// The article with this number has another shape, so the piece is free track.
-    OtherShape,
-    /// No article has the number in this scale, so the piece is free track.
-    Unknown,
-    /// The file names no article, so the piece is free track.
-    Nameless,
+/// What becomes of the articles that an importer suggests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Suggestions {
+    /// The user did not confirm them, so only what the file says counts.
+    Unconfirmed,
+    /// The user confirmed them.
+    Confirmed,
 }
 
 /// The pieces of an imported layout that the file calls the same.
@@ -67,6 +61,8 @@ pub enum Recognition {
 pub struct PieceGroup {
     /// What the file calls them.
     pub label: Option<Arc<ImportedAs>>,
+    /// The article that they probably are.
+    pub suggestion: Option<Arc<ImportedAs>>,
     /// What the Catalogue knows of them.
     pub recognition: Recognition,
     /// Whether the file does not tell the ways, which were derived from the ends.
@@ -96,6 +92,7 @@ pub enum LayoutImportError {
 /// A Project made of an imported layout, with everything that a preview tells about it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutImport {
+    places: Places,
     project: Project,
     groups: Vec<PieceGroup>,
     problems: Vec<LayoutProblem>,
@@ -113,22 +110,39 @@ struct Placed {
 }
 
 impl LayoutImport {
-    /// Finds the pieces of `layout` in `catalogue` and makes a Project of it.
+    /// Finds the pieces of `layout` in `catalogue`, among them the suggested ones if the user
+    /// confirmed them, and makes a Project of it.
     ///
     /// # Errors
     ///
     /// The error says what contradicts the rest of the layout.
-    pub fn new(layout: ImportedLayout, catalogue: &Catalogue) -> Result<Self, LayoutImportError> {
-        let settings = settings(&layout)?;
+    pub fn new(
+        layout: &ImportedLayout,
+        catalogue: &Catalogue,
+        suggestions: Suggestions,
+    ) -> Result<Self, LayoutImportError> {
+        let settings = settings(layout)?;
         let mut ids = Ids::default();
         let layers = layers(&layout.layers, &mut ids)?;
         let mut matcher = Matcher::new(catalogue);
         let mut groups = BTreeMap::new();
         let mut unshaped = Vec::new();
+        let mut problems = layout.problems.clone();
         let mut placed = Vec::with_capacity(layout.pieces.len());
         for piece in &layout.pieces {
-            let (recognition, fit) = matcher.recognise(piece);
-            let is_derived = fit.is_none() && matches!(piece.shape, ImportedShape::Ends(_));
+            let confirmed = match suggestions {
+                Suggestions::Unconfirmed => None,
+                Suggestions::Confirmed => piece.suggestion.as_ref(),
+            };
+            let label = confirmed.or(piece.label.as_ref());
+            let (recognition, fit) = matcher.recognise(piece, label);
+            let is_derived = fit.is_none() && !matches!(piece.shape, ImportedShape::Ways(_));
+            if let (None, ImportedShape::SomeEnds { missing, .. }) = (&fit, &piece.shape) {
+                problems.push(LayoutProblem {
+                    line: Some(piece.line),
+                    kind: LayoutProblemKind::MissingEnds(*missing),
+                });
+            }
             let layer = layers.get(piece.layer).ok_or(Refusal::UnknownLayer)?;
             let one = place(piece, recognition, fit).map(|(source, geometry, placement, ends)| {
                 Ok::<_, LayoutImportError>(Placed {
@@ -143,7 +157,7 @@ impl LayoutImport {
                             Recognition::Article(_) => None,
                             Recognition::OtherShape
                             | Recognition::Unknown
-                            | Recognition::Nameless => piece.label.clone(),
+                            | Recognition::Nameless => label.cloned(),
                         },
                     },
                     ends,
@@ -151,13 +165,15 @@ impl LayoutImport {
             });
             let one = one.transpose()?;
             if one.is_some() {
-                let group = (piece.label.clone(), recognition, is_derived);
+                let label = piece.label.clone();
+                let group = (label, piece.suggestion.clone(), recognition, is_derived);
                 *groups.entry(group).or_default() += 1;
             } else {
                 unshaped.push(piece.line);
             }
             placed.push(one);
         }
+        problems.sort_by_key(|problem| problem.line);
         let connections = connections(&layout.joints, &placed)?;
         let pieces = placed.into_iter().flatten().map(|one| one.piece);
         let drawings = drawings(&layout.drawings, &layers, &mut ids)?;
@@ -167,14 +183,21 @@ impl LayoutImport {
         let track = TrackPlan::from_parts(layers, pieces, connections)?.with_drawings(drawings)?;
         let articles = matcher.used.values().map(ArticleUse::of);
         Ok(Self {
+            places: layout.places,
             project: Project::from_parts(settings, articles, track)?,
             groups: grouped(groups),
-            problems: layout.problems,
-            left_out: layout.left_out,
+            problems,
+            left_out: layout.left_out.clone(),
             unshaped,
             drawings: all - notes,
             notes,
         })
+    }
+
+    /// What the numbers of places in the file count.
+    #[must_use]
+    pub const fn places(&self) -> Places {
+        self.places
     }
 
     /// The Project.
@@ -193,6 +216,14 @@ impl LayoutImport {
     #[must_use]
     pub fn groups(&self) -> &[PieceGroup] {
         &self.groups
+    }
+
+    /// How many pieces have a suggested article.
+    #[must_use]
+    pub fn suggested(&self) -> usize {
+        let groups = self.groups.iter();
+        let groups = groups.filter(|group| group.suggestion.is_some());
+        groups.map(|group| group.count).sum()
     }
 
     /// How many drawings and texts there are.
@@ -283,7 +314,9 @@ fn place(
     }
     let geometry = match &piece.shape {
         ImportedShape::Ways(geometry) => geometry.clone(),
-        ImportedShape::Ends(ends) => derived_ways::geometry(ends)?,
+        ImportedShape::Ends(ends) | ImportedShape::SomeEnds { known: ends, .. } => {
+            derived_ways::geometry(ends)?
+        }
     };
     // The piece begins at its own origin, as every other piece of free track does.
     let first = geometry.endpoints().first().copied();
@@ -321,16 +354,24 @@ fn connections(
     joints.collect()
 }
 
-type GroupKey = (Option<Arc<ImportedAs>>, Recognition, bool);
+type GroupKey = (
+    Option<Arc<ImportedAs>>,
+    Option<Arc<ImportedAs>>,
+    Recognition,
+    bool,
+);
 
 fn grouped(groups: BTreeMap<GroupKey, usize>) -> Vec<PieceGroup> {
     let groups = groups.into_iter();
-    let groups = groups.map(|((label, recognition, is_derived), count)| PieceGroup {
-        label,
-        recognition,
-        is_derived,
-        count,
-    });
+    let groups = groups.map(
+        |((label, suggestion, recognition, is_derived), count)| PieceGroup {
+            label,
+            suggestion,
+            recognition,
+            is_derived,
+            count,
+        },
+    );
     let mut groups: Vec<_> = groups.collect();
     groups.sort_by_key(|group| match group.recognition {
         Recognition::OtherShape => 0,
@@ -339,80 +380,6 @@ fn grouped(groups: BTreeMap<GroupKey, usize>) -> Vec<PieceGroup> {
         Recognition::Article(_) => 3,
     });
     groups
-}
-
-/// Finds pieces in the Catalogue and remembers what it found.
-struct Matcher<'a> {
-    catalogue: &'a Catalogue,
-    /// The articles by what a file calls them.
-    known: BTreeMap<Arc<ImportedAs>, Vec<Arc<Article>>>,
-    used: BTreeMap<ArticleId, Arc<Article>>,
-    /// The shapes of the articles in use, shared by their pieces.
-    shapes: BTreeMap<ArticleId, Arc<TrackGeometry>>,
-}
-
-impl<'a> Matcher<'a> {
-    const fn new(catalogue: &'a Catalogue) -> Self {
-        Self {
-            catalogue,
-            known: BTreeMap::new(),
-            used: BTreeMap::new(),
-            shapes: BTreeMap::new(),
-        }
-    }
-
-    fn recognise(
-        &mut self,
-        piece: &ImportedPiece,
-    ) -> (Recognition, Option<(ArticleFit, Arc<TrackGeometry>)>) {
-        let Some(label) = piece
-            .label
-            .as_ref()
-            .filter(|label| !label.number.is_empty())
-        else {
-            return (Recognition::Nameless, None);
-        };
-        let catalogue = self.catalogue;
-        let known = self.known.entry(Arc::clone(label));
-        let articles = known.or_insert_with(|| articles_with(catalogue, label));
-        let mut articles = articles
-            .iter()
-            .filter(|article| is_same_scale(piece.scale, article.track.scale))
-            .peekable();
-        if articles.peek().is_none() {
-            return (Recognition::Unknown, None);
-        }
-        let mut fits = articles.filter_map(|article| {
-            Some((
-                article,
-                article_fit::fit(&piece.shape, &article.track.geometry)?,
-            ))
-        });
-        let Some((article, fit)) = fits.next() else {
-            return (Recognition::OtherShape, None);
-        };
-        let shape = self.shapes.entry(article.id);
-        let shape = shape.or_insert_with(|| Arc::new(article.track.geometry.clone()));
-        self.used.insert(article.id, Arc::clone(article));
-        let recognition = Recognition::Article(article.id);
-        (recognition, Some((fit, Arc::clone(shape))))
-    }
-}
-
-fn articles_with(catalogue: &Catalogue, label: &ImportedAs) -> Vec<Arc<Article>> {
-    let has_brand = |article: &&Arc<Article>| {
-        article.numbers.iter().any(|number| {
-            number.number.eq_ignore_ascii_case(&label.number)
-                && number.brand.eq_ignore_ascii_case(&label.brand)
-        })
-    };
-    let articles = catalogue.with_number(&label.number).filter(has_brand);
-    articles.map(Arc::clone).collect()
-}
-
-/// Whether the scales are one; a scale that is not known agrees with every other.
-fn is_same_scale(piece: Option<Scale>, article: Scale) -> bool {
-    piece.is_none_or(|piece| (piece.ratio() / article.ratio() - 1.0).abs() <= SAME_SCALE)
 }
 
 /// Numbers the objects of a new plan.

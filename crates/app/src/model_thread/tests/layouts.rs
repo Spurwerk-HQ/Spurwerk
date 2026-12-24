@@ -3,12 +3,15 @@
 
 //! Opening layouts of other programs as Projects.
 
+use spwk_layout_import::api::Suggestions;
 use spwk_ui::api::ImportFailure;
 use spwk_ui::api::LayoutPreview;
 
 use super::*;
 
 const LAYOUT: &[u8] = include_bytes!("../../../../../fuzz/corpus/xtrackcad-layout/version-10.xtc");
+
+const PLAN: &[u8] = include_bytes!("../../../../../fuzz/corpus/wintrack/station.tra");
 
 /// Asks for the preview of a file with this name and content.
 fn read(desk: &mut ModelThread, name: &str, content: &[u8]) -> Option<ProjectMessage> {
@@ -34,7 +37,10 @@ fn a_layout_becomes_an_unsaved_project_with_the_name_of_its_file() {
         let preview = preview(desk);
         assert_eq!(settled(desk).opening, before.opening);
 
-        let opened = ask(desk, ProjectRequest::OpenLayout(preview));
+        let opened = ask(
+            desk,
+            ProjectRequest::OpenLayout(preview, Suggestions::Unconfirmed),
+        );
         assert_eq!(opened.name.as_deref(), Some("Harbour"));
         assert_eq!((opened.changes, &opened.file), (Changes::Unsaved, &None));
         assert_eq!(opened.project.track().pieces().len(), 5);
@@ -49,6 +55,27 @@ fn a_layout_becomes_an_unsaved_project_with_the_name_of_its_file() {
         ask(desk, ProjectRequest::Save);
         assert_eq!(fs::read(file.as_path()).unwrap(), first);
     });
+}
+
+#[test]
+fn a_plan_of_wintrack_opens_with_the_origin_that_the_user_chose() {
+    for (suggestions, brand) in [
+        (Suggestions::Unconfirmed, ""),
+        (Suggestions::Confirmed, "Tillig"),
+    ] {
+        with_desk(|desk| {
+            settled(desk);
+            let Some(ProjectMessage::Layout(preview)) = read(desk, "Station.tra", PLAN) else {
+                panic!("no preview");
+            };
+            let opened = ask(desk, ProjectRequest::OpenLayout(preview, suggestions));
+            let track = opened.project.track();
+            assert_eq!((track.pieces().len(), track.connections().count()), (5, 4));
+            for piece in track.pieces() {
+                assert_eq!(piece.imported_as.as_ref().unwrap().brand, brand);
+            }
+        });
+    }
 }
 
 #[test]

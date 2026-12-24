@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use spwk_catalogue::api::CatalogueCommand;
 use spwk_catalogue::api::ThirdPartySource;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_storage::api::Access;
@@ -36,6 +37,7 @@ use super::problems::open_failure;
 use super::problems::save_problem;
 use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::ChangedCatalogue;
+use crate::catalogue_keeper::ReadLayout;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
 
@@ -60,12 +62,12 @@ impl Model {
             FileResult::Previewed(file, Err(problem)) => {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
             }
-            FileResult::LayoutRead(file, Ok(import)) => {
-                let name = file_stem(&file);
-                let import = *import;
+            FileResult::LayoutRead(file, Ok(layout)) => {
+                let ReadLayout { import, confirmed } = *layout;
                 Some(ProjectMessage::Layout(Arc::new(LayoutPreview {
-                    name,
+                    name: file_stem(&file),
                     import,
+                    confirmed,
                 })))
             }
             FileResult::LayoutRead(file, Err(problem)) => {
@@ -184,9 +186,13 @@ impl Model {
     }
 
     /// Opens an imported layout as a Project that no file holds yet.
-    pub(super) fn open_layout(&mut self, layout: &LayoutPreview) {
+    pub(super) fn open_layout(&mut self, layout: &LayoutPreview, suggestions: Suggestions) {
         // The Catalogue may have changed since the layout was read.
-        let project = layout.import.project().clone().resolved(&self.catalogue);
+        let project = layout
+            .chosen(suggestions)
+            .project()
+            .clone()
+            .resolved(&self.catalogue);
         let opening = self.next_opening();
         let mut project = OpenProject::new(opening, Editor::recovered(project), None);
         project.name = Some(layout.name.clone());

@@ -199,6 +199,10 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   its count and what becomes of it; then the drawings and notes that are taken over; the kinds of things
   that are left out come last, with their count. A note that belongs to a document needs attention: its
   row names the file without its folders and asks the user to attach it.
+  Where the file has no lines, a place is the number of its object. Where it does not name the makers'
+  articles, the importer may suggest some: each group names the article it probably is, and the check
+  box "Use the suggested articles" above the table, off at first, lets them count. The table shows at
+  once what follows from it.
   The default button "Open as Project" opens the result beside the other Projects, unsaved and named
   after the file; without anything to open it is missing.
 

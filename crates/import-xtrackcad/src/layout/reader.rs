@@ -15,6 +15,7 @@ use spwk_ports_interchange::api::ImportedPiece;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::Places;
 use spwk_track::api::NewDrawing;
 
 use super::drawing;
@@ -237,6 +238,7 @@ impl Reader {
         let pieces = tracks.into_iter().map(|track| ImportedPiece {
             line: track.line,
             label: track.label,
+            suggestion: None,
             scale: track.scale,
             shape: track.shape,
             layer: place(track.layer),
@@ -256,6 +258,7 @@ impl Reader {
             joints,
             problems,
             left_out,
+            places: Places::Lines,
         }
     }
 }
