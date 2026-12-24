@@ -47,8 +47,9 @@ file-type-json = JSON-Datei
 file-type-pdf = PDF-Dokument
 file-type-svg = SVG-Zeichnung
 
-## Exports that fail. $file is the name of the file, without its folder
+## The end of an export. $file is the name of the file, without its folder
 
+export-done = { $file } ist exportiert.
 export-failed-title = Nicht exportiert
 export-no-folder = Den Ordner für { $file } gibt es nicht. Exportiere in einen anderen Ordner.
 export-denied = { $file } oder der Ordner ist geschützt. Exportiere in einen anderen Ordner oder unter einem anderen Namen.

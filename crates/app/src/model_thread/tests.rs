@@ -13,6 +13,7 @@ use spwk_ui::api::Autosave;
 use spwk_ui::api::Changes;
 use spwk_ui::api::OpenFailure;
 use spwk_ui::api::ProjectAccess;
+use spwk_ui::api::ProjectNotice;
 use spwk_ui::api::SaveProblem;
 
 use super::*;
@@ -141,7 +142,7 @@ fn a_file_that_is_no_project_leaves_the_open_one() {
         ] {
             let state = ask(desk, ProjectRequest::Open(file.clone()));
             assert_eq!((layers(&state), state.changes), (2, Changes::Unsaved));
-            let message = ProjectMessage::NotOpened(file.name(), failure);
+            let message = ProjectNotice::NotOpened(file.name(), failure).into();
             assert_eq!(desk.take_message(), Some(message));
         }
     });
@@ -155,7 +156,8 @@ fn a_failed_save_leaves_the_project_unsaved() {
         let file = folder.location("missing").join("Layout.spwk");
         let state = ask(desk, ProjectRequest::SaveAs(file));
         assert_eq!((state.changes, state.file), (Changes::Unsaved, None));
-        let message = ProjectMessage::NotSaved("Layout.spwk".to_owned(), SaveProblem::NoFolder);
+        let message =
+            ProjectNotice::NotSaved("Layout.spwk".to_owned(), SaveProblem::NoFolder).into();
         assert_eq!(desk.take_message(), Some(message));
     });
 }
@@ -181,14 +183,17 @@ fn a_damaged_file_is_only_copied() {
             matches!(state.access, ProjectAccess::ReadOnly(_)),
             "{state:?}"
         );
-        assert_eq!(desk.take_message(), Some(ProjectMessage::OpenedReadOnly));
+        assert_eq!(
+            desk.take_message(),
+            Some(ProjectNotice::OpenedReadOnly.into())
+        );
         let before = layers(&state);
         assert_eq!(layers(&ask(desk, add_layer("two"))), before);
 
         ask(desk, ProjectRequest::Save);
         ask(desk, ProjectRequest::SaveAs(file.clone()));
         let problem = SaveProblem::OwnFile;
-        let message = ProjectMessage::NotSaved("Layout.spwk".to_owned(), problem);
+        let message = ProjectNotice::NotSaved("Layout.spwk".to_owned(), problem).into();
         assert_eq!(desk.take_message(), Some(message));
         assert_eq!(fs::read(file.as_path()).unwrap(), damaged);
 

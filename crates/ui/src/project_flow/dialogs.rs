@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The dialogs over the window while the user works with files of Projects.
+
+use std::sync::Arc;
+
+use eframe::egui::Ui;
+use spwk_l10n::api::Translator;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::ActionKind;
+use spwk_ui_kit::api::Dialog;
+use spwk_ui_kit::api::DialogKind;
+use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Paragraph;
+
+use crate::export_dialog::ExportContext;
+use crate::export_dialog::ExportDialog;
+use crate::project_desk::KeptVersion;
+use crate::project_desk::ProjectNotice;
+use crate::project_desk::ProjectRequest;
+use crate::project_flow::Answer;
+use crate::project_flow::Goal;
+use crate::project_flow::Next;
+use crate::project_flow::Notice;
+use crate::project_flow::ProjectFlow;
+use crate::project_flow::Step;
+use crate::project_text;
+use crate::version_dialog;
+use crate::version_dialog::Recovery;
+use crate::version_dialog::VersionDialog;
+
+impl ProjectFlow {
+    pub(super) fn export_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        (translator, lengths): (&Translator, LengthUnit),
+        mut dialog: ExportDialog,
+    ) -> Step {
+        let project = Arc::clone(&self.desk.state().project);
+        let context = ExportContext {
+            kit,
+            translator,
+            lengths,
+            project: &project,
+            exporters: &self.exporters,
+            today: (self.today)(),
+        };
+        match dialog.show(ui, context) {
+            DialogOutcome::Open => Step::Exporting(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(export) => {
+                ui.request_repaint();
+                if let Some(title) = &export.title
+                    && let Ok(settings) = project.settings().clone().with_title(title.clone())
+                {
+                    let edit = Edit::ChangeSettings(settings);
+                    self.desk.ask(ProjectRequest::Edit(edit));
+                }
+                self.choose(Goal::Export(export), translator)
+            }
+        }
+    }
+
+    /// Asks what happens with the changes that `next` would lose.
+    pub(super) fn unsaved_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        next: Next,
+    ) -> Step {
+        let title = translator.text(MessageId::new("project-unsaved-title"));
+        let description = project_text::unsaved(self.desk.state(), translator);
+        let save = translator.text(MessageId::new("project-unsaved-save"));
+        let discard = translator.text(MessageId::new("project-unsaved-discard"));
+        let cancel = translator.text(MessageId::new("dialog-cancel"));
+        let outcome = Dialog::new("unsaved-project", &title, &cancel)
+            .kind(DialogKind::Confirmation)
+            .description(&description)
+            .action(ActionKind::Default, &save, Answer::Save)
+            .action(ActionKind::Destructive, &discard, Answer::Discard)
+            .show(ui, kit, |_| ());
+        match outcome {
+            DialogOutcome::Open => Step::Asking(next),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(Answer::Discard) => self.go_on(ui, next, translator),
+            DialogOutcome::Chosen(Answer::Save) => {
+                if self.desk.state().file.is_some() {
+                    self.desk.ask(ProjectRequest::Save);
+                    Step::Saving(next)
+                } else {
+                    self.choose(Goal::Save(Some(next)), translator)
+                }
+            }
+        }
+    }
+
+    pub(super) fn version_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        mut dialog: VersionDialog,
+    ) -> Step {
+        let versions = &self.desk.state().versions;
+        match dialog.show(ui, kit, translator, versions) {
+            DialogOutcome::Open => Step::Listing(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(version) => {
+                ui.request_repaint();
+                Step::Settling(Next::Version(version))
+            }
+        }
+    }
+
+    /// Offers changes that the program kept before it ended; returns whether the offer still stands.
+    fn recovery_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        version: &KeptVersion,
+    ) -> bool {
+        match version_dialog::offer(ui, kit, translator, version) {
+            DialogOutcome::Open => return true,
+            DialogOutcome::Cancelled => {}
+            DialogOutcome::Chosen(Recovery::Open) => {
+                self.step = Step::Settling(Next::Version(version.key));
+            }
+            DialogOutcome::Chosen(Recovery::GiveUp) => {
+                self.desk.ask(ProjectRequest::GiveUp(version.key));
+            }
+        }
+        ui.request_repaint();
+        false
+    }
+
+    /// Tells the user what happened; returns the notice as long as its dialog is open.
+    pub(super) fn notice_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        notice: Notice,
+    ) -> Option<Notice> {
+        let text = match &notice {
+            Notice::Project(notice) => project_text::notice(notice, self.desk.state(), translator),
+            Notice::NoChooser => project_text::no_chooser(translator),
+            Notice::LeftUnsaved(version) => {
+                return self
+                    .recovery_dialog(ui, kit, translator, version)
+                    .then_some(notice);
+            }
+        };
+        let close = translator.text(MessageId::new("dialog-close"));
+        let copy = translator.text(MessageId::new("project-save-copy"));
+        let mut dialog = Dialog::new("project-notice", &text.title, &close);
+        let is_copy_offered = matches!(&notice, Notice::Project(ProjectNotice::OpenedReadOnly))
+            && self.desk.state().access.allows_copy();
+        if is_copy_offered {
+            dialog = dialog.action(ActionKind::Default, &copy, ());
+        }
+        let outcome = dialog.show(ui, kit, |ui| {
+            for (index, paragraph) in text.paragraphs.iter().enumerate() {
+                Paragraph::new(index, paragraph).show(ui, kit);
+            }
+        });
+        match outcome {
+            DialogOutcome::Open => Some(notice),
+            DialogOutcome::Cancelled => None,
+            DialogOutcome::Chosen(()) => {
+                self.step = self.choose(Goal::Save(None), translator);
+                None
+            }
+        }
+    }
+}

@@ -58,6 +58,9 @@ pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
 /// which no theme changes.
 pub const PREVIEW_DIALOG_WIDTH: Dip = Dip::new(960.0);
 
+/// Largest width of a toast (design system 12 §10), which no theme changes.
+pub const MAX_TOAST_WIDTH: Dip = Dip::new(360.0);
+
 /// Smallest width and height that the user can give a docked panel (design system 12 §1), which no
 /// theme changes.
 pub const MIN_PANEL_LENGTH: Dip = Dip::new(96.0);

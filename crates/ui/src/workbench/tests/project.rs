@@ -26,6 +26,7 @@ use crate::project_desk::OpenFailure;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
+use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
@@ -327,7 +328,7 @@ fn a_failed_save_keeps_the_project_open() {
     window.press(Modifiers::COMMAND, Key::N);
     window.files.change(|content| {
         let problem = SaveProblem::NoSpace;
-        let message = ProjectMessage::NotSaved("Harbour.spwk".to_owned(), problem);
+        let message = ProjectNotice::NotSaved("Harbour.spwk".to_owned(), problem).into();
         content.messages.push_back(message);
     });
     window.click("Save");
@@ -415,7 +416,9 @@ fn a_damaged_project_is_offered_as_a_copy() {
             ..ProjectState::default()
         });
         window.files.change(|content| {
-            content.messages.push_back(ProjectMessage::OpenedReadOnly);
+            content
+                .messages
+                .push_back(ProjectNotice::OpenedReadOnly.into());
         });
         window.harness.run();
         assert!(window.has_dialog());
@@ -451,8 +454,8 @@ fn every_message_names_the_file_in_both_languages() {
         SaveProblem::NotWritten,
     ];
     let name = || "Harbour.spwk".to_owned();
-    let failures = failures.map(|failure| ProjectMessage::NotOpened(name(), failure));
-    let problems = problems.map(|problem| ProjectMessage::NotSaved(name(), problem));
+    let failures = failures.map(|failure| ProjectNotice::NotOpened(name(), failure));
+    let problems = problems.map(|problem| ProjectNotice::NotSaved(name(), problem));
     let messages: Vec<_> = failures.into_iter().chain(problems).collect();
     let languages = Languages::bundled().unwrap();
     let mut texts = std::collections::BTreeSet::new();
@@ -460,7 +463,7 @@ fn every_message_names_the_file_in_both_languages() {
         let translator = Translator::new(&languages, tag).unwrap();
         for message in &messages {
             let state = ProjectState::default();
-            let text = project_text::message(message, &state, &translator);
+            let text = project_text::notice(message, &state, &translator);
             assert!(text.paragraphs[0].contains("Harbour.spwk"), "{text:?}");
             texts.insert(text.paragraphs[0].clone());
         }

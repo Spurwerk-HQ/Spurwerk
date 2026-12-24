@@ -81,8 +81,10 @@ file-type-pdf = PDF document
 # Files with the extension "svg".
 file-type-svg = SVG drawing
 
-## Exports that fail. $file is the name of the file, without its folder
+## The end of an export. $file is the name of the file, without its folder
 
+# Message at the corner of the window that goes by itself.
+export-done = { $file } is exported.
 # Title of the dialog that says why nothing was exported.
 export-failed-title = Not exported
 # The folder does not exist any more.

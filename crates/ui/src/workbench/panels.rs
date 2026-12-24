@@ -13,6 +13,7 @@ use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
 use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
+use crate::docking::focus_cycle::Stop;
 use crate::docking::monitor::Monitor;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
@@ -42,6 +43,10 @@ impl Workbench {
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
         let label = translator.text(MessageId::new("workspaces"));
         let is_modal = self.has_dialog();
+        let has_band = self.floating_notice != NoticeState::Closed;
+        let stops = has_band.then_some(Stop::NoticeBand).into_iter();
+        let has_toast = !self.toasts.is_empty();
+        let stops: Vec<_> = stops.chain(has_toast.then_some(Stop::Toast)).collect();
         let context = DockContext {
             kit: &self.kit,
             translator,
@@ -50,7 +55,7 @@ impl Workbench {
             } else {
                 DockKeys::Commands(&self.key_map)
             },
-            notice: self.floating_notice,
+            stops: &stops,
             monitors,
         };
         let view = ViewContext {
@@ -92,10 +97,12 @@ impl Workbench {
             self.floating_notice = NoticeState::Open;
             ui.request_repaint();
         }
-        if events.awaits_notice {
-            self.floating_notice = NoticeState::Awaited;
-            ui.request_repaint();
+        match events.entered {
+            Some(Stop::NoticeBand) => self.floating_notice = NoticeState::Awaited,
+            Some(Stop::Toast) => self.toasts.enter(),
+            Some(Stop::Panel(_)) | None => return,
         }
+        ui.request_repaint();
     }
 
     /// Does what the user wants in the views of the Project.

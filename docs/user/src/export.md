@@ -9,6 +9,8 @@ exported, because parts of it may be missing.
 3. Choose the format. The preview shows each page as it will print.
 4. Choose *Choose file…* and give the file a name.
 
+When the file is written, a message at the lower right says so. It goes by itself after a few seconds.
+
 | Format | For | Holds |
 |---|---|---|
 | PDF | Printing and passing on | Track plan or parts list, with a structure that screen readers follow |

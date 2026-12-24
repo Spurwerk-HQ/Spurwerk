@@ -46,6 +46,7 @@ use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
+use crate::toast_queue::ToastQueue;
 use crate::workspace::Workspace;
 
 /// The name of the program, and the title of the main window until its first frame.
@@ -88,6 +89,7 @@ pub(crate) struct Workbench {
     screen: FullScreen,
     /// Whether the notice about floating windows is open.
     floating_notice: NoticeState,
+    toasts: ToastQueue,
     /// When the user last changed something that is not saved yet.
     changed_at: Option<f64>,
 }
@@ -133,6 +135,7 @@ impl Workbench {
             place: PlaceWatch::new(0.0),
             screen,
             floating_notice: NoticeState::Closed,
+            toasts: ToastQueue::default(),
             changed_at: None,
         };
         if let Some(theme) = workbench.chosen_theme() {
@@ -210,6 +213,11 @@ impl Workbench {
         self.note_screen(ui, change);
         let lengths = self.preferences.lengths;
         self.project.show(ui, &self.kit, &self.translator, lengths);
+        for file in self.project.take_exported() {
+            self.toasts
+                .push(project_text::exported(&file, &self.translator));
+        }
+        self.toasts.show(ui, &self.kit, &self.translator);
         self.help.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);

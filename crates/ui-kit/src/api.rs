@@ -53,5 +53,7 @@ pub use crate::table::TableRows;
 pub use crate::tabs::Tabs;
 pub use crate::text_field::FieldAccess;
 pub use crate::text_field::TextField;
+pub use crate::toast::Toast;
+pub use crate::toast::ToastState;
 pub use crate::window::has_assistive_technology;
 pub use crate::window::name_window;

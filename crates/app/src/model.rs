@@ -27,6 +27,7 @@ use spwk_ui::api::MissingReason;
 use spwk_ui::api::OpenFailure;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::ProjectMessage;
+use spwk_ui::api::ProjectNotice as Notice;
 use spwk_ui::api::ProjectPart;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::ProjectState;
@@ -286,11 +287,11 @@ impl Model {
                 self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
                 None
             }
-            FileResult::Noted | FileResult::Exported(_, Ok(())) => None,
-            FileResult::Exported(file, Err(problem)) => Some(ProjectMessage::NotExported(
-                file.name(),
-                save_problem(&problem),
-            )),
+            FileResult::Noted => None,
+            FileResult::Exported(file, Ok(())) => Some(ProjectMessage::Exported(file.name())),
+            FileResult::Exported(file, Err(problem)) => {
+                Some(Notice::NotExported(file.name(), save_problem(&problem)).into())
+            }
             FileResult::Kept(_, Ok(())) => {
                 self.has_told_failure = false;
                 None
@@ -299,18 +300,16 @@ impl Model {
                 // The next attempt may succeed with the same state.
                 self.kept = self.kept.filter(|kept| *kept != state);
                 let is_told = mem::replace(&mut self.has_told_failure, true);
-                (!is_told).then(|| ProjectMessage::NotKept(save_problem(&problem)))
+                (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
             }
             FileResult::ReadVersion(version, Ok(opened)) => self.open_version(version, opened),
-            FileResult::ReadVersion(version, Err(problem)) => Some(ProjectMessage::NotOpened(
-                version.name.unwrap_or_default(),
-                open_failure(problem),
-            )),
+            FileResult::ReadVersion(version, Err(problem)) => Some(
+                Notice::NotOpened(version.name.unwrap_or_default(), open_failure(problem)).into(),
+            ),
             FileResult::Read(file, Ok(opened)) => self.open(file, opened),
-            FileResult::Read(file, Err(problem)) => Some(ProjectMessage::NotOpened(
-                file.name(),
-                open_failure(problem),
-            )),
+            FileResult::Read(file, Err(problem)) => {
+                Some(Notice::NotOpened(file.name(), open_failure(problem)).into())
+            }
             FileResult::Written(file, state, Ok(())) => {
                 self.file = Some(file);
                 self.access = ProjectAccess::Editable;
@@ -318,10 +317,9 @@ impl Model {
                 self.kept = None;
                 None
             }
-            FileResult::Written(file, _, Err(problem)) => Some(ProjectMessage::NotSaved(
-                file.name(),
-                save_problem(&problem),
-            )),
+            FileResult::Written(file, _, Err(problem)) => {
+                Some(Notice::NotSaved(file.name(), save_problem(&problem)).into())
+            }
         };
         Reaction { job: None, message }
     }
@@ -350,7 +348,7 @@ impl Model {
                 ProjectAccess::ReadOnly(parts.into_iter().filter_map(missing_part).collect())
             }
         };
-        Some(ProjectMessage::OpenedReadOnly)
+        Some(Notice::OpenedReadOnly.into())
     }
 }
 

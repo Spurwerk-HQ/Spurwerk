@@ -972,6 +972,10 @@ msgid "Choose _Choose file…_ and give the file a name."
 msgstr "Wähle _Datei wählen …_ und gib der Datei einen Namen."
 
 #: src/export.md
+msgid "When the file is written, a message at the lower right says so. It goes by itself after a few seconds."
+msgstr "Ist die Datei geschrieben, sagt das eine Meldung unten rechts. Sie verschwindet nach ein paar Sekunden von selbst."
+
+#: src/export.md
 msgid "Format"
 msgstr "Format"
 

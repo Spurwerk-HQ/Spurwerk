@@ -205,10 +205,25 @@ pub enum MissingReason {
     Newer,
 }
 
-/// Something that the user has to know.
+/// What the user learns about the work with files.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProjectMessage {
+    /// The export into the file with this name is done.
+    Exported(String),
+    /// Something that the user has to read.
+    Notice(ProjectNotice),
+}
+
+impl From<ProjectNotice> for ProjectMessage {
+    fn from(notice: ProjectNotice) -> Self {
+        Self::Notice(notice)
+    }
+}
+
+/// Something that the user has to read before going on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ProjectMessage {
+pub enum ProjectNotice {
     /// The Project was opened, but can only be looked at.
     OpenedReadOnly,
     /// The file with this name was not opened; the Project before it stays.

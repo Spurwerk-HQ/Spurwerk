@@ -44,6 +44,7 @@ use crate::tabs::Tabs;
 use crate::test_kit::harness;
 use crate::text_field::FieldAccess;
 use crate::text_field::TextField;
+use crate::toast::Toast;
 
 fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
@@ -141,6 +142,15 @@ fn dialog() {
         .click();
     harness.run();
     harness.snapshot("dialog");
+}
+
+#[test]
+fn toast() {
+    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
+        let text = "Parts list of the harbour branch.csv is exported.";
+        let _shown = Toast::new("toast", text, "Close").show(ui, kit);
+    });
+    harness.snapshot("toast");
 }
 
 #[test]

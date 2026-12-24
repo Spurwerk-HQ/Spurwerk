@@ -57,6 +57,7 @@ pub use crate::project_desk::OpenFailure;
 pub use crate::project_desk::ProjectAccess;
 pub use crate::project_desk::ProjectDesk;
 pub use crate::project_desk::ProjectMessage;
+pub use crate::project_desk::ProjectNotice;
 pub use crate::project_desk::ProjectPart;
 pub use crate::project_desk::ProjectRequest;
 pub use crate::project_desk::ProjectState;

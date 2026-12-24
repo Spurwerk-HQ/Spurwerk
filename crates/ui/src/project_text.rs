@@ -17,7 +17,7 @@ use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
 use crate::project_desk::OpenFailure;
 use crate::project_desk::ProjectAccess;
-use crate::project_desk::ProjectMessage;
+use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectState;
 use crate::project_desk::SaveProblem;
@@ -120,27 +120,33 @@ pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
     }
 }
 
-/// What the user reads about `message`.
-pub(crate) fn message(
-    message: &ProjectMessage,
+/// Says that the export into the file called `file` is done.
+pub(crate) fn exported(file: &str, translator: &Translator) -> String {
+    let arguments = Arguments::new().text("file", file);
+    translator.text_with(MessageId::new("export-done"), &arguments)
+}
+
+/// What the user reads about `notice`.
+pub(crate) fn notice(
+    notice: &ProjectNotice,
     state: &ProjectState,
     translator: &Translator,
 ) -> NoticeText {
-    let (title, paragraphs) = match message {
-        ProjectMessage::OpenedReadOnly => (
+    let (title, paragraphs) = match notice {
+        ProjectNotice::OpenedReadOnly => (
             MessageId::new("project-read-only-title"),
             read_only(&state.access, translator),
         ),
-        ProjectMessage::NotOpened(file, failure) => (
+        ProjectNotice::NotOpened(file, failure) => (
             MessageId::new("project-not-opened-title"),
             vec![not_opened(file, failure, translator)],
         ),
-        ProjectMessage::NotSaved(file, problem) => {
+        ProjectNotice::NotSaved(file, problem) => {
             let arguments = Arguments::new().text("file", file);
             let text = translator.text_with(not_saved_id(*problem), &arguments);
             (MessageId::new("project-not-saved-title"), vec![text])
         }
-        ProjectMessage::NotExported(file, problem) => {
+        ProjectNotice::NotExported(file, problem) => {
             let id = match problem {
                 SaveProblem::NoFolder => MessageId::new("export-no-folder"),
                 SaveProblem::Denied => MessageId::new("export-denied"),
@@ -154,7 +160,7 @@ pub(crate) fn message(
             let text = translator.text_with(id, &arguments);
             (MessageId::new("export-failed-title"), vec![text])
         }
-        ProjectMessage::NotKept(problem) => {
+        ProjectNotice::NotKept(problem) => {
             let id = match problem {
                 SaveProblem::NoSpace => MessageId::new("autosave-no-space"),
                 SaveProblem::TooLarge => MessageId::new("autosave-too-large"),

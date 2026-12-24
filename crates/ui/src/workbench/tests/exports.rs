@@ -28,6 +28,7 @@ use spwk_shared_kernel::api::ObjectId;
 use super::*;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectMessage;
+use crate::project_desk::ProjectNotice;
 use crate::project_desk::SaveProblem;
 
 const fn component(
@@ -377,12 +378,54 @@ fn only_a_complete_project_can_be_exported() {
     }
 }
 
+/// The window after the exports into `files`.
+fn after_exports(files: &[&str]) -> Window {
+    let mut window = Start::default().open();
+    window.files.change(|content| {
+        let done = files.iter().map(|file| (*file).to_owned());
+        content.messages.extend(done.map(ProjectMessage::Exported));
+    });
+    window.harness.run_steps(3);
+    window
+}
+
+#[test]
+fn every_finished_export_is_told_without_a_dialog() {
+    let mut window = after_exports(&["Parts.csv", "Plan.pdf"]);
+    assert!(!window.has_dialog());
+    window.harness.get_by_value("Parts.csv is exported.");
+    assert!(
+        window
+            .harness
+            .query_by_value("Plan.pdf is exported.")
+            .is_none()
+    );
+    window.harness.get_by_label("Close").click();
+    window.harness.run_steps(3);
+    window.harness.get_by_value("Plan.pdf is exported.");
+}
+
+#[test]
+fn f6_reaches_the_toast_and_escape_closes_it() {
+    let mut window = after_exports(&["Parts.csv"]);
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        window.press(Modifiers::NONE, Key::F6);
+        seen.extend(window.focused());
+    }
+    assert_eq!(seen, ["Objects", "Inspector", "Close", "Track plan"]);
+    window.press(Modifiers::SHIFT, Key::F6);
+    window.press(Modifiers::NONE, Key::Escape);
+    let toast = window.harness.query_by_value("Parts.csv is exported.");
+    assert!(toast.is_none());
+}
+
 #[test]
 fn a_failed_export_says_why() {
     let mut window = Start::default().open();
     window.files.change(|content| {
         let file = "Parts.csv".to_owned();
-        let message = ProjectMessage::NotExported(file, SaveProblem::Denied);
+        let message = ProjectNotice::NotExported(file, SaveProblem::Denied).into();
         content.messages.push_back(message);
     });
     window.harness.run_steps(3);

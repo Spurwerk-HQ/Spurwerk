@@ -216,6 +216,14 @@ fill = "surface.raised"
 # The outline of a dialog.
 border = "border.control"
 
+[component.toast]
+# The ground of a toast.
+fill = "surface.raised"
+# The outline of a toast.
+border = "border.control"
+# The text of a toast.
+text = "text.primary"
+
 [component.panel]
 # The ground of a docked panel.
 fill = "surface.panel"

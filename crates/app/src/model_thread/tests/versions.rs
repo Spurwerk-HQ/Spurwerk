@@ -174,7 +174,7 @@ fn versions_that_cannot_be_kept_are_told_once() {
     };
     assert!(model.autosave().is_none());
     model.request(add_layer("one"));
-    let told = Some(ProjectMessage::NotKept(SaveProblem::NoSpace));
+    let told = Some(ProjectNotice::NotKept(SaveProblem::NoSpace).into());
     assert_eq!(failure(&mut model), told);
     assert_eq!(failure(&mut model), None);
 }

@@ -36,6 +36,7 @@ mod setup;
 mod shortcut_page;
 mod shortcut_text;
 mod situation;
+mod toast_queue;
 mod track_command;
 mod version_dialog;
 mod version_text;

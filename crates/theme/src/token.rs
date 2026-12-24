@@ -231,6 +231,12 @@ tokens! {
         DialogFill dialog_fill = "component.dialog.fill",
         /// The outline of a dialog.
         DialogBorder dialog_border = "component.dialog.border",
+        /// A toast.
+        ToastFill toast_fill = "component.toast.fill",
+        /// The outline of a toast.
+        ToastBorder toast_border = "component.toast.border",
+        /// The text of a toast.
+        ToastText toast_text = "component.toast.text",
         /// A docked panel.
         PanelFill panel_fill = "component.panel.fill",
         /// The header of a docked panel.
