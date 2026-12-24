@@ -35,6 +35,7 @@ use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::platform::Platform;
+use crate::popup;
 use crate::state;
 use crate::text;
 use crate::type_ahead::TypeAhead;
@@ -260,7 +261,7 @@ impl OpenList {
 
 /// The list after a click on the field or a key that opens it.
 fn opened(ui: &Ui, field: &Response, list: Option<OpenList>, selected: usize) -> Option<OpenList> {
-    if field.clicked() {
+    if popup::is_toggled(ui, field, list.is_some()) {
         keys::take_activation(ui);
         field.request_focus();
         return match list {
@@ -290,9 +291,8 @@ fn expose(ui: &mut Ui, kit: &Kit, field: &Response, choice: &str, is_open: bool)
     field.widget_info(|| WidgetInfo::labeled(Role::ComboBox, enabled, ""));
     ui.accesskit_node_builder(field.id, |node| {
         node.set_value(choice);
-        node.set_has_popup(HasPopup::Listbox);
-        node.set_expanded(is_open);
     });
+    popup::expose(ui, field, HasPopup::Listbox, is_open);
     if kit.platform() == Platform::Linux && !is_open {
         expose_choice(ui, field, choice);
     }
