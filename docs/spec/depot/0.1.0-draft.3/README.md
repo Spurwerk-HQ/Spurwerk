@@ -50,6 +50,8 @@ field grants, client IDs, forms, polling, rotation and expiry. Enforce the
 on the original bytes. Use this directory's schemas, version, security
 requirements, errors and migration rules in place of their predecessors.
 The old bearer examples and approval boundary do not apply.
+For interrupted downloads check the [range and version](download-fields.md)
+before extending a prefix. Verify the entire representation on completion.
 
 On 23 December 2026 @greluc set the [Spurwerk polling minimum](polling-capacity.md#client-minimum).
 Depot starts at five seconds. Desktop and headless wait at least six

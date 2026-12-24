@@ -275,6 +275,22 @@ two gaps in the test cases. Check valid maintenance, custom fields and
 documents on both paths. Reject zero and fractional piece quantities
 when moving or allocating stock as well as splitting a lot.
 
+### Interrupted receipt downloads
+
+The [field checks](../spec/depot/0.1.0-draft.3/download-fields.md) use
+individual field values after framing and the existing synthetic receipt
+bodies. The seven additional cases check the selected range, replacement
+and complete file before acceptance. The trial assumes a previously
+checked prefix and a trusted grant decision for the selected receipt.
+The fields do not select a destination or grant access.
+
+On 24 December 2026 an independent session reviewed the field checks
+and the assembled procedure. It identified two test gaps for bounded
+intermediate responses. Check an older prefix of the same length and
+reject shorter and longer pieces even with matching range fields.
+The [regression cases](../spec/depot/0.1.0-draft.3/download-cases.md#regression-checks)
+catch both omissions. The separate owner review remains open.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -317,6 +333,10 @@ when moving or allocating stock as well as splitting a lot.
   to financial and warranty fields, empty patches and equipment on lots.
   Verify the route and strong revision condition, closed stock actions
   and positive quantities. A shape match grants no permission.
+- Check a suffix, a bounded intermediate reply and a complete replacement.
+  Reject a changed version on 206, repeated fields and a digest over
+  only the suffix. Recheck access after interruption. Damaged partial
+  contents must never produce a completed file.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 
