@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-23.
+> accepted on 2026-12-20). Last reviewed: 2026-12-24.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -53,6 +53,7 @@ never persisted as a second truth.
 | Scope | Holds | Lifetime | Storage (proposed) |
 |---|---|---|---|
 | **Catalogue** | Track articles and the track systems they belong to (ADR-0030), turnout motors, signals and accessory decoders (R-LIB-11), manufacturers, scales and gauges, vehicle types, vehicle articles and set articles (ADR-0039), decoder definitions, signal systems, rule tables (NEM, NMRA), operator styles; every entry with its origin and licence, every value of our own data with its source and the date checked, every article without a price or a delivery status (ADR-0028, ADR-0055) | Shared by all Projects; read-only to a Project; updated by imports and own entries | JSON data sets (ADR-0054), through `store-catalogue`: the starter set next to the program, own entries and imports in the data root (§8.1); imported from XTrackCAD parameter files, JMRI decoder definitions, OMRIF, packages and user-made definitions |
+| **Prices** | The prices the user enters or imports per brand and article number (R-BLD-1, R-BLD-14); never in the Catalogue (ADR-0028 rule 5) or a Project. Added 2026-12-24 (@greluc) | One set per user, shared by all Projects | Data root (§8.1), through a store crate that the change that builds it adds to §3.5, its format to §6.1 |
 | **Collection** | The user's vehicles, decoders and CV backups, spare articles, photos, documents, purchase data, maintenance records, speed profiles, the camera tied to a vehicle (ADR-0044) | One per user, shared by all Projects | Data root (§8.1), through `store-collection`; a container of JSON parts with its photos and documents beside it, saved explicitly (ADR-0023, ADR-0041) |
 | **Project** | One layout: track plan, heights, benchwork, electrical design, control configuration, scenery, timetables and operations data, references to Collection items, references to cameras at places on the plan (ADR-0044), the facets and objects of extensions (§4.6) | One file per layout | `.spwk`: ZIP container with versioned, Zstandard-compressed JSON parts (§6), through `format-project` |
 | **Settings** | Preferences, hardware connections, cameras with their pinned certificates (ADR-0044), the folders and recording length for camera snapshots and recordings (ADR-0048), Depot connection settings (ADR-0029), window layout (the layout model of ADR-0033) | Per user and installation | TOML in the data root (§8.1), through `store-settings` |
@@ -1207,7 +1208,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   finds one that is neither empty nor a data root, names it and exits without writing anywhere;
   it never falls back to an installation's data root (R-NF-13, ADR-0015 rule 4).
 - **Layout:** fixed subfolders for settings, secrets, the Collection with its photos and documents
-  (ADR-0023, ADR-0041), the user's Catalogue entries and imports (ADR-0054), the package registry,
+  (ADR-0023, ADR-0041), the user's Catalogue entries and imports (ADR-0054), the user's
+  prices (§2), the package registry,
   packages (language packs, themes, track libraries, extensions with their data), autosave versions, session recordings, safety copies,
   logs and caches, the list of overrides, `pre-releases/`, and on Linux and macOS the folder of
   the headless console's socket, which only the user can open (ADR-0029 rule 13); the layout
