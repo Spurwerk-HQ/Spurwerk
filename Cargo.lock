@@ -3523,6 +3523,7 @@ name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "proptest",
  "spwk-geometry",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
@@ -3735,6 +3736,7 @@ name = "spwk-plan-check"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-catalogue",
  "spwk-geometry",
  "spwk-ports-component",
  "spwk-project",
@@ -3934,6 +3936,7 @@ dependencies = [
  "spwk-plan-check",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "spwk-track",
  "spwk-ui-kit",

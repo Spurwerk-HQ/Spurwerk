@@ -10,6 +10,11 @@ piece-name = { $kind ->
     [straight] Gerade { $number }
     [curve] Bogen { $number }
     [turnout] Weiche { $number }
+    [curved-turnout] Bogenweiche { $number }
+    [crossing] Kreuzung { $number }
+    [slip] Kreuzungsweiche { $number }
+    [turntable] Drehscheibe { $number }
+    [transfer-table] Schiebebühne { $number }
     [flex] Flexgleis { $number }
     [easement] Übergangsbogen { $number }
     [bent] Gebogenes Gleis { $number }

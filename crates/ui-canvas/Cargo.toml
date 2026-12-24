@@ -33,3 +33,4 @@ spwk-ui-kit.workspace = true
 [dev-dependencies]
 egui_kittest.workspace = true
 proptest.workspace = true
+spwk-testkit.workspace = true

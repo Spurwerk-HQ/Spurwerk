@@ -153,11 +153,7 @@ fn sold_length(article: &ArticleUse) -> Option<Length> {
     };
     match &article.track.measures {
         Measures::Flex { length } => length.known().copied(),
-        Measures::Straight { .. }
-        | Measures::Curve { .. }
-        | Measures::Turnout { .. }
-        | Measures::Other
-        | _ => None,
+        Measures::Other | _ => None,
     }
 }
 
@@ -230,6 +226,7 @@ mod tests {
     use glam::DVec2;
     use spwk_catalogue::api::Article;
     use spwk_catalogue::api::EndpointIndex;
+    use spwk_catalogue::api::GeometryOrigin;
     use spwk_catalogue::api::NumberStatus;
     use spwk_catalogue::api::Origin;
     use spwk_catalogue::api::TrackArticle;
@@ -267,6 +264,7 @@ mod tests {
                 gauge: mm(16.5),
                 measures,
                 geometry: TrackGeometry::of_curve(geometry),
+                geometry_origin: GeometryOrigin::Stated(None),
             },
         })
     }

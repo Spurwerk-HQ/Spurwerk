@@ -88,12 +88,7 @@ fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measu
             .into_iter()
             .collect::<BTreeMap<_, _>>(),
         origin,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: mm(16.5),
-            geometry: measures.geometry().unwrap(),
-            measures,
-        },
+        track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     }))
 }
 
@@ -106,6 +101,7 @@ fn articles() -> Vec<ArticleUse> {
     let straight = Measures::Straight {
         length: Value::Known {
             value: mm(LENGTH),
+            tolerance: Some(mm(0.2)),
             evidence: Some(evidence),
         },
     };

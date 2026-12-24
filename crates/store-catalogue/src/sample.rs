@@ -52,12 +52,12 @@ pub(crate) fn import(version: char) -> ImportedSet {
         }],
         names: BTreeMap::from([("und".to_owned(), name.to_owned())]),
         origin: Origin::ThirdParty(source.clone()),
-        track: TrackArticle {
-            scale: Scale::new(160.0).unwrap(),
-            gauge: Length::from_millimetres(9.0),
-            geometry: measures.geometry().unwrap(),
+        track: TrackArticle::derived(
+            Scale::new(160.0).unwrap(),
+            Length::from_millimetres(9.0),
             measures,
-        },
+        )
+        .unwrap(),
     });
     ImportedSet::new(source, articles)
 }

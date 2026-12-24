@@ -10,13 +10,17 @@ pub mod api;
 
 mod article;
 mod catalogue;
+mod computed_geometry;
 mod data_set;
 mod ids;
 mod measures;
+mod measures_check;
 mod mirror_image;
 mod nominal_size;
 mod origin;
 mod sha1;
+#[cfg(test)]
+mod test_measures;
 mod track_geometry;
 mod uuid;
 mod value;

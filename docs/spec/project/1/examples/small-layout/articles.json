@@ -64,6 +64,9 @@
               }
             ]
           },
+          "geometryOrigin": {
+            "kind": "derived"
+          },
           "measures": {
             "kind": "straight",
             "lengthMm": {
@@ -73,6 +76,7 @@
                 "status": "provisional"
               },
               "state": "known",
+              "tolerance": 0.2,
               "value": 119.5
             }
           },
@@ -122,10 +126,10 @@
               },
               {
                 "atMm": [
-                  197.1205217359834,
-                  -19.667159339574926
+                  197.120522,
+                  -19.667159
                 ],
-                "directionDeg": -12.000000000000016
+                "directionDeg": -12.0
               }
             ],
             "positions": [
@@ -189,6 +193,9 @@
                 ]
               }
             ]
+          },
+          "geometryOrigin": {
+            "kind": "derived"
           },
           "measures": {
             "angleDeg": {

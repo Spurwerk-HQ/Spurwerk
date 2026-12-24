@@ -11,5 +11,6 @@ pub mod api;
 mod article;
 mod geometry;
 mod invalid;
+mod measure_value;
 mod measures;
 mod values;

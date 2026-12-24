@@ -146,6 +146,49 @@
       ],
       "type": "object"
     },
+    "GeometryOriginValue": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measures fix it.",
+          "properties": {
+            "kind": {
+              "const": "derived",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A source of its own states it.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "kind": {
+              "const": "stated",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "GeometryValue": {
       "additionalProperties": false,
       "description": "The endpoints of track and the ways between them.",
@@ -192,6 +235,17 @@
             "state": {
               "const": "known",
               "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
             },
             "value": {
               "$ref": "#/$defs/Number",
@@ -256,9 +310,96 @@
               "const": "known",
               "type": "string"
             },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Degrees"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
             "value": {
               "$ref": "#/$defs/Degrees",
               "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue3": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "description": "How far the article may differ from it, if a source states that.",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "value": {
+              "description": "The measure.",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
             }
           },
           "required": [
@@ -379,6 +520,195 @@
             "radiusMm",
             "angleDeg",
             "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A turnout whose tracks both curve to one side.",
+          "properties": {
+            "innerAngleDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The turn of the inner track."
+            },
+            "innerRadiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the inner track, which curves from the points on."
+            },
+            "kind": {
+              "const": "curvedTurnout",
+              "type": "string"
+            },
+            "leadMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The straight between the points and the curve of the outer track."
+            },
+            "outerAngleDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The turn of the outer track."
+            },
+            "outerRadiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the outer track."
+            },
+            "side": {
+              "$ref": "#/$defs/SideValue",
+              "description": "The side to which both tracks curve."
+            }
+          },
+          "required": [
+            "kind",
+            "innerRadiusMm",
+            "innerAngleDeg",
+            "leadMm",
+            "outerRadiusMm",
+            "outerAngleDeg",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights that cross at their middles.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The angle between the tracks."
+            },
+            "crossingLengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of the track that crosses it."
+            },
+            "kind": {
+              "const": "crossing",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of the main track."
+            },
+            "side": {
+              "$ref": "#/$defs/SideValue",
+              "description": "The side to which the crossing track runs."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "crossingLengthMm",
+            "angleDeg",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights of one length that cross at their middles, with a curve on one side.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The angle between the straights."
+            },
+            "kind": {
+              "const": "singleSlip",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of each straight."
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the curve."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "angleDeg",
+            "radiusMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights of one length that cross at their middles, with a curve on each side.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The angle between the straights."
+            },
+            "kind": {
+              "const": "doubleSlip",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of each straight."
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the curves."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "angleDeg",
+            "radiusMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bridge that turns about its middle.",
+          "properties": {
+            "diameterMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between two exits that face each other."
+            },
+            "divisionDeg": {
+              "$ref": "#/$defs/MeasureValue2",
+              "description": "The smallest angle between two exits."
+            },
+            "kind": {
+              "const": "turntable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "diameterMm",
+            "divisionDeg"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bridge that moves sideways between parallel tracks.",
+          "properties": {
+            "kind": {
+              "const": "transferTable",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between two exits that face each other."
+            },
+            "spacingMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between neighbouring tracks."
+            },
+            "tracks": {
+              "$ref": "#/$defs/MeasureValue3",
+              "description": "The number of tracks on each side."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "spacingMm",
+            "tracks"
           ],
           "type": "object"
         },
@@ -532,12 +862,12 @@
       "oneOf": [
         {
           "const": "left",
-          "description": "To the left, seen from the points.",
+          "description": "To the left, seen from the first end.",
           "type": "string"
         },
         {
           "const": "right",
-          "description": "To the right, seen from the points.",
+          "description": "To the right, seen from the first end.",
           "type": "string"
         }
       ]
@@ -559,6 +889,10 @@
           "$ref": "#/$defs/GeometryValue",
           "description": "The shape that the plan shows."
         },
+        "geometryOrigin": {
+          "$ref": "#/$defs/GeometryOriginValue",
+          "description": "Where the shape comes from."
+        },
         "measures": {
           "$ref": "#/$defs/MeasuresValue",
           "description": "The maker's measures."
@@ -572,7 +906,8 @@
         "scale",
         "gaugeMm",
         "measures",
-        "geometry"
+        "geometry",
+        "geometryOrigin"
       ],
       "type": "object"
     },

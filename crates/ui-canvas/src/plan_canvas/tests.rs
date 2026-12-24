@@ -185,7 +185,7 @@ fn a_click_selects_a_piece_and_ctrl_adds_another() {
     assert_eq!(selected(&harness), [1]);
     let beside = first + Vec2::new(0.0, -100.0);
     click(&mut harness, beside, Modifiers::NONE);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -198,7 +198,7 @@ fn a_rectangle_selects_what_lies_wholly_inside() {
     let desk = harness.state();
     let corners = [desk.at(50.0, 224.0), desk.at(120.0, 170.0)];
     drag(&mut harness, corners, Modifiers::NONE, |_| ());
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -274,7 +274,7 @@ fn the_arrows_walk_from_piece_to_piece() {
     harness.key_press(Key::ArrowUp);
     harness.run();
     assert_eq!(focused(&harness), Some(ids[1]));
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
     harness.key_press_modifiers(Modifiers::SHIFT, Key::ArrowUp);
     harness.run();
     assert_eq!(selected(&harness), [1, 2]);
@@ -283,7 +283,7 @@ fn the_arrows_walk_from_piece_to_piece() {
     assert_eq!(selected(&harness), [1]);
     harness.key_press(Key::Escape);
     harness.run();
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
     harness.key_press(Key::Enter);
     harness.run();
     assert_eq!(selected(&harness), [2]);
@@ -406,7 +406,7 @@ fn space_and_a_drag_push_the_plan_and_select_nothing() {
     let after = harness.state().camera();
     let pushed = (before.centre.x - after.centre.x) * after.scale;
     assert!((pushed - 40.0).abs() < 7.0, "{pushed}");
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -424,7 +424,7 @@ fn a_drag_with_the_drawing_tool_goes_on_from_a_free_end() {
     let curve = track.pieces().last().unwrap().curves()[0];
     assert!(curve.start().position.distance(DVec2::new(100.0, 100.0)) < 1e-9);
     assert!(curve.start().tangent().distance(DVec2::X) < 1e-9);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -483,7 +483,7 @@ fn escape_puts_the_tool_away_before_the_selection() {
     assert_eq!(selected(&harness), [1]);
     harness.key_press(Key::Escape);
     harness.run();
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 /// The three straights with their six loose ends.
@@ -503,7 +503,7 @@ fn a_click_on_a_marker_opens_its_finding() {
     click(&mut harness, at, Modifiers::NONE);
     let requests = &harness.state().requests;
     assert!(matches!(requests.as_slice(), [PlanRequest::OpenFinding(3)]));
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]

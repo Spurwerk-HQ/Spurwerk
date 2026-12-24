@@ -157,8 +157,9 @@ impl Sheet<'_> {
         let end = placed.at + placed.picture.size;
         let place = Rect::from_two_pos(self.at(placed.at), self.at(end));
         if let Some(texture) = texture {
-            self.painter
-                .image(texture, place, WHOLE_TEXTURE, Color32::WHITE);
+            // The white of the paper leaves the colours of an image as they are.
+            let paper = screen_colour(PrintColour::Paper.colour());
+            self.painter.image(texture, place, WHOLE_TEXTURE, paper);
             return;
         }
         let width = self.length(PrintLine::Fine.millimetres());

@@ -8,11 +8,16 @@ plan-canvas = Plan
 # The same name with the layer that new track goes on. $layer is its name, or its number if it has none.
 plan-canvas-on-layer = Plan, layer { $layer }
 
-# Name of a piece of track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it. "Easement" is track whose curve gets tighter evenly; "bent" is track in any other shape.
+# Name of a piece of track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it. In a "slip" two tracks cross and trains can also change from one to the other. "Easement" is track whose curve gets tighter evenly; "bent" is track in any other shape.
 piece-name = { $kind ->
     [straight] Straight { $number }
     [curve] Curve { $number }
     [turnout] Turnout { $number }
+    [curved-turnout] Curved turnout { $number }
+    [crossing] Crossing { $number }
+    [slip] Slip { $number }
+    [turntable] Turntable { $number }
+    [transfer-table] Transfer table { $number }
     [flex] Flex track { $number }
     [easement] Easement { $number }
     [bent] Bent track { $number }

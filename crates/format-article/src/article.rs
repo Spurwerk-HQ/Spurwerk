@@ -9,6 +9,8 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::Evidence;
+use spwk_catalogue::api::GeometryOrigin;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::TrackArticle;
@@ -16,6 +18,7 @@ use spwk_shared_kernel::api::Scale;
 
 use crate::geometry::GeometryValue;
 use crate::invalid::Invalid;
+use crate::measure_value::EvidenceValue;
 use crate::measures::MeasuresValue;
 use crate::values::Number;
 use crate::values::Text;
@@ -49,7 +52,44 @@ struct TrackValue {
     measures: MeasuresValue,
     /// The shape that the plan shows.
     geometry: GeometryValue,
+    /// Where the shape comes from.
+    geometry_origin: GeometryOriginValue,
 }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+enum GeometryOriginValue {
+    /// The measures fix it.
+    Derived,
+    /// A source of its own states it.
+    Stated {
+        /// What it rests on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        evidence: Option<EvidenceValue>,
+    },
+}
+
+impl From<&GeometryOrigin> for GeometryOriginValue {
+    fn from(origin: &GeometryOrigin) -> Self {
+        match origin {
+            GeometryOrigin::Derived => Self::Derived,
+            GeometryOrigin::Stated(evidence) => Self::Stated {
+                evidence: evidence.as_ref().map(EvidenceValue::from),
+            },
+        }
+    }
+}
+
+impl From<GeometryOriginValue> for GeometryOrigin {
+    fn from(origin: GeometryOriginValue) -> Self {
+        match origin {
+            GeometryOriginValue::Derived => Self::Derived,
+            GeometryOriginValue::Stated { evidence } => Self::Stated(evidence.map(Evidence::from)),
+        }
+    }
+}
+
 /// A number of an article.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -102,6 +142,7 @@ impl From<&Article> for ArticleValue {
                 gauge_mm: track.gauge.into(),
                 measures: (&track.measures).into(),
                 geometry: (&track.geometry).into(),
+                geometry_origin: (&track.geometry_origin).into(),
             },
         }
     }
@@ -131,6 +172,7 @@ impl ArticleValue {
                 gauge: track.gauge_mm.length(),
                 measures: track.measures.into(),
                 geometry: track.geometry.try_into()?,
+                geometry_origin: track.geometry_origin.into(),
             },
         })
     }

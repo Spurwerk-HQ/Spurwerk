@@ -34,6 +34,7 @@ use crate::plan_canvas::PlanCanvas;
 use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
 use crate::test_plan::annotated;
+use crate::test_plan::every_kind;
 use crate::test_plan::faulty;
 use crate::test_plan::found_in;
 use crate::test_plan::insulated_line;
@@ -98,6 +99,11 @@ fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2])
 #[test]
 fn whole_layout() {
     compare(oval(), "whole-layout");
+}
+
+#[test]
+fn track_of_every_kind() {
+    compare(every_kind(), "track-of-every-kind");
 }
 
 #[test]

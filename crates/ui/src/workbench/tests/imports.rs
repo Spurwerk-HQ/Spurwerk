@@ -77,12 +77,12 @@ pub(super) fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
             }],
             names: [("und".to_owned(), format!("Straight {number}"))].into(),
             origin: Origin::ThirdParty(source.clone()),
-            track: TrackArticle {
-                scale: Scale::new(87.0).unwrap(),
-                gauge: Length::from_millimetres(16.5),
-                geometry: measures.geometry().unwrap(),
+            track: TrackArticle::derived(
+                Scale::new(87.0).unwrap(),
+                Length::from_millimetres(16.5),
                 measures,
-            },
+            )
+            .unwrap(),
         }
     };
     let articles = [straight("S2", 200.0), straight("S1", 100.0)];

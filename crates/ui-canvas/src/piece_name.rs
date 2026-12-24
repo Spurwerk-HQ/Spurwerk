@@ -71,6 +71,11 @@ fn kind_of_article(article: &Article) -> &'static str {
         Measures::Straight { .. } => "straight",
         Measures::Curve { .. } => "curve",
         Measures::Turnout { .. } => "turnout",
+        Measures::CurvedTurnout { .. } => "curved-turnout",
+        Measures::Crossing { .. } => "crossing",
+        Measures::Slip { .. } => "slip",
+        Measures::Turntable { .. } => "turntable",
+        Measures::TransferTable { .. } => "transfer-table",
         Measures::Flex { .. } => "flex",
         Measures::Other | _ => "other",
     }

@@ -85,7 +85,11 @@ impl<'a> NotePicture<'a> {
     }
 
     pub(crate) fn figure(&self, page: PageFormat) -> Option<Figure> {
-        let room = page.content_size() * DVec2::new(1.0, LARGEST_SHARE);
+        let page = page.content_size();
+        let room = DVec2 {
+            y: page.y * LARGEST_SHARE,
+            ..page
+        };
         let picture = Picture::fitting(self.attachment.clone(), room)?;
         let alternative = match &self.file.alternative {
             Said::Missing => Alternative::Missing,

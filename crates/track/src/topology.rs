@@ -10,8 +10,6 @@ use std::collections::BTreeSet;
 use std::collections::BinaryHeap;
 
 use spwk_catalogue::api::ArticleId;
-use spwk_catalogue::api::Route;
-use spwk_catalogue::api::TrackGeometry;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
@@ -131,15 +129,9 @@ impl TrackPlan {
 
     /// The endpoints that the ways from `entry` lead to, each with its length.
     fn exits(&self, entry: EndpointRef) -> Vec<(EndpointRef, Length)> {
-        let geometry = self
-            .piece(entry.piece)
-            .and_then(|piece| piece.geometry.as_deref());
-        let routes = geometry.into_iter().flat_map(TrackGeometry::routes);
-        routes
-            .filter_map(|route| {
-                let exit = opposite(route, entry)?;
-                Some((exit, route.length()))
-            })
+        let passages = self.passages(entry.piece).into_iter();
+        passages
+            .filter_map(|passage| Some((passage.opposite(entry)?, passage.length)))
             .collect()
     }
 
@@ -178,21 +170,6 @@ fn traced(
     pieces.push(from);
     pieces.reverse();
     Journey { pieces, length }
-}
-
-fn opposite(route: &Route, entry: EndpointRef) -> Option<EndpointRef> {
-    let (from, to) = (route.from()?, route.to()?);
-    let index = if from == entry.index {
-        to
-    } else if to == entry.index {
-        from
-    } else {
-        return None;
-    };
-    Some(EndpointRef {
-        piece: entry.piece,
-        index,
-    })
 }
 
 /// Whether a piece has more than one way.

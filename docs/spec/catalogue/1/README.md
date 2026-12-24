@@ -30,8 +30,33 @@ clock, `PerMm` for a curvature, which is one divided by the radius.
 The articles are in the order of brand and number, articles without a number first, and each ID occurs
 once. An article has the same form as in a [Project](../../project/1/README.md), whose rules for ways
 and sweeps hold here too. A measure is `known` with its value, `unknown` when no source states it, or
-`inapplicable` when the article cannot have it. The geometry is what programs draw; they never compute
-it from the measures.
+`inapplicable` when the article cannot have it. A `tolerance` says how far an article may differ from
+the value, if a source states that; without one, 0.1 mm or 0.1° is taken for the rounding of the
+source. The geometry is what programs draw; they never compute it from the measures.
+
+## Measures and geometry
+
+`geometryOrigin` says where the geometry comes from: `derived` from the measures as this section says,
+or `stated` by a source of its own, with its `evidence` if there is any. Derived geometry starts at the
+origin along the x axis. Its first endpoint is there and its places are multiples of a millionth of a
+millimetre. Stated geometry agrees with every known measure within its tolerance. Its endpoints and
+places are free, but its ways have the order of this table. A way starts at the first of its ends, and
+"left" is seen from there.
+
+| `kind` | Ways, in this order | Positions of derived geometry |
+|---|---|---|
+| `straight`, `flex` | the straight | one without a name |
+| `curve` | the arc, to the left | one without a name |
+| `turnout` | the straight main track; the straight `leadMm` and then the arc | `straight`, `diverging` |
+| `curvedTurnout` | the outer track: the straight `leadMm` and then its arc; the inner track, an arc from the points on | `outer`, `inner` |
+| `crossing` | the main track; the track that crosses it at the middle of both | one without a name |
+| `singleSlip`, `doubleSlip` | both straights, the second turned to the left about the middle; the curve from the first to the second; with a double slip the curve from the second to the first. Each curve touches both straights at the same distance from the middle | `crossing` with both straights, `slip` with the curves |
+| `turntable` | the bridge in each place, each turned by `divisionDeg` from the one before about the middle, for half a circle | `1`, `2` and so on |
+| `transferTable` | the bridge at each track, each `spacingMm` to the left of the one before | `1`, `2` and so on |
+| `other` | any | derived geometry is not possible |
+
+A turntable or transfer table has at most 360 places, and `divisionDeg` divides half a circle without
+rest.
 
 ## IDs
 

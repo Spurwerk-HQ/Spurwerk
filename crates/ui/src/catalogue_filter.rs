@@ -158,12 +158,7 @@ mod tests {
                 }],
                 names: [("und".to_owned(), name.to_owned())].into(),
                 origin: Origin::ThirdParty(source.clone()),
-                track: TrackArticle {
-                    scale: size.scale,
-                    gauge: size.gauge,
-                    geometry: measures.geometry().unwrap(),
-                    measures,
-                },
+                track: TrackArticle::derived(size.scale, size.gauge, measures).unwrap(),
             }
         };
         let articles = [

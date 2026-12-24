@@ -32,7 +32,7 @@ fn a_drag_of_the_ruler_measures_and_changes_nothing() {
     // Both ends snap to the free ends of the straights.
     harness.get_by_label("200\u{a0}mm at 90.0°: right 0\u{a0}mm, up 200\u{a0}mm");
     assert_eq!(harness.state().requests.len(), 0);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]

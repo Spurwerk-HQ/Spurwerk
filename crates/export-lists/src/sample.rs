@@ -46,12 +46,12 @@ fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Art
             name("de-DE", "Gleis für Lücken"),
         ]),
         origin,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: Length::from_millimetres(16.5),
-            geometry: measures.geometry().unwrap(),
+        track: TrackArticle::derived(
+            Scale::new(87.0).unwrap(),
+            Length::from_millimetres(16.5),
             measures,
-        },
+        )
+        .unwrap(),
     })
 }
 

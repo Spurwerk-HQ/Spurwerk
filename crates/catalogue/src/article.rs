@@ -8,10 +8,12 @@ use std::collections::BTreeMap;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
+use crate::computed_geometry::MeasuresError;
 use crate::ids::ArticleId;
 use crate::measures::Measures;
 use crate::origin::Origin;
 use crate::track_geometry::TrackGeometry;
+use crate::value::Evidence;
 
 /// Whether an article still carries a number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,4 +82,32 @@ pub struct TrackArticle {
     pub measures: Measures,
     /// The shape that the plan shows.
     pub geometry: TrackGeometry,
+    /// Where the shape comes from.
+    pub geometry_origin: GeometryOrigin,
+}
+
+/// Where the geometry of an article comes from (ADR-0054 rule 7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GeometryOrigin {
+    /// It is the one that the measures fix.
+    Derived,
+    /// A source of its own states it; the user's entries and imports may leave that out.
+    Stated(Option<Evidence>),
+}
+
+impl TrackArticle {
+    /// Track with the geometry that its measures fix.
+    ///
+    /// # Errors
+    ///
+    /// The error says why the measures give no geometry.
+    pub fn derived(scale: Scale, gauge: Length, measures: Measures) -> Result<Self, MeasuresError> {
+        Ok(Self {
+            scale,
+            gauge,
+            geometry: measures.geometry()?,
+            geometry_origin: GeometryOrigin::Derived,
+            measures,
+        })
+    }
 }

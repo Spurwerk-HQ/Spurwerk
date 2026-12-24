@@ -116,12 +116,12 @@ mod tests {
                 .collect(),
             names: BTreeMap::from([("en".to_owned(), "Straight".to_owned())]),
             origin: Origin::ThirdParty(source("1")),
-            track: TrackArticle {
-                scale: Scale::new(87.0).unwrap(),
-                gauge: Length::from_millimetres(16.5),
-                geometry: measures.geometry().unwrap(),
+            track: TrackArticle::derived(
+                Scale::new(87.0).unwrap(),
+                Length::from_millimetres(16.5),
                 measures,
-            },
+            )
+            .unwrap(),
         }
     }
 

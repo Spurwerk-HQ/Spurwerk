@@ -17,6 +17,7 @@ use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_plan_check::api::CheckRule;
@@ -31,6 +32,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
+use spwk_testkit::api::sample_track_articles;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
@@ -74,12 +76,7 @@ pub(crate) fn curve_article() -> Arc<Article> {
         }],
         names: BTreeMap::new(),
         origin: Origin::Own,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: GAUGE,
-            geometry: measures.geometry().unwrap(),
-            measures,
-        },
+        track: TrackArticle::derived(Scale::new(87.0).unwrap(), GAUGE, measures).unwrap(),
     })
 }
 
@@ -208,4 +205,25 @@ pub(crate) fn oval() -> Arc<Project> {
         }
     }
     Arc::new(editor_with(curves).project().clone())
+}
+
+/// One piece of every kind of track article, in rows of four with the flex track at the end.
+pub(crate) fn every_kind() -> Arc<Project> {
+    const COLUMN: f64 = 450.0;
+    const ROW: f64 = -280.0;
+    let mut editor = editor_with(Vec::new());
+    let layer = editor.project().track().layers()[0].id;
+    let places = (0..3).flat_map(|row| (0..4).map(move |column| (column, row)));
+    let mut articles = sample_track_articles();
+    articles.sort_by_key(|article| matches!(article.track.measures, Measures::Flex { .. }));
+    for (article, (column, row)) in articles.into_iter().zip(places) {
+        let at = DVec2::new(COLUMN * f64::from(column), ROW * f64::from(row));
+        let place = Command::PlaceArticle {
+            article: Arc::new(article),
+            placement: Placement::new(at, Angle::ZERO),
+            layer,
+        };
+        editor.execute(place).unwrap();
+    }
+    Arc::new(editor.project().clone())
 }

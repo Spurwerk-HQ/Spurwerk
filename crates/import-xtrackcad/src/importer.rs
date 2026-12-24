@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::GeometryOrigin;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin as ArticleOrigin;
@@ -112,6 +113,7 @@ fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
         gauge,
         measures: shape::measures(&geometry),
         geometry,
+        geometry_origin: GeometryOrigin::Stated(None),
     })
 }
 

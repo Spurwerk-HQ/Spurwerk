@@ -4,10 +4,12 @@
 //! The check of endpoints without a connection (R-CHK-5).
 
 use glam::DVec2;
+use spwk_catalogue::api::Measures;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
@@ -80,6 +82,7 @@ impl CheckRule for LooseEnds {
             });
         }
         let lonely = ends.iter().zip(is_near).filter(|(_, is_near)| !is_near);
+        let lonely = lonely.filter(|(end, _)| !has_spare_exits(project, end.piece));
         for (end, _) in lonely {
             report.add(Finding {
                 rule: ID,
@@ -92,6 +95,19 @@ impl CheckRule for LooseEnds {
             });
         }
     }
+}
+
+/// Whether the piece is a turntable or a transfer table, of whose exits few layouts use all.
+fn has_spare_exits(project: &Project, piece: ObjectId) -> bool {
+    let piece = project.track().piece(piece);
+    let article = piece.and_then(|piece| project.article(piece.source.article()?));
+    let Some(ArticleUse::Embedded(article)) = article else {
+        return false;
+    };
+    matches!(
+        article.track.measures,
+        Measures::Turntable { .. } | Measures::TransferTable { .. }
+    )
 }
 
 /// The pairs of `ends` of different pieces that lie at most `widest` apart, with their distance.

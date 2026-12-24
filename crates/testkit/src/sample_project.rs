@@ -211,11 +211,11 @@ fn straight(key: u8, length: f64) -> Arc<Article> {
         }],
         names: BTreeMap::from([("en-GB".to_owned(), "Example straight".to_owned())]),
         origin: Origin::Own,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: Length::from_millimetres(16.5),
-            geometry: measures.geometry().unwrap(),
+        track: TrackArticle::derived(
+            Scale::new(87.0).unwrap(),
+            Length::from_millimetres(16.5),
             measures,
-        },
+        )
+        .unwrap(),
     })
 }

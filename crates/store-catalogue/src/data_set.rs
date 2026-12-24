@@ -165,3 +165,23 @@ impl DataSet {
         Ok((import, order))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use spwk_testkit::api::sample_track_articles;
+
+    use super::*;
+    use crate::sample;
+
+    #[test]
+    fn articles_of_every_kind_survive_writing() {
+        let source = sample::import('a').source().clone();
+        let articles = sample_track_articles().into_iter().map(|article| Article {
+            origin: Origin::ThirdParty(source.clone()),
+            ..article
+        });
+        let import = ImportedSet::new(source.clone(), articles);
+        let json = write(&import, 1).unwrap();
+        assert_eq!(read(&json), Ok((import, 1)));
+    }
+}

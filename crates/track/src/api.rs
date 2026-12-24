@@ -26,6 +26,7 @@ pub use crate::note::Alternative;
 pub use crate::note::Note;
 pub use crate::note::NoteFile;
 pub use crate::object::Object;
+pub use crate::passage::Passage;
 pub use crate::piece::EndpointRef;
 pub use crate::piece::Piece;
 pub use crate::piece::Source;

@@ -44,12 +44,7 @@ fn article(origin: Origin) -> Arc<Article> {
         }],
         names: BTreeMap::new(),
         origin,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: mm(16.5),
-            geometry: measures.geometry().unwrap(),
-            measures,
-        },
+        track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     })
 }
 

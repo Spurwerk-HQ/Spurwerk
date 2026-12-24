@@ -25,6 +25,7 @@ mod mirroring;
 mod moving;
 mod note;
 mod object;
+mod passage;
 mod piece;
 mod placing;
 mod plan;

@@ -5,14 +5,18 @@
 
 pub use crate::article::Article;
 pub use crate::article::ArticleNumber;
+pub use crate::article::GeometryOrigin;
 pub use crate::article::NumberStatus;
 pub use crate::article::TrackArticle;
 pub use crate::catalogue::Catalogue;
+pub use crate::computed_geometry::MeasuresError;
 pub use crate::data_set::ImportedSet;
 pub use crate::ids::ArticleId;
 pub use crate::ids::DataSetId;
 pub use crate::measures::Measures;
-pub use crate::measures::MeasuresError;
+pub use crate::measures::SlipKind;
+pub use crate::measures_check::GeometryFault;
+pub use crate::measures_check::MeasureField;
 pub use crate::mirror_image::MirrorImage;
 pub use crate::nominal_size::LineKind;
 pub use crate::nominal_size::NominalSize;

@@ -94,7 +94,7 @@ fn a_click_places_at_the_pointer_and_snaps_when_near() {
     click(&mut harness, far, Modifiers::NONE);
     assert_eq!((count(&harness), joints(&harness)), (5, 1));
     // Nothing on the plan is selected while a piece is in hand.
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]

@@ -10,6 +10,8 @@ pub enum Value<T> {
     Known {
         /// The value.
         value: T,
+        /// How far an article may differ from it, if a source states that.
+        tolerance: Option<T>,
         /// What it rests on; the user's own entries and imports may leave it out.
         evidence: Option<Evidence>,
     },
@@ -44,6 +46,7 @@ impl<T> Value<T> {
     pub const fn plain(value: T) -> Self {
         Self::Known {
             value,
+            tolerance: None,
             evidence: None,
         }
     }

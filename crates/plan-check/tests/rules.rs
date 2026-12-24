@@ -8,8 +8,13 @@
     reason = "a helper that fails has to fail its test"
 )]
 
+use std::sync::Arc;
+
 use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::Measures;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_plan_check::api::CheckRule;
@@ -29,6 +34,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::check_check_rule;
+use spwk_testkit::api::sample_track_articles;
 
 fn mm(value: f64) -> Length {
     Length::from_millimetres(value)
@@ -255,4 +261,19 @@ fn an_outdated_run_finds_nothing() {
     let check = PlanCheck::new(vec![Box::new(Overlaps), Box::new(LooseEnds)]);
     assert_eq!(check.findings(&project, &|| true), None);
     assert_eq!(check.findings(&project, &|| false), Some(Vec::new()));
+}
+
+#[test]
+fn free_exits_of_a_turntable_are_no_loose_ends() {
+    let mut editor = Editor::new(layout(None, None, Vec::new()));
+    let layer = editor.project().track().layers()[0].id;
+    let is_table = |article: &Article| matches!(article.track.measures, Measures::Turntable { .. });
+    let table = sample_track_articles().into_iter().find(is_table).unwrap();
+    let place = Command::PlaceArticle {
+        article: Arc::new(table),
+        placement: Placement::IDENTITY,
+        layer,
+    };
+    editor.execute(place).unwrap();
+    assert_eq!(find(&LooseEnds, editor.project()), []);
 }

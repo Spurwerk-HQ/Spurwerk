@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The measures of an article and what they rest on.
+//! The measures of an article.
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_catalogue::api::Evidence;
-use spwk_catalogue::api::EvidenceStatus;
 use spwk_catalogue::api::Measures;
-use spwk_catalogue::api::Value;
+use spwk_catalogue::api::SlipKind;
 use spwk_geometry::api::Side;
 
+use crate::measure_value::MeasureValue;
 use crate::values::Degrees;
 use crate::values::Number;
-use crate::values::Text;
+
 /// The measures of an article by its kind.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -49,6 +48,66 @@ pub(crate) enum MeasuresValue {
         /// The side to which the track diverges.
         side: SideValue,
     },
+    /// A turnout whose tracks both curve to one side.
+    CurvedTurnout {
+        /// The radius of the inner track, which curves from the points on.
+        inner_radius_mm: MeasureValue<Number>,
+        /// The turn of the inner track.
+        inner_angle_deg: MeasureValue<Degrees>,
+        /// The straight between the points and the curve of the outer track.
+        lead_mm: MeasureValue<Number>,
+        /// The radius of the outer track.
+        outer_radius_mm: MeasureValue<Number>,
+        /// The turn of the outer track.
+        outer_angle_deg: MeasureValue<Degrees>,
+        /// The side to which both tracks curve.
+        side: SideValue,
+    },
+    /// Two straights that cross at their middles.
+    Crossing {
+        /// The length of the main track.
+        length_mm: MeasureValue<Number>,
+        /// The length of the track that crosses it.
+        crossing_length_mm: MeasureValue<Number>,
+        /// The angle between the tracks.
+        angle_deg: MeasureValue<Degrees>,
+        /// The side to which the crossing track runs.
+        side: SideValue,
+    },
+    /// Two straights of one length that cross at their middles, with a curve on one side.
+    SingleSlip {
+        /// The length of each straight.
+        length_mm: MeasureValue<Number>,
+        /// The angle between the straights.
+        angle_deg: MeasureValue<Degrees>,
+        /// The radius of the curve.
+        radius_mm: MeasureValue<Number>,
+    },
+    /// Two straights of one length that cross at their middles, with a curve on each side.
+    DoubleSlip {
+        /// The length of each straight.
+        length_mm: MeasureValue<Number>,
+        /// The angle between the straights.
+        angle_deg: MeasureValue<Degrees>,
+        /// The radius of the curves.
+        radius_mm: MeasureValue<Number>,
+    },
+    /// A bridge that turns about its middle.
+    Turntable {
+        /// The distance between two exits that face each other.
+        diameter_mm: MeasureValue<Number>,
+        /// The smallest angle between two exits.
+        division_deg: MeasureValue<Degrees>,
+    },
+    /// A bridge that moves sideways between parallel tracks.
+    TransferTable {
+        /// The distance between two exits that face each other.
+        length_mm: MeasureValue<Number>,
+        /// The distance between neighbouring tracks.
+        spacing_mm: MeasureValue<Number>,
+        /// The number of tracks on each side.
+        tracks: MeasureValue<u16>,
+    },
     /// Track that is bent and cut on the layout.
     Flex {
         /// The length as sold.
@@ -62,52 +121,28 @@ pub(crate) enum MeasuresValue {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum SideValue {
-    /// To the left, seen from the points.
+    /// To the left, seen from the first end.
     Left,
-    /// To the right, seen from the points.
+    /// To the right, seen from the first end.
     Right,
 }
 
-/// A measure, or the statement that there is none.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(tag = "state", rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) enum MeasureValue<N> {
-    /// The measure is known.
-    Known {
-        /// The measure.
-        value: N,
-        /// What it rests on.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        evidence: Option<EvidenceValue>,
-    },
-    /// No source states it.
-    Unknown,
-    /// The article cannot have it.
-    Inapplicable,
+impl From<Side> for SideValue {
+    fn from(side: Side) -> Self {
+        match side {
+            Side::Left => Self::Left,
+            Side::Right => Self::Right,
+        }
+    }
 }
 
-/// What a measure rests on.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct EvidenceValue {
-    /// The source.
-    source: Text,
-    /// The day on which it was checked, as RFC 3339 writes a date.
-    checked: Text,
-    /// Whether a second look confirmed it.
-    status: EvidenceStatusValue,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum EvidenceStatusValue {
-    /// The value waits for its confirmation.
-    Provisional,
-    /// The value is confirmed.
-    Confirmed,
+impl From<SideValue> for Side {
+    fn from(side: SideValue) -> Self {
+        match side {
+            SideValue::Left => Self::Left,
+            SideValue::Right => Self::Right,
+        }
+    }
 }
 
 impl From<&Measures> for MeasuresValue {
@@ -131,10 +166,67 @@ impl From<&Measures> for MeasuresValue {
                 lead_mm: lead.into(),
                 radius_mm: radius.into(),
                 angle_deg: angle.into(),
-                side: match side {
-                    Side::Left => SideValue::Left,
-                    Side::Right => SideValue::Right,
-                },
+                side: (*side).into(),
+            },
+            Measures::CurvedTurnout {
+                inner_radius,
+                inner_angle,
+                lead,
+                outer_radius,
+                outer_angle,
+                side,
+            } => Self::CurvedTurnout {
+                inner_radius_mm: inner_radius.into(),
+                inner_angle_deg: inner_angle.into(),
+                lead_mm: lead.into(),
+                outer_radius_mm: outer_radius.into(),
+                outer_angle_deg: outer_angle.into(),
+                side: (*side).into(),
+            },
+            Measures::Crossing {
+                length,
+                crossing_length,
+                angle,
+                side,
+            } => Self::Crossing {
+                length_mm: length.into(),
+                crossing_length_mm: crossing_length.into(),
+                angle_deg: angle.into(),
+                side: (*side).into(),
+            },
+            Measures::Slip {
+                kind,
+                length,
+                angle,
+                radius,
+            } => {
+                let (length_mm, angle_deg) = (length.into(), angle.into());
+                let radius_mm = radius.into();
+                match kind {
+                    SlipKind::Single => Self::SingleSlip {
+                        length_mm,
+                        angle_deg,
+                        radius_mm,
+                    },
+                    SlipKind::Double => Self::DoubleSlip {
+                        length_mm,
+                        angle_deg,
+                        radius_mm,
+                    },
+                }
+            }
+            Measures::Turntable { diameter, division } => Self::Turntable {
+                diameter_mm: diameter.into(),
+                division_deg: division.into(),
+            },
+            Measures::TransferTable {
+                length,
+                spacing,
+                tracks,
+            } => Self::TransferTable {
+                length_mm: length.into(),
+                spacing_mm: spacing.into(),
+                tracks: tracks.into(),
             },
             Measures::Flex { length } => Self::Flex {
                 length_mm: length.into(),
@@ -168,10 +260,59 @@ impl From<MeasuresValue> for Measures {
                 lead: lead_mm.read(Number::length),
                 radius: radius_mm.read(Number::length),
                 angle: angle_deg.read(Degrees::angle),
-                side: match side {
-                    SideValue::Left => Side::Left,
-                    SideValue::Right => Side::Right,
-                },
+                side: side.into(),
+            },
+            MeasuresValue::CurvedTurnout {
+                inner_radius_mm,
+                inner_angle_deg,
+                lead_mm,
+                outer_radius_mm,
+                outer_angle_deg,
+                side,
+            } => Self::CurvedTurnout {
+                inner_radius: inner_radius_mm.read(Number::length),
+                inner_angle: inner_angle_deg.read(Degrees::angle),
+                lead: lead_mm.read(Number::length),
+                outer_radius: outer_radius_mm.read(Number::length),
+                outer_angle: outer_angle_deg.read(Degrees::angle),
+                side: side.into(),
+            },
+            MeasuresValue::Crossing {
+                length_mm,
+                crossing_length_mm,
+                angle_deg,
+                side,
+            } => Self::Crossing {
+                length: length_mm.read(Number::length),
+                crossing_length: crossing_length_mm.read(Number::length),
+                angle: angle_deg.read(Degrees::angle),
+                side: side.into(),
+            },
+            MeasuresValue::SingleSlip {
+                length_mm,
+                angle_deg,
+                radius_mm,
+            } => slip(SlipKind::Single, length_mm, angle_deg, radius_mm),
+            MeasuresValue::DoubleSlip {
+                length_mm,
+                angle_deg,
+                radius_mm,
+            } => slip(SlipKind::Double, length_mm, angle_deg, radius_mm),
+            MeasuresValue::Turntable {
+                diameter_mm,
+                division_deg,
+            } => Self::Turntable {
+                diameter: diameter_mm.read(Number::length),
+                division: division_deg.read(Degrees::angle),
+            },
+            MeasuresValue::TransferTable {
+                length_mm,
+                spacing_mm,
+                tracks,
+            } => Self::TransferTable {
+                length: length_mm.read(Number::length),
+                spacing: spacing_mm.read(Number::length),
+                tracks: tracks.read(|count| count),
             },
             MeasuresValue::Flex { length_mm } => Self::Flex {
                 length: length_mm.read(Number::length),
@@ -181,54 +322,16 @@ impl From<MeasuresValue> for Measures {
     }
 }
 
-impl<T: Copy + Into<N>, N> From<&Value<T>> for MeasureValue<N> {
-    fn from(value: &Value<T>) -> Self {
-        match value {
-            Value::Known { value, evidence } => Self::Known {
-                value: (*value).into(),
-                evidence: evidence.as_ref().map(EvidenceValue::from),
-            },
-            Value::Unknown => Self::Unknown,
-            Value::Inapplicable => Self::Inapplicable,
-        }
-    }
-}
-
-impl<N> MeasureValue<N> {
-    fn read<T>(self, unit: impl Fn(N) -> T) -> Value<T> {
-        match self {
-            Self::Known { value, evidence } => Value::Known {
-                value: unit(value),
-                evidence: evidence.map(Evidence::from),
-            },
-            Self::Unknown => Value::Unknown,
-            Self::Inapplicable => Value::Inapplicable,
-        }
-    }
-}
-
-impl From<&Evidence> for EvidenceValue {
-    fn from(evidence: &Evidence) -> Self {
-        Self {
-            source: evidence.source.as_str().into(),
-            checked: evidence.checked.as_str().into(),
-            status: match evidence.status {
-                EvidenceStatus::Provisional => EvidenceStatusValue::Provisional,
-                EvidenceStatus::Confirmed => EvidenceStatusValue::Confirmed,
-            },
-        }
-    }
-}
-
-impl From<EvidenceValue> for Evidence {
-    fn from(value: EvidenceValue) -> Self {
-        Self {
-            source: value.source.0,
-            checked: value.checked.0,
-            status: match value.status {
-                EvidenceStatusValue::Provisional => EvidenceStatus::Provisional,
-                EvidenceStatusValue::Confirmed => EvidenceStatus::Confirmed,
-            },
-        }
+fn slip(
+    kind: SlipKind,
+    length: MeasureValue<Number>,
+    angle: MeasureValue<Degrees>,
+    radius: MeasureValue<Number>,
+) -> Measures {
+    Measures::Slip {
+        kind,
+        length: length.read(Number::length),
+        angle: angle.read(Degrees::angle),
+        radius: radius.read(Number::length),
     }
 }

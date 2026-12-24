@@ -21,3 +21,4 @@ pub use crate::specification::Specification;
 pub use crate::storage_contract::check_storage;
 pub use crate::test_folder::DiskFileService;
 pub use crate::test_folder::TestFolder;
+pub use crate::track_articles::sample_track_articles;
