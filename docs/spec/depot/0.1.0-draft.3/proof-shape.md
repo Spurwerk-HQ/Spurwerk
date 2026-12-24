@@ -29,9 +29,10 @@ separate.
 
 The coordinates are inert length markers. The trial checks spelling,
 including unused bits, without constructing keys. It accepts only the
-fixed decoded examples as inputs. It cannot check duplicate members
-lost during decoding, decide which numeric spellings to support on
-the wire, validate a point, verify signatures or establish freshness.
+fixed decoded examples here. The [separate input tests](proof-input.md)
+check duplicate names before conversion to this view. Neither trial
+decides numeric spellings on the wire, validates a point, verifies
+signatures or establishes freshness.
 A positive result never grants access.
 
 Checked [RFC 9449 §§4.2–4.3](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.2),
@@ -45,6 +46,9 @@ to [this profile](README.md#signing-and-verification).
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! Check the decoded proof view against a known synthetic request.
+
+#[path = "proof_input.rs"]
+mod input;
 
 use std::{io, str};
 
@@ -95,9 +99,12 @@ fn public_header(header: &Value) -> bool {
 
 #[must_use]
 fn conforms(request: &Request, view: &Value) -> bool {
-    let claims = &view["claims"];
-    has_field_count(view, 2)
-        && public_header(&view["header"])
+    has_field_count(view, 2) && matches_fields(request, &view["header"], &view["claims"])
+}
+
+#[must_use]
+fn matches_fields(request: &Request, header: &Value, claims: &Value) -> bool {
+    public_header(header)
         && has_field_count(claims, 5 + usize::from(request.access_hash.is_some()))
         && claims["jti"].as_str().is_some_and(|id| !id.is_empty())
         && claims["iat"].as_i64().is_some()

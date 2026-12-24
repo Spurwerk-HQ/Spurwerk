@@ -235,6 +235,7 @@ function New-InventoryTrial {
         lib = Get-ExampleBlock state-checks rust
         binding = Get-ExampleBlock request-checks rust
         proof = Get-ExampleBlock proof-shape rust
+        proof_input = Get-ExampleBlock proof-input rust
         raw_replies = Get-ExampleBlock raw-replies rust
         receipt = Get-ExampleBlock raw-receipts rust
         records = Get-ExampleBlock raw-reads rust
@@ -260,7 +261,8 @@ function New-InventoryTrial {
     $expected = @{
         lib = 'E0D41907A3D6FA1E45D921854D3E9F667FEC19773AA5F17C5B54E9AB91229EF5'
         binding = 'D66206EC5F3A05299285F025B7818510F986068B0C128F4FE39A138ECA7B5697'
-        proof = '410B455A0E8734266C1D038E9F5554B02411B355A4BA164AE507C2ED3AE3FF0E'
+        proof = 'B7A7549E0EA5D7D0AF103027985CE74351758A814B093C7FF662247D6AE5291D'
+        proof_input = '97AB4AA101AF2921CFDF92F71B4D6D011524AB8A56E54E26DA4118792C2B069E'
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
@@ -334,13 +336,13 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 77 library tests before
+and its grammar, limit and fixture tests. Require 82 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
 seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 eight [progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
-four [proof structure tests](proof-shape.md)
+four [proof structure tests](proof-shape.md), five [proof input tests](proof-input.md)
 and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).

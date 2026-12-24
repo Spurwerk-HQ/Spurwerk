@@ -9,7 +9,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
 [Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md) ·
-[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Receipt checks](raw-receipts.md) ·
+[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Proof input tests](proof-input.md) ·
+[Receipt checks](raw-receipts.md) ·
 [Upload progress](upload-progress.md) · [Upload checks](raw-uploads.md) · [Shared fields](receipt-fields.md) · [Read checks](raw-reads.md) · [Write checks](raw-writes.md)
 
 This version applies [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)

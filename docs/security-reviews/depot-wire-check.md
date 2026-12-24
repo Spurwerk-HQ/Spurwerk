@@ -343,6 +343,21 @@ rejection of 23 altered Rust variants, five changed reports and 66
 assembly changes. The trial assumes an authorised request, checked
 limits and decoded headers. It cannot grant access or confirm storage.
 
+### Separate proof inputs
+
+On 24 December 2026 an independent static review of the
+[input checks](../spec/depot/0.1.0-draft.3/proof-input.md) at Git blob
+`2891900` found no blocker. The reviewer confirmed the recursive name
+check across all thirteen fields, the fifteen request shapes and both
+fixture limits. The reviewer independently reproduced the four module
+hashes and the procedure digest for both modes.
+
+The implementing session passed 82 library tests. The five added tests
+caught nine altered Rust variants. All 70 altered preparation cases
+stopped before writing the comparison. This result covers synthetic
+JSON buffers only. Compact decoding, signature verification and
+admission of external messages remain separate.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -365,6 +380,10 @@ limits and decoded headers. It cannot grant access or confirm storage.
 - Check that the closed decoded view excludes private fields and key
   references. Check both coordinates, including the final symbol.
   A shape match cannot establish key validity or authorise a request.
+- Check the [two JSON inputs](../spec/depot/0.1.0-draft.3/proof-input.md)
+  before conversion. Repeat literal and escaped names in the header,
+  nested key and claims, including an unchanged final value. Check each
+  buffer limit independently and bind the result to the selected request.
 - Check receipts against the selected inventory, generation, operation
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for
