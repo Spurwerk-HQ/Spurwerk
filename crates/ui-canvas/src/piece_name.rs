@@ -83,12 +83,7 @@ const KINDS: [&str; 7] = [
 ];
 
 fn article_number(article: &ArticleUse) -> Option<&str> {
-    let number = match article {
-        ArticleUse::Embedded(article) => article.number(),
-        ArticleUse::Referenced(reference) => reference.number.as_ref(),
-        ArticleUse::Lost(_) => None,
-    };
-    number.map(|number| number.number.as_str())
+    article.number().map(|number| number.number.as_str())
 }
 
 /// The kind as the messages select by it.

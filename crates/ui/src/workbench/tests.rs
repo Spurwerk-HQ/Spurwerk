@@ -38,6 +38,7 @@ mod docking;
 mod findings;
 mod full_screen;
 mod help;
+mod parts;
 mod plan;
 mod project;
 mod project_settings;

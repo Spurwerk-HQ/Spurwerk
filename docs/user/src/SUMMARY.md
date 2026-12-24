@@ -6,5 +6,6 @@
 - [The workbench](workbench.md)
 - [Projects](projects.md)
 - [The track plan](plan.md)
+- [Parts for the layout](parts.md)
 - [Languages](languages.md)
 - [Your data](data.md)

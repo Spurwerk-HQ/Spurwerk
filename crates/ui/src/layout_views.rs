@@ -30,6 +30,7 @@ use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
 use crate::inspector;
 use crate::object_list::ObjectList;
+use crate::part_list::PartList;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 
@@ -39,6 +40,7 @@ pub(crate) struct LayoutViews {
     canvas: PlanCanvas,
     objects: ObjectList,
     findings: FindingList,
+    parts: PartList,
     selection: Selection,
     /// The Project that the views were last shown for.
     opening: u64,
@@ -141,6 +143,10 @@ impl LayoutViews {
             self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
+        if panel == Panel::Parts {
+            self.parts.show(ui, context);
+            return;
+        }
         if let Some(description) = description(panel) {
             ScrollArea::vertical().show(ui, |ui| {
                 let text = context.translator.text(description);
@@ -219,10 +225,11 @@ pub(crate) fn layer_of_new_track(track: &TrackPlan) -> Option<ObjectId> {
 /// What belongs into a panel that has no content yet.
 const fn description(panel: Panel) -> Option<MessageId> {
     let id = match panel {
-        Panel::TrackPlan | Panel::Objects | Panel::Findings | Panel::Inspector => return None,
+        Panel::TrackPlan | Panel::Objects | Panel::Findings | Panel::Inspector | Panel::Parts => {
+            return None;
+        }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),
-        Panel::Parts => MessageId::new("panel-parts-description"),
         Panel::Documents => MessageId::new("panel-documents-description"),
         Panel::RollingStock => MessageId::new("panel-rolling-stock-description"),
         Panel::Decoders => MessageId::new("panel-decoders-description"),

@@ -47,6 +47,16 @@ impl ArticleUse {
         }
     }
 
+    /// The number of the article, if it is known.
+    #[must_use]
+    pub fn number(&self) -> Option<&ArticleNumber> {
+        match self {
+            Self::Embedded(article) => article.number(),
+            Self::Referenced(reference) => reference.number.as_ref(),
+            Self::Lost(_) => None,
+        }
+    }
+
     /// The ID of the article.
     #[must_use]
     pub fn id(&self) -> ArticleId {

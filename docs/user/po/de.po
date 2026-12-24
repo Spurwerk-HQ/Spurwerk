@@ -35,6 +35,10 @@ msgstr "Projekte"
 msgid "The track plan"
 msgstr "Der Gleisplan"
 
+#: src/SUMMARY.md src/parts.md
+msgid "Parts for the layout"
+msgstr "Teile für die Anlage"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -878,6 +882,66 @@ msgstr "Nichts auswählen"
 #: src/plan.md
 msgid "Screen readers read the kind and the number of each piece, and whether it is selected or locked."
 msgstr "Screenreader lesen Art und Nummer jedes Gleises vor und ob es ausgewählt oder gesperrt ist."
+
+#: src/parts.md
+msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."
+msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ listet auf, was der Gleisplan braucht, auf allen Ebenen. Es passt immer zum Plan."
+
+#: src/parts.md
+msgid "Row"
+msgstr "Zeile"
+
+#: src/parts.md
+msgid "How it is counted"
+msgstr "So wird gezählt"
+
+#: src/parts.md
+msgid "Track of an article"
+msgstr "Gleis eines Artikels"
+
+#: src/parts.md
+msgid "One for each piece on the plan"
+msgstr "Eines für jedes Stück auf dem Plan"
+
+#: src/parts.md
+msgid "Flex track"
+msgstr "Flexgleis"
+
+#: src/parts.md
+msgid "As many as you need to buy. Spurwerk cuts the longest pieces first and uses the rests"
+msgstr "So viele, wie du kaufen musst. Spurwerk schneidet die längsten Stücke zuerst und verwendet die Reste"
+
+#: src/parts.md
+msgid "Track without an article"
+msgstr "Gleis ohne Artikel"
+
+#: src/parts.md
+msgid "Only its length, because nothing says yet what it is made of"
+msgstr "Nur seine Länge, weil noch nicht feststeht, woraus es gebaut wird"
+
+#: src/parts.md
+msgid "Rail joiner"
+msgstr "Schienenverbinder"
+
+#: src/parts.md
+msgid "One for each rail at a joint"
+msgstr "Einer für jede Schiene an einer Verbindung"
+
+#: src/parts.md
+msgid "Insulated rail joiner"
+msgstr "Isolierschienenverbinder"
+
+#: src/parts.md
+msgid "One for each rail that an insulated joint interrupts"
+msgstr "Einer für jede Schiene, die ein Isolierstoß unterbricht"
+
+#: src/parts.md
+msgid "_Track laid_ says how much of a flex track lies on the plan. The quantity is _Unknown_ if the length in which the track is sold is not known. Buy a little more than the list says, because a cut may go wrong."
+msgstr "_Verlegt_ sagt, wie viel eines Flexgleises auf dem Plan liegt. Die Menge ist _Unbekannt_, wenn nicht bekannt ist, in welcher Länge das Gleis verkauft wird. Kaufe etwas mehr, als die Liste sagt, denn ein Schnitt kann misslingen."
+
+#: src/parts.md
+msgid "Many makers already fit rail joiners to their track. Then you need fewer than the list says."
+msgstr "Viele Hersteller stecken schon Schienenverbinder an ihre Gleise. Dann brauchst du weniger, als die Liste sagt."
 
 #: src/languages.md
 msgid "Choose language, theme and scale"

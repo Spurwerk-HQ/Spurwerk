@@ -9,5 +9,6 @@ mod article_use;
 mod command;
 mod edit_summary;
 mod editor;
+mod parts;
 mod project;
 mod settings;

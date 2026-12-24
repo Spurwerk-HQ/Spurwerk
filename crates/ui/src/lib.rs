@@ -20,6 +20,7 @@ mod layout_views;
 mod measure_text;
 mod menus;
 mod object_list;
+mod part_list;
 mod plan_command;
 mod preferences;
 mod project_desk;

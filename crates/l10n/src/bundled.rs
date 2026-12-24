@@ -16,6 +16,10 @@ const SOURCES: [PackSource<'static>; 2] = [
         manifest: include_str!("../languages/en-GB/language.toml"),
         catalogue: &[
             CatalogueFile {
+                name: "build.ftl",
+                text: include_str!("../languages/en-GB/build.ftl"),
+            },
+            CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/en-GB/components.ftl"),
             },
@@ -48,6 +52,10 @@ const SOURCES: [PackSource<'static>; 2] = [
     PackSource {
         manifest: include_str!("../languages/de-DE/language.toml"),
         catalogue: &[
+            CatalogueFile {
+                name: "build.ftl",
+                text: include_str!("../languages/de-DE/build.ftl"),
+            },
             CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/de-DE/components.ftl"),

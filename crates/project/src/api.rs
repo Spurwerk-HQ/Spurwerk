@@ -11,6 +11,8 @@ pub use crate::edit_summary::EditKind;
 pub use crate::edit_summary::EditSummary;
 pub use crate::editor::Editor;
 pub use crate::editor::Outcome;
+pub use crate::parts::Part;
+pub use crate::parts::PartKind;
 pub use crate::project::Project;
 pub use crate::project::ProjectError;
 pub use crate::settings::ProjectSettings;
