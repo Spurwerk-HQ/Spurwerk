@@ -3,6 +3,7 @@
 
 //! The exporters that this build holds.
 
+use spwk_export_image::api::PngExporter;
 use spwk_export_lists::api::PartsCsv;
 use spwk_export_lists::api::PartsJson;
 use spwk_export_print::api::PdfExporter;
@@ -31,6 +32,7 @@ impl Exporters {
             documents: vec![
                 Box::new(PdfExporter::new(languages.clone())),
                 Box::new(SvgExporter::new(languages.clone())),
+                Box::new(PngExporter::new(languages.clone())),
             ],
             projects: vec![Box::new(PartsCsv), Box::new(PartsJson)],
         }

@@ -65,6 +65,10 @@ export-json-description = The user guide links to the description of this format
 export-svg-name = SVG for drawing programs
 # Hint below the choice.
 export-svg-description = The plan as lines and text that can be edited. One unit is a millimetre on paper.
+# A plan as a PNG file.
+export-png-name = PNG for web pages and messages
+# Hint below the choice.
+export-png-description = The plan as a picture, sharp enough to print. Every device can show it.
 # A document as a PDF file.
 export-pdf-name = PDF for printing and passing on
 # Hint below the choice.
@@ -78,6 +82,8 @@ file-type-csv = CSV table
 file-type-json = JSON file
 # Files with the extension "pdf".
 file-type-pdf = PDF document
+# Files with the extension "png".
+file-type-png = PNG picture
 # Files with the extension "svg".
 file-type-svg = SVG drawing
 

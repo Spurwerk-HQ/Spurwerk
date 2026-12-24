@@ -9,6 +9,8 @@ use spwk_document::api::Ink;
 use spwk_document::api::LineKind;
 use spwk_document::api::LineWeight;
 use spwk_document::api::Path;
+use spwk_l10n::api::Languages;
+use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
@@ -122,6 +124,9 @@ pub enum LayoutError {
     /// A figure is larger than the area between the margins of its page.
     #[error("a figure is larger than its page")]
     FigureTooLarge,
+    /// Nobody installed the language of the document.
+    #[error("the language of the document is not installed")]
+    Language,
     /// A bundled font cannot be read.
     #[error("a bundled font cannot be read")]
     Font,
@@ -152,6 +157,21 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
         pages,
         elements,
     })
+}
+
+/// Sets `document` in the language that it names, or in the source language if it names none.
+///
+/// # Errors
+///
+/// Returns an error if `languages` lacks the language or a figure is larger than its page.
+pub fn lay_out_in_own_language(
+    document: &Document,
+    languages: &Languages,
+) -> Result<Layout, LayoutError> {
+    let language = document.language.as_deref();
+    let translator = Translator::new(languages, language.unwrap_or(SOURCE_LANGUAGE))
+        .map_err(|_unknown| LayoutError::Language)?;
+    lay_out(document, &translator)
 }
 
 /// The colour of `ink` on paper.

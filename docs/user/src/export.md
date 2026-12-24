@@ -15,6 +15,7 @@ When the file is written, a message at the lower right says so. It goes by itsel
 |---|---|---|
 | PDF | Printing and passing on | Track plan or parts list, with a structure that screen readers follow |
 | SVG | Drawing programs and web pages | Track plan |
+| PNG | Web pages, messages and photo prints | Track plan as a picture |
 | CSV | Spreadsheets | Parts list |
 | JSON | Other programs | Parts list |
 

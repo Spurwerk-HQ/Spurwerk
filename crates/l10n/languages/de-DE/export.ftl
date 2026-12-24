@@ -37,6 +37,8 @@ export-json-name = JSON für Programme
 export-json-description = Das Handbuch verweist auf die Beschreibung dieses Formats.
 export-svg-name = SVG für Zeichenprogramme
 export-svg-description = Der Plan als Linien und Text, die sich bearbeiten lassen. Eine Einheit ist ein Millimeter auf dem Papier.
+export-png-name = PNG für Webseiten und Nachrichten
+export-png-description = Der Plan als Bild, scharf genug zum Drucken. Jedes Gerät kann es zeigen.
 export-pdf-name = PDF zum Drucken und Weitergeben
 export-pdf-description = Alle Seiten, mit einer Struktur, der Screenreader folgen.
 
@@ -45,6 +47,7 @@ export-pdf-description = Alle Seiten, mit einer Struktur, der Screenreader folge
 file-type-csv = CSV-Tabelle
 file-type-json = JSON-Datei
 file-type-pdf = PDF-Dokument
+file-type-png = PNG-Bild
 file-type-svg = SVG-Zeichnung
 
 ## The end of an export. $file is the name of the file, without its folder

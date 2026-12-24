@@ -41,6 +41,7 @@ minimal = ["desktop"]
 # One feature per optional component.
 desktop = [
     "dep:spwk-document",
+    "dep:spwk-export-image",
     "dep:spwk-export-lists",
     "dep:spwk-export-print",
     "dep:spwk-format-project",
@@ -62,6 +63,7 @@ workspace-operate = ["desktop"]
 anyhow.workspace = true
 spwk-data-root.workspace = true
 spwk-document = { workspace = true, optional = true }
+spwk-export-image = { workspace = true, optional = true }
 spwk-export-lists = { workspace = true, optional = true }
 spwk-export-print = { workspace = true, optional = true }
 spwk-format-project = { workspace = true, optional = true }

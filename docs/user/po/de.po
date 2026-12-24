@@ -1012,6 +1012,18 @@ msgid "Track plan"
 msgstr "Gleisplan"
 
 #: src/export.md
+msgid "PNG"
+msgstr "PNG"
+
+#: src/export.md
+msgid "Web pages, messages and photo prints"
+msgstr "Webseiten, Nachrichten und Fotoabzüge"
+
+#: src/export.md
+msgid "Track plan as a picture"
+msgstr "Gleisplan als Bild"
+
+#: src/export.md
 msgid "CSV"
 msgstr "CSV"
 

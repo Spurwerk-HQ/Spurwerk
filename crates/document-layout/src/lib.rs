@@ -3,7 +3,7 @@
 
 //! Sets a document on pages in the words of one language (ADR-0013 rule 5).
 //!
-//! The PDF writer, the SVG writer and the print preview draw the same [`Layout`](api::Layout), so
+//! The writers of PDF, SVG and PNG and the print preview draw the same [`Layout`](api::Layout), so
 //! that what is shown, what is printed and what a screen reader reads cannot differ.
 
 pub mod api;

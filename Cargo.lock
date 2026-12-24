@@ -3464,6 +3464,7 @@ dependencies = [
  "glam",
  "spwk-data-root",
  "spwk-document",
+ "spwk-export-image",
  "spwk-export-lists",
  "spwk-export-print",
  "spwk-format-project",
@@ -3538,6 +3539,26 @@ dependencies = [
  "spwk-shared-kernel",
  "spwk-theme",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-export-image"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "kurbo",
+ "png",
+ "proptest",
+ "skrifa 0.50.0",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-document-layout",
+ "spwk-l10n",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
 ]
 
 [[package]]
