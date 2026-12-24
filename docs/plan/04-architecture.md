@@ -68,7 +68,9 @@ article and version, and the Catalogue in the data root keeps every version that
 machine uses. On a machine without such an entry, each piece that uses it shows as a placeholder at
 its place with its connections, and the app offers to import the entry from the user's installation
 or a download the user starts at the original source. A Project references Collection items by ID; a
-missing item degrades to a placeholder, never to an error.
+missing item degrades to a placeholder, never to an error. Added 2026-12-24 (@greluc, ADR-0061): a
+track piece of an imported layout that matches no Catalogue article, or only one of another shape, is
+stored in the Project as free track with its own geometry from the layout file and its origin.
 
 **Spurwerk Depot.** Both the desktop and headless builds must support two-way exchange with
 Spurwerk Depot before 1.0 (O-86, R-COL-11 to R-COL-13). The design

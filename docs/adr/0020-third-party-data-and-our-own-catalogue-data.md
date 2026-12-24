@@ -2,7 +2,8 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
 
-- **Status:** Accepted on 2026-12-10 by @greluc; its rule 4 superseded by ADR-0028
+- **Status:** Accepted on 2026-12-10 by @greluc; its rule 4 superseded by ADR-0028,
+  its rule 1 in one point by ADR-0061
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-22, O-23, O-29, O-60 · R-LIB-1, R-LIB-2, R-LIB-6, R-LIB-8, R-LIB-9 · ADR-0004 ·

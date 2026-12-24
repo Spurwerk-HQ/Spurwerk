@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -33,7 +33,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0017](0017-application-identifiers-and-the-specification-address.md) | Application identifiers and the address of the published specifications | Accepted | O-41, O-44, O-61 |
 | [0018](0018-fuzzing-with-cargo-fuzz-on-stable.md) | Fuzzing with cargo-fuzz on the stable toolchain, without a sanitizer | Accepted | O-15 |
 | [0019](0019-user-guide-with-mdbook.md) | The user guide is built with mdBook and translated with gettext | Accepted; its one exception to "our own code is Rust only" superseded by ADR-0027 | O-39, O-47 |
-| [0020](0020-third-party-data-and-our-own-catalogue-data.md) | Third-party data only from the user's side; our own Catalogue data from measurements and individual facts | Accepted; its rule 4 superseded by ADR-0028 | O-22, O-23, O-29, O-60 |
+| [0020](0020-third-party-data-and-our-own-catalogue-data.md) | Third-party data only from the user's side; our own Catalogue data from measurements and individual facts | Accepted; its rule 4 superseded by ADR-0028, its rule 1 in one point by ADR-0061 | O-22, O-23, O-29, O-60 |
 | [0021](0021-specifications-and-rule-sources-of-others.md) | Others' formats, protocols and rule sources only as far as their terms carry them without counsel | Accepted; its first consequence superseded by ADR-0025, and that again for the Z21 and JMRI backends by ADR-0031 | O-17, O-21, O-72 |
 | [0022](0022-brand-assets-fonts-and-icon-sets.md) | Brand assets under CC BY-SA 4.0; fonts and icon sets only from cleared sources | Accepted | O-56, O-67, O-77, O-82 |
 | [0023](0023-collection-as-a-container-of-json-parts.md) | The Collection as a container of JSON parts, saved explicitly, with its photos beside it | Accepted; the words "with its bytes unchanged" and the last sentence of rule 2 superseded by ADR-0041 | O-9, O-24, O-43, O-62 |
@@ -73,6 +73,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0057](0057-extensions-as-webassembly-components-in-processes-of-their-own.md) | Extensions as WebAssembly components on `wasmtime` LTS, each in a process of its own, with a Python subset as the script language | Accepted; its rule 2 changed for the bundled interpreter, and its rules 3, 4 and 10 completed, by ADR-0058; its rules 8 and 9 completed by ADR-0059 | – |
 | [0058](0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) | Monty shipped as bytecode, and extension processes on a local socket | Accepted; its rule 8 completed by ADR-0059 | O-95 |
 | [0059](0059-version-1-of-the-extension-interface.md) | Version 1 of the extension interface: stage 1 only, a typed view, proposed edits, scripts that take trains over, and the Python subset | Accepted | O-95 (values of the limits) |
+| [0061](0061-a-project-embeds-the-track-geometry-of-an-imported-layout.md) | A Project embeds the track geometry of an imported layout where no article matches | Accepted; supersedes ADR-0020 rule 1 in one point | O-23 (notices in a Project) |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the
