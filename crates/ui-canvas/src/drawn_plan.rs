@@ -361,6 +361,20 @@ mod tests {
     }
 
     #[test]
+    fn a_hit_test_on_a_large_layout_looks_at_the_pieces_nearby_only() {
+        let places = (0..5_000).map(|place| (f64::from(place % 50), f64::from(place / 50)));
+        let curves = places.map(|(column, row)| straight(column * 150.0, row * 40.0));
+        let editor = editor_with(curves.collect());
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let point = DVec2::new(7.0 * 150.0 + 50.0, 9.0 * 40.0);
+        let wanted = Some(piece_id(editor.project(), 9 * 50 + 7));
+        assert_eq!(plan.piece_at(point, 5.0), wanted);
+        let looked_at = plan.near(Bounds::at(point).grown(5.0)).count();
+        assert_eq!(looked_at, 1);
+    }
+
+    #[test]
     fn the_pointer_finds_the_nearest_piece() {
         let editor = editor_with(vec![straight(0.0, 0.0), straight(0.0, 50.0)]);
         let mut plan = DrawnPlan::default();

@@ -880,8 +880,10 @@ share the control panel and throttles; only the active backend differs.
 - **Level of detail:** centre lines while the two rails would lie less than 3 dip apart (design
   system [14](../design/system/14-plan-canvas.md) §5), rails from there, and sleepers further in;
   sleepers as instanced geometry.
-- A spatial index (R*-tree) serves hit-testing and snapping, and picks the labels in view; labels,
-  highlights and handles are egui shapes, which egui tessellates every frame.
+- A spatial index (R*-tree) serves hit-testing and picks the objects in view; labels, highlights and
+  handles are egui shapes, which egui tessellates every frame. Snapping looks at every open endpoint
+  of the plan: with 5,000 pieces that all lie loose, it takes 0.7 to 2 ms for a piece in hand or one
+  that is moved (release build, 2026-12-24, outside the reference profile).
 - Measured in the [plan canvas spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/33) on
   2026-12-18 in the reference profile (03 §4.17): a synthetic A3 layout of 5,000 track pieces
   pans and zooms with 95 % of the frames within 2.44 ms, four times that layout within 4.41 ms,
