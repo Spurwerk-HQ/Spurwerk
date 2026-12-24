@@ -60,6 +60,7 @@ mod joining;
 mod layers;
 mod layouts;
 mod looks;
+mod menus;
 mod packs;
 mod parts;
 mod parts_file;

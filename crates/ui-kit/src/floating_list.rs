@@ -10,6 +10,7 @@ use eframe::egui::Popup;
 use eframe::egui::PopupCloseBehavior;
 use eframe::egui::PopupKind;
 use eframe::egui::Response;
+use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
@@ -56,6 +57,15 @@ pub(crate) fn show<T>(
             })
     });
     Some((shown.inner, PressedOutside(outside)))
+}
+
+/// Draws `rows`, which scroll where the window is too low for all of them.
+pub(crate) fn scrolled<T>(ui: &mut Ui, kit: &Kit, rows: impl FnOnce(&mut Ui) -> T) -> T {
+    let around = frame(kit).total_margin().sum().y;
+    ScrollArea::vertical()
+        .max_height(ui.content_rect().height() - around)
+        .show(ui, rows)
+        .inner
 }
 
 /// The width of the rows in a list that is as wide as its anchor.

@@ -70,8 +70,9 @@ impl MenuList<'_> {
     /// Draws the menu with the focus on `item` and returns the command that was chosen.
     pub(crate) fn show(self, ui: &mut Ui, kit: &Kit, item: Option<usize>) -> Option<CommandId> {
         let focused = item.map(|item| self.item_id(item));
+        let moved = !ui.is_sizing_pass() && focus::focused(ui) != focused;
         if let Some(id) = focused {
-            if !ui.is_sizing_pass() && focus::focused(ui) != focused {
+            if moved {
                 focus::move_to(ui, id);
             }
             focus::hold(ui, id, focus::ALL_KEYS);
@@ -83,21 +84,28 @@ impl MenuList<'_> {
         let width = rows
             .map(|row| row.width(ui, kit))
             .fold(kit.length(LengthToken::SizeControl), f32::max);
-        let mut responses = Vec::new();
-        let mut chosen = None;
-        for entry in &self.menu.entries {
-            let MenuEntry::Item(item) = entry else {
-                separator(ui, kit, width);
-                continue;
-            };
-            let id = self.item_id(responses.len());
-            let response = show_item(ui, kit, id, item, (width, focused == Some(id)));
-            if response.clicked() && item.availability == Availability::Available {
-                chosen = Some(item.command);
+        let chosen = floating_list::scrolled(ui, kit, |ui| {
+            let mut responses = Vec::new();
+            let mut chosen = None;
+            for entry in &self.menu.entries {
+                let MenuEntry::Item(item) = entry else {
+                    separator(ui, kit, width);
+                    continue;
+                };
+                let id = self.item_id(responses.len());
+                let is_focused = focused == Some(id);
+                let response = show_item(ui, kit, id, item, (width, is_focused));
+                if response.clicked() && item.availability == Availability::Available {
+                    chosen = Some(item.command);
+                }
+                if is_focused && moved {
+                    response.scroll_to_me(None);
+                }
+                responses.push(response);
             }
-            responses.push(response);
-        }
-        floating_list::paint_focus(ui, kit, &responses);
+            floating_list::paint_focus(ui, kit, &responses);
+            chosen
+        });
         keys::take_activation(ui);
         chosen
     }
