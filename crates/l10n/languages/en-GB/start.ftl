@@ -68,3 +68,6 @@ start-no-log = The log cannot be written. Spurwerk runs without it.
 
 # The program had to end, for example because the window could not be opened. $cause is a technical description in English.
 start-ended-with-failure = Spurwerk had to end: { $cause }
+
+# More files than one were given on the command line, or one for the program without a window.
+start-too-many-files = Too many files are given. The program with a window opens one Project, the one without a window none.

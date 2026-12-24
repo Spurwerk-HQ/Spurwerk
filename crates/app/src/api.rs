@@ -12,6 +12,7 @@ use spwk_l10n::api::Arguments;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::command_line::CommandLine;
+use crate::command_line::UsageError;
 #[cfg(feature = "desktop")]
 use crate::desktop;
 use crate::log::event::Event;
@@ -33,19 +34,25 @@ pub fn run_desktop() -> ExitCode {
     if let Some(code) = x11_check::answer() {
         return code;
     }
-    run(desktop::run)
+    run(Ok, desktop::run)
 }
 
 /// Runs the program without a window, which so far only names itself.
 ///
 /// A failure is written to the standard error output.
 pub fn run_headless() -> ExitCode {
-    run(|_, _| Ok(writeln!(io::stdout(), "spurwerk-headless {VERSION_NAME}")?))
+    run(CommandLine::without_project, |_, _| {
+        Ok(writeln!(io::stdout(), "spurwerk-headless {VERSION_NAME}")?)
+    })
 }
 
-/// Opens the session, runs `program` with it and reports what goes wrong.
-fn run(program: impl FnOnce(&Session, Started) -> anyhow::Result<()>) -> ExitCode {
-    let (session, started) = match open_session() {
+/// Opens the session with the options that `check` accepts, runs `program` with it and reports
+/// what goes wrong.
+fn run(
+    check: impl FnOnce(CommandLine) -> Result<CommandLine, UsageError>,
+    program: impl FnOnce(&Session, Started) -> anyhow::Result<()>,
+) -> ExitCode {
+    let (session, started) = match open_session(check) {
         Ok(opened) => opened,
         Err(error) => {
             start_error::tell(&failure_text(&error));
@@ -70,9 +77,11 @@ fn run(program: impl FnOnce(&Session, Started) -> anyhow::Result<()>) -> ExitCod
     }
 }
 
-fn open_session() -> anyhow::Result<(Session, Started)> {
-    let options = CommandLine::parse(env::args_os().skip(1)).map_err(StartError::Usage)?;
-    Session::open(&options)
+fn open_session(
+    check: impl FnOnce(CommandLine) -> Result<CommandLine, UsageError>,
+) -> anyhow::Result<(Session, Started)> {
+    let options = CommandLine::parse(env::args_os().skip(1)).and_then(check);
+    Session::open(options.map_err(StartError::Usage)?)
 }
 
 fn failure_text(error: &anyhow::Error) -> String {

@@ -21,6 +21,7 @@ egui_tiles.workspace = true
 spwk-l10n.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-platform.workspace = true
+spwk-project.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 spwk-ui-kit.workspace = true

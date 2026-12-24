@@ -4,11 +4,13 @@
 //! What the main window is given at the start.
 
 use spwk_l10n::api::Languages;
+use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
 use crate::help::Guide;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
+use crate::project_desk::ProjectDesk;
 use crate::workspace::Workspace;
 
 /// What the main window is given at the start.
@@ -26,6 +28,10 @@ pub struct Setup {
     pub notices: Vec<String>,
     /// Keeps what the user changes.
     pub store: Box<dyn PreferenceStore>,
+    /// Holds the open Project.
+    pub desk: Box<dyn ProjectDesk>,
+    /// Asks the user for files.
+    pub chooser: Box<dyn FileChooser>,
     /// Opens the user guide.
     pub guide: Box<dyn Guide>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.

@@ -60,6 +60,10 @@ impl FileService for FakeFileService {
         self.files().insert(file.clone(), content);
         Ok(())
     }
+
+    fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
+        one == other && self.files().contains_key(one)
+    }
 }
 
 #[cfg(test)]
@@ -101,6 +105,10 @@ mod tests {
             let result = write(&mut content);
             self.0.files().insert(file.clone(), content);
             Ok(result?)
+        }
+
+        fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
+            self.0.is_same_file(one, other)
         }
     }
 

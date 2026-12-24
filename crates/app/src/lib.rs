@@ -13,7 +13,15 @@ mod desktop;
 mod guide_opener;
 mod log;
 #[cfg(feature = "desktop")]
+mod model;
+#[cfg(feature = "desktop")]
+mod model_thread;
+#[cfg(feature = "desktop")]
+mod no_file_chooser;
+#[cfg(feature = "desktop")]
 mod preference_map;
+#[cfg(feature = "desktop")]
+mod project_files;
 mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;

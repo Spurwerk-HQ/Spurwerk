@@ -62,7 +62,11 @@ impl KeyMap {
         let commands = self.commands.iter().copied();
         let mut started = commands.filter(|command| self.shortcut(*command) == Some(keys));
         let is_chosen = |command: &Command| self.changes.contains_key(command.id().as_str());
-        started.clone().find(is_chosen).or_else(|| started.next())
+        let has_keys = started.clone().find(is_chosen).or_else(|| started.next());
+        let has_second = |command: &Command| {
+            !is_chosen(command) && command.second_shortcut(self.platform) == Some(keys)
+        };
+        has_keys.or_else(|| self.commands.iter().copied().find(has_second))
     }
 
     /// What is wrong with the present shortcut of `command`.

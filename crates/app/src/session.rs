@@ -11,6 +11,7 @@ use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::DataRootPlace;
+use spwk_ports_platform::api::FileLocation;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsStore;
 
@@ -51,16 +52,20 @@ pub(crate) struct Started {
     pub(crate) store: SettingsStore,
     /// The problems of the start, in sentences for the user.
     pub(crate) notices: Vec<String>,
+    /// The file of the Project to open.
+    pub(crate) project: Option<FileLocation>,
 }
 
 impl Session {
     /// Opens the data root that `options` and the platform name.
     ///
     /// A problem that leaves the program usable goes to the terminal and into the log.
-    pub(crate) fn open(options: &CommandLine) -> anyhow::Result<(Self, Started)> {
+    pub(crate) fn open(options: CommandLine) -> anyhow::Result<(Self, Started)> {
         let place = spwk_platform_native::api::locate_data_root(options.data_root.as_deref())
             .map_err(StartError::Locate)?;
-        Self::open_place(&place)
+        let (session, mut started) = Self::open_place(&place)?;
+        started.project = options.project.map(FileLocation::new);
+        Ok((session, started))
     }
 
     fn open_place(place: &DataRootPlace) -> anyhow::Result<(Self, Started)> {
@@ -102,6 +107,7 @@ impl Session {
             languages,
             store,
             notices: notices.collect(),
+            project: None,
         };
         Ok((session, started))
     }

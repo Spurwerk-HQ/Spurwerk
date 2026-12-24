@@ -27,6 +27,10 @@ msgstr "Spurwerk installieren"
 msgid "The workbench"
 msgstr "Die Arbeitsumgebung"
 
+#: src/SUMMARY.md src/projects.md
+msgid "Projects"
+msgstr "Projekte"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -70,6 +74,14 @@ msgstr "dich im Fenster zurechtfinden und es einrichten"
 #: src/index.md
 msgid "[The workbench](workbench.md)"
 msgstr "[Die Arbeitsumgebung](workbench.md)"
+
+#: src/index.md
+msgid "begin, open or save a Project"
+msgstr "ein Projekt beginnen, öffnen oder speichern"
+
+#: src/index.md
+msgid "[Projects](projects.md)"
+msgstr "[Projekte](projects.md)"
 
 #: src/index.md
 msgid "change the language, the theme or the size of everything"
@@ -351,6 +363,134 @@ msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Ta
 msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
 msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl, das System oder der Nothalt braucht. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
 
+#: src/projects.md
+msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."
+msgstr "Ein Projekt enthält alles über eine Anlage. Es ist eine Datei mit der Endung `.spwk`, die du wie jede andere Datei kopieren, verschieben und sichern kannst."
+
+#: src/projects.md
+msgid "Begin, open and save a Project"
+msgstr "Ein Projekt beginnen, öffnen und speichern"
+
+#: src/projects.md
+msgid "What you want"
+msgstr "Was du möchtest"
+
+#: src/projects.md
+msgid "Menu _File_"
+msgstr "Menü _Datei_"
+
+#: src/projects.md
+msgid "Windows and Linux"
+msgstr "Windows und Linux"
+
+#: src/projects.md src/data.md
+msgid "macOS"
+msgstr "macOS"
+
+#: src/projects.md
+msgid "Begin an empty Project"
+msgstr "Ein leeres Projekt beginnen"
+
+#: src/projects.md
+msgid "_New_"
+msgstr "_Neu_"
+
+#: src/projects.md
+msgid "Ctrl+N"
+msgstr "Strg+N"
+
+#: src/projects.md
+msgid "⌘N"
+msgstr "⌘N"
+
+#: src/projects.md
+msgid "Open a file"
+msgstr "Eine Datei öffnen"
+
+#: src/projects.md
+msgid "_Open…_"
+msgstr "_Öffnen …_"
+
+#: src/projects.md
+msgid "Ctrl+O"
+msgstr "Strg+O"
+
+#: src/projects.md
+msgid "⌘O"
+msgstr "⌘O"
+
+#: src/projects.md
+msgid "Write to the same file"
+msgstr "In dieselbe Datei schreiben"
+
+#: src/projects.md
+msgid "_Save_"
+msgstr "_Speichern_"
+
+#: src/projects.md
+msgid "Ctrl+S"
+msgstr "Strg+S"
+
+#: src/projects.md
+msgid "⌘S"
+msgstr "⌘S"
+
+#: src/projects.md
+msgid "Write to another file"
+msgstr "In eine andere Datei schreiben"
+
+#: src/projects.md
+msgid "_Save as…_"
+msgstr "_Speichern unter …_"
+
+#: src/projects.md
+msgid "Ctrl+Shift+S"
+msgstr "Strg+Umschalt+S"
+
+#: src/projects.md
+msgid "⇧⌘S"
+msgstr "⇧⌘S"
+
+#: src/projects.md
+msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you begin or open another Project or quit then, Spurwerk asks whether to save."
+msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ bedeutet, dass etwas noch nicht gespeichert ist. Wenn du dann ein anderes Projekt beginnst oder öffnest oder das Programm beendest, fragt Spurwerk, ob es speichern soll."
+
+#: src/projects.md
+msgid "You can keep working while a file is written. If the program or the computer stops at that moment, the old file stays as it was."
+msgstr "Während eine Datei geschrieben wird, kannst du weiterarbeiten. Wenn das Programm oder der Rechner in diesem Moment stehen bleibt, bleibt die alte Datei, wie sie war."
+
+#: src/projects.md
+msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
+msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
+
+#: src/projects.md
+msgid "This version cannot show the dialog for choosing a file yet. _Open…_ and _Save as…_ say so, and a new Project cannot be saved."
+msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen. _Öffnen …_ und _Speichern unter …_ weisen darauf hin, und ein neues Projekt lässt sich nicht speichern."
+
+#: src/projects.md
+msgid "Undo"
+msgstr "Rückgängig machen"
+
+#: src/projects.md
+msgid "_Edit > Undo_ takes the last change back, and _Redo_ does it again. The menu names the change. You can undo every change since you opened the Project, also after saving."
+msgstr "_Bearbeiten > Rückgängig_ nimmt die letzte Änderung zurück, und _Wiederholen_ führt sie noch einmal aus. Das Menü nennt die Änderung. Du kannst jede Änderung seit dem Öffnen des Projekts zurücknehmen, auch nach dem Speichern."
+
+#: src/projects.md
+msgid "If a file does not open"
+msgstr "Wenn sich eine Datei nicht öffnen lässt"
+
+#: src/projects.md
+msgid "**The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not let you change the Project. Choose _Save a copy…_ to go on without that part. The damaged file is never replaced."
+msgstr "**Die Datei ist beschädigt:** Spurwerk öffnet, was es lesen kann, sagt, welcher Teil fehlt, und lässt dich das Projekt nicht ändern. Wähle _Kopie speichern …_, um ohne diesen Teil weiterzuarbeiten. Die beschädigte Datei wird nie ersetzt."
+
+#: src/projects.md
+msgid "**A newer version saved the file:** you can look at the Project if the file can be read. Update Spurwerk to change it."
+msgstr "**Eine neuere Version hat die Datei gespeichert:** Du kannst das Projekt ansehen, wenn die Datei lesbar ist. Aktualisiere Spurwerk, um es zu ändern."
+
+#: src/projects.md
+msgid "**A version for testing saved the file:** such versions, whose number has an ending such as `-beta.1`, open only files that they saved themselves."
+msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
+
 #: src/languages.md
 msgid "Choose language, theme and scale"
 msgstr "Sprache, Theme und Skalierung wählen"
@@ -430,10 +570,6 @@ msgstr "Windows"
 #: src/data.md
 msgid "`%LOCALAPPDATA%\\Spurwerk`"
 msgstr "`%LOCALAPPDATA%\\Spurwerk`"
-
-#: src/data.md
-msgid "macOS"
-msgstr "macOS"
 
 #: src/data.md
 msgid "`~/Library/Application Support/org.spurwerk.spurwerk`"

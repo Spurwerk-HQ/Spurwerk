@@ -25,6 +25,8 @@ const POLL: Duration = Duration::from_millis(100);
 pub enum GuideTopic {
     /// The main window with its workspaces and panels.
     Workbench,
+    /// Opening and saving Projects.
+    Project,
     /// Language, theme and scale.
     Settings,
     /// Where the user's data is and what to do about damaged files.

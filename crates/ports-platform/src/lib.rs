@@ -6,6 +6,7 @@
 pub mod api;
 mod data_root;
 mod file;
+mod file_chooser;
 mod menu;
 mod open;
 mod shortcut;

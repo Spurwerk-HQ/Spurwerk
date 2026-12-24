@@ -31,6 +31,13 @@ impl FileLocation {
         &self.0
     }
 
+    /// The name of the file or folder as the user reads it.
+    #[must_use]
+    pub fn name(&self) -> String {
+        let name = self.0.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    }
+
     /// The place `name` inside this folder.
     #[must_use]
     pub fn join(&self, name: &str) -> Self {
@@ -120,6 +127,9 @@ pub trait FileService: Send + Sync {
     /// Returns [`FileError`] when `write` fails, the folder is missing, the old file is protected or
     /// the platform cannot write.
     fn save(&self, file: &FileLocation, write: &mut WriteContent<'_>) -> Result<(), FileError>;
+
+    /// Whether both places name one existing file, also through a link or another spelling.
+    fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool;
 }
 
 #[cfg(test)]

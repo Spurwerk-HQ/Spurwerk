@@ -23,3 +23,4 @@ start-theme-refused = Das Theme { $name } wird nicht verwendet: { $cause }
 start-settings-unknown-theme = Das Theme { $name } ist nicht installiert. Spurwerk verwendet das Theme Dunkel.
 start-no-log = Das Protokoll kann nicht geschrieben werden. Spurwerk läuft ohne es weiter.
 start-ended-with-failure = Spurwerk musste beendet werden: { $cause }
+start-too-many-files = Es sind zu viele Dateien angegeben. Das Programm mit Fenster öffnet ein Projekt, das ohne Fenster keines.

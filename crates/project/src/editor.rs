@@ -15,6 +15,7 @@ use spwk_track::api::Tolerance;
 use crate::article_use::ArticleUse;
 use crate::command::Command;
 use crate::command::CommandError;
+use crate::edit_summary::EditSummary;
 use crate::project::Project;
 use crate::settings::ProjectSettings;
 
@@ -44,6 +45,7 @@ impl Outcome {
 #[derive(Clone, Debug)]
 struct Step {
     number: u64,
+    summary: EditSummary,
     settings: Option<Settings>,
     track: Edit,
 }
@@ -120,16 +122,16 @@ impl Editor {
         self.saved = Some(state);
     }
 
-    /// Whether there is an edit to undo.
+    /// The edit that [`undo`](Self::undo) would undo.
     #[must_use]
-    pub const fn can_undo(&self) -> bool {
-        !self.done.is_empty()
+    pub fn next_undo(&self) -> Option<EditSummary> {
+        self.done.last().map(|step| step.summary)
     }
 
-    /// Whether there is an edit to redo.
+    /// The edit that [`redo`](Self::redo) would do again.
     #[must_use]
-    pub const fn can_redo(&self) -> bool {
-        !self.undone.is_empty()
+    pub fn next_redo(&self) -> Option<EditSummary> {
+        self.undone.last().map(|step| step.summary)
     }
 
     /// Does what a command asks for, as one step of the history.
@@ -138,6 +140,7 @@ impl Editor {
     ///
     /// The error says why the Project stays as it is.
     pub fn execute(&mut self, command: Command) -> Result<Outcome, CommandError> {
+        let summary = EditSummary::of(&command);
         let (settings, track) = self.edit(command)?;
         if settings.is_none() && track.is_empty() {
             return Ok(Outcome::default());
@@ -145,6 +148,7 @@ impl Editor {
         self.last_number += 1;
         let step = Step {
             number: self.last_number,
+            summary,
             settings,
             track,
         };

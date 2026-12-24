@@ -21,6 +21,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
 use super::*;
+use crate::edit_summary::EditKind;
 
 fn mm(value: f64) -> Length {
     Length::from_millimetres(value)
@@ -66,6 +67,26 @@ fn third_party(version: &str) -> Origin {
 }
 
 #[test]
+fn the_history_names_its_next_steps() {
+    let mut editor = Editor::unsaved(Project::default());
+    editor.execute(place(0.0)).unwrap();
+    editor.execute(place(500.0)).unwrap();
+    let pieces: BTreeSet<_> = editor
+        .project()
+        .track()
+        .pieces()
+        .map(|one| one.id)
+        .collect();
+    let remove = Command::Remove(pieces);
+    editor.execute(remove).unwrap();
+    let summary = |kind, pieces| Some(EditSummary { kind, pieces });
+    assert_eq!(editor.next_undo(), summary(EditKind::Remove, 2));
+    editor.undo().unwrap();
+    assert_eq!(editor.next_undo(), summary(EditKind::Place, 1));
+    assert_eq!(editor.next_redo(), summary(EditKind::Remove, 2));
+}
+
+#[test]
 fn a_change_undone_is_no_change() {
     let mut editor = Editor::opened(Project::default());
     editor.execute(place(0.0)).unwrap();
@@ -77,7 +98,8 @@ fn a_change_undone_is_no_change() {
     editor.undo().unwrap();
     assert!(editor.is_changed());
     editor.execute(place(500.0)).unwrap();
-    assert!(editor.is_changed() && !editor.can_redo());
+    assert!(editor.is_changed());
+    assert_eq!(editor.next_redo(), None);
 }
 
 #[test]
@@ -85,7 +107,8 @@ fn a_command_without_an_effect_is_no_step() {
     let mut editor = Editor::unsaved(Project::default());
     let same = Command::ChangeSettings(ProjectSettings::default());
     editor.execute(same).unwrap();
-    assert!(!editor.can_undo() && !editor.is_changed());
+    assert!(!editor.is_changed());
+    assert_eq!(editor.next_undo(), None);
 }
 
 #[test]

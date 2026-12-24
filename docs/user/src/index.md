@@ -13,6 +13,7 @@ over the network, and neither does the guide.
 |---|---|
 | start Spurwerk for the first time | [Install Spurwerk](install.md) |
 | find your way in the window and arrange it | [The workbench](workbench.md) |
+| begin, open or save a Project | [Projects](projects.md) |
 | change the language, the theme or the size of everything | [Languages](languages.md) |
 | find, move or remove what Spurwerk stores | [Your data](data.md) |
 

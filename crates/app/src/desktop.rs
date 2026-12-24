@@ -5,15 +5,21 @@
 
 use std::thread;
 
+use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
 use spwk_theme::api::InstalledTheme;
+use spwk_ui::api::ProjectDesk;
+use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
 use crate::guide_opener::GuideOpener;
+use crate::model_thread::ModelThread;
+use crate::no_file_chooser::NoFileChooser;
 use crate::preference_map;
 use crate::session::Session;
 use crate::session::Started;
+use crate::session::VERSION_NAME;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
 use crate::user_packs;
@@ -27,6 +33,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         languages,
         store,
         mut notices,
+        project,
     } = started;
     let theme = spwk_theme::api::default_theme()?;
     let (preferences, problem) = preference_map::to_preferences(store.settings());
@@ -40,6 +47,11 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let guide = GuideOpener::new(guide, &NativeFileOpener);
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
+        let storage = Box::new(ProjectFile::new(VERSION_NAME));
+        let mut desk = ModelThread::start(scope, &NativeFileService, storage, &session.log)?;
+        if let Some(project) = project {
+            desk.ask(ProjectRequest::Open(project));
+        }
         Ok(spwk_ui::api::run(Setup {
             languages,
             themes: (theme, user_themes),
@@ -47,6 +59,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             preferences,
             notices,
             store: Box::new(writer),
+            desk: Box::new(desk),
+            chooser: Box::new(NoFileChooser),
             guide: Box::new(guide),
             has_x11,
         })?)

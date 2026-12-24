@@ -23,8 +23,7 @@ fn f1_opens_the_chapter_for_what_is_on_the_screen() {
     window.press(Modifiers::NONE, Key::F1);
     window.press(Modifiers::NONE, Key::Escape);
     window.press(Modifiers::NONE, Key::F1);
-    window.press(Modifiers::NONE, Key::F10);
-    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.go_to_item("Datei", "Einstellungen");
     window.press(Modifiers::NONE, Key::Enter);
     assert!(window.has_dialog());
     window.press(Modifiers::NONE, Key::F1);

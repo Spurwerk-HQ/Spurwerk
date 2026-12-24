@@ -34,3 +34,4 @@ copy-js = false
 "help-workbench.html" = "workbench.html#workspaces"
 "help-settings.html" = "languages.html#choose"
 "help-data.html" = "data.html#where"
+"help-project.html" = "projects.html#files"

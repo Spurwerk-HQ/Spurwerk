@@ -43,18 +43,20 @@ use crate::help::GuideTopic;
 use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::menus;
+use crate::menus::MenuState;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
-use crate::settings_dialog::Change;
+use crate::project_desk::ProjectRequest;
+use crate::project_flow::ProjectFlow;
+use crate::project_text;
 use crate::settings_dialog::SettingsDialog;
-use crate::settings_dialog::SettingsView;
 use crate::setup::Setup;
 use crate::workspace::Workspace;
 
-/// The title of the main window, which is also its name for assistive technology.
+/// The name of the program, and the title of the main window until its first frame.
 pub(crate) const TITLE: &str = "Spurwerk";
 
 /// How long nothing changes before the arrangement of the windows is saved.
@@ -74,6 +76,9 @@ pub(crate) struct Workbench {
     notices: Vec<String>,
     settings: Option<SettingsDialog>,
     help: Help,
+    project: ProjectFlow,
+    /// The title that the main window has.
+    title: String,
     docks: Docks,
     /// Follows the place of the main window.
     place: PlaceWatch,
@@ -118,6 +123,8 @@ impl Workbench {
             notices: setup.notices,
             settings: None,
             help: Help::new(setup.guide),
+            project: ProjectFlow::new(setup.desk, setup.chooser),
+            title: TITLE.to_owned(),
             docks,
             place: PlaceWatch::new(0.0),
             screen,
@@ -164,7 +171,8 @@ impl Workbench {
     ///
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
-        spwk_ui_kit::api::name_window(ui, TITLE);
+        self.update_title(ui);
+        self.project.guard_closing(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
         if !is_modal {
@@ -196,6 +204,7 @@ impl Workbench {
 
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
+        self.project.show(ui, &self.kit, &self.translator);
         self.help.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
@@ -204,12 +213,24 @@ impl Workbench {
         self.save_when_quiet(ui);
     }
 
+    /// Gives the window the name of the Project, also for assistive technology.
+    fn update_title(&mut self, ui: &Ui) {
+        let platform = self.kit.platform();
+        let title = project_text::window_title(self.project.state(), &self.translator, platform);
+        spwk_ui_kit::api::name_window(ui, &title);
+        if title != self.title {
+            ui.send_viewport_cmd(ViewportCommand::Title(title.clone()));
+            self.title = title;
+        }
+    }
+
     /// Whether a dialog of the workbench itself is open.
-    const fn has_dialog(&self) -> bool {
+    fn has_dialog(&self) -> bool {
         self.settings.is_some()
             || !self.notices.is_empty()
             || self.screen.has_dialog()
             || self.help.has_dialog()
+            || self.project.is_modal()
     }
 
     /// Opens the guide from an open dialog, unless the dialog used the keys itself.
@@ -225,6 +246,8 @@ impl Workbench {
     fn open_guide(&mut self, context: &Context) {
         let topic = if !self.notices.is_empty() {
             GuideTopic::Data
+        } else if self.project.is_modal() {
+            GuideTopic::Project
         } else if self.settings.is_some() {
             GuideTopic::Settings
         } else {
@@ -246,14 +269,17 @@ impl Workbench {
         Some(theme.theme())
     }
 
-    fn menu_bar(&self, ui: &mut Ui) -> Option<Command> {
+    fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
         let platform = self.kit.platform();
         let menus = menus::describe(
             &self.translator,
             platform,
             &self.key_map,
-            self.shown,
-            ScreenState::of(ui),
+            MenuState {
+                shown: self.shown,
+                screen: ScreenState::of(ui),
+                project: self.project.state(),
+            },
         );
         let label = self.translator.text(MessageId::new("menu-bar"));
         let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
@@ -352,7 +378,13 @@ impl Workbench {
     }
 
     fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
+        if !command.is_available(self.project.state()) {
+            return;
+        }
         match command {
+            Command::File(command) => self.project.run(ui, command, &self.translator),
+            Command::Undo => self.project.ask(ui, ProjectRequest::Undo),
+            Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
             Command::FullScreen => {
                 let change = self.screen.toggle(ui, &monitors());
                 self.note_screen(ui, change);
@@ -380,57 +412,6 @@ impl Workbench {
             self.notices.clear();
         }
     }
-
-    /// Shows the settings and puts a change into effect at once; `None` once they are closed.
-    fn settings_dialog(&mut self, ui: &Ui, mut dialog: SettingsDialog) -> Option<SettingsDialog> {
-        let view = SettingsView {
-            kit: &self.kit,
-            translator: &self.translator,
-            languages: &self.languages,
-            themes: &self.themes,
-            theme: self.preferences.theme.as_deref(),
-            scale: self.preferences.scale,
-            display: self.preferences.display,
-            key_map: &self.key_map,
-            save: self.store.state(),
-        };
-        let (outcome, change) = dialog.show(ui, &view);
-        if let Some(change) = change {
-            self.apply(ui, change);
-        }
-        (outcome == DialogOutcome::Open).then_some(dialog)
-    }
-
-    fn apply(&mut self, ui: &Ui, change: Change) {
-        match change {
-            Change::Language(tag) => {
-                let Ok(translator) = Translator::new(&self.languages, &tag) else {
-                    return;
-                };
-                self.translator = translator;
-                self.preferences.language = Some(tag);
-            }
-            Change::Theme(id) => {
-                self.preferences.theme = Some(id);
-                if let Some(theme) = self.chosen_theme() {
-                    self.kit = Kit::new(theme.clone(), self.kit.platform());
-                    self.kit.install(ui);
-                }
-            }
-            Change::Scale(scale) => {
-                self.preferences.scale = scale;
-                ui.set_zoom_factor(scale.factor());
-            }
-            Change::Display(path) => self.preferences.display = path,
-            Change::Shortcut(command, keys) => self.key_map.set(command, keys),
-            Change::RestoreShortcuts => self.key_map.restore(),
-        }
-        self.preferences
-            .shortcuts
-            .clone_from(self.key_map.changes());
-        self.save();
-        ui.request_repaint();
-    }
 }
 
 impl App for Workbench {
@@ -446,6 +427,8 @@ impl App for Workbench {
         }
     }
 }
+
+mod settings;
 
 #[cfg(test)]
 mod tests;

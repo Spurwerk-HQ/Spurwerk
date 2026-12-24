@@ -111,6 +111,7 @@ fn pages(folder: Option<&FileLocation>, topic: GuideTopic, language: &str) -> Ve
 /// The page that leads to the section about `topic`; its name is part of the guide's `book.toml`.
 const fn page(topic: GuideTopic) -> &'static str {
     match topic {
+        GuideTopic::Project => "help-project.html",
         GuideTopic::Settings => "help-settings.html",
         GuideTopic::Data => "help-data.html",
         GuideTopic::Workbench | _ => "help-workbench.html",

@@ -72,6 +72,14 @@ impl FileService for NativeFileService {
         temporary.replace(&target.path)?;
         Ok(())
     }
+
+    fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
+        let places = (
+            fs::canonicalize(one.as_path()),
+            fs::canonicalize(other.as_path()),
+        );
+        matches!(places, (Ok(one), Ok(other)) if one == other)
+    }
 }
 
 /// The file that a save replaces or creates.
@@ -185,6 +193,16 @@ mod tests {
     #[test]
     fn meets_the_contract_of_the_file_service() {
         assert_eq!(check_file_service(|| Fixture(TestFolder::new())), Ok(()));
+    }
+
+    #[test]
+    fn a_file_is_known_under_another_spelling_of_its_path() {
+        let folder = TestFolder::new();
+        let file = folder.location("Project.spwk");
+        fs::write(file.as_path(), "old").unwrap();
+        fs::create_dir(folder.location("more").as_path()).unwrap();
+        let detour = folder.location("more").join("..").join("Project.spwk");
+        assert!(NativeFileService.is_same_file(&file, &detour));
     }
 
     #[test]

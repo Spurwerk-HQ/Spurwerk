@@ -7,6 +7,7 @@ pub mod api;
 
 mod article_use;
 mod command;
+mod edit_summary;
 mod editor;
 mod project;
 mod settings;

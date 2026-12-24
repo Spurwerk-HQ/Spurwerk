@@ -93,6 +93,10 @@ impl FileService for DiskFileService {
         write(&mut content)?;
         Ok(fs::write(file.as_path(), content)?)
     }
+
+    fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
+        one == other && one.as_path().is_file()
+    }
 }
 
 #[cfg(test)]

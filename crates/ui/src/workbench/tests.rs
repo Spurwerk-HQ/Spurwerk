@@ -31,11 +31,13 @@ use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
+use crate::project_desk::ProjectState;
 
 mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod project;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -77,6 +79,7 @@ struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
+    files: project::Files,
 }
 
 /// What a test starts the window with.
@@ -88,6 +91,7 @@ struct Start {
     notices: Vec<String>,
     save: SaveState,
     guide: GuideState,
+    project: ProjectState,
     size: Vec2,
     monitors: Vec<Monitor>,
 }
@@ -102,6 +106,7 @@ impl Default for Start {
             notices: Vec::new(),
             save: SaveState::Saved,
             guide: GuideState::Opened,
+            project: ProjectState::default(),
             size: smallest(1.0),
             monitors: Vec::new(),
         }
@@ -128,6 +133,7 @@ impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
+        let files = project::Files::new(self.project);
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
@@ -139,6 +145,8 @@ impl Start {
                 saved: Rc::clone(&saved),
                 state: self.save,
             }),
+            desk: files.desk(),
+            chooser: files.chooser(),
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
                 state: self.guide,
@@ -172,6 +180,7 @@ impl Start {
             harness,
             saved,
             opened,
+            files,
         }
     }
 }
@@ -214,6 +223,24 @@ impl Window {
         panic!("{label} cannot be reached, only {seen:?}");
     }
 
+    /// Opens the menu bar and presses the arrow keys until the item `label` of `menu` has the
+    /// focus.
+    fn go_to_item(&mut self, menu: &str, label: &str) {
+        self.press(Modifiers::NONE, Key::F10);
+        self.press_until(Key::ArrowRight, menu);
+        self.press_until(Key::ArrowDown, label);
+    }
+
+    fn press_until(&mut self, key: Key, label: &str) {
+        for _ in 0..20 {
+            if self.focused().as_deref() == Some(label) {
+                return;
+            }
+            self.press(Modifiers::NONE, key);
+        }
+        panic!("{label} is not reached, only {:?}", self.focused());
+    }
+
     /// Opens the page with the shortcuts, with the keyboard alone.
     fn open_shortcuts(&mut self) {
         self.press(Modifiers::COMMAND, Key::Comma);
@@ -225,15 +252,17 @@ impl Window {
 
 #[test]
 fn the_tree_names_everything_in_both_languages() {
-    for (language, menus, names) in [
+    for (language, title, menus, names) in [
         (
             "en-GB",
-            ["File", "View", "Help"],
+            "Untitled – Spurwerk",
+            ["File", "Edit", "View", "Help"],
             ["Plan", "Simulate", "Build", "Manage", "Operate"],
         ),
         (
             "de-DE",
-            ["Datei", "Ansicht", "Hilfe"],
+            "Unbenannt – Spurwerk",
+            ["Datei", "Bearbeiten", "Ansicht", "Hilfe"],
             ["Planen", "Simulieren", "Bauen", "Verwalten", "Betreiben"],
         ),
     ] {
@@ -246,7 +275,7 @@ fn the_tree_names_everything_in_both_languages() {
         let harness = &window.harness;
         assert_eq!(
             harness.root().accesskit_node().label().as_deref(),
-            Some("Spurwerk")
+            Some(title)
         );
         harness.get_by_role_and_label(Role::MenuBar, &window.text("menu-bar"));
         harness.get_by_role_and_label(Role::TabList, &window.text("workspaces"));
@@ -287,9 +316,7 @@ fn every_workspace_has_a_shortcut() {
 #[test]
 fn the_menu_bar_leads_to_every_command() {
     let mut window = Start::default().open();
-    window.press(Modifiers::NONE, Key::F10);
-    window.press(Modifiers::NONE, Key::ArrowRight);
-    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.go_to_item("View", "Plan");
     let plan = window
         .harness
         .get_by_role_and_label(Role::MenuItemRadio, "Plan");
@@ -298,8 +325,7 @@ fn the_menu_bar_leads_to_every_command() {
     window.press(Modifiers::NONE, Key::Enter);
     assert_eq!(window.shown_panel().as_deref(), Some("Simulate"));
 
-    window.press(Modifiers::NONE, Key::F10);
-    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.go_to_item("File", "Settings");
     window.press(Modifiers::NONE, Key::Enter);
     assert!(window.has_dialog());
 }

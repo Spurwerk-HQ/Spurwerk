@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -23,6 +23,9 @@ view code never asks for the operating system:
 | Entry | Windows | macOS | Linux |
 |---|---|---|---|
 | Primary modifier | Ctrl | ⌘ | Ctrl |
+| New, open, save, save as | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S | ⌘N, ⌘O, ⌘S, ⇧⌘S | Ctrl+N, Ctrl+O, Ctrl+S, Shift+Ctrl+S |
+| Title of the main window | Project, state and program: "Harbour (changed) – Spurwerk" | Project and state (part 02 §7) | As macOS |
+| Undo | Ctrl+Z | ⌘Z | Ctrl+Z |
 | Redo | Ctrl+Y and Ctrl+Shift+Z | ⇧⌘Z | Shift+Ctrl+Z |
 | Quit | Alt+F4 | ⌘Q | Ctrl+Q |
 | Settings | "Settings", no shortcut | "Settings…", ⌘-comma | "Preferences", Ctrl+comma |
@@ -88,6 +91,14 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
   or No, and the safe action is the default (part 03 §3.4).
 - Commands in operation, such as switching a turnout or setting a route, are never confirmed;
   they can only be countered. The emergency stop needs no confirmation (R-SAFE-8).
+
+- A Project with unsaved changes is put away only after a question: at "New", "Open…" and "Quit",
+  and when the desktop closes the window. The dialog "Save changes?" names the Project and offers
+  "Save", the default, "Discard changes", which is destructive (§7), and "Cancel". After "Save" the
+  wish follows only once the file is written; if that fails, the Project stays open and a dialog says
+  why.
+- The title of the main window says in words that a Project is changed or read-only, never with a
+  symbol alone, so that a screen reader reads it with the name of the window.
 
 ## 7. Destructive actions
 

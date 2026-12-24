@@ -43,6 +43,7 @@ pub fn check_file_service<F: FileServiceFixture>(new: impl Fn() -> F) -> Result<
         leaves_no_trace_of_an_interrupted_first_save,
         reads_no_more_than_the_limit,
         names_what_is_missing,
+        knows_a_file_again,
     ];
     for rule in rules {
         rule(&new())?;
@@ -118,4 +119,17 @@ fn names_what_is_missing(fixture: &dyn FileServiceFixture) -> Result<(), Violati
     expect(rule, &read(fixture, LIMIT), &Err(FileError::NotFound))?;
     let result = save(fixture, "missing/Project.spwk", NEW);
     expect(rule, &result, &Err(FileError::NotFound))
+}
+
+fn knows_a_file_again(fixture: &dyn FileServiceFixture) -> Result<(), Violation> {
+    let rule = "a file is the same as itself, and a missing file is the same as none";
+    let is_same = |one: &str, other: &str| {
+        let (one, other) = (fixture.location(one), fixture.location(other));
+        fixture.service().is_same_file(&one, &other)
+    };
+    expect(rule, &is_same(FILE, FILE), &false)?;
+    expect(rule, &save(fixture, FILE, OLD), &Ok(()))?;
+    expect(rule, &save(fixture, "Copy.spwk", OLD), &Ok(()))?;
+    expect(rule, &is_same(FILE, FILE), &true)?;
+    expect(rule, &is_same(FILE, "Copy.spwk"), &false)
 }

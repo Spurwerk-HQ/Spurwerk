@@ -84,6 +84,9 @@ pub(crate) fn text(error: &StartError, translator: &Translator) -> String {
         StartError::Usage(UsageError::MissingValue(option)) => {
             with_name(MessageId::new("start-option-without-value"), option)
         }
+        StartError::Usage(UsageError::TooManyFiles) => translator
+            .text(MessageId::new("start-too-many-files"))
+            .into_owned(),
         StartError::Locate(error) => {
             let id = match error {
                 LocateError::InvalidPath => MessageId::new("start-data-root-invalid"),

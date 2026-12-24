@@ -43,6 +43,18 @@ pub use crate::preferences::SaveFailure;
 pub use crate::preferences::SaveState;
 pub use crate::preferences::ShortcutChanges;
 pub use crate::preferences::UiScale;
+pub use crate::project_desk::Changes;
+pub use crate::project_desk::MissingPart;
+pub use crate::project_desk::MissingReason;
+pub use crate::project_desk::OpenFailure;
+pub use crate::project_desk::ProjectAccess;
+pub use crate::project_desk::ProjectDesk;
+pub use crate::project_desk::ProjectMessage;
+pub use crate::project_desk::ProjectPart;
+pub use crate::project_desk::ProjectRequest;
+pub use crate::project_desk::ProjectState;
+pub use crate::project_desk::SaveProblem;
+pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
 

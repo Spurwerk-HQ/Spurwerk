@@ -19,6 +19,17 @@ pub struct Number {
     pub decimals: usize,
 }
 
+impl Number {
+    /// A count of things.
+    #[must_use]
+    pub fn whole(count: usize) -> Self {
+        Self {
+            value: u32::try_from(count).map_or(f64::from(u32::MAX), f64::from),
+            decimals: 0,
+        }
+    }
+}
+
 /// A day of the Gregorian calendar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Date {
