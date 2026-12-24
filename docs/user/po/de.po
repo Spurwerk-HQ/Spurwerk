@@ -752,6 +752,10 @@ msgid "_X_ and _Y_ say where the piece starts, and _Direction_ where it leads fr
 msgstr "_X_ und _Y_ sagen, wo das Gleis anfängt, und _Richtung_, wohin es von dort führt: 0° ist nach rechts, 90° nach oben."
 
 #: src/plan.md
+msgid "_Joints_ lists the ends that are joined to other track. Choose there which rails the joint insulates. _Left_ and _right_ are seen in the direction in which the track leaves the piece. A bar across the rail marks an insulated joint on the plan."
+msgstr "_Schienenstöße_ führt die Enden auf, die mit anderem Gleis verbunden sind. Dort wählst du, welche Schienen der Stoß isoliert. _Links_ und _rechts_ gelten in der Richtung, in der das Gleis das Stück verlässt. Ein Strich quer über der Schiene kennzeichnet einen Isolierstoß im Plan."
+
+#: src/plan.md
 msgid "_Layer_ and _Locked_ apply to everything that is selected."
 msgstr "_Ebene_ und _Gesperrt_ gelten für alles, was ausgewählt ist."
 

@@ -95,6 +95,8 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
 
+- The bars of insulated joints belong to the track and show in every view, also without the polarity
+  overlay.
 - At a zoom where the two rails of a track lie less than 3 dip apart, a track draws as one line and
   the polarity overlay shows a split line along it.
 - A finding's marker is drawn over everything else, on a disc of `surface.panel`, so that its

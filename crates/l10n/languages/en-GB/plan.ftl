@@ -100,6 +100,18 @@ inspector-x = X
 inspector-y = Y
 # Direction of the track at its start, 0 to the right and 90 to the top of the plan.
 inspector-direction = Direction
+# Heading of the part of the form with the joints between the object and the track beside it.
+inspector-joints = Joints
+# Label of the choice of what a joint does. $number is the number of the end of the object, from 1.
+inspector-joint = End { $number }
+# The joint conducts in both rails.
+joint-conducting = Conducting
+# The joint is insulated in the left rail, seen in the direction in which the track leaves the object.
+joint-insulated-left = Left rail insulated
+# The joint is insulated in the right rail, seen in the direction in which the track leaves the object.
+joint-insulated-right = Right rail insulated
+# The joint is insulated in both rails.
+joint-insulated-both = Both rails insulated
 # Heading of the part of the form with the layer and the lock.
 inspector-arrangement = Arrangement
 # The layer of the plan on which the object lies.

@@ -18,10 +18,10 @@ use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Parting;
 use crate::connecting::Tolerance;
+use crate::connection::Connection;
 use crate::drawing::curve_between;
 use crate::edit::Change;
 use crate::edit::Edit;
-use crate::piece::Connection;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::piece::Source;
@@ -65,12 +65,15 @@ impl TrackPlan {
             end(new_id, START),
         )));
         for (own, other) in self.connections_of(id) {
+            let insulation = self.insulation(own);
             let own = if own.index == END {
                 end(new_id, END)
             } else {
                 own
             };
-            edit.push(Change::Joined(Connection::new(own, other)));
+            edit.push(Change::Joined(Connection::insulated(
+                own, other, insulation,
+            )));
         }
         Ok(edit)
     }
@@ -116,12 +119,15 @@ impl TrackPlan {
             let outer = self
                 .connections_of(near.piece)
                 .find(|(own, partner)| *own != near && !both.contains(&partner.piece));
-            if let Some((_, partner)) = outer {
+            if let Some((outer, partner)) = outer {
+                let insulation = self.insulation(outer);
                 let own = EndpointRef {
                     piece: first.id,
                     index,
                 };
-                edit.push(Change::Joined(Connection::new(own, partner)));
+                edit.push(Change::Joined(Connection::insulated(
+                    own, partner, insulation,
+                )));
             }
         }
         Ok(edit)

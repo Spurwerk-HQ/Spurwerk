@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
@@ -20,6 +21,8 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 
 /// The gauge of H0.
@@ -83,6 +86,22 @@ pub(crate) fn short_bend() -> Arc<Project> {
     let radius = Length::from_millimetres(200.0);
     let bend = Curve::arc(start.end(), radius, Side::Left, Angle::from_degrees(30.0)).unwrap();
     Arc::new(editor_with(vec![start, bend]).project().clone())
+}
+
+/// Four straights in a line whose joints interrupt the left rail, the right one and both.
+pub(crate) fn insulated_line() -> Arc<Project> {
+    let mut editor = editor_with([0.0, 100.0, 200.0, 300.0].map(|x| straight(x, 0.0)).into());
+    for (place, insulation) in [Insulation::Left, Insulation::Right, Insulation::Both]
+        .into_iter()
+        .enumerate()
+    {
+        let end = EndpointRef {
+            piece: piece_id(editor.project(), place),
+            index: EndpointIndex(1),
+        };
+        editor.execute(Command::Insulate(end, insulation)).unwrap();
+    }
+    Arc::new(editor.project().clone())
 }
 
 /// A bend below the minimum radius between a gap and a free end.

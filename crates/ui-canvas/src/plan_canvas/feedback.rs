@@ -6,6 +6,7 @@
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Ui;
+use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
@@ -14,6 +15,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::LengthToken;
 use spwk_track::api::DrawnTrack;
+use spwk_track::api::Insulation;
 use spwk_ui_kit::api::is_focus_visible;
 use spwk_ui_kit::api::paint_focus_ring;
 
@@ -47,6 +49,7 @@ impl PlanCanvas {
             .and_then(|gesture| held(ui, view, gesture, camera, selection));
         let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
         let seen = camera.seen(response.rect.size());
+        self.paint_insulation(view, &marks, seen);
         let chosen = selection.objects().iter();
         let chosen: Vec<_> = chosen
             .filter_map(|id| self.plan.piece(*id))
@@ -80,6 +83,22 @@ impl PlanCanvas {
                 Rect::from_two_pos(corners[0], corners[1])
             });
             paint_focus_ring(ui, view.kit, place);
+        }
+    }
+
+    /// The insulated joints between the pieces that are drawn.
+    fn paint_insulation(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+        let track = view.project.track();
+        for connection in track.connections() {
+            let insulation = connection.insulation();
+            if insulation == Insulation::None {
+                continue;
+            }
+            let [first, _] = connection.ends();
+            let place = self.plan.piece(first.piece).zip(track.endpoint(first));
+            if let Some((placed, end)) = place.filter(|(placed, _)| placed.bounds.meets(seen)) {
+                marks.insulation(end, insulation, placed.half_gauge());
+            }
         }
     }
 

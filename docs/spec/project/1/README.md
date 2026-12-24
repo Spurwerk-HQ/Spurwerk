@@ -91,7 +91,9 @@ Beyond the schemas these rules hold:
   of the curve is its length times the mean of the two.
 - **Placement.** A shape is mirrored at its x axis if `mirrored`, then turned about its origin, then
   moved.
-- **Connections.** An endpoint is part of at most one connection.
+- **Connections.** An endpoint is part of at most one connection. `insulated` names the rails that the
+  joint interrupts, `left`, `right` or `both`, as seen from the first of its `ends` looking away from
+  that piece.
 
 ## Limits
 

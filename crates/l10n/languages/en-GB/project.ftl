@@ -57,6 +57,7 @@ command-undo = { $edit ->
     [bridge] Undo closing the gap
     [split] Undo split
     [merge] Undo merge
+    [insulate] Undo change of insulation
     [reshape] Undo change of shape
     [lock] { $count ->
         [one] Undo locking { $count } piece
@@ -96,6 +97,7 @@ command-redo = { $edit ->
     [bridge] Redo closing the gap
     [split] Redo split
     [merge] Redo merge
+    [insulate] Redo change of insulation
     [reshape] Redo change of shape
     [lock] { $count ->
         [one] Redo locking { $count } piece

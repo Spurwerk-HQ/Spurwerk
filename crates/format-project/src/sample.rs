@@ -37,6 +37,7 @@ use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
@@ -244,7 +245,11 @@ fn small_layout() -> Project {
         piece,
         index: EndpointIndex(index),
     };
-    let connections = vec![Connection::new(end(one, 1), end(two, 0))];
+    let connections = vec![Connection::insulated(
+        end(one, 1),
+        end(two, 0),
+        Insulation::Left,
+    )];
     let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
     let settings = ProjectSettings::default()
         .with_scale(Scale::new(87.0))

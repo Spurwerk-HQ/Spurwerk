@@ -46,8 +46,26 @@ impl TrackPlan {
             };
             edit.push(changed(before, after));
         }
+        if movement.is_mirrored() {
+            self.mirror_insulation(&mut edit, pieces);
+        }
         self.join_after(&mut edit, pieces, Partners::OutsideGroup, tolerance);
         Ok(edit)
+    }
+
+    /// Swaps the rails of the insulated joints between `pieces`, which are mirrored together.
+    fn mirror_insulation(&self, edit: &mut Edit, pieces: &BTreeSet<ObjectId>) {
+        let within = self.connections().filter(|connection| {
+            let mut ends = connection.ends().into_iter();
+            ends.all(|end| pieces.contains(&end.piece))
+        });
+        for before in within {
+            let after = before.mirrored();
+            if before != after {
+                edit.push(Change::Parted(before));
+                edit.push(Change::Joined(after));
+            }
+        }
     }
 
     /// Locks pieces against changes or releases them.

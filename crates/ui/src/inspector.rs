@@ -19,6 +19,8 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_ui_canvas::api::Selection;
@@ -117,12 +119,16 @@ impl<'a> Inspected<'a> {
             }),
             _ => None,
         };
+        let joints = match self.pieces {
+            [piece] => self.joints(ui, piece),
+            _ => None,
+        };
         let arrangement = self.section(ui, MessageId::new("inspector-arrangement"), |ui| {
             let layer = self.layer(ui);
             let lock = self.lock(ui);
             layer.or(lock)
         });
-        track.or(position).or(arrangement)
+        track.or(position).or(joints).or(arrangement)
     }
 
     /// Adds a section; the first one is headed by what is selected.
@@ -235,6 +241,42 @@ impl<'a> Inspected<'a> {
         })
     }
 
+    /// The joints at the ends of the piece, or nothing if all its ends are free.
+    fn joints(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
+        let track = self.context.state.project.track();
+        let ends: Vec<_> = track.connections_of(piece.id).map(|(end, _)| end).collect();
+        if ends.is_empty() {
+            return None;
+        }
+        self.section(ui, MessageId::new("inspector-joints"), |ui| {
+            let mut edit = None;
+            for end in ends {
+                let chosen = self.joint(ui, end);
+                edit = edit.or(chosen);
+            }
+            edit
+        })
+    }
+
+    /// Which rails the joint at `end` interrupts.
+    fn joint(&self, ui: &mut Ui, end: EndpointRef) -> Option<Edit> {
+        let translator = self.context.translator;
+        let number = Arguments::new().number("number", Number::whole(end.index.0 + 1));
+        let label = translator.text_with(MessageId::new("inspector-joint"), &number);
+        let names = Insulation::ALL.map(|insulation| translator.text(insulation_name(insulation)));
+        let names = names.each_ref().map(AsRef::as_ref);
+        let current = self.context.state.project.track().insulation(end);
+        let shown = Insulation::ALL.iter().position(|one| *one == current);
+        let can_edit = self.form.access == FieldAccess::Editable;
+        let chosen = ui.add_enabled_ui(can_edit, |ui| {
+            DropDown::new(end.index, &label, &names)
+                .label_place(LabelPlace::Beside)
+                .show(ui, self.context.kit, shown.unwrap_or_default())
+        });
+        let insulation = Insulation::ALL.get(chosen.inner?)?;
+        Some(Edit::Insulate(end, *insulation))
+    }
+
     fn layer(&self, ui: &mut Ui) -> Option<Edit> {
         let translator = self.context.translator;
         let layers = self.context.state.project.track().layers();
@@ -283,6 +325,15 @@ impl<'a> Inspected<'a> {
 
     fn ids(&self) -> BTreeSet<ObjectId> {
         self.pieces.iter().map(|piece| piece.id).collect()
+    }
+}
+
+const fn insulation_name(insulation: Insulation) -> MessageId {
+    match insulation {
+        Insulation::None => MessageId::new("joint-conducting"),
+        Insulation::Left => MessageId::new("joint-insulated-left"),
+        Insulation::Right => MessageId::new("joint-insulated-right"),
+        Insulation::Both => MessageId::new("joint-insulated-both"),
     }
 }
 

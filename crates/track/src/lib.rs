@@ -10,6 +10,7 @@
 pub mod api;
 
 mod connecting;
+mod connection;
 mod cutting;
 mod drawing;
 mod edit;

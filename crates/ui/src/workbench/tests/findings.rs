@@ -41,7 +41,7 @@ fn open_with_gap(language: &str) -> Window {
 }
 
 impl Window {
-    fn click_on(&mut self, role: Role, label: &str) {
+    pub(super) fn click_on(&mut self, role: Role, label: &str) {
         self.harness.get_by_role_and_label(role, label).click();
         self.harness.run();
     }

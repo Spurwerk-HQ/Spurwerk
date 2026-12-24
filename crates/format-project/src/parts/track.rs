@@ -18,6 +18,7 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
@@ -42,7 +43,30 @@ pub(crate) struct TrackPart {
     /// The track pieces.
     pieces: Vec<PieceValue>,
     /// The pairs of joined endpoints. No endpoint is in two of them.
-    connections: Vec<[EndpointValue; 2]>,
+    connections: Vec<ConnectionValue>,
+}
+
+/// Two joined endpoints.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConnectionValue {
+    /// The endpoints.
+    ends: [EndpointValue; 2],
+    /// The rails that the joint interrupts; without it both conduct.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    insulated: Option<InsulatedValue>,
+}
+
+/// The rails that an insulated joint interrupts, seen from its first endpoint looking away from the
+/// piece.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+enum InsulatedValue {
+    Left,
+    Right,
+    Both,
 }
 
 /// A layer.
@@ -115,10 +139,7 @@ impl From<&TrackPlan> for TrackPart {
         Self {
             layers: plan.layers().iter().map(LayerValue::from).collect(),
             pieces: plan.pieces().map(|piece| piece.as_ref().into()).collect(),
-            connections: plan
-                .connections()
-                .map(|connection| connection.ends().map(EndpointValue::from))
-                .collect(),
+            connections: plan.connections().map(ConnectionValue::from).collect(),
         }
     }
 }
@@ -153,6 +174,39 @@ impl From<&Piece> for PieceValue {
             },
             locked: piece.is_locked,
         }
+    }
+}
+
+impl From<Connection> for ConnectionValue {
+    fn from(connection: Connection) -> Self {
+        Self {
+            ends: connection.ends().map(EndpointValue::from),
+            insulated: match connection.insulation() {
+                Insulation::None => None,
+                Insulation::Left => Some(InsulatedValue::Left),
+                Insulation::Right => Some(InsulatedValue::Right),
+                Insulation::Both => Some(InsulatedValue::Both),
+            },
+        }
+    }
+}
+
+impl TryFrom<ConnectionValue> for Connection {
+    type Error = Invalid;
+
+    fn try_from(connection: ConnectionValue) -> Result<Self, Invalid> {
+        let [one, other] = connection.ends;
+        let insulation = match connection.insulated {
+            None => Insulation::None,
+            Some(InsulatedValue::Left) => Insulation::Left,
+            Some(InsulatedValue::Right) => Insulation::Right,
+            Some(InsulatedValue::Both) => Insulation::Both,
+        };
+        Ok(Self::insulated(
+            one.try_into()?,
+            other.try_into()?,
+            insulation,
+        ))
     }
 }
 
@@ -197,8 +251,8 @@ impl TrackPart {
         let connections = self
             .connections
             .into_iter()
-            .map(|[one, other]| Ok(Connection::new(one.try_into()?, other.try_into()?)))
-            .collect::<Result<Vec<_>, Invalid>>()?;
+            .map(Connection::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
         TrackPlan::from_parts(layers, pieces, connections).or(Err(Invalid))
     }
 }

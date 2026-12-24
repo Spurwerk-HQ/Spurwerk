@@ -74,6 +74,9 @@ it in steps with the arrow keys and with Page Up and Page Down. Esc takes back w
   piece keeps its start.
 - *X* and *Y* say where the piece starts, and *Direction* where it leads from there: 0° is to the
   right, 90° upwards.
+- *Joints* lists the ends that are joined to other track. Choose there which rails the joint insulates.
+  *Left* and *right* are seen in the direction in which the track leaves the piece. A bar across the
+  rail marks an insulated joint on the plan.
 - *Layer* and *Locked* apply to everything that is selected.
 
 You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2"`. Choose the unit in which

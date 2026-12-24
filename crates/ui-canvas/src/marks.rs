@@ -15,10 +15,12 @@ use eframe::egui::Vec2;
 use glam::DVec2;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
+use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 use spwk_ui_kit::api::Kit;
 
@@ -74,6 +76,33 @@ impl Marks<'_> {
             .chain(back)
             .map(|point| self.camera.to_screen(point, self.view))
             .collect()
+    }
+
+    /// Bars across the rails that an insulated joint at `end` interrupts, `half_gauge` millimetres
+    /// beside the middle of the track.
+    pub(crate) fn insulation(&self, end: Pose, insulation: Insulation, half_gauge: f64) {
+        let stroke = self.kit.stroke(
+            LengthToken::StrokeSelectionIndicator,
+            ColourToken::TextPrimary,
+        );
+        let left = end.tangent().perp();
+        let half = left
+            * self
+                .camera
+                .reach(self.kit.length(LengthToken::SizeHandle) / 2.0);
+        let rails = [
+            (insulation.interrupts_left(), left),
+            (insulation.interrupts_right(), -left),
+        ];
+        for (_, side) in rails
+            .into_iter()
+            .filter(|(is_interrupted, _)| *is_interrupted)
+        {
+            let rail = end.position + side * half_gauge;
+            let ends = [rail - half, rail + half];
+            let ends = ends.map(|point| self.camera.to_screen(point, self.view));
+            self.painter.line_segment(ends, stroke);
+        }
     }
 
     /// The handles at the ends of a selected piece.

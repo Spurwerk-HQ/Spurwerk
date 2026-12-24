@@ -1,15 +1,18 @@
 {
   "connections": [
-    [
-      {
-        "endpoint": 1,
-        "piece": 3
-      },
-      {
-        "endpoint": 0,
-        "piece": 4
-      }
-    ]
+    {
+      "ends": [
+        {
+          "endpoint": 1,
+          "piece": 3
+        },
+        {
+          "endpoint": 0,
+          "piece": 4
+        }
+      ],
+      "insulated": "left"
+    }
   ],
   "layers": [
     {

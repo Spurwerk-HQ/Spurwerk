@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::connection::Connection;
 use crate::layer::Layer;
-use crate::piece::Connection;
 use crate::piece::Piece;
 
 /// One change of a plan with the state on both sides of it.

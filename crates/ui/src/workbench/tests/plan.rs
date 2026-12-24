@@ -191,6 +191,38 @@ fn an_empty_plan_says_so_in_the_list() {
 }
 
 #[test]
+fn a_joint_is_insulated_in_the_inspector() {
+    let mut editor = Editor::new(Project::default());
+    let layer = editor.project().track().layers()[0].id;
+    let straight = |x: f64| Curve::between((x, 0.0).into(), (x + 100.0, 0.0).into()).unwrap();
+    let curves = vec![straight(0.0), straight(100.0)];
+    editor.execute(Edit::PlaceFree { curves, layer }).unwrap();
+    let mut window = open(ProjectState {
+        project: Arc::new(editor.project().clone()),
+        ..ProjectState::default()
+    });
+    window.click_on(Role::GridCell, "Straight 2");
+    assert!(window.harness.query_by_label("End 1").is_none());
+    window
+        .harness
+        .get_by_role_and_label(Role::ComboBox, "End 2")
+        .focus();
+    window.harness.run();
+    window.press(Modifiers::NONE, Key::Enter);
+    window
+        .harness
+        .get_by_role_and_label(Role::ListBoxOption, "Left rail insulated")
+        .click_accesskit();
+    window.harness.run();
+    let requests = window.files.requests();
+    let edit = requests.last().unwrap();
+    assert!(
+        edit.starts_with("Edit Insulate") && edit.ends_with("Left)"),
+        "{edit}"
+    );
+}
+
+#[test]
 fn a_length_is_typed_in_the_inspector() {
     let mut window = open(two_straights());
     window.press(Modifiers::COMMAND, Key::A);

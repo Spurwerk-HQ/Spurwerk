@@ -64,6 +64,12 @@ impl Placed {
         half_width(self.drawn.gauge)
     }
 
+    /// Half the distance between the rails in millimetres, 0 if it is not known.
+    pub(crate) fn half_gauge(&self) -> f64 {
+        let gauge = self.drawn.gauge;
+        gauge.map_or(0.0, |gauge| gauge.millimetres() / 2.0)
+    }
+
     fn takes_input(&self) -> bool {
         self.drawn.input == Input::Taken
     }
@@ -192,11 +198,7 @@ impl DrawnPlan {
             let curves = placed.drawn.piece.curves();
             let distances = curves.iter().map(|curve| curve.nearest(point).distance);
             let distance = distances.min_by(Length::total_cmp)?.millimetres();
-            let half_width = placed
-                .drawn
-                .gauge
-                .map_or(0.0, |gauge| gauge.millimetres() / 2.0);
-            (distance <= reach + half_width).then_some((placed.drawn.piece.id, distance))
+            (distance <= reach + placed.half_gauge()).then_some((placed.drawn.piece.id, distance))
         });
         distances
             .min_by(|(_, one), (_, other)| one.total_cmp(other))

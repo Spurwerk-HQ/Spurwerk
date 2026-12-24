@@ -29,6 +29,7 @@ use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
 use crate::test_plan::faulty;
 use crate::test_plan::found_in;
+use crate::test_plan::insulated_line;
 use crate::test_plan::oval;
 use crate::test_plan::piece_id;
 use crate::test_plan::short_bend;
@@ -75,6 +76,11 @@ fn whole_layout() {
 #[test]
 fn sleepers() {
     compare(short_bend(), "sleepers");
+}
+
+#[test]
+fn insulated_joints() {
+    compare(insulated_line(), "insulated-joints");
 }
 
 #[test]

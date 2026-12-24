@@ -114,27 +114,3 @@ pub struct EndpointRef {
     /// The endpoint of the piece.
     pub index: EndpointIndex,
 }
-
-/// Two endpoints that are joined.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Connection {
-    first: EndpointRef,
-    second: EndpointRef,
-}
-
-impl Connection {
-    /// The connection of two endpoints, whichever comes first.
-    #[must_use]
-    pub fn new(one: EndpointRef, other: EndpointRef) -> Self {
-        Self {
-            first: one.min(other),
-            second: one.max(other),
-        }
-    }
-
-    /// Both endpoints.
-    #[must_use]
-    pub const fn ends(self) -> [EndpointRef; 2] {
-        [self.first, self.second]
-    }
-}

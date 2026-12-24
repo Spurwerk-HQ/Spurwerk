@@ -4,12 +4,13 @@
 //! The interface of this crate.
 
 pub use crate::connecting::Tolerance;
+pub use crate::connection::Connection;
+pub use crate::connection::Insulation;
 pub use crate::drawing::DrawnTrack;
 pub use crate::edit::Change;
 pub use crate::edit::Edit;
 pub use crate::layer::Colour;
 pub use crate::layer::Layer;
-pub use crate::piece::Connection;
 pub use crate::piece::EndpointRef;
 pub use crate::piece::Piece;
 pub use crate::piece::Source;

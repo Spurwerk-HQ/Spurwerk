@@ -11,6 +11,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
 use spwk_track::api::Refusal;
@@ -59,6 +60,8 @@ pub enum Command {
     Connect(EndpointRef, EndpointRef),
     /// Parts the two endpoints that are joined here.
     Disconnect(EndpointRef),
+    /// Insulates the joint at an endpoint, or makes it conduct, as seen from there.
+    Insulate(EndpointRef, Insulation),
     /// Parts pieces from each other and from all others.
     Separate(BTreeSet<ObjectId>),
     /// Closes the gap between two endpoints with free track.

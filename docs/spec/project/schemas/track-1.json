@@ -1,6 +1,36 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "ConnectionValue": {
+      "additionalProperties": false,
+      "description": "Two joined endpoints.",
+      "properties": {
+        "ends": {
+          "description": "The endpoints.",
+          "items": {
+            "$ref": "#/$defs/EndpointValue"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "insulated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InsulatedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rails that the joint interrupts; without it both conduct."
+        }
+      },
+      "required": [
+        "ends"
+      ],
+      "type": "object"
+    },
     "CurveValue": {
       "description": "A curve of the centre line.",
       "oneOf": [
@@ -121,6 +151,15 @@
       "maximum": 9007199254740991,
       "minimum": 1,
       "type": "integer"
+    },
+    "InsulatedValue": {
+      "description": "The rails that an insulated joint interrupts, seen from its first endpoint looking away from the\npiece.",
+      "enum": [
+        "left",
+        "right",
+        "both"
+      ],
+      "type": "string"
     },
     "LayerValue": {
       "additionalProperties": false,
@@ -324,12 +363,7 @@
     "connections": {
       "description": "The pairs of joined endpoints. No endpoint is in two of them.",
       "items": {
-        "items": {
-          "$ref": "#/$defs/EndpointValue"
-        },
-        "maxItems": 2,
-        "minItems": 2,
-        "type": "array"
+        "$ref": "#/$defs/ConnectionValue"
       },
       "type": "array"
     },

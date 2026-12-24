@@ -11,10 +11,11 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::connection::Connection;
+use crate::connection::Insulation;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::layer::Layer;
-use crate::piece::Connection;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::piece::Source;
@@ -27,8 +28,16 @@ use crate::refusal::Refusal;
 pub struct TrackPlan {
     pieces: BTreeMap<ObjectId, Arc<Piece>>,
     /// Each connection from both of its ends.
-    connections: BTreeMap<EndpointRef, EndpointRef>,
+    connections: BTreeMap<EndpointRef, Partner>,
     layers: Vec<Layer>,
+}
+
+/// What an endpoint is joined to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Partner {
+    end: EndpointRef,
+    /// Seen from the endpoint that this is the partner of.
+    insulation: Insulation,
 }
 
 impl Default for TrackPlan {
@@ -112,14 +121,28 @@ impl TrackPlan {
     pub fn connections(&self) -> impl Iterator<Item = Connection> {
         self.connections
             .iter()
-            .filter(|(from, to)| from < to)
-            .map(|(from, to)| Connection::new(*from, *to))
+            .filter(|(from, to)| **from < to.end)
+            .map(|(from, to)| Connection::insulated(*from, to.end, to.insulation))
+    }
+
+    /// The connection at `end`.
+    #[must_use]
+    pub fn connection(&self, end: EndpointRef) -> Option<Connection> {
+        let partner = self.connections.get(&end)?;
+        Some(Connection::insulated(end, partner.end, partner.insulation))
+    }
+
+    /// The insulation of the joint at `end`, seen from there.
+    #[must_use]
+    pub fn insulation(&self, end: EndpointRef) -> Insulation {
+        let partner = self.connections.get(&end);
+        partner.map_or(Insulation::None, |partner| partner.insulation)
     }
 
     /// The endpoint that is joined to `end`.
     #[must_use]
     pub fn connected(&self, end: EndpointRef) -> Option<EndpointRef> {
-        self.connections.get(&end).copied()
+        self.connections.get(&end).map(|partner| partner.end)
     }
 
     /// The joined endpoints of a piece, each with its partner.
@@ -133,7 +156,7 @@ impl TrackPlan {
         };
         self.connections
             .range(end(0)..=end(usize::MAX))
-            .map(|(from, to)| (*from, *to))
+            .map(|(from, to)| (*from, to.end))
     }
 
     /// Whether another endpoint is joined to `end`.
@@ -231,7 +254,16 @@ impl TrackPlan {
 
     fn join(&mut self, connection: Connection) {
         let [first, second] = connection.ends();
-        self.connections.insert(first, second);
-        self.connections.insert(second, first);
+        let insulation = connection.insulation();
+        let partner = Partner {
+            end: second,
+            insulation,
+        };
+        self.connections.insert(first, partner);
+        let partner = Partner {
+            end: first,
+            insulation: insulation.swapped(),
+        };
+        self.connections.insert(second, partner);
     }
 }

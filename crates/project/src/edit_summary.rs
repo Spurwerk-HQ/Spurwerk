@@ -21,6 +21,8 @@ pub enum EditKind {
     Connect,
     /// Two endpoints were parted.
     Disconnect,
+    /// The insulation of a joint changed.
+    Insulate,
     /// A gap was closed.
     Bridge,
     /// A piece was cut.
@@ -63,6 +65,7 @@ impl EditSummary {
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
+            Command::Insulate(..) => (EditKind::Insulate, 0),
             Command::Bridge(..) => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
