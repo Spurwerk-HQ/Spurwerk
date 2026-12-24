@@ -31,7 +31,6 @@ mod refusal;
 mod reshaping;
 mod snapping;
 mod topology;
-mod web_address;
 
 #[cfg(test)]
 mod test_track;

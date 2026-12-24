@@ -33,4 +33,3 @@ pub use crate::refusal::Refusal;
 pub use crate::snapping::MovementSnap;
 pub use crate::snapping::Snap;
 pub use crate::topology::Journey;
-pub use crate::web_address::WebAddress;

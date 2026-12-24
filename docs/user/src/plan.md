@@ -106,7 +106,7 @@ A tool stays until you press Esc. Ends go to free ends of track nearby. Hold Alt
 
 To enter all measures yourself, choose *New drawing object by measures…*. *Change drawing object…*, like
 the panel *Inspector*, changes the object that you selected. There you can also give a note a link to
-a page on the web.
+a page on the web. *Open link* in the menu *Drawing* opens it in your browser.
 
 Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy,
 lock and delete them like track too. The checks and the parts list leave them out.

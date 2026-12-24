@@ -135,7 +135,7 @@ fn f1_on_the_plan_opens_its_chapter() {
     window.harness.run();
     window.press(Modifiers::NONE, Key::F1);
     let topics = window.opened.borrow().clone();
-    assert_eq!(topics, [(GuideTopic::Plan, "en-GB".to_owned())]);
+    assert_eq!(topics, [help::guide(GuideTopic::Plan, "en-GB")]);
 }
 
 #[test]

@@ -428,6 +428,10 @@ shape-impossible = These measures make no track.
 command-new-drawing = New drawing object by measures…
 # Command that opens the dialog for the selected drawing object.
 command-change-drawing = Change drawing object…
+# Command that opens the link of the selected note in the web browser, and title of the dialog that says why it does not open.
+command-open-link = Open link
+# Shown when no web browser opened the link of a note. $address is the address of the page.
+link-not-opened = No program opened the link. Open this address in a web browser: { $address }
 # Title of the dialog for a new drawing object whose kind the user chooses.
 drawing-new-title = New drawing object
 # Title of the dialog that changes a drawing object.

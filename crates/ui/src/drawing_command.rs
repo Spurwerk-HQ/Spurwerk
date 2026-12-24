@@ -6,7 +6,9 @@
 use glam::DVec2;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
-use spwk_track::api::Object;
+use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
 
 use crate::drawing_dialog::DrawingDialog;
@@ -26,16 +28,19 @@ pub(crate) enum DrawingCommand {
     New,
     /// Opens the dialog for the selected one.
     Change,
+    /// Opens the link of the selected note in the browser.
+    OpenLink,
 }
 
 impl DrawingCommand {
-    pub(crate) const ALL: [Self; 2] = [Self::New, Self::Change];
+    pub(crate) const ALL: [Self; 3] = [Self::New, Self::Change, Self::OpenLink];
 
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
         match self {
             Self::New => "new-drawing",
             Self::Change => "change-drawing",
+            Self::OpenLink => "open-link",
         }
     }
 
@@ -43,40 +48,57 @@ impl DrawingCommand {
         match self {
             Self::New => MessageId::new("command-new-drawing"),
             Self::Change => MessageId::new("command-change-drawing"),
+            Self::OpenLink => MessageId::new("command-open-link"),
         }
     }
 
-    /// Whether the command does anything now.
-    pub(crate) fn is_available(self, situation: &Situation<'_>) -> bool {
-        self.dialog(situation).is_some()
-    }
-
-    /// The dialog that the command opens.
-    pub(crate) fn dialog(self, situation: &Situation<'_>) -> Option<DrawingDialog> {
-        let is_editable = situation.project.access == ProjectAccess::Editable;
-        if situation.shown != Workspace::Plan || !is_editable {
+    /// What the command does now, or `None` while it does nothing.
+    pub(crate) fn action(self, situation: &Situation<'_>) -> Option<DrawingAction> {
+        if situation.shown != Workspace::Plan {
             return None;
         }
         let track = situation.project.project.track();
-        match self {
+        let is_editable = situation.project.access == ProjectAccess::Editable;
+        let (purpose, shape) = match self {
             Self::New => {
+                let layer = situation.layer.filter(|_| is_editable)?;
                 let place = clear_place(track).position;
                 let end = place + DVec2::X * USUAL_LENGTH.millimetres();
-                let shape = Figure::Line.shape(place, end);
-                Some(DrawingDialog::new(DrawingUse::New(situation.layer?), shape))
+                (DrawingUse::New(layer), Figure::Line.shape(place, end))
             }
             Self::Change => {
-                let mut objects = situation.selection.objects().iter();
-                let (Some(id), None) = (objects.next(), objects.next()) else {
+                let drawing = selected(situation)?;
+                if !is_editable || !track.is_editable(drawing.id) {
                     return None;
-                };
-                let Object::Drawing(drawing) = track.object(*id)? else {
-                    return None;
-                };
-                let shape = drawing.shape.clone();
-                let dialog = DrawingDialog::new(DrawingUse::Change(drawing.id), shape);
-                track.is_editable(drawing.id).then_some(dialog)
+                }
+                (DrawingUse::Change(drawing.id), drawing.shape.clone())
             }
-        }
+            Self::OpenLink => {
+                let DrawingShape::Note(note) = &selected(situation)?.shape else {
+                    return None;
+                };
+                return note.link.clone().map(DrawingAction::OpenLink);
+            }
+        };
+        Some(DrawingAction::Ask(DrawingDialog::new(purpose, shape)))
     }
+}
+
+/// What a command for drawing objects does.
+#[derive(Debug)]
+pub(crate) enum DrawingAction {
+    /// Asks for the measures and the words.
+    Ask(DrawingDialog),
+    /// Opens a page of the web.
+    OpenLink(WebAddress),
+}
+
+/// The drawing object that alone is selected.
+fn selected<'a>(situation: &Situation<'a>) -> Option<&'a DrawingObject> {
+    let mut objects = situation.selection.objects().iter();
+    let (Some(id), None) = (objects.next(), objects.next()) else {
+        return None;
+    };
+    let track = situation.project.project.track();
+    track.drawing(*id).map(AsRef::as_ref)
 }

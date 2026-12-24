@@ -24,6 +24,9 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 
+use crate::browser::GuideTopic;
+use crate::browser::Page;
+use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
@@ -36,8 +39,6 @@ use crate::docking::open_window::PlaceWatch;
 use crate::drawing_dialog::DrawingDialog;
 use crate::easement_dialog::EasementDialog;
 use crate::floating_notice::NoticeState;
-use crate::help::GuideTopic;
-use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
 use crate::parallel_dialog::ParallelDialog;
@@ -91,7 +92,7 @@ pub(crate) struct Workbench {
     notices: Vec<String>,
     /// The dialog that the user opened from the menus.
     dialog: Option<OpenDialog>,
-    help: Help,
+    pages: PageFlow,
     project: ProjectFlow,
     /// The title that the main window has.
     title: String,
@@ -141,7 +142,7 @@ impl Workbench {
             shown,
             notices: setup.notices,
             dialog: None,
-            help: Help::new(setup.guide),
+            pages: PageFlow::new(setup.browser),
             project: ProjectFlow::new(
                 setup.desk,
                 setup.chooser,
@@ -237,7 +238,7 @@ impl Workbench {
             self.toasts.push(text);
         }
         self.toasts.show(ui, &self.kit, &self.translator);
-        self.help.show(ui, &self.kit, &self.translator);
+        self.pages.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
             self.note_change(ui);
@@ -261,7 +262,7 @@ impl Workbench {
         self.dialog.is_some()
             || !self.notices.is_empty()
             || self.screen.has_dialog()
-            || self.help.has_dialog()
+            || self.pages.has_dialog()
             || self.project.is_modal()
     }
 
@@ -294,7 +295,8 @@ impl Workbench {
         } else {
             GuideTopic::Workbench
         };
-        self.help.open(context, topic, &self.translator);
+        let language = self.translator.tag().to_owned();
+        self.pages.open(context, Page::Guide { topic, language });
     }
 
     fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {

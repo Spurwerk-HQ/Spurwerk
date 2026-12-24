@@ -298,8 +298,8 @@ fn unsaved_changes_are_lost_only_on_request() {
         .harness
         .get_by_value("Harbour has changes that are not saved.");
     window.press(Modifiers::NONE, Key::F1);
-    let topic = window.opened.borrow().first().map(|(topic, _)| *topic);
-    assert_eq!(topic, Some(GuideTopic::Project));
+    let page = window.opened.borrow().first().cloned();
+    assert_eq!(page, Some(help::guide(GuideTopic::Project, "en-GB")));
     window.press(Modifiers::NONE, Key::Escape);
     assert!(!window.is_asking());
     assert_eq!(window.files.requests(), [""; 0]);

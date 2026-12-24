@@ -179,7 +179,7 @@ impl Command {
             Self::Plan(command) => command.is_available(situation),
             Self::Use(tool) => tool_command::is_available(tool, situation),
             Self::Track(command) => command.is_available(situation),
-            Self::Drawing(command) => command.is_available(situation),
+            Self::Drawing(command) => command.action(situation).is_some(),
             Self::Arrange(command) => command.is_available(situation),
             Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),

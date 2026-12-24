@@ -856,8 +856,8 @@ msgid "A tool stays until you press Esc. Ends go to free ends of track nearby. H
 msgstr "Ein Werkzeug bleibt, bis du Esc drückst. Enden springen auf freie Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern."
 
 #: src/plan.md
-msgid "To enter all measures yourself, choose _New drawing object by measures…_. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web."
-msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. _Zeichenobjekt ändern…_ ändert wie der Bereich _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben."
+msgid "To enter all measures yourself, choose _New drawing object by measures…_. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web. _Open link_ in the menu _Drawing_ opens it in your browser."
+msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. _Zeichenobjekt ändern…_ ändert wie der Bereich _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben. _Link öffnen_ im Menü _Zeichnung_ öffnet ihn in deinem Browser."
 
 #: src/plan.md
 msgid "Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."

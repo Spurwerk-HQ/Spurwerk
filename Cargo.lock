@@ -3725,6 +3725,7 @@ dependencies = [
 name = "spwk-ports-platform"
 version = "0.0.0"
 dependencies = [
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 

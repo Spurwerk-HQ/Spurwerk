@@ -12,13 +12,13 @@ use spwk_format_article::api::PoseValue;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
+use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
 use spwk_track::api::Note;
-use spwk_track::api::WebAddress;
 
 use crate::parts::id::Id;
 

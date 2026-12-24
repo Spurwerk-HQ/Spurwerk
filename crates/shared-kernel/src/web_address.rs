@@ -10,7 +10,7 @@ use std::fmt::Formatter;
 const LONGEST: usize = 2048;
 const SCHEMES: [&str; 2] = ["https://", "http://"];
 
-/// The address of a web page that a note leads to. It holds nothing that another program than a
+/// The address of a page of the web that the user can open. It holds nothing that another program than a
 /// browser could take for itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WebAddress(String);

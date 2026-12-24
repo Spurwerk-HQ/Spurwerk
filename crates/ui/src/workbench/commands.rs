@@ -17,11 +17,13 @@ use spwk_ui_kit::api::MenuBar;
 use super::OpenDialog;
 use super::Workbench;
 use crate::arrange_command::Arranged;
+use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
+use crate::drawing_command::DrawingAction;
 use crate::easement_dialog::EasementDialog;
 use crate::layout_views::LayoutViews;
 use crate::menus;
@@ -88,10 +90,13 @@ impl Workbench {
                 self.views.set_tool(tool);
                 ui.request_repaint();
             }
-            Command::Drawing(command) => {
-                let dialog = command.dialog(&situation);
-                self.dialog = dialog.map(OpenDialog::Drawing);
-            }
+            Command::Drawing(command) => match command.action(&situation) {
+                Some(DrawingAction::Ask(dialog)) => {
+                    self.dialog = Some(OpenDialog::Drawing(dialog));
+                }
+                Some(DrawingAction::OpenLink(page)) => self.pages.open(ui, Page::Web(page)),
+                None => {}
+            },
             Command::Arrange(command) => match command.arranged(&situation) {
                 Arranged::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
                 Arranged::NoCounterpart(articles) => {

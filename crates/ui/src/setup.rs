@@ -9,8 +9,8 @@ use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
+use crate::browser::Browser;
 use crate::exporters::Exporters;
-use crate::help::Guide;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
@@ -41,8 +41,8 @@ pub struct Setup {
     pub importers: Vec<CatalogueImporterDescriptor>,
     /// The day that documents name.
     pub today: fn() -> Option<Date>,
-    /// Opens the user guide.
-    pub guide: Box<dyn Guide>,
+    /// Opens the user guide and pages of the web.
+    pub browser: Box<dyn Browser>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
     pub has_x11: fn() -> bool,
 }

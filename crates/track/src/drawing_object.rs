@@ -12,8 +12,7 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
-
-use crate::web_address::WebAddress;
+use spwk_shared_kernel::api::WebAddress;
 
 /// The most characters of a text or a note.
 const LONGEST_TEXT: usize = 10_000;

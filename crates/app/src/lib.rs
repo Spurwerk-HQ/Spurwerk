@@ -14,8 +14,6 @@ mod desktop;
 #[cfg(feature = "desktop")]
 mod exporters;
 #[cfg(feature = "desktop")]
-mod guide_opener;
-#[cfg(feature = "desktop")]
 mod importers;
 mod log;
 #[cfg(feature = "desktop")]
@@ -34,6 +32,8 @@ mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;
 mod start_error;
+#[cfg(feature = "desktop")]
+mod system_browser;
 mod user_packs;
 mod utc_time;
 #[cfg(feature = "desktop")]

@@ -25,10 +25,9 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
+use crate::browser::Browser;
+use crate::browser::PageState;
 use crate::exporters::Exporters;
-use crate::help::Guide;
-use crate::help::GuideState;
-use crate::help::GuideTopic;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
@@ -73,24 +72,23 @@ impl PreferenceStore for FakeStore {
     }
 }
 
-type Opened = Rc<RefCell<Vec<(GuideTopic, String)>>>;
+type Opened = Rc<RefCell<Vec<Page>>>;
 
 #[derive(Debug)]
-struct FakeGuide {
+struct FakeBrowser {
     opened: Opened,
-    state: GuideState,
+    state: PageState,
 }
 
-impl Guide for FakeGuide {
-    fn open(&mut self, topic: GuideTopic, language: &str) {
-        self.opened.borrow_mut().push((topic, language.to_owned()));
+impl Browser for FakeBrowser {
+    fn open(&mut self, page: Page) {
+        self.opened.borrow_mut().push(page);
     }
 
-    fn state(&mut self) -> GuideState {
+    fn state(&mut self) -> PageState {
         self.state.clone()
     }
 }
-
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
@@ -106,7 +104,7 @@ struct Start {
     user_themes: Vec<InstalledTheme>,
     notices: Vec<String>,
     save: SaveState,
-    guide: GuideState,
+    page: PageState,
     project: ProjectState,
     exporters: Exporters,
     size: Vec2,
@@ -122,7 +120,7 @@ impl Default for Start {
             user_themes: Vec::new(),
             notices: Vec::new(),
             save: SaveState::Saved,
-            guide: GuideState::Opened,
+            page: PageState::Opened,
             project: ProjectState::default(),
             exporters: exports::exporters(),
             size: smallest(1.0),
@@ -168,9 +166,9 @@ impl Start {
             exporters: self.exporters,
             importers: vec![imports::IMPORTER],
             today: exports::today,
-            guide: Box::new(FakeGuide {
+            browser: Box::new(FakeBrowser {
                 opened: Rc::clone(&opened),
-                state: self.guide,
+                state: self.page,
             }),
             has_x11: || false,
         };

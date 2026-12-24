@@ -134,7 +134,8 @@ not the last one can be deleted, so no object disappears with its layer.
   far as it can, and a text says when a piece will lead another way than before.
 - **Drawing objects by their measures** open an input dialog from the menu "Drawing", for a new one or
   for the selected one. Another kind keeps the place and the words. The inspector shows the same fields.
-  A link has to be a web address with http or https and no user name.
+  A link has to be a web address with http or https and no user name; "Open link" hands it to the
+  browser, and nothing else opens it.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays

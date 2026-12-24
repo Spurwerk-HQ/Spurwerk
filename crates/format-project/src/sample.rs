@@ -34,6 +34,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
+use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::Dimension;
@@ -48,7 +49,6 @@ use spwk_track::api::Note;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
-use spwk_track::api::WebAddress;
 
 const LENGTH: f64 = 119.5;
 

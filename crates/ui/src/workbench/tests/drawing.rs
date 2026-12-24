@@ -105,6 +105,8 @@ fn a_text_is_only_added_with_words() {
 #[test]
 fn a_note_leads_to_a_page_of_the_web_or_nowhere() {
     let mut window = with("Note", Some("Buy a signal"));
+    let open = window.text("command-open-link");
+    assert!(!window.is_item_enabled("Drawing", &open));
     window.open_drawing("command-change-drawing");
     window.enter_link("somewhere");
     window.confirm("Apply");
@@ -121,6 +123,11 @@ fn a_note_leads_to_a_page_of_the_web_or_nowhere() {
     assert_eq!(note.text, "Buy a signal");
     let link = note.link.as_ref().map(ToString::to_string);
     assert_eq!(link.as_deref(), Some("https://example.org/signal"));
+
+    window.go_to_item("Drawing", &open);
+    window.press(Modifiers::NONE, Key::Enter);
+    let page = note.link.clone();
+    assert_eq!(*window.opened.borrow(), page.map(Page::Web).as_slice());
 }
 
 #[test]

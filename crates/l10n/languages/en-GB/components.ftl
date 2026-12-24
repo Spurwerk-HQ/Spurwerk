@@ -7,10 +7,10 @@
 platform-files = Files
 # Description of the component "Files".
 platform-files-description = Opens files and saves them without damaging the old version
-# Name of the component that hands a file to another program, such as the user guide to the web browser.
-platform-open = Opening files
-# Description of the component "Opening files".
-platform-open-description = Shows files in the program that the user has for them
+# Name of the component that hands a file or a web page to another program, such as the user guide to the web browser.
+platform-open-elsewhere = Opening files and web pages
+# Description of the component "Opening files and web pages".
+platform-open-elsewhere-description = Shows files and web pages in the program that the user has for them
 
 ## Units of measurement
 

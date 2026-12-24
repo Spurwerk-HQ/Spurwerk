@@ -243,6 +243,8 @@ shape-impossible = Diese Maße ergeben kein Gleis.
 
 command-new-drawing = Neues Zeichenobjekt nach Maß …
 command-change-drawing = Zeichenobjekt ändern …
+command-open-link = Link öffnen
+link-not-opened = Kein Programm hat den Link geöffnet. Öffne diese Adresse in einem Webbrowser: { $address }
 drawing-new-title = Neues Zeichenobjekt
 drawing-change-title = Zeichenobjekt ändern
 drawing-add = Hinzufügen

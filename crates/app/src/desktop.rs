@@ -9,15 +9,14 @@ use std::time::SystemTime;
 use spwk_data_root::api::Section;
 use spwk_document::api::Date;
 use spwk_format_project::api::ProjectFile;
-use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
+use spwk_platform_native::api::NativeOpener;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
 use crate::exporters::Exporters;
-use crate::guide_opener::GuideOpener;
 use crate::importers::Importers;
 use crate::model_thread::Folders;
 use crate::model_thread::Formats;
@@ -29,6 +28,7 @@ use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
+use crate::system_browser::SystemBrowser;
 use crate::user_packs;
 use crate::utc_time;
 use crate::workspaces;
@@ -61,7 +61,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
-    let guide = GuideOpener::new(guide, &NativeFileOpener);
+    let browser = SystemBrowser::new(guide, &NativeOpener);
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let formats = Formats {
@@ -89,7 +89,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             exporters,
             importers,
             today,
-            guide: Box::new(guide),
+            browser: Box::new(browser),
             has_x11,
         })?)
     })
