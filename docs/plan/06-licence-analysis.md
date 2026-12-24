@@ -170,9 +170,9 @@ the project's package index lists a package of third-party data only under ADR-0
 JMRI's unmodified files with an ADR of their own.
 
 Changed 2026-12-24 by @greluc, without a legal review
-([ADR-0061](../adr/0061-a-project-embeds-the-track-geometry-of-an-imported-layout.md)): a Project
-embeds the track geometry of an imported layout where no Catalogue article matches. That geometry can
-come from a parameter file whose licence is unknown.
+([ADR-0061](../adr/0061-a-project-embeds-the-geometry-of-an-imported-layout.md)): a Project
+embeds the geometry of track and buildings in an imported layout where no Catalogue article matches.
+That geometry can come from a parameter file whose licence is unknown.
 
 The material is reached in these ways:
 

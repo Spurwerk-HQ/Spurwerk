@@ -102,9 +102,9 @@ Learnt from the project wiki and from the files, not from XTrackCAD's source cod
   ([`edits.wit`](../docs/spec/extension/1.0.0-draft.1/wit/edits.wit)). Three things have no place
   there yet: free track with more than one path, which R-IO-17 needs for a turnout without a Catalogue
   article; the colour of a drawing, which the importer drops; and a turntable.
-- **Third-party data:** a turnout in a layout holds geometry copied from a parameter file. A Project
-  embeds it where no article matches ([ADR-0061](../docs/adr/0061-a-project-embeds-the-track-geometry-of-an-imported-layout.md)).
-  For the outlines of buildings, ADR-0020 rule 1 stays.
+- **Third-party data:** a turnout or building in a layout holds geometry copied from a parameter file. A Project
+  embeds it where no article matches ([ADR-0061](../docs/adr/0061-a-project-embeds-the-geometry-of-an-imported-layout.md)).
+  `match_articles` covers track only, so matching buildings is still to be written.
 - **Turntables** (`TURNTABLE`) keep their ends, but not their pit; the finding "no path" marks them.
 - **Not imported:** `CARPROTO`, and the control elements (`BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`,
   `CONTROL`). Vehicles in a layout are only counted, because they belong to the Collection.

@@ -1,8 +1,8 @@
-# ADR-0061 — A Project embeds the track geometry of an imported layout where no article matches
+# ADR-0061 — A Project embeds the geometry of an imported layout where no article matches
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
 
-- **Status:** Accepted on 2026-12-24 by @greluc; supersedes ADR-0020 rule 1 in one point
+- **Status:** Accepted on 2026-12-24 by @greluc; supersedes ADR-0020 rule 1 in part
 - **Date:** 2026-12-24
 - **Deciders:** @greluc
 - **Related:** R-IO-2 · R-IO-17 · R-LIB-6 · O-23 · ADR-0059 ·
@@ -11,10 +11,11 @@
 
 ## Context
 
-An XTrackCAD layout (`.xtc`) does not only name the turnouts and sectional track it uses. It holds a
-copy of the geometry of each, which came from a parameter file. R-IO-17 matches such pieces to
-Catalogue articles and imports the others as free track. ADR-0020 rule 1 lets a Project hold only a
-reference to third-party data, and its alternatives reject embedding third-party entries.
+An XTrackCAD layout (`.xtc`) does not only name the turnouts, sectional track and buildings it uses.
+It holds a copy of the geometry of each, which came from a parameter file. R-IO-17 matches track
+pieces to Catalogue articles and imports the others as free track. ADR-0020 rule 1 lets a Project
+hold only a reference to third-party data, and its alternatives reject embedding third-party
+entries.
 
 The importer spike of 2026-12-24 (`spike/import-xtrackcad`) shows how often this matters: of 3,566
 pieces with an article number in the 46 layouts of an installed XTrackCAD 5.3.1, 650 match no
@@ -29,12 +30,14 @@ Most parameter files state no licence, so the licence of the copied geometry is 
 1. **Track geometry of an imported layout may be embedded.** Where a track piece of an imported
    layout matches no Catalogue article, or only one of another shape, the Project stores the piece's
    own geometry from the layout file as free track: its ends, its paths and their turnout positions.
-   This supersedes ADR-0020 rule 1 in this point only.
-2. **A match stays a reference.** Where an article matches, the Project holds what ADR-0020 rule 1
-   and R-LIB-6 say, and no copy of the piece's geometry from the layout file.
-3. **The origin stays with the piece.** An embedded piece keeps the format it was imported from and
+2. **The same holds for buildings** and other articles without track: where none matches, the Project
+   stores the outline and the texts from the layout file as a drawing. Rules 1 and 2 supersede
+   ADR-0020 rule 1 in these points only.
+3. **A match stays a reference.** Where an article matches, the Project holds what ADR-0020 rule 1
+   and R-LIB-6 say, and no copy of the geometry from the layout file.
+4. **The origin stays with the object.** An embedded object keeps the format it was imported from and
    the manufacturer, article number and name the layout gives, and the preview (R-IO-17) lists it.
-4. **The rest of ADR-0020 stays.** No Catalogue entry is made from an embedded piece. Releases of
+5. **The rest of ADR-0020 stays.** No Catalogue entry is made from an embedded object. Releases of
    the project, packages the app builds, Project templates, submissions to the article database and
    files that carry definitions leave the embedded geometry out. Parameter files and other data files
    are not embedded.
@@ -48,13 +51,15 @@ Most parameter files state no licence, so the licence of the copied geometry is 
 - Free track needs more than one path. The draft of the extension interface (ADR-0059) describes free
   track as one curve, so its `free-track` record needs paths and turnout positions before an
   extension can import such a piece.
-- The outlines of buildings in a layout come from parameter files too. This record decides track
-  only; for buildings, ADR-0020 rule 1 stays until @greluc decides.
+- An embedded building is a flat outline. It has no height and no 3D body, because the layout file
+  holds none.
+- The importer has to match buildings to articles too. The spike matches track pieces only.
 
 ## Alternatives considered
 
 - **Keep only a reference** (ADR-0020 rule 1 unchanged) — a piece without an article would be a
   placeholder for good, although the user's own file holds its shape.
-- **Embed the geometry of every piece** — matched pieces need no copy, and Projects would carry more
+- **Embed the geometry of every object** — matched objects need no copy, and Projects would carry more
   third-party data than the import requires.
-- **Leave such pieces out** — the layout would lose its connections, against R-IO-17.
+- **Leave such objects out** — the layout would lose its connections, against R-IO-17, and its
+  buildings.

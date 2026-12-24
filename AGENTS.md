@@ -150,8 +150,9 @@ exists, code and documents move together in the same commit.
   (XTrackCAD parameter files, JMRI decoder definitions, signal systems) are never committed; the app
   reads them from the user's own installation or a download the user starts at the original source.
   The program and the project's releases never contain them, and a Project only references them,
-  except the track geometry of an imported layout where no article matches (ADR-0061); a package of
-  them is listed only in the project's package index, never in this repository, under
+  except the geometry of track and buildings in an imported layout where no article matches
+  (ADR-0061); a package of them is listed only in the project's package index, never in this
+  repository, under
   ADR-0020 rule 2 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
   tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
   their public documentation; never decompile them, and reverse-engineer an undocumented file format
