@@ -18,7 +18,8 @@ layout-found = { $count ->
     [one] { $name } enthält { $count } Gleisstück.
    *[other] { $name } enthält { $count } Gleisstücke.
 }
-layout-nothing = { $name } enthält kein Gleis, das importiert werden kann.
+layout-empty = { $name } enthält nichts, das importiert werden kann.
+layout-only-drawings = { $name } enthält kein Gleis, aber Zeichnungen oder Notizen.
 layout-all-articles = Alle verweisen auf Artikel des Katalogs.
 layout-some-articles = { $count ->
     [one] { $count } Stück verweist auf einen Artikel des Katalogs. Alle anderen werden freies Gleis derselben Form.
@@ -48,6 +49,10 @@ layout-vehicles = Fahrzeuge
 layout-controls = Signale und Steuerung
 layout-drawings = Zeichnungen und Texte
 layout-notes = Notizen
+layout-unseen-drawings = Zeichnungen ohne Sichtbares
+layout-drawing-groups = Gruppen von Zeichnungen
+layout-line-meaning = Tischkanten und Unterbau
+layout-text-frames = Rahmen von Texten
 layout-track-look = Aussehen von Gleisen
 layout-layer-settings = Einstellungen von Ebenen
 layout-room = Größe des Raums
@@ -61,8 +66,10 @@ layout-other-shape = Freies Gleis; der Artikel hat eine andere Form
 layout-unknown = Freies Gleis; der Artikel fehlt im Katalog
 layout-free = Freies Gleis
 layout-derived = Freies Gleis, zwischen den Enden gezeichnet
+layout-taken-over = Wird übernommen
 layout-left-out = Wird ausgelassen
 layout-unshaped = Kein Gleis passt zu den Enden; das Stück wird ausgelassen
+layout-missing-document = Das Dokument { $name } fehlt in der Datei; hänge es an die Notiz an
 layout-cut-off = Die Datei endet zu früh; der Rest fehlt
 layout-unknown-scale = Der Maßstab { $scale } ist unbekannt; stelle ihn in den Projekteinstellungen ein
 layout-damaged = Nicht lesbar; der Eintrag wird ausgelassen

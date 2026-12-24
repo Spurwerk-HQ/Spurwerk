@@ -22,9 +22,11 @@ use spwk_geometry::api::Pose;
 use spwk_geometry::api::Shape as CurveShape;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 
+use crate::annotation_drawing::DrawingInks;
 use crate::plan_document::PlanOptions;
 use crate::sheet::DIMENSION_ROW;
 use crate::sheet::EDGE;
@@ -100,6 +102,18 @@ impl Sheet {
             let layer = shown.layers.get(&layer);
             layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
         };
+        let inks = |drawing: &DrawingObject| DrawingInks {
+            layer: ink(drawing.layer),
+            own: drawing
+                .look
+                .colour
+                .map(|own| options.style.colours.own(own)),
+        };
+        let areas = shown.drawings.iter().filter_map(|drawing| {
+            let DrawingInks { layer, own } = inks(drawing);
+            self.area(drawing, own.unwrap_or(layer))
+        });
+        shapes.extend(areas);
         for ShownPiece { piece, curves, .. } in &shown.pieces {
             let ink = ink(piece.layer);
             shapes.extend(curves.iter().map(|curve| self.track(curve, ink)));
@@ -112,7 +126,7 @@ impl Sheet {
             shapes.extend(self.placeholder(project, shown, placeholder));
         }
         for drawing in &shown.drawings {
-            shapes.extend(self.drawing(&drawing.shape, ink(drawing.layer)));
+            shapes.extend(self.drawing(drawing, inks(drawing)));
         }
         self.layer_tags(project, shown, shapes);
         for ShownNote { number, note, .. } in &shown.notes {

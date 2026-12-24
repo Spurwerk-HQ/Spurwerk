@@ -459,7 +459,7 @@ fn a_damaged_attachment_leaves_the_rest() {
     };
     assert_eq!(opened.access, Access::ReadOnly(vec![report]));
     assert_eq!(opened.scope.track().files().count(), 0);
-    assert_eq!(opened.scope.track().drawings().len(), 6);
+    assert_eq!(opened.scope.track().drawings().len(), 7);
     let copy = storage().write(&opened.scope).unwrap();
     assert_eq!(read(&copy).unwrap().access, Access::Editable);
 }

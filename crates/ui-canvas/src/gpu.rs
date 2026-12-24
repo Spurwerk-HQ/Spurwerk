@@ -77,16 +77,19 @@ impl PlanGpu {
         }
     }
 
+    /// Uploads the uniform values of the ground.
+    pub(crate) fn prepare_ground(&self, queue: &wgpu::Queue, grid: &Bytes) {
+        queue.write_buffer(&self.grid.buffer, 0, grid.as_slice());
+    }
+
     /// Uploads what changed; `tile_values` holds the uniform values of each of `tiles`.
-    pub(crate) fn prepare(
+    pub(crate) fn prepare_track(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        grid: &Bytes,
         tiles: &[SeenTile],
         tile_values: &Bytes,
     ) {
-        queue.write_buffer(&self.grid.buffer, 0, grid.as_slice());
         let count = u32::try_from(tiles.len()).unwrap_or(u32::MAX);
         if count > self.tiles.capacity {
             self.tiles = Uniforms::new(device, &self.pipelines, count.next_power_of_two());
@@ -103,12 +106,15 @@ impl PlanGpu {
         }
     }
 
-    /// Draws the dots and then the track, all sleepers below all rails.
-    pub(crate) fn paint(&self, pass: &mut wgpu::RenderPass<'static>, tiles: &[SeenTile]) {
+    /// Draws the background and the dots.
+    pub(crate) fn paint_ground(&self, pass: &mut wgpu::RenderPass<'static>) {
         pass.set_pipeline(&self.pipelines.grid);
         pass.set_bind_group(0, &self.grid.group, &[0]);
         pass.draw(0..3, 0..1);
+    }
 
+    /// Draws the track, all sleepers below all rails.
+    pub(crate) fn paint_track(&self, pass: &mut wgpu::RenderPass<'static>, tiles: &[SeenTile]) {
         let offsets = (0..).step_by(UNIFORM_STRIDE as usize);
         let held = offsets.zip(tiles).filter_map(|(offset, tile): (u32, _)| {
             Some((offset, tile.detail, self.meshes.get(&tile.key)?))

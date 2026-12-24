@@ -48,7 +48,8 @@ impl ShownPlan<'_> {
 }
 
 impl Sheet {
-    /// The number of its layer at every connected run of track and at every drawn line.
+    /// The number of its layer at every connected run of track and at every drawn line in its
+    /// colour.
     pub(crate) fn layer_tags(
         &self,
         project: &Project,
@@ -64,11 +65,15 @@ impl Sheet {
             }
         }
         for drawing in &shown.drawings {
+            if drawing.look.colour.is_some() {
+                continue;
+            }
             let corner = match drawing.shape {
                 // The lines of these are in the colour of their layer.
-                DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {
-                    drawing.shape.bounds().least()
-                }
+                DrawingShape::Line(_)
+                | DrawingShape::Rectangle(_)
+                | DrawingShape::Ellipse(_)
+                | DrawingShape::Path(_) => drawing.shape.bounds().least(),
                 DrawingShape::Dimension(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => {
                     continue;
                 }

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::drawing_look::NewDrawing;
 use crate::drawing_object::DrawingObject;
 use crate::drawing_object::DrawingShape;
 use crate::edit::Change;
@@ -21,9 +22,9 @@ impl TrackPlan {
     /// # Errors
     ///
     /// The refusal says that the layer is unknown or locked, or that a shape shows nothing.
-    pub fn annotate(
+    pub fn annotate<Drawing: Into<NewDrawing>>(
         &self,
-        shapes: impl IntoIterator<Item = DrawingShape>,
+        drawings: impl IntoIterator<Item = Drawing>,
         layer: ObjectId,
         first_id: ObjectId,
     ) -> Result<Edit, Refusal> {
@@ -32,8 +33,9 @@ impl TrackPlan {
         }
         let mut next = Some(first_id);
         let mut edit = Edit::default();
-        for shape in shapes {
-            if !shape.is_valid() {
+        for drawing in drawings {
+            let NewDrawing { shape, look } = drawing.into();
+            if !shape.is_valid() || !look.is_valid() {
                 return Err(Refusal::OutOfRange);
             }
             let id = next.ok_or(Refusal::Full)?;
@@ -43,6 +45,7 @@ impl TrackPlan {
                 layer,
                 is_locked: false,
                 shape,
+                look,
             };
             edit.push(Change::Drawing {
                 id,
@@ -93,9 +96,14 @@ mod tests {
     use glam::DVec2;
     use spwk_geometry::api::Placement;
     use spwk_shared_kernel::api::Angle;
+    use spwk_shared_kernel::api::Length;
 
     use super::*;
     use crate::connecting::Tolerance;
+    use crate::drawing_look::DrawingLook;
+    use crate::drawing_look::LineType;
+    use crate::drawing_look::LineWidth;
+    use crate::layer::Colour;
     use crate::test_track::id;
     use crate::test_track::line_of;
 
@@ -181,6 +189,36 @@ mod tests {
         assert_eq!(*shape, line((0.0, 50.0), (10.0, 50.0)));
         let only = plan.clipping(&[id(9)].into()).unwrap();
         assert_eq!(only.bounds().unwrap().greatest(), DVec2::new(10.0, 0.0));
+    }
+
+    #[test]
+    fn a_look_stays_with_its_object() {
+        let mut plan = line_of(1);
+        let layer = plan.layers()[0].id;
+        let look = DrawingLook {
+            colour: Some(Colour([200, 0, 0])),
+            width: LineWidth::Heavy,
+            line: LineType::Centre,
+            is_filled: true,
+        };
+        let shape = line((0.0, 0.0), (10.0, 0.0));
+        let drawing = NewDrawing { shape, look };
+        plan.apply(&plan.annotate([drawing.clone()], layer, id(9)).unwrap());
+        let longer = line((0.0, 0.0), (20.0, 0.0));
+        plan.apply(&plan.redraw(id(9), longer).unwrap());
+        let clipping = plan.clipping(&[id(9)].into()).unwrap();
+        let away = Placement::new(DVec2::new(0.0, 50.0), Angle::ZERO);
+        let edit = plan.paste(&clipping, away, layer, id(10), Tolerance::default());
+        plan.apply(&edit.unwrap());
+        for drawing in [9, 10] {
+            assert_eq!(plan.drawing(id(drawing)).unwrap().look, look);
+        }
+        let look = DrawingLook {
+            width: LineWidth::Real(Length::ZERO),
+            ..look
+        };
+        let edit = plan.annotate([NewDrawing { look, ..drawing }], layer, id(11));
+        assert_eq!(edit, Err(Refusal::OutOfRange));
     }
 
     #[test]

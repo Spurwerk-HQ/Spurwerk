@@ -354,7 +354,13 @@ impl PlanCanvas {
             camera,
             pixels_per_point: ui.pixels_per_point(),
         };
-        let shape = painting::shape(&self.plan, ground, grid, view);
-        ui.painter_at(rect).add(shape);
+        let painter = ui.painter_at(rect);
+        painter.add(painting::ground(ground, grid, view));
+        for annotation in self.plan.annotations_in(camera.seen(rect.size())) {
+            if let Some((area, colour)) = &annotation.area {
+                painter.add(area.shape(*colour, |point| camera.to_screen(point, rect)));
+            }
+        }
+        painter.add(painting::track(&self.plan, view));
     }
 }

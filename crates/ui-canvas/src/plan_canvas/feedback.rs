@@ -29,6 +29,7 @@ use crate::gesture::Gesture;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
 use crate::grid_view::GridSnap;
+use crate::look::DrawnLook;
 use crate::marks::Marks;
 use crate::selection::Selection;
 use crate::tool::Tool;
@@ -128,7 +129,7 @@ impl PlanCanvas {
         }
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
-            marks.drawing(&annotation.object.shape, annotation.colour, figures);
+            marks.drawing(&annotation.object.shape, annotation.look, figures);
         }
     }
 
@@ -188,7 +189,7 @@ impl PlanCanvas {
         }
         let colour = view.kit.colour(ColourToken::SelectionIndicator);
         let figures = |length| view.translator.length_with_unit(length, view.lengths);
-        marks.drawing(&shape, colour, figures);
+        marks.drawing(&shape, DrawnLook::usual(colour), figures);
         if let Some(pointer) = ui.pointer_latest_pos() {
             marks.label(pointer, annotated_text(&shape, view));
         }
@@ -275,6 +276,6 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         }
         DrawingShape::Line([from, to]) => measure(Length::from_millimetres(from.distance(*to))),
         DrawingShape::Dimension(dimension) => measure(dimension.length()),
-        DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
+        DrawingShape::Path(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
     }
 }

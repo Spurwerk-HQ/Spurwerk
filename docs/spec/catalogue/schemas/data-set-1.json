@@ -59,7 +59,7 @@
       ]
     },
     "CurveValue": {
-      "description": "A curve of the centre line.",
+      "description": "A curve, such as one of the centre line of track.",
       "oneOf": [
         {
           "additionalProperties": false,

@@ -152,7 +152,7 @@ impl<'a> ShownPlan<'a> {
     /// layout.
     pub(crate) fn bounds(&self, scale: Scale) -> Bounds {
         let drawings = self.drawings.iter();
-        let bounds = drawings.map(|drawing| readable(&drawing.shape, scale).bounds());
+        let bounds = drawings.map(|drawing| readable(&drawing.shape, scale.ratio()).bounds());
         bounds.fold(self.extent, Bounds::union)
     }
 
@@ -162,7 +162,7 @@ impl<'a> ShownPlan<'a> {
         let placeholders = self.placeholders.iter();
         let placeholders = placeholders.filter(|shown| shown.bounds.meets(view));
         let drawings = self.drawings.iter().filter(|drawing| {
-            let shape = readable(&drawing.shape, scale);
+            let shape = readable(&drawing.shape, scale.ratio());
             shape.bounds().meets(view)
         });
         let notes = self.notes.iter();
@@ -186,7 +186,7 @@ impl<'a> ShownPlan<'a> {
         let mut notes = self.notes.iter();
         pieces.any(|shown| shown.bounds.meets(view))
             || placeholders.any(|shown| shown.bounds.meets(view))
-            || drawings.any(|drawing| readable(&drawing.shape, scale).bounds().meets(view))
+            || drawings.any(|drawing| readable(&drawing.shape, scale.ratio()).bounds().meets(view))
             || notes.any(|shown| view.contains(shown.note.at))
     }
 

@@ -112,7 +112,7 @@ fn layers_have_their_colours_unless_the_printer_has_none() {
         let figure = document.figures().next().unwrap();
         let has_colour = drawing(figure).shapes.iter().any(|shape| match shape {
             Shape::Stroke(stroke) => matches!(stroke.ink, Ink::Layer(_)),
-            Shape::Label(_) | Shape::Cutout(_) => false,
+            Shape::Label(_) | Shape::Area(_) | Shape::Cutout(_) => false,
         });
         assert_eq!(has_colour, expected);
         let Some(Block::Legend(legend)) = document.blocks.get(1) else {

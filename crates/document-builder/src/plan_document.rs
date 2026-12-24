@@ -19,6 +19,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Colour;
 use spwk_track::api::Layer;
 use spwk_track::api::Note;
 
@@ -72,6 +73,14 @@ pub enum PlanColours {
 }
 
 impl PlanColours {
+    /// The ink for what has this colour of its own.
+    pub(crate) const fn own(self, colour: Colour) -> Ink {
+        match self {
+            Self::Layers => Ink::Own(colour.0),
+            Self::Black => Ink::Primary,
+        }
+    }
+
     pub(crate) fn ink(self, layer: &Layer) -> Ink {
         match (self, layer.colour) {
             (Self::Layers, Some(colour)) => Ink::Layer(colour.0),

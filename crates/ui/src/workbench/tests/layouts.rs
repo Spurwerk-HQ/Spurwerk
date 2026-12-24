@@ -16,6 +16,7 @@ use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
 use spwk_ports_interchange::api::FileType;
+use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
@@ -27,7 +28,9 @@ use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Note;
 
 use super::*;
 use crate::browser::GuideTopic;
@@ -82,6 +85,34 @@ fn straight(line: u8, number: Option<&str>, catalogue: &Catalogue) -> ImportedPi
     }
 }
 
+fn preview_layers() -> Vec<ImportedLayer> {
+    vec![ImportedLayer {
+        name: "Main".to_owned(),
+        is_visible: true,
+        is_locked: false,
+        is_module: false,
+        colour: None,
+    }]
+}
+
+/// Two lines and a note.
+fn drawings() -> Vec<ImportedDrawing> {
+    let line = |y| DrawingShape::Line([DVec2::new(0.0, y), DVec2::new(50.0, y)]);
+    let note = DrawingShape::Note(Note {
+        at: DVec2::ZERO,
+        text: "Wiring\nwiring.pdf".to_owned(),
+        link: None,
+        files: Vec::new(),
+    });
+    let drawings = [(10, line(300.0)), (11, line(310.0)), (12, note)];
+    let drawings = drawings.map(|(line, shape)| ImportedDrawing {
+        line,
+        layer: 0,
+        drawing: shape.into(),
+    });
+    drawings.into()
+}
+
 /// A layout with a piece of the only article of the Catalogue, free track, and one of everything
 /// that the user has to know.
 fn preview() -> Arc<LayoutPreview> {
@@ -100,18 +131,17 @@ fn preview() -> Arc<LayoutPreview> {
     };
     let layout = ImportedLayout {
         title: "Harbour".to_owned(),
-        layers: vec![ImportedLayer {
-            name: "Main".to_owned(),
-            is_visible: true,
-            is_locked: false,
-            is_module: false,
-            colour: None,
-        }],
+        layers: preview_layers(),
         pieces,
         problems: vec![
             problem(7, LayoutProblemKind::Damaged),
             problem(8, LayoutProblemKind::Gap(Length::from_millimetres(0.4))),
+            problem(
+                12,
+                LayoutProblemKind::MissingDocument("wiring.pdf".to_owned()),
+            ),
         ],
+        drawings: drawings(),
         left_out: BTreeMap::from([(LeftOut::Heights, 12), (LeftOut::Vehicles, 3)]),
         ..ImportedLayout::default()
     };
@@ -156,7 +186,7 @@ fn the_keyboard_alone_opens_a_layout_after_a_preview() {
         "Harbour holds 4 pieces of track",
         "1 piece refers to an article",
         "To have more articles recognised",
-        "3 places in the file need your attention",
+        "4 places in the file need your attention",
         "Line 7",
         "Not readable",
         "lie 0.4\u{a0}mm apart",
@@ -166,6 +196,8 @@ fn the_keyboard_alone_opens_a_layout_after_a_preview() {
         "the article is not in the Catalogue",
         "Track without a name",
         "S1 – Straight S1",
+        "Its document wiring.pdf is not in the file",
+        "Is taken over",
     ] {
         assert!(window.shows(text), "{text}");
     }
@@ -178,17 +210,34 @@ fn the_keyboard_alone_opens_a_layout_after_a_preview() {
 }
 
 #[test]
-fn a_layout_without_track_cannot_be_opened() {
+fn an_empty_layout_cannot_be_opened() {
     let mut window = open("en-GB", smallest(1.0));
     let import = LayoutImport::new(ImportedLayout::default(), &Catalogue::default());
     window.tell(ProjectMessage::Layout(Arc::new(LayoutPreview {
         name: "Empty".to_owned(),
         import: import.unwrap(),
     })));
-    assert!(window.shows("Empty holds no track"));
+    assert!(window.shows("Empty holds nothing"));
     assert!(!window.shows("Open as Project"));
     window.press(Modifiers::NONE, Key::Escape);
     assert!(!window.has_dialog());
+}
+
+#[test]
+fn a_layout_of_drawings_alone_can_be_opened() {
+    let mut window = open("en-GB", smallest(1.0));
+    let layout = ImportedLayout {
+        layers: preview_layers(),
+        drawings: drawings(),
+        ..ImportedLayout::default()
+    };
+    window.tell(ProjectMessage::Layout(Arc::new(LayoutPreview {
+        name: "Sketch".to_owned(),
+        import: LayoutImport::new(layout, &Catalogue::default()).unwrap(),
+    })));
+    assert!(window.shows("Sketch holds no track, but drawings or notes"));
+    window.enter_on("layout-open");
+    assert_eq!(window.files.requests(), ["open layout Sketch"]);
 }
 
 #[test]

@@ -38,8 +38,8 @@ lines and symbols only and meet 3:1.
 - Print lengths are in millimetres and type sizes in points, not in dip.
 - No line is thinner than 0.25 mm, so that it survives every printer; track lines are 0.5 mm, and
   the line widths of states keep their order from the screen ([03](03-colour-and-themes.md) §8).
-- Patterns are the screen's `pattern.dash` and `pattern.dot`; on paper, dash and gap keep their
-  proportion to the line width.
+- Patterns are those of the drawing objects ([14](14-plan-canvas.md) §2); on paper as on the screen,
+  dash and gap keep their proportion to the line width.
 - Text is Noto Sans, numbers Noto Sans Mono ([04](04-typography.md)): body 10 pt, captions and
   labels on plans 8 pt at least, headings of sections 12 pt, titles 14 pt; titles, headings and
   header rows of tables in SemiBold; the distance between baselines is 1.4 times the size. On 1:1
@@ -52,8 +52,9 @@ With the colour switched off, or on a printer without colour:
 - polarity A prints as a solid line in `print.ink` and polarity B as a dashed one, with "A" and "B"
   in the legend;
 - layer colours print as `print.ink`. Where a plan shows several layers, each has a number in a thin
-  frame, colour or not: at every connected run of its track and at every line, rectangle and ellipse
-  drawn on it, and in the legend beside its name;
+  frame, colour or not: at every connected run of its track and at every line, rectangle, ellipse and
+  path drawn on it, and in the legend beside its name. A drawing object in a colour of its own has no
+  number, since its colour says nothing about its layer;
 - every state, finding and overlay keeps its pattern, symbol or label, so nothing is lost.
 
 The print preview shows the output as it will print (R-UI-7). It stands in the dialog that asks what
@@ -95,8 +96,10 @@ that no later export asks again.
   beside it over each rail that is interrupted. The grid is the Project's, in steps of 2, 5, 10 and
   so on where its lines would stand closer than 5 mm.
 - Drawing objects of the plan have fine lines in the colour of their layer, dimension lines in
-  `print.ink-secondary`; their words are always `print.ink` or `print.ink-secondary`, in their size to
-  scale but never below 8 pt. A note is a small cross with a number, and the texts of the notes follow
+  `print.ink-secondary`; their words are `print.ink` or `print.ink-secondary`, in their size to
+  scale but never below 8 pt. One with a look of its own ([14](14-plan-canvas.md) §2) keeps it: its
+  colour, for words too and darkened to 4.5:1 on `print.paper`, its width to scale but at least 0.25 mm,
+  its pattern, and its area as a tint of three tenths below the track. A heavy line is 0.5 mm wide. A note is a small cross with a number, and the texts of the notes follow
   the legend as a numbered list. The images of the notes follow it, unless the user leaves them out, each
   below a line such as "Image to note 3: Depot", never enlarged below 4 pixels per millimetre and at
   most 40 % of a page high. A file that holds one page leaves the notes out, because their list may need

@@ -9,7 +9,9 @@ use eframe::egui_wgpu::RenderState;
 
 use crate::gpu::PlanGpu;
 
+pub use crate::area_mesh::AreaMesh;
 pub use crate::camera::Zoom;
+pub use crate::dashes::dashes;
 pub use crate::figure::Figure;
 pub use crate::finding_text::finding_pieces;
 pub use crate::finding_text::finding_text;

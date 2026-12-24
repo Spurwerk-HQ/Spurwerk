@@ -10,6 +10,7 @@ use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_geometry::api::Placement;
+use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
@@ -19,7 +20,13 @@ use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_track_articles;
+use spwk_track::api::DrawingLook;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::LineType;
+use spwk_track::api::NewDrawing;
+use spwk_track::api::Note;
+use spwk_track::api::Refusal;
 use spwk_track::api::Source;
 
 use crate::api::LayoutImport;
@@ -226,4 +233,59 @@ fn a_layout_that_contradicts_itself_is_refused() {
         let refused = LayoutImport::new(layout, &catalogue()).unwrap_err();
         assert!(matches!(refused, LayoutImportError::Track(_)), "{refused}");
     }
+}
+
+#[test]
+fn drawings_and_notes_lie_on_their_layers() {
+    let line = DrawingShape::Line([DVec2::ZERO, DVec2::new(100.0, 0.0)]);
+    let look = DrawingLook {
+        line: LineType::Dashed,
+        ..DrawingLook::default()
+    };
+    let note = DrawingShape::Note(Note {
+        at: DVec2::ONE,
+        text: "Here".to_owned(),
+        link: None,
+        files: Vec::new(),
+    });
+    let layer = |name: &str| ImportedLayer {
+        name: name.to_owned(),
+        is_visible: true,
+        is_locked: false,
+        is_module: false,
+        colour: None,
+    };
+    let drawn = |layer, drawing| ImportedDrawing {
+        line: 1,
+        layer,
+        drawing,
+    };
+    let layout = ImportedLayout {
+        layers: vec![layer("Low"), layer("High")],
+        drawings: vec![
+            drawn(1, NewDrawing { shape: line, look }),
+            drawn(0, note.clone().into()),
+        ],
+        ..ImportedLayout::default()
+    };
+    let import = LayoutImport::new(layout.clone(), &Catalogue::default()).unwrap();
+    assert_eq!((import.drawings(), import.notes()), (1, 1));
+    assert!(!import.is_empty());
+    let track = import.project().track();
+    let layers: Vec<_> = track.layers().iter().map(|layer| layer.id).collect();
+    let [line, placed] = track.drawings().collect::<Vec<_>>()[..] else {
+        panic!("{track:?}");
+    };
+    assert_eq!((line.layer, line.look), (layers[1], look));
+    assert_eq!((placed.layer, &placed.shape), (layers[0], &note));
+
+    let nowhere = ImportedLayout {
+        drawings: vec![drawn(2, note.into())],
+        ..layout
+    };
+    let refused = LayoutImport::new(nowhere, &Catalogue::default());
+    assert_eq!(
+        refused.unwrap_err(),
+        LayoutImportError::Track(Refusal::UnknownLayer)
+    );
 }

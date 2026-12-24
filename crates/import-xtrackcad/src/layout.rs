@@ -3,11 +3,15 @@
 
 //! What a layout file says, in our terms.
 
+mod corners;
+mod drawing;
 mod joints;
 mod layer_line;
+mod note;
 mod plain_track;
 mod reader;
 mod record;
+mod segment;
 mod track_object;
 
 pub(crate) use reader::read;

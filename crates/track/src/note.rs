@@ -98,6 +98,7 @@ impl DrawingShape {
             | Self::Dimension(_)
             | Self::Rectangle(_)
             | Self::Ellipse(_)
+            | Self::Path(_)
             | Self::Text(_) => &[],
         }
     }

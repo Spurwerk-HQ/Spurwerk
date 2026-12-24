@@ -28,6 +28,8 @@ pub(crate) enum DrawingUse {
     Change(ObjectId),
 }
 
+const NEW_TITLE: MessageId = MessageId::new("drawing-new-title");
+
 /// What the user has entered so far.
 #[derive(Debug)]
 pub(crate) struct DrawingDialog {
@@ -45,8 +47,10 @@ impl DrawingDialog {
     pub(crate) fn show(&mut self, ui: &Ui, form: MeasureForm<'_>) -> DialogOutcome<Edit> {
         let translator = form.translator;
         let title = match self.purpose {
-            DrawingUse::New(_) => translator.text(MessageId::new("drawing-new-title")),
-            DrawingUse::Placed(_) => translator.text(figure_name(self.form.figure())),
+            DrawingUse::New(_) => translator.text(NEW_TITLE),
+            DrawingUse::Placed(_) => {
+                translator.text(self.form.figure().map_or(NEW_TITLE, figure_name))
+            }
             DrawingUse::Change(_) => translator.text(MessageId::new("drawing-change-title")),
         };
         let action = translator.text(match self.purpose {
@@ -81,7 +85,9 @@ impl DrawingDialog {
         let kinds = Figure::ALL.map(|figure| (name(figure), figure));
         let field = Choice::new(MessageId::new("drawing-kind"));
         let look = (form.kit, form.translator);
-        if let Some(figure) = field.show(ui, look, kinds, self.form.figure()) {
+        let chosen = self.form.figure();
+        let chosen = chosen.and_then(|current| field.show(ui, look, kinds, current));
+        if let Some(figure) = chosen {
             self.form.turn_into(figure);
         }
     }

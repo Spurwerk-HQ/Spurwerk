@@ -14,6 +14,8 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::dimension::Dimension;
+use crate::drawing_look::DrawingLook;
+use crate::drawing_path::DrawingPath;
 use crate::note::Note;
 
 /// The most characters of a text or a note.
@@ -34,6 +36,8 @@ pub struct DrawingObject {
     pub is_locked: bool,
     /// What it shows and where.
     pub shape: DrawingShape,
+    /// How it looks.
+    pub look: DrawingLook,
 }
 
 /// What a drawing object shows. Points are in millimetres on the layout.
@@ -47,6 +51,8 @@ pub enum DrawingShape {
     Rectangle(Frame),
     /// An ellipse, which is a circle when its frame is a square.
     Ellipse(Frame),
+    /// A line of straight and curved parts, or the area within it.
+    Path(DrawingPath),
     /// Text on the plan.
     Text(Label),
     /// A note at a point, whose text the plan does not show.
@@ -191,6 +197,19 @@ impl Label {
 }
 
 impl DrawingShape {
+    /// The edge of the area that the shape can fill, as a polyline within `tolerance`, or `None` if
+    /// it encloses none.
+    #[must_use]
+    pub fn area_edge(&self, tolerance: Length) -> Option<Vec<DVec2>> {
+        let encloses = match self {
+            Self::Rectangle(_) | Self::Ellipse(_) => true,
+            Self::Path(path) => path.is_closed(),
+            Self::Line(_) | Self::Dimension(_) | Self::Text(_) | Self::Note(_) => false,
+        };
+        let edge = encloses.then(|| self.lines(tolerance))?;
+        edge.into_iter().next()
+    }
+
     /// Whether every measure is finite and gives something to see.
     #[must_use]
     pub fn is_valid(&self) -> bool {
@@ -207,6 +226,7 @@ impl DrawingShape {
             Self::Rectangle(frame) | Self::Ellipse(frame) => {
                 frame.centre.is_finite() && is_size(frame.width) && is_size(frame.height)
             }
+            Self::Path(path) => path.curves().iter().all(|curve| curve.start().is_finite()),
             Self::Text(label) => {
                 let has_text = !label.text.trim().is_empty() && is_text(&label.text);
                 label.start.is_finite() && is_size(label.text_size) && has_text
@@ -235,6 +255,7 @@ impl DrawingShape {
             }),
             Self::Rectangle(place) => Self::Rectangle(frame(place)),
             Self::Ellipse(place) => Self::Ellipse(frame(place)),
+            Self::Path(path) => Self::Path(path.placed(movement)),
             Self::Text(label) => Self::Text(label.placed(movement)),
             Self::Note(note) => Self::Note(Note {
                 at: movement.point(note.at),
@@ -255,6 +276,7 @@ impl DrawingShape {
                 vec![corners.into_iter().chain([first]).collect()]
             }
             Self::Ellipse(frame) => vec![frame.ellipse(tolerance)],
+            Self::Path(path) => vec![path.line(tolerance)],
             Self::Text(_) | Self::Note(_) => Vec::new(),
         }
     }
@@ -268,6 +290,7 @@ impl DrawingShape {
                 ends: [from, to], ..
             }) => Pose::new(*from, way(*from, *to)),
             Self::Rectangle(frame) | Self::Ellipse(frame) => frame.centre,
+            Self::Path(path) => path.curves().first().map_or_default(Curve::start),
             Self::Text(label) => label.start,
             Self::Note(note) => Pose::new(note.at, Angle::ZERO),
         }
@@ -280,6 +303,7 @@ impl DrawingShape {
             Self::Line(ends) => ends.to_vec(),
             Self::Dimension(dimension) => dimension.line().to_vec(),
             Self::Rectangle(frame) | Self::Ellipse(frame) => frame.corners().to_vec(),
+            Self::Path(path) => path.points(),
             Self::Text(label) => label.frame().corners().to_vec(),
             Self::Note(note) => vec![note.at],
         }
@@ -290,6 +314,7 @@ impl DrawingShape {
     pub fn bounds(&self) -> Bounds {
         let points = self.points();
         let more = match self {
+            Self::Path(path) => return path.bounds(),
             Self::Dimension(dimension) => dimension.ends.to_vec(),
             Self::Line(_)
             | Self::Rectangle(_)

@@ -21,6 +21,7 @@ pub use crate::exporter::ExportedContent;
 pub use crate::exporter::Exporter;
 pub use crate::exporter::ExporterDescriptor;
 pub use crate::exporter::FileType;
+pub use crate::imported_layout::ImportedDrawing;
 pub use crate::imported_layout::ImportedEnd;
 pub use crate::imported_layout::ImportedLayer;
 pub use crate::imported_layout::ImportedLayout;

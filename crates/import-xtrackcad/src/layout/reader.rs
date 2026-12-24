@@ -8,16 +8,21 @@ use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 use spwk_ports_interchange::api::ImportError;
+use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_track::api::NewDrawing;
 
+use super::drawing;
+use super::drawing::DrawingRecord;
 use super::joints;
 use super::layer_line;
 use super::layer_line::LayerLine;
+use super::note::NoteRecord;
 use super::record::Record;
 use super::record::Records;
 use super::track_object;
@@ -40,9 +45,19 @@ struct Reader {
     scale: String,
     layers: BTreeMap<u32, ImportedLayer>,
     tracks: Vec<TrackObject>,
+    drawings: Vec<Drawn>,
     problems: Vec<LayoutProblem>,
     left_out: BTreeMap<LeftOut, usize>,
     steps: usize,
+}
+
+/// A drawing, a text or a note.
+#[derive(Debug)]
+struct Drawn {
+    line: usize,
+    /// The number of its layer in the file.
+    layer: u32,
+    drawing: NewDrawing,
 }
 
 /// Reads the text of a layout file.
@@ -111,8 +126,8 @@ impl Reader {
             },
             keyword if track_object::KEYWORDS.contains(&keyword) => self.add_track(record)?,
             "STRUCTURE" => self.leave_out(LeftOut::Buildings),
-            "DRAW" | "BZRLIN" | "TABLEEDGE" | "TEXT" => self.leave_out(LeftOut::Drawings),
-            "NOTE" => self.leave_out(LeftOut::Notes),
+            keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record),
+            "NOTE" => self.add_note(record),
             "CAR" => self.leave_out(LeftOut::Vehicles),
             "BLOCK" | "CONTROL" | "SENSOR" | "SIGNAL" | "SWITCHMOTOR" => {
                 self.leave_out(LeftOut::Controls);
@@ -141,6 +156,41 @@ impl Reader {
         Ok(())
     }
 
+    fn add_drawing(&mut self, record: &Record<'_>) {
+        let Some(read) = DrawingRecord::read(record) else {
+            return self.tell(record.line, LayoutProblemKind::Damaged);
+        };
+        if read.is_damaged {
+            self.tell(record.line, LayoutProblemKind::Damaged);
+        }
+        for what in read.left_out {
+            self.leave_out(what);
+        }
+        for drawing in read.drawings {
+            self.draw(record.line, read.layer, drawing);
+        }
+    }
+
+    fn add_note(&mut self, record: &Record<'_>) {
+        let Some(note) = NoteRecord::read(record) else {
+            return self.tell(record.line, LayoutProblemKind::Damaged);
+        };
+        if let Some(name) = note.document {
+            self.tell(record.line, LayoutProblemKind::MissingDocument(name));
+        }
+        if let Some(shape) = note.shape {
+            self.draw(record.line, note.layer, shape.into());
+        }
+    }
+
+    fn draw(&mut self, line: usize, layer: u32, drawing: NewDrawing) {
+        self.drawings.push(Drawn {
+            line,
+            layer,
+            drawing,
+        });
+    }
+
     fn leave_out(&mut self, what: LeftOut) {
         *self.left_out.entry(what).or_default() += 1;
     }
@@ -158,6 +208,7 @@ impl Reader {
             scale: scale_name,
             mut layers,
             tracks,
+            drawings,
             mut problems,
             left_out,
             steps: _,
@@ -175,23 +226,32 @@ impl Reader {
         problems.extend(of_joints);
         problems.sort_by_key(|problem| problem.line);
 
-        let used: BTreeSet<_> = tracks.iter().map(|track| track.layer).collect();
+        let used = tracks.iter().map(|track| track.layer);
+        let used = used.chain(drawings.iter().map(|drawn| drawn.layer));
+        let used: BTreeSet<_> = used.collect();
         for number in used {
             layers.entry(number).or_insert_with(layer_line::undescribed);
         }
         let places: BTreeMap<_, _> = layers.keys().copied().zip(0..).collect();
+        let place = |layer| places.get(&layer).copied().unwrap_or_default();
         let pieces = tracks.into_iter().map(|track| ImportedPiece {
             line: track.line,
             label: track.label,
             scale: track.scale,
             shape: track.shape,
-            layer: places.get(&track.layer).copied().unwrap_or_default(),
+            layer: place(track.layer),
+        });
+        let drawings = drawings.into_iter().map(|drawn| ImportedDrawing {
+            line: drawn.line,
+            layer: place(drawn.layer),
+            drawing: drawn.drawing,
         });
         ImportedLayout {
             title: titles.join(BETWEEN_TITLES),
             scale: scale.map(|(scale, _)| scale),
             gauge: scale.map(|(_, gauge)| gauge),
             pieces: pieces.collect(),
+            drawings: drawings.collect(),
             layers: layers.into_values().collect(),
             joints,
             problems,

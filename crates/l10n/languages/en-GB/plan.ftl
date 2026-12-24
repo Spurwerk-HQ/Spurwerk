@@ -32,6 +32,7 @@ drawing-name = { $kind ->
     [dimension] Dimension line { $number }
     [rectangle] Rectangle { $number }
     [ellipse] Ellipse { $number }
+    [path] Drawing { $number }
     [text] Text { $number }
    *[note] Note { $number }
 }

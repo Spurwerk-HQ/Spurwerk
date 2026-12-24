@@ -9,6 +9,8 @@ use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
+use spwk_ports_interchange::api::LayoutProblemKind;
+use spwk_track::api::NewDrawing;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -23,6 +25,8 @@ pub struct LayoutSample<'a> {
     pub pieces: usize,
     /// The number of joints in it.
     pub joints: usize,
+    /// The number of drawings, texts and notes in it.
+    pub drawings: usize,
     /// The lines with something that the user has to know.
     pub problems: &'a [usize],
 }
@@ -87,6 +91,11 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
         &layout.joints.len(),
         &sample.joints,
     )?;
+    expect(
+        "every drawing, text and note of the file is found",
+        &layout.drawings.len(),
+        &sample.drawings,
+    )?;
     let lines: Vec<_> = layout
         .problems
         .iter()
@@ -102,6 +111,23 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
         "every piece lies on a layer that is there",
         &pieces.all(|piece| piece.layer < layout.layers.len()),
         &true,
+    )?;
+    let mut drawings = layout.drawings.iter();
+    expect(
+        "every drawing makes sense and lies on a layer that is there",
+        &drawings.all(|drawing| {
+            let NewDrawing { shape, look } = &drawing.drawing;
+            drawing.layer < layout.layers.len() && shape.is_valid() && look.is_valid()
+        }),
+        &true,
+    )?;
+    let mut kinds = layout.problems.iter().map(|problem| &problem.kind);
+    expect(
+        "a document is told without its folders",
+        &kinds.any(|kind| {
+            matches!(kind, LayoutProblemKind::MissingDocument(name) if name.contains(['/', '\\']))
+        }),
+        &false,
     )?;
     let mut ends = BTreeSet::new();
     let mut joined = layout.joints.iter().flatten();

@@ -13,6 +13,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Colour;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::NewDrawing;
 
 /// A layout as a file describes it. Points are in millimetres on the layout.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,6 +28,8 @@ pub struct ImportedLayout {
     pub layers: Vec<ImportedLayer>,
     /// The track.
     pub pieces: Vec<ImportedPiece>,
+    /// The drawings, texts and notes, the lowest first.
+    pub drawings: Vec<ImportedDrawing>,
     /// The ends that are joined, each in one joint at most.
     pub joints: Vec<[ImportedEnd; 2]>,
     /// What the user has to know, in the order of the file.
@@ -85,6 +88,17 @@ impl ImportedShape {
     }
 }
 
+/// A drawing, a text or a note of an imported layout.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportedDrawing {
+    /// Where the file describes it, from 1.
+    pub line: usize,
+    /// The number of its layer, from 0.
+    pub layer: usize,
+    /// What it shows on the layout and how.
+    pub drawing: NewDrawing,
+}
+
 /// An end of a piece.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ImportedEnd {
@@ -121,6 +135,9 @@ pub enum LayoutProblemKind {
     Gap(Length),
     /// The ways do not fit the ends of the piece.
     BrokenWays,
+    /// The note belongs to the document with this name, which the file does not hold. The name comes
+    /// without the folders, which tell something about the computer of the author (R-SEC-3).
+    MissingDocument(String),
 }
 
 /// A kind of thing that an import leaves out.
@@ -135,10 +152,14 @@ pub enum LeftOut {
     Vehicles,
     /// Signals, sensors, blocks and other parts of the control.
     Controls,
-    /// Drawings and texts.
+    /// Drawings and texts of which nothing can be seen.
     Drawings,
-    /// Notes.
-    Notes,
+    /// Which drawings belong together.
+    DrawingGroups,
+    /// What a line stands for, such as the edge of the table or a piece of benchwork.
+    LineMeaning,
+    /// Frames around texts.
+    TextFrames,
     /// The look of track, such as sleepers, bridges and tunnels.
     TrackLook,
     /// Links between layers and settings of a layer.

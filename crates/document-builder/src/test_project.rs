@@ -4,11 +4,13 @@
 //! Projects for tests.
 
 use glam::DVec2;
+use spwk_document::api::Area;
 use spwk_document::api::Date;
 use spwk_document::api::Drawing;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Segment;
 use spwk_document::api::Shape;
+use spwk_document::api::Stroke;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
@@ -52,9 +54,9 @@ pub(crate) fn assert_inside(drawing: &Drawing) {
                 area(cutout.corner);
                 area(cutout.corner + cutout.size);
             }
-            Shape::Stroke(stroke) => {
-                area(stroke.path.start);
-                for segment in &stroke.path.segments {
+            Shape::Stroke(Stroke { path, .. }) | Shape::Area(Area { edge: path, .. }) => {
+                area(path.start);
+                for segment in &path.segments {
                     match *segment {
                         Segment::Line(end) | Segment::Cubic([.., end]) => area(end),
                     }

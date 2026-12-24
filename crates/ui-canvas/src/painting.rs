@@ -43,15 +43,26 @@ pub(crate) struct View {
     pub(crate) pixels_per_point: f32,
 }
 
-/// Draws the frame once egui has a pass for it.
-struct PlanCallback {
+/// Draws the ground once egui has a pass for it.
+struct GroundCallback {
     grid: Bytes,
+}
+
+/// Draws the track once egui has a pass for it.
+struct TrackCallback {
     tiles: Vec<SeenTile>,
     tile_values: Bytes,
 }
 
-/// The shape that draws `plan` over `ground` in `view`.
-pub(crate) fn shape(plan: &DrawnPlan, ground: Ground, grid: Grid, view: View) -> Shape {
+/// The shape that draws `ground` with its dots in `view`.
+pub(crate) fn ground(ground: Ground, grid: Grid, view: View) -> Shape {
+    let grid = view.grid(ground, grid);
+    let callback = GroundCallback { grid };
+    Shape::Callback(egui_wgpu::Callback::new_paint_callback(view.rect, callback))
+}
+
+/// The shape that draws the track of `plan` in `view`.
+pub(crate) fn track(plan: &DrawnPlan, view: View) -> Shape {
     let camera = view.camera;
     let seen = plan.tiles_in(camera.seen(view.rect.size()));
     let tiles: Vec<_> = seen
@@ -65,11 +76,7 @@ pub(crate) fn shape(plan: &DrawnPlan, ground: Ground, grid: Grid, view: View) ->
     for tile in &tiles {
         view.push_tile(&mut tile_values, tile.mesh.origin);
     }
-    let callback = PlanCallback {
-        grid: view.grid(ground, grid),
-        tiles,
-        tile_values,
-    };
+    let callback = TrackCallback { tiles, tile_values };
     Shape::Callback(egui_wgpu::Callback::new_paint_callback(view.rect, callback))
 }
 
@@ -113,17 +120,17 @@ impl View {
     }
 }
 
-impl CallbackTrait for PlanCallback {
+impl CallbackTrait for GroundCallback {
     fn prepare(
         &self,
-        device: &wgpu::Device,
+        _device: &wgpu::Device,
         queue: &wgpu::Queue,
         _screen: &ScreenDescriptor,
         _encoder: &mut wgpu::CommandEncoder,
         resources: &mut CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
-        if let Some(gpu) = resources.get_mut::<PlanGpu>() {
-            gpu.prepare(device, queue, &self.grid, &self.tiles, &self.tile_values);
+        if let Some(gpu) = resources.get::<PlanGpu>() {
+            gpu.prepare_ground(queue, &self.grid);
         }
         Vec::new()
     }
@@ -135,7 +142,34 @@ impl CallbackTrait for PlanCallback {
         resources: &CallbackResources,
     ) {
         if let Some(gpu) = resources.get::<PlanGpu>() {
-            gpu.paint(pass, &self.tiles);
+            gpu.paint_ground(pass);
+        }
+    }
+}
+
+impl CallbackTrait for TrackCallback {
+    fn prepare(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        _screen: &ScreenDescriptor,
+        _encoder: &mut wgpu::CommandEncoder,
+        resources: &mut CallbackResources,
+    ) -> Vec<wgpu::CommandBuffer> {
+        if let Some(gpu) = resources.get_mut::<PlanGpu>() {
+            gpu.prepare_track(device, queue, &self.tiles, &self.tile_values);
+        }
+        Vec::new()
+    }
+
+    fn paint(
+        &self,
+        _info: PaintCallbackInfo,
+        pass: &mut wgpu::RenderPass<'static>,
+        resources: &CallbackResources,
+    ) {
+        if let Some(gpu) = resources.get::<PlanGpu>() {
+            gpu.paint_track(pass, &self.tiles);
         }
     }
 }

@@ -15,7 +15,9 @@ use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
+use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
+use spwk_theme::api::PrintLine;
 use spwk_theme::api::PrintText;
 
 use crate::element::Element;
@@ -177,9 +179,9 @@ impl<'a> Flow<'a> {
         };
         let line = Line {
             path,
-            weight: spwk_theme::api::PrintLine::Fine,
+            width: PrintLine::Fine.millimetres(),
             colour: PrintColour::InkSecondary.colour(),
-            kind: spwk_document::api::LineKind::Solid,
+            pattern: LinePattern::Solid,
         };
         self.draw(Owner::Artifact(Artifact::Layout), Mark::Line(line));
     }

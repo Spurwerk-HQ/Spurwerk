@@ -7,6 +7,7 @@ pub use crate::element::Element;
 pub use crate::element::ElementId;
 pub use crate::element::Role;
 pub use crate::layout::Artifact;
+pub use crate::layout::FilledArea;
 pub use crate::layout::Item;
 pub use crate::layout::Layout;
 pub use crate::layout::LayoutError;

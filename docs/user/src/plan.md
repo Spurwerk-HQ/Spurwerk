@@ -133,7 +133,8 @@ A note can also hold files, such as a photo, a drawing or a manual: select it an
 files…* in the menu *Drawing*. [Files in a Project](projects.md#files-in-project) says what happens to
 them.
 
-Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy,
+Drawing objects lie on layers and take their colour, like track. Only those from an imported layout can have
+a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy,
 lock and delete them like track too. The checks and the parts list leave them out.
 
 ## Measure {#measure}

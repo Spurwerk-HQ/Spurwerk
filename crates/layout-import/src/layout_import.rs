@@ -13,6 +13,7 @@ use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
@@ -28,9 +29,12 @@ use spwk_project::api::ProjectSettingsError;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Connection;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Layer;
+use spwk_track::api::NewDrawing;
 use spwk_track::api::Piece;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
@@ -97,6 +101,8 @@ pub struct LayoutImport {
     problems: Vec<LayoutProblem>,
     left_out: BTreeMap<LeftOut, usize>,
     unshaped: Vec<usize>,
+    drawings: usize,
+    notes: usize,
 }
 
 /// A piece in the plan.
@@ -154,7 +160,11 @@ impl LayoutImport {
         }
         let connections = connections(&layout.joints, &placed)?;
         let pieces = placed.into_iter().flatten().map(|one| one.piece);
-        let track = TrackPlan::from_parts(layers, pieces, connections)?;
+        let drawings = drawings(&layout.drawings, &layers, &mut ids)?;
+        let is_note = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Note(_));
+        let notes = drawings.iter().filter(is_note).count();
+        let all = drawings.len();
+        let track = TrackPlan::from_parts(layers, pieces, connections)?.with_drawings(drawings)?;
         let articles = matcher.used.values().map(ArticleUse::of);
         Ok(Self {
             project: Project::from_parts(settings, articles, track)?,
@@ -162,6 +172,8 @@ impl LayoutImport {
             problems: layout.problems,
             left_out: layout.left_out,
             unshaped,
+            drawings: all - notes,
+            notes,
         })
     }
 
@@ -174,13 +186,25 @@ impl LayoutImport {
     /// Whether nothing of the file can be placed.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.groups.is_empty()
+        self.groups.is_empty() && self.drawings == 0 && self.notes == 0
     }
 
     /// The pieces by what the file calls them, those that are not recognised first.
     #[must_use]
     pub fn groups(&self) -> &[PieceGroup] {
         &self.groups
+    }
+
+    /// How many drawings and texts there are.
+    #[must_use]
+    pub const fn drawings(&self) -> usize {
+        self.drawings
+    }
+
+    /// How many notes there are.
+    #[must_use]
+    pub const fn notes(&self) -> usize {
+        self.notes
     }
 
     /// What the user has to know about the file, in its order.
@@ -226,6 +250,26 @@ fn layers(layers: &[ImportedLayer], ids: &mut Ids) -> Result<Vec<Layer>, LayoutI
         })
     });
     layers.collect()
+}
+
+/// The drawings, texts and notes of the plan.
+fn drawings(
+    drawings: &[ImportedDrawing],
+    layers: &[Layer],
+    ids: &mut Ids,
+) -> Result<Vec<DrawingObject>, LayoutImportError> {
+    let drawings = drawings.iter().map(|drawn| {
+        let layer = layers.get(drawn.layer).ok_or(Refusal::UnknownLayer)?;
+        let NewDrawing { shape, look } = drawn.drawing.clone();
+        Ok(DrawingObject {
+            id: ids.next()?,
+            layer: layer.id,
+            is_locked: false,
+            shape,
+            look,
+        })
+    });
+    drawings.collect()
 }
 
 /// The parts of a placed piece; `None` if no track can join its ends.

@@ -13,6 +13,7 @@ pub use crate::document::List;
 pub use crate::document::ListKind;
 pub use crate::document::Section;
 pub use crate::drawing::Anchor;
+pub use crate::drawing::Area;
 pub use crate::drawing::Cutout;
 pub use crate::drawing::Drawing;
 pub use crate::drawing::Ink;

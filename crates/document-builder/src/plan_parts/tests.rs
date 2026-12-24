@@ -56,7 +56,7 @@ fn words(shapes: &[Shape]) -> Vec<&str> {
                 }
             }
             Shape::Cutout(cutout) => found.extend(words(&cutout.shapes)),
-            Shape::Stroke(_) => {}
+            Shape::Stroke(_) | Shape::Area(_) => {}
         }
     }
     found
@@ -124,7 +124,7 @@ fn neighbours_are_glued_mark_on_mark() {
                 let on_part = stroke.path.start - DVec2::splat(EDGE);
                 Some(corner + DVec2::new(on_part.x, -on_part.y))
             }
-            Shape::Label(_) | Shape::Cutout(_) => None,
+            Shape::Label(_) | Shape::Area(_) | Shape::Cutout(_) => None,
         });
         starts.collect::<Vec<_>>()
     };

@@ -113,7 +113,11 @@ Beyond the schemas these rules hold:
   `http://`, names a host without a user name, has at most 2,048 bytes and holds no white space,
   control characters, quotation marks, angle or curly brackets, backslash, caret, vertical bar or
   grave accent. A reader never opens it unasked.
-
+- **Paths and looks.** The curves of a `path` follow each other: each starts where the one before ends,
+  within 0.001 mm, and corners are allowed. Where the last ends at the start of the first, the path is
+  closed. Without a `look` a drawing object has the colour of its layer and a thin, solid line. Only
+  rectangles, ellipses and closed paths have an area that can be filled. A reader may change a colour
+  on display to keep it legible, but writes it as it was.
 ## Attachments
 
 An attachment is the file itself, stored as it is, without a frame of its own. Its entry is named by

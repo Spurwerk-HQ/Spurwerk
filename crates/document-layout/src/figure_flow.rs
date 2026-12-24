@@ -22,6 +22,7 @@ use crate::flow::TOLERANCE;
 use crate::font;
 use crate::layout;
 use crate::layout::Artifact;
+use crate::layout::FilledArea;
 use crate::layout::LayoutError;
 use crate::layout::Line;
 use crate::layout::Mark;
@@ -85,6 +86,10 @@ impl Flow<'_> {
         for shape in shapes {
             let mark = match shape {
                 Shape::Stroke(stroke) => Mark::Line(line(stroke, at)),
+                Shape::Area(area) => Mark::Area(FilledArea {
+                    edge: moved(&area.edge, at),
+                    colour: layout::tint(area.ink),
+                }),
                 Shape::Label(label) => Mark::Text(self.label(label, at)),
                 Shape::Cutout(cutout) => {
                     let inner = Window {
@@ -127,18 +132,23 @@ impl Flow<'_> {
 
 /// The line of `stroke` in a drawing whose corner lies `at` this place.
 fn line(stroke: &Stroke, at: DVec2) -> Line {
-    let segments = stroke.path.segments.iter().map(|segment| match *segment {
+    Line {
+        path: moved(&stroke.path, at),
+        width: layout::width(stroke.weight),
+        colour: layout::colour(stroke.ink),
+        pattern: layout::pattern(stroke.kind),
+    }
+}
+
+/// `path` in a drawing whose corner lies `at` this place.
+fn moved(path: &Path, at: DVec2) -> Path {
+    let segments = path.segments.iter().map(|segment| match *segment {
         Segment::Line(end) => Segment::Line(at + end),
         Segment::Cubic(points) => Segment::Cubic(points.map(|point| at + point)),
     });
-    Line {
-        path: Path {
-            start: at + stroke.path.start,
-            segments: segments.collect(),
-        },
-        weight: layout::weight(stroke.weight),
-        colour: layout::colour(stroke.ink),
-        kind: stroke.kind,
+    Path {
+        start: at + path.start,
+        segments: segments.collect(),
     }
 }
 

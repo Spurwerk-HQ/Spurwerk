@@ -772,8 +772,8 @@ msgid "Choose _File > Import layout…_ and choose the file."
 msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
 
 #: src/projects.md
-msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track and at last everything that is left out, such as heights, buildings and vehicles."
-msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die deine Aufmerksamkeit brauchen, mit ihrer Zeile. Dann kommen die Gleisstücke und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as heights, buildings and vehicles."
+msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen am Anfang, mit ihrer Zeile. Danach kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
 
 #: src/projects.md
 msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The file of XTrackCAD stays as it is."
@@ -782,6 +782,14 @@ msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt 
 #: src/projects.md
 msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
 msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+
+#: src/projects.md
+msgid "Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own. On the plan, dark colours look lighter on a dark background, so that you can see them."
+msgstr "Linien, Flächen und Texte behalten Form, Farbe, Breite und Ebene. Jede und jeder wird ein eigenes Zeichenobjekt. Auf dem Plan erscheinen dunkle Farben vor dunklem Hintergrund heller, damit du sie siehst."
+
+#: src/projects.md
+msgid "Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the list names it. Attach it to the note yourself, with _Drawing > Attached files…_. The note about the whole layout comes to the corner where the measures of the plan begin."
+msgstr "Notizen behalten ihren Text und ihren Link ins Web. Ein Dokument, das zu einer Notiz gehört, steckt nicht in der Datei: Die Liste nennt es. Hänge es mit _Zeichnung > Angehängte Dateien …_ selbst an die Notiz an. Die Notiz zur ganzen Anlage kommt an die Ecke, an der die Maße des Plans beginnen."
 
 #: src/projects.md
 msgid "Set scale, gauge and limits"
@@ -1212,8 +1220,8 @@ msgid "A note can also hold files, such as a photo, a drawing or a manual: selec
 msgstr "Eine Notiz kann auch Dateien enthalten, etwa ein Foto, eine Zeichnung oder eine Anleitung: Wähle sie aus und dann _Angehängte Dateien …_ im Menü _Zeichnung_. [Dateien in einem Projekt](projects.md#files-in-project) sagt, was mit ihnen geschieht."
 
 #: src/plan.md
-msgid "Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
-msgstr "Zeichenobjekte liegen wie Gleise auf Ebenen und übernehmen deren Farbe. Auch auswählen, verschieben, drehen, spiegeln, kopieren, sperren und löschen kannst du sie wie Gleise. Die Prüfungen und die Stückliste lassen sie aus."
+msgid "Drawing objects lie on layers and take their colour, like track. Only those from an imported layout can have a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
+msgstr "Zeichenobjekte liegen auf Ebenen und nehmen deren Farbe an, wie Gleis. Nur solche aus einer importierten Anlage können eine eigene Farbe, eine eigene Linienart und eine gefüllte Fläche haben; ändern kannst du sie noch nicht. Du wählst, verschiebst, drehst, spiegelst, kopierst, sperrst und löschst sie auch wie Gleis. Prüfungen und Teileliste lassen sie aus."
 
 #: src/plan.md
 msgid "Measure"

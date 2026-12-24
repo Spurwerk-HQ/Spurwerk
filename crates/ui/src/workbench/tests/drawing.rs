@@ -87,7 +87,10 @@ fn every_kind_is_made_in_the_dialog() {
     for (name, figure) in kinds {
         let mut window = with(name, None);
         let shapes = window.shapes();
-        assert_eq!(shapes.iter().map(Figure::of).collect::<Vec<_>>(), [figure]);
+        assert_eq!(
+            shapes.iter().filter_map(Figure::of).collect::<Vec<_>>(),
+            [figure]
+        );
         assert_eq!(window.selected_pieces(), 1);
     }
 }

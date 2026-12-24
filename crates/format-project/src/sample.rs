@@ -43,7 +43,9 @@ use spwk_track::api::AnchorPlace;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::Dimension;
+use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Frame;
@@ -51,6 +53,8 @@ use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::Label;
 use spwk_track::api::Layer;
+use spwk_track::api::LineType;
+use spwk_track::api::LineWidth;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
@@ -236,6 +240,7 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
                 ..NoteFile::new(attachment().hash())
             }],
         }),
+        platform(at(600.0, 0.0)),
     ];
     let ids = (11..).filter_map(ObjectId::new);
     let drawings = ids.zip(shapes).map(|(id, shape)| DrawingObject {
@@ -243,11 +248,44 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
         layer: ground,
         is_locked: false,
         shape,
+        look: DrawingLook::default(),
     });
     let mut drawings: Vec<_> = drawings.collect();
     drawings[0].layer = hidden;
     drawings[0].is_locked = true;
+    drawings[0].look = DrawingLook {
+        width: LineWidth::Heavy,
+        line: LineType::DashDot,
+        ..DrawingLook::default()
+    };
+    drawings[6].look = DrawingLook {
+        colour: Some(Colour([176, 176, 160])),
+        width: LineWidth::Real(mm(3.0)),
+        line: LineType::Solid,
+        is_filled: true,
+    };
     drawings
+}
+
+/// An area with a round end.
+fn platform(corner: DVec2) -> DrawingShape {
+    let [width, length] = [40.0, 200.0];
+    let along = corner + DVec2::X * length;
+    let radius = mm(width / 2.0);
+    let round = Curve::arc(
+        Pose::new(along, Angle::ZERO),
+        radius,
+        Side::Left,
+        Angle::HALF_TURN,
+    );
+    let sides = [
+        [corner, along],
+        [along + DVec2::Y * width, corner + DVec2::Y * width],
+        [corner + DVec2::Y * width, corner],
+    ];
+    let [near, far, end] = sides.map(|[from, to]| Curve::between(from, to).unwrap());
+    let path = DrawingPath::new(vec![near, round.unwrap(), far, end]);
+    DrawingShape::Path(path.unwrap())
 }
 
 /// What is left of an article after a cut.

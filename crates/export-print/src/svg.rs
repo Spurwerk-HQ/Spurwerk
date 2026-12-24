@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 
 use glam::DVec2;
 use spwk_document::api::Document;
-use spwk_document::api::LineKind;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
+use spwk_document_layout::api::FilledArea;
 use spwk_document_layout::api::Layout;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
@@ -36,7 +36,6 @@ use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
-use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::Typeface;
 use spwk_theme::api::Weight;
@@ -140,6 +139,7 @@ fn write(out: &mut String, layout: &Layout, page: &Page, language: Option<&str>)
             match &item.mark {
                 Mark::Text(run) => write_text(out, run)?,
                 Mark::Line(line) => write_line(out, line)?,
+                Mark::Area(area) => write_area(out, area)?,
                 Mark::Picture(_) => {}
             }
         }
@@ -175,7 +175,7 @@ fn write_text(out: &mut String, run: &TextRun) -> fmt::Result {
 }
 
 fn write_line(out: &mut String, line: &Line) -> fmt::Result {
-    let width = line.weight.millimetres();
+    let width = rounded(line.width);
     let stroke = hex(line.colour);
     write!(out, r#"<path d=""#)?;
     write_course(out, &line.path)?;
@@ -183,11 +183,20 @@ fn write_line(out: &mut String, line: &Line) -> fmt::Result {
         out,
         r#"" fill="none" stroke="{stroke}" stroke-width="{width}" stroke-linejoin="round""#
     )?;
-    if line.kind == LineKind::Dashed {
-        let [dash, gap] = PRINT_DASH.map(|share| rounded(share * width));
-        write!(out, r#" stroke-dasharray="{dash},{gap}""#)?;
+    if let [first, rest @ ..] = line.pattern.dashes() {
+        write!(out, r#" stroke-dasharray="{}"#, rounded(first * line.width))?;
+        for share in rest {
+            write!(out, ",{}", rounded(share * line.width))?;
+        }
+        write!(out, "\"")?;
     }
     writeln!(out, "/>")
+}
+
+fn write_area(out: &mut String, area: &FilledArea) -> fmt::Result {
+    write!(out, r#"<path d=""#)?;
+    write_course(out, &area.edge)?;
+    writeln!(out, r#"Z" fill="{}"/>"#, hex(area.colour))
 }
 
 fn write_course(out: &mut String, path: &Path) -> fmt::Result {

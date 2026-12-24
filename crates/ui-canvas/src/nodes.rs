@@ -186,9 +186,10 @@ impl Nodes<'_> {
             }
             DrawingShape::Text(label) => label.text.clone(),
             DrawingShape::Note(note) => note.text.clone(),
-            DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {
-                return asked;
-            }
+            DrawingShape::Line(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_) => return asked,
         };
         ui.accesskit_node_builder(node_id(canvas, object.id()), |node| node.set_value(value));
         asked

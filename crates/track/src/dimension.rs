@@ -45,7 +45,11 @@ pub enum AnchorPlace {
     /// At a point on one of its curves, in millimetres about the origin of the piece.
     Within(DVec2),
 }
+
 impl Dimension {
+    /// The font size of the figures of a new dimension line, and of new text beside it.
+    pub const USUAL_TEXT_SIZE: Length = Length::from_millimetres(30.0);
+
     /// The distance of the points.
     #[must_use]
     pub fn length(&self) -> Length {

@@ -32,4 +32,5 @@ spwk-theme.workspace = true
 proptest.workspace = true
 spwk-catalogue.workspace = true
 spwk-document-builder.workspace = true
+spwk-project.workspace = true
 spwk-testkit.workspace = true

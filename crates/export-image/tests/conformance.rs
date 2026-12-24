@@ -29,8 +29,10 @@ use spwk_document_builder::api::track_plan;
 use spwk_export_image::api::PngExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_testkit::api::check_document_exporter;
+use spwk_testkit::api::sample_drawings;
 use spwk_testkit::api::sample_project;
 
 fn request(language: &str, paper: Paper) -> DocumentRequest {
@@ -50,14 +52,17 @@ fn request(language: &str, paper: Paper) -> DocumentRequest {
 }
 
 fn plan(request: &DocumentRequest) -> Document {
-    let project = sample_project();
+    plan_of(&sample_project(), request)
+}
+
+fn plan_of(project: &Project, request: &DocumentRequest) -> Document {
     let style = PlanStyle {
         notes: PlanNotes::LeftOut,
         ..PlanStyle::default()
     };
-    let scales = plan_scales(&project, request.page, style);
+    let scales = plan_scales(project, request.page, style);
     let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
-    track_plan(&project, request, PlanOptions { scale, style })
+    track_plan(project, request, PlanOptions { scale, style })
 }
 
 /// What the file of `document` says about itself, with its pixels.
@@ -108,6 +113,19 @@ fn a_picture_has_the_size_of_its_paper() {
     assert_eq!((density.xppu, density.yppu), (11_811, 11_811));
     let inked = pixels.iter().filter(|channel| **channel < 128).count();
     assert!((pixels.len() / 1_000..pixels.len() / 10).contains(&inked));
+}
+
+#[test]
+fn an_area_is_filled_with_a_tint_below_the_track() {
+    let (_, pixels) = read(&plan_of(&sample_drawings(), &request("en-GB", Paper::A4)));
+    let count = |colour: [u8; 3]| {
+        let pixels = pixels.chunks_exact(colour.len());
+        pixels.filter(|pixel| *pixel == colour).count()
+    };
+    let area = count([0xE7, 0xE3, 0xCF]);
+    assert!(area > 100_000, "{area} pixels");
+    let words = count([0x00, 0x40, 0xC8]);
+    assert!(words > 100, "{words} pixels");
 }
 
 #[test]

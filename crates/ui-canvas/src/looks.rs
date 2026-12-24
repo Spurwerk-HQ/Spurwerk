@@ -22,6 +22,7 @@ use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_testkit::api::sample_drawings;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
@@ -106,6 +107,11 @@ fn whole_layout() {
 #[test]
 fn track_of_every_kind() {
     compare(every_kind(), "track-of-every-kind");
+}
+
+#[test]
+fn drawings_of_their_own_look() {
+    compare(Arc::new(sample_drawings()), "drawings");
 }
 
 #[test]

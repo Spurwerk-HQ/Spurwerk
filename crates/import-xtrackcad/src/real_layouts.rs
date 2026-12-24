@@ -79,6 +79,9 @@ fn real_layouts_are_read_whole_and_stay_connected() {
             *counts.entry(kind).or_default() += 1;
         }
         let (pieces, joints) = (layout.pieces.len(), layout.joints.len());
+        for (what, count) in &layout.left_out {
+            *counts.entry(format!("left out: {what:?}")).or_default() += count;
+        }
         let import = LayoutImport::new(layout, &catalogue);
         let import = import.unwrap_or_else(|error| panic!("{name}: {error}"));
         let track = import.project().track();
@@ -94,6 +97,8 @@ fn real_layouts_are_read_whole_and_stay_connected() {
             ("layouts", 1),
             ("pieces", pieces),
             ("joints", joints),
+            ("drawings", import.drawings()),
+            ("notes", import.notes()),
             ("left out for their shape", import.unshaped().len()),
         ] {
             *counts.entry(what.to_owned()).or_default() += count;

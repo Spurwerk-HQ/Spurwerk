@@ -60,7 +60,11 @@ impl TrackBody {
         match letter {
             'E' => self.endpoints.push(endpoint(&mut words)?),
             'S' => self.parts.push(Some(straight(&mut words, has_heights)?)),
-            'C' => self.parts.push(Some(arc(&mut words, has_heights)?)),
+            'C' => {
+                skip_stroke(&mut words)?;
+                self.parts
+                    .push(Some(Arc::read(&mut words, has_heights)?.curve()?));
+            }
             'W' => {
                 skip_stroke(&mut words)?;
                 self.parts.push(Some(bezier(&mut words)?));
@@ -90,6 +94,7 @@ fn skip_stroke(words: &mut Words<'_>) -> Option<()> {
     let _width = words.word()?;
     Some(())
 }
+
 /// An endpoint, looking away from the track.
 pub(crate) fn endpoint(words: &mut Words<'_>) -> Option<Pose> {
     let [x, y, bearing] = words.numbers()?;
@@ -103,21 +108,39 @@ fn straight(words: &mut Words<'_>, has_heights: bool) -> Option<Curve> {
     Curve::between(start, end).ok()
 }
 
-/// The arc about a centre, which begins at a bearing seen from there and turns clockwise. The sign
-/// of the radius only tells XTrackCAD which end comes first.
-fn arc(words: &mut Words<'_>, has_heights: bool) -> Option<Curve> {
-    skip_stroke(words)?;
-    let radius = words.number()?;
-    let centre = point_of(words, has_heights)?;
-    let [bearing, turn] = words.numbers()?;
-    let bearing = if turn < 0.0 { bearing + turn } else { bearing };
-    let radius = Length::from_inches(radius.abs());
-    let outwards = Pose::new(centre, direction(bearing)).tangent();
-    let start = Pose::new(
-        centre + outwards * radius.millimetres(),
-        direction(bearing + 90.0),
-    );
-    Curve::arc(start, radius, Side::Right, Angle::from_degrees(turn.abs())).ok()
+/// An arc about a centre, which begins at a bearing seen from there and turns clockwise.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Arc {
+    pub(crate) radius: Length,
+    pub(crate) centre: DVec2,
+    bearing: f64,
+    pub(crate) turn: Angle,
+}
+
+impl Arc {
+    /// Reads `radius x y [height] bearing turn`. The sign of the radius only tells XTrackCAD which
+    /// end comes first.
+    pub(crate) fn read(words: &mut Words<'_>, has_heights: bool) -> Option<Self> {
+        let radius = words.number()?;
+        let centre = point_of(words, has_heights)?;
+        let [bearing, turn] = words.numbers()?;
+        Some(Self {
+            radius: Length::from_inches(radius.abs()),
+            centre,
+            bearing: if turn < 0.0 { bearing + turn } else { bearing },
+            turn: Angle::from_degrees(turn.abs()),
+        })
+    }
+
+    /// The curve, unless it is only a point.
+    pub(crate) fn curve(&self) -> Option<Curve> {
+        let outwards = Pose::new(self.centre, direction(self.bearing)).tangent();
+        let start = Pose::new(
+            self.centre + outwards * self.radius.millimetres(),
+            direction(self.bearing + 90.0),
+        );
+        Curve::arc(start, self.radius, Side::Right, self.turn).ok()
+    }
 }
 
 /// A name and the numbers of the curves, with zeros between the ways.
@@ -135,7 +158,8 @@ fn path(words: &mut Words<'_>) -> Option<Path> {
     Some(Path { name, ways })
 }
 
-fn point_of(words: &mut Words<'_>, has_heights: bool) -> Option<DVec2> {
+/// The next point.
+pub(crate) fn point_of(words: &mut Words<'_>, has_heights: bool) -> Option<DVec2> {
     let [x, y] = words.numbers()?;
     if has_heights {
         words.number()?;

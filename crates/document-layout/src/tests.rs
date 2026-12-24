@@ -82,7 +82,7 @@ fn table(rows: usize) -> Block {
 fn text(item: &Item) -> Option<&str> {
     match &item.mark {
         Mark::Text(run) => Some(&run.text),
-        Mark::Line(_) | Mark::Picture(_) => None,
+        Mark::Line(_) | Mark::Area(_) | Mark::Picture(_) => None,
     }
 }
 
@@ -241,7 +241,7 @@ fn a_label_keeps_its_size_and_ends_at_its_place_however_it_is_turned() {
         let items = layout.pages.into_iter().flat_map(|page| page.items);
         let mut runs = items.filter_map(|item| match item.mark {
             Mark::Text(run) if run.text == "Siding" => Some(run),
-            Mark::Text(_) | Mark::Line(_) | Mark::Picture(_) => None,
+            Mark::Text(_) | Mark::Line(_) | Mark::Area(_) | Mark::Picture(_) => None,
         });
         runs.next().unwrap()
     };

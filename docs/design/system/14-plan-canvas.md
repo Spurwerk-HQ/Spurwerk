@@ -26,16 +26,28 @@ Drawn from back to front:
    `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
    hides them all;
 3. room and benchwork outlines in `text.secondary`;
-4. track, layer by layer, and over it the drawing objects in the same order: a layer's colour is Project data (ADR-0010 rule 11); a new
+4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
+   `canvas.background`, so that grid, track and words on them stay readable;
+5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
+   a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against
    `canvas.background` gets a warning in the layer settings; inactive layers draw in
    `text.disabled` and take no input. A piece whose article is missing is a **placeholder**: a
    crossed square of `size.icon-small` at its place, and from there a line in `pattern.dash` with
    `stroke.control` to each of its joints, all in the colour of its layer. It is selected, moved and
    deleted like track, and a joint between two placeholders is drawn halfway between them;
-5. the overlay of the active facet (§5);
-6. the selection, its handles and snap feedback (§4);
-7. the focus ring.
+6. the overlay of the active facet (§5);
+7. the selection, its handles and snap feedback (§4);
+8. the focus ring.
+
+A drawing object can have a **look of its own**, which an import brings (13 §13): a colour, a width and
+a pattern of its lines, and whether its area is filled. A colour below 4.5:1 against
+`canvas.background` is shown lighter or darker until it has that contrast; the Project keeps the
+colour as it is. A heavy line has twice the usual width at every zoom; a width on the layout grows with
+the plan and is never below the usual one. The patterns are counted in line widths, dash and gap in
+turn: dashed 3, 2; dotted 1, 3; dash and dot 8, 3, 1, 3; dash and two dots 8, 3, 1, 3, 1, 3; centre
+line 14, 3, 4, 3; phantom line 14, 3, 4, 3, 4, 3. A locked layer takes the look of its objects away,
+apart from the pattern.
 
 The panel "Layers" lists the layers, the lowest first, with the number of their objects and what
 keeps the user from working on them. Its current row is the **active layer**, on which new objects go;

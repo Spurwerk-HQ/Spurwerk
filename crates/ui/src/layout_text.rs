@@ -58,6 +58,10 @@ pub(crate) fn problem(
             return translator.text_with(MessageId::new("layout-gap"), &arguments);
         }
         LayoutProblemKind::BrokenWays => (MessageId::new("layout-broken-ways"), none),
+        LayoutProblemKind::MissingDocument(name) => (
+            MessageId::new("layout-missing-document"),
+            none.text("name", name),
+        ),
         LayoutProblemKind::Damaged | _ => (MessageId::new("layout-damaged"), none),
     };
     translator.text_with(id, &arguments)
@@ -98,8 +102,10 @@ pub(crate) const fn left_out(kind: LeftOut) -> MessageId {
         LeftOut::Buildings => MessageId::new("layout-buildings"),
         LeftOut::Vehicles => MessageId::new("layout-vehicles"),
         LeftOut::Controls => MessageId::new("layout-controls"),
-        LeftOut::Drawings => MessageId::new("layout-drawings"),
-        LeftOut::Notes => MessageId::new("layout-notes"),
+        LeftOut::Drawings => MessageId::new("layout-unseen-drawings"),
+        LeftOut::DrawingGroups => MessageId::new("layout-drawing-groups"),
+        LeftOut::LineMeaning => MessageId::new("layout-line-meaning"),
+        LeftOut::TextFrames => MessageId::new("layout-text-frames"),
         LeftOut::TrackLook => MessageId::new("layout-track-look"),
         LeftOut::LayerSettings => MessageId::new("layout-layer-settings"),
         LeftOut::Room => MessageId::new("layout-room"),

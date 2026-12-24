@@ -37,13 +37,21 @@ their attachments. Import the parameter files with the track that you use first;
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
-   the pieces of track and at last everything that is left out, such as heights, buildings and vehicles.
+   the pieces of track, the drawings and notes, and at last everything that is left out, such as heights,
+   buildings and vehicles.
 3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The file
    of XTrackCAD stays as it is.
 
 A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
 what the other program called it. Joined track stays joined, even across a small gap.
+
+Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
+On the plan, dark colours look lighter on a dark background, so that you can see them.
+
+Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the
+list names it. Attach it to the note yourself, with *Drawing > Attached files…*. The note about the whole
+layout comes to the corner where the measures of the plan begin.
 
 ## Set scale, gauge and limits {#settings}
 

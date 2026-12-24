@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_document::api::Anchor;
+use spwk_document::api::Area;
 use spwk_document::api::Ink;
 use spwk_document::api::LABEL_SIZE;
 use spwk_document::api::Label;
@@ -17,8 +18,10 @@ use spwk_document::api::Stroke;
 use spwk_document::api::Text;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
-use spwk_shared_kernel::api::Scale;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::LineType;
+use spwk_track::api::LineWidth;
 use spwk_track::api::Note;
 
 use crate::sheet::Sheet;
@@ -29,16 +32,18 @@ use crate::sheet::straight;
 /// Half the length of the strokes of the cross at the point of a note, in millimetres on paper.
 const NOTE_MARK: f64 = 1.0;
 
-/// `shape` with text that is large enough to read in a plan of this scale.
-pub(crate) fn readable(shape: &DrawingShape, scale: Scale) -> DrawingShape {
+/// `shape` with text that is large enough to read on a plan where a length of the layout is this many
+/// times that on the paper.
+pub(crate) fn readable(shape: &DrawingShape, ratio: f64) -> DrawingShape {
     let mut shape = shape.clone();
-    let least = LABEL_SIZE * scale.ratio();
+    let least = LABEL_SIZE * ratio;
     let size = match &mut shape {
         DrawingShape::Dimension(dimension) => &mut dimension.text_size,
         DrawingShape::Text(label) => &mut label.text_size,
         DrawingShape::Line(_)
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
+        | DrawingShape::Path(_)
         | DrawingShape::Note(_) => return shape,
     };
     if *size < least {
@@ -55,32 +60,85 @@ pub(crate) fn note_mark(at: DVec2) -> [Shape; 2] {
     })
 }
 
+/// The colours that a drawing object can take.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DrawingInks {
+    pub(crate) layer: Ink,
+    /// Its own colour, if it has one.
+    pub(crate) own: Option<Ink>,
+}
+
+const fn kind(line: LineType) -> LineKind {
+    match line {
+        LineType::Solid => LineKind::Solid,
+        LineType::Dashed => LineKind::Dashed,
+        LineType::Dotted => LineKind::Dotted,
+        LineType::DashDot => LineKind::DashDot,
+        LineType::DashDotDot => LineKind::DashDotDot,
+        LineType::Centre => LineKind::Centre,
+        LineType::Phantom => LineKind::Phantom,
+    }
+}
+
 impl Sheet {
-    /// The lines of `shape` in `ink` and its text in the inks for text.
-    pub(crate) fn drawing(&self, shape: &DrawingShape, ink: Ink) -> Vec<Shape> {
-        let tolerance = Length::from_millimetres(TOLERANCE * self.ratio);
+    /// The area that `drawing` fills with `ink`.
+    pub(crate) fn area(&self, drawing: &DrawingObject, ink: Ink) -> Option<Shape> {
+        if !drawing.look.is_filled {
+            return None;
+        }
+        let edge = drawing.shape.area_edge(self.tolerance())?;
+        let edge = self.course(&edge)?;
+        Some(Shape::Area(Area { edge, ink }))
+    }
+
+    /// The lines and the words of `drawing`. Without a colour of its own, its lines are in the ink
+    /// of its layer and its words in the inks for text.
+    pub(crate) fn drawing(&self, drawing: &DrawingObject, inks: DrawingInks) -> Vec<Shape> {
+        let shape = &readable(&drawing.shape, self.ratio);
         let is_dimension = matches!(shape, DrawingShape::Dimension(_));
-        let ink = if is_dimension { Ink::Secondary } else { ink };
-        let lines = shape.lines(tolerance).into_iter();
-        let mut shapes: Vec<_> = lines.filter_map(|line| self.outline(&line, ink)).collect();
+        let usual = if is_dimension {
+            Ink::Secondary
+        } else {
+            inks.layer
+        };
+        let ink = inks.own.unwrap_or(usual);
+        let lines = shape.lines(self.tolerance());
+        let paths = lines.iter().filter_map(|line| self.course(line));
+        let strokes = paths.map(|path| {
+            Shape::Stroke(Stroke {
+                path,
+                ink,
+                weight: self.weight(drawing.look.width),
+                kind: kind(drawing.look.line),
+            })
+        });
+        let mut shapes: Vec<_> = strokes.collect();
+        let words_ink = |usual| inks.own.unwrap_or(usual);
         match shape {
             DrawingShape::Dimension(dimension) => {
                 let gap = Length::from_millimetres(TEXT_GAP * self.ratio);
                 let place = dimension.middle().shifted(gap);
                 let figures = Text::Length(dimension.length());
-                let label = Label::new(DVec2::ZERO, Anchor::Middle, figures, Ink::Secondary);
+                let label = Label::new(
+                    DVec2::ZERO,
+                    Anchor::Middle,
+                    figures,
+                    words_ink(Ink::Secondary),
+                );
                 shapes.push(self.written(label, place, dimension.text_size));
             }
             DrawingShape::Text(text) => {
                 for (number, line) in (0..).zip(text.lines()) {
                     let words = Text::Plain(line.to_owned());
-                    let label = Label::new(DVec2::ZERO, Anchor::Left, words, Ink::Primary);
+                    let label =
+                        Label::new(DVec2::ZERO, Anchor::Left, words, words_ink(Ink::Primary));
                     shapes.push(self.written(label, text.line_start(number), text.text_size));
                 }
             }
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_)
             | DrawingShape::Note(_) => {}
         }
         shapes
@@ -97,16 +155,24 @@ impl Sheet {
         shapes
     }
 
-    fn outline(&self, points: &[DVec2], ink: Ink) -> Option<Shape> {
+    fn course(&self, points: &[DVec2]) -> Option<Path> {
         let mut points = points.iter().map(|point| self.place(*point));
         let start = points.next()?;
         let segments = points.map(Segment::Line).collect();
-        Some(Shape::Stroke(Stroke {
-            path: Path { start, segments },
-            ink,
-            weight: LineWeight::Fine,
-            kind: LineKind::Solid,
-        }))
+        Some(Path { start, segments })
+    }
+
+    /// How far on the layout a drawn curve may leave the true one.
+    fn tolerance(&self) -> Length {
+        Length::from_millimetres(TOLERANCE * self.ratio)
+    }
+
+    fn weight(&self, width: LineWidth) -> LineWeight {
+        match width {
+            LineWidth::Usual => LineWeight::Fine,
+            LineWidth::Heavy => LineWeight::Track,
+            LineWidth::Real(width) => LineWeight::Width(width * self.ratio.recip()),
+        }
     }
 
     /// `label` along `place` of the layout, where its text has this size.
@@ -123,7 +189,10 @@ impl Sheet {
 #[cfg(test)]
 mod tests {
     use spwk_shared_kernel::api::Angle;
+    use spwk_shared_kernel::api::ObjectId;
     use spwk_track::api::Dimension;
+    use spwk_track::api::DrawingLook;
+    use spwk_track::api::Frame;
 
     use super::*;
 
@@ -142,17 +211,32 @@ mod tests {
         })
     }
 
+    fn object(shape: DrawingShape) -> DrawingObject {
+        DrawingObject {
+            id: ObjectId::new(2).unwrap(),
+            layer: ObjectId::new(1).unwrap(),
+            is_locked: false,
+            shape,
+            look: DrawingLook::default(),
+        }
+    }
+
+    const INKS: DrawingInks = DrawingInks {
+        layer: Ink::Layer([1, 2, 3]),
+        own: None,
+    };
+
     fn labels(shapes: Vec<Shape>) -> Vec<Label> {
         let labels = shapes.into_iter().filter_map(|shape| match shape {
             Shape::Label(label) => Some(label),
-            Shape::Stroke(_) | Shape::Cutout(_) => None,
+            Shape::Stroke(_) | Shape::Area(_) | Shape::Cutout(_) => None,
         });
         labels.collect()
     }
 
     #[test]
     fn text_has_its_size_to_scale_and_runs_as_on_the_layout() {
-        let labels = labels(SHEET.drawing(&text(60.0), Ink::Layer([1, 2, 3])));
+        let labels = labels(SHEET.drawing(&object(text(60.0)), INKS));
         let [first, second] = labels.as_slice() else {
             panic!("not two lines: {labels:?}");
         };
@@ -166,12 +250,44 @@ mod tests {
 
     #[test]
     fn text_is_never_too_small_to_read() {
-        let scale = Scale::new(10.0).unwrap();
-        assert_eq!(readable(&text(60.0), scale), text(60.0));
-        let labels = labels(SHEET.drawing(&readable(&text(1.0), scale), Ink::Primary));
+        assert_eq!(readable(&text(60.0), SHEET.ratio), text(60.0));
+        let labels = labels(SHEET.drawing(&object(text(1.0)), INKS));
         for label in labels {
             assert!((label.size.millimetres() - LABEL_SIZE.millimetres()).abs() < 1e-9);
         }
+    }
+
+    #[test]
+    fn a_drawing_of_its_own_look_keeps_it_to_scale() {
+        let frame = Frame::between(DVec2::ZERO, DVec2::new(200.0, 100.0));
+        let own = Ink::Own([200, 0, 0]);
+        let inks = DrawingInks {
+            own: Some(own),
+            ..INKS
+        };
+        let platform = DrawingObject {
+            look: DrawingLook {
+                width: LineWidth::Real(Length::from_millimetres(20.0)),
+                line: LineType::Dotted,
+                is_filled: true,
+                colour: None,
+            },
+            ..object(DrawingShape::Rectangle(frame))
+        };
+        let Some(Shape::Area(area)) = SHEET.area(&platform, own) else {
+            panic!("no area");
+        };
+        assert_eq!((area.ink, area.edge.segments.len()), (own, 4));
+        assert_eq!(SHEET.area(&object(platform.shape.clone()), own), None);
+        let shapes = SHEET.drawing(&platform, inks);
+        let [Shape::Stroke(stroke)] = shapes.as_slice() else {
+            panic!("not one line: {shapes:?}");
+        };
+        assert_eq!((stroke.ink, stroke.kind), (own, LineKind::Dotted));
+        let width = LineWeight::Width(Length::from_millimetres(2.0));
+        assert_eq!(stroke.weight, width);
+        let labels = labels(SHEET.drawing(&object(text(60.0)), inks));
+        assert!(labels.iter().all(|label| label.ink == own));
     }
 
     #[test]
@@ -182,11 +298,11 @@ mod tests {
             offset: Length::from_millimetres(30.0),
             text_size: Length::from_millimetres(40.0),
         });
-        let shapes = SHEET.drawing(&shape, Ink::Layer([1, 2, 3]));
+        let shapes = SHEET.drawing(&object(shape), INKS);
         let is_secondary = |shape: &Shape| match shape {
             Shape::Stroke(stroke) => stroke.ink == Ink::Secondary,
             Shape::Label(label) => label.ink == Ink::Secondary,
-            Shape::Cutout(_) => false,
+            Shape::Area(_) | Shape::Cutout(_) => false,
         };
         assert!(shapes.iter().all(is_secondary));
         let length = Length::from_millimetres(250.0);

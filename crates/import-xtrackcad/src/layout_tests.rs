@@ -17,6 +17,7 @@ use crate::api::XtrackcadLayoutImporter;
 const VERSION_7: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-7.xtc");
 const VERSION_10: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-10.xtc");
 const VERSION_12: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtc");
+const DRAWINGS: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/drawings.xtc");
 const ARCHIVE: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtce");
 
 fn read(file: &str) -> ImportedLayout {
@@ -36,17 +37,18 @@ fn ways(layout: &ImportedLayout, piece: usize) -> Vec<[Option<usize>; 2]> {
 
 #[test]
 fn keeps_the_contract_of_importers() {
-    let sample = |file, pieces, joints, problems| LayoutSample {
+    let sample = |file, [pieces, joints, drawings]: [usize; 3], problems| LayoutSample {
         file,
         pieces,
         joints,
+        drawings,
         problems,
     };
     let samples = [
-        sample(VERSION_7.as_bytes(), 2, 1, &[]),
-        sample(VERSION_10.as_bytes(), 5, 3, &[]),
-        sample(VERSION_12.as_bytes(), 3, 1, &[]),
-        sample(ARCHIVE, 3, 1, &[]),
+        sample(VERSION_7.as_bytes(), [2, 1, 1], &[]),
+        sample(VERSION_10.as_bytes(), [5, 3, 6], &[]),
+        sample(VERSION_12.as_bytes(), [3, 1, 4], &[33]),
+        sample(ARCHIVE, [3, 1, 4], &[33]),
     ];
     check_layout_importer(&XtrackcadLayoutImporter, &samples).unwrap();
 }
@@ -127,8 +129,9 @@ fn what_is_left_out_is_counted() {
             (LeftOut::Heights, 2),
             (LeftOut::Buildings, 1),
             (LeftOut::Vehicles, 2),
-            (LeftOut::Drawings, 1),
-            (LeftOut::Notes, 2),
+            (LeftOut::DrawingGroups, 1),
+            (LeftOut::LineMeaning, 2),
+            (LeftOut::TextFrames, 1),
             (LeftOut::TrackLook, 1),
             (LeftOut::LayerSettings, 1),
             (LeftOut::Room, 1),
@@ -247,10 +250,10 @@ fn other_files_and_versions_are_refused() {
 proptest! {
     #[test]
     fn damage_never_ends_the_program(
-        which in 0..4_usize,
+        which in 0..5_usize,
         changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..8),
     ) {
-        let files = [VERSION_7.as_bytes(), VERSION_10.as_bytes(), VERSION_12.as_bytes(), ARCHIVE];
+        let files = [VERSION_7.as_bytes(), VERSION_10.as_bytes(), VERSION_12.as_bytes(), DRAWINGS, ARCHIVE];
         let mut file = files[which].to_vec();
         for (place, byte) in changes {
             let place = place.index(file.len());

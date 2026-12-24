@@ -7,8 +7,10 @@
 mod annotation_marks;
 mod annotations;
 pub mod api;
+mod area_mesh;
 mod bytes;
 mod camera;
+mod dashes;
 mod detail;
 mod drawn_plan;
 mod figure;

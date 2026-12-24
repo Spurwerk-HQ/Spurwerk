@@ -48,6 +48,7 @@ use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::check_document_exporter;
+use spwk_testkit::api::sample_drawings;
 use spwk_testkit::api::sample_jpeg;
 use spwk_testkit::api::sample_layers;
 use spwk_testkit::api::sample_photos;
@@ -96,6 +97,12 @@ fn plan_in_parts() -> Document {
         style: PlanStyle::default(),
     };
     track_plan(&sample_layers(), &request, options)
+}
+
+/// A plan with lines of every type and a filled area.
+fn drawings() -> Document {
+    let request = request("en-GB", Paper::A4);
+    plan_of(&sample_drawings(), &request, PlanNotes::LeftOut)
 }
 
 /// A plan with a photo, a decorative image and one that is partly transparent.
@@ -154,7 +161,7 @@ fn long_document() -> Document {
     document
 }
 
-fn documents() -> [(&'static str, Document); 7] {
+fn documents() -> [(&'static str, Document); 8] {
     let project = sample_project();
     let german = request("de-DE", Paper::A3);
     [
@@ -178,6 +185,7 @@ fn documents() -> [(&'static str, Document); 7] {
         ("track-plan-in-parts", plan_in_parts()),
         ("every-block", long_document()),
         ("photos", photos()),
+        ("drawings", drawings()),
     ]
 }
 
@@ -334,6 +342,19 @@ fn a_plan_becomes_an_svg_with_title_language_and_alternative() {
     }
 }
 
+#[test]
+fn an_svg_keeps_the_look_of_drawings() {
+    let exporter = SvgExporter::new(Languages::bundled().unwrap());
+    let file = String::from_utf8(exporter.export(&drawings()).unwrap()).unwrap();
+    let count = |part: &str| file.matches(part).count();
+    assert_eq!(count("stroke-dasharray=\"0.25,0.75\""), 1, "{file}");
+    // Heavy lines have the width of track.
+    assert_eq!(count("stroke-dasharray=\"7,1.5,2,1.5,2,1.5\""), 1, "{file}");
+    // Three tenths of the colour of the platform on white, closed and without a line of its own.
+    assert_eq!(count("Z\" fill=\"#e7e3cf\"/>"), 1, "{file}");
+    assert_eq!(count("fill=\"#0040c8\""), 1, "{file}");
+}
+
 /// The elements that the writer needs, all of SVG 1.1, and none that loads something.
 #[test]
 fn an_svg_uses_only_elements_of_its_edition() {
@@ -341,7 +362,7 @@ fn an_svg_uses_only_elements_of_its_edition() {
         "svg", "title", "desc", "defs", "g", "path", "rect", "text", "tspan",
     ];
     let exporter = SvgExporter::new(Languages::bundled().unwrap());
-    let document = plan(&request("en-GB", Paper::A4), PlanNotes::LeftOut);
+    let document = drawings();
     let file = String::from_utf8(exporter.export(&document).unwrap()).unwrap();
     let elements = file.split('<').skip(1);
     let elements = elements.filter(|tag| !tag.starts_with(['/', '?', '!']));

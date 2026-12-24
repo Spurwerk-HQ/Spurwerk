@@ -56,6 +56,8 @@ enum Entry<'a> {
     /// A piece that no track fits, with its line.
     Unshaped(usize),
     Pieces(&'a PieceGroup),
+    /// Drawings or notes with this name.
+    Drawn(MessageId, usize),
     LeftOut(LeftOut, usize),
 }
 
@@ -95,8 +97,10 @@ impl TableRows for Rows<'_> {
             (Entry::Pieces(group), 0) => Cow::Owned(layout_text::piece(group, translator)),
             (Entry::Pieces(group), 1) => count(group.count),
             (Entry::Pieces(group), 2) => translator.text(layout_text::result(group)),
+            (Entry::Drawn(name, _), 0) => translator.text(*name),
+            (Entry::Drawn(..), 2) => translator.text(MessageId::new("layout-taken-over")),
             (Entry::LeftOut(kind, _), 0) => translator.text(layout_text::left_out(*kind)),
-            (Entry::LeftOut(_, number), 1) => count(*number),
+            (Entry::Drawn(_, number) | Entry::LeftOut(_, number), 1) => count(*number),
             (Entry::LeftOut(..), 2) => translator.text(MessageId::new("layout-left-out")),
             _ => Cow::default(),
         }
@@ -156,16 +160,22 @@ impl LayoutDialog {
     }
 }
 
-/// What needs attention comes first, then the pieces, then what is left out.
+/// What needs attention comes first, then the pieces and drawings, then what is left out.
 fn entries(preview: &LayoutPreview) -> Vec<Entry<'_>> {
     let import = &preview.import;
     let problems = import.problems().iter().map(Entry::Problem);
     let unshaped = import.unshaped().iter().copied().map(Entry::Unshaped);
     let pieces = import.groups().iter().map(Entry::Pieces);
+    let drawn = [
+        (MessageId::new("layout-drawings"), import.drawings()),
+        (MessageId::new("layout-notes"), import.notes()),
+    ];
+    let drawn = drawn.into_iter().filter(|(_, count)| *count > 0);
+    let drawn = drawn.map(|(name, count)| Entry::Drawn(name, count));
     let left_out = import.left_out().iter();
     let left_out = left_out.map(|(kind, count)| Entry::LeftOut(*kind, *count));
     let track = problems.chain(unshaped).chain(pieces);
-    track.chain(left_out).collect()
+    track.chain(drawn).chain(left_out).collect()
 }
 
 /// The paragraphs above the table.
@@ -183,7 +193,12 @@ fn summary(preview: &LayoutPreview, translator: &Translator) -> Vec<String> {
     let recognised = recognised.map(|group| group.count).sum();
     let mut summary = Vec::new();
     if all == 0 {
-        summary.push(translator.text_with(MessageId::new("layout-nothing"), &name));
+        let id = if import.is_empty() {
+            MessageId::new("layout-empty")
+        } else {
+            MessageId::new("layout-only-drawings")
+        };
+        summary.push(translator.text_with(id, &name));
     } else {
         summary.push(counted(MessageId::new("layout-found"), all));
         summary.push(if recognised == 0 {

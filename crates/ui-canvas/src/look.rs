@@ -11,8 +11,13 @@ use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
+use spwk_track::api::Colour as TrackColour;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::LineType;
+use spwk_track::api::LineWidth;
 use spwk_track::api::Piece;
 use spwk_ui_kit::api::Kit;
 
@@ -28,6 +33,33 @@ pub(crate) struct Look {
     pub(crate) rail: f32,
     /// The gauge of track whose article gives none.
     gauge: Option<Length>,
+    /// What lies below everything.
+    background: Color32,
+    /// What can be read best on it.
+    ink: Color32,
+}
+
+/// The colours, the width and the pattern of a drawing object on the screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct DrawnLook {
+    /// The colour of lines and text.
+    pub(crate) colour: Color32,
+    /// The colour of the area within its lines.
+    pub(crate) area: Option<Color32>,
+    pub(crate) width: LineWidth,
+    pub(crate) line: LineType,
+}
+
+impl DrawnLook {
+    /// The usual look in this colour.
+    pub(crate) const fn usual(colour: Color32) -> Self {
+        Self {
+            colour,
+            area: None,
+            width: LineWidth::Usual,
+            line: LineType::Solid,
+        }
+    }
 }
 
 impl Look {
@@ -55,6 +87,8 @@ impl Look {
             centre_line: kit.length(LengthToken::StrokeIcon),
             rail: kit.length(LengthToken::StrokeHairline),
             gauge: project.settings().gauge(),
+            background: kit.colour(ColourToken::CanvasBackground),
+            ink: kit.colour(ColourToken::TextPrimary),
         }
     }
 
@@ -62,6 +96,29 @@ impl Look {
     /// hidden.
     pub(crate) fn of_layer(&self, layer: ObjectId) -> Option<([u8; 4], Input)> {
         self.layers.get(&layer).copied()
+    }
+
+    /// How a drawing object looks and whether it takes input, or `None` if its layer is hidden.
+    pub(crate) fn of_drawing(&self, drawing: &DrawingObject) -> Option<(DrawnLook, Input)> {
+        let ([red, green, blue, alpha], input) = self.of_layer(drawing.layer)?;
+        let of_layer = Color32::from_rgba_premultiplied(red, green, blue, alpha);
+        let [background, ink] = [self.background, self.ink].map(theme_colour);
+        let look = drawing.look;
+        // A locked layer looks alike throughout.
+        let own = look.colour.filter(|_| input == Input::Taken);
+        let own = own.map(|TrackColour([red, green, blue])| Colour::opaque(red, green, blue));
+        let area = own.unwrap_or_else(|| theme_colour(of_layer));
+        let drawn = DrawnLook {
+            colour: own.map_or(of_layer, |own| {
+                screen_colour(own.legible_on(background, ink))
+            }),
+            area: look
+                .is_filled
+                .then(|| screen_colour(area.tint_on(background))),
+            width: look.width,
+            line: look.line,
+        };
+        Some((drawn, input))
     }
 
     /// The gauge of track of no article, if the Project says it.
@@ -87,6 +144,14 @@ pub(crate) struct DrawnPiece {
     pub(crate) gauge: Option<Length>,
     /// Whether the user can choose the piece.
     pub(crate) input: Input,
+}
+
+const fn theme_colour(colour: Color32) -> Colour {
+    Colour::opaque(colour.r(), colour.g(), colour.b())
+}
+
+const fn screen_colour(colour: Colour) -> Color32 {
+    Color32::from_rgb(colour.red, colour.green, colour.blue)
 }
 
 /// Whether the pieces of a layer react to the user.

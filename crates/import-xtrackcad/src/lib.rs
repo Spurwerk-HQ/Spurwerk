@@ -23,6 +23,8 @@ mod track_body;
 mod words;
 
 #[cfg(test)]
+mod drawing_tests;
+#[cfg(test)]
 mod layout_tests;
 #[cfg(test)]
 mod real_layouts;

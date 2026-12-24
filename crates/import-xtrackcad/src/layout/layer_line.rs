@@ -67,7 +67,7 @@ pub(super) const fn undescribed() -> ImportedLayer {
 }
 
 /// The colour in the lower three bytes; the highest has no meaning.
-fn colour(number: u32) -> Colour {
+pub(super) fn colour(number: u32) -> Colour {
     let [_, red, green, blue] = number.to_be_bytes();
     Colour([red, green, blue])
 }

@@ -11,7 +11,6 @@ use kurbo::Join;
 use kurbo::Point;
 use kurbo::Stroke;
 use kurbo::StrokeOpts;
-use spwk_document::api::LineKind;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Path;
 use spwk_document::api::PixelDensity;
@@ -19,7 +18,6 @@ use spwk_document::api::Segment;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Page;
-use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
 
 use crate::canvas::Canvas;
@@ -53,6 +51,11 @@ pub(crate) fn draw(
         let (mut shape, colour) = match &item.mark {
             Mark::Text(run) => (glyphs::outline(run)?, run.colour),
             Mark::Line(line) => (outline(line), line.colour),
+            Mark::Area(area) => {
+                let mut edge = course(&area.edge);
+                edge.close_path();
+                (edge, area.colour)
+            }
             Mark::Picture(_) => continue,
         };
         shape.apply_affine(Affine::scale(scale));
@@ -68,13 +71,11 @@ pub(crate) fn draw(
 
 /// The area that `line` covers.
 fn outline(line: &Line) -> BezPath {
-    let width = line.weight.millimetres();
-    let mut style = Stroke::new(width)
+    let dashes = line.pattern.dashes().iter();
+    let style = Stroke::new(line.width)
         .with_caps(Cap::Butt)
-        .with_join(Join::Round);
-    if line.kind == LineKind::Dashed {
-        style = style.with_dashes(0.0, PRINT_DASH.map(|share| share * width));
-    }
+        .with_join(Join::Round)
+        .with_dashes(0.0, dashes.map(|share| share * line.width));
     kurbo::stroke(
         course(&line.path),
         &style,

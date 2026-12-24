@@ -6,11 +6,11 @@
 use glam::DVec2;
 use spwk_document::api::Argument;
 use spwk_document::api::Document;
-use spwk_document::api::LineKind;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_document::api::Text;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
 use spwk_theme::api::PrintText;
@@ -84,9 +84,9 @@ impl TitleBlock<'_> {
         };
         artifact(Mark::Line(Line {
             path,
-            weight: PrintLine::Fine,
+            width: PrintLine::Fine.millimetres(),
             colour: PrintColour::InkSecondary.colour(),
-            kind: LineKind::Solid,
+            pattern: LinePattern::Solid,
         }))
     }
 

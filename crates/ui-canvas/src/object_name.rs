@@ -62,7 +62,8 @@ impl ObjectOrder {
             (kind, translator.text_with(message, &arguments))
         };
         let pieces = piece_name::KINDS.map(|kind| name(MessageId::new("piece-name"), kind));
-        let drawings = Figure::ALL.map(|figure| name(MessageId::new("drawing-name"), kind(figure)));
+        let kinds = Figure::ALL.map(kind).into_iter().chain([PATH]);
+        let drawings = kinds.map(|kind| name(MessageId::new("drawing-name"), kind));
         Self {
             names: pieces.into_iter().chain(drawings).collect(),
         }
@@ -73,7 +74,7 @@ impl ObjectOrder {
     pub fn key(&self, project: &Project, object: Object<'_>) -> (Option<&str>, ObjectId) {
         let kind = match object {
             Object::Piece(piece) => piece_name::kind_in(project, piece),
-            Object::Drawing(drawing) => kind(Figure::of(&drawing.shape)),
+            Object::Drawing(drawing) => kind_of(&drawing.shape),
         };
         (self.names.get(kind).map(String::as_str), object.id())
     }
@@ -82,7 +83,7 @@ impl ObjectOrder {
 fn drawing_name(drawing: &DrawingObject, translator: &Translator) -> String {
     let number = drawing.id.number().to_string();
     let names = Arguments::new()
-        .text("kind", kind(Figure::of(&drawing.shape)))
+        .text("kind", kind_of(&drawing.shape))
         .text("number", &number);
     let text = match &drawing.shape {
         DrawingShape::Text(label) => excerpt(&label.text),
@@ -90,7 +91,8 @@ fn drawing_name(drawing: &DrawingObject, translator: &Translator) -> String {
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
-        | DrawingShape::Ellipse(_) => String::new(),
+        | DrawingShape::Ellipse(_)
+        | DrawingShape::Path(_) => String::new(),
     };
     if text.is_empty() {
         return translator.text_with(MessageId::new("drawing-name"), &names);
@@ -107,6 +109,13 @@ fn excerpt(text: &str) -> String {
     }
     let start = words.chars().take(EXCERPT).chain(['…']);
     start.collect()
+}
+
+/// The kind of a path as the messages select by it.
+const PATH: &str = "path";
+
+fn kind_of(shape: &DrawingShape) -> &'static str {
+    Figure::of(shape).map_or(PATH, kind)
 }
 
 /// The kind as the messages select by it.

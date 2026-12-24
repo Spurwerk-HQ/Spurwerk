@@ -130,7 +130,7 @@
       "type": "object"
     },
     "CurveValue": {
-      "description": "A curve of the centre line.",
+      "description": "A curve, such as one of the centre line of track.",
       "oneOf": [
         {
           "additionalProperties": false,
@@ -216,6 +216,10 @@
         "locked": {
           "description": "Whether the object is locked.",
           "type": "boolean"
+        },
+        "look": {
+          "$ref": "#/$defs/LookValue",
+          "description": "How it looks; without it, it looks as usual."
         },
         "shape": {
           "$ref": "#/$defs/ShapeValue",
@@ -398,6 +402,72 @@
         "locked",
         "module"
       ],
+      "type": "object"
+    },
+    "LineTypeValue": {
+      "description": "The pattern of a line.",
+      "oneOf": [
+        {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted",
+            "dashDot",
+            "dashDotDot"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "centre",
+          "description": "A long and a short dash in turn.",
+          "type": "string"
+        },
+        {
+          "const": "phantom",
+          "description": "A long and two short dashes in turn.",
+          "type": "string"
+        }
+      ]
+    },
+    "LookValue": {
+      "additionalProperties": false,
+      "description": "How a drawing object looks. What is not given is as usual.",
+      "properties": {
+        "colour": {
+          "description": "Its red, green and blue in sRGB; without it, it has the colour of its layer.",
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "filled": {
+          "description": "Whether the area within a closed line is filled.",
+          "type": "boolean"
+        },
+        "lineType": {
+          "$ref": "#/$defs/LineTypeValue",
+          "description": "The pattern of its lines."
+        },
+        "lineWidth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WidthValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of its lines; without it, they are as thin as usual."
+        }
+      },
       "type": "object"
     },
     "Number": {
@@ -696,6 +766,28 @@
         },
         {
           "additionalProperties": false,
+          "description": "A line of straight and curved parts, or the area within it.",
+          "properties": {
+            "curves": {
+              "description": "The parts in their order, at least one. The end of one lies at the start of the next.",
+              "items": {
+                "$ref": "#/$defs/CurveValue"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "curves"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Text on the plan.",
           "properties": {
             "kind": {
@@ -781,6 +873,44 @@
       "description": "A UUID as RFC 9562 §4 writes it, in lower-case letters.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "WidthValue": {
+      "description": "The width of a line.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Heavier than usual at every zoom.",
+          "properties": {
+            "kind": {
+              "const": "heavy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A width on the layout.",
+          "properties": {
+            "kind": {
+              "const": "real",
+              "type": "string"
+            },
+            "widthMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The width, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "widthMm"
+          ],
+          "type": "object"
+        }
+      ]
     }
   },
   "$id": "https://spurwerk.org/schemas/project/track-1.json",

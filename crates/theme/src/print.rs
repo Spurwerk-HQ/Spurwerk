@@ -99,9 +99,6 @@ impl PrintLine {
     }
 }
 
-/// The dash and the gap of `pattern.dash` on paper as multiples of the width of the line.
-pub const PRINT_DASH: [f64; 2] = [3.0, 2.0];
-
 #[cfg(test)]
 mod tests {
     use super::*;

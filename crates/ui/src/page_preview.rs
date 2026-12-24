@@ -21,9 +21,9 @@ use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::CubicBezierShape;
 use eframe::egui::epaint::TextShape;
 use glam::DVec2;
-use spwk_document::api::LineKind;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
+use spwk_document_layout::api::FilledArea;
 use spwk_document_layout::api::Layout;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
@@ -35,9 +35,10 @@ use spwk_document_layout::api::TextRun;
 use spwk_document_layout::api::Window;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
+use spwk_ui_canvas::api::AreaMesh;
+use spwk_ui_canvas::api::dashes;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::print_font;
 use spwk_ui_kit::api::screen_colour;
@@ -86,6 +87,7 @@ pub(crate) fn show(
         match &item.mark {
             Mark::Text(run) => sheet.text(run),
             Mark::Line(line) => sheet.line(line),
+            Mark::Area(area) => sheet.area(area),
             Mark::Picture(placed) => {
                 sheet.picture(placed, images.texture(placed.picture.attachment.hash()));
             }
@@ -153,18 +155,30 @@ impl Sheet<'_> {
 
     fn line(&self, line: &Line) {
         let points = self.course(&line.path);
-        let width = line.weight.millimetres();
-        let stroke = Stroke::new(self.length(width), screen_colour(line.colour));
-        match line.kind {
-            LineKind::Solid => {
-                self.painter.add(Shape::line(points, stroke));
-            }
-            LineKind::Dashed => {
-                let [dash, gap] = PRINT_DASH.map(|share| self.length(share * width));
-                self.painter
-                    .extend(Shape::dashed_line(&points, stroke, dash, gap));
-            }
+        let stroke = Stroke::new(self.length(line.width), screen_colour(line.colour));
+        let pattern = line.pattern.dashes().iter();
+        let pattern: Vec<_> = pattern
+            .map(|share| self.length(share * line.width))
+            .collect();
+        if pattern.is_empty() {
+            self.painter.add(Shape::line(points, stroke));
+            return;
         }
+        let seen = dashes(&points, &pattern, self.painter.clip_rect());
+        let seen = seen.into_iter();
+        self.painter
+            .extend(seen.map(|dash| Shape::line(dash.to_vec(), stroke)));
+    }
+
+    fn area(&self, area: &FilledArea) {
+        let edge = self.course(&area.edge).into_iter();
+        let edge: Vec<_> = edge
+            .map(|point| DVec2::from_array([point.x, point.y].map(f64::from)))
+            .collect();
+        let filled = AreaMesh::within(&edge);
+        let on_screen = |point: DVec2| screen(point).to_pos2();
+        self.painter
+            .add(filled.shape(screen_colour(area.colour), on_screen));
     }
 
     /// An image, or its frame in place of one that is not decoded.

@@ -19,6 +19,12 @@
       "id": 11,
       "layer": 2,
       "locked": true,
+      "look": {
+        "lineType": "dashDot",
+        "lineWidth": {
+          "kind": "heavy"
+        }
+      },
       "shape": {
         "endsMm": [
           [
@@ -141,6 +147,88 @@
         "kind": "note",
         "link": "https://example.org/signal",
         "text": "Hier fehlt noch ein Signal."
+      }
+    },
+    {
+      "id": 17,
+      "layer": 1,
+      "locked": false,
+      "look": {
+        "colour": [
+          176,
+          176,
+          160
+        ],
+        "filled": true,
+        "lineWidth": {
+          "kind": "real",
+          "widthMm": 3.0
+        }
+      },
+      "shape": {
+        "curves": [
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                600.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.05,
+              0.05
+            ],
+            "kind": "sweep",
+            "lengthMm": 62.83185307179586,
+            "start": {
+              "atMm": [
+                800.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                800.0,
+                40.0
+              ],
+              "directionDeg": 180.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 40.0,
+            "start": {
+              "atMm": [
+                600.0,
+                40.0
+              ],
+              "directionDeg": -90.0
+            }
+          }
+        ],
+        "kind": "path"
       }
     }
   ],

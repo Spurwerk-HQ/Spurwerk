@@ -3610,6 +3610,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",

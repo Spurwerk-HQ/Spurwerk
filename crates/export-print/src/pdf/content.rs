@@ -9,10 +9,11 @@ use pdf_writer::Name;
 use pdf_writer::Str;
 use pdf_writer::types::ArtifactType;
 use pdf_writer::types::LineJoinStyle;
-use spwk_document::api::LineKind;
+use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_document_layout::api::Artifact;
 use spwk_document_layout::api::ElementId;
+use spwk_document_layout::api::FilledArea;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Owner;
@@ -21,7 +22,6 @@ use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::TextRun;
 use spwk_document_layout::api::Window;
 use spwk_theme::api::Colour;
-use spwk_theme::api::PRINT_DASH;
 
 use super::PdfError;
 use super::font;
@@ -94,6 +94,7 @@ pub(super) fn draw(
                 match &item.mark {
                     Mark::Text(run) => pen.text(run)?,
                     Mark::Line(line) => pen.line(line),
+                    Mark::Area(area) => pen.area(area),
                     Mark::Picture(placed) => pen.picture(placed),
                 }
             }
@@ -170,20 +171,29 @@ impl Pen<'_> {
     }
 
     fn line(&mut self, line: &Line) {
-        let width = line.weight.millimetres();
-        let dash = match line.kind {
-            LineKind::Solid => Vec::new(),
-            LineKind::Dashed => PRINT_DASH.map(|share| points(share * width)).to_vec(),
-        };
+        let dashes = line.pattern.dashes().iter();
+        let dashes = dashes.map(|share| points(share * line.width));
         let [red, green, blue] = channels(line.colour);
-        let [x, y] = self.place(line.path.start);
         self.content
             .set_stroke_rgb(red, green, blue)
-            .set_line_width(points(width))
+            .set_line_width(points(line.width))
             .set_line_join(LineJoinStyle::RoundJoin)
-            .set_dash_pattern(dash, 0.0)
-            .move_to(x, y);
-        for segment in &line.path.segments {
+            .set_dash_pattern(dashes, 0.0);
+        self.course(&line.path);
+        self.content.stroke();
+    }
+
+    fn area(&mut self, area: &FilledArea) {
+        let [red, green, blue] = channels(area.colour);
+        self.content.set_fill_rgb(red, green, blue);
+        self.course(&area.edge);
+        self.content.fill_nonzero();
+    }
+
+    fn course(&mut self, path: &Path) {
+        let [x, y] = self.place(path.start);
+        self.content.move_to(x, y);
+        for segment in &path.segments {
             match *segment {
                 Segment::Line(end) => {
                     let [x, y] = self.place(end);
@@ -195,7 +205,6 @@ impl Pen<'_> {
                 }
             }
         }
-        self.content.stroke();
     }
 }
 

@@ -26,8 +26,10 @@ layout-found = { $count ->
     [one] { $name } holds { $count } piece of track.
    *[other] { $name } holds { $count } pieces of track.
 }
-# The same without any track that can be opened.
-layout-nothing = { $name } holds no track that can be imported.
+# The same if nothing of the layout can be opened.
+layout-empty = { $name } holds nothing that can be imported.
+# The same if the layout only holds drawings, texts and notes.
+layout-only-drawings = { $name } holds no track, but drawings or notes.
 # Second text: the Catalogue holds every piece as an article of a maker.
 layout-all-articles = All of it refers to articles of the Catalogue.
 # Second text: the Catalogue holds some pieces as articles. $count is their number.
@@ -77,6 +79,14 @@ layout-controls = Signals and control
 layout-drawings = Drawings and texts
 # Notes on the plan.
 layout-notes = Notes
+# Lines and texts that cannot be seen, such as a line without a length.
+layout-unseen-drawings = Drawings with nothing to see
+# Several lines, areas and texts that the other program moves as one drawing.
+layout-drawing-groups = Groups of drawings
+# That a line stands for the edge of the table or a piece of timber.
+layout-line-meaning = Table edges and benchwork
+# A frame around a text.
+layout-text-frames = Frames of texts
 # How track is drawn: hidden track, bridges, roadbed, its own colour or width.
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
@@ -100,10 +110,14 @@ layout-unknown = Free track; the article is not in the Catalogue
 layout-free = Free track
 # The file only says where the ends of the piece are, so the program drew the track between them.
 layout-derived = Free track, drawn between its ends
+# Drawings, texts and notes that the Project keeps.
+layout-taken-over = Is taken over
 # This has no place in a Project yet.
 layout-left-out = Is left out
 # No track can join the ends of the piece.
 layout-unshaped = No track fits the ends; the piece is left out
+# A note names a document on the computer of its author. $name is the name of the file.
+layout-missing-document = Its document { $name } is not in the file; attach it to the note
 # The end of the file is missing.
 layout-cut-off = The file ends too early; the rest is missing
 # $scale is the name of the scale in the file.
