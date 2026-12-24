@@ -47,6 +47,7 @@ mod help;
 mod imports;
 mod layers;
 mod parts;
+mod paths;
 mod plan;
 mod project;
 mod project_settings;
@@ -163,6 +164,7 @@ impl Start {
             }),
             desk: files.desk(),
             chooser: files.chooser(),
+            places: files.places(),
             exporters: self.exporters,
             importers: vec![imports::IMPORTER],
             today: exports::today,

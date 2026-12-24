@@ -184,3 +184,20 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   show as placeholders. A dialog names the missing data sets and offers "Import…"; it says when only
   another version of one is there. The shapes appear with the import, which is no edit of the
   Project.
+
+## 14. Asking for a file
+
+The platform's own dialog asks for a file to open or to save. Where the platform shows none, a dialog
+of ours takes its place, so that no command ends in a dead end.
+
+- It has the title that the platform's dialog would have and one field, "Path of the file". The field
+  begins with the folder of the open Project, else of the last file, else the user's documents,
+  followed by the suggested name when a file is written. Characters that one of the platforms refuses
+  in names become hyphens in the suggestion.
+- The default button is "Open" or "Save". Quotation marks around a pasted path do not count, and a file
+  that is written gets its extension.
+- What is wrong with a path stands at the field: not whole, no such file, no such folder, a folder
+  instead of a file, no access, out of reach.
+- A file that exists is replaced only after a confirmation with the destructive button "Replace";
+  "Cancel" there leads back to the path.
+- The window never waits for the disk; a place that does not answer leaves the dialog usable.

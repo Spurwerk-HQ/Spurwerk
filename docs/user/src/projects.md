@@ -20,8 +20,9 @@ the old file stays as it was.
 
 You can also open a Project from a terminal: `spurwerk Harbour.spwk`.
 
-This version cannot show the dialog for choosing a file yet. *Open…* and *Save as…* say so, and a new
-Project cannot be saved.
+This version cannot show the system's dialog for choosing a file yet. It asks for the path of the file
+instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save,
+says when the folder does not exist and asks before it replaces a file.
 
 ## Set scale, gauge and limits {#settings}
 

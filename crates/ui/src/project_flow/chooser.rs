@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The platform's dialogs for files.
+//! Which file the user is asked for, and what happens with it.
 
+use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileKind;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::Kit;
 
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::Goal;
-use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
 use crate::project_flow::Step;
 use crate::project_text;
@@ -42,25 +43,28 @@ impl ProjectFlow {
                 suggested_name: project_text::name(state, translator),
             },
         };
-        self.chooser.ask(FileQuestion {
+        let question = FileQuestion {
             purpose,
             title: translator.text(title).into_owned(),
             kind: FileKind {
                 name: translator.text(kind).into_owned(),
                 extension,
             },
-        });
+        };
+        self.files.ask(question, state.file.as_ref());
         Step::Choosing(goal)
     }
 
-    pub(super) fn follow_chooser(&mut self, goal: Goal) -> Step {
-        let file = match self.chooser.answer() {
+    pub(super) fn follow_choice(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        goal: Goal,
+    ) -> Step {
+        let file = match self.files.show(ui, kit, translator) {
             FileAnswer::Waiting => return Step::Choosing(goal),
-            FileAnswer::Cancelled => return Step::Idle,
-            FileAnswer::Failed => {
-                self.notice = Some(Notice::NoChooser);
-                return Step::Idle;
-            }
+            FileAnswer::Cancelled | FileAnswer::Failed => return Step::Idle,
             FileAnswer::Chosen(file) => file,
         };
         match goal {

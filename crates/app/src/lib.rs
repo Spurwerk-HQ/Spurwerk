@@ -12,6 +12,8 @@ mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
 #[cfg(feature = "desktop")]
+mod disk_places;
+#[cfg(feature = "desktop")]
 mod exporters;
 #[cfg(feature = "desktop")]
 mod importers;

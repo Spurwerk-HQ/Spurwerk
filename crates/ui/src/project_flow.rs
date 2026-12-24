@@ -20,7 +20,6 @@ use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
-use spwk_ports_platform::api::FileChooser;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::Kit;
 
@@ -29,6 +28,7 @@ use crate::data_set_dialog::DataSetDialog;
 use crate::export_dialog::Export;
 use crate::export_dialog::ExportDialog;
 use crate::exporters::Exporters;
+use crate::file_request::FileRequest;
 use crate::import_dialog::ImportDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
@@ -121,8 +121,6 @@ enum Notice {
     Project(ProjectNotice),
     /// Unsaved changes are left from the time before this start.
     LeftUnsaved(KeptVersion),
-    /// The platform shows no dialog for files.
-    NoChooser,
     /// These articles keep a command from being carried out.
     Articles(ArticleObstacle, BTreeSet<ArticleId>),
 }
@@ -146,7 +144,7 @@ enum Answer {
 #[derive(Debug)]
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
-    chooser: Box<dyn FileChooser>,
+    files: FileRequest,
     exporters: Exporters,
     importers: Vec<CatalogueImporterDescriptor>,
     today: fn() -> Option<Date>,
@@ -163,13 +161,13 @@ pub(crate) struct ProjectFlow {
 impl ProjectFlow {
     pub(crate) fn new(
         desk: Box<dyn ProjectDesk>,
-        chooser: Box<dyn FileChooser>,
+        files: FileRequest,
         (exporters, importers): (Exporters, Vec<CatalogueImporterDescriptor>),
         today: fn() -> Option<Date>,
     ) -> Self {
         Self {
             desk,
-            chooser,
+            files,
             exporters,
             importers,
             today,
@@ -271,16 +269,13 @@ impl ProjectFlow {
         }
         self.step = match self.advance(ui, translator) {
             Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
+            Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
             Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
             Step::Exporting(dialog) => self.export_dialog(ui, kit, (translator, lengths), dialog),
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
             Step::Removing(set) => self.removal_dialog(ui, kit, translator, set),
             Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
-            step @ (Step::Idle
-            | Step::Settling(_)
-            | Step::Choosing(_)
-            | Step::Opening
-            | Step::Saving(_)) => step,
+            step @ (Step::Idle | Step::Settling(_) | Step::Opening | Step::Saving(_)) => step,
         };
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
@@ -333,10 +328,10 @@ impl ProjectFlow {
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
             Step::Opening if !is_busy => Step::Idle,
-            Step::Choosing(goal) => self.follow_chooser(goal),
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
+            | Step::Choosing(_)
             | Step::Listing(_)
             | Step::Exporting(_)
             | Step::ShowingDataSets(_)

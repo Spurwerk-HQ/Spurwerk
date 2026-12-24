@@ -13,7 +13,7 @@ Spurwerk can read them. The files have the ending `.xtp` and are in the folder `
    the reason and their line in the file. Buildings and vehicles are not imported.
 3. Choose *Import*. Until then nothing has changed.
 
-This version cannot show the dialog for choosing a file yet, so *Import…* only says so.
+This version asks for the path of the file; see [Projects](projects.md#files).
 
 The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
 

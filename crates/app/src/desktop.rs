@@ -16,6 +16,7 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
 use crate::model_thread::Folders;
@@ -62,6 +63,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
 
     let guide = spwk_platform_native::api::locate_guide();
     let browser = SystemBrowser::new(guide, &NativeOpener);
+    let documents = spwk_platform_native::api::locate_documents();
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let formats = Formats {
@@ -86,6 +88,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             chooser: Box::new(NoFileChooser),
+            places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,
             importers,
             today,

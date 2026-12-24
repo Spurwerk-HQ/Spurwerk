@@ -123,15 +123,6 @@ const fn edit_name(kind: EditKind) -> &'static str {
     }
 }
 
-/// Says that the platform shows no dialog for files.
-pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
-    let text = |id| translator.text(id).into_owned();
-    NoticeText {
-        title: text(MessageId::new("file-chooser-title")),
-        paragraphs: vec![text(MessageId::new("file-chooser-failed"))],
-    }
-}
-
 /// Says how `articles` of `project` kept a command from being carried out.
 pub(crate) fn obstacle(
     obstacle: ArticleObstacle,

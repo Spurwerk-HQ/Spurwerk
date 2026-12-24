@@ -11,6 +11,7 @@ use spwk_theme::api::InstalledTheme;
 
 use crate::browser::Browser;
 use crate::exporters::Exporters;
+use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
@@ -35,6 +36,8 @@ pub struct Setup {
     pub desk: Box<dyn ProjectDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
+    /// Tells what is on the disk, for the dialog that takes the place of the platform's.
+    pub places: Box<dyn Places>,
     /// The exporters of this build.
     pub exporters: Exporters,
     /// The importers of this build, in the order in which the user sees them.

@@ -480,8 +480,8 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "This version cannot show the dialog for choosing a file yet. _Open…_ and _Save as…_ say so, and a new Project cannot be saved."
-msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen. _Öffnen …_ und _Speichern unter …_ weisen darauf hin, und ein neues Projekt lässt sich nicht speichern."
+msgid "This version cannot show the system's dialog for choosing a file yet. It asks for the path of the file instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it replaces a file."
+msgstr "Diese Version kann den Dialog des Systems zum Auswählen einer Datei noch nicht zeigen. Sie fragt stattdessen nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
 msgid "Set scale, gauge and limits"
@@ -1188,8 +1188,8 @@ msgid "Choose _Import_. Until then nothing has changed."
 msgstr "Wähle _Importieren_. Bis dahin hat sich nichts geändert."
 
 #: src/articles.md
-msgid "This version cannot show the dialog for choosing a file yet, so _Import…_ only says so."
-msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen; _Importieren…_ sagt das nur."
+msgid "This version asks for the path of the file; see [Projects](projects.md#files)."
+msgstr "Diese Version fragt nach dem Pfad der Datei; siehe [Projekte](projects.md#files)."
 
 #: src/articles.md
 msgid "The panel _Catalogue_ then lists the articles. [Place articles](plan.md#place) says how to lay them."

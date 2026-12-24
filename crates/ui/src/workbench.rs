@@ -38,6 +38,7 @@ use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
 use crate::drawing_dialog::DrawingDialog;
 use crate::easement_dialog::EasementDialog;
+use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
@@ -145,7 +146,7 @@ impl Workbench {
             pages: PageFlow::new(setup.browser),
             project: ProjectFlow::new(
                 setup.desk,
-                setup.chooser,
+                FileRequest::new(setup.chooser, setup.places),
                 (setup.exporters, setup.importers),
                 setup.today,
             ),

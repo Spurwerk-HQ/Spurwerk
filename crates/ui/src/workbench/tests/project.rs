@@ -9,15 +9,18 @@ use std::sync::Arc;
 
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_ports_platform::api::Place;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Editor;
 
 use super::*;
+use crate::path_dialog::Places;
 use crate::project_desk::Changes;
 use crate::project_desk::ExportJob;
 use crate::project_desk::MissingPart;
@@ -32,6 +35,9 @@ use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
 
+/// The folder of the user.
+pub(super) const HOME: &str = if cfg!(windows) { r"C:\Home" } else { "/home" };
+
 /// A desk and a chooser that note what they are asked and answer what the test tells them.
 #[derive(Clone, Debug)]
 pub(super) struct Files(Rc<RefCell<Content>>);
@@ -43,6 +49,10 @@ pub(super) struct Content {
     requests: Vec<String>,
     pub(super) questions: Vec<FileQuestion>,
     pub(super) answer: FileAnswer,
+    /// What there is at every place on the disk.
+    pub(super) found: Option<Result<Place, FileError>>,
+    /// The paths that were looked at.
+    pub(super) looked_at: Vec<PathBuf>,
     /// Carries edits out, if the test wants that.
     pub(super) editor: Option<Editor>,
 }
@@ -62,6 +72,8 @@ impl Files {
             requests: Vec::new(),
             questions: Vec::new(),
             answer: FileAnswer::Waiting,
+            found: None,
+            looked_at: Vec::new(),
             editor: None,
         })))
     }
@@ -74,6 +86,10 @@ impl Files {
     }
 
     pub(super) fn chooser(&self) -> Box<dyn FileChooser> {
+        Box::new(self.clone())
+    }
+
+    pub(super) fn places(&self) -> Box<dyn Places> {
         Box::new(self.clone())
     }
 
@@ -146,6 +162,20 @@ impl FileChooser for Files {
 
     fn answer(&mut self) -> FileAnswer {
         self.0.borrow().answer.clone()
+    }
+}
+
+impl Places for Files {
+    fn home(&self) -> Option<FileLocation> {
+        Some(FileLocation::new(PathBuf::from(HOME)))
+    }
+
+    fn look(&mut self, place: FileLocation) {
+        self.change(|content| content.looked_at.push(place.as_path().to_owned()));
+    }
+
+    fn found(&mut self) -> Option<Result<Place, FileError>> {
+        self.0.borrow().found
     }
 }
 
@@ -375,17 +405,6 @@ fn opening_asks_for_the_file_and_takes_no_for_an_answer() {
     });
     window.press(Modifiers::COMMAND, Key::O);
     assert_eq!(window.files.requests(), ["open Harbour.spwk"]);
-}
-
-#[test]
-fn a_missing_file_dialog_is_said() {
-    let mut window = open(ProjectState::default());
-    window
-        .files
-        .change(|content| content.answer = FileAnswer::Failed);
-    window.press(Modifiers::COMMAND, Key::O);
-    let title = window.text("file-chooser-title");
-    window.harness.get_by_role_and_label(Role::Dialog, &title);
 }
 
 #[test]

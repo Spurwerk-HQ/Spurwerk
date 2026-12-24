@@ -10,6 +10,7 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_platform::api::Place;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -44,6 +45,7 @@ pub fn check_file_service<F: FileServiceFixture>(new: impl Fn() -> F) -> Result<
         reads_no_more_than_the_limit,
         names_what_is_missing,
         knows_a_file_again,
+        tells_what_is_at_a_place,
     ];
     for rule in rules {
         rule(&new())?;
@@ -132,4 +134,18 @@ fn knows_a_file_again(fixture: &dyn FileServiceFixture) -> Result<(), Violation>
     expect(rule, &save(fixture, "Copy.spwk", OLD), &Ok(()))?;
     expect(rule, &is_same(FILE, FILE), &true)?;
     expect(rule, &is_same(FILE, "Copy.spwk"), &false)
+}
+
+fn tells_what_is_at_a_place(fixture: &dyn FileServiceFixture) -> Result<(), Violation> {
+    let rule = "a place holds a file, a folder or nothing, or its folder is missing";
+    let find = |name: &str| fixture.service().find(&fixture.location(name));
+    expect(rule, &find(FILE), &Ok(Place::Free))?;
+    expect(rule, &save(fixture, FILE, OLD), &Ok(()))?;
+    expect(rule, &find(FILE), &Ok(Place::File))?;
+    expect(rule, &find(""), &Ok(Place::Folder))?;
+    expect(
+        rule,
+        &find("missing/Project.spwk"),
+        &Err(FileError::NotFound),
+    )
 }

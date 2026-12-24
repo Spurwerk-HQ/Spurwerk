@@ -6,6 +6,7 @@
 pub mod api;
 mod data_root_place;
 mod default_folder;
+mod document_folder;
 mod file_service;
 mod guide_place;
 mod opener;

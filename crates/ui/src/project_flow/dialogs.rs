@@ -150,7 +150,6 @@ impl ProjectFlow {
     ) -> Option<Notice> {
         let text = match &notice {
             Notice::Project(notice) => project_text::notice(notice, self.desk.state(), translator),
-            Notice::NoChooser => project_text::no_chooser(translator),
             Notice::Articles(obstacle, articles) => {
                 let project = &self.desk.state().project;
                 project_text::obstacle(*obstacle, articles, project, translator)
