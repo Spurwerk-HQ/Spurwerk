@@ -23,6 +23,7 @@ pub use crate::easing::EasedJoint;
 pub use crate::easing::EasementPreset;
 pub use crate::edit::Change;
 pub use crate::edit::Edit;
+pub use crate::exchanging::ArticleShapes;
 pub use crate::layer::Colour;
 pub use crate::layer::Layer;
 pub use crate::mirroring::Counterpart;

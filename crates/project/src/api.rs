@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::article_update::ArticleUpdate;
 pub use crate::article_use::ArticleReference;
 pub use crate::article_use::ArticleUse;
 pub use crate::command::Command;

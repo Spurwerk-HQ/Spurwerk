@@ -86,6 +86,10 @@ command-undo = { $edit ->
         [one] Undo change of layer of { $count } object
        *[other] Undo change of layer of { $count } objects
     }
+    [update-articles] { $count ->
+        [one] Undo update of { $count } article
+       *[other] Undo update of { $count } articles
+    }
     [add-layer] Undo new layer
     [change-layer] Undo change of a layer
     [remove-layer] Undo deletion of a layer
@@ -137,6 +141,10 @@ command-redo = { $edit ->
     [move-to-layer] { $count ->
         [one] Redo change of layer of { $count } object
        *[other] Redo change of layer of { $count } objects
+    }
+    [update-articles] { $count ->
+        [one] Redo update of { $count } article
+       *[other] Redo update of { $count } articles
     }
     [add-layer] Redo new layer
     [change-layer] Redo change of a layer

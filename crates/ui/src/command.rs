@@ -36,6 +36,8 @@ pub(crate) enum Command {
     File(FileCommand),
     /// Opens the settings of the Project.
     ProjectSettings,
+    /// Shows what the Catalogue offers in another version than the Project uses.
+    UpdateArticles,
     /// Undoes the last edit of the Project.
     Undo,
     /// Does the last undone edit again.
@@ -90,6 +92,7 @@ impl Command {
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
             Self::File(FileCommand::DataSets),
+            Self::UpdateArticles,
             Self::ProjectSettings,
             Self::Undo,
             Self::Redo,
@@ -124,6 +127,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::DataSets) => "data-sets",
+            Self::UpdateArticles => "update-articles",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
             Self::Redo => "redo",
@@ -154,6 +158,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
+            Self::UpdateArticles => MessageId::new("command-update-articles"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
@@ -183,7 +188,9 @@ impl Command {
             Self::Track(command) => command.is_available(situation),
             Self::Drawing(command) => command.action(situation).is_some(),
             Self::Arrange(command) => command.is_available(situation),
-            Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
+            Self::UpdateArticles | Self::File(FileCommand::Save) => {
+                state.access == ProjectAccess::Editable
+            }
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
@@ -229,6 +236,7 @@ impl Command {
                 | Self::Drawing(_)
                 | Self::Arrange(_)
                 | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
+                | Self::UpdateArticles
                 | Self::ProjectSettings,
                 _,
             )

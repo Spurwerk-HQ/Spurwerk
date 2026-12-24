@@ -57,6 +57,7 @@ mod project;
 mod project_settings;
 mod track;
 mod track_dialogs;
+mod updates;
 mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];

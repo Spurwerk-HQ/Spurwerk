@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_catalogue::api::Catalogue;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
@@ -57,14 +58,17 @@ impl Workbench {
                 is_open.then_some(OpenDialog::Drawing(dialog))
             }
             OpenDialog::Article(mut dialog) => {
-                let context = FactContext {
-                    kit: &self.kit,
-                    translator: &self.translator,
-                    unit: self.preferences.lengths,
-                    catalogue: &self.project.state().catalogue,
-                };
+                let catalogue = Arc::clone(&self.project.state().catalogue);
+                let context = self.facts(&catalogue);
                 let is_open = dialog.show(ui, context) == DialogOutcome::Open;
                 is_open.then_some(OpenDialog::Article(dialog))
+            }
+            OpenDialog::Update(mut dialog) => {
+                let (project, _) = self.open_project();
+                let catalogue = Arc::clone(&self.project.state().catalogue);
+                let outcome = dialog.show(ui, self.facts(&catalogue), &project);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Update(dialog))
             }
             OpenDialog::Join(mut dialog) => {
                 let (project, access) = self.open_project();
@@ -131,6 +135,16 @@ impl Workbench {
             ProjectAccess::ReadOnly(_) => FieldAccess::ReadOnly,
         };
         (Arc::clone(&state.project), access)
+    }
+
+    /// How the articles of `catalogue` are described.
+    fn facts<'a>(&'a self, catalogue: &'a Catalogue) -> FactContext<'a> {
+        FactContext {
+            kit: &self.kit,
+            translator: &self.translator,
+            unit: self.preferences.lengths,
+            catalogue,
+        }
     }
 
     /// How fields show the measures of a Project.

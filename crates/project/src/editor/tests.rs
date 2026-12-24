@@ -28,6 +28,7 @@ use spwk_track::api::Note;
 use spwk_track::api::Tolerance;
 
 use super::*;
+use crate::article_update::ArticleUpdate;
 use crate::copied::Copied;
 use crate::copied::CopyError;
 use crate::edit_summary::EditKind;
@@ -37,8 +38,13 @@ fn mm(value: f64) -> Length {
 }
 
 fn article(origin: Origin) -> Arc<Article> {
+    article_of(100.0, origin)
+}
+
+/// A straight of this length in millimetres.
+fn article_of(length: f64, origin: Origin) -> Arc<Article> {
     let measures = Measures::Straight {
-        length: Value::plain(mm(100.0)),
+        length: Value::plain(mm(length)),
     };
     Arc::new(Article {
         id: ArticleId::from_random([3; 16]),
@@ -239,6 +245,107 @@ fn an_article_is_placed_only_in_the_version_that_the_project_uses() {
     let to_place = |catalogue| editor.project().version_to_place(&second, catalogue);
     assert_eq!(to_place(&both), Some(Arc::clone(&first)));
     assert_eq!(to_place(&Catalogue::of(vec![set(&second)])), None);
+}
+
+fn imported(articles: &[&Arc<Article>]) -> Catalogue {
+    let sets = articles.iter().map(|article| {
+        let Origin::ThirdParty(source) = &article.origin else {
+            panic!("the article is imported")
+        };
+        Arc::new(ImportedSet::new(source.clone(), [Article::clone(article)]))
+    });
+    Catalogue::of(sets.collect())
+}
+
+/// Two joined pieces of `article`, which is 100 mm long.
+fn two_of(article: &Arc<Article>) -> Editor {
+    let mut editor = Editor::new(Project::default());
+    for x in [0.0, 100.0] {
+        let place = Command::PlaceArticle {
+            article: Arc::clone(article),
+            placement: Placement::new(DVec2::new(x, 0.0), Angle::ZERO),
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+    }
+    editor
+}
+
+fn lengths(editor: &Editor) -> Vec<Option<f64>> {
+    let pieces = editor.project().track().pieces();
+    let lengths = pieces.map(|piece| Some(piece.geometry.as_ref()?.length().millimetres()));
+    lengths.collect()
+}
+
+#[test]
+fn placed_articles_take_another_version_only_on_request_and_as_one_step() {
+    let old = article(third_party("1"));
+    let new = article_of(90.0, third_party("2"));
+    let catalogue = imported(&[&old, &new]);
+    let mut editor = two_of(&old);
+    editor.resolve(&catalogue);
+    assert_eq!(lengths(&editor), [Some(100.0); 2]);
+    let before = editor.project().clone();
+    let updates = before.article_updates(&catalogue);
+    let update = ArticleUpdate {
+        used: Some(old),
+        offered: Arc::clone(&new),
+    };
+    assert_eq!(updates, [update]);
+    assert_eq!(before.joints_lost_to([&new]).len(), 1);
+
+    let command = Command::UpdateArticles(vec![new]);
+    editor.execute(command.clone()).unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
+    assert_eq!(editor.project().track().connections().count(), 0);
+    assert_eq!(editor.project().article_updates(&catalogue), []);
+    let after = editor.project().clone();
+    editor.execute(command).unwrap();
+    editor.undo().unwrap();
+    assert_eq!(editor.project(), &before);
+    editor.redo().unwrap();
+    assert_eq!(editor.project(), &after);
+}
+
+#[test]
+fn a_project_keeps_its_own_copy_until_it_is_updated() {
+    let old = article(Origin::Own);
+    let mut editor = two_of(&old);
+    assert_eq!(editor.project().article_updates(&Catalogue::default()), []);
+    let new = article_of(100.0, third_party("1"));
+    let catalogue = imported(&[&new]);
+    assert_eq!(editor.project().article_updates(&catalogue).len(), 1);
+    let state = editor.state();
+    editor.execute(Command::UpdateArticles(vec![new])).unwrap();
+    assert_ne!(editor.state(), state);
+    assert_eq!(editor.project().track().connections().count(), 1);
+}
+
+#[test]
+fn the_history_gets_the_shapes_of_the_versions_of_its_time() {
+    let old = article(third_party("1"));
+    let new = article_of(90.0, third_party("2"));
+    let saved = two_of(&old).project().clone();
+    let pieces = saved.track().pieces();
+    let bare = pieces.map(|piece| spwk_track::api::Piece {
+        geometry: None,
+        ..spwk_track::api::Piece::clone(piece)
+    });
+    let layers = saved.track().layers().to_vec();
+    let track = spwk_track::api::TrackPlan::from_parts(layers, bare, saved.track().connections());
+    let uses: Vec<_> = saved.used_articles().cloned().collect();
+    let settings = ProjectSettings::default();
+    let read = Project::from_parts(settings, uses, track.unwrap()).unwrap();
+
+    let mut editor = Editor::new(read);
+    let update = Command::UpdateArticles(vec![Arc::clone(&new)]);
+    editor.execute(update).unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
+    editor.resolve(&imported(&[&old, &new]));
+    editor.undo().unwrap();
+    assert_eq!(lengths(&editor), [Some(100.0); 2]);
+    editor.redo().unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
 }
 
 fn any_command() -> impl Strategy<Value = Command> {

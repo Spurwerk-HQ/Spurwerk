@@ -72,6 +72,7 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::Export)),
                 MenuEntry::Separator,
                 item(Command::File(FileCommand::DataSets)),
+                item(Command::UpdateArticles),
                 item(Command::ProjectSettings),
                 item(Command::Settings),
                 MenuEntry::Separator,
@@ -144,6 +145,7 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         }
         Command::Show(_) => ItemMark::Radio(Marked::No),
         Command::File(_)
+        | Command::UpdateArticles
         | Command::ProjectSettings
         | Command::Undo
         | Command::Redo
@@ -170,6 +172,7 @@ fn label(
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
+        | Command::UpdateArticles
         | Command::ProjectSettings
         | Command::Plan(_)
         | Command::Use(_)

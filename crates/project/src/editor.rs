@@ -3,7 +3,6 @@
 
 //! Editing a Project with undo and redo.
 
-use std::mem;
 use std::sync::Arc;
 
 use glam::DVec2;
@@ -21,12 +20,18 @@ use spwk_track::api::NewPiece;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Refusal;
 
+use crate::article_update;
 use crate::article_use::ArticleUse;
 use crate::command::Command;
 use crate::command::CommandError;
 use crate::edit_summary::EditSummary;
 use crate::project::Project;
 use crate::settings::ProjectSettings;
+use crate::step;
+use crate::step::BothSides;
+use crate::step::Changes;
+use crate::step::Direction;
+use crate::step::Step;
 
 /// What a command did.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -51,22 +56,6 @@ impl Outcome {
                 Change::Piece { .. } | Change::Drawing { .. } | _ => None,
             })
     }
-}
-
-/// An edit that is done or undone as one.
-#[derive(Clone, Debug)]
-struct Step {
-    number: u64,
-    summary: EditSummary,
-    settings: Option<Settings>,
-    track: Edit,
-}
-
-/// The settings on both sides of a step.
-#[derive(Clone, Debug)]
-struct Settings {
-    before: ProjectSettings,
-    after: ProjectSettings,
 }
 
 /// A Project with the history of its edits.
@@ -147,11 +136,15 @@ impl Editor {
     /// Gives the pieces without a shape, also those of the history, the shapes that `catalogue`
     /// holds for them. That is no edit, because the file of the Project stays the same.
     pub fn resolve(&mut self, catalogue: &Catalogue) {
-        let shapes = self.project.shapes(catalogue);
-        self.project.track = self.project.track.with_shapes(&shapes);
-        for step in self.done.iter_mut().chain(&mut self.undone) {
-            step.track = mem::take(&mut step.track).with_shapes(&shapes);
-        }
+        self.project = self.project.resolved(catalogue);
+        let articles = &self.project.articles;
+        step::resolve(&mut self.done, Direction::Past, articles.clone(), catalogue);
+        step::resolve(
+            &mut self.undone,
+            Direction::Future,
+            articles.clone(),
+            catalogue,
+        );
     }
 
     /// Does what a command asks for, as one step of the history.
@@ -161,21 +154,20 @@ impl Editor {
     /// The error says why the Project stays as it is.
     pub fn execute(&mut self, command: Command) -> Result<Outcome, CommandError> {
         let summary = EditSummary::of(&command);
-        let (settings, track) = self.edit(command)?;
-        if settings.is_none() && track.is_empty() {
+        let changes = self.changes(command)?;
+        if changes.is_empty() {
             return Ok(Outcome::default());
         }
         self.last_number += 1;
         let step = Step {
             number: self.last_number,
             summary,
-            settings,
-            track,
+            changes,
         };
-        self.make(&step);
+        step.changes.apply(&mut self.project);
         self.last_id = self.last_id.max(self.project.last_id());
         let outcome = Outcome {
-            track: step.track.clone(),
+            track: step.changes.track.clone(),
         };
         self.done.push(step);
         self.undone.clear();
@@ -185,11 +177,7 @@ impl Editor {
     /// Undoes the last edit; returns what that changed, or `None` if there is none.
     pub fn undo(&mut self) -> Option<Outcome> {
         let step = self.done.pop()?;
-        let track = step.track.clone().reversed();
-        self.project.track.apply(&track);
-        if let Some(settings) = &step.settings {
-            self.project.settings = settings.before.clone();
-        }
+        let track = step.changes.revert(&mut self.project);
         self.undone.push(step);
         Some(Outcome { track })
     }
@@ -197,30 +185,20 @@ impl Editor {
     /// Does the last undone edit again; returns what that changed, or `None` if there is none.
     pub fn redo(&mut self) -> Option<Outcome> {
         let step = self.undone.pop()?;
-        self.make(&step);
-        let track = step.track.clone();
+        step.changes.apply(&mut self.project);
+        let track = step.changes.track.clone();
         self.done.push(step);
         Some(Outcome { track })
     }
 
-    fn make(&mut self, step: &Step) {
-        self.project.track.apply(&step.track);
-        if let Some(settings) = &step.settings {
-            self.project.settings = settings.after.clone();
-        }
-    }
-
-    fn edit(&mut self, command: Command) -> Result<(Option<Settings>, Edit), CommandError> {
+    fn changes(&mut self, command: Command) -> Result<Changes, CommandError> {
         let plan = &self.project.track;
         let tolerance = self.project.settings.tolerance();
         // IDs are never given again, so an undone piece cannot meet its successor.
         let new_id = self.last_id.next().ok_or(Refusal::Full);
         let edit = match command {
-            Command::ChangeSettings(after) => {
-                let before = self.project.settings.clone();
-                let settings = (before != after).then_some(Settings { before, after });
-                return Ok((settings, Edit::default()));
-            }
+            Command::ChangeSettings(after) => return Ok(self.settings_changed(after)),
+            Command::UpdateArticles(articles) => return self.articles_updated(&articles),
             Command::PlaceArticle {
                 article,
                 placement,
@@ -307,7 +285,30 @@ impl Editor {
             }
             Command::RemoveLayer(layer) => plan.remove_layer(layer)?,
         };
-        Ok((None, edit))
+        Ok(edit.into())
+    }
+
+    fn settings_changed(&self, after: ProjectSettings) -> Changes {
+        let before = self.project.settings.clone();
+        Changes {
+            settings: (before != after).then_some(BothSides { before, after }),
+            ..Changes::default()
+        }
+    }
+
+    fn articles_updated(&self, articles: &[Arc<Article>]) -> Result<Changes, CommandError> {
+        let changed = articles.iter().filter_map(|article| {
+            let before = self.project.article(article.id)?.clone();
+            let after = ArticleUse::of(article);
+            (before != after).then_some(BothSides { before, after })
+        });
+        let tolerance = self.project.settings.tolerance();
+        let shapes = article_update::shapes_of(articles);
+        Ok(Changes {
+            articles: changed.collect(),
+            track: self.project.track.exchange(&shapes, tolerance)?,
+            ..Changes::default()
+        })
     }
 
     fn attach(&mut self, note: ObjectId, attachment: Attachment) -> Result<Edit, CommandError> {

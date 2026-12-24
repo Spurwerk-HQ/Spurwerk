@@ -147,3 +147,31 @@ measure-division = Winkel zwischen Gleisen
 measure-spacing = Abstand der Gleise
 measure-tracks = Anzahl der Gleise
 measure-side = Seite
+
+command-update-articles = Artikel aktualisieren …
+update-title = Artikel aktualisieren
+update-nothing = Das Projekt nutzt jeden Artikel so, wie der Katalog ihn anbietet, oder der Katalog enthält ihn nicht. Solche Artikel bleiben, wie sie sind.
+update-choice = Artikel
+update-all = Alle
+update-no-joints = Alle Verbindungen halten. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+update-joints = { $count ->
+    [one] Eine Verbindung löst sich; sie steht zuerst. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+   *[other] { $count } Verbindungen lösen sich; sie stehen zuerst. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+}
+update-list = Was sich ändert
+update-article = Artikel
+update-in-project = Im Projekt
+update-in-catalogue = Im Katalog
+update-pieces = { $one } und { $other }
+update-joint = Verbindung
+update-joined = Verbunden
+update-parted = Löst sich
+update-version = Version
+update-not-here = Fehlt auf diesem Computer
+update-offered = Vorhanden
+update-evidence = Quellen
+update-same-values = Alle Werte sind gleich
+update-track-length = Länge des Gleises
+update-shape = Form
+update-other-shape = Andere Form
+update-apply = Aktualisieren

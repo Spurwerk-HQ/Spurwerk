@@ -1331,6 +1331,30 @@ msgstr "Ein Projekt verweist nur auf Artikel aus anderen Programmen; es enthält
 msgid "A Project uses every article in one version only. If it uses a version that this computer does not have, the panel _Catalogue_ says so and places no more of that article until you import that version."
 msgstr "Ein Projekt nutzt jeden Artikel nur in einer Version. Nutzt es eine Version, die dieser Computer nicht hat, sagt das Panel _Katalog_ das und platziert keine weiteren Stücke dieses Artikels, bis du jene Version importierst."
 
+#: src/articles.md
+msgid "Update articles in a Project"
+msgstr "Artikel in einem Projekt aktualisieren"
+
+#: src/articles.md
+msgid "A Project keeps the articles as they were when you placed them, even if the Catalogue changes later. To take over what the Catalogue holds now, choose _File > Update articles…_:"
+msgstr "Ein Projekt behält die Artikel so, wie sie beim Platzieren waren, auch wenn sich der Katalog später ändert. Um zu übernehmen, was der Katalog jetzt enthält, wähle _Datei > Artikel aktualisieren …_:"
+
+#: src/articles.md
+msgid "Choose all articles or one of them."
+msgstr "Wähle alle Artikel oder einen davon."
+
+#: src/articles.md
+msgid "Look at the list. Joints that would come apart stand first, then every value that changes, with what the Project and the Catalogue say."
+msgstr "Sieh dir die Liste an. Zuerst stehen Verbindungen, die sich lösen würden, dann jeder Wert, der sich ändert, mit dem, was Projekt und Katalog sagen."
+
+#: src/articles.md
+msgid "Choose _Update_. Until then nothing has changed, and _Edit > Undo_ takes the update back."
+msgstr "Wähle _Aktualisieren_. Bis dahin hat sich nichts geändert, und _Bearbeiten > Rückgängig_ nimmt die Aktualisierung zurück."
+
+#: src/articles.md
+msgid "The pieces stay where they are. Join track that came apart as described in [Join and cut track](plan.md#join). If a piece of a chosen article is locked, nothing is updated; unlock it first. An article that the Catalogue does not hold stays as it is in the Project."
+msgstr "Die Stücke bleiben an ihrem Platz. Verbinde Gleis, das sich gelöst hat, wie in [Gleise verbinden und schneiden](plan.md#join) beschrieben. Ist ein Stück eines gewählten Artikels gesperrt, wird nichts aktualisiert; entsperre es zuerst. Ein Artikel, den der Katalog nicht enthält, bleibt im Projekt, wie er ist."
+
 #: src/parts.md
 msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."
 msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ listet auf, was der Gleisplan braucht, auf allen Ebenen. Es passt immer zum Plan."

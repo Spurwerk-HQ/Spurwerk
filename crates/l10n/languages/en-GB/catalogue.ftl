@@ -251,3 +251,55 @@ measure-spacing = Distance between tracks
 measure-tracks = Number of tracks
 # The side to which the track leads away.
 measure-side = Side
+
+# Command in the menu "File". It opens the dialog update-title.
+command-update-articles = Update articles…
+# Title of the dialog that shows which articles of the Project the Catalogue holds in another version.
+update-title = Update articles
+# Text of the dialog when there is nothing to update.
+update-nothing = The Project uses every article as the Catalogue offers it, or the Catalogue does not hold it. Such articles stay as they are.
+# Label of the choice of articles to update in the dialog update-title.
+update-choice = Articles
+# Option of update-choice that takes every article.
+update-all = All
+# Text above the list of changes in the dialog update-title when no joint comes apart.
+update-no-joints = Every joint holds. Pieces stay where they are; nothing changes until you choose Update.
+# Text above the list of changes in the dialog update-title. $count is the number of joints whose ends no longer meet after the update; the list names them first.
+update-joints = { $count ->
+    [one] One joint comes apart; it stands first. Pieces stay where they are; nothing changes until you choose Update.
+   *[other] { $count } joints come apart; they stand first. Pieces stay where they are; nothing changes until you choose Update.
+}
+# Name of the list of changes for assistive technology.
+update-list = What changes
+# Heading of the column with the number of the article, or with the two pieces of a joint.
+update-article = Article
+# Heading of the column with the value that the Project uses now.
+update-in-project = In the Project
+# Heading of the column with the value that the Catalogue offers.
+update-in-catalogue = In the Catalogue
+# First cell of a joint that comes apart. $one and $other are the names of the two pieces.
+update-pieces = { $one } and { $other }
+# Property of a row of the list: how two pieces are joined.
+update-joint = Joint
+# Value of update-joint now.
+update-joined = Joined
+# Value of update-joint after the update.
+update-parted = Comes apart
+# Property of a row of the list: which version of the article is meant. It is used when the values of the version in the Project cannot be shown.
+update-version = Version
+# Value of update-version for the version that the Project uses.
+update-not-here = Missing on this computer
+# Value of update-version for the version of the Catalogue.
+update-offered = Present
+# Property of a row of the list: what the values rest on. It is used when no value changes.
+update-evidence = Sources
+# Value of update-evidence.
+update-same-values = All values are the same
+# Property of a row of the list: the length of the longest way through the piece.
+update-track-length = Length of the track
+# Property of a row of the list: the shape of the piece. It is used when the length stays the same.
+update-shape = Shape
+# Value of update-shape in the Catalogue.
+update-other-shape = Other shape
+# Button that takes the versions of the Catalogue into the Project.
+update-apply = Update

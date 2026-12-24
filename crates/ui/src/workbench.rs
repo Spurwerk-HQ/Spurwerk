@@ -58,6 +58,7 @@ use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
+use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
 
 /// The name of the program, and the title of the main window until its first frame.
@@ -83,6 +84,8 @@ enum OpenDialog {
     Drawing(DrawingDialog),
     /// The details of an article.
     Article(ArticleDialog),
+    /// Other versions of articles in use.
+    Update(UpdateDialog),
     /// The track between two ends.
     Join(JoinDialog),
     /// The question before an article is cut.
@@ -101,6 +104,7 @@ impl OpenDialog {
             | Self::Easement(_)
             | Self::Drawing(_)
             | Self::Article(_)
+            | Self::Update(_)
             | Self::Cut(_) => &[],
         }
     }
@@ -319,6 +323,7 @@ impl Workbench {
             match dialog {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
                 OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
+                OpenDialog::Update(_) => GuideTopic::Project,
                 OpenDialog::Article(_)
                 | OpenDialog::Join(_)
                 | OpenDialog::Cut(_)

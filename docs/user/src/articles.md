@@ -45,3 +45,17 @@ missing. Import the same files there, and the track appears.
 
 A Project uses every article in one version only. If it uses a version that this computer does not have,
 the panel *Catalogue* says so and places no more of that article until you import that version.
+
+## Update articles in a Project {#update}
+
+A Project keeps the articles as they were when you placed them, even if the Catalogue changes later.
+To take over what the Catalogue holds now, choose *File > Update articles…*:
+
+1. Choose all articles or one of them.
+2. Look at the list. Joints that would come apart stand first, then every value that changes, with what
+   the Project and the Catalogue say.
+3. Choose *Update*. Until then nothing has changed, and *Edit > Undo* takes the update back.
+
+The pieces stay where they are. Join track that came apart as described in
+[Join and cut track](plan.md#join). If a piece of a chosen article is locked, nothing is updated; unlock it
+first. An article that the Catalogue does not hold stays as it is in the Project.

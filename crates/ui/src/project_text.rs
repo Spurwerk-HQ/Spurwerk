@@ -107,6 +107,7 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Connect => "connect",
         EditKind::Disconnect => "disconnect",
         EditKind::Bridge => "bridge",
+        EditKind::UpdateArticles => "update-articles",
         EditKind::Split => "split",
         EditKind::Merge => "merge",
         EditKind::Insulate => "insulate",

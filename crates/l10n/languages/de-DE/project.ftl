@@ -71,6 +71,10 @@ command-undo = { $edit ->
         [one] Ebenenwechsel von { $count } Objekt rückgängig machen
        *[other] Ebenenwechsel von { $count } Objekten rückgängig machen
     }
+    [update-articles] { $count ->
+        [one] Aktualisierung von { $count } Artikel rückgängig machen
+       *[other] Aktualisierung von { $count } Artikeln rückgängig machen
+    }
     [add-layer] Neue Ebene rückgängig machen
     [change-layer] Änderung einer Ebene rückgängig machen
     [remove-layer] Löschen einer Ebene rückgängig machen
@@ -121,6 +125,10 @@ command-redo = { $edit ->
     [move-to-layer] { $count ->
         [one] Ebenenwechsel von { $count } Objekt wiederholen
        *[other] Ebenenwechsel von { $count } Objekten wiederholen
+    }
+    [update-articles] { $count ->
+        [one] Aktualisierung von { $count } Artikel wiederholen
+       *[other] Aktualisierung von { $count } Artikeln wiederholen
     }
     [add-layer] Neue Ebene wiederholen
     [change-layer] Änderung einer Ebene wiederholen

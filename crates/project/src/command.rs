@@ -159,6 +159,8 @@ pub enum Command {
         /// The layer.
         layer: ObjectId,
     },
+    /// Gives the pieces of articles that the Project uses the version of them that is here.
+    UpdateArticles(Vec<Arc<Article>>),
     /// Adds a layer with this name.
     AddLayer(String),
     /// Changes a layer.

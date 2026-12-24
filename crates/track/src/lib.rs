@@ -21,6 +21,7 @@ mod drawing;
 mod drawing_object;
 mod easing;
 mod edit;
+mod exchanging;
 mod layer;
 mod mirroring;
 mod moving;

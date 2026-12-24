@@ -39,6 +39,7 @@ use crate::refusal_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
 use crate::track_command::TrackCommand;
+use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
 
 impl Workbench {
@@ -127,6 +128,11 @@ impl Workbench {
             }
             Command::Settings => {
                 self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
+            }
+            Command::UpdateArticles => {
+                let state = self.project.state();
+                let updates = state.project.article_updates(&state.catalogue);
+                self.dialog = Some(OpenDialog::Update(UpdateDialog::new(updates)));
             }
             Command::ProjectSettings => self.dialog = Some(OpenDialog::ProjectSettings),
             Command::Guide => self.open_guide(ui),

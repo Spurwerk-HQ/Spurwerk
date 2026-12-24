@@ -185,6 +185,11 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   show as placeholders. A dialog names the missing data sets and offers "Import…"; it says when only
   another version of one is there. The shapes appear with the import, which is no edit of the
   Project.
+- "Update articles…" in the menu "File" compares the articles in use with the Catalogue. A dialog lets
+  the user choose all of them or one, and its table names what changes before anything does: the
+  joints that come apart first, then every value with its state in the Project and in the Catalogue.
+  The default button "Update" is one edit, which undo takes back. Without a difference, the dialog
+  says so and has no such button.
 
 ## 14. Asking for a file
 

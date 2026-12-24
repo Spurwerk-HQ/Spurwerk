@@ -111,13 +111,19 @@ impl Edit {
         }
     }
 
-    /// The edit in which every piece without a shape has the one that `shape` knows for it.
+    /// The edit in which every piece without a shape has the one that is known for it, `earlier`
+    /// for the state before the edit and `later` for the state after it.
     #[must_use]
-    pub fn with_shapes(mut self, shape: &impl Fn(Source) -> Option<Arc<TrackGeometry>>) -> Self {
+    pub fn with_shapes<F>(mut self, earlier: &F, later: &F) -> Self
+    where
+        F: Fn(Source) -> Option<Arc<TrackGeometry>>,
+    {
         for change in &mut self.changes {
             if let Change::Piece { before, after, .. } = change {
-                for piece in [before, after].into_iter().flatten() {
-                    give_shape(piece, shape);
+                for (piece, shape) in [(before, earlier), (after, later)] {
+                    if let Some(piece) = piece {
+                        give_shape(piece, shape);
+                    }
                 }
             }
         }

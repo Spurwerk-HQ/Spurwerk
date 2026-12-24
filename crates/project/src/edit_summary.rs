@@ -49,6 +49,8 @@ pub enum EditKind {
     Unlock,
     /// Pieces went to another layer.
     MoveToLayer,
+    /// Articles were taken over in another version.
+    UpdateArticles,
     /// A layer was added.
     AddLayer,
     /// A layer changed.
@@ -101,6 +103,7 @@ impl EditSummary {
                 (kind, pieces.len())
             }
             Command::MoveToLayer { pieces, .. } => (EditKind::MoveToLayer, pieces.len()),
+            Command::UpdateArticles(articles) => (EditKind::UpdateArticles, articles.len()),
             Command::AddLayer(_) => (EditKind::AddLayer, 0),
             Command::ChangeLayer(_) => (EditKind::ChangeLayer, 0),
             Command::RemoveLayer(_) => (EditKind::RemoveLayer, 0),

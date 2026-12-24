@@ -6,6 +6,7 @@
 pub mod api;
 mod arrange_command;
 mod article_dialog;
+mod article_differences;
 mod article_facts;
 mod attachment_desk;
 mod attachment_dialog;
@@ -70,6 +71,7 @@ mod situation;
 mod toast_queue;
 mod tool_command;
 mod track_command;
+mod update_dialog;
 mod version_dialog;
 mod version_text;
 mod way_between;
