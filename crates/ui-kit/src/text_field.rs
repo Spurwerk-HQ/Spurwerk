@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The text field of one line (design system 11 §1).
+//! The text field (design system 11 §1).
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::Id;
@@ -18,6 +18,7 @@ use crate::field::LabelPlace;
 use crate::keys;
 use crate::kit::Kit;
 use crate::state;
+use crate::text_area::TextArea;
 use crate::text_line::TextLine;
 
 /// What the user can do with the value of a field.
@@ -30,7 +31,17 @@ pub enum FieldAccess {
     ReadOnly,
 }
 
-/// One line of free text under a label.
+/// How much text a field takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextExtent {
+    /// One line, which Enter commits.
+    #[default]
+    Line,
+    /// Several lines, the next of which begins with Enter.
+    Lines,
+}
+
+/// Free text under a label.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "a field does nothing until it is shown"]
 pub struct TextField<'a> {
@@ -39,6 +50,7 @@ pub struct TextField<'a> {
     hint: Option<&'a str>,
     error: Option<&'a str>,
     access: FieldAccess,
+    extent: TextExtent,
 }
 
 /// What the user has typed and not committed yet.
@@ -55,6 +67,7 @@ impl<'a> TextField<'a> {
             hint: None,
             error: None,
             access: FieldAccess::Editable,
+            extent: TextExtent::Line,
         }
     }
 
@@ -82,9 +95,16 @@ impl<'a> TextField<'a> {
         self
     }
 
+    /// Sets how much text the field takes.
+    pub const fn extent(mut self, extent: TextExtent) -> Self {
+        self.extent = extent;
+        self
+    }
+
     /// Adds the field to `ui` over its whole width.
     ///
-    /// Returns the new value once the user commits a change, with Enter or by leaving the field.
+    /// Returns the new value once the user commits a change, by leaving the field or with Enter in a
+    /// field of one line.
     /// Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
@@ -115,11 +135,21 @@ impl<'a> TextField<'a> {
             None => value.to_owned(),
         };
         let response = self.line(ui, kit, id, &mut typed);
+        let is_entered = match self.extent {
+            TextExtent::Line => keys::is_pressed(ui, Key::Enter),
+            TextExtent::Lines => {
+                if response.has_focus() {
+                    // The key began a line and does not also answer the dialog around the field.
+                    keys::take(ui, Key::Enter);
+                }
+                false
+            }
+        };
         if typed == value {
             return None;
         }
 
-        if response.has_focus() && !keys::is_pressed(ui, Key::Enter) {
+        if response.has_focus() && !is_entered {
             state::keep(ui, id, Draft(typed));
             None
         } else {
@@ -127,8 +157,15 @@ impl<'a> TextField<'a> {
         }
     }
 
-    /// Draws the line that holds the text.
+    /// Draws the line or the lines that hold the text.
     fn line(&self, ui: &mut Ui, kit: &Kit, id: Id, buffer: &mut dyn TextBuffer) -> Response {
+        if self.extent == TextExtent::Lines {
+            let area = TextArea {
+                access: self.access,
+                error: self.error,
+            };
+            return area.show(ui, kit, id, buffer);
+        }
         let line = TextLine {
             access: self.access,
             error: self.error,

@@ -42,6 +42,7 @@ mod tabs;
 #[cfg(test)]
 mod test_kit;
 mod text;
+mod text_area;
 mod text_field;
 mod text_line;
 mod toast;

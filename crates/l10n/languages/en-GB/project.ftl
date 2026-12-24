@@ -40,28 +40,28 @@ command-export = Export…
 # Command in the menu "File" that opens the dialog with the settings of the open Project, such as its scale.
 command-project-settings = Project settings…
 
-# Command in the menu "Edit". $edit says what it undoes, and is "none" where the command is only named, as in the list of shortcuts. $count is the number of pieces, where the edit is about some. Pieces are pieces of track; endpoints are their ends.
+# Command in the menu "Edit". $edit says what it undoes, and is "none" where the command is only named, as in the list of shortcuts. $count is the number of objects, where the edit is about some. Objects are pieces of track, lines, texts and notes; endpoints are the ends of track.
 command-undo = { $edit ->
     [settings] Undo change of the Project’s settings
     [place] { $count ->
-        [one] Undo placing { $count } piece
-       *[other] Undo placing { $count } pieces
+        [one] Undo placing { $count } object
+       *[other] Undo placing { $count } objects
     }
     [remove] { $count ->
-        [one] Undo deletion of { $count } piece
-       *[other] Undo deletion of { $count } pieces
+        [one] Undo deletion of { $count } object
+       *[other] Undo deletion of { $count } objects
     }
     [move] { $count ->
-        [one] Undo move of { $count } piece
-       *[other] Undo move of { $count } pieces
+        [one] Undo move of { $count } object
+       *[other] Undo move of { $count } objects
     }
     [arrange] { $count ->
-        [one] Undo alignment of { $count } piece
-       *[other] Undo alignment of { $count } pieces
+        [one] Undo alignment of { $count } object
+       *[other] Undo alignment of { $count } objects
     }
     [mirror] { $count ->
-        [one] Undo mirroring of { $count } piece
-       *[other] Undo mirroring of { $count } pieces
+        [one] Undo mirroring of { $count } object
+       *[other] Undo mirroring of { $count } objects
     }
     [connect] Undo connection
     [disconnect] Undo disconnection
@@ -74,16 +74,16 @@ command-undo = { $edit ->
     [redraw] Undo change of the drawing
     [ease] Undo change of easement
     [lock] { $count ->
-        [one] Undo locking { $count } piece
-       *[other] Undo locking { $count } pieces
+        [one] Undo locking { $count } object
+       *[other] Undo locking { $count } objects
     }
     [unlock] { $count ->
-        [one] Undo unlocking { $count } piece
-       *[other] Undo unlocking { $count } pieces
+        [one] Undo unlocking { $count } object
+       *[other] Undo unlocking { $count } objects
     }
     [move-to-layer] { $count ->
-        [one] Undo change of layer of { $count } piece
-       *[other] Undo change of layer of { $count } pieces
+        [one] Undo change of layer of { $count } object
+       *[other] Undo change of layer of { $count } objects
     }
     [add-layer] Undo new layer
     [change-layer] Undo change of a layer
@@ -95,24 +95,24 @@ command-undo = { $edit ->
 command-redo = { $edit ->
     [settings] Redo change of the Project’s settings
     [place] { $count ->
-        [one] Redo placing { $count } piece
-       *[other] Redo placing { $count } pieces
+        [one] Redo placing { $count } object
+       *[other] Redo placing { $count } objects
     }
     [remove] { $count ->
-        [one] Redo deletion of { $count } piece
-       *[other] Redo deletion of { $count } pieces
+        [one] Redo deletion of { $count } object
+       *[other] Redo deletion of { $count } objects
     }
     [move] { $count ->
-        [one] Redo move of { $count } piece
-       *[other] Redo move of { $count } pieces
+        [one] Redo move of { $count } object
+       *[other] Redo move of { $count } objects
     }
     [arrange] { $count ->
-        [one] Redo alignment of { $count } piece
-       *[other] Redo alignment of { $count } pieces
+        [one] Redo alignment of { $count } object
+       *[other] Redo alignment of { $count } objects
     }
     [mirror] { $count ->
-        [one] Redo mirroring of { $count } piece
-       *[other] Redo mirroring of { $count } pieces
+        [one] Redo mirroring of { $count } object
+       *[other] Redo mirroring of { $count } objects
     }
     [connect] Redo connection
     [disconnect] Redo disconnection
@@ -125,16 +125,16 @@ command-redo = { $edit ->
     [redraw] Redo change of the drawing
     [ease] Redo change of easement
     [lock] { $count ->
-        [one] Redo locking { $count } piece
-       *[other] Redo locking { $count } pieces
+        [one] Redo locking { $count } object
+       *[other] Redo locking { $count } objects
     }
     [unlock] { $count ->
-        [one] Redo unlocking { $count } piece
-       *[other] Redo unlocking { $count } pieces
+        [one] Redo unlocking { $count } object
+       *[other] Redo unlocking { $count } objects
     }
     [move-to-layer] { $count ->
-        [one] Redo change of layer of { $count } piece
-       *[other] Redo change of layer of { $count } pieces
+        [one] Redo change of layer of { $count } object
+       *[other] Redo change of layer of { $count } objects
     }
     [add-layer] Redo new layer
     [change-layer] Redo change of a layer

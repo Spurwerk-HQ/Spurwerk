@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Object;
 use spwk_track::api::TrackPlan;
 
 /// What all views of a Project have selected together (design system 14 §4).
@@ -70,14 +71,14 @@ impl Selection {
         self.objects.extend(objects);
     }
 
-    /// Selects those of `pieces` that take input, and nothing else.
-    pub fn choose_open(&mut self, plan: &TrackPlan, pieces: &BTreeSet<ObjectId>) {
+    /// Selects those of `objects` that take input, and nothing else.
+    pub fn choose_open(&mut self, plan: &TrackPlan, objects: &BTreeSet<ObjectId>) {
         let layers = plan.layers().iter();
         let open = layers.filter(|layer| layer.is_visible && !layer.is_locked);
         let open: BTreeSet<_> = open.map(|layer| layer.id).collect();
-        let pieces = pieces.iter().filter_map(|id| plan.piece(*id));
-        let pieces = pieces.filter(|piece| open.contains(&piece.layer));
-        self.objects = pieces.map(|piece| piece.id).collect();
+        let objects = objects.iter().filter_map(|id| plan.object(*id));
+        let objects = objects.filter(|object| open.contains(&object.layer()));
+        self.objects = objects.map(Object::id).collect();
     }
 
     /// Selects nothing; the focus stays.
@@ -87,8 +88,8 @@ impl Selection {
 
     /// Forgets the objects that `plan` no longer has.
     pub fn keep_known(&mut self, plan: &TrackPlan) {
-        self.objects.retain(|object| plan.piece(*object).is_some());
-        self.focused = self.focused.filter(|object| plan.piece(*object).is_some());
+        self.objects.retain(|object| plan.object(*object).is_some());
+        self.focused = self.focused.filter(|object| plan.object(*object).is_some());
     }
 }
 

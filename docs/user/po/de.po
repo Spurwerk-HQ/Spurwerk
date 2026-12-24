@@ -796,6 +796,74 @@ msgid "The far ends of both pieces stay where they are. The dialog tells you the
 msgstr "Die äußeren Enden beider Stücke bleiben, wo sie sind. Der Dialog nennt dir die Länge, wie weit der Bogen von der Geraden abrückt, und seinen neuen Radius, der etwas kleiner ist als vorher. Beide Stücke müssen freies oder flexibles Gleis sein."
 
 #: src/plan.md
+msgid "Draw lines, texts and notes"
+msgstr "Linien, Texte und Notizen zeichnen"
+
+#: src/plan.md
+msgid "The menu _Drawing_ adds what is no track: a platform edge, a wall, a name or a reminder."
+msgstr "Mit dem Menü _Zeichnung_ ergänzt du, was kein Gleis ist: eine Bahnsteigkante, eine Wand, einen Namen oder eine Erinnerung."
+
+#: src/plan.md
+msgid "Tool"
+msgstr "Werkzeug"
+
+#: src/plan.md
+msgid "How to use it"
+msgstr "So geht es"
+
+#: src/plan.md
+msgid "Line"
+msgstr "Linie"
+
+#: src/plan.md
+msgid "Drag from one end to the other"
+msgstr "Von einem Ende zum anderen ziehen"
+
+#: src/plan.md
+msgid "Dimension line"
+msgstr "Maßlinie"
+
+#: src/plan.md
+msgid "Drag from one point to another. It runs beside them and shows their distance"
+msgstr "Von einem Punkt zum anderen ziehen. Sie läuft neben den Punkten und zeigt ihren Abstand"
+
+#: src/plan.md
+msgid "Rectangle, Ellipse"
+msgstr "Rechteck, Ellipse"
+
+#: src/plan.md
+msgid "Drag from one corner to the opposite one"
+msgstr "Von einer Ecke zur gegenüberliegenden ziehen"
+
+#: src/plan.md
+msgid "Text"
+msgstr "Text"
+
+#: src/plan.md
+msgid "Click where the text begins, and type it. Its letters have a size on the layout, so they grow and shrink with the plan"
+msgstr "Dorthin klicken, wo der Text beginnt, und ihn eingeben. Seine Buchstaben haben eine Größe auf der Anlage, wachsen und schrumpfen also mit dem Plan"
+
+#: src/plan.md
+msgid "Note"
+msgstr "Notiz"
+
+#: src/plan.md
+msgid "Click on the place, and type the note. The plan shows only a small symbol"
+msgstr "Auf die Stelle klicken und die Notiz eingeben. Der Plan zeigt nur ein kleines Symbol"
+
+#: src/plan.md
+msgid "A tool stays until you press Esc. Ends go to free ends of track nearby. Hold Alt to prevent that."
+msgstr "Ein Werkzeug bleibt, bis du Esc drückst. Enden springen auf freie Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern."
+
+#: src/plan.md
+msgid "To enter all measures yourself, choose _New drawing object by measures…_. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web."
+msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. _Zeichenobjekt ändern…_ ändert wie der Bereich _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben."
+
+#: src/plan.md
+msgid "Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
+msgstr "Zeichenobjekte liegen wie Gleise auf Ebenen und übernehmen deren Farbe. Auch auswählen, verschieben, drehen, spiegeln, kopieren, sperren und löschen kannst du sie wie Gleise. Die Prüfungen und die Stückliste lassen sie aus."
+
+#: src/plan.md
 msgid "Join and cut track"
 msgstr "Gleise verbinden und schneiden"
 
@@ -884,8 +952,8 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
-msgid "The panel _Objects_ lists every piece of track in a table and shares the selection with the plan. Click the title of a column to sort by it, and click it again to turn the order round. To jump to a piece, type the beginning of its name."
-msgstr "Das Panel _Objekte_ listet jedes Gleis in einer Tabelle auf und hat dieselbe Auswahl wie der Plan. Klicke auf den Titel einer Spalte, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Gleis zu springen, tippe den Anfang seines Namens."
+msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name."
+msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt die Auswahl mit dem Plan. Klicke auf den Titel einer Spalte, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Objekt zu springen, tippe den Anfang seines Namens."
 
 #: src/plan.md
 msgid "Move and delete"
@@ -952,28 +1020,28 @@ msgid "Work with layers"
 msgstr "Mit Ebenen arbeiten"
 
 #: src/plan.md
-msgid "Layers keep parts of a layout apart, such as its levels. The panel _Layers_ lists them with the number of their pieces. The selected layer is the active one, and new track goes on it."
-msgstr "Ebenen trennen Teile einer Anlage, etwa ihre Stockwerke. Der Bereich _Ebenen_ listet sie mit der Zahl ihrer Stücke auf. Die ausgewählte Ebene ist die aktive, und neue Gleise kommen auf sie."
+msgid "Layers keep parts of a layout apart, such as its levels. The panel _Layers_ lists them with the number of their objects. The selected layer is the active one, and new track and new drawing objects go on it."
+msgstr "Ebenen trennen Teile einer Anlage, etwa ihre Stockwerke. Der Bereich _Ebenen_ führt sie mit der Zahl ihrer Objekte auf. Die ausgewählte Ebene ist die aktive, und neue Gleise und Zeichenobjekte kommen auf sie."
 
 #: src/plan.md
 msgid "_Add layer_ makes a new layer. _Delete layer_ works only while the layer is empty."
 msgstr "_Ebene hinzufügen_ legt eine neue Ebene an. _Ebene löschen_ geht nur, solange die Ebene leer ist."
 
 #: src/plan.md
-msgid "_Visible_ shows or hides the layer. _Locked_ protects its pieces, and no new track goes on it."
-msgstr "_Sichtbar_ zeigt die Ebene oder blendet sie aus. _Gesperrt_ schützt ihre Stücke, und es kommen keine neuen Gleise auf sie."
+msgid "_Visible_ shows or hides the layer. _Locked_ protects its objects, and nothing new goes on it."
+msgstr "_Sichtbar_ zeigt oder verbirgt die Ebene. _Gesperrt_ schützt ihre Objekte, und nichts Neues kommt auf sie."
 
 #: src/plan.md
 msgid "_Module_ marks a part of the layout that can be used on its own."
 msgstr "_Modul_ kennzeichnet einen Teil der Anlage, der sich allein verwenden lässt."
 
 #: src/plan.md
-msgid "_Colour of the track_ takes a colour such as `#C62828`. Leave it empty for the colour of the theme."
-msgstr "_Farbe der Gleise_ nimmt eine Farbe wie `#C62828`. Lass das Feld leer, damit die Farbe des Themes gilt."
+msgid "_Colour of the objects_ takes a colour such as `#C62828`. Leave it empty for the colour of the theme."
+msgstr "_Farbe der Objekte_ nimmt eine Farbe wie `#C62828`. Lass das Feld leer, damit die Farbe des Themes gilt."
 
 #: src/plan.md
-msgid "Move pieces to another layer in the inspector."
-msgstr "Auf eine andere Ebene verschiebst du Stücke im Bereich _Eigenschaften_."
+msgid "Move objects to another layer in the inspector."
+msgstr "Auf eine andere Ebene verschiebst du Objekte in den Eigenschaften."
 
 #: src/plan.md
 msgid "Check the plan"
@@ -1032,8 +1100,8 @@ msgid "What they do"
 msgstr "Was sie tun"
 
 #: src/plan.md
-msgid "Go to the next piece in that direction"
-msgstr "Zum nächsten Gleis in dieser Richtung gehen"
+msgid "Go to the next object in that direction"
+msgstr "Zum nächsten Objekt in dieser Richtung gehen"
 
 #: src/plan.md
 msgid "Shift+arrow keys"
@@ -1048,8 +1116,8 @@ msgid "Space"
 msgstr "Leertaste"
 
 #: src/plan.md
-msgid "Select the piece, or take it out of the selection"
-msgstr "Das Gleis auswählen oder aus der Auswahl nehmen"
+msgid "Select the object, or take it out of the selection"
+msgstr "Das Objekt auswählen oder aus der Auswahl nehmen"
 
 #: src/plan.md
 msgid "Move the selection by 1 mm, with Shift by 10 mm"
@@ -1072,8 +1140,8 @@ msgid "Select nothing"
 msgstr "Nichts auswählen"
 
 #: src/plan.md
-msgid "Screen readers read the kind and the number of each piece, and whether it is selected or locked."
-msgstr "Screenreader lesen Art und Nummer jedes Gleises vor und ob es ausgewählt oder gesperrt ist."
+msgid "Screen readers read the kind and the number of each piece, the words of each text and note, and whether it is selected or locked."
+msgstr "Screenreader lesen Art und Nummer jedes Stücks, die Worte jedes Textes und jeder Notiz vor und ob es ausgewählt oder gesperrt ist."
 
 #: src/articles.md
 msgid "An article is a product, such as a straight, a curve or a turnout of one maker. The Catalogue holds the articles you can plan with. It belongs to this computer and serves all your Projects."

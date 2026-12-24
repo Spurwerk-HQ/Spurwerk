@@ -14,11 +14,11 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Object;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
-use spwk_ui_canvas::api::Tool;
 use spwk_ui_canvas::api::turn_step;
 
 use crate::project_desk::ProjectAccess;
@@ -36,8 +36,6 @@ pub(crate) const ADDED_TURN: Angle = Angle::from_degrees(30.0);
 /// Something the user can do with track.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum TrackCommand {
-    /// Takes up a tool of the plan.
-    Use(Tool),
     /// Adds a straight at the free end of the selection.
     AddStraight,
     /// Adds a curve at the free end of the selection.
@@ -63,11 +61,6 @@ pub(crate) enum TrackCommand {
 }
 
 impl TrackCommand {
-    pub(crate) const TOOLS: [Self; 3] = [
-        Self::Use(Tool::Select),
-        Self::Use(Tool::Draw),
-        Self::Use(Tool::Cut),
-    ];
     /// The commands that make new track.
     pub(crate) const ADDITIONS: [Self; 5] = [
         Self::AddStraight,
@@ -90,9 +83,6 @@ impl TrackCommand {
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
         match self {
-            Self::Use(Tool::Select) => "tool-select",
-            Self::Use(Tool::Draw) => "tool-draw",
-            Self::Use(Tool::Cut) => "tool-cut",
             Self::AddStraight => "add-straight",
             Self::AddCurve(Side::Left) => "add-curve-left",
             Self::AddCurve(Side::Right) => "add-curve-right",
@@ -111,9 +101,6 @@ impl TrackCommand {
 
     pub(crate) const fn label(self) -> MessageId {
         match self {
-            Self::Use(Tool::Select) => MessageId::new("command-tool-select"),
-            Self::Use(Tool::Draw) => MessageId::new("command-tool-draw"),
-            Self::Use(Tool::Cut) => MessageId::new("command-tool-cut"),
             Self::AddStraight => MessageId::new("command-add-straight"),
             Self::AddCurve(Side::Left) => MessageId::new("command-add-curve-left"),
             Self::AddCurve(Side::Right) => MessageId::new("command-add-curve-right"),
@@ -134,8 +121,7 @@ impl TrackCommand {
     pub(crate) const fn makes_pieces(self) -> bool {
         match self {
             Self::AddStraight | Self::AddCurve(_) => true,
-            Self::Use(_)
-            | Self::Turn(_)
+            Self::Turn(_)
             | Self::Join
             | Self::Separate
             | Self::Halve
@@ -152,16 +138,12 @@ impl TrackCommand {
         if situation.shown != Workspace::Plan {
             return false;
         }
-        if self == Self::Use(Tool::Select) {
-            return true;
-        }
         let track = situation.project.project.track();
         let objects = situation.selection.objects();
         situation.project.access == ProjectAccess::Editable
             && match self {
-                Self::Use(_) => true,
                 Self::NewShape => situation.layer.is_some(),
-                Self::AddStraight | Self::AddCurve(_) if objects.is_empty() => {
+                Self::AddStraight | Self::AddCurve(_) if !has_track(situation) => {
                     situation.layer.is_some()
                 }
                 Self::AddStraight | Self::AddCurve(_) => free_end(situation).is_some(),
@@ -203,8 +185,7 @@ impl TrackCommand {
                 let [curve] = piece.curves().try_into().ok()?;
                 Some(ShapeDialog::new(ShapeUse::Change(piece.id), curve))
             }
-            Self::Use(_)
-            | Self::AddStraight
+            Self::AddStraight
             | Self::AddCurve(_)
             | Self::Parallel
             | Self::Turn(_)
@@ -221,13 +202,12 @@ impl TrackCommand {
         let track = situation.project.project.track();
         let selection = situation.selection;
         match self {
-            Self::Use(_) | Self::Parallel | Self::Ease | Self::NewShape | Self::ChangeShape => None,
+            Self::Parallel | Self::Ease | Self::NewShape | Self::ChangeShape => None,
             Self::Turn(_) if situation.hand == HandState::Holding => None,
             Self::Turn(side) => {
                 let pieces = selection.objects();
-                let shown = pieces.iter().filter_map(|id| track.piece(*id));
-                let curves = shown.flat_map(|piece| piece.curves());
-                let bounds = curves.map(|curve| curve.bounds()).reduce(Bounds::union)?;
+                let shown = pieces.iter().filter_map(|id| track.object(*id));
+                let bounds = shown.filter_map(Object::bounds).reduce(Bounds::union)?;
                 Some(Edit::Move {
                     pieces: pieces.clone(),
                     movement: turn_step(bounds.centre(), side),
@@ -270,20 +250,27 @@ impl TrackCommand {
 }
 
 /// New track along the curve that begins at the free end of the selection, or below the plan while
-/// nothing is selected.
+/// no track is selected.
 fn addition(situation: &Situation<'_>, curve: impl FnOnce(Pose) -> Option<Curve>) -> Option<Edit> {
-    let (start, layer) = if situation.selection.objects().is_empty() {
+    let (start, layer) = if has_track(situation) {
+        free_end(situation)?
+    } else {
         (
             clear_place(situation.project.project.track()),
             situation.layer?,
         )
-    } else {
-        free_end(situation)?
     };
     Some(Edit::PlaceFree {
         curves: vec![curve(start)?],
         layer,
     })
+}
+
+/// Whether a piece of track is selected.
+fn has_track(situation: &Situation<'_>) -> bool {
+    let track = situation.project.project.track();
+    let mut objects = situation.selection.objects().iter();
+    objects.any(|id| track.piece(*id).is_some())
 }
 
 /// The last free end of the one selected piece, with its layer.
@@ -294,10 +281,10 @@ fn free_end(situation: &Situation<'_>) -> Option<(Pose, ObjectId)> {
     Some((end, piece.layer))
 }
 
-/// A place below all track where new track meets nothing.
-fn clear_place(track: &TrackPlan) -> Pose {
-    let curves = track.pieces().flat_map(|piece| piece.curves());
-    let bounds = curves.map(|curve| curve.bounds()).reduce(Bounds::union);
+/// A place below the whole plan where something new meets nothing.
+pub(crate) fn clear_place(track: &TrackPlan) -> Pose {
+    let bounds = track.objects().filter_map(Object::bounds);
+    let bounds = bounds.reduce(Bounds::union);
     let place = bounds.map_or(DVec2::ZERO, |bounds| {
         bounds.least() - DVec2::Y * ADDED_LENGTH.millimetres()
     });

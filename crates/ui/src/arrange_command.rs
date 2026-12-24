@@ -16,6 +16,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Object;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
@@ -101,11 +102,7 @@ impl ArrangeCommand {
             Self::Mirror(_) => 1,
             Self::Align(_) => 2,
         };
-        let has_shape = |id| {
-            track
-                .piece(id)
-                .is_some_and(|piece| piece.geometry.is_some())
-        };
+        let has_shape = |id| track.object(id).is_some_and(Object::has_shape);
         situation.shown == Workspace::Plan
             && situation.project.access == ProjectAccess::Editable
             && situation.selection.is_editable(track)
@@ -140,8 +137,8 @@ fn mirror(situation: &Situation<'_>, flip: Flip) -> Arranged {
         .iter()
         .filter_map(|id| project.track().piece(*id))
         .collect();
-    let curves = shown.iter().flat_map(|piece| piece.curves());
-    let Some(bounds) = curves.map(|curve| curve.bounds()).reduce(Bounds::union) else {
+    let objects = pieces.iter().filter_map(|id| project.track().object(*id));
+    let Some(bounds) = objects.filter_map(Object::bounds).reduce(Bounds::union) else {
         return Arranged::Nothing;
     };
     let mut counterparts = BTreeMap::new();
@@ -197,7 +194,7 @@ fn align(
     let Some(lead) = lead.or_else(|| pieces.first().copied()) else {
         return Vec::new();
     };
-    let start = |id: ObjectId| track.piece(id).map(|piece| piece.start());
+    let start = |id: ObjectId| track.object(id).map(Object::start);
     let Some(wanted) = start(lead) else {
         return Vec::new();
     };

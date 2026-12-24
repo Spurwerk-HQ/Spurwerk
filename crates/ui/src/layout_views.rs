@@ -19,7 +19,9 @@ use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Journey;
+use spwk_track::api::Object;
 use spwk_track::api::TrackPlan;
+use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
@@ -37,7 +39,7 @@ use crate::catalogue_panel::CatalogueRequest;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
-use crate::inspector;
+use crate::inspector::Inspector;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
@@ -55,6 +57,7 @@ pub(crate) struct LayoutViews {
     layers: LayerPanel,
     catalogue: CataloguePanel,
     parts: PartList,
+    inspector: Inspector,
     selection: Selection,
     way: WayBetween,
     grid_snap: GridSnap,
@@ -74,6 +77,8 @@ pub(crate) enum ViewRequest {
     Enter(Panel),
     /// Goes on in the plan with a piece of this article in hand.
     Place(Arc<Article>),
+    /// Asks for the text of a new drawing object of this kind at this place.
+    Annotate(Figure, DVec2),
     /// Goes to the imported data sets.
     ShowDataSets,
 }
@@ -117,7 +122,7 @@ impl LayoutViews {
         self.layers.follow(track);
     }
 
-    /// Selects the pieces that the next edit makes.
+    /// Selects the objects that the next edit makes.
     pub(crate) fn await_new(&mut self, state: &ProjectState) {
         self.awaited = Some(state.project.track().last_id());
     }
@@ -126,8 +131,8 @@ impl LayoutViews {
         let Some(before) = self.awaited.take() else {
             return;
         };
-        let pieces = track.pieces().map(|piece| piece.id);
-        let new: BTreeSet<_> = pieces.filter(|id| *id > before).collect();
+        let objects = track.objects().map(Object::id);
+        let new: BTreeSet<_> = objects.filter(|id| *id > before).collect();
         if let Some(last) = new.last().copied() {
             self.selection.replace(new, last);
         }
@@ -195,7 +200,9 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Inspector {
-            let edit = inspector::show(ui, context, &self.selection, self.way.get());
+            let edit = self
+                .inspector
+                .show(ui, context, &self.selection, self.way.get());
             self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
@@ -245,6 +252,9 @@ impl LayoutViews {
             Some(PlanRequest::OpenFinding(row)) => {
                 self.choose_finding(row, state);
                 self.requests.push(ViewRequest::Enter(Panel::Findings));
+            }
+            Some(PlanRequest::Annotate(figure, place)) => {
+                self.requests.push(ViewRequest::Annotate(figure, place));
             }
             Some(_) | None => {}
         }

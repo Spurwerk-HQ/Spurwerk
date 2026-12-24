@@ -58,9 +58,10 @@ impl Look {
         }
     }
 
-    /// The colour of a piece and whether it takes input, or `None` if its layer is hidden.
-    pub(crate) fn of_piece(&self, piece: &Piece) -> Option<([u8; 4], Input)> {
-        self.layers.get(&piece.layer).copied()
+    /// The colour of the objects of a layer and whether they take input, or `None` if the layer is
+    /// hidden.
+    pub(crate) fn of_layer(&self, layer: ObjectId) -> Option<([u8; 4], Input)> {
+        self.layers.get(&layer).copied()
     }
 
     /// The gauge of track of no article, if the Project says it.

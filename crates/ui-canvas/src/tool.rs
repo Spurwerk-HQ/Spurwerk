@@ -5,6 +5,8 @@
 
 use eframe::egui::CursorIcon;
 
+use crate::figure::Figure;
+
 /// What the primary button of the mouse does on the plan.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -15,17 +17,20 @@ pub enum Tool {
     Draw,
     /// Cuts track in two.
     Cut,
+    /// Adds a drawing object of this kind.
+    Annotate(Figure),
 }
 
 impl Tool {
-    /// Every tool.
-    pub const ALL: [Self; 3] = [Self::Select, Self::Draw, Self::Cut];
+    /// The tools for track.
+    pub const TRACK: [Self; 3] = [Self::Select, Self::Draw, Self::Cut];
 
     /// The pointer that shows the tool.
     pub(crate) const fn pointer(self) -> CursorIcon {
         match self {
             Self::Select => CursorIcon::Default,
-            Self::Draw => CursorIcon::Crosshair,
+            Self::Annotate(Figure::Text) => CursorIcon::Text,
+            Self::Draw | Self::Annotate(_) => CursorIcon::Crosshair,
             Self::Cut => CursorIcon::Cell,
         }
     }

@@ -40,6 +40,7 @@ mod catalogue;
 mod clipboard;
 mod desktop;
 mod docking;
+mod drawing;
 mod exports;
 mod findings;
 mod full_screen;

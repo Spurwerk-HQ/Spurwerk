@@ -65,7 +65,7 @@ impl PlanCanvas {
                     selection.add(focused.into_iter().chain([next]));
                 }
                 selection.focus(next);
-                let bounds = self.plan.piece(next).map(|placed| placed.bounds);
+                let bounds = self.plan.extent(next);
                 let camera = bounds.map(|bounds| camera.revealing(bounds, response.rect.size()));
                 (camera.unwrap_or(self.camera.unwrap_or_default()), None)
             }

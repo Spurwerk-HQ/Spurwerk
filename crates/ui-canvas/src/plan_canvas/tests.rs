@@ -28,6 +28,7 @@ use crate::test_plan::found_in;
 use crate::test_plan::piece_id;
 use crate::test_plan::straight;
 
+mod annotating;
 mod hand;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);

@@ -166,6 +166,16 @@ impl Frame {
         }
     }
 
+    /// The frame without height along a line from one point to another.
+    #[must_use]
+    pub fn along(from: DVec2, to: DVec2) -> Self {
+        Self {
+            centre: Pose::new(from.midpoint(to), way(from, to)),
+            width: Length::from_millimetres(from.distance(to)),
+            height: Length::ZERO,
+        }
+    }
+
     /// The corners in their order around the frame.
     #[must_use]
     pub fn corners(&self) -> [DVec2; 4] {
@@ -316,6 +326,20 @@ impl DrawingShape {
         }
     }
 
+    /// The first of the points that give the shape its place, with the direction of the shape.
+    #[must_use]
+    pub fn start(&self) -> Pose {
+        match self {
+            Self::Line([from, to])
+            | Self::Dimension(Dimension {
+                ends: [from, to], ..
+            }) => Pose::new(*from, way(*from, *to)),
+            Self::Rectangle(frame) | Self::Ellipse(frame) => frame.centre,
+            Self::Text(label) => label.start,
+            Self::Note(note) => Pose::new(note.at, Angle::ZERO),
+        }
+    }
+
     /// The points that give the shape its place.
     #[must_use]
     pub fn points(&self) -> Vec<DVec2> {
@@ -394,6 +418,23 @@ mod tests {
         let shape = DrawingShape::Dimension(dimension);
         assert_eq!(shape.lines(mm(0.1)).len(), 5);
         assert_eq!(shape.bounds().greatest(), at(0.0, 0.0));
+    }
+
+    #[test]
+    fn a_frame_along_a_line_has_its_ends_and_no_height() {
+        let frame = Frame::along(at(0.0, 0.0), at(0.0, 80.0));
+        assert_eq!([frame.width, frame.height], [mm(80.0), Length::ZERO]);
+        let [start, end, ..] = frame.corners();
+        assert!(start.distance(at(0.0, 0.0)) < 1e-9);
+        assert!(end.distance(at(0.0, 80.0)) < 1e-9);
+    }
+
+    #[test]
+    fn a_line_begins_at_its_first_point_and_leads_to_the_other() {
+        let start = DrawingShape::Line([at(10.0, 5.0), at(10.0, 45.0)]).start();
+        assert_eq!(start.position, at(10.0, 5.0));
+        let across = start.direction - Angle::QUARTER_TURN;
+        assert!(across.abs() < Angle::from_degrees(1e-9));
     }
 
     #[test]

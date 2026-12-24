@@ -26,6 +26,7 @@ use spwk_ui_kit::api::hold_keys;
 use crate::camera::Camera;
 use crate::camera::Zoom;
 use crate::drawn_plan::DrawnPlan;
+use crate::figure::Figure;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
 use crate::gesture::GridSnap;
@@ -96,6 +97,8 @@ pub enum PlanRequest {
     Inspect,
     /// Opens the finding at this place in the list.
     OpenFinding(usize),
+    /// Asks for the text of a new drawing object of this kind at this place.
+    Annotate(Figure, DVec2),
 }
 
 /// The plan of the layout as the user sees it, kept from frame to frame.

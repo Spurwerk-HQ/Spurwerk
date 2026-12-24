@@ -1,0 +1,5 @@
+### Added
+
+- The menu "Drawing" draws lines, dimension lines, rectangles, ellipses, texts and notes on the plan.
+  Their measures and words can be entered in a dialog and in the inspector, a note can hold a web link,
+  and all commands for the selection work on them too (R-TRK-12).

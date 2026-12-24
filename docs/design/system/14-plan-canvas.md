@@ -26,7 +26,7 @@ Drawn from back to front:
    `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
    hides them all;
 3. room and benchwork outlines in `text.secondary`;
-4. track and objects, layer by layer: a layer's colour is Project data (ADR-0010 rule 11); a new
+4. track, layer by layer, and over it the drawing objects in the same order: a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against
    `canvas.background` gets a warning in the layer settings; inactive layers draw in
    `text.disabled` and take no input;
@@ -34,11 +34,11 @@ Drawn from back to front:
 6. the selection, its handles and snap feedback (§4);
 7. the focus ring.
 
-The panel "Layers" lists the layers, the lowest first, with the number of their pieces and what
-keeps the user from working on them. Its current row is the **active layer**, on which new track goes;
+The panel "Layers" lists the layers, the lowest first, with the number of their objects and what
+keeps the user from working on them. Its current row is the **active layer**, on which new objects go;
 the form below changes its name, colour, visibility and lock and whether it is a module. A colour is
 entered as `#` and six hexadecimal digits; empty stands for `text.primary`. Only an empty layer that is
-not the last one can be deleted, so no track disappears with its layer.
+not the last one can be deleted, so no object disappears with its layer.
 
 ## 3. Navigation and tools
 
@@ -59,6 +59,11 @@ not the last one can be deleted, so no track disappears with its layer.
   (cell). They are radio items of the menu "Track"; their buttons follow with the toolbar of the
   panel ([10](10-components-actions.md) §3), which needs the icons of
   [09](09-iconography.md).
+- The tools for **drawing objects** (R-TRK-12) are radio items of the menu "Drawing": *Line*,
+  *Dimension line*, *Rectangle* and *Ellipse* are drawn from one point to another (crosshair), *Text*
+  and *Note* are placed with a click (crosshair), which opens the dialog for the words. The tool stays
+  until Escape. Text begins with letters of 30 mm on the layout, and a dimension line runs 50 mm beside
+  its points.
 - *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
   it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
   endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
@@ -97,7 +102,10 @@ not the last one can be deleted, so no track disappears with its layer.
   `stroke.selection-indicator` and square handles of `size.handle` at its ends, each hit within
   `size.target-min`. The selection is shared by all workspaces, the object list and the inspector
   ([04](../../plan/04-architecture.md) §7.1).
-- The menu  is the two-tone ring around its bounds; it differs from the
+- A **drawing object** takes its layer's colour. A line, a dimension line and the outline of a shape take
+  a click within `size.target-min`, a text and a note on their whole area; the inside of a rectangle or
+  an ellipse stays free for what lies in it. A note shows as the information symbol of `size.icon-small`.
+- **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
   selection in shape and colour, and both can show at once.
 - **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and
   a label beside the pointer gives the resulting angle and gap before release (part 03 §3.2).
@@ -105,7 +113,7 @@ not the last one can be deleted, so no track disappears with its layer.
   touch.
   While "Snap to grid" is on in the menu "View", what joins nothing goes to the nearest dot of the
   grid: the endpoint next to the pointer of moved pieces, the leading endpoint of the piece in hand,
-  and both ends of drawn track.
+  and both ends of drawn track. The ends of a drawing object go to a free endpoint nearby or to the grid.
 - **Copying:** pasted pieces go on the active layer and are selected. Each paste into the Project they
   were copied from lies one step of the grid further to the right and below; the first paste into
   another Project keeps their place. The view moves until it shows them. Where an article stands in
@@ -124,6 +132,9 @@ not the last one can be deleted, so no track disappears with its layer.
   or for another shape of the selected one. Its first choice is the kind of the shape: straight, arc by
   its start, its centre or its two ends, circle, clothoid or Bézier curve. Another kind keeps the way as
   far as it can, and a text says when a piece will lead another way than before.
+- **Drawing objects by their measures** open an input dialog from the menu "Drawing", for a new one or
+  for the selected one. Another kind keeps the place and the words. The inspector shows the same fields.
+  A link has to be a web address with http or https and no user name.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays
@@ -190,6 +201,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 |---|---|---|---|---|
 | Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
 | Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
+| Drawing object on the plan | `GraphicsObject` | `Group` | "Note, Buy a signal" | As a track piece; its value is the length of a dimension line or the whole text |
 | Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand there; without one it adds the piece to the selection, so that "Join" can follow |
 | Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |
 | Block on the control panel | `GraphicsObject` | `Group` | "Block B4, occupied, ICE 512" | `ShowContextMenu` |

@@ -74,7 +74,7 @@ impl Window {
         assert!(self.has_dialog());
     }
 
-    fn confirm(&mut self, button: &str) {
+    pub(super) fn confirm(&mut self, button: &str) {
         self.harness
             .get_by_role_and_label(Role::DefaultButton, button)
             .click_accesskit();

@@ -28,16 +28,16 @@ use crate::plan_canvas::PlanAccess;
 use crate::plan_canvas::PlanCanvas;
 use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
+use crate::test_plan::annotated;
 use crate::test_plan::faulty;
 use crate::test_plan::found_in;
 use crate::test_plan::insulated_line;
 use crate::test_plan::oval;
-use crate::test_plan::piece_id;
 use crate::test_plan::short_bend;
 
 const SIZE: Vec2 = Vec2::new(480.0, 320.0);
 
-/// The whole of `project` with its second piece selected.
+/// The whole of `project` with its second object selected.
 fn compare(project: Arc<Project>, name: &str) {
     let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
     install(&state);
@@ -45,7 +45,8 @@ fn compare(project: Arc<Project>, name: &str) {
     let installed = kit.clone();
     let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
     let mut selection = Selection::default();
-    selection.choose(piece_id(&project, 1));
+    let objects = project.track().objects().nth(1);
+    selection.choose(objects.unwrap().id());
     let findings = found_in(&project);
     let mut canvas = PlanCanvas::default();
     let mut harness = Harness::builder()
@@ -88,4 +89,9 @@ fn insulated_joints() {
 #[test]
 fn findings() {
     compare(faulty(), "findings");
+}
+
+#[test]
+fn drawing_objects() {
+    compare(Arc::new(annotated().project().clone()), "drawing-objects");
 }

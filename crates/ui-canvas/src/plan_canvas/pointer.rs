@@ -55,14 +55,20 @@ impl PlanCanvas {
             if self.tool == Tool::Cut {
                 return self.cut(view, place?, reach);
             }
+            if let Tool::Annotate(figure) = self.tool {
+                let is_placed = can_add(view) && !figure.is_drawn();
+                let snapping = feedback::snapping(ui, view, camera);
+                let at = snapping.annotated_to(view.project.track(), place?);
+                return is_placed.then_some(PlanRequest::Annotate(figure, at));
+            }
             let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
             let pointer = response.interact_pointer_pos().filter(|_| !is_adding);
             if let Some(finding) = pointer.and_then(|at| markers::finding_at(&markers, at)) {
                 return Some(PlanRequest::OpenFinding(finding));
             }
-            match place.and_then(|at| self.plan.piece_at(at, reach)) {
-                Some(piece) if is_adding => selection.toggle(piece),
-                Some(piece) => selection.choose(piece),
+            match place.and_then(|at| self.plan.object_at(at, reach)) {
+                Some(object) if is_adding => selection.toggle(object),
+                Some(object) => selection.choose(object),
                 None if is_adding => {}
                 None => selection.clear(),
             }
@@ -85,7 +91,7 @@ impl PlanCanvas {
                     selection.clear();
                 }
                 let band = Bounds::around([from, to]);
-                selection.add(band.into_iter().flat_map(|band| self.plan.pieces_in(band)));
+                selection.add(band.into_iter().flat_map(|band| self.plan.objects_in(band)));
                 None
             }
             Gesture::Draw { from, to } => {
@@ -98,6 +104,15 @@ impl PlanCanvas {
                     curves: vec![drawn.curve],
                     layer: view.layer?,
                 }))
+            }
+            Gesture::Annotate { figure, from, to } => {
+                let snapping = feedback::snapping(ui, view, camera);
+                let track = view.project.track();
+                let [from, to] = [from, to].map(|point| snapping.annotated_to(track, point));
+                let shape = figure.shape(from, to);
+                let layer = view.layer?;
+                let is_seen = shape.is_valid();
+                is_seen.then_some(PlanRequest::Edit(Command::Annotate { shape, layer }))
             }
             Gesture::Move { .. } => {
                 let held = feedback::held(ui, view, gesture, camera, selection)?;
@@ -119,7 +134,7 @@ impl PlanCanvas {
         })
     }
 
-    /// What a drag that starts at `from` does; a piece there becomes the selection.
+    /// What a drag that starts at `from` does; an object there becomes the selection.
     fn begin(
         &self,
         view: PlanView<'_>,
@@ -130,19 +145,28 @@ impl PlanCanvas {
         match self.tool {
             Tool::Select => {}
             Tool::Draw => {
-                let can_draw = view.access == PlanAccess::Editable && view.layer.is_some();
-                return can_draw.then_some(Gesture::Draw { from, to: from });
+                return can_add(view).then_some(Gesture::Draw { from, to: from });
+            }
+            Tool::Annotate(figure) => {
+                let can_draw = can_add(view) && figure.is_drawn();
+                let to = from;
+                return can_draw.then_some(Gesture::Annotate { figure, from, to });
             }
             Tool::Cut => return None,
         }
-        let Some(piece) = self.plan.piece_at(from, reach) else {
+        let Some(object) = self.plan.object_at(from, reach) else {
             return Some(Gesture::Band { from, to: from });
         };
-        if !selection.contains(piece) {
-            selection.choose(piece);
+        if !selection.contains(object) {
+            selection.choose(object);
         }
         can_edit(view, selection).then_some(Gesture::Move { from, to: from })
     }
+}
+
+/// Whether the user can add something to the plan.
+const fn can_add(view: PlanView<'_>) -> bool {
+    matches!(view.access, PlanAccess::Editable) && view.layer.is_some()
 }
 
 /// Whether the user can change everything that is selected.

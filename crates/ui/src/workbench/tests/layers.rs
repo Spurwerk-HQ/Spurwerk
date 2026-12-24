@@ -41,7 +41,7 @@ fn open(editor: &Editor, language: &str) -> Window {
 }
 
 impl Window {
-    fn enter(&mut self, label: &str, text: &str) {
+    pub(super) fn enter(&mut self, label: &str, text: &str) {
         let field = self.harness.get_by_role_and_label(Role::TextInput, label);
         field.focus();
         self.harness.run();
@@ -118,7 +118,7 @@ fn an_added_layer_becomes_the_active_one() {
 fn the_values_of_a_layer_can_be_changed() {
     for (change, expected) in [
         (("Name", "Yard"), r#"name: "Yard""#),
-        (("Colour of the track", "#c62828"), "[198, 40, 40]"),
+        (("Colour of the objects", "#c62828"), "[198, 40, 40]"),
     ] {
         let mut window = open(&two_layers(), "en-GB");
         window.enter(change.0, change.1);
@@ -134,16 +134,16 @@ fn the_values_of_a_layer_can_be_changed() {
 #[test]
 fn a_text_that_is_no_colour_stays_with_an_error() {
     let mut window = open(&two_layers(), "en-GB");
-    window.enter("Colour of the track", "red");
+    window.enter("Colour of the objects", "red");
     assert_eq!(window.files.requests().len(), 0);
     let error = window.text("layer-colour-wrong");
     window.harness.get_by_value(&error);
     let field = Role::TextInput;
     let field = window
         .harness
-        .get_by_role_and_label(field, "Colour of the track");
+        .get_by_role_and_label(field, "Colour of the objects");
     assert_eq!(field.value().as_deref(), Some("red"));
-    window.enter("Colour of the track", "");
+    window.enter("Colour of the objects", "");
     assert!(window.harness.query_by_value(&error).is_none());
     assert_eq!(window.files.requests().len(), 0);
 }

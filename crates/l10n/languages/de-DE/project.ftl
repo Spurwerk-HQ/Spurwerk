@@ -29,24 +29,24 @@ command-project-settings = Projekteinstellungen …
 command-undo = { $edit ->
     [settings] Änderung der Projekteinstellungen rückgängig machen
     [place] { $count ->
-        [one] Einfügen von { $count } Stück rückgängig machen
-       *[other] Einfügen von { $count } Stücken rückgängig machen
+        [one] Einfügen von { $count } Objekt rückgängig machen
+       *[other] Einfügen von { $count } Objekten rückgängig machen
     }
     [remove] { $count ->
-        [one] Löschen von { $count } Stück rückgängig machen
-       *[other] Löschen von { $count } Stücken rückgängig machen
+        [one] Löschen von { $count } Objekt rückgängig machen
+       *[other] Löschen von { $count } Objekten rückgängig machen
     }
     [move] { $count ->
-        [one] Verschieben von { $count } Stück rückgängig machen
-       *[other] Verschieben von { $count } Stücken rückgängig machen
+        [one] Verschieben von { $count } Objekt rückgängig machen
+       *[other] Verschieben von { $count } Objekten rückgängig machen
     }
     [arrange] { $count ->
-        [one] Ausrichten von { $count } Stück rückgängig machen
-       *[other] Ausrichten von { $count } Stücken rückgängig machen
+        [one] Ausrichten von { $count } Objekt rückgängig machen
+       *[other] Ausrichten von { $count } Objekten rückgängig machen
     }
     [mirror] { $count ->
-        [one] Spiegeln von { $count } Stück rückgängig machen
-       *[other] Spiegeln von { $count } Stücken rückgängig machen
+        [one] Spiegeln von { $count } Objekt rückgängig machen
+       *[other] Spiegeln von { $count } Objekten rückgängig machen
     }
     [connect] Verbinden rückgängig machen
     [disconnect] Trennen rückgängig machen
@@ -59,16 +59,16 @@ command-undo = { $edit ->
     [redraw] Änderung der Zeichnung rückgängig machen
     [ease] Übergangsbogen rückgängig machen
     [lock] { $count ->
-        [one] Sperren von { $count } Stück rückgängig machen
-       *[other] Sperren von { $count } Stücken rückgängig machen
+        [one] Sperren von { $count } Objekt rückgängig machen
+       *[other] Sperren von { $count } Objekten rückgängig machen
     }
     [unlock] { $count ->
-        [one] Entsperren von { $count } Stück rückgängig machen
-       *[other] Entsperren von { $count } Stücken rückgängig machen
+        [one] Entsperren von { $count } Objekt rückgängig machen
+       *[other] Entsperren von { $count } Objekten rückgängig machen
     }
     [move-to-layer] { $count ->
-        [one] Ebenenwechsel von { $count } Stück rückgängig machen
-       *[other] Ebenenwechsel von { $count } Stücken rückgängig machen
+        [one] Ebenenwechsel von { $count } Objekt rückgängig machen
+       *[other] Ebenenwechsel von { $count } Objekten rückgängig machen
     }
     [add-layer] Neue Ebene rückgängig machen
     [change-layer] Änderung einer Ebene rückgängig machen
@@ -79,24 +79,24 @@ command-undo = { $edit ->
 command-redo = { $edit ->
     [settings] Änderung der Projekteinstellungen wiederholen
     [place] { $count ->
-        [one] Einfügen von { $count } Stück wiederholen
-       *[other] Einfügen von { $count } Stücken wiederholen
+        [one] Einfügen von { $count } Objekt wiederholen
+       *[other] Einfügen von { $count } Objekten wiederholen
     }
     [remove] { $count ->
-        [one] Löschen von { $count } Stück wiederholen
-       *[other] Löschen von { $count } Stücken wiederholen
+        [one] Löschen von { $count } Objekt wiederholen
+       *[other] Löschen von { $count } Objekten wiederholen
     }
     [move] { $count ->
-        [one] Verschieben von { $count } Stück wiederholen
-       *[other] Verschieben von { $count } Stücken wiederholen
+        [one] Verschieben von { $count } Objekt wiederholen
+       *[other] Verschieben von { $count } Objekten wiederholen
     }
     [arrange] { $count ->
-        [one] Ausrichten von { $count } Stück wiederholen
-       *[other] Ausrichten von { $count } Stücken wiederholen
+        [one] Ausrichten von { $count } Objekt wiederholen
+       *[other] Ausrichten von { $count } Objekten wiederholen
     }
     [mirror] { $count ->
-        [one] Spiegeln von { $count } Stück wiederholen
-       *[other] Spiegeln von { $count } Stücken wiederholen
+        [one] Spiegeln von { $count } Objekt wiederholen
+       *[other] Spiegeln von { $count } Objekten wiederholen
     }
     [connect] Verbinden wiederholen
     [disconnect] Trennen wiederholen
@@ -109,16 +109,16 @@ command-redo = { $edit ->
     [redraw] Änderung der Zeichnung wiederholen
     [ease] Übergangsbogen wiederholen
     [lock] { $count ->
-        [one] Sperren von { $count } Stück wiederholen
-       *[other] Sperren von { $count } Stücken wiederholen
+        [one] Sperren von { $count } Objekt wiederholen
+       *[other] Sperren von { $count } Objekten wiederholen
     }
     [unlock] { $count ->
-        [one] Entsperren von { $count } Stück wiederholen
-       *[other] Entsperren von { $count } Stücken wiederholen
+        [one] Entsperren von { $count } Objekt wiederholen
+       *[other] Entsperren von { $count } Objekten wiederholen
     }
     [move-to-layer] { $count ->
-        [one] Ebenenwechsel von { $count } Stück wiederholen
-       *[other] Ebenenwechsel von { $count } Stücken wiederholen
+        [one] Ebenenwechsel von { $count } Objekt wiederholen
+       *[other] Ebenenwechsel von { $count } Objekten wiederholen
     }
     [add-layer] Neue Ebene wiederholen
     [change-layer] Änderung einer Ebene wiederholen

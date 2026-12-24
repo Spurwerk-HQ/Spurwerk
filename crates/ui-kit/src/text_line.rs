@@ -27,6 +27,14 @@ use crate::mark::Mark;
 use crate::text;
 use crate::text_field::FieldAccess;
 
+/// The keys that act on the text and not on the focus.
+pub(crate) const TYPING_KEYS: EventFilter = EventFilter {
+    tab: false,
+    horizontal_arrows: true,
+    vertical_arrows: true,
+    escape: true,
+};
+
 /// A framed line of text, with or without a unit at its end.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TextLine<'a> {
@@ -52,7 +60,7 @@ impl TextLine<'_> {
         id: Id,
         buffer: &mut dyn TextBuffer,
     ) -> Response {
-        let border = self.border(ui, kit, id);
+        let border = border(ui, kit, id, self.access, self.error);
         let padding = kit.length(LengthToken::Space2) - border.width;
         let width = ui.available_width();
         let unit = self.unit.map(|unit| {
@@ -99,12 +107,7 @@ impl TextLine<'_> {
             .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
             .desired_width(f32::INFINITY)
             .align(align)
-            .event_filter(EventFilter {
-                tab: false,
-                horizontal_arrows: true,
-                vertical_arrows: true,
-                escape: true,
-            })
+            .event_filter(TYPING_KEYS)
             .return_key(None)
             .show(ui)
             .response
@@ -126,18 +129,25 @@ impl TextLine<'_> {
         }
         response
     }
+}
 
-    fn border(&self, ui: &Ui, kit: &Kit, id: Id) -> Stroke {
-        match self.access {
-            FieldAccess::ReadOnly => Stroke {
-                color: kit.colour(ColourToken::FieldFillRest),
-                ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
-            },
-            FieldAccess::Editable => {
-                let hovered = ui.read_response(id).is_some_and(|last| last.hovered());
-                let border = field::border(ui, self.error, hovered);
-                kit.stroke(LengthToken::StrokeControl, border)
-            }
+/// The border of the frame around the text of the field `id`.
+pub(crate) fn border(
+    ui: &Ui,
+    kit: &Kit,
+    id: Id,
+    access: FieldAccess,
+    error: Option<&str>,
+) -> Stroke {
+    match access {
+        FieldAccess::ReadOnly => Stroke {
+            color: kit.colour(ColourToken::FieldFillRest),
+            ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
+        },
+        FieldAccess::Editable => {
+            let hovered = ui.read_response(id).is_some_and(|last| last.hovered());
+            let border = field::border(ui, error, hovered);
+            kit.stroke(LengthToken::StrokeControl, border)
         }
     }
 }

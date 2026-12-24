@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The pieces that the user copied (R-TRK-20).
+//! What the user copied (R-TRK-20).
 
 use std::collections::BTreeSet;
 
@@ -14,11 +14,11 @@ use spwk_project::api::Copied;
 use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_ui_canvas::api::piece_name;
+use spwk_ui_canvas::api::object_name;
 
 use crate::project_desk::ProjectState;
 
-/// Copied pieces, which stay when the user goes on to another Project.
+/// Copied objects, which stay when the user goes on to another Project.
 #[derive(Debug, Default)]
 pub(crate) struct Clipboard {
     held: Option<Held>,
@@ -49,7 +49,7 @@ impl Clipboard {
         self.held.is_none()
     }
 
-    /// Copies `pieces`; returns their names, one in each line, for the clipboard of the platform.
+    /// Copies `objects`; returns their names, one in each line, for the clipboard of the platform.
     ///
     /// # Errors
     ///
@@ -57,18 +57,18 @@ impl Clipboard {
     pub(crate) fn copy(
         &mut self,
         state: &ProjectState,
-        pieces: &BTreeSet<ObjectId>,
+        objects: &BTreeSet<ObjectId>,
         translator: &Translator,
     ) -> Result<String, CopyError> {
         let project = &state.project;
-        let copied = project.copy(pieces, &state.catalogue)?;
+        let copied = project.copy(objects, &state.catalogue)?;
         self.held = Some(Held {
             copied,
             opening: state.opening,
             count: 1,
         });
-        let known = pieces.iter().filter_map(|id| project.track().piece(*id));
-        let names = known.map(|piece| piece_name(project, piece, translator));
+        let known = objects.iter().filter_map(|id| project.track().object(*id));
+        let names = known.map(|object| object_name(project, object, translator));
         Ok(names.collect::<Vec<_>>().join("\n"))
     }
 

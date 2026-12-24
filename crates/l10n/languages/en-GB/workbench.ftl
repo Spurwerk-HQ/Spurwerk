@@ -39,6 +39,9 @@ menu-file = File
 # Title of the menu with the tools and commands for track on the plan.
 menu-track = Track
 
+# Title of the menu with the tools and commands for lines, texts and notes on the plan.
+menu-drawing = Drawing
+
 # Title of the menu that chooses what the window shows.
 menu-view = View
 

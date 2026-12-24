@@ -141,6 +141,10 @@ _Avoid_: connector, port
 **Flex track** [Flexgleis]:
 Track bent to any shape on the layout, cut to length.
 
+**Drawing object** [Zeichenobjekt]:
+A line, dimension line, rectangle, ellipse, text or note on the plan. It lies on a layer like a track
+piece, but no train runs on it and the checks leave it out.
+
 **Easement** [Übergangsbogen]:
 A curve of continuously changing radius (a clothoid) between a straight and a curve.
 _Avoid_: spiral (alone), transition (alone)

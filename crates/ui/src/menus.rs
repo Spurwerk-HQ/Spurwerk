@@ -13,16 +13,19 @@ use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_canvas::api::GridSnap;
+use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
 use crate::command::Command;
+use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
 use crate::plan_command::PlanCommand;
 use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::shortcut_text;
 use crate::situation::Situation;
+use crate::tool_command::DRAWING_TOOLS;
 use crate::track_command::TrackCommand;
 
 /// Describes the menus in the language of `translator`.
@@ -89,8 +92,8 @@ pub(crate) fn describe(
         ),
         menu(
             MessageId::new("menu-track"),
-            TrackCommand::TOOLS
-                .map(Command::Track)
+            Tool::TRACK
+                .map(Command::Use)
                 .into_iter()
                 .map(item)
                 .chain([MenuEntry::Separator])
@@ -101,6 +104,16 @@ pub(crate) fn describe(
                 .chain(ArrangeCommand::ALL.map(Command::Arrange).map(item))
                 .chain([MenuEntry::Separator])
                 .chain(TrackCommand::JOINTS.map(Command::Track).map(item))
+                .collect(),
+        ),
+        menu(
+            MessageId::new("menu-drawing"),
+            DRAWING_TOOLS
+                .map(Command::Use)
+                .into_iter()
+                .map(item)
+                .chain([MenuEntry::Separator])
+                .chain(DrawingCommand::ALL.map(Command::Drawing).map(item))
                 .collect(),
         ),
         menu(
@@ -122,9 +135,7 @@ pub(crate) fn describe(
 fn mark(command: Command, state: Situation<'_>) -> ItemMark {
     match command {
         Command::Show(workspace) if workspace == state.shown => ItemMark::Radio(Marked::Yes),
-        Command::Track(TrackCommand::Use(tool)) => {
-            ItemMark::Radio(Marked::when(tool == state.tool))
-        }
+        Command::Use(tool) => ItemMark::Radio(Marked::when(tool == state.tool)),
         Command::Plan(PlanCommand::SnapToGrid) => {
             ItemMark::Check(Marked::when(state.grid_snap == GridSnap::On))
         }
@@ -135,6 +146,7 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         | Command::Redo
         | Command::Plan(_)
         | Command::Track(_)
+        | Command::Drawing(_)
         | Command::Arrange(_)
         | Command::FullScreen
         | Command::Settings
@@ -157,7 +169,9 @@ fn label(
         Command::File(_)
         | Command::ProjectSettings
         | Command::Plan(_)
+        | Command::Use(_)
         | Command::Track(_)
+        | Command::Drawing(_)
         | Command::Arrange(_)
         | Command::Show(_)
         | Command::Settings
@@ -171,7 +185,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use spwk_ui_canvas::api::Selection;
-    use spwk_ui_canvas::api::Tool;
 
     use super::*;
     use crate::clipboard::Clipboard;

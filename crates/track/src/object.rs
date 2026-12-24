@@ -5,6 +5,8 @@
 
 use std::sync::Arc;
 
+use spwk_geometry::api::Bounds;
+use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::drawing_object::DrawingObject;
@@ -44,6 +46,27 @@ impl Object<'_> {
         match self {
             Self::Piece(piece) => piece.is_locked,
             Self::Drawing(drawing) => drawing.is_locked,
+        }
+    }
+
+    /// The rectangle around it, or `None` for a piece without a known shape.
+    #[must_use]
+    pub fn bounds(self) -> Option<Bounds> {
+        match self {
+            Self::Piece(piece) => {
+                let curves = piece.curves().into_iter();
+                curves.map(|curve| curve.bounds()).reduce(Bounds::union)
+            }
+            Self::Drawing(drawing) => Some(drawing.shape.bounds()),
+        }
+    }
+
+    /// Where it begins and in which direction.
+    #[must_use]
+    pub fn start(self) -> Pose {
+        match self {
+            Self::Piece(piece) => piece.start(),
+            Self::Drawing(drawing) => drawing.shape.start(),
         }
     }
 

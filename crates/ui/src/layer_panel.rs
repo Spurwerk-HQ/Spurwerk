@@ -48,24 +48,24 @@ const LEAST_CONTRAST: f64 = 3.0;
 #[derive(Clone, Copy, Debug)]
 enum Property {
     Name,
-    Pieces,
+    Objects,
     State,
 }
 
 impl Property {
-    const ALL: [Self; 3] = [Self::Name, Self::Pieces, Self::State];
+    const ALL: [Self; 3] = [Self::Name, Self::Objects, Self::State];
 
     const fn title(self) -> MessageId {
         match self {
             Self::Name => MessageId::new("layers-name"),
-            Self::Pieces => MessageId::new("layers-pieces"),
+            Self::Objects => MessageId::new("layers-objects"),
             Self::State => MessageId::new("layers-state"),
         }
     }
 
     const fn kind(self) -> ColumnKind {
         match self {
-            Self::Pieces => ColumnKind::Number,
+            Self::Objects => ColumnKind::Number,
             Self::Name | Self::State => ColumnKind::Text,
         }
     }
@@ -74,7 +74,7 @@ impl Property {
     const fn share(self) -> f32 {
         match self {
             Self::Name | Self::State => 2.0,
-            Self::Pieces => 1.0,
+            Self::Objects => 1.0,
         }
     }
 }
@@ -88,7 +88,7 @@ pub(crate) struct LayerPanel {
     awaited: Option<ObjectId>,
     /// A text that is no colour, with the layer that it was entered for.
     wrong_colour: Option<(ObjectId, String)>,
-    /// The number of pieces on each layer of a Project.
+    /// The number of objects on each layer of a Project.
     counts: Option<(Arc<Project>, Vec<usize>)>,
 }
 
@@ -126,7 +126,7 @@ impl LayerPanel {
         let track = project.track();
         let counts = self.counts.take();
         let counts = counts.filter(|(of, _)| Arc::ptr_eq(of, project));
-        let counts = counts.unwrap_or_else(|| (Arc::clone(project), pieces_of_layers(track)));
+        let counts = counts.unwrap_or_else(|| (Arc::clone(project), objects_of_layers(track)));
         let active = self.active(track)?;
         let place = track.layers().iter().position(|one| one.id == active.id);
         let removed = self.table(ui, context, &counts.1, place);
@@ -218,11 +218,11 @@ const fn takes_track(layer: &Layer) -> bool {
     layer.is_visible && !layer.is_locked
 }
 
-fn pieces_of_layers(track: &TrackPlan) -> Vec<usize> {
+fn objects_of_layers(track: &TrackPlan) -> Vec<usize> {
     let mut counts = vec![0; track.layers().len()];
     let place = |id| track.layers().iter().position(|layer| layer.id == id);
-    for piece in track.pieces() {
-        if let Some(count) = place(piece.layer).and_then(|place| counts.get_mut(place)) {
+    for object in track.objects() {
+        if let Some(count) = place(object.layer()).and_then(|place| counts.get_mut(place)) {
             *count += 1;
         }
     }
@@ -259,7 +259,7 @@ impl TableRows for ShownRows<'_> {
         };
         match property {
             Property::Name => layer_name(layer, self.translator),
-            Property::Pieces => {
+            Property::Objects => {
                 let count = self.counts.get(row).copied().unwrap_or_default();
                 count.to_string().into()
             }
@@ -331,7 +331,7 @@ impl LayerForm<'_> {
         Some(marked == Marked::Yes)
     }
 
-    /// Shows the colour of the track and returns what it is to be; without one the track has the
+    /// Shows the colour of the objects and returns what it is to be; without one they have the
     /// colour of the theme.
     fn colour(&self, ui: &mut Ui, wrong: &mut Option<(ObjectId, String)>) -> Option<Colour> {
         let kit = self.context.kit;
@@ -342,7 +342,7 @@ impl LayerForm<'_> {
             .or_else(|| self.layer.colour.map(|colour| colour.to_string()))
             .unwrap_or_default();
 
-        let label = self.text(MessageId::new("layer-colour"));
+        let label = self.text(MessageId::new("layer-objects-colour"));
         let hint = self.text(MessageId::new("layer-colour-hint"));
         let error = self.text(MessageId::new("layer-colour-wrong"));
         let field = TextField::new("colour", &label)

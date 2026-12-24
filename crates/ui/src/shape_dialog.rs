@@ -8,10 +8,8 @@ mod track_shape;
 use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
-use glam::DVec2;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::GeometryError;
-use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
@@ -27,17 +25,22 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
 
 use crate::choice::Choice;
-use crate::inspector::FARTHEST;
-use crate::inspector::LONGEST_TRACK;
-use crate::inspector::SHORTEST_TRACK;
-use crate::inspector::SMALLEST_TURN;
+use crate::measure_fields::CENTRE;
+use crate::measure_fields::END;
+use crate::measure_fields::LONGEST_TRACK;
+use crate::measure_fields::PointLabels;
+use crate::measure_fields::SMALLEST_TURN;
+use crate::measure_fields::START;
+use crate::measure_fields::direction;
+use crate::measure_fields::point;
+use crate::measure_fields::pose;
+use crate::measure_fields::size;
 use crate::measure_text::MeasureForm;
 use crate::shape_dialog::track_shape::ArcMeasures;
 use crate::shape_dialog::track_shape::Making;
 use crate::shape_dialog::track_shape::SAME_WAY;
 use crate::shape_dialog::track_shape::TrackShape;
 
-const LENGTHS: RangeInclusive<Length> = SHORTEST_TRACK..=LONGEST_TRACK;
 const ANGLES: RangeInclusive<Angle> = SMALLEST_TURN..=Angle::FULL_TURN;
 
 /// What becomes of the shape.
@@ -168,7 +171,7 @@ impl ShapeDialog {
 fn fields(ui: &mut Ui, form: MeasureForm<'_>, shape: &mut TrackShape) {
     match shape {
         TrackShape::Straight { start, length } => {
-            pose(ui, form, start);
+            pose(ui, form, START, start);
             size(ui, form, MessageId::new("shape-length"), length);
         }
         TrackShape::Arc(ArcMeasures {
@@ -177,7 +180,7 @@ fn fields(ui: &mut Ui, form: MeasureForm<'_>, shape: &mut TrackShape) {
             side,
             angle,
         }) => {
-            pose(ui, form, start);
+            pose(ui, form, START, start);
             size(ui, form, MessageId::new("shape-radius"), radius);
             turn(ui, form, angle);
             side_field(ui, form, side);
@@ -214,7 +217,7 @@ fn fields(ui: &mut Ui, form: MeasureForm<'_>, shape: &mut TrackShape) {
             length,
             radii: [from, to],
         } => {
-            pose(ui, form, start);
+            pose(ui, form, START, start);
             size(ui, form, MessageId::new("shape-length"), length);
             end_radius(ui, form, MessageId::new("shape-start-radius"), from);
             end_radius(ui, form, MessageId::new("shape-end-radius"), to);
@@ -232,18 +235,6 @@ fn fields(ui: &mut Ui, form: MeasureForm<'_>, shape: &mut TrackShape) {
     }
 }
 
-/// The labels of both coordinates of a point.
-type PointLabels = [MessageId; 2];
-
-const START: PointLabels = [
-    MessageId::new("shape-start-x"),
-    MessageId::new("shape-start-y"),
-];
-const END: PointLabels = [MessageId::new("shape-end-x"), MessageId::new("shape-end-y")];
-const CENTRE: PointLabels = [
-    MessageId::new("shape-centre-x"),
-    MessageId::new("shape-centre-y"),
-];
 const FIRST_HANDLE: PointLabels = [
     MessageId::new("shape-first-handle-x"),
     MessageId::new("shape-first-handle-y"),
@@ -253,42 +244,10 @@ const SECOND_HANDLE: PointLabels = [
     MessageId::new("shape-second-handle-y"),
 ];
 
-fn point(ui: &mut Ui, form: MeasureForm<'_>, [x, y]: PointLabels, point: &mut DVec2) {
-    for (label, value) in [(x, &mut point.x), (y, &mut point.y)] {
-        let shown = Some(Length::from_millimetres(*value));
-        if let Some(typed) = form.show(ui, label, shown, -FARTHEST..=FARTHEST) {
-            *value = typed.millimetres();
-        }
-    }
-}
-
-fn pose(ui: &mut Ui, form: MeasureForm<'_>, pose: &mut Pose) {
-    point(ui, form, START, &mut pose.position);
-    direction(
-        ui,
-        form,
-        MessageId::new("shape-direction"),
-        &mut pose.direction,
-    );
-}
-
-fn direction(ui: &mut Ui, form: MeasureForm<'_>, label: MessageId, value: &mut Angle) {
-    let shown = Angle::from_degrees(value.degrees().rem_euclid(Angle::FULL_TURN.degrees()));
-    if let Some(typed) = form.show(ui, label, Some(shown), -Angle::FULL_TURN..=Angle::FULL_TURN) {
-        *value = typed;
-    }
-}
-
 fn turn(ui: &mut Ui, form: MeasureForm<'_>, angle: &mut Angle) {
     let label = MessageId::new("shape-angle");
     if let Some(typed) = form.show(ui, label, Some(*angle), ANGLES) {
         *angle = typed;
-    }
-}
-
-fn size(ui: &mut Ui, form: MeasureForm<'_>, label: MessageId, length: &mut Length) {
-    if let Some(typed) = form.show(ui, label, Some(*length), LENGTHS) {
-        *length = typed;
     }
 }
 

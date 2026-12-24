@@ -20,16 +20,20 @@ use spwk_l10n::api::Number;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::LengthToken;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Object;
 use spwk_ui_kit::api::has_assistive_technology;
 
+use crate::annotations::Annotation;
 use crate::camera::Camera;
 use crate::drawn_plan::DrawnPlan;
 use crate::drawn_plan::Placed;
 use crate::finding_text::marker_name;
 use crate::markers::Marker;
+use crate::object_name::object_name;
+use crate::object_name::object_state;
 use crate::piece_name::piece_name;
-use crate::piece_name::piece_state;
 use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
 
@@ -79,9 +83,13 @@ impl Nodes<'_> {
         let mut child = ui.new_child(holder);
         child.set_clip_rect(canvas.rect);
         let mut asked = None;
-        for placed in self.plan.near(self.camera.seen(canvas.rect.size())) {
+        let seen = self.camera.seen(canvas.rect.size());
+        for placed in self.plan.near(seen) {
             asked = asked.or(self.show_piece(&child, canvas, placed));
             asked = asked.or(self.show_ends(&child, canvas, placed));
+        }
+        for annotation in self.plan.annotations_in(seen) {
+            asked = asked.or(self.show_annotation(&child, canvas, annotation));
         }
         for marker in self.markers {
             asked = asked.or(self.show_marker(&child, canvas, marker));
@@ -123,17 +131,58 @@ impl Nodes<'_> {
     }
 
     fn show_piece(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
-        let piece = &placed.drawn.piece;
-        let id = node_id(canvas, piece.id);
         let corners = [placed.bounds.least(), placed.bounds.greatest()];
-        let corners = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
-        let place = Rect::from_two_pos(corners[0], corners[1]);
+        let [one, other] = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
+        let place = Rect::from_two_pos(one, other);
+        self.show_object(ui, canvas, Object::Piece(&placed.drawn.piece), place)
+    }
+
+    /// Describes a drawing object with what it says.
+    fn show_annotation(
+        &self,
+        ui: &Ui,
+        canvas: &Response,
+        annotation: &Annotation,
+    ) -> Option<NodeAction> {
+        let PlanView {
+            kit,
+            translator,
+            lengths,
+            ..
+        } = self.view;
+        let symbol = kit.length(LengthToken::SizeIconSmall);
+        let place = annotation.place(self.camera, canvas.rect, symbol);
+        let object = Object::Drawing(&annotation.object);
+        let asked = self.show_object(ui, canvas, object, place);
+        let value = match &annotation.object.shape {
+            DrawingShape::Dimension(dimension) => {
+                translator.length_with_unit(dimension.length(), lengths)
+            }
+            DrawingShape::Text(label) => label.text.clone(),
+            DrawingShape::Note(note) => note.text.clone(),
+            DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {
+                return asked;
+            }
+        };
+        ui.accesskit_node_builder(node_id(canvas, object.id()), |node| node.set_value(value));
+        asked
+    }
+
+    /// Describes an object that lies at `place` on the screen.
+    fn show_object(
+        &self,
+        ui: &Ui,
+        canvas: &Response,
+        object: Object<'_>,
+        place: Rect,
+    ) -> Option<NodeAction> {
+        let id = node_id(canvas, object.id());
         let response = ui.interact(place, id, Sense::hover());
-        let name = piece_name(self.view.project, piece, self.view.translator);
+        let name = object_name(self.view.project, object, self.view.translator);
         response.widget_info(|| WidgetInfo::labeled(Role::GraphicsObject, true, &name));
 
-        let is_selected = self.selection.contains(piece.id);
-        let state = piece_state(piece, is_selected, self.view.translator);
+        let is_selected = self.selection.contains(object.id());
+        let state = object_state(object, is_selected, self.view.translator);
         ui.accesskit_node_builder(id, |node| {
             node.set_selected(is_selected);
             node.add_action(Action::Focus);
@@ -143,12 +192,11 @@ impl Nodes<'_> {
             }
         });
         if is_asked(ui, id, Action::Click) {
-            Some(NodeAction::Choose(piece.id))
+            Some(NodeAction::Choose(object.id()))
         } else {
-            is_asked(ui, id, Action::Focus).then_some(NodeAction::Focus(piece.id))
+            is_asked(ui, id, Action::Focus).then_some(NodeAction::Focus(object.id()))
         }
     }
-
     /// Describes the free ends of a piece.
     fn show_ends(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
         let PlanView {

@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Drawing objects from the menu "Drawing", in the dialog and in the inspector.
+
+use std::sync::Arc;
+
+use spwk_track::api::DrawingShape;
+use spwk_ui_canvas::api::Figure;
+use spwk_ui_canvas::api::Tool;
+
+use super::*;
+
+/// A window with one drawing object of this kind, which is selected.
+fn with(kind: &str, text: Option<&str>) -> Window {
+    let mut window = track::editing();
+    window.open_drawing("command-new-drawing");
+    window.pick_text("Kind", kind);
+    if let Some(text) = text {
+        window.write("Text", text);
+    }
+    window.confirm("Add");
+    assert!(!window.has_dialog());
+    window
+}
+
+impl Window {
+    fn open_drawing(&mut self, command: &'static str) {
+        let (menu, command) = (self.text("menu-drawing"), self.text(command));
+        self.go_to_item(&menu, &command);
+        self.press(Modifiers::NONE, Key::Enter);
+        assert!(self.has_dialog());
+    }
+
+    /// Types into a field of several lines.
+    fn write(&mut self, label: &str, text: &str) {
+        let field = self
+            .harness
+            .get_by_role_and_label(Role::MultilineTextInput, label);
+        field.focus();
+        self.harness.run();
+        self.press(Modifiers::COMMAND, Key::A);
+        self.harness
+            .get_by_role_and_label(Role::MultilineTextInput, label)
+            .type_text(text);
+        self.harness.run();
+        self.press(Modifiers::NONE, Key::Tab);
+    }
+
+    /// Types a link in the open dialog, over the inspector with a field of the same name.
+    fn enter_link(&mut self, link: &str) {
+        let dialog = self.harness.get_by_role(Role::Dialog);
+        dialog
+            .get_by_role_and_label(Role::TextInput, "Link")
+            .focus();
+        self.harness.run();
+        self.press(Modifiers::COMMAND, Key::A);
+        let dialog = self.harness.get_by_role(Role::Dialog);
+        let field = dialog.get_by_role_and_label(Role::TextInput, "Link");
+        field.type_text(link);
+        self.harness.run();
+        self.press(Modifiers::NONE, Key::Tab);
+    }
+
+    fn shapes(&mut self) -> Vec<DrawingShape> {
+        let state = self.harness.state_mut().project.state();
+        let drawings = state.project.track().drawings();
+        drawings.map(|drawing| drawing.shape.clone()).collect()
+    }
+}
+
+#[test]
+fn every_kind_is_made_in_the_dialog() {
+    let kinds = [
+        ("Line", Figure::Line),
+        ("Dimension line", Figure::Dimension),
+        ("Rectangle", Figure::Rectangle),
+        ("Ellipse", Figure::Ellipse),
+        ("Note", Figure::Note),
+    ];
+    for (name, figure) in kinds {
+        let mut window = with(name, None);
+        let shapes = window.shapes();
+        assert_eq!(shapes.iter().map(Figure::of).collect::<Vec<_>>(), [figure]);
+        assert_eq!(window.selected_pieces(), 1);
+    }
+}
+
+#[test]
+fn a_text_is_only_added_with_words() {
+    let mut window = track::editing();
+    window.open_drawing("command-new-drawing");
+    window.pick_text("Kind", "Text");
+    window.confirm("Add");
+    assert!(window.has_dialog());
+    window.write("Text", "Station");
+    window.confirm("Add");
+    let shapes = window.shapes();
+    let [DrawingShape::Text(label)] = shapes.as_slice() else {
+        panic!("{shapes:?}");
+    };
+    assert_eq!(label.text, "Station");
+}
+
+#[test]
+fn a_note_leads_to_a_page_of_the_web_or_nowhere() {
+    let mut window = with("Note", Some("Buy a signal"));
+    window.open_drawing("command-change-drawing");
+    window.enter_link("somewhere");
+    window.confirm("Apply");
+    assert!(window.has_dialog());
+    let error = window.text("drawing-link-wrong");
+    assert!(window.harness.query_by_value(&error).is_some());
+    window.enter_link("https://example.org/signal");
+    window.confirm("Apply");
+    assert!(!window.has_dialog());
+    let shapes = window.shapes();
+    let [DrawingShape::Note(note)] = shapes.as_slice() else {
+        panic!("{shapes:?}");
+    };
+    assert_eq!(note.text, "Buy a signal");
+    let link = note.link.as_ref().map(ToString::to_string);
+    assert_eq!(link.as_deref(), Some("https://example.org/signal"));
+}
+
+#[test]
+fn the_inspector_changes_a_drawing_object_and_follows_an_undo() {
+    let mut window = with("Rectangle", None);
+    let field = window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Width");
+    field.focus();
+    window.harness.run();
+    window.press(Modifiers::COMMAND, Key::A);
+    let field = window
+        .harness
+        .get_by_role_and_label(Role::SpinButton, "Width");
+    field.type_text("321");
+    window.harness.run();
+    window.press(Modifiers::NONE, Key::Enter);
+    let width = |window: &mut Window| match window.shapes().as_slice() {
+        [DrawingShape::Rectangle(frame)] => frame.width.millimetres(),
+        shapes => panic!("{shapes:?}"),
+    };
+    assert!((width(&mut window) - 321.0).abs() < 1e-9);
+    window.files.change(|content| {
+        let editor = content.editor.as_mut().unwrap();
+        editor.undo().unwrap();
+        content.state.project = Arc::new(editor.project().clone());
+    });
+    window.harness.run();
+    let shown = window.value(Role::SpinButton, "Width");
+    assert_eq!(shown.as_deref(), Some("200 mm"));
+}
+
+#[test]
+fn the_commands_for_the_selection_take_drawing_objects_too() {
+    let mut window = with("Line", None);
+    window.run_track("Add straight");
+    window.press(Modifiers::COMMAND, Key::A);
+    assert_eq!(window.selected_pieces(), 2);
+    assert!(window.can_run_track("Mirror left to right"));
+    assert!(!window.is_item_enabled("Drawing", "Change drawing object…"));
+    window.run_track("Turn left");
+    let shapes = window.shapes();
+    let [DrawingShape::Line([from, to])] = shapes.as_slice() else {
+        panic!("{shapes:?}");
+    };
+    let way = to - from;
+    assert!((way.y / way.x - 15_f64.to_radians().tan()).abs() < 1e-9);
+}
+
+#[test]
+fn a_tool_of_the_menu_stays_until_escape() {
+    let mut window = track::editing();
+    window.go_to_item("Drawing", "Rectangle");
+    window.press(Modifiers::NONE, Key::Enter);
+    let tool = |window: &mut Window| window.harness.state_mut().views.tool();
+    assert_eq!(tool(&mut window), Tool::Annotate(Figure::Rectangle));
+    window.press_on_plan(Key::Escape);
+    assert_eq!(tool(&mut window), Tool::Select);
+}
+
+#[test]
+fn the_dialog_fits_the_smallest_window_in_every_language() {
+    for language in LANGUAGES {
+        let mut window = Start {
+            preferences: in_language(language),
+            size: smallest(1.0),
+            ..Start::default()
+        }
+        .open();
+        window.open_drawing("command-new-drawing");
+        let kind = window.text("drawing-kind");
+        for name in ["drawing-dimension", "drawing-rectangle", "drawing-note"] {
+            let name = window.text(name);
+            window.pick_text(&kind, &name);
+            for _ in 0..8 {
+                let dialog = window.harness.get_by_role(Role::Dialog).rect();
+                assert_fits_in(&window, dialog, &format!("{name} in {language}"));
+                window.press(Modifiers::NONE, Key::Tab);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn drawing_dialog_look() {
+    let mut window = Start {
+        preferences: in_language("de-DE"),
+        size: Vec2::new(800.0, 600.0),
+        ..Start::default()
+    }
+    .open();
+    window.open_drawing("command-new-drawing");
+    window.pick_text("Art", "Notiz");
+    window.write("Text", "Signal am Gleis 2\nfehlt noch");
+    window.harness.snapshot("drawing-object");
+}

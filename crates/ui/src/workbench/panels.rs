@@ -7,6 +7,7 @@ use eframe::egui::Ui;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Tabs;
 
+use super::OpenDialog;
 use super::Workbench;
 use crate::command::Command;
 use crate::docking::docks::DockContext;
@@ -16,6 +17,8 @@ use crate::docking::docks::Docks;
 use crate::docking::focus_cycle::Stop;
 use crate::docking::monitor::Monitor;
 use crate::docking::panel::Panel;
+use crate::drawing_dialog::DrawingDialog;
+use crate::drawing_dialog::DrawingUse;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
 use crate::layout_views::ViewRequest;
@@ -116,6 +119,14 @@ impl Workbench {
                 ViewRequest::Place(article) => {
                     self.docks.enter(ui, Panel::TrackPlan);
                     self.views.take(article);
+                }
+                ViewRequest::Annotate(figure, place) => {
+                    let project = &self.project.state().project;
+                    let layer = self.views.layer_of_new_track(project);
+                    let shape = figure.shape(place, place);
+                    let dialog =
+                        layer.map(|layer| DrawingDialog::new(DrawingUse::Placed(layer), shape));
+                    self.dialog = dialog.map(OpenDialog::Drawing);
                 }
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;

@@ -22,6 +22,8 @@ menu-file = Datei
 
 menu-track = Gleis
 
+menu-drawing = Zeichnung
+
 menu-view = Ansicht
 
 workspaces = Arbeitsbereiche

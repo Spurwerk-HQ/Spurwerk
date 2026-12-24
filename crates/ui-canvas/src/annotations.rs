@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The drawing objects of the plan as they are drawn and searched.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use eframe::egui::Color32;
+use eframe::egui::Rect;
+use eframe::egui::Vec2;
+use glam::DVec2;
+use spwk_geometry::api::Bounds;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Frame;
+use spwk_track::api::TrackPlan;
+
+use crate::camera::Camera;
+use crate::look::Input;
+use crate::look::Look;
+
+/// How far a searched ellipse may leave the true one.
+const SEARCH_TOLERANCE: Length = Length::from_millimetres(1.0);
+
+/// The seen drawing objects.
+#[derive(Debug, Default)]
+pub(crate) struct Annotations {
+    objects: BTreeMap<ObjectId, Annotation>,
+    /// The order in which they are drawn: by layer and then by age.
+    order: Vec<ObjectId>,
+}
+
+/// A drawing object where it is drawn.
+#[derive(Debug)]
+pub(crate) struct Annotation {
+    pub(crate) object: Arc<DrawingObject>,
+    pub(crate) colour: Color32,
+    pub(crate) bounds: Bounds,
+    input: Input,
+}
+
+impl Annotations {
+    /// Those of `plan` whose layers are seen.
+    pub(crate) fn of(plan: &TrackPlan, look: &Look) -> Self {
+        let mut annotations = Self::default();
+        let mut order = Vec::new();
+        for object in plan.drawings() {
+            let Some((colour, input)) = look.of_layer(object.layer) else {
+                continue;
+            };
+            let [red, green, blue, alpha] = colour;
+            let annotation = Annotation {
+                object: Arc::clone(object),
+                colour: Color32::from_rgba_premultiplied(red, green, blue, alpha),
+                bounds: object.shape.bounds(),
+                input,
+            };
+            let mut layers = plan.layers().iter();
+            order.push((layers.position(|layer| layer.id == object.layer), object.id));
+            annotations.objects.insert(object.id, annotation);
+        }
+        order.sort_unstable();
+        annotations.order = order.into_iter().map(|(_, id)| id).collect();
+        annotations
+    }
+
+    pub(crate) fn get(&self, id: ObjectId) -> Option<&Annotation> {
+        self.objects.get(&id)
+    }
+
+    /// Those that reach into `view`, the lowest first.
+    pub(crate) fn near(&self, view: Bounds) -> impl Iterator<Item = &Annotation> {
+        let objects = self.order.iter().filter_map(|id| self.get(*id));
+        objects.filter(move |annotation| annotation.bounds.meets(view))
+    }
+
+    /// The extent of all of them.
+    pub(crate) fn bounds(&self) -> Option<Bounds> {
+        let bounds = self.objects.values().map(|annotation| annotation.bounds);
+        bounds.reduce(Bounds::union)
+    }
+
+    /// Those that take input, with their IDs in order.
+    pub(crate) fn open(&self) -> impl Iterator<Item = (ObjectId, &Annotation)> {
+        let objects = self
+            .objects
+            .iter()
+            .map(|(id, annotation)| (*id, annotation));
+        objects.filter(|(_, annotation)| annotation.input == Input::Taken)
+    }
+
+    /// The object nearest to `point` within `reach` millimetres, with its distance.
+    pub(crate) fn at(&self, point: DVec2, reach: f64) -> Option<(ObjectId, f64)> {
+        let near = self.open().filter(|(_, annotation)| {
+            let place = annotation.bounds.grown(reach);
+            place.contains(point)
+        });
+        let distances =
+            near.map(|(id, annotation)| (id, distance(&annotation.object.shape, point)));
+        distances
+            .filter(|(_, distance)| *distance <= reach)
+            .min_by(|(_, one), (_, other)| one.total_cmp(other))
+    }
+}
+
+impl Annotation {
+    /// Its place on the screen, which is at least `least` points wide and high.
+    pub(crate) fn place(&self, camera: Camera, view: Rect, least: f32) -> Rect {
+        let corners = [self.bounds.least(), self.bounds.greatest()];
+        let [one, other] = corners.map(|corner| camera.to_screen(corner, view));
+        let place = Rect::from_two_pos(one, other);
+        Rect::from_center_size(place.center(), place.size().max(Vec2::splat(least)))
+    }
+}
+
+/// How far `point` is from what the user sees of `shape`, in millimetres. An outline is empty inside,
+/// while a text fills its frame.
+fn distance(shape: &DrawingShape, point: DVec2) -> f64 {
+    match shape {
+        DrawingShape::Text(label) => distance_from_frame(&label.frame(), point),
+        DrawingShape::Note(note) => note.at.distance(point),
+        DrawingShape::Line(_)
+        | DrawingShape::Dimension(_)
+        | DrawingShape::Rectangle(_)
+        | DrawingShape::Ellipse(_) => {
+            let lines = shape.lines(SEARCH_TOLERANCE);
+            let parts = lines.iter().flat_map(|line| line.windows(2));
+            let distances = parts.filter_map(|part| match part {
+                [from, to] => Some(distance_from_line(*from, *to, point)),
+                _ => None,
+            });
+            distances.fold(f64::INFINITY, f64::min)
+        }
+    }
+}
+
+fn distance_from_line(from: DVec2, to: DVec2, point: DVec2) -> f64 {
+    let way = to - from;
+    let share = (point - from).dot(way) / way.length_squared();
+    // A line without length has no direction and is a point.
+    let share = if share.is_finite() {
+        share.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    point.distance(from + way * share)
+}
+
+fn distance_from_frame(frame: &Frame, point: DVec2) -> f64 {
+    let way = point - frame.centre.position;
+    let along = way.dot(frame.centre.tangent()).abs() - frame.width.millimetres() / 2.0;
+    let across = way.dot(frame.centre.left()).abs() - frame.height.millimetres() / 2.0;
+    DVec2::new(along, across).max(DVec2::ZERO).length()
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_geometry::api::Pose;
+    use spwk_shared_kernel::api::Angle;
+    use spwk_track::api::Label;
+
+    use super::*;
+
+    #[test]
+    fn an_outline_is_empty_inside_and_a_text_is_not() {
+        let mm = Length::from_millimetres;
+        let frame = Frame::between(DVec2::ZERO, DVec2::new(200.0, 100.0));
+        let middle = DVec2::new(100.0, 50.0);
+        let rectangle = DrawingShape::Rectangle(frame);
+        assert!((distance(&rectangle, middle) - 50.0).abs() < 1e-9);
+        assert!(distance(&DrawingShape::Ellipse(frame), DVec2::new(200.0, 50.0)) < 1.0);
+        let text = DrawingShape::Text(Label {
+            start: Pose::new(DVec2::ZERO, Angle::ZERO),
+            text_size: mm(20.0),
+            text: "Station".to_owned(),
+        });
+        assert!(distance(&text, DVec2::new(30.0, 10.0)) < 1e-9);
+        assert!((distance(&text, DVec2::new(30.0, 25.0)) - 5.0).abs() < 1e-9);
+    }
+}

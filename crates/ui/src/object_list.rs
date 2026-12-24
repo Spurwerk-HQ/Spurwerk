@@ -14,11 +14,11 @@ use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_track::api::Piece;
-use spwk_ui_canvas::api::PieceOrder;
+use spwk_track::api::Object;
+use spwk_ui_canvas::api::ObjectOrder;
 use spwk_ui_canvas::api::PlanRequest;
 use spwk_ui_canvas::api::Selection;
-use spwk_ui_canvas::api::piece_name;
+use spwk_ui_canvas::api::object_name;
 use spwk_ui_kit::api::Column;
 use spwk_ui_kit::api::ColumnKind;
 use spwk_ui_kit::api::Paragraph;
@@ -212,25 +212,27 @@ impl ObjectList {
             .enumerate()
             .map(|(rank, one)| (one.id, rank))
             .collect();
-        let pieces = track
-            .pieces()
-            .filter(|piece| ranks.contains_key(&piece.layer));
-        let mut pieces: Vec<_> = pieces.collect();
+        let objects = track.objects();
+        let objects = objects.filter(|object| ranks.contains_key(&object.layer()));
+        let mut objects: Vec<_> = objects.collect();
         match self.sorted_by {
             Property::Name => {
-                let order = PieceOrder::new(translator);
-                pieces
-                    .sort_by(|one, other| order.key(project, one).cmp(&order.key(project, other)));
+                let order = ObjectOrder::new(translator);
+                let key = |object: &Object<'_>| order.key(project, *object);
+                objects.sort_by(|one, other| key(one).cmp(&key(other)));
             }
-            Property::Layer => pieces.sort_by_key(|piece| (ranks.get(&piece.layer), piece.id)),
+            Property::Layer => {
+                objects.sort_by_key(|object| (ranks.get(&object.layer()), object.id()));
+            }
             Property::State => {
-                pieces.sort_by_key(|piece| (piece.geometry.is_some(), !piece.is_locked, piece.id));
+                objects
+                    .sort_by_key(|object| (object.has_shape(), !object.is_locked(), object.id()));
             }
         }
         if self.direction == SortDirection::Descending {
-            pieces.reverse();
+            objects.reverse();
         }
-        let objects: Vec<_> = pieces.iter().map(|piece| piece.id).collect();
+        let objects: Vec<_> = objects.into_iter().map(Object::id).collect();
         let places = objects.iter().enumerate();
         SortedRows {
             project: Arc::clone(project),
@@ -249,9 +251,9 @@ struct ShownRows<'a> {
 }
 
 impl ShownRows<'_> {
-    fn piece(&self, row: usize) -> Option<&Piece> {
+    fn object(&self, row: usize) -> Option<Object<'_>> {
         let object = self.rows.objects.get(row)?;
-        self.rows.project.track().piece(*object).map(Arc::as_ref)
+        self.rows.project.track().object(*object)
     }
 }
 
@@ -266,17 +268,17 @@ impl TableRows for ShownRows<'_> {
     }
 
     fn text(&self, row: usize, column: usize) -> Cow<'_, str> {
-        let (Some(piece), Some(property)) = (self.piece(row), Property::ALL.get(column)) else {
+        let (Some(object), Some(property)) = (self.object(row), Property::ALL.get(column)) else {
             return Cow::default();
         };
         let project = &self.rows.project;
         match property {
-            Property::Name => piece_name(project, piece, self.translator).into(),
+            Property::Name => object_name(project, object, self.translator).into(),
             Property::Layer => {
-                let layer = project.track().layer(piece.layer);
+                let layer = project.track().layer(object.layer());
                 layer.map_or(Cow::default(), |layer| layer_name(layer, self.translator))
             }
-            Property::State => state(piece).map_or(Cow::default(), |id| self.translator.text(id)),
+            Property::State => state(object).map_or(Cow::default(), |id| self.translator.text(id)),
         }
     }
 
@@ -286,9 +288,9 @@ impl TableRows for ShownRows<'_> {
     }
 }
 
-/// What is special about `piece`.
-fn state(piece: &Piece) -> Option<MessageId> {
-    match (piece.geometry.is_none(), piece.is_locked) {
+/// What is special about `object`.
+fn state(object: Object<'_>) -> Option<MessageId> {
+    match (!object.has_shape(), object.is_locked()) {
         (true, true) => Some(MessageId::new("objects-missing-and-locked")),
         (true, false) => Some(MessageId::new("objects-missing")),
         (false, true) => Some(MessageId::new("piece-locked")),

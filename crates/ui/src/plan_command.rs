@@ -4,13 +4,12 @@
 //! The commands for the plan of the layout.
 
 use std::collections::BTreeSet;
-use std::sync::Arc;
 
 use spwk_ports_platform::api::Key;
 use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_track::api::Piece;
+use spwk_track::api::Object;
 use spwk_ui_canvas::api::Zoom;
 
 use crate::project_desk::ProjectAccess;
@@ -49,7 +48,7 @@ impl PlanCommand {
         Self::SelectWay,
         Self::SelectSame,
     ];
-    /// The commands that change or copy the selected pieces.
+    /// The commands that change or copy the selected objects.
     pub(crate) const EDITS: [Self; 6] = [
         Self::Cut,
         Self::Copy,
@@ -134,36 +133,38 @@ impl PlanCommand {
     /// Whether the command does anything now.
     pub(crate) fn is_available(self, situation: &Situation<'_>) -> bool {
         let track = situation.project.project.track();
-        let selected = situation.selection.objects().iter();
-        let mut pieces = selected.filter_map(|id| track.piece(*id));
-        let has_shape = |piece: &Arc<Piece>| piece.geometry.is_some();
+        let selected = situation.selection.objects();
+        let mut pieces = selected.iter().filter_map(|id| track.piece(*id));
+        let mut objects = selected.iter().filter_map(|id| track.object(*id));
         let can_edit = situation.project.access == ProjectAccess::Editable;
         situation.shown == Workspace::Plan
             && match self {
                 Self::SnapToGrid | Self::Zoom(_) => true,
-                Self::SelectAll => track.pieces().next().is_some(),
+                Self::SelectAll => track.objects().next().is_some(),
                 Self::SelectConnected | Self::SelectRun => pieces.next().is_some(),
                 Self::SelectWay => situation.way.is_some(),
                 Self::SelectSame => pieces.any(|piece| piece.source.article().is_some()),
-                Self::Copy => !situation.selection.objects().is_empty() && pieces.all(has_shape),
+                Self::Copy => !selected.is_empty() && objects.all(Object::has_shape),
                 Self::Cut => {
-                    can_edit && situation.selection.is_editable(track) && pieces.all(has_shape)
+                    can_edit
+                        && situation.selection.is_editable(track)
+                        && objects.all(Object::has_shape)
                 }
                 Self::Paste => {
                     can_edit && situation.layer.is_some() && !situation.clipboard.is_empty()
                 }
                 Self::Delete => can_edit && situation.selection.is_editable(track),
-                Self::Lock => can_edit && pieces.any(|piece| !piece.is_locked),
-                Self::Unlock => can_edit && pieces.any(|piece| piece.is_locked),
+                Self::Lock => can_edit && objects.any(|object| !object.is_locked()),
+                Self::Unlock => can_edit && objects.any(Object::is_locked),
             }
     }
 
-    /// The pieces that the command selects, those out of reach on closed layers among them.
+    /// The objects that the command selects, those out of reach on closed layers among them.
     pub(crate) fn selects(self, situation: &Situation<'_>) -> Option<BTreeSet<ObjectId>> {
         let track = situation.project.project.track();
         let selected = situation.selection.objects().iter().copied();
         match self {
-            Self::SelectAll => Some(track.pieces().map(|piece| piece.id).collect()),
+            Self::SelectAll => Some(track.objects().map(Object::id).collect()),
             Self::SelectConnected => Some(track.connected_track(selected)),
             Self::SelectRun => Some(track.run(selected)),
             Self::SelectWay => Some(situation.way?.pieces.iter().copied().collect()),

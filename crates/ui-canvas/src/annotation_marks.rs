@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! How drawing objects look on the canvas (design system 14 §2).
+
+use eframe::egui::Color32;
+use eframe::egui::FontId;
+use eframe::egui::Pos2;
+use eframe::egui::Rect;
+use eframe::egui::Shape;
+use eframe::egui::StrokeKind;
+use eframe::egui::Vec2;
+use eframe::egui::emath::Rot2;
+use eframe::egui::emath::TSTransform;
+use eframe::egui::epaint::TextShape;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_shared_kernel::api::Length;
+use spwk_theme::api::ColourToken;
+use spwk_theme::api::LengthToken;
+use spwk_theme::api::TextToken;
+use spwk_track::api::Dimension;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Frame;
+use spwk_track::api::Label;
+
+use crate::marks::Marks;
+
+/// How far a drawn curve may leave the true one, in points.
+const TOLERANCE: f32 = 0.1;
+/// The sizes in points at which the glyphs are made. Others are scaled from them, so that zooming
+/// does not make glyphs of every size.
+const GLYPH_SIZES: [f32; 4] = [8.0, 16.0, 32.0, 64.0];
+/// Text that is smaller on the screen, in points, is not readable and drawn as a line.
+const READABLE: f32 = 3.0;
+/// The distance of the figures from their dimension line as a share of their size.
+const FIGURE_GAP: f64 = 0.3;
+/// The lines of writing on the symbol of a note, as shares of its height.
+const WRITING: [f32; 3] = [0.3, 0.5, 0.7];
+/// The free edge beside that writing as a share of the width.
+const MARGIN: f32 = 0.2;
+
+/// Which point of a line of text lies at its place.
+#[derive(Clone, Copy)]
+enum Anchor {
+    Start,
+    Middle,
+}
+
+impl Marks<'_> {
+    /// Draws `shape` in `colour`; `figures` words the length of a dimension line.
+    pub(crate) fn drawing(
+        &self,
+        shape: &DrawingShape,
+        colour: Color32,
+        figures: impl Fn(Length) -> String,
+    ) {
+        let tolerance = Length::from_millimetres(self.camera.reach(TOLERANCE));
+        let mut stroke = self
+            .kit
+            .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
+        stroke.color = colour;
+        for line in shape.lines(tolerance) {
+            let points = line.into_iter();
+            let points = points.map(|point| self.camera.to_screen(point, self.view));
+            self.painter.add(Shape::line(points.collect(), stroke));
+        }
+        match shape {
+            DrawingShape::Dimension(dimension) => {
+                self.figures(dimension, colour, &figures(dimension.length()));
+            }
+            DrawingShape::Text(label) => self.text(label, colour),
+            DrawingShape::Note(note) => {
+                self.note(self.camera.to_screen(note.at, self.view), colour);
+            }
+            DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {}
+        }
+    }
+
+    fn figures(&self, dimension: &Dimension, colour: Color32, text: &str) {
+        let place = dimension.middle().shifted(dimension.text_size * FIGURE_GAP);
+        self.line_of_text(place, dimension.text_size, text, (colour, Anchor::Middle));
+    }
+
+    fn text(&self, label: &Label, colour: Color32) {
+        for (number, line) in (0..).zip(label.lines()) {
+            let place = label.line_start(number);
+            self.line_of_text(place, label.text_size, line, (colour, Anchor::Start));
+        }
+    }
+
+    /// One line of text whose baseline runs along `place`.
+    fn line_of_text(
+        &self,
+        place: Pose,
+        size: Length,
+        text: &str,
+        (colour, anchor): (Color32, Anchor),
+    ) {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "a size on the screen is small"
+        )]
+        let size = (size.millimetres() * self.camera.scale) as f32;
+        let mut sizes = GLYPH_SIZES.into_iter();
+        let glyphs = sizes.find(|glyphs| *glyphs >= size);
+        let [.., largest] = GLYPH_SIZES;
+        let glyphs = glyphs.unwrap_or(largest);
+        let font = FontId::new(glyphs, self.kit.font(TextToken::Body).family);
+        let galley = self.painter.layout_no_wrap(text.to_owned(), font, colour);
+        let Some(row) = galley.rows.first() else {
+            return;
+        };
+        let baseline = row.glyphs.first().map_or(0.0, |glyph| glyph.pos.y);
+        let before = match anchor {
+            Anchor::Start => 0.0,
+            Anchor::Middle => galley.size().x / 2.0,
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the screen has no finer angles"
+        )]
+        let angle = -place.direction.radians() as f32;
+        let turn = Rot2::from_angle(angle);
+        let scaling = size / glyphs;
+        let at = self.camera.to_screen(place.position, self.view);
+        if size < READABLE {
+            let [from, to] = [-before, galley.size().x - before];
+            let ends = [from, to].map(|along| at + turn * (Vec2::X * along * scaling));
+            let mut stroke = self
+                .kit
+                .stroke(LengthToken::StrokeHairline, ColourToken::TextPrimary);
+            stroke.color = colour;
+            self.painter.line_segment(ends, stroke);
+            return;
+        }
+        let corner = Pos2::ZERO - turn * Vec2::from([before, baseline]);
+        let mut shape = TextShape::new(corner, galley, colour).with_angle(angle);
+        shape.transform(TSTransform::new(at.to_vec2(), scaling));
+        self.painter.add(shape);
+    }
+
+    /// The symbol of a note, a sheet with writing on it.
+    fn note(&self, at: Pos2, colour: Color32) {
+        let size = Vec2::splat(self.kit.length(LengthToken::SizeIconSmall));
+        let sheet = Rect::from_center_size(at, size);
+        let fill = self.kit.colour(ColourToken::SurfaceRaised);
+        let mut stroke = self
+            .kit
+            .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
+        stroke.color = colour;
+        self.painter
+            .rect(sheet, 0.0, fill, stroke, StrokeKind::Middle);
+        let margin = size.x * MARGIN;
+        for share in WRITING {
+            let height = sheet.top() + size.y * share;
+            let writing = sheet.left() + margin..=sheet.right() - margin;
+            self.painter.hline(writing, height, stroke);
+        }
+    }
+
+    /// The outline of a selected drawing object, as it lies after `movement`.
+    pub(crate) fn outline_of_drawing(&self, shape: &DrawingShape, movement: Placement) {
+        let stroke = self.kit.stroke(
+            LengthToken::StrokeSelectionIndicator,
+            ColourToken::SelectionIndicator,
+        );
+        let gap = self.kit.length(LengthToken::Space1);
+        let corners = match shape.clone().placed(movement) {
+            DrawingShape::Line([from, to]) => self.around_line(Frame::along(from, to), gap),
+            DrawingShape::Dimension(dimension) => {
+                let [from, to] = dimension.line();
+                self.around_line(Frame::along(from, to), gap)
+            }
+            DrawingShape::Rectangle(frame) | DrawingShape::Ellipse(frame) => {
+                self.around_line(frame, gap)
+            }
+            DrawingShape::Text(label) => self.around_line(label.frame(), gap),
+            DrawingShape::Note(note) => {
+                let half = self.kit.length(LengthToken::SizeIconSmall) / 2.0;
+                self.around_line(Frame::between(note.at, note.at), half + gap)
+            }
+        };
+        self.painter.add(Shape::closed_line(corners, stroke));
+    }
+
+    /// The corners of `frame` on the screen with `gap` points around it.
+    fn around_line(&self, frame: Frame, gap: f32) -> Vec<Pos2> {
+        let more = Length::from_millimetres(2.0 * self.camera.reach(gap));
+        let frame = Frame {
+            width: frame.width + more,
+            height: frame.height + more,
+            ..frame
+        };
+        let corners = frame.corners().into_iter();
+        corners
+            .map(|corner| self.camera.to_screen(corner, self.view))
+            .collect()
+    }
+}

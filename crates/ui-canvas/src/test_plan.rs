@@ -31,9 +31,12 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
+
+use crate::figure::Figure;
 
 /// The gauge of H0.
 const GAUGE: Length = Length::from_millimetres(16.5);
@@ -84,6 +87,42 @@ pub(crate) fn curve_article() -> Arc<Article> {
 pub(crate) fn found_in(project: &Project) -> Vec<Finding> {
     let rules: Vec<Box<dyn CheckRule>> = vec![Box::new(MinimumRadius), Box::new(LooseEnds)];
     PlanCheck::new(rules).findings(project)
+}
+
+/// A straight with a drawing object of every kind above it.
+pub(crate) fn annotated() -> Editor {
+    let mut editor = editor_with(vec![straight(0.0, 0.0)]);
+    let layer = editor.project().track().layers()[0].id;
+    let text = |mut shape: DrawingShape, words: &str| {
+        match &mut shape {
+            DrawingShape::Text(label) => words.clone_into(&mut label.text),
+            DrawingShape::Note(note) => words.clone_into(&mut note.text),
+            DrawingShape::Line(_)
+            | DrawingShape::Dimension(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_) => panic!("{shape:?} says nothing"),
+        }
+        shape
+    };
+    let at = DVec2::new;
+    let shapes = [
+        Figure::Line.shape(at(0.0, 60.0), at(100.0, 60.0)),
+        Figure::Dimension.shape(at(0.0, 80.0), at(100.0, 80.0)),
+        Figure::Rectangle.shape(at(-20.0, -30.0), at(120.0, 30.0)),
+        Figure::Ellipse.shape(at(140.0, 0.0), at(220.0, 50.0)),
+        text(
+            Figure::Text.shape(at(140.0, 140.0), DVec2::ZERO),
+            "Station\nEast",
+        ),
+        text(
+            Figure::Note.shape(at(240.0, 80.0), DVec2::ZERO),
+            "Buy a signal",
+        ),
+    ];
+    for shape in shapes {
+        editor.execute(Command::Annotate { shape, layer }).unwrap();
+    }
+    editor
 }
 
 /// Three straights above each other on an open, a hidden and a locked layer.

@@ -11,16 +11,20 @@ use spwk_ports_platform::api::Key;
 use spwk_ports_platform::api::Modifiers;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
 use crate::docking::full_screen::ScreenState;
+use crate::drawing_command::DrawingCommand;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
 use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::situation::ExportState;
 use crate::situation::Situation;
+use crate::tool_command;
+use crate::tool_command::DRAWING_TOOLS;
 use crate::track_command::TrackCommand;
 use crate::workspace::Workspace;
 
@@ -37,8 +41,12 @@ pub(crate) enum Command {
     Redo,
     /// Changes the plan, or what is seen of it.
     Plan(PlanCommand),
-    /// Takes up a tool, makes track or changes how it is joined.
+    /// Takes up a tool of the plan.
+    Use(Tool),
+    /// Makes track or changes how it is joined.
     Track(TrackCommand),
+    /// Makes or changes a drawing object.
+    Drawing(DrawingCommand),
     /// Mirrors pieces or lines them up.
     Arrange(ArrangeCommand),
     /// Shows a workspace.
@@ -91,13 +99,15 @@ impl Command {
             .chain(PlanCommand::VIEWS)
             .chain([PlanCommand::SnapToGrid]);
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
-        let track = TrackCommand::TOOLS
+        let tools = Tool::TRACK.into_iter().chain(DRAWING_TOOLS);
+        let track = TrackCommand::ADDITIONS
             .into_iter()
-            .chain(TrackCommand::ADDITIONS)
             .chain(TrackCommand::TURNS)
             .chain(TrackCommand::JOINTS);
         let commands = project.into_iter().chain(plan.map(Self::Plan));
+        let commands = commands.chain(tools.map(Self::Use));
         let commands = commands.chain(track.map(Self::Track));
+        let commands = commands.chain(DrawingCommand::ALL.map(Self::Drawing));
         let commands = commands.chain(ArrangeCommand::ALL.map(Self::Arrange));
         commands.chain(shown).chain(program).collect()
     }
@@ -116,7 +126,9 @@ impl Command {
             Self::Undo => "undo",
             Self::Redo => "redo",
             Self::Plan(command) => command.id(),
+            Self::Use(tool) => tool_command::id(tool),
             Self::Track(command) => command.id(),
+            Self::Drawing(command) => command.id(),
             Self::Arrange(command) => command.id(),
             Self::Show(Workspace::Plan) => "workspace-plan",
             Self::Show(Workspace::Simulate) => "workspace-simulate",
@@ -144,7 +156,9 @@ impl Command {
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
             Self::Plan(command) => command.label(),
+            Self::Use(tool) => tool_command::label(tool),
             Self::Track(command) => command.label(),
+            Self::Drawing(command) => command.label(),
             Self::Arrange(command) => command.label(),
             Self::Show(workspace) => workspace.descriptor().name,
             Self::FullScreen => return ScreenState::Normal.command_label(translator),
@@ -163,7 +177,9 @@ impl Command {
         let state = situation.project;
         match self {
             Self::Plan(command) => command.is_available(situation),
+            Self::Use(tool) => tool_command::is_available(tool, situation),
             Self::Track(command) => command.is_available(situation),
+            Self::Drawing(command) => command.is_available(situation),
             Self::Arrange(command) => command.is_available(situation),
             Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
@@ -206,7 +222,9 @@ impl Command {
             }
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
             (
-                Self::Track(_)
+                Self::Use(_)
+                | Self::Track(_)
+                | Self::Drawing(_)
                 | Self::Arrange(_)
                 | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
                 | Self::ProjectSettings,

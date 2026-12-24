@@ -37,7 +37,7 @@ fn open(project: ProjectState) -> Window {
 }
 
 impl Window {
-    fn selected_pieces(&self) -> usize {
+    pub(super) fn selected_pieces(&self) -> usize {
         self.harness.state().views.selection().objects().len()
     }
 

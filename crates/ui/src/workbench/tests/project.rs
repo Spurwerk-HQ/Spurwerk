@@ -278,7 +278,7 @@ fn the_menu_names_what_it_undoes() {
         let item = window.harness.get_by_role_and_label(Role::MenuItem, label);
         item.accesskit_node().is_disabled()
     };
-    assert!(!item("Undo move of 3 pieces"));
+    assert!(!item("Undo move of 3 objects"));
     assert!(item("Redo"));
 }
 

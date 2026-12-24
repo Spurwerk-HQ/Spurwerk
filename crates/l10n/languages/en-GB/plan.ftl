@@ -20,12 +20,23 @@ piece-name = { $kind ->
 }
 # Name of a piece of track that is an article of a manufacturer. $article is the number of the article, such as 24611; $kind and $number are those of "piece-name".
 piece-name-with-article = { piece-name }, { $article }
+# Name of something drawn on the plan that is no track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it.
+drawing-name = { $kind ->
+    [line] Line { $number }
+    [dimension] Dimension line { $number }
+    [rectangle] Rectangle { $number }
+    [ellipse] Ellipse { $number }
+    [text] Text { $number }
+   *[note] Note { $number }
+}
+# Name of a text or note on the plan. $text is its beginning, as the user wrote it; $kind and $number are those of "drawing-name".
+drawing-name-with-text = { drawing-name }: { $text }
 
-# Said by screen readers about a piece of track that is selected.
+# Said by screen readers about an object of the plan that is selected.
 piece-selected = Selected
-# Said by screen readers about a piece of track that is locked against changes.
+# Said by screen readers about an object of the plan that is locked against changes.
 piece-locked = Locked
-# Said by screen readers about a piece of track that is selected and locked against changes.
+# Said by screen readers about an object of the plan that is selected and locked against changes.
 piece-selected-and-locked = Selected, locked
 
 # Label beside the pointer while pieces are dragged. $right and $up are how far they have moved, with the unit, negative to the left and down.
@@ -45,9 +56,12 @@ plan-drawn-curve = Curve: { $length }, radius { $radius }
 # Label beside the pointer while no track can be drawn between two free ends. $radius is the minimum radius of the Project with the unit.
 plan-drawn-too-tight = Too tight: the minimum radius is { $radius }
 
+# Label beside the pointer while a rectangle or an ellipse is drawn. $width and $height are its size with the unit.
+plan-drawn-frame = { $width } × { $height }
+
 ## Commands for the plan, in the menus "Edit" and "View"
 
-# Command that selects every piece of the plan except those on hidden or locked layers.
+# Command that selects every object of the plan except those on hidden or locked layers.
 command-select-all = Select all
 # Command that selects all track that is joined to the selected pieces, directly or through other pieces.
 command-select-connected = Select connected track
@@ -57,17 +71,17 @@ command-select-run = Select up to the turnouts
 command-select-way = Select shortest way
 # Command that selects every piece of the articles that the selected pieces belong to.
 command-select-same = Select same articles
-# Command that copies the selected pieces and takes them away.
+# Command that copies the selected objects and takes them away.
 command-cut = Cut
-# Command that copies the selected pieces, so that they can be pasted into any Project.
+# Command that copies the selected objects, so that they can be pasted into any Project.
 command-copy = Copy
-# Command that places copies of the pieces that were copied or cut last.
+# Command that places copies of the objects that were copied or cut last.
 command-paste = Paste
-# Command that takes the selected pieces of the plan away.
+# Command that takes the selected objects of the plan away.
 command-delete = Delete
-# Command that locks the selected pieces against changes.
+# Command that locks the selected objects against changes.
 command-lock = Lock
-# Command that lets the selected pieces be changed again.
+# Command that lets the selected objects be changed again.
 command-unlock = Unlock
 # Command that shows the plan larger.
 command-zoom-in = Zoom in
@@ -77,7 +91,7 @@ command-zoom-out = Zoom out
 command-zoom-full-size = Zoom to 100 %
 # Command that shows the whole plan.
 command-zoom-fit = Zoom to fit
-# Command with a check mark: while it is on, pieces that are moved, placed or drawn go to the nearest dot of the grid on the plan.
+# Command with a check mark: while it is on, objects that are moved, placed or drawn go to the nearest dot of the grid on the plan.
 command-snap-to-grid = Snap to grid
 
 ## The panel "Objects", a table of everything in the plan
@@ -101,30 +115,30 @@ objects-missing-and-locked = Article missing, locked
 
 # Title of the column with the names of the layers.
 layers-name = Layer
-# Title of the column with the number of pieces of track on each layer.
-layers-pieces = Pieces
+# Title of the column with the number of objects on each layer: pieces of track, lines, texts and so on. Keep it short.
+layers-objects = Objects
 # Title of the column that says what is special about a layer, such as "Locked".
 layers-state = State
 # Read aloud with the row of the layer that the user works on; new track goes on it.
 layers-active = active
 # State of a layer that the plan does not show.
 layers-hidden = Hidden
-# State of a layer whose pieces cannot be changed.
+# State of a layer whose objects cannot be changed.
 layers-locked = Locked
-# State of a layer that the plan does not show and whose pieces cannot be changed.
+# State of a layer that the plan does not show and whose objects cannot be changed.
 layers-hidden-and-locked = Hidden, locked
 # Label of the field for the name of the active layer.
 layer-name = Name
 # Check box: the plan shows the layer.
 layer-visible = Visible
-# Check box: the pieces of the layer cannot be changed, and no new track goes on it.
+# Check box: the objects of the layer cannot be changed, and nothing new goes on it.
 layer-locked = Locked
 # Check box: the layer holds a module, a part of the layout that can be used on its own.
 layer-module = Module
 # Hint below that check box.
 layer-module-hint = A part of the layout that can be used on its own.
-# Label of the field for the colour of the track of the layer.
-layer-colour = Colour of the track
+# Label of the field for the colour of the track and the drawing objects of the layer.
+layer-objects-colour = Colour of the objects
 # Hint below that field. The value is a colour as in web pages.
 layer-colour-hint = Such as #C62828. Leave it empty for the colour of the theme.
 # Error below that field.
@@ -188,7 +202,7 @@ inspector-locked = Locked
 
 ## The menu "Track"
 
-# Tool in the menu "Track": the mouse selects and moves pieces.
+# Tool in the menu "Track": the mouse selects and moves objects.
 command-tool-select = Select and move
 # Tool in the menu "Track": the mouse draws new track.
 command-tool-draw = Draw track
@@ -407,3 +421,54 @@ shape-other-way = The track leads another way than before. What no longer meets 
 shape-radius-too-small = The ends lie further apart than a circle of this radius is wide.
 # Error in the dialog: the measures make no track.
 shape-impossible = These measures make no track.
+
+## The menu "Drawing" and the dialogs for a drawing object: a line, a dimension line, a rectangle, an ellipse, a text or a note on the plan
+
+# Command that opens the dialog for a new drawing object.
+command-new-drawing = New drawing object by measures…
+# Command that opens the dialog for the selected drawing object.
+command-change-drawing = Change drawing object…
+# Title of the dialog for a new drawing object whose kind the user chooses.
+drawing-new-title = New drawing object
+# Title of the dialog that changes a drawing object.
+drawing-change-title = Change drawing object
+# Button that adds the drawing object to the plan and closes the dialog.
+drawing-add = Add
+# Label of the field that chooses the kind of a new drawing object.
+drawing-kind = Kind
+# Kind of drawing object: a straight line. Also the tool that draws one.
+drawing-line = Line
+# Kind of drawing object: a line that gives the distance of two points. Also the tool that draws one.
+drawing-dimension = Dimension line
+# Kind of drawing object: a rectangle. Also the tool that draws one.
+drawing-rectangle = Rectangle
+# Kind of drawing object: an ellipse or a circle. Also the tool that draws one.
+drawing-ellipse = Ellipse
+# Kind of drawing object: text that the plan shows. Also the tool that places it and the title of its dialog.
+drawing-label = Text
+# Kind of drawing object: a note, which the plan shows as a small symbol. Also the tool that places it and the title of its dialog.
+drawing-note = Note
+# Label of the field with the words of a text or a note.
+drawing-text = Text
+# Label of the field with the address of a web page that a note leads to. Keep it short.
+drawing-link = Link
+# Error below the field "Link".
+drawing-link-wrong = A link begins with https:// or http://.
+# Label of the field for how far a dimension line runs beside the points that it measures. Keep it short.
+drawing-offset = Distance
+# Label of the field for the size of the letters on the layout. Keep it short.
+drawing-text-size = Text size
+# Label of the field for the width of a rectangle or an ellipse.
+drawing-width = Width
+# Label of the field for the height of a rectangle or an ellipse on the plan.
+drawing-height = Height
+# Label of the field for how far to the right a note lies.
+drawing-place-x = Place X
+# Label of the field for how far up on the plan a note lies.
+drawing-place-y = Place Y
+# Hint in the dialog while the field "Text" is empty.
+drawing-text-missing = Enter the text that the plan shows.
+# Error in the dialog: the text has more than 10,000 characters.
+drawing-text-too-long = The text is too long.
+# Error in the dialog: both ends of a line lie at the same place, for example.
+drawing-impossible = These measures show nothing.

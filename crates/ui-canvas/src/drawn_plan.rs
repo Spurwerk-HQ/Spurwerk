@@ -18,6 +18,8 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Piece;
 
+use crate::annotations::Annotation;
+use crate::annotations::Annotations;
 use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
@@ -32,13 +34,14 @@ const SLEEPERS: f64 = 0.9;
 
 type Entry = GeomWithData<Rectangle<[f64; 2]>, ObjectId>;
 
-/// The seen pieces with their triangles and their places.
+/// The seen objects with their places, and the triangles of the pieces.
 #[derive(Debug, Default)]
 pub(crate) struct DrawnPlan {
     look: Look,
     pieces: BTreeMap<ObjectId, Placed>,
     tiles: BTreeMap<TileKey, Tile>,
     index: RTree<Entry>,
+    annotations: Annotations,
     /// The Project that all of this shows.
     shown: Option<Arc<Project>>,
 }
@@ -120,6 +123,7 @@ impl DrawnPlan {
         for key in changed {
             self.draw(key);
         }
+        self.annotations = Annotations::of(track, &self.look);
         self.shown = Some(Arc::clone(project));
     }
 
@@ -133,7 +137,7 @@ impl DrawnPlan {
 
     /// Adds a piece, unless its layer is hidden or its shape is missing.
     fn put_in(&mut self, project: &Project, piece: &Arc<Piece>) -> Option<TileKey> {
-        let (colour, input) = self.look.of_piece(piece)?;
+        let (colour, input) = self.look.of_layer(piece.layer)?;
         let gauge = self.look.gauge(project, piece);
         let half_width = half_width(gauge);
         let curves = piece.curves();
@@ -188,11 +192,35 @@ impl DrawnPlan {
     /// The extent of everything that is seen.
     pub(crate) fn bounds(&self) -> Option<Bounds> {
         let tiles = self.tiles.values().filter_map(|tile| tile.mesh.as_ref());
-        tiles.map(|mesh| mesh.bounds).reduce(Bounds::union)
+        let tiles = tiles.map(|mesh| mesh.bounds);
+        tiles.chain(self.annotations.bounds()).reduce(Bounds::union)
+    }
+
+    /// The drawing objects that reach into `view`, the lowest first.
+    pub(crate) fn annotations_in(&self, view: Bounds) -> impl Iterator<Item = &Annotation> {
+        self.annotations.near(view)
+    }
+
+    /// A drawing object that is drawn.
+    pub(crate) fn annotation(&self, id: ObjectId) -> Option<&Annotation> {
+        self.annotations.get(id)
+    }
+
+    /// The object nearest to `point` within `reach` millimetres of it.
+    pub(crate) fn object_at(&self, point: DVec2, reach: f64) -> Option<ObjectId> {
+        let piece = self.nearest_piece(point, reach);
+        let found = piece.into_iter().chain(self.annotations.at(point, reach));
+        found
+            .min_by(|(_, one), (_, other)| one.total_cmp(other))
+            .map(|(id, _)| id)
     }
 
     /// The piece nearest to `point` whose track lies within `reach` millimetres of it.
     pub(crate) fn piece_at(&self, point: DVec2, reach: f64) -> Option<ObjectId> {
+        self.nearest_piece(point, reach).map(|(id, _)| id)
+    }
+
+    fn nearest_piece(&self, point: DVec2, reach: f64) -> Option<(ObjectId, f64)> {
         let near = self.near(Bounds::at(point).grown(reach));
         let near = near.filter(|placed| placed.takes_input());
         let distances = near.filter_map(|placed| {
@@ -201,9 +229,7 @@ impl DrawnPlan {
             let distance = distances.min_by(Length::total_cmp)?.millimetres();
             (distance <= reach + placed.half_gauge()).then_some((placed.drawn.piece.id, distance))
         });
-        distances
-            .min_by(|(_, one), (_, other)| one.total_cmp(other))
-            .map(|(id, _)| id)
+        distances.min_by(|(_, one), (_, other)| one.total_cmp(other))
     }
 
     /// A piece that is drawn.
@@ -211,41 +237,47 @@ impl DrawnPlan {
         self.pieces.get(&id)
     }
 
-    /// The pieces that lie wholly in `bounds` and take input.
-    pub(crate) fn pieces_in(&self, bounds: Bounds) -> impl Iterator<Item = ObjectId> {
-        self.near(bounds)
-            .filter(move |placed| {
-                let Placed { bounds: piece, .. } = placed;
-                bounds.contains(piece.least()) && bounds.contains(piece.greatest())
-            })
-            .filter(|placed| placed.takes_input())
-            .map(|placed| placed.drawn.piece.id)
+    /// The extent of an object that is drawn.
+    pub(crate) fn extent(&self, id: ObjectId) -> Option<Bounds> {
+        let piece = self.piece(id).map(|placed| placed.bounds);
+        piece.or_else(|| Some(self.annotation(id)?.bounds))
     }
 
-    /// The first piece that takes input.
+    /// The objects that take input, with their extents.
+    fn open(&self) -> impl Iterator<Item = (ObjectId, Bounds)> {
+        let pieces = self.pieces.iter();
+        let pieces = pieces.filter(|(_, placed)| placed.takes_input());
+        let pieces = pieces.map(|(id, placed)| (*id, placed.bounds));
+        let annotations = self.annotations.open();
+        pieces.chain(annotations.map(|(id, annotation)| (id, annotation.bounds)))
+    }
+
+    /// The objects that lie wholly in `bounds` and take input.
+    pub(crate) fn objects_in(&self, bounds: Bounds) -> impl Iterator<Item = ObjectId> {
+        let is_inside = move |object: Bounds| {
+            bounds.contains(object.least()) && bounds.contains(object.greatest())
+        };
+        let inside = self.open().filter(move |(_, extent)| is_inside(*extent));
+        inside.map(|(id, _)| id)
+    }
+
+    /// The first object that takes input.
     pub(crate) fn first(&self) -> Option<ObjectId> {
-        let mut taking = self
-            .pieces
-            .iter()
-            .filter(|(_, placed)| placed.takes_input());
-        taking.next().map(|(id, _)| *id)
+        self.open().map(|(id, _)| id).next()
     }
 
-    /// The piece that takes input and lies nearest to `from` in the quarter around `direction`.
+    /// The object that takes input and lies nearest to `from` in the quarter around `direction`.
     pub(crate) fn next(&self, from: ObjectId, direction: Direction) -> Option<ObjectId> {
-        let start = self.pieces.get(&from)?.bounds.centre();
-        let others = self.pieces.iter().filter(|(id, _)| **id != from);
-        let distances = others
-            .filter(|(_, placed)| placed.takes_input())
-            .filter_map(|(id, placed)| {
-                let way = placed.bounds.centre() - start;
-                direction.leads(way).then_some((*id, way.length()))
-            });
+        let start = self.extent(from)?.centre();
+        let others = self.open().filter(|(id, _)| *id != from);
+        let distances = others.filter_map(|(id, extent)| {
+            let way = extent.centre() - start;
+            direction.leads(way).then_some((id, way.length()))
+        });
         distances
             .min_by(|(_, one), (_, other)| one.total_cmp(other))
             .map(|(id, _)| id)
     }
-
     /// The pieces that `bounds` touches.
     pub(crate) fn near(&self, bounds: Bounds) -> impl Iterator<Item = &Placed> {
         let envelope = AABB::from_corners(bounds.least().into(), bounds.greatest().into());
@@ -324,7 +356,7 @@ mod tests {
         assert!(plan.piece(locked).is_some());
         assert_eq!(plan.piece_at(DVec2::new(50.0, 200.0), 15.0), None);
         let everything = plan.bounds().unwrap();
-        assert_eq!(plan.pieces_in(everything).collect::<Vec<_>>(), [open]);
+        assert_eq!(plan.objects_in(everything).collect::<Vec<_>>(), [open]);
         assert_eq!(plan.next(open, Direction::Up), None);
     }
 }

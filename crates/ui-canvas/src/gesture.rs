@@ -10,7 +10,10 @@ use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Object;
 use spwk_track::api::TrackPlan;
+
+use crate::figure::Figure;
 
 /// A drag that is going on. Points are on the plan.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +24,12 @@ pub(crate) enum Gesture {
     Move { from: DVec2, to: DVec2 },
     /// Draws track.
     Draw { from: DVec2, to: DVec2 },
+    /// Draws a drawing object.
+    Annotate {
+        figure: Figure,
+        from: DVec2,
+        to: DVec2,
+    },
 }
 
 /// Whether objects on the dots of the grid stay there.
@@ -61,6 +70,13 @@ impl Snapping {
         })
     }
 
+    /// Where a drawing object begins or ends that is drawn to `point`: at a free endpoint nearby, or
+    /// else at the next dot.
+    pub(crate) fn annotated_to(self, plan: &TrackPlan, point: DVec2) -> DVec2 {
+        let end = plan.open_end_near(point, self.reach());
+        end.map_or_else(|| self.on_grid(point), |(_, end)| end.position)
+    }
+
     /// Where track begins or ends that is drawn to `point`: a free endpoint keeps it from the dots.
     pub(crate) fn drawn_to(self, plan: &TrackPlan, point: DVec2) -> DVec2 {
         if plan.open_end_near(point, self.reach()).is_some() {
@@ -94,14 +110,19 @@ impl Gesture {
             Self::Band { from, .. } => Self::Band { from, to: point },
             Self::Move { from, .. } => Self::Move { from, to: point },
             Self::Draw { from, .. } => Self::Draw { from, to: point },
+            Self::Annotate { figure, from, .. } => Self::Annotate {
+                figure,
+                from,
+                to: point,
+            },
         }
     }
 
-    /// Where the pieces are held, if the gesture moves them.
+    /// Where the objects are held, if the gesture moves them.
     pub(crate) fn held(
         self,
         plan: &TrackPlan,
-        pieces: &BTreeSet<ObjectId>,
+        objects: &BTreeSet<ObjectId>,
         snapping: Snapping,
     ) -> Option<Held> {
         let Self::Move { from, to } = self else {
@@ -109,7 +130,7 @@ impl Gesture {
         };
         let movement = Placement::new(to - from, Angle::ZERO);
         let reach = snapping.reach;
-        let snap = reach.and_then(|reach| plan.snap_movement(pieces, movement, reach));
+        let snap = reach.and_then(|reach| plan.snap_movement(objects, movement, reach));
         let joint = snap.and_then(|snap| {
             let at = plan.endpoint(snap.target)?.position;
             let own = movement.point(plan.endpoint(snap.own)?.position);
@@ -117,8 +138,8 @@ impl Gesture {
             Some(Joint { at, gap })
         });
         let free = || {
-            let held = pieces.iter().filter_map(|id| plan.piece(*id));
-            let ends = held.flat_map(|piece| piece.endpoints().map(|(_, end)| end.position));
+            let held = objects.iter().filter_map(|id| plan.object(*id));
+            let ends = held.flat_map(anchors);
             let distance = |end: &DVec2| end.distance_squared(from);
             let nearest = ends.min_by(|one, other| distance(one).total_cmp(&distance(other)));
             let shift = nearest.map_or(DVec2::ZERO, |end| {
@@ -131,6 +152,14 @@ impl Gesture {
             movement: snap.map_or_else(free, |snap| snap.movement),
             joint,
         })
+    }
+}
+
+/// The points of an object that the dots draw to them.
+fn anchors(object: Object<'_>) -> Vec<DVec2> {
+    match object {
+        Object::Piece(piece) => piece.endpoints().map(|(_, end)| end.position).collect(),
+        Object::Drawing(drawing) => drawing.shape.points(),
     }
 }
 

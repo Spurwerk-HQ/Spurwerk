@@ -84,6 +84,14 @@ impl Workbench {
                     self.dialog = Some(OpenDialog::Shape(dialog));
                 }
             }
+            Command::Use(tool) => {
+                self.views.set_tool(tool);
+                ui.request_repaint();
+            }
+            Command::Drawing(command) => {
+                let dialog = command.dialog(&situation);
+                self.dialog = dialog.map(OpenDialog::Drawing);
+            }
             Command::Arrange(command) => match command.arranged(&situation) {
                 Arranged::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
                 Arranged::NoCounterpart(articles) => {
@@ -193,7 +201,6 @@ impl Workbench {
     /// Starts `command`, whose change of the Project is `edit`.
     fn run_on_track(&mut self, context: &Context, command: TrackCommand, edit: Option<Edit>) {
         match command {
-            TrackCommand::Use(tool) => self.views.set_tool(tool),
             TrackCommand::Turn(side) => self.views.turn_in_hand(side),
             TrackCommand::Parallel => {
                 let settings = self.project.state().project.settings();

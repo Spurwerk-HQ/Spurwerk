@@ -16,6 +16,15 @@ piece-name = { $kind ->
    *[other] Gleisstück { $number }
 }
 piece-name-with-article = { piece-name }, { $article }
+drawing-name = { $kind ->
+    [line] Linie { $number }
+    [dimension] Maßlinie { $number }
+    [rectangle] Rechteck { $number }
+    [ellipse] Ellipse { $number }
+    [text] Text { $number }
+   *[note] Notiz { $number }
+}
+drawing-name-with-text = { drawing-name }: { $text }
 
 piece-selected = Ausgewählt
 piece-locked = Gesperrt
@@ -29,6 +38,8 @@ plan-free-end = Freies Ende von { $piece }, { $angle }°
 plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }
 plan-drawn-too-tight = Zu eng: Der Mindestradius beträgt { $radius }
+
+plan-drawn-frame = { $width } × { $height }
 
 ## Commands for the plan, in the menus "Edit" and "View"
 
@@ -62,7 +73,7 @@ objects-missing-and-locked = Artikel fehlt, gesperrt
 ## The panel "Layers", a table of the layers of the plan with a form for the active one
 
 layers-name = Ebene
-layers-pieces = Stücke
+layers-objects = Objekte
 layers-state = Zustand
 layers-active = aktiv
 layers-hidden = Ausgeblendet
@@ -73,7 +84,7 @@ layer-visible = Sichtbar
 layer-locked = Gesperrt
 layer-module = Modul
 layer-module-hint = Ein Teil der Anlage, der sich allein verwenden lässt.
-layer-colour = Farbe der Gleise
+layer-objects-colour = Farbe der Objekte
 layer-colour-hint = Zum Beispiel #C62828. Leer gilt die Farbe des Themes.
 layer-colour-wrong = Gib # und sechs Zeichen von 0 bis 9 und A bis F ein, zum Beispiel #C62828.
 layer-colour-faint = Diese Farbe ist auf dem Plan schlecht zu sehen.
@@ -227,3 +238,30 @@ shape-result-curve = Länge { $length }, kleinster Radius { $radius }.
 shape-other-way = Das Gleis verläuft anders als bisher. Was es nicht mehr trifft, wird getrennt.
 shape-radius-too-small = Die Enden liegen weiter auseinander, als ein Kreis mit diesem Radius breit ist.
 shape-impossible = Diese Maße ergeben kein Gleis.
+
+## The menu "Drawing" and the dialogs for a drawing object: a line, a dimension line, a rectangle, an ellipse, a text or a note on the plan
+
+command-new-drawing = Neues Zeichenobjekt nach Maß …
+command-change-drawing = Zeichenobjekt ändern …
+drawing-new-title = Neues Zeichenobjekt
+drawing-change-title = Zeichenobjekt ändern
+drawing-add = Hinzufügen
+drawing-kind = Art
+drawing-line = Linie
+drawing-dimension = Maßlinie
+drawing-rectangle = Rechteck
+drawing-ellipse = Ellipse
+drawing-label = Text
+drawing-note = Notiz
+drawing-text = Text
+drawing-link = Link
+drawing-link-wrong = Ein Link beginnt mit https:// oder http://.
+drawing-offset = Abstand
+drawing-text-size = Schriftgröße
+drawing-width = Breite
+drawing-height = Höhe
+drawing-place-x = Ort X
+drawing-place-y = Ort Y
+drawing-text-missing = Gib den Text ein, den der Plan zeigt.
+drawing-text-too-long = Der Text ist zu lang.
+drawing-impossible = Diese Maße ergeben nichts Sichtbares.

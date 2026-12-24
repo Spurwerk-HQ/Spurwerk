@@ -90,6 +90,27 @@ The far ends of both pieces stay where they are. The dialog tells you the length
 away from the straight, and its new radius, which is a little smaller than before. Both pieces have to
 be free or flexible track.
 
+## Draw lines, texts and notes {#drawing}
+
+The menu *Drawing* adds what is no track: a platform edge, a wall, a name or a reminder.
+
+| Tool | How to use it |
+|---|---|
+| Line | Drag from one end to the other |
+| Dimension line | Drag from one point to another. It runs beside them and shows their distance |
+| Rectangle, Ellipse | Drag from one corner to the opposite one |
+| Text | Click where the text begins, and type it. Its letters have a size on the layout, so they grow and shrink with the plan |
+| Note | Click on the place, and type the note. The plan shows only a small symbol |
+
+A tool stays until you press Esc. Ends go to free ends of track nearby. Hold Alt to prevent that.
+
+To enter all measures yourself, choose *New drawing object by measures…*. *Change drawing object…*, like
+the panel *Inspector*, changes the object that you selected. There you can also give a note a link to
+a page on the web.
+
+Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy,
+lock and delete them like track too. The checks and the parts list leave them out.
+
 ## Join and cut track {#join}
 
 | Command in the menu *Track* | What it does |
@@ -116,8 +137,8 @@ Pieces on hidden or locked layers stay out.
 
 A coloured outline shows what is selected.
 
-The panel *Objects* lists every piece of track in a table and shares the selection with the plan. Click
-the title of a column to sort by it, and click it again to turn the order round. To jump to a piece,
+The panel *Objects* lists every piece of track and every drawing object in a table and shares the selection with the plan. Click
+the title of a column to sort by it, and click it again to turn the order round. To jump to an object,
 type the beginning of its name.
 
 ## Move and delete {#edit}
@@ -166,14 +187,14 @@ Spurwerk shows lengths under *Lengths* in the settings.
 ## Work with layers {#layers}
 
 Layers keep parts of a layout apart, such as its levels. The panel *Layers* lists them with the
-number of their pieces. The selected layer is the active one, and new track goes on it.
+number of their objects. The selected layer is the active one, and new track and new drawing objects go on it.
 
 - *Add layer* makes a new layer. *Delete layer* works only while the layer is empty.
-- *Visible* shows or hides the layer. *Locked* protects its pieces, and no new track goes on it.
+- *Visible* shows or hides the layer. *Locked* protects its objects, and nothing new goes on it.
 - *Module* marks a part of the layout that can be used on its own.
-- *Colour of the track* takes a colour such as `#C62828`. Leave it empty for the colour of the theme.
+- *Colour of the objects* takes a colour such as `#C62828`. Leave it empty for the colour of the theme.
 
-Move pieces to another layer in the inspector.
+Move objects to another layer in the inspector.
 
 ## Check the plan {#check}
 
@@ -195,12 +216,12 @@ Press Tab until the plan has the focus.
 
 | Keys | What they do |
 |---|---|
-| Arrow keys | Go to the next piece in that direction |
+| Arrow keys | Go to the next object in that direction |
 | Shift+arrow keys | Go there and select it too |
-| Space | Select the piece, or take it out of the selection |
+| Space | Select the object, or take it out of the selection |
 | Alt+arrow keys | Move the selection by 1 mm, with Shift by 10 mm |
 | Delete | Delete the selection |
 | Enter | Go to the panel *Inspector* |
 | Esc | Select nothing |
 
-Screen readers read the kind and the number of each piece, and whether it is selected or locked.
+Screen readers read the kind and the number of each piece, the words of each text and note, and whether it is selected or locked.
