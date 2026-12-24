@@ -47,6 +47,14 @@ plan-drawn-curve = Curve: { $length }, radius { $radius }
 
 # Command that selects every piece of the plan except those on hidden or locked layers.
 command-select-all = Select all
+# Command that selects all track that is joined to the selected pieces, directly or through other pieces.
+command-select-connected = Select connected track
+# Command that selects the track around the selected pieces up to the next turnouts.
+command-select-run = Select up to the turnouts
+# Command that selects the shortest way along the track between the two selected pieces.
+command-select-way = Select shortest way
+# Command that selects every piece of the articles that the selected pieces belong to.
+command-select-same = Select same articles
 # Command that takes the selected pieces of the plan away.
 command-delete = Delete
 # Command that locks the selected pieces against changes.
@@ -137,6 +145,8 @@ inspector-total-length = Total length
 inspector-radius = Radius
 # Angle by which a curve of track turns.
 inspector-angle = Angle
+# Label of the length of the shortest way along the track between two selected pieces, without the pieces themselves.
+inspector-way-between = Way between
 # The least radius that a piece of track has along its way.
 inspector-smallest-radius = Smallest radius
 # Heading of the part of the form that says where the object lies.

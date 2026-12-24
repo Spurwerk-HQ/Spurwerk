@@ -17,6 +17,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Journey;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
@@ -41,6 +42,7 @@ use crate::part_list::PartList;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
+use crate::way_between::WayBetween;
 
 /// The views of the open Project, which share one selection.
 #[derive(Debug, Default)]
@@ -52,6 +54,7 @@ pub(crate) struct LayoutViews {
     catalogue: CataloguePanel,
     parts: PartList,
     selection: Selection,
+    way: WayBetween,
     /// The Project that the views were last shown for.
     opening: u64,
     requests: Vec<ViewRequest>,
@@ -106,6 +109,7 @@ impl LayoutViews {
             self.select_new(track);
         }
         self.selection.keep_known(state.project.track());
+        self.way.follow(&state.project, &self.selection);
         self.findings.follow(&state.findings);
         self.layers.follow(track);
     }
@@ -134,8 +138,14 @@ impl LayoutViews {
         self.canvas.set_tool(tool);
     }
 
-    pub(crate) fn select_all(&mut self, state: &ProjectState) {
-        self.selection.choose_all(state.project.track());
+    /// Selects those of `pieces` that the user can work with.
+    pub(crate) fn select(&mut self, state: &ProjectState, pieces: &BTreeSet<ObjectId>) {
+        self.selection.choose_open(state.project.track(), pieces);
+    }
+
+    /// The way between the two selected pieces.
+    pub(crate) fn way(&self) -> Option<&Journey> {
+        self.way.get()
     }
 
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
@@ -165,7 +175,7 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Inspector {
-            let edit = inspector::show(ui, context, &self.selection);
+            let edit = inspector::show(ui, context, &self.selection, self.way.get());
             self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }

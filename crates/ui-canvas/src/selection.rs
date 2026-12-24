@@ -70,12 +70,13 @@ impl Selection {
         self.objects.extend(objects);
     }
 
-    /// Selects every piece of `plan` that takes input.
-    pub fn choose_all(&mut self, plan: &TrackPlan) {
+    /// Selects those of `pieces` that take input, and nothing else.
+    pub fn choose_open(&mut self, plan: &TrackPlan, pieces: &BTreeSet<ObjectId>) {
         let layers = plan.layers().iter();
         let open = layers.filter(|layer| layer.is_visible && !layer.is_locked);
         let open: BTreeSet<_> = open.map(|layer| layer.id).collect();
-        let pieces = plan.pieces().filter(|piece| open.contains(&piece.layer));
+        let pieces = pieces.iter().filter_map(|id| plan.piece(*id));
+        let pieces = pieces.filter(|piece| open.contains(&piece.layer));
         self.objects = pieces.map(|piece| piece.id).collect();
     }
 
@@ -107,11 +108,12 @@ mod tests {
     }
 
     #[test]
-    fn everything_leaves_out_hidden_and_locked_layers() {
+    fn pieces_on_hidden_and_locked_layers_stay_out() {
         let editor = three_layers();
         let project = editor.project();
         let mut selection = Selection::default();
-        selection.choose_all(project.track());
+        let pieces = project.track().pieces().map(|piece| piece.id).collect();
+        selection.choose_open(project.track(), &pieces);
         assert_eq!(*selection.objects(), BTreeSet::from([piece_id(project, 0)]));
     }
 

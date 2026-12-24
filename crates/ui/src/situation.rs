@@ -4,6 +4,7 @@
 //! What the commands depend on.
 
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Journey;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::Tool;
 
@@ -20,6 +21,8 @@ pub(crate) struct Situation<'a> {
     pub(crate) screen: ScreenState,
     pub(crate) project: &'a ProjectState,
     pub(crate) selection: &'a Selection,
+    /// The way between the two selected pieces.
+    pub(crate) way: Option<&'a Journey>,
     /// The tool of the plan in use.
     pub(crate) tool: Tool,
     pub(crate) hand: HandState,

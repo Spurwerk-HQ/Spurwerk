@@ -48,5 +48,6 @@ mod toast_queue;
 mod track_command;
 mod version_dialog;
 mod version_text;
+mod way_between;
 mod workbench;
 mod workspace;

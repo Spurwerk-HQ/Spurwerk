@@ -71,7 +71,14 @@ of the selected piece and select the new one. Set its exact length, radius and a
 - **One piece:** click it.
 - **Several pieces:** hold Ctrl or Shift and click, or drag a rectangle around them. The rectangle
   takes the pieces that lie wholly inside.
-- **Everything:** choose *Edit > Select all*. Pieces on hidden or locked layers stay out.
+- **Everything:** choose *Edit > Select all*.
+- **Track that belongs together:** select a piece and choose *Edit > Select connected track*, or *Select
+  up to the turnouts* for the track between two turnouts.
+- **The way between two pieces:** select both and choose *Edit > Select shortest way*. The panel
+  *Inspector* shows how long the track between them is.
+- **All pieces of an article:** select one of them and choose *Edit > Select same articles*.
+
+Pieces on hidden or locked layers stay out.
 
 A coloured outline shows what is selected.
 

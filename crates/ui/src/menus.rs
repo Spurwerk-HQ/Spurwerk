@@ -100,6 +100,8 @@ pub(crate) fn describe(
                 MenuEntry::Separator,
             ]
             .into_iter()
+            .chain(PlanCommand::SELECTIONS.map(Command::Plan).map(item))
+            .chain([MenuEntry::Separator])
             .chain(PlanCommand::EDITS.map(Command::Plan).map(item))
             .collect(),
         ),
@@ -180,6 +182,7 @@ mod tests {
                 screen: ScreenState::Normal,
                 project: &ProjectState::default(),
                 selection: &Selection::default(),
+                way: None,
                 tool: Tool::Select,
                 hand: HandState::Empty,
                 layer: None,

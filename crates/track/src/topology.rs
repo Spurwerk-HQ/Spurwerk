@@ -47,23 +47,30 @@ impl Ord for Way {
 }
 
 impl TrackPlan {
-    /// Every piece that is joined to `piece`, directly or through others, and the piece itself.
+    /// Every piece that is joined to one of `pieces`, directly or through others, and these pieces
+    /// themselves.
     #[must_use]
-    pub fn connected_track(&self, piece: ObjectId) -> BTreeSet<ObjectId> {
-        self.reached(piece, |_| true)
+    pub fn connected_track(
+        &self,
+        pieces: impl IntoIterator<Item = ObjectId>,
+    ) -> BTreeSet<ObjectId> {
+        self.reached(pieces, |_| true)
     }
 
-    /// The run of plain track around `piece` up to the next turnouts, which are not part of it.
+    /// The runs of plain track around `pieces` up to the next turnouts, which are not part of them.
     #[must_use]
-    pub fn run(&self, piece: ObjectId) -> BTreeSet<ObjectId> {
-        self.reached(piece, |next| !is_branching(next))
+    pub fn run(&self, pieces: impl IntoIterator<Item = ObjectId>) -> BTreeSet<ObjectId> {
+        self.reached(pieces, |next| !is_branching(next))
     }
 
-    /// Every piece of an article.
+    /// Every piece of these articles.
     #[must_use]
-    pub fn pieces_of(&self, article: ArticleId) -> BTreeSet<ObjectId> {
+    pub fn pieces_of(&self, articles: &BTreeSet<ArticleId>) -> BTreeSet<ObjectId> {
         self.pieces()
-            .filter(|piece| piece.source.article() == Some(article))
+            .filter(|piece| {
+                let article = piece.source.article();
+                article.is_some_and(|article| articles.contains(&article))
+            })
             .map(|piece| piece.id)
             .collect()
     }
@@ -116,13 +123,14 @@ impl TrackPlan {
             .collect()
     }
 
-    fn reached(&self, piece: ObjectId, may_pass: impl Fn(&Piece) -> bool) -> BTreeSet<ObjectId> {
-        let mut reached = BTreeSet::new();
-        let mut open = Vec::new();
-        if self.piece(piece).is_some() {
-            reached.insert(piece);
-            open.push(piece);
-        }
+    fn reached(
+        &self,
+        pieces: impl IntoIterator<Item = ObjectId>,
+        may_pass: impl Fn(&Piece) -> bool,
+    ) -> BTreeSet<ObjectId> {
+        let known = pieces.into_iter().filter(|id| self.piece(*id).is_some());
+        let mut open: Vec<_> = known.collect();
+        let mut reached: BTreeSet<_> = open.iter().copied().collect();
         while let Some(piece) = open.pop() {
             for (_, next) in self.connections_of(piece) {
                 let is_passed = self.piece(next.piece).is_some_and(|next| may_pass(next));
@@ -185,10 +193,10 @@ mod tests {
     #[test]
     fn a_run_ends_before_a_turnout() {
         let plan = fork();
-        assert_eq!(plan.run(id(1)), BTreeSet::from([id(1)]));
-        assert_eq!(plan.connected_track(id(1)).len(), 4);
-        assert_eq!(line_of(5).run(id(3)).len(), 5);
-        assert!(plan.connected_track(id(77)).is_empty());
+        assert_eq!(plan.run([id(1)]), BTreeSet::from([id(1)]));
+        assert_eq!(plan.connected_track([id(1)]).len(), 4);
+        assert_eq!(line_of(5).run([id(3)]).len(), 5);
+        assert!(plan.connected_track([id(77)]).is_empty());
     }
 
     #[test]

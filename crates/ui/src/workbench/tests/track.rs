@@ -6,6 +6,7 @@
 use eframe::egui::accesskit::Toggled;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::Tool;
 
@@ -132,4 +133,39 @@ fn a_plan_that_can_only_be_looked_at_gets_no_track() {
         assert!(!window.can_run_track(label), "{label}");
     }
     assert!(window.can_run_track("Select and move"));
+}
+
+#[test]
+fn connected_track_and_the_way_between_two_pieces_are_selected() {
+    let mut window = editing();
+    window.run_track("Add straight");
+    for _ in 0..3 {
+        window.run_track("Add curve to the left");
+    }
+    window.press_on_plan(Key::Escape);
+    window.run_track("Add straight");
+    let pieces = |window: &mut Window| -> Vec<ObjectId> {
+        let project = &window.harness.state_mut().project.state().project;
+        project.track().pieces().map(|piece| piece.id).collect()
+    };
+    let pieces = pieces(&mut window);
+    let choose = |window: &mut Window, places: &[usize]| {
+        let chosen = places.iter().map(|place| pieces[*place]).collect();
+        let workbench = window.harness.state_mut();
+        workbench.views.select(workbench.project.state(), &chosen);
+        window.harness.run();
+    };
+
+    choose(&mut window, &[0, 4]);
+    assert!(!window.is_item_enabled("Edit", "Select shortest way"));
+    choose(&mut window, &[0, 3]);
+    let field = window.harness.get_by_label("Way between");
+    assert_eq!(field.accesskit_node().value().as_deref(), Some("418.88 mm"));
+    for (label, expected) in [("Select shortest way", 4), ("Select connected track", 4)] {
+        choose(&mut window, &[0, 3]);
+        window.go_to_item("Edit", label);
+        window.press(Modifiers::NONE, Key::Enter);
+        assert_eq!(window.count(), [5, 3, expected], "{label}");
+    }
+    assert!(!window.is_item_enabled("Edit", "Select same articles"));
 }

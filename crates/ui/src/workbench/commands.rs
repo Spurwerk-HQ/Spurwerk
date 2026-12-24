@@ -53,8 +53,17 @@ impl Workbench {
             Command::Undo => self.project.ask(ui, ProjectRequest::Undo),
             Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
             Command::Plan(command) => {
-                let edit = command.edit(&situation);
-                self.run_on_plan(ui, command, edit);
+                let (edit, pieces) = (command.edit(&situation), command.selects(&situation));
+                if let Some(pieces) = pieces {
+                    self.views.select(self.project.state(), &pieces);
+                }
+                if let PlanCommand::Zoom(zoom) = command {
+                    self.views.zoom(zoom);
+                }
+                if let Some(edit) = edit {
+                    self.project.ask(ui, ProjectRequest::Edit(edit));
+                }
+                ui.request_repaint();
             }
             Command::Track(command) => {
                 let edit = command.edit(&situation);
@@ -97,19 +106,6 @@ impl Workbench {
         }
         context.request_repaint();
     }
-
-    /// Starts `command`, whose change of the Project is `edit`.
-    fn run_on_plan(&mut self, context: &Context, command: PlanCommand, edit: Option<Edit>) {
-        match command {
-            PlanCommand::Zoom(zoom) => self.views.zoom(zoom),
-            PlanCommand::SelectAll => self.views.select_all(self.project.state()),
-            PlanCommand::Delete | PlanCommand::Lock | PlanCommand::Unlock => {}
-        }
-        if let Some(edit) = edit {
-            self.project.ask(context, ProjectRequest::Edit(edit));
-        }
-        context.request_repaint();
-    }
 }
 
 /// What the commands depend on, in a window with these views of `project`.
@@ -127,6 +123,7 @@ fn situation<'a>(
         screen: ScreenState::of(context),
         project,
         selection: views.selection(),
+        way: views.way(),
         tool: views.tool(),
         hand: views.hand(),
         layer: views.layer_of_new_track(&project.project),

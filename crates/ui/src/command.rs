@@ -82,9 +82,10 @@ impl Command {
             Self::Undo,
             Self::Redo,
         ];
-        let plan = [PlanCommand::EDITS, PlanCommand::VIEWS]
+        let plan = PlanCommand::SELECTIONS
             .into_iter()
-            .flatten();
+            .chain(PlanCommand::EDITS)
+            .chain(PlanCommand::VIEWS);
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
         let track = TrackCommand::TOOLS
             .into_iter()

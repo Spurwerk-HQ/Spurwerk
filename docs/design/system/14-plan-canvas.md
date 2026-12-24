@@ -95,7 +95,7 @@ not the last one can be deleted, so no track disappears with its layer.
   `stroke.selection-indicator` and square handles of `size.handle` at its ends, each hit within
   `size.target-min`. The selection is shared by all workspaces, the object list and the inspector
   ([04](../../plan/04-architecture.md) §7.1).
-- **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
+- The menu  is the two-tone ring around its bounds; it differs from the
   selection in shape and colour, and both can show at once.
 - **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and
   a label beside the pointer gives the resulting angle and gap before release (part 03 §3.2).

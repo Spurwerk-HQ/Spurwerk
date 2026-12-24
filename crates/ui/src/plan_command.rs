@@ -3,9 +3,12 @@
 
 //! The commands for the plan of the layout.
 
+use std::collections::BTreeSet;
+
 use spwk_ports_platform::api::Key;
 use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_canvas::api::Zoom;
 
 use crate::project_desk::ProjectAccess;
@@ -16,6 +19,14 @@ use crate::workspace::Workspace;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum PlanCommand {
     SelectAll,
+    /// Selects all track that is joined to the selection.
+    SelectConnected,
+    /// Selects the track around the selection up to the next turnouts.
+    SelectRun,
+    /// Selects the shortest way between the two selected pieces.
+    SelectWay,
+    /// Selects every piece of the articles in the selection.
+    SelectSame,
     Delete,
     Lock,
     Unlock,
@@ -23,8 +34,16 @@ pub(crate) enum PlanCommand {
 }
 
 impl PlanCommand {
-    /// The commands that change what is selected or the selected pieces.
-    pub(crate) const EDITS: [Self; 4] = [Self::SelectAll, Self::Delete, Self::Lock, Self::Unlock];
+    /// The commands that change what is selected.
+    pub(crate) const SELECTIONS: [Self; 5] = [
+        Self::SelectAll,
+        Self::SelectConnected,
+        Self::SelectRun,
+        Self::SelectWay,
+        Self::SelectSame,
+    ];
+    /// The commands that change the selected pieces.
+    pub(crate) const EDITS: [Self; 3] = [Self::Delete, Self::Lock, Self::Unlock];
     /// The commands that change what is seen.
     pub(crate) const VIEWS: [Self; 4] = [
         Self::Zoom(Zoom::In),
@@ -37,6 +56,10 @@ impl PlanCommand {
     pub(crate) const fn id(self) -> &'static str {
         match self {
             Self::SelectAll => "select-all",
+            Self::SelectConnected => "select-connected",
+            Self::SelectRun => "select-run",
+            Self::SelectWay => "select-way",
+            Self::SelectSame => "select-same",
             Self::Delete => "delete",
             Self::Lock => "lock",
             Self::Unlock => "unlock",
@@ -50,6 +73,10 @@ impl PlanCommand {
     pub(crate) const fn label(self) -> MessageId {
         match self {
             Self::SelectAll => MessageId::new("command-select-all"),
+            Self::SelectConnected => MessageId::new("command-select-connected"),
+            Self::SelectRun => MessageId::new("command-select-run"),
+            Self::SelectWay => MessageId::new("command-select-way"),
+            Self::SelectSame => MessageId::new("command-select-same"),
             Self::Delete => MessageId::new("command-delete"),
             Self::Lock => MessageId::new("command-lock"),
             Self::Unlock => MessageId::new("command-unlock"),
@@ -67,7 +94,14 @@ impl PlanCommand {
             Self::Zoom(Zoom::In) => Some(Key::Plus),
             Self::Zoom(Zoom::Out) => Some(Key::Minus),
             Self::Zoom(Zoom::FullSize) => Some(Key::Digit0),
-            Self::Delete | Self::Lock | Self::Unlock | Self::Zoom(Zoom::Fit) => None,
+            Self::SelectConnected
+            | Self::SelectRun
+            | Self::SelectWay
+            | Self::SelectSame
+            | Self::Delete
+            | Self::Lock
+            | Self::Unlock
+            | Self::Zoom(Zoom::Fit) => None,
         }
     }
 
@@ -81,17 +115,44 @@ impl PlanCommand {
             && match self {
                 Self::Zoom(_) => true,
                 Self::SelectAll => track.pieces().next().is_some(),
+                Self::SelectConnected | Self::SelectRun => pieces.next().is_some(),
+                Self::SelectWay => situation.way.is_some(),
+                Self::SelectSame => pieces.any(|piece| piece.source.article().is_some()),
                 Self::Delete => can_edit && situation.selection.is_editable(track),
                 Self::Lock => can_edit && pieces.any(|piece| !piece.is_locked),
                 Self::Unlock => can_edit && pieces.any(|piece| piece.is_locked),
             }
     }
 
+    /// The pieces that the command selects, those out of reach on closed layers among them.
+    pub(crate) fn selects(self, situation: &Situation<'_>) -> Option<BTreeSet<ObjectId>> {
+        let track = situation.project.project.track();
+        let selected = situation.selection.objects().iter().copied();
+        match self {
+            Self::SelectAll => Some(track.pieces().map(|piece| piece.id).collect()),
+            Self::SelectConnected => Some(track.connected_track(selected)),
+            Self::SelectRun => Some(track.run(selected)),
+            Self::SelectWay => Some(situation.way?.pieces.iter().copied().collect()),
+            Self::SelectSame => {
+                let pieces = selected.filter_map(|id| track.piece(id));
+                let articles: BTreeSet<_> =
+                    pieces.filter_map(|piece| piece.source.article()).collect();
+                Some(track.pieces_of(&articles))
+            }
+            Self::Delete | Self::Lock | Self::Unlock | Self::Zoom(_) => None,
+        }
+    }
+
     /// What the command does to the Project.
     pub(crate) fn edit(self, situation: &Situation<'_>) -> Option<Edit> {
         let pieces = situation.selection.objects().clone();
         match self {
-            Self::SelectAll | Self::Zoom(_) => None,
+            Self::SelectAll
+            | Self::SelectConnected
+            | Self::SelectRun
+            | Self::SelectWay
+            | Self::SelectSame
+            | Self::Zoom(_) => None,
             Self::Delete => Some(Edit::Remove(pieces)),
             Self::Lock | Self::Unlock => Some(Edit::SetLocked {
                 pieces,

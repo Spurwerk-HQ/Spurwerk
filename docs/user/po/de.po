@@ -800,8 +800,24 @@ msgid "**Several pieces:** hold Ctrl or Shift and click, or drag a rectangle aro
 msgstr "**Mehrere Gleise:** Klicke sie bei gedrückter Strg- oder Umschalttaste an oder ziehe ein Rechteck um sie. Das Rechteck nimmt die Gleise, die ganz darin liegen."
 
 #: src/plan.md
-msgid "**Everything:** choose _Edit > Select all_. Pieces on hidden or locked layers stay out."
-msgstr "**Alles:** Wähle _Bearbeiten > Alles auswählen_. Gleise auf ausgeblendeten oder gesperrten Ebenen bleiben außen vor."
+msgid "**Everything:** choose _Edit > Select all_."
+msgstr "**Alles:** Wähle _Bearbeiten > Alles auswählen_."
+
+#: src/plan.md
+msgid "**Track that belongs together:** select a piece and choose _Edit > Select connected track_, or _Select up to the turnouts_ for the track between two turnouts."
+msgstr "**Gleise, die zusammenhängen:** Wähle ein Stück aus und dann _Bearbeiten > Verbundene Gleise auswählen_, oder _Bis zu den Weichen auswählen_ für das Gleis zwischen zwei Weichen."
+
+#: src/plan.md
+msgid "**The way between two pieces:** select both and choose _Edit > Select shortest way_. The panel _Inspector_ shows how long the track between them is."
+msgstr "**Den Weg zwischen zwei Stücken:** Wähle beide aus und dann _Bearbeiten > Kürzesten Weg auswählen_. Das Panel _Eigenschaften_ zeigt, wie lang das Gleis dazwischen ist."
+
+#: src/plan.md
+msgid "**All pieces of an article:** select one of them and choose _Edit > Select same articles_."
+msgstr "**Alle Stücke eines Artikels:** Wähle eines davon aus und dann _Bearbeiten > Gleiche Artikel auswählen_."
+
+#: src/plan.md
+msgid "Pieces on hidden or locked layers stay out."
+msgstr "Stücke auf ausgeblendeten oder gesperrten Ebenen bleiben außen vor."
 
 #: src/plan.md
 msgid "A coloured outline shows what is selected."

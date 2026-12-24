@@ -32,6 +32,10 @@ plan-drawn-curve = Bogen: { $length }, Radius { $radius }
 ## Commands for the plan, in the menus "Edit" and "View"
 
 command-select-all = Alles auswählen
+command-select-connected = Verbundene Gleise auswählen
+command-select-run = Bis zu den Weichen auswählen
+command-select-way = Kürzesten Weg auswählen
+command-select-same = Gleiche Artikel auswählen
 command-delete = Löschen
 command-lock = Sperren
 command-unlock = Entsperren
@@ -83,6 +87,7 @@ inspector-length = Länge
 inspector-total-length = Gesamtlänge
 inspector-radius = Radius
 inspector-angle = Winkel
+inspector-way-between = Weg dazwischen
 inspector-smallest-radius = Kleinster Radius
 inspector-position = Lage
 inspector-x = X

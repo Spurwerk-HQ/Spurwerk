@@ -21,6 +21,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
+use spwk_track::api::Journey;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_ui_canvas::api::Selection;
@@ -46,7 +47,14 @@ const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);
 const FULL_TURN: Angle = Angle::from_degrees(360.0);
 
 /// Fills `ui` with the values of the selection and returns the edit that the user asks for.
-pub(crate) fn show(ui: &mut Ui, context: ViewContext<'_>, selection: &Selection) -> Option<Edit> {
+///
+/// `way` is the way between two selected pieces.
+pub(crate) fn show(
+    ui: &mut Ui,
+    context: ViewContext<'_>,
+    selection: &Selection,
+    way: Option<&Journey>,
+) -> Option<Edit> {
     let track = context.state.project.track();
     let objects = selection.objects().iter();
     let pieces: Vec<&Piece> = objects
@@ -63,11 +71,11 @@ pub(crate) fn show(ui: &mut Ui, context: ViewContext<'_>, selection: &Selection)
             [piece] => {
                 // Fields of another object are other fields.
                 ui.scope_builder(UiBuilder::new().id_salt(piece.id), |ui| {
-                    Inspected::new(context, &pieces).show(ui)
+                    Inspected::new(context, &pieces, way).show(ui)
                 })
                 .inner
             }
-            _ => Inspected::new(context, &pieces).show(ui),
+            _ => Inspected::new(context, &pieces, way).show(ui),
         })
         .inner
 }
@@ -76,11 +84,12 @@ pub(crate) fn show(ui: &mut Ui, context: ViewContext<'_>, selection: &Selection)
 struct Inspected<'a> {
     context: ViewContext<'a>,
     pieces: &'a [&'a Piece],
+    way: Option<&'a Journey>,
     form: MeasureForm<'a>,
 }
 
 impl<'a> Inspected<'a> {
-    fn new(context: ViewContext<'a>, pieces: &'a [&'a Piece]) -> Self {
+    fn new(context: ViewContext<'a>, pieces: &'a [&'a Piece], way: Option<&'a Journey>) -> Self {
         let track = context.state.project.track();
         let can_edit = context.state.access == ProjectAccess::Editable
             && pieces.iter().all(|piece| track.is_editable(piece.id));
@@ -98,6 +107,7 @@ impl<'a> Inspected<'a> {
         Self {
             context,
             pieces,
+            way,
             form,
         }
     }
@@ -109,6 +119,9 @@ impl<'a> Inspected<'a> {
                 pieces => {
                     let lengths = pieces.iter().map(|piece| piece.length());
                     self.fixed(ui, MessageId::new("inspector-total-length"), lengths.sum());
+                    if let Some(way) = self.way {
+                        self.fixed(ui, MessageId::new("inspector-way-between"), way.length);
+                    }
                     None
                 }
             }
