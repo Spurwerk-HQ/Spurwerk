@@ -32,7 +32,7 @@ Most parameter files state no licence, so the licence of the copied geometry is 
    own geometry from the layout file as free track: its ends, its paths and their turnout positions.
 2. **The same holds for buildings** and other articles without track: where none matches, the Project
    stores the outline and the texts from the layout file as a drawing, with their colours, areas, line
-   widths and text styles. Rules 1 and 2 supersede ADR-0020 rule 1 in these points only.
+   widths, line types and text styles. Rules 1 and 2 supersede ADR-0020 rule 1 in these points only.
 3. **A match stays a reference.** Where an article matches, the Project holds what ADR-0020 rule 1
    and R-LIB-6 say, and no copy of the geometry from the layout file.
 4. **The origin stays with the object.** An embedded object keeps the format it was imported from and
