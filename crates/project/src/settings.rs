@@ -3,14 +3,19 @@
 
 //! What the user decides for a whole Project.
 
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Tolerance;
 
 /// The longest title in characters.
 const LONGEST_TITLE: usize = 200;
 
 /// The distance of the dots of the grid until the user sets another one.
 const GRID_SPACING: Length = Length::from_millimetres(50.0);
+
+/// The greatest kink that a tolerance can allow; beyond it any two ends would seem to meet.
+pub const GREATEST_KINK: Angle = Angle::from_degrees(45.0);
 
 /// The decisions that hold for a whole Project.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +25,7 @@ pub struct ProjectSettings {
     gauge: Option<Length>,
     minimum_radius: Option<Length>,
     grid_spacing: Length,
+    tolerance: Tolerance,
 }
 
 impl Default for ProjectSettings {
@@ -30,6 +36,7 @@ impl Default for ProjectSettings {
             gauge: None,
             minimum_radius: None,
             grid_spacing: GRID_SPACING,
+            tolerance: Tolerance::default(),
         }
     }
 }
@@ -44,6 +51,9 @@ pub enum ProjectSettingsError {
     /// A length is not above zero.
     #[error("a length is not above zero")]
     Length,
+    /// An angle is not above zero or too large.
+    #[error("an angle is not above zero or too large")]
+    Angle,
 }
 
 impl ProjectSettings {
@@ -75,6 +85,12 @@ impl ProjectSettings {
     #[must_use]
     pub const fn grid_spacing(&self) -> Length {
         self.grid_spacing
+    }
+
+    /// How far two endpoints may differ to be joined.
+    #[must_use]
+    pub const fn tolerance(&self) -> Tolerance {
+        self.tolerance
     }
 
     /// These settings with another title.
@@ -133,6 +149,20 @@ impl ProjectSettings {
             ..self
         })
     }
+
+    /// These settings with another tolerance of the joints. Joints that exist stay.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the gap is not above zero or the kink is not between 0° and
+    /// [`GREATEST_KINK`].
+    pub fn with_tolerance(self, tolerance: Tolerance) -> Result<Self, ProjectSettingsError> {
+        positive(tolerance.gap)?;
+        if !(tolerance.kink > Angle::ZERO && tolerance.kink <= GREATEST_KINK) {
+            return Err(ProjectSettingsError::Angle);
+        }
+        Ok(Self { tolerance, ..self })
+    }
 }
 
 fn positive(length: Length) -> Result<Length, ProjectSettingsError> {
@@ -157,7 +187,16 @@ mod tests {
         }
         let refused = settings.clone().with_grid_spacing(Length::ZERO);
         assert_eq!(refused, Err(ProjectSettingsError::Length));
-        let refused = settings.with_minimum_radius(Some(Length::ZERO));
+        let refused = settings.clone().with_minimum_radius(Some(Length::ZERO));
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
+        let usual = Tolerance::default();
+        for kink in [0.0, 45.1, f64::NAN] {
+            let kink = Angle::from_degrees(kink);
+            let refused = settings.clone().with_tolerance(Tolerance { kink, ..usual });
+            assert_eq!(refused, Err(ProjectSettingsError::Angle));
+        }
+        let gap = Length::ZERO;
+        let refused = settings.with_tolerance(Tolerance { gap, ..usual });
         assert_eq!(refused, Err(ProjectSettingsError::Length));
     }
 }

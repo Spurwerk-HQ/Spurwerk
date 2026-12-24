@@ -11,10 +11,13 @@ use spwk_catalogue::api::NominalSize;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
+use spwk_project::api::GREATEST_KINK;
 use spwk_project::api::ProjectSettings;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Tolerance;
 use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
@@ -33,6 +36,9 @@ const GAUGES: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
 const RADII: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(100_000.0);
+const JOINT_GAPS: RangeInclusive<Length> =
+    Length::from_millimetres(0.01)..=Length::from_millimetres(10.0);
+const LEAST_KINK: Angle = Angle::from_degrees(0.01);
 const GRID_SPACINGS: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
 
@@ -51,8 +57,10 @@ pub(crate) fn show(
         let page = Page { form, settings };
         let layout = page.layout(ui);
         let track = page.section(ui, MessageId::new("project-settings-track"), Page::track);
+        let joints = MessageId::new("project-settings-joints");
+        let joints = page.section(ui, joints, Page::joints);
         let plan = page.section(ui, MessageId::new("project-settings-plan"), Page::plan);
-        changed = layout.or(track).or(plan);
+        changed = layout.or(track).or(joints).or(plan);
     });
     (outcome, changed)
 }
@@ -187,6 +195,22 @@ impl Page<'_> {
         }
         let radius = switched.or(typed.map(Some))?;
         self.settings.clone().with_minimum_radius(radius).ok()
+    }
+
+    /// How far two ends may differ to be joined.
+    fn joints(&self, ui: &mut Ui) -> Option<ProjectSettings> {
+        let tolerance = self.settings.tolerance();
+        let label = MessageId::new("project-settings-joint-gap");
+        let gap = self.form.show(ui, label, Some(tolerance.gap), JOINT_GAPS);
+        let label = MessageId::new("project-settings-joint-kink");
+        let kink = Some(tolerance.kink);
+        let kink = self.form.show(ui, label, kink, LEAST_KINK..=GREATEST_KINK);
+        let changed = match (gap, kink) {
+            (Some(gap), _) => Tolerance { gap, ..tolerance },
+            (None, Some(kink)) => Tolerance { kink, ..tolerance },
+            (None, None) => return None,
+        };
+        self.settings.clone().with_tolerance(changed).ok()
     }
 
     /// What helps to draw.

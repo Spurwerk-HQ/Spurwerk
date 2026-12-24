@@ -52,6 +52,7 @@ use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
+use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
 
 const LENGTH: f64 = 119.5;
@@ -333,6 +334,11 @@ fn small_layout() -> Project {
         .with_minimum_radius(Some(mm(437.5)))
         .unwrap()
         .with_grid_spacing(mm(100.0))
+        .unwrap()
+        .with_tolerance(Tolerance {
+            gap: mm(0.8),
+            kink: Angle::from_degrees(1.5),
+        })
         .unwrap();
     let project = Project::from_parts(settings, articles, track).unwrap();
     project.with_attachments([attachment()])

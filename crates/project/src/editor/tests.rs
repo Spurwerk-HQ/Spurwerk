@@ -9,6 +9,7 @@ use proptest::prelude::*;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
@@ -16,11 +17,15 @@ use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
+use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::EndpointRef;
 use spwk_track::api::Note;
+use spwk_track::api::Tolerance;
 
 use super::*;
 use crate::copied::Copied;
@@ -240,9 +245,9 @@ fn any_command() -> impl Strategy<Value = Command> {
     let id = || (1_u64..8).prop_map(|number| ObjectId::new(number).unwrap());
     let ids = || prop::collection::btree_set(id(), 1..3);
     let end = || {
-        (id(), 0_usize..2).prop_map(|(piece, index)| spwk_track::api::EndpointRef {
+        (id(), 0_usize..2).prop_map(|(piece, index)| EndpointRef {
             piece,
-            index: spwk_catalogue::api::EndpointIndex(index),
+            index: EndpointIndex(index),
         })
     };
     prop_oneof![
@@ -449,4 +454,68 @@ fn only_a_note_takes_files_and_only_known_ones() {
     };
     let refused = editor.execute(attach);
     assert_eq!(refused, Err(Refusal::UnknownPiece.into()));
+}
+
+#[test]
+fn ends_meet_within_the_tolerance_of_the_settings() {
+    let mut editor = Editor::new(Project::default());
+    let curves = [(0.0, 100.0), (102.0, 200.0)]
+        .map(|(from, to)| Curve::between(DVec2::new(from, 0.0), DVec2::new(to, 0.0)).unwrap());
+    let place = Command::PlaceFree {
+        curves: curves.to_vec(),
+        layer: ObjectId::FIRST,
+    };
+    editor.execute(place).unwrap();
+    let ends: Vec<_> = editor.project().track().open_endpoints().collect();
+    let end = |x: f64| {
+        let at = |(_, pose): &&(_, Pose)| pose.position.distance(DVec2::new(x, 0.0)) < 1e-6;
+        ends.iter().find(at).unwrap().0
+    };
+    let connect = Command::Connect(end(100.0), end(102.0));
+    let refused = editor.execute(connect.clone());
+    assert_eq!(refused, Err(CommandError::Track(Refusal::Apart)));
+
+    let settings = editor.project().settings().clone();
+    let tolerance = Tolerance {
+        gap: mm(2.5),
+        ..settings.tolerance()
+    };
+    let settings = settings.with_tolerance(tolerance).unwrap();
+    editor.execute(Command::ChangeSettings(settings)).unwrap();
+    editor.execute(connect).unwrap();
+    assert_eq!(editor.project().track().connections().count(), 1);
+}
+
+#[test]
+fn a_circle_of_sectional_curves_closes() {
+    const PIECES: u8 = 24;
+    let measures = Measures::Curve {
+        radius: Value::plain(mm(437.5)),
+        angle: Value::plain(Angle::from_degrees(360.0 / f64::from(PIECES))),
+    };
+    let curve = TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures);
+    let curve = Arc::new(Article {
+        track: curve.unwrap(),
+        ..Article::clone(&article(Origin::Own))
+    });
+    let mut editor = Editor::new(Project::default());
+    let mut placement = Placement::IDENTITY;
+    for _ in 0..PIECES {
+        let place = Command::PlaceArticle {
+            article: Arc::clone(&curve),
+            placement,
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+        let track = editor.project().track();
+        let end = EndpointRef {
+            piece: track.last_id(),
+            index: EndpointIndex(1),
+        };
+        let end = track.endpoint(end).unwrap();
+        placement = Placement::new(end.position, end.direction);
+    }
+    let track = editor.project().track();
+    assert_eq!(track.connections().count(), usize::from(PIECES));
+    assert_eq!(track.open_endpoints().count(), 0);
 }

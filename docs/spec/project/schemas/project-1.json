@@ -1,6 +1,10 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "Degrees": {
+      "$ref": "#/$defs/Number",
+      "description": "An angle in degrees."
+    },
     "Number": {
       "description": "A finite number; JSON has no others.",
       "format": "double",
@@ -39,6 +43,28 @@
       ],
       "description": "The distance of the dots of the grid, 50 if it is left out."
     },
+    "jointGapMm": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest distance between two endpoints that are joined, 0.5 if it is left out."
+    },
+    "jointKinkDeg": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Degrees"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest kink between two endpoints that are joined, 1 if it is left out, at most 45."
+    },
     "minimumRadiusMm": {
       "anyOf": [
         {
@@ -48,7 +74,7 @@
           "type": "null"
         }
       ],
-      "description": "The smallest radius allowed,."
+      "description": "The smallest radius allowed."
     },
     "scale": {
       "anyOf": [

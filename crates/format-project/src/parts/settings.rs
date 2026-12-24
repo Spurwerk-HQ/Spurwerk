@@ -5,11 +5,13 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+use spwk_format_article::api::Degrees;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::Number;
 use spwk_format_article::api::Text;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Tolerance;
 
 /// What the user decided for the whole Project.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -24,12 +26,18 @@ pub(crate) struct ProjectPart {
     /// The gauge of new track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     gauge_mm: Option<Number>,
-    /// The smallest radius allowed,.
+    /// The smallest radius allowed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     minimum_radius_mm: Option<Number>,
     /// The distance of the dots of the grid, 50 if it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     grid_spacing_mm: Option<Number>,
+    /// The greatest distance between two endpoints that are joined, 0.5 if it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    joint_gap_mm: Option<Number>,
+    /// The greatest kink between two endpoints that are joined, 1 if it is left out, at most 45.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    joint_kink_deg: Option<Degrees>,
 }
 
 impl From<&ProjectSettings> for ProjectPart {
@@ -40,6 +48,8 @@ impl From<&ProjectSettings> for ProjectPart {
             gauge_mm: settings.gauge().map(Number::from),
             minimum_radius_mm: settings.minimum_radius().map(Number::from),
             grid_spacing_mm: Some(settings.grid_spacing().into()),
+            joint_gap_mm: Some(settings.tolerance().gap.into()),
+            joint_kink_deg: Some(settings.tolerance().kink.into()),
         }
     }
 }
@@ -57,6 +67,12 @@ impl TryFrom<ProjectPart> for ProjectSettings {
                 settings.with_minimum_radius(part.minimum_radius_mm.map(Number::length))
             })
             .or(Err(Invalid))?;
+        let usual = settings.tolerance();
+        let tolerance = Tolerance {
+            gap: part.joint_gap_mm.map_or(usual.gap, Number::length),
+            kink: part.joint_kink_deg.map_or(usual.kink, Degrees::angle),
+        };
+        let settings = settings.with_tolerance(tolerance).or(Err(Invalid))?;
         match part.grid_spacing_mm {
             Some(spacing) => settings
                 .with_grid_spacing(spacing.length())

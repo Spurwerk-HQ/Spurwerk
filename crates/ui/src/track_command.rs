@@ -9,6 +9,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
@@ -17,7 +18,6 @@ use spwk_track::api::EndpointRef;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
-use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::turn_step;
 
@@ -225,7 +225,10 @@ impl TrackCommand {
             }
             Self::Join => {
                 let [one, other] = editable_pair(situation)?;
-                join(track, track.nearest_open_ends(one, other)?)
+                join(
+                    &situation.project.project,
+                    track.nearest_open_ends(one, other)?,
+                )
             }
             Self::Separate => Some(Edit::Separate(selection.objects().clone())),
             Self::Halve => {
@@ -323,8 +326,9 @@ const fn has_free_shape(piece: &Piece) -> bool {
 }
 
 /// Joins two free ends that meet and closes the gap between others.
-fn join(track: &TrackPlan, [one, other]: [EndpointRef; 2]) -> Option<Edit> {
-    let meet = Tolerance::default().joins(track.endpoint(one)?, track.endpoint(other)?);
+fn join(project: &Project, [one, other]: [EndpointRef; 2]) -> Option<Edit> {
+    let (track, tolerance) = (project.track(), project.settings().tolerance());
+    let meet = tolerance.joins(track.endpoint(one)?, track.endpoint(other)?);
     Some(if meet {
         Edit::Connect(one, other)
     } else {

@@ -369,6 +369,12 @@ project-settings-limit-radius = Limit the radius of curves
 project-settings-limit-radius-hint = Curves below the smallest radius are marked as errors on the plan.
 # Label of the field for the smallest allowed radius of curves.
 project-settings-minimum-radius = Smallest radius
+# Heading of the fields that say when two ends of track count as joined.
+project-settings-joints = Joints
+# Label of the field for the greatest distance between two ends of track that are joined.
+project-settings-joint-gap = Largest gap
+# Label of the field for the greatest angle between two ends of track that are joined.
+project-settings-joint-kink = Largest kink
 # Heading of the fields for what helps to draw the plan.
 project-settings-plan = Plan
 # Label of the field for the distance between the dots behind the plan.

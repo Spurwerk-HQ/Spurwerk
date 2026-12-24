@@ -508,6 +508,10 @@ msgid "**Limit the radius of curves** marks every curve below the smallest radiu
 msgstr "**Bogenradius begrenzen** markiert jeden Bogen unter dem Mindestradius im Plan als Fehler."
 
 #: src/projects.md
+msgid "**Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined. Joints that exist stay when you change them."
+msgstr "**Größte Lücke** und **Größter Knick** sagen, wie weit zwei Gleisenden voneinander abweichen dürfen, um als verbunden zu gelten. Vorhandene Verbindungen bleiben, wenn du sie änderst."
+
+#: src/projects.md
 msgid "**Grid spacing** is the distance between the dots behind the plan."
 msgstr "**Rasterabstand** ist der Abstand der Punkte hinter dem Plan."
 

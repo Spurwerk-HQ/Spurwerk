@@ -42,13 +42,22 @@ fn open(editor: &Editor, language: &str) -> Window {
 
 impl Window {
     pub(super) fn enter(&mut self, label: &str, text: &str) {
-        let field = self.harness.get_by_role_and_label(Role::TextInput, label);
+        self.type_into(Role::TextInput, label, text);
+    }
+
+    /// Types a number into a field and confirms it.
+    pub(super) fn enter_number(&mut self, label: &str, text: &str) {
+        self.type_into(Role::SpinButton, label, text);
+    }
+
+    fn type_into(&mut self, role: Role, label: &str, text: &str) {
+        let field = self.harness.get_by_role_and_label(role, label);
         field.focus();
         self.harness.run();
         self.press(Modifiers::COMMAND, Key::A);
         self.press(Modifiers::NONE, Key::Delete);
         self.harness
-            .get_by_role_and_label(Role::TextInput, label)
+            .get_by_role_and_label(role, label)
             .type_text(text);
         self.harness.run();
         self.press(Modifiers::NONE, Key::Enter);

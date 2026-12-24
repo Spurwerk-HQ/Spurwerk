@@ -1,4 +1,6 @@
 {
   "gridSpacingMm": 50.0,
+  "jointGapMm": 0.5,
+  "jointKinkDeg": 1.0,
   "title": ""
 }

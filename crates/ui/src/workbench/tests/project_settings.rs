@@ -114,6 +114,14 @@ fn the_radius_is_limited_with_a_box() {
 }
 
 #[test]
+fn the_largest_gap_of_a_joint_is_typed() {
+    let mut window = open(ProjectState::default(), "en-GB");
+    window.enter_number("Largest gap", "0.8");
+    let edit = window.edit();
+    assert!(edit.contains("gap: Length(0.8)"), "{edit}");
+}
+
+#[test]
 fn a_project_that_can_only_be_looked_at_keeps_its_settings() {
     let project = ProjectState {
         access: ProjectAccess::ReadOnly(Vec::new()),

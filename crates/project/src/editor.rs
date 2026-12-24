@@ -20,7 +20,6 @@ use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Refusal;
-use spwk_track::api::Tolerance;
 
 use crate::article_use::ArticleUse;
 use crate::command::Command;
@@ -74,7 +73,6 @@ struct Settings {
 #[derive(Clone, Debug)]
 pub struct Editor {
     project: Project,
-    tolerance: Tolerance,
     done: Vec<Step>,
     undone: Vec<Step>,
     /// The number of the last step made, which no other step gets.
@@ -104,7 +102,6 @@ impl Editor {
         Self {
             last_id: project.last_id(),
             project,
-            tolerance: Tolerance::default(),
             done: Vec::new(),
             undone: Vec::new(),
             last_number: START,
@@ -215,7 +212,7 @@ impl Editor {
 
     fn edit(&mut self, command: Command) -> Result<(Option<Settings>, Edit), CommandError> {
         let plan = &self.project.track;
-        let tolerance = self.tolerance;
+        let tolerance = self.project.settings.tolerance();
         // IDs are never given again, so an undone piece cannot meet its successor.
         let new_id = self.last_id.next().ok_or(Refusal::Full);
         let edit = match command {

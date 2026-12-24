@@ -17,5 +17,6 @@ pub use crate::parts::Part;
 pub use crate::parts::PartKind;
 pub use crate::project::Project;
 pub use crate::project::ProjectError;
+pub use crate::settings::GREATEST_KINK;
 pub use crate::settings::ProjectSettings;
 pub use crate::settings::ProjectSettingsError;
