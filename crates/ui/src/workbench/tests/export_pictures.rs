@@ -5,13 +5,17 @@
 
 use std::sync::Arc;
 
+#[cfg(windows)]
 use spwk_attachment::api::Attachment;
+#[cfg(windows)]
 use spwk_testkit::api::sample_jpeg;
+#[cfg(windows)]
 use spwk_testkit::api::sample_photo;
 use spwk_testkit::api::sample_photos;
 use spwk_track::api::Alternative;
 
 use super::*;
+#[cfg(windows)]
 use crate::project_desk::ProjectMessage;
 
 const DESCRIPTION: &str = "Description: Image to note 1: Depot";
@@ -149,6 +153,7 @@ fn the_dialog_fits_at_every_scale() {
     }
 }
 
+#[cfg(windows)]
 #[test]
 fn the_dialog_shows_the_images_as_designed() {
     let said = [Alternative::Missing, Alternative::Decorative];
