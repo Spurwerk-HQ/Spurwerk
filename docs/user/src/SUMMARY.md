@@ -10,4 +10,6 @@
 - [Parts for the layout](parts.md)
 - [Print and export](export.md)
 - [Languages](languages.md)
+- [Create a theme](themes.md)
+- [Add a language](translations.md)
 - [Your data](data.md)

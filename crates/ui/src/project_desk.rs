@@ -11,6 +11,7 @@ use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
+use spwk_l10n::api::Languages;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
@@ -57,6 +58,8 @@ pub enum ProjectRequest {
     Redo,
     /// Changes how the program keeps earlier versions.
     Autosave(Autosave),
+    /// Sets documents in one of these languages from now on.
+    Languages(Languages),
     /// Puts an earlier version, as a Project without a file, in place of the open one.
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.

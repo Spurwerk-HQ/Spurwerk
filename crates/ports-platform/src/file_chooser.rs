@@ -10,24 +10,40 @@ use crate::file::FileLocation;
 /// What the user is asked for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileQuestion {
-    /// Whether a file is read or written.
+    /// Whether something is read or written.
     pub purpose: FilePurpose,
     /// The title of the dialog.
     pub title: String,
-    /// The only kind of file that fits.
-    pub kind: FileKind,
 }
 
-/// What happens with the file that the user chooses.
+/// What happens at the place that the user chooses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FilePurpose {
-    /// It is read, so it has to exist.
-    Open,
-    /// It is written; the user agrees in the dialog to replacing a file.
+    /// A file of this kind is read, so it has to exist.
+    Open(FileKind),
+    /// A file is written; the user agrees in the dialog to replacing one.
     Save {
+        /// The kind of the file.
+        kind: FileKind,
         /// The name offered first, without the extension.
         suggested_name: String,
     },
+    /// A folder is made, so nothing may be at its place.
+    NewFolder {
+        /// The name offered first.
+        suggested_name: String,
+    },
+}
+
+impl FilePurpose {
+    /// The only kind of file that fits, or `None` for a folder.
+    #[must_use]
+    pub const fn kind(&self) -> Option<&FileKind> {
+        match self {
+            Self::Open(kind) | Self::Save { kind, .. } => Some(kind),
+            Self::NewFolder { .. } => None,
+        }
+    }
 }
 
 /// A kind of file.
@@ -35,8 +51,10 @@ pub enum FilePurpose {
 pub struct FileKind {
     /// What the user calls such files.
     pub name: String,
-    /// The extension without its dot.
+    /// The extension without its dot; a file that is written gets it.
     pub extension: &'static str,
+    /// Further extensions of files that can be read.
+    pub others: &'static [&'static str],
 }
 
 /// What the user answered.
@@ -46,7 +64,7 @@ pub enum FileAnswer {
     Waiting,
     /// The user chose no file.
     Cancelled,
-    /// The user chose this file, which has the extension of the question when it is written.
+    /// The user chose this place, which has the extension of the question when a file is written.
     Chosen(FileLocation),
     /// The platform shows no dialog.
     Failed,

@@ -1,0 +1,26 @@
+[package]
+name = "spwk-user-packs"
+description = "Themes and languages of the user: read, installed, replaced and removed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "adapter"
+
+[lints]
+workspace = true
+
+[dependencies]
+skrifa.workspace = true
+spwk-ports-platform.workspace = true
+spwk-ports-storage.workspace = true
+thiserror.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+spwk-testkit.workspace = true

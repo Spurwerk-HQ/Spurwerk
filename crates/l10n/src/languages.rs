@@ -8,6 +8,7 @@ use std::sync::Arc;
 use crate::bundled;
 use crate::bundled::SOURCE_LANGUAGE;
 use crate::error::LanguageError;
+use crate::manifest::FontChoice;
 use crate::pack::Pack;
 
 const ALL_PERCENT: usize = 100;
@@ -33,6 +34,18 @@ impl Language {
     #[must_use]
     pub fn native_name(&self) -> &str {
         &self.first.manifest().native_name
+    }
+
+    /// The tags of the languages that give the messages this one lacks, first the nearest.
+    #[must_use]
+    pub fn fallback(&self) -> &[String] {
+        &self.first.manifest().fallback
+    }
+
+    /// The font that the language brings or names.
+    #[must_use]
+    pub fn font(&self) -> Option<&FontChoice> {
+        self.first.manifest().font.as_ref()
     }
 
     /// How many percent of the messages do not come from the source language, rounded down.

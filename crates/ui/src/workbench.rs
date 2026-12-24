@@ -40,8 +40,10 @@ use crate::easement_dialog::EasementDialog;
 use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
+use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
+use crate::pack_flow::PackFlow;
 use crate::parallel_dialog::ParallelDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
@@ -83,6 +85,7 @@ enum OpenDialog {
 pub(crate) struct Workbench {
     languages: Languages,
     themes: Vec<InstalledTheme>,
+    fonts: LanguageFonts,
     workspaces: Vec<Workspace>,
     preferences: Preferences,
     store: Box<dyn PreferenceStore>,
@@ -95,6 +98,7 @@ pub(crate) struct Workbench {
     /// The dialog that the user opened from the menus.
     dialog: Option<OpenDialog>,
     pages: PageFlow,
+    packs: PackFlow,
     project: ProjectFlow,
     /// The title that the main window has.
     title: String,
@@ -133,9 +137,11 @@ impl Workbench {
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let screen = FullScreen::new(preferences.full_screen);
+        let packs = PackFlow::new(setup.packs, &setup.languages);
         Ok(Self {
             languages: setup.languages,
             themes,
+            fonts: LanguageFonts::default(),
             workspaces,
             preferences,
             store: setup.store,
@@ -147,6 +153,7 @@ impl Workbench {
             notices: setup.notices,
             dialog: None,
             pages: PageFlow::new(setup.browser),
+            packs,
             project: ProjectFlow::new(
                 setup.desk,
                 FileRequest::new(setup.chooser, setup.places),
@@ -179,7 +186,8 @@ impl Workbench {
             let preferences = &self.preferences.look;
             self.kit = self.look.kit(default, others, preferences, platform);
         }
-        self.kit.install(context);
+        let fonts = self.fonts.in_order(&self.languages, self.translator.tag());
+        self.kit.install(context, &fonts);
         context.set_zoom_factor(self.zoom());
     }
 
@@ -258,6 +266,7 @@ impl Workbench {
         for text in self.project.take_done(&self.translator) {
             self.toasts.push(text);
         }
+        self.show_packs(ui);
         self.toasts.show(ui, &self.kit, &self.translator);
         self.pages.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
@@ -284,6 +293,7 @@ impl Workbench {
             || !self.notices.is_empty()
             || self.screen.has_dialog()
             || self.pages.has_dialog()
+            || self.packs.has_dialog()
             || self.project.is_modal()
     }
 
@@ -302,6 +312,8 @@ impl Workbench {
             GuideTopic::Data
         } else if self.project.is_modal() {
             GuideTopic::Project
+        } else if self.packs.has_dialog() {
+            GuideTopic::Settings
         } else if let Some(dialog) = &self.dialog {
             match dialog {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
@@ -380,6 +392,7 @@ impl App for Workbench {
 }
 
 mod commands;
+mod packs;
 mod panels;
 mod settings;
 

@@ -82,9 +82,9 @@ Every UI language of Spurwerk is a **language pack**: a folder named by its lang
 example `fr-FR` or `de-AT`) with [Fluent](https://projectfluent.org/) text files and a short
 manifest `language.toml`. The app loads packs at run time, so a new language needs no programming,
 no build and no new release ([ADR-0006](docs/adr/0006-ui-languages-as-fluent-language-packs.md),
-[04 §7.6](docs/plan/04-architecture.md)). Until the app exists this section describes the planned
-workflow; the user guide gets the step-by-step chapter "Adding a language" with the translator
-tools (R-DOC-6).
+[04 §7.6](docs/plan/04-architecture.md)). The user
+guide shows every step in the chapter [Add a language](docs/user/src/translations.md); the format is
+in [`docs/spec/language-pack/`](docs/spec/language-pack/1/README.md).
 
 **Adding a language for yourself**
 
@@ -93,7 +93,7 @@ tools (R-DOC-6).
 2. Translate the `.ftl` files with any text editor. Keep each message ID and its variables
    (`{ $count }`); use Fluent's selectors for plurals, gender and cases of your language. Fill in
    the manifest: names, fallback language, licence (`GPL-3.0-or-later` for a pack you share),
-   decimal separator, digit grouping, date and time formats.
+   decimal separator, digit grouping, date format, and a font if Noto Sans lacks your script.
 3. Let the app check the pack: it lists syntax errors, missing and obsolete messages and changed
    variables, with file and line. It warns about right-to-left text, which the app cannot lay
    out correctly yet (O-28).
@@ -122,8 +122,10 @@ the control panel and the 3D view. The bundled themes (Dark, which the app start
 High contrast light, High contrast dark and Dimmed) are packs like any other, and the app switches
 themes at run time
 ([ADR-0010](docs/adr/0010-themes-as-token-based-theme-packs.md),
-[04 §7.7](docs/plan/04-architecture.md)). Until the app exists this section describes the planned
-workflow; the user guide gets the step-by-step chapter "Creating a theme" (R-DOC-8).
+[04 §7.7](docs/plan/04-architecture.md)). The user guide shows every step in the
+chapter [Create a theme](docs/user/src/themes.md); the format is in
+[`docs/spec/theme-pack/`](docs/spec/theme-pack/1/README.md). The theme editor and the gallery that
+this section names do not exist yet.
 
 **Creating a theme for yourself**
 

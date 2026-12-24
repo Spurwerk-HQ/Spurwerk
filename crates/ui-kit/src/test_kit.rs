@@ -47,7 +47,7 @@ pub(crate) fn harness_with<'a, State: 'a>(
     Harness::builder()
         .with_size(SIZE)
         .with_os(os)
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui_state(
             move |ui, state| {
                 let ground = kit.colour(ColourToken::SurfacePanel);

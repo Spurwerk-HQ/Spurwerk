@@ -87,8 +87,10 @@ spwk-store-settings.workspace = true
 spwk-theme = { workspace = true, optional = true }
 thiserror.workspace = true
 spwk-ui = { workspace = true, optional = true }
+spwk-user-packs.workspace = true
 
 [dev-dependencies]
 glam.workspace = true
 spwk-geometry.workspace = true
 spwk-testkit.workspace = true
+zip.workspace = true

@@ -3,17 +3,20 @@
 
 //! The packs that the user put into the data root.
 
+use std::path::Path;
+
 use spwk_data_root::api::DataRoot;
-use spwk_data_root::api::PackFile;
-use spwk_data_root::api::PackFolderProblem;
-use spwk_data_root::api::PackShape;
+use spwk_data_root::api::DataRootError;
 use spwk_data_root::api::Section;
 use spwk_l10n::api::CatalogueFile;
+use spwk_l10n::api::FontChoice;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Pack as LanguagePack;
 use spwk_l10n::api::PackSource as LanguageSource;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::ByteLimit;
+use spwk_ports_platform::api::FileError;
+use spwk_ports_platform::api::FileLocation;
 #[cfg(feature = "desktop")]
 use spwk_theme::api::InstalledTheme;
 #[cfg(feature = "desktop")]
@@ -24,20 +27,47 @@ use spwk_theme::api::PackSource as ThemeSource;
 use spwk_theme::api::ThemeError;
 #[cfg(feature = "desktop")]
 use spwk_theme::api::TokenFile;
+use spwk_user_packs::api::PackContent;
+use spwk_user_packs::api::PackFile;
+use spwk_user_packs::api::PackProblem;
+use spwk_user_packs::api::PackShape;
 
 use crate::start_error::StartError;
 
-const LANGUAGES: PackShape = PackShape {
-    endings: &["toml", "ftl"],
-    files: spwk_l10n::api::MAX_CATALOGUE_FILES + 1,
-    file_size: ByteLimit::new(spwk_l10n::api::MAX_FILE_BYTES as u64),
+/// The largest text beside a pack, such as a licence, and the most of them.
+const NOTE_SIZE: ByteLimit = ByteLimit::new(1 << 20);
+const NOTES: usize = 8;
+
+/// The largest font in a language pack.
+const FONT_SIZE: ByteLimit = ByteLimit::new(32 << 20);
+
+const LANGUAGE_FILE: ByteLimit = ByteLimit::new(spwk_l10n::api::MAX_FILE_BYTES as u64);
+
+pub(crate) const LANGUAGES: PackShape = PackShape {
+    manifest: spwk_l10n::api::MANIFEST_NAME,
+    endings: &[
+        ("toml", LANGUAGE_FILE),
+        ("ftl", LANGUAGE_FILE),
+        ("ttf", FONT_SIZE),
+        ("otf", FONT_SIZE),
+        ("txt", NOTE_SIZE),
+        ("md", NOTE_SIZE),
+    ],
+    files: spwk_l10n::api::MAX_CATALOGUE_FILES + 1 + NOTES,
 };
 
 #[cfg(feature = "desktop")]
-const THEMES: PackShape = PackShape {
-    endings: &["toml"],
-    files: spwk_theme::api::MAX_TOKEN_FILES + 1,
-    file_size: ByteLimit::new(spwk_theme::api::MAX_FILE_BYTES as u64),
+pub(crate) const THEMES: PackShape = PackShape {
+    manifest: spwk_theme::api::MANIFEST_NAME,
+    endings: &[
+        (
+            "toml",
+            ByteLimit::new(spwk_theme::api::MAX_FILE_BYTES as u64),
+        ),
+        ("txt", NOTE_SIZE),
+        ("md", NOTE_SIZE),
+    ],
+    files: spwk_theme::api::MAX_TOKEN_FILES + 1 + NOTES,
 };
 
 /// Why a pack of the user is not used.
@@ -45,10 +75,7 @@ const THEMES: PackShape = PackShape {
 pub(crate) enum PackRefusal {
     /// The folder cannot be read.
     #[error(transparent)]
-    Folder(#[from] PackFolderProblem),
-    /// The folder has no manifest.
-    #[error("the file {0} is missing")]
-    NoManifest(&'static str),
+    Folder(#[from] PackProblem),
     /// The folder has another name than the pack.
     #[error("the folder must be called {0}")]
     WrongFolder(String),
@@ -105,94 +132,131 @@ pub(crate) fn themes(
     themes
 }
 
-/// Reads the packs in `section` with `parse`, which also gets the name of the folder.
+/// Reads the packs in `section` with `parse` and reports those that cannot be used.
 fn read<T>(
     data_root: &DataRoot,
     section: Section,
     shape: &PackShape,
-    parse: impl Fn(&str, &[PackFile]) -> Result<T, PackRefusal>,
+    parse: impl Fn(&PackContent) -> Result<(String, T), PackRefusal>,
     refused: impl Fn(String, PackRefusal) -> StartError,
     problems: &mut Vec<StartError>,
 ) -> Vec<T> {
-    let folders = data_root
-        .section(section)
-        .and_then(|folder| spwk_data_root::api::read_packs(&NativeFileService, &folder, shape));
-    let folders = folders.unwrap_or_else(|problem| {
+    let found = data_root.section(section).and_then(|folder| {
+        find(&folder, shape, parse).map_err(|error| DataRootError {
+            folder,
+            problem: error.into(),
+        })
+    });
+    let found = found.unwrap_or_else(|problem| {
         problems.push(StartError::DataRoot(problem));
         Vec::new()
     });
     let mut packs = Vec::new();
-    for folder in folders {
-        let (name, pack) = match folder {
-            Ok(folder) => {
-                let pack = parse(&folder.name, &folder.files);
-                (folder.name, pack)
-            }
-            Err(error) => (error.name, Err(error.problem.into())),
-        };
+    for (name, pack) in found {
         match pack {
-            Ok(pack) => packs.push(pack),
+            Ok((_, pack)) => packs.push(pack),
             Err(refusal) => problems.push(refused(name, refusal)),
         }
     }
     packs
 }
 
-/// Reads the language pack in the folder `name`, which has to be its tag.
-fn language(name: &str, files: &[PackFile]) -> Result<LanguagePack, PackRefusal> {
-    let (manifest, others) = split(files, spwk_l10n::api::MANIFEST_NAME)?;
-    let catalogue: Vec<_> = others
-        .map(|file| CatalogueFile {
-            name: &file.name,
-            text: &file.text,
-        })
-        .collect();
-    let pack = LanguagePack::parse(&LanguageSource {
-        manifest,
-        catalogue: &catalogue,
-    })?;
-    check_folder(name, &pack.manifest().tag)?;
-    Ok(pack)
+/// The name of a folder and the pack in it with its files, or why it is not used.
+pub(crate) type Found<T> = (String, Result<(PackContent, T), PackRefusal>);
+
+/// Reads the packs in `folder` with `parse`, which names each of them.
+pub(crate) fn find<T>(
+    folder: &FileLocation,
+    shape: &PackShape,
+    parse: impl Fn(&PackContent) -> Result<(String, T), PackRefusal>,
+) -> Result<Vec<Found<T>>, FileError> {
+    let read = spwk_user_packs::api::read_packs(&NativeFileService, folder, shape)?;
+    let packs = read.into_iter().map(|read| {
+        let content = match read {
+            Ok(content) => content,
+            Err(error) => return (error.name, Err(error.problem.into())),
+        };
+        let folder = content.name.clone();
+        let pack = parse(&content).and_then(|(name, pack)| {
+            // So no name stands twice.
+            if name == folder {
+                Ok((content, pack))
+            } else {
+                Err(PackRefusal::WrongFolder(name))
+            }
+        });
+        (folder, pack)
+    });
+    Ok(packs.collect())
 }
 
-/// Reads the theme in the folder `name`, which has to be its ID.
-#[cfg(feature = "desktop")]
-fn theme(name: &str, files: &[PackFile]) -> Result<ThemePack, PackRefusal> {
-    let (manifest, others) = split(files, spwk_theme::api::MANIFEST_NAME)?;
-    let token_files: Vec<_> = others
-        .map(|file| TokenFile {
-            name: &file.name,
-            text: &file.text,
-        })
-        .collect();
-    let pack = ThemePack::parse(&ThemeSource {
-        manifest,
-        token_files: &token_files,
-    })?;
-    check_folder(name, &pack.manifest().id)?;
-    Ok(pack)
-}
-
-/// The text of the file called `manifest` and the other files.
-fn split<'a>(
-    files: &'a [PackFile],
-    manifest: &'static str,
-) -> Result<(&'a str, impl Iterator<Item = &'a PackFile>), PackRefusal> {
-    let is_manifest = move |file: &&PackFile| file.name == manifest;
-    let text = files
-        .iter()
-        .find(is_manifest)
-        .map(|file| file.text.as_str());
-    let text = text.ok_or(PackRefusal::NoManifest(manifest))?;
-    let others = files.iter().filter(move |file| !is_manifest(file));
-    Ok((text, others))
-}
-
-/// Checks that a folder is called as its pack calls itself, so that no name stands twice.
-fn check_folder(folder: &str, name: &str) -> Result<(), PackRefusal> {
-    if folder == name {
-        Ok(())
-    } else {
-        Err(PackRefusal::WrongFolder(name.to_owned()))
+/// Reads a language pack and names it by its tag; whether its font is sound stays open.
+pub(crate) fn language(pack: &PackContent) -> Result<(String, LanguagePack), PackRefusal> {
+    let language = with_language(pack, LanguagePack::parse)??;
+    if let Some(FontChoice::File { name, licence }) = &language.manifest().font {
+        for name in [name, licence] {
+            if !pack.files.iter().any(|file| file.name == *name) {
+                return Err(PackProblem::NoFile(name.clone()).into());
+            }
+        }
     }
+    Ok((language.manifest().tag.clone(), language))
+}
+
+/// Gives `use_it` the texts of a language pack.
+pub(crate) fn with_language<T>(
+    pack: &PackContent,
+    use_it: impl FnOnce(&LanguageSource<'_>) -> T,
+) -> Result<T, PackProblem> {
+    let mut catalogue = Vec::new();
+    for file in with_ending(pack, "ftl") {
+        catalogue.push(CatalogueFile {
+            name: &file.name,
+            text: file.text()?,
+        });
+    }
+    Ok(use_it(&LanguageSource {
+        manifest: text_of(pack, spwk_l10n::api::MANIFEST_NAME)?,
+        catalogue: &catalogue,
+    }))
+}
+
+/// Reads a theme and names it by its ID.
+#[cfg(feature = "desktop")]
+pub(crate) fn theme(pack: &PackContent) -> Result<(String, ThemePack), PackRefusal> {
+    let pack = with_theme(pack, ThemePack::parse)??;
+    Ok((pack.manifest().id.clone(), pack))
+}
+
+/// Gives `use_it` the texts of a theme.
+#[cfg(feature = "desktop")]
+pub(crate) fn with_theme<T>(
+    pack: &PackContent,
+    use_it: impl FnOnce(&ThemeSource<'_>) -> T,
+) -> Result<T, PackProblem> {
+    let mut token_files = Vec::new();
+    for file in with_ending(pack, "toml") {
+        if file.name != spwk_theme::api::MANIFEST_NAME {
+            token_files.push(TokenFile {
+                name: &file.name,
+                text: file.text()?,
+            });
+        }
+    }
+    Ok(use_it(&ThemeSource {
+        manifest: text_of(pack, spwk_theme::api::MANIFEST_NAME)?,
+        token_files: &token_files,
+    }))
+}
+
+fn text_of<'a>(pack: &'a PackContent, name: &'static str) -> Result<&'a str, PackProblem> {
+    let file = pack.files.iter().find(|file| file.name == name);
+    let file = file.ok_or(PackProblem::NoManifest(name))?;
+    file.text()
+}
+
+fn with_ending<'a>(pack: &'a PackContent, ending: &str) -> impl Iterator<Item = &'a PackFile> {
+    let has_ending =
+        move |file: &&PackFile| Path::new(&file.name).extension() == Some(ending.as_ref());
+    pack.files.iter().filter(has_ending)
 }

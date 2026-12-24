@@ -181,8 +181,9 @@ impl Window {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
             };
-            assert_eq!(question.kind.extension, extension);
-            assert!(matches!(question.purpose, FilePurpose::Save { .. }));
+            assert!(
+                matches!(&question.purpose, FilePurpose::Save { kind, .. } if kind.extension == extension)
+            );
             content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
         });
         self.harness.run_steps(3);

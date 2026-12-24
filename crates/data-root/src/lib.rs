@@ -9,6 +9,5 @@ mod error;
 mod layout;
 mod lock;
 mod override_list;
-mod pack_folder;
 mod program_version;
 mod removal;

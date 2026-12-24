@@ -39,6 +39,7 @@ spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
 spwk-track = { path = "crates/track" }
+spwk-user-packs = { path = "crates/user-packs" }
 spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
 spwk-ui = { path = "crates/ui" }

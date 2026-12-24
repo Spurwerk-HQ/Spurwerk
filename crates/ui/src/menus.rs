@@ -74,6 +74,7 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::DataSets)),
                 item(Command::ProjectSettings),
                 item(Command::Settings),
+                item(Command::Packs),
                 MenuEntry::Separator,
                 item(Command::Quit),
             ],
@@ -153,6 +154,7 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         | Command::Arrange(_)
         | Command::FullScreen
         | Command::Settings
+        | Command::Packs
         | Command::Guide
         | Command::Quit => ItemMark::None,
     }
@@ -178,6 +180,7 @@ fn label(
         | Command::Arrange(_)
         | Command::Show(_)
         | Command::Settings
+        | Command::Packs
         | Command::Guide
         | Command::Quit => command.label(translator, platform),
     }

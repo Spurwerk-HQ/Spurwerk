@@ -18,6 +18,7 @@ pub use crate::field::LabelPlace;
 pub use crate::focus::hold as hold_keys;
 pub use crate::focus::is_visible as is_focus_visible;
 pub use crate::focus::paint_ring as paint_focus_ring;
+pub use crate::font::FallbackFont;
 pub use crate::font::print_font;
 pub use crate::keys::take_with as take_key;
 pub use crate::kit::Kit;

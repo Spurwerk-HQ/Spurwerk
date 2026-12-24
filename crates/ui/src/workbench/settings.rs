@@ -164,6 +164,7 @@ impl Workbench {
                 };
                 self.translator = translator;
                 self.preferences.language = Some(tag);
+                self.apply_look(ui);
             }
             Change::Look(look) => {
                 self.preferences.look = look;

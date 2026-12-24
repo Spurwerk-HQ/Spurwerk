@@ -6,6 +6,7 @@
 pub use crate::data_root_place::locate_data_root;
 pub use crate::document_folder::locate_documents;
 pub use crate::file_service::NativeFileService;
+pub use crate::font_folders::locate_fonts;
 pub use crate::guide_place::locate_guide;
 pub use crate::look::NativeLook;
 pub use crate::opener::NativeOpener;

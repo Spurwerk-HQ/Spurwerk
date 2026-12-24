@@ -179,6 +179,11 @@ impl ProjectFlow {
         }
     }
 
+    /// Asks the user for files, one at a time.
+    pub(crate) const fn files(&mut self) -> &mut FileRequest {
+        &mut self.files
+    }
+
     /// The newest state of the Project.
     pub(crate) fn state(&mut self) -> &ProjectState {
         self.desk.state()

@@ -97,7 +97,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
     let mut project = Arc::new(editor.project().clone());
     let mut harness = Harness::builder()
         .with_size(SIZE)
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui_state(
             move |ui, desk: &mut Desk| {
                 if *project != *desk.editor.project() {

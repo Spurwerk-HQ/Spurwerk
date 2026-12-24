@@ -52,6 +52,7 @@ mod help;
 mod imports;
 mod layers;
 mod looks;
+mod packs;
 mod parts;
 mod paths;
 mod plan;
@@ -122,6 +123,7 @@ struct Window {
     opened: Opened,
     files: project::Files,
     looks: FakeLooks,
+    packs: packs::Packs,
 }
 
 /// What a test starts the window with.
@@ -195,7 +197,9 @@ impl Start {
         let dark = spwk_theme::api::default_theme().unwrap();
         let mut themes = spwk_theme::api::bundled_themes(&dark).unwrap();
         themes.extend(self.user_themes);
+        let packs = packs::Packs::default();
         let setup = Setup {
+            packs: packs.desk(),
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
             themes: (dark, themes),
             workspaces: (first, others.to_vec()),
@@ -230,7 +234,7 @@ impl Start {
             .with_size(self.size)
             .with_os(os)
             .with_context_setup(move |context| {
-                kit.install(context);
+                kit.install(context, &[]);
                 context.set_embed_viewports(false);
                 context.add_plugin(desktop::Screens::default());
             })
@@ -247,6 +251,7 @@ impl Start {
             opened,
             files,
             looks,
+            packs,
         }
     }
 }

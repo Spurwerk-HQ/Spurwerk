@@ -141,6 +141,9 @@ impl ProjectDesk for FakeDesk {
             }
             ProjectRequest::Import(set) => format!("import {}", set.source().collection),
             ProjectRequest::RemoveImport(id) => format!("remove {id}"),
+            ProjectRequest::Languages(languages) => {
+                format!("{} languages", languages.iter().count())
+            }
         };
         self.files.change(|content| content.requests.push(text));
     }
@@ -383,13 +386,18 @@ fn an_untitled_project_is_saved_where_the_user_says() {
     });
     window.press(Modifiers::COMMAND, Key::S);
     assert_eq!(window.files.requests(), ["save as Harbour.spwk"]);
-    let purpose = FilePurpose::Save {
-        suggested_name: "Untitled".to_owned(),
-    };
+
     let questions = window.files.0.borrow().questions.clone();
     assert_eq!(questions.len(), 1);
-    assert_eq!(questions[0].purpose, purpose);
-    assert_eq!(questions[0].kind.extension, "spwk");
+    let FilePurpose::Save {
+        kind,
+        suggested_name,
+    } = &questions[0].purpose
+    else {
+        panic!("{questions:?}");
+    };
+    assert_eq!(suggested_name, "Untitled");
+    assert_eq!(kind.extension, "spwk");
 }
 
 #[test]

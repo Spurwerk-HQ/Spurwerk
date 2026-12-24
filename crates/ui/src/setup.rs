@@ -12,6 +12,7 @@ use spwk_theme::api::InstalledTheme;
 use crate::browser::Browser;
 use crate::exporters::Exporters;
 use crate::look::PlatformLooks;
+use crate::pack_desk::PackDesk;
 use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
@@ -35,6 +36,8 @@ pub struct Setup {
     pub store: Box<dyn PreferenceStore>,
     /// Holds the open Project.
     pub desk: Box<dyn ProjectDesk>,
+    /// Keeps the themes and languages of the user.
+    pub packs: Box<dyn PackDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Tells what is on the disk, for the dialog that takes the place of the platform's.

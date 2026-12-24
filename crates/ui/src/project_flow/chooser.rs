@@ -37,19 +37,21 @@ impl ProjectFlow {
                 (MessageId::new("import-title"), (file.name, file.extension))
             }
         };
+        let kind = FileKind {
+            name: translator.text(kind).into_owned(),
+            extension,
+            others: &[],
+        };
         let purpose = match goal {
-            Goal::Open | Goal::Import(_) => FilePurpose::Open,
+            Goal::Open | Goal::Import(_) => FilePurpose::Open(kind),
             Goal::Save(_) | Goal::Export(_) => FilePurpose::Save {
+                kind,
                 suggested_name: project_text::name(state, translator),
             },
         };
         let question = FileQuestion {
             purpose,
             title: translator.text(title).into_owned(),
-            kind: FileKind {
-                name: translator.text(kind).into_owned(),
-                extension,
-            },
         };
         self.files.ask(question, state.file.as_ref());
         Step::Choosing(goal)

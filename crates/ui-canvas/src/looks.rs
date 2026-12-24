@@ -73,7 +73,7 @@ fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2])
     let mut harness = Harness::builder()
         .with_size(SIZE)
         .renderer(WgpuTestRenderer::from_render_state(state))
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui(move |ui| {
             let view = PlanView {
                 kit: &kit,

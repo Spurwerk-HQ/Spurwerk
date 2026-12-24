@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::alias::FormerName;
 pub use crate::bundled::HIGH_CONTRAST_DARK;
 pub use crate::bundled::HIGH_CONTRAST_LIGHT;
 pub use crate::bundled::LIGHT;

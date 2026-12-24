@@ -3486,7 +3486,9 @@ dependencies = [
  "spwk-testkit",
  "spwk-theme",
  "spwk-ui",
+ "spwk-user-packs",
  "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
@@ -3891,6 +3893,18 @@ dependencies = [
  "egui_kittest",
  "spwk-ports-platform",
  "spwk-theme",
+]
+
+[[package]]
+name = "spwk-user-packs"
+version = "0.0.0"
+dependencies = [
+ "skrifa 0.50.0",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]

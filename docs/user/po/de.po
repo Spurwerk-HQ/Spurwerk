@@ -51,6 +51,14 @@ msgstr "Drucken und exportieren"
 msgid "Languages"
 msgstr "Sprachen"
 
+#: src/SUMMARY.md src/themes.md
+msgid "Create a theme"
+msgstr "Ein Theme erstellen"
+
+#: src/SUMMARY.md src/translations.md
+msgid "Add a language"
+msgstr "Eine Sprache hinzufügen"
+
 #: src/SUMMARY.md src/data.md
 msgid "Your data"
 msgstr "Deine Daten"
@@ -1456,28 +1464,172 @@ msgid "**Scale:** the size of everything in the window, from 80 % to 200 %. If y
 msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %. Hast du im System größeren Text eingestellt, wächst der Text in Spurwerk mit."
 
 #: src/languages.md
-msgid "Add a language"
-msgstr "Eine Sprache hinzufügen"
+msgid "Install a theme or a language"
+msgstr "Ein Theme oder eine Sprache installieren"
 
 #: src/languages.md
-msgid "A language pack is a folder with text files. Put it into the folder `languages` of your [data folder](data.md#content) and start Spurwerk again. The language is then in the list."
-msgstr "Ein Sprachpaket ist ein Ordner mit Textdateien. Lege ihn in den Ordner `languages` deines [Datenordners](data.md#content) und starte Spurwerk neu. Danach steht die Sprache in der Liste."
+msgid "Choose _File > Themes and languages_, then _Install_."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_."
 
 #: src/languages.md
-msgid "If a pack has an error, Spurwerk names it at the start and runs without it. Languages that are written from right to left are not shown in the right order yet."
-msgstr "Hat ein Paket einen Fehler, nennt Spurwerk ihn beim Start und läuft ohne das Paket. Sprachen, die von rechts nach links geschrieben werden, erscheinen noch nicht in der richtigen Reihenfolge."
+msgid "Choose the ZIP file. If you have a folder instead, choose the file `theme.toml` or `language.toml` in it."
+msgstr "Wähle die ZIP-Datei. Hast du stattdessen einen Ordner, wähle darin die Datei `theme.toml` oder `language.toml`."
 
 #: src/languages.md
-msgid "Add a theme"
-msgstr "Ein Theme hinzufügen"
+msgid "Read what Spurwerk found. Errors keep it from being installed, warnings do not."
+msgstr "Lies, was Spurwerk gefunden hat. Fehler verhindern die Installation, Warnungen nicht."
 
 #: src/languages.md
-msgid "Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again. A theme can build on each of the themes that come with the program."
-msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu. Ein Theme kann auf jedem der Themes aufbauen, die mit dem Programm kommen."
+msgid "Choose _Install_, or _Replace_ if you have another version of it."
+msgstr "Wähle _Installieren_, oder _Ersetzen_, wenn du schon eine andere Version davon hast."
 
 #: src/languages.md
-msgid "A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so in the settings."
-msgstr "Ein Theme kann nicht verbergen, was eine Anlage sicher hält. Sind seine Farben für den Nothalt, für Fehler oder für besetzte Gleise zu schlecht zu sehen, verwendet Spurwerk die des Themes, auf dem es beruht, und sagt das in den Einstellungen."
+msgid "Choose the theme or the language in the settings."
+msgstr "Wähle das Theme oder die Sprache in den Einstellungen."
+
+#: src/languages.md
+msgid "Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so."
+msgstr "Themes und Sprachen enthalten keine Programme, nur Farben und Texte. Ein Theme kann nicht verbergen, was eine Anlage sicher hält: Sind seine Farben für den Not-Halt, für Fehler oder für besetztes Gleis zu schlecht zu sehen, nimmt Spurwerk die des Themes, auf dem es aufbaut, und sagt es dir."
+
+#: src/languages.md
+msgid "Languages that are written from right to left are not shown in the right order yet."
+msgstr "Sprachen, die von rechts nach links geschrieben werden, erscheinen noch nicht in der richtigen Reihenfolge."
+
+#: src/languages.md
+msgid "Remove a theme or a language"
+msgstr "Ein Theme oder eine Sprache entfernen"
+
+#: src/languages.md
+msgid "Choose _File > Themes and languages_, the row and _Remove_. If you use it at that moment, Spurwerk goes on with one of its own."
+msgstr "Wähle _Datei > Themes und Sprachen_, die Zeile und _Entfernen_. Benutzt du es gerade, macht Spurwerk mit einem eigenen weiter."
+
+#: src/languages.md
+msgid "You can also make a theme or a language yourself: [Create a theme](themes.md), [Add a language](translations.md)."
+msgstr "Du kannst ein Theme oder eine Sprache auch selbst machen: [Ein Theme erstellen](themes.md), [Eine Sprache hinzufügen](translations.md)."
+
+#: src/themes.md
+msgid "A theme is a folder with text files. It names a theme that it is based on and sets only what should look different, so a theme with one colour is complete."
+msgstr "Ein Theme ist ein Ordner mit Textdateien. Es nennt ein Theme, auf dem es aufbaut, und legt nur fest, was anders aussehen soll. Ein Theme mit einer einzigen Farbe ist also vollständig."
+
+#: src/themes.md src/translations.md
+msgid "Begin with the template"
+msgstr "Mit der Vorlage beginnen"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Theme template_, and give the new folder a name."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Vorlage für ein Theme_, und gib dem neuen Ordner einen Namen."
+
+#: src/themes.md
+msgid "Open `theme.toml` in a text editor. Give the theme an ID, a name, your name as its author and the theme it is based on, such as `dark` or `light`."
+msgstr "Öffne `theme.toml` in einem Texteditor. Gib dem Theme eine ID, einen Namen, deinen Namen als Autor und das Theme, auf dem es aufbaut, zum Beispiel `dark` oder `light`."
+
+#: src/themes.md
+msgid "Open the file with what you want to change. Every value stands there with a comment that says what it is for. Remove the `#` before its name and write your value behind the `=`."
+msgstr "Öffne die Datei mit dem, was du ändern willst. Jeder Wert steht dort mit einem Kommentar, der sagt, wofür er da ist. Entferne das `#` vor seinem Namen und schreibe deinen Wert hinter das `=`."
+
+#: src/themes.md
+msgid "This makes the background of the window black:"
+msgstr "So wird der Hintergrund des Fensters schwarz:"
+
+#: src/themes.md
+msgid "```toml\n[surface]\nwindow = \"#000000\"\n```"
+msgstr "```toml\n[surface]\nwindow = \"#000000\"\n```"
+
+#: src/themes.md
+msgid "You can delete files in which you change nothing."
+msgstr "Dateien, in denen du nichts änderst, kannst du löschen."
+
+#: src/themes.md src/translations.md
+msgid "Check and install it"
+msgstr "Prüfen und installieren"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Install_, and choose your `theme.toml`."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `theme.toml`."
+
+#: src/themes.md
+msgid "Spurwerk lists what it found, with file and line. Correct the errors and begin again."
+msgstr "Spurwerk listet auf, was es gefunden hat, mit Datei und Zeile. Behebe die Fehler und beginne von vorn."
+
+#: src/themes.md
+msgid "Choose _Install_, then the theme in the settings."
+msgstr "Wähle _Installieren_, danach das Theme in den Einstellungen."
+
+#: src/themes.md
+msgid "A warning about contrast means that some people cannot read a text or see a line. At least 4.5 to 1 is needed for text and 3 to 1 for symbols."
+msgstr "Eine Warnung zum Kontrast heißt, dass manche Menschen einen Text nicht lesen oder eine Linie nicht sehen können. Text braucht mindestens 4,5 zu 1, Symbole brauchen 3 zu 1."
+
+#: src/themes.md
+msgid "Change it while you see it"
+msgstr "Ändern und gleich ansehen"
+
+#: src/themes.md
+msgid "The installed theme is in the folder `themes` of your [data folder](data.md#content). Change the files there and choose _Read again_ in _File > Themes and languages_. If a file has an error, Spurwerk keeps the look from before and shows the reason in the list."
+msgstr "Das installierte Theme liegt im Ordner `themes` deines [Datenordners](data.md#content). Ändere dort die Dateien und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk das Aussehen von vorher und zeigt den Grund in der Liste."
+
+#: src/themes.md src/translations.md
+msgid "Share it"
+msgstr "Weitergeben"
+
+#: src/themes.md
+msgid "Pack the folder into a ZIP file. You decide on the licence: name it in `theme.toml`. The template itself is under MIT or Apache 2.0, whose texts lie in the folder."
+msgstr "Packe den Ordner in eine ZIP-Datei. Über die Lizenz entscheidest du: Nenne sie in `theme.toml`. Die Vorlage selbst steht unter MIT oder Apache 2.0, deren Texte im Ordner liegen."
+
+#: src/translations.md
+msgid "A language is a folder with text files, which you can translate with any text editor. A text that you leave out appears in another language, so you can begin small."
+msgstr "Eine Sprache ist ein Ordner mit Textdateien, die du mit jedem Texteditor übersetzen kannst. Ein Text, den du weglässt, erscheint in einer anderen Sprache. Du kannst also klein anfangen."
+
+#: src/translations.md
+msgid "Choose _File > Themes and languages_, then _Language template_, and give the new folder a name."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Vorlage für eine Sprache_, und gib dem neuen Ordner einen Namen."
+
+#: src/translations.md
+msgid "Open `language.toml`. Enter the tag of the language, such as `fr-FR`, its names and how it writes numbers and dates."
+msgstr "Öffne `language.toml`. Trage das Kürzel der Sprache ein, zum Beispiel `fr-FR`, ihre Namen und wie sie Zahlen und Daten schreibt."
+
+#: src/translations.md
+msgid "Translate the files that end with `.ftl`. The comment above each text says where it appears."
+msgstr "Übersetze die Dateien, die auf `.ftl` enden. Der Kommentar über jedem Text sagt, wo er erscheint."
+
+#: src/translations.md
+msgid "Leave the name before the `=` as it is, and keep what stands in braces, such as `{ $count }`: Spurwerk puts a value there. If the form of a word depends on a number, write one text for each form:"
+msgstr "Lass den Namen vor dem `=`, wie er ist, und behalte, was in geschweiften Klammern steht, zum Beispiel `{ $count }`: Dort setzt Spurwerk einen Wert ein. Hängt die Form eines Wortes von einer Zahl ab, schreibe für jede Form einen Text:"
+
+#: src/translations.md
+msgid "Change only a few texts"
+msgstr "Nur einzelne Texte ändern"
+
+#: src/translations.md
+msgid "To change single words of a language that is there, give your folder the same tag and keep only the texts you change. For a regional language, such as Austrian German with the tag `de-AT`, name `de-DE` under `fallback` and translate only what differs."
+msgstr "Um einzelne Wörter einer vorhandenen Sprache zu ändern, gib deinem Ordner dasselbe Kürzel und behalte nur die Texte, die du änderst. Bei einer regionalen Sprache, zum Beispiel österreichischem Deutsch mit dem Kürzel `de-AT`, nenne unter `fallback` die Sprache `de-DE` und übersetze nur, was abweicht."
+
+#: src/translations.md
+msgid "Use another script"
+msgstr "Eine andere Schrift benutzen"
+
+#: src/translations.md
+msgid "The fonts of Spurwerk have the Latin, Greek and Cyrillic scripts. For another one, name a font in `language.toml`: one that the computer has, or a file that you put into the folder together with its licence. The licence has to allow you to pass the font on."
+msgstr "Die Schriftarten von Spurwerk enthalten die lateinische, griechische und kyrillische Schrift. Für eine andere nenne in `language.toml` eine Schriftart: eine, die der Computer hat, oder eine Datei, die du mit ihrer Lizenz in den Ordner legst. Die Lizenz muss dir erlauben, die Schriftart weiterzugeben."
+
+#: src/translations.md
+msgid "Choose _File > Themes and languages_, then _Install_, and choose your `language.toml`."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `language.toml`."
+
+#: src/translations.md
+msgid "Spurwerk lists what it found, with file and line: errors, texts that are missing and values in braces that differ from the English text."
+msgstr "Spurwerk listet auf, was es gefunden hat, mit Datei und Zeile: Fehler, fehlende Texte und Werte in Klammern, die vom englischen Text abweichen."
+
+#: src/translations.md
+msgid "Choose _Install_, then the language in the settings."
+msgstr "Wähle _Installieren_, danach die Sprache in den Einstellungen."
+
+#: src/translations.md
+msgid "After that, change the files in the folder `languages` of your [data folder](data.md#content) and choose _Read again_ in _File > Themes and languages_. If a file has an error, Spurwerk keeps the texts from before and shows the reason in the list."
+msgstr "Danach ändere die Dateien im Ordner `languages` deines [Datenordners](data.md#content) und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk die Texte von vorher und zeigt den Grund in der Liste."
+
+#: src/translations.md
+msgid "Pack the folder into a ZIP file. A translation of the texts of Spurwerk that you share stays under their licence, the GPL 3.0 or later. To bring a language into Spurwerk itself, read [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
+msgstr "Packe den Ordner in eine ZIP-Datei. Eine Übersetzung der Texte von Spurwerk, die du weitergibst, bleibt unter deren Lizenz, der GPL 3.0 oder neuer. Wie eine Sprache in Spurwerk selbst kommt, steht in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
 
 #: src/data.md
 msgid "Where your data is"

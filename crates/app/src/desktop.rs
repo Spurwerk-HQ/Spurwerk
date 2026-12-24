@@ -4,6 +4,7 @@
 //! The program with a window.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::thread;
 use std::time::SystemTime;
 
@@ -25,6 +26,8 @@ use crate::model_thread::Folders;
 use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
+use crate::pack_keeper::PackKeeper;
+use crate::pack_work::PackPlaces;
 use crate::platform_looks::LookFollower;
 use crate::preference_map;
 use crate::session::Session;
@@ -53,6 +56,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
     let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
     let user_themes = user_packs::themes(&session.data_root, &theme, &other_themes, &mut problems);
+    let bundled = Arc::new((theme.clone(), other_themes.clone()));
     other_themes.extend(user_themes);
     let themes = std::iter::once(&theme).chain(&other_themes);
     let look = &preferences.look;
@@ -67,6 +71,12 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         catalogue: folder(Section::Catalogue),
         versions: folder(Section::Autosave),
     };
+    let packs = PackKeeper::start(PackPlaces {
+        themes: folder(Section::Themes),
+        languages: folder(Section::Languages),
+        fonts: spwk_platform_native::api::locate_fonts(),
+        bundled,
+    });
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
@@ -96,6 +106,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             notices,
             store: Box::new(writer),
             desk: Box::new(desk),
+            packs: Box::new(packs),
             chooser: Box::new(NoFileChooser),
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,

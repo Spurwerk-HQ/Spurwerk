@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use spwk_format_article::api::Invalid;
 use spwk_ports_storage::api::Access;
+use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
 use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::PartName;
 use spwk_ports_storage::api::PartProblem;
@@ -106,7 +107,7 @@ impl Storage for ProjectFile {
     type Scope = Project;
 
     fn size_limit(&self) -> u64 {
-        limits::FILE as u64
+        MAX_ARCHIVE_BYTES as u64
     }
 
     fn read(&mut self, file: &[u8]) -> Result<Opened<Project>, ReadError> {

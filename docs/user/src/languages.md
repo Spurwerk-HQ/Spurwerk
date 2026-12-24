@@ -19,19 +19,25 @@ A change takes effect at once and is kept for the next start.
 - **Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in
   the system, the text in Spurwerk grows with it.
 
-## Add a language {#add}
+## Install a theme or a language {#install}
 
-A language pack is a folder with text files. Put it into the folder `languages` of your
-[data folder](data.md#content) and start Spurwerk again. The language is then in the list.
+1. Choose *File > Themes and languages*, then *Install*.
+2. Choose the ZIP file. If you have a folder instead, choose the file `theme.toml` or `language.toml`
+   in it.
+3. Read what Spurwerk found. Errors keep it from being installed, warnings do not.
+4. Choose *Install*, or *Replace* if you have another version of it.
+5. Choose the theme or the language in the settings.
 
-If a pack has an error, Spurwerk names it at the start and runs without it. Languages that are
-written from right to left are not shown in the right order yet.
+Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout
+safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see,
+Spurwerk uses those of the theme it is based on and says so.
 
-## Add a theme {#themes}
+Languages that are written from right to left are not shown in the right order yet.
 
-Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again.
-A theme can build on each of the themes that come with the program.
+## Remove a theme or a language {#remove}
 
-A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or
-for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so
-in the settings.
+Choose *File > Themes and languages*, the row and *Remove*. If you use it at that moment, Spurwerk goes
+on with one of its own.
+
+You can also make a theme or a language yourself: [Create a theme](themes.md),
+[Add a language](translations.md).

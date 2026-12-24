@@ -17,6 +17,10 @@ mod disk_places;
 mod exporters;
 #[cfg(feature = "desktop")]
 mod importers;
+#[cfg(feature = "desktop")]
+mod kept_packs;
+#[cfg(feature = "desktop")]
+mod language_fonts;
 mod log;
 #[cfg(feature = "desktop")]
 mod model;
@@ -24,6 +28,10 @@ mod model;
 mod model_thread;
 #[cfg(feature = "desktop")]
 mod no_file_chooser;
+#[cfg(feature = "desktop")]
+mod pack_keeper;
+#[cfg(feature = "desktop")]
+mod pack_work;
 #[cfg(feature = "desktop")]
 mod plan_checker;
 #[cfg(feature = "desktop")]

@@ -8,6 +8,7 @@ use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
 use spwk_catalogue::api::Catalogue;
+use spwk_l10n::api::Languages;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::ImportError;
@@ -85,6 +86,8 @@ pub(crate) enum FileJob {
     Preview(ComponentId, FileLocation),
     /// Changes the Catalogue.
     Change(CatalogueChange),
+    /// Sets documents in one of these languages from now on.
+    Languages(Languages),
 }
 
 /// What the earlier versions have to follow.
@@ -254,6 +257,10 @@ impl FileWorker<'_> {
                 let kept = self.keep(file.as_ref(), name.as_deref(), &project);
                 self.note("no version kept", kept.as_ref().err());
                 FileResult::Kept(state, kept)
+            }
+            FileJob::Languages(languages) => {
+                self.exporters = Exporters::built_in(&languages);
+                FileResult::Noted
             }
             FileJob::Note(note) => {
                 match note {

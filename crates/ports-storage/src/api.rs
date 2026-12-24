@@ -3,6 +3,10 @@
 
 //! The interface of this crate.
 
+pub use crate::archive_rule::MAX_ARCHIVE_BYTES;
+pub use crate::archive_rule::MAX_ARCHIVE_ENTRIES;
+pub use crate::archive_rule::MAX_ENTRY_NAME;
+pub use crate::archive_rule::is_entry_name;
 pub use crate::error::ReadError;
 pub use crate::error::WriteError;
 pub use crate::opened::Access;

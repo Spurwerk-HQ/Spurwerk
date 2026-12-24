@@ -56,6 +56,8 @@ pub(crate) enum Command {
     FullScreen,
     /// Opens the settings.
     Settings,
+    /// Lists the themes and languages of the user.
+    Packs,
     /// Opens the user guide.
     Guide,
     /// Ends the program.
@@ -99,7 +101,13 @@ impl Command {
             .chain(PlanCommand::EDITS)
             .chain(PlanCommand::VIEWS)
             .chain([PlanCommand::SnapToGrid]);
-        let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
+        let program = [
+            Self::FullScreen,
+            Self::Settings,
+            Self::Packs,
+            Self::Guide,
+            Self::Quit,
+        ];
         let tools = Tool::TRACK.into_iter().chain(DRAWING_TOOLS);
         let tools = tools.chain(MEASURING_TOOLS);
         let track = TrackCommand::ADDITIONS
@@ -139,6 +147,7 @@ impl Command {
             Self::Show(Workspace::Operate) => "workspace-operate",
             Self::FullScreen => "full-screen",
             Self::Settings => "settings",
+            Self::Packs => "packs",
             Self::Guide => "guide",
             Self::Quit => "quit",
         })
@@ -168,6 +177,7 @@ impl Command {
                 let platform = Arguments::new().text("platform", platform_name(platform));
                 return translator.text_with(MessageId::new("command-settings"), &platform);
             }
+            Self::Packs => MessageId::new("command-packs"),
             Self::Guide => MessageId::new("command-guide"),
             Self::Quit => MessageId::new("command-quit"),
         };
@@ -200,6 +210,7 @@ impl Command {
             | Self::Show(_)
             | Self::FullScreen
             | Self::Settings
+            | Self::Packs
             | Self::Guide
             | Self::Quit => true,
         }
@@ -229,7 +240,8 @@ impl Command {
                 | Self::Drawing(_)
                 | Self::Arrange(_)
                 | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
-                | Self::ProjectSettings,
+                | Self::ProjectSettings
+                | Self::Packs,
                 _,
             )
             | (Self::FullScreen | Self::Guide, Platform::MacOs)

@@ -5,6 +5,7 @@
 //!
 //! View code names tokens and never values. The bundled default theme, Dark, sets every token.
 
+mod alias;
 pub mod api;
 mod bundled;
 mod check;

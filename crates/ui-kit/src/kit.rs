@@ -18,6 +18,7 @@ use spwk_theme::api::Theme;
 
 use crate::focus;
 use crate::font;
+use crate::font::FallbackFont;
 use crate::platform::Platform;
 use crate::style;
 
@@ -73,11 +74,12 @@ impl Kit {
         self.cursor_width
     }
 
-    /// Prepares `context` for the components: the bundled fonts, the theme and the focus indicator.
+    /// Prepares `context` for the components: the bundled fonts with `fallbacks` for what they
+    /// lack, the theme and the focus indicator.
     ///
-    /// Call it before the first frame and again for a kit with another theme.
-    pub fn install(&self, context: &Context) {
-        font::install_fonts(context);
+    /// Call it before the first frame and again for a kit with another theme or other fonts.
+    pub fn install(&self, context: &Context, fallbacks: &[FallbackFont]) {
+        font::install_fonts(context, fallbacks);
         style::apply_theme(context, self);
         focus::install(context);
     }

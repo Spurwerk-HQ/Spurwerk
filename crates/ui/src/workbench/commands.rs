@@ -116,6 +116,7 @@ impl Workbench {
             Command::Settings => {
                 self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
             }
+            Command::Packs => self.packs.open(ui),
             Command::ProjectSettings => self.dialog = Some(OpenDialog::ProjectSettings),
             Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),

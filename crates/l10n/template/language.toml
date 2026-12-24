@@ -21,3 +21,12 @@ licence = "GPL-3.0-or-later"
 decimal-separator = ","
 group-separator = " "
 date = "dd/MM/yyyy"
+
+# Only for characters that Noto Sans lacks: a font of the system, or one that lies beside this file
+# together with its licence, which has to allow you to pass it on. To use it, remove the # before the
+# line [font] and before one of the two choices.
+# [font]
+# system = "Noto Sans Georgian"
+#
+# file = "NotoSansGeorgian-Regular.ttf"
+# licence-file = "OFL.txt"

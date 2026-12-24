@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::alias::FormerName;
 use crate::contrast::ContrastProblem;
 use crate::error::ThemeError;
 use crate::installed::InstalledTheme;
@@ -34,6 +35,8 @@ pub enum ThemeFinding {
         /// Where the theme sets it.
         place: Option<ThemePlace>,
     },
+    /// A token has another name now; the theme works all the same.
+    Renamed(FormerName),
     /// Two colours are too hard to tell apart.
     Contrast {
         /// The pair with its ratio.
@@ -61,6 +64,7 @@ pub fn check(
         pack,
         mut problems,
         places,
+        former_names,
     } = match Reading::of(source) {
         Ok(reading) => reading,
         Err(problem) => return refused(vec![problem]),
@@ -78,7 +82,10 @@ pub fn check(
     };
     match InstalledTheme::based_on(base, pack) {
         Ok(theme) if problems.is_empty() => ThemeCheck {
-            findings: warnings(&theme, &places),
+            findings: warnings(&theme, &places)
+                .into_iter()
+                .chain(former_names.into_iter().map(ThemeFinding::Renamed))
+                .collect(),
             theme: Some(theme),
         },
         Ok(_) => refused(problems),
@@ -146,6 +153,7 @@ mod tests {
                 ThemeFinding::Refused(ThemeError::At { line, .. }) => Some(*line),
                 ThemeFinding::Refused(_)
                 | ThemeFinding::Replaced { .. }
+                | ThemeFinding::Renamed(_)
                 | ThemeFinding::Contrast { .. } => None,
             })
             .collect();

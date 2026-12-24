@@ -200,4 +200,26 @@ of ours takes its place, so that no command ends in a dead end.
   instead of a file, no access, out of reach.
 - A file that exists is replaced only after a confirmation with the destructive button "Replace";
   "Cancel" there leads back to the path.
+- Where a new folder is asked for, the field is called "Path of the new folder", the default button is
+  "Save", and a folder or file that exists is told at the field: nothing is written into it.
 - The window never waits for the disk; a place that does not answer leaves the dialog usable.
+
+## 15. Themes and languages of the user
+
+"Themes and languages…" in the menu "File" opens one dialog for both, because they are installed,
+updated and removed in the same way.
+
+- A table lists what the user added, with name, kind, version and state. Without an entry, a line of
+  text takes its place. The bundled ones are not listed; they cannot be removed.
+- An entry that cannot be used says "Not used", and one whose files were spoilt while the program runs
+  "Earlier state". Below the table stands the reason for the selected entry.
+- "Install…" asks for a ZIP file or for the manifest in a folder. Nothing is installed before a second
+  dialog has shown what was found: the name with its version, or both versions for an update, and a
+  table of all findings with their weight, file and line, errors first. Below the table stands the
+  whole text of the selected finding. With an error, the only button is "Close".
+- "Remove…" asks first (§7). Whoever removes the theme or language in use gets a bundled theme, or the
+  first fallback language.
+- For authors, "Theme template…" and "Language template…" write a new folder, and "Read again" takes
+  over what was changed in the data folder, without a restart.
+- Done work is told by a toast, a failure by a dialog with its reason. Reasons for authors are English
+  and name what stands in the file.

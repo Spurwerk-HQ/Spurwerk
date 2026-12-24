@@ -218,6 +218,7 @@ types only, no I/O.
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
+| `user-packs` | The theme and language packs that a user puts into the data root (§7.6, §7.7): reads them from a folder or a ZIP file with the limits and path rules of ADR-0005 rule 5, installs, replaces and removes them, and leaves the earlier version in place if a step fails; writes a template into a new folder; finds the font of a language among the system's and looks through every font before the UI draws with it. What a pack says is the business of `theme` and `l10n`. |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
@@ -600,6 +601,7 @@ connections of ADR-0058 rule 5.
 | Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
 | Browser thread, one per page, ended by the platform's answer | `Opener` of `ports-platform`: handing a page of the guide or of the web to the browser, which some platforms answer only once the browser ends | The page | Taken or not, by channel |
 | File place thread, one per path the user enters, ended by the disk's answer | `FileService::find`: whether a path names a file, a folder or nothing, for the dialog of design system 13 §14; a network folder may take its time | The path | What is there, by channel |
+| Pack thread, one per request of the dialog of design system 13 §15 and one at the start | `user-packs` with `theme` and `l10n`: reads, checks, installs and removes themes and languages, writes templates, looks for fonts | The request and what the packs held when they could last be used | The packs, the findings and the fonts, by channel |
 | Platform look thread | `LookSource` of `ports-platform`: the platform's settings for light or dark, contrast, motion, text scale and text cursor (§7.8); the program does not wait for it when it ends | Asks of the UI to read again, on focus gain; signals of the platform | Each change by channel, and a wake-up to the UI |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
@@ -956,6 +958,10 @@ languages/
   whose text is blank, too long or cannot be formatted falls back like a missing one.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
+- **Installing:** the dialog of design system 13 §15 installs, updates, removes and reloads packs while
+  the program runs. If a file is spoilt afterwards, the pack stays as it was last read until the
+  program ends, and the dialog says why. Whoever removes the present language gets the first of its
+  fallback languages. The format is in [`docs/spec/language-pack/`](../spec/language-pack/1/README.md).
 - **Translator tools:** template export, pack check with file and line, reload on request
   (R-L10N-7, R-L10N-8). The template of `l10n` is a manifest to fill in, the licence and the files
   of `en-GB` with their comments; it is a valid pack at every moment. The check lists every finding
@@ -965,8 +971,12 @@ languages/
 - **Formatting:** plural rules come from CLDR through `fluent-bundle`; number and date formats
   from the pack's manifest; lengths follow the unit setting, not the language.
 - **Scripts:** a pack for a script the bundled fonts do not cover brings a font under a licence
-  that allows redistribution or names a system font, registered at run time with
-  `Context::add_font`. Complex scripts that run left to right are shaped correctly; right-to-left
+  that allows redistribution or names a system font. `user-packs` looks through it first, because
+  egui panics at a font that it cannot read and a glyph of any size would take memory without
+  limit: at most 64 MiB, in a pack 32 MiB, and no outline that reaches farther than 16 font sizes.
+  The font serves only for characters that the bundled fonts lack, first that of the present
+  language, then those of its fallbacks and of the others. Printed and exported documents use the
+  bundled fonts only. Complex scripts that run left to right are shaped correctly; right-to-left
   scripts wait until egui supports bidirectional text (O-28, register of egui deviations in
   [design system 08](../design/system/08-component-format.md) §2), and a user pack with
   right-to-left text installs with a warning.
@@ -1013,6 +1023,11 @@ themes/
   a surface where the value of no base theme can be read either; its author then has to set that
   token as well. The settings name the safety tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
+- **Installing:** as for languages (§7.6), in the same dialog. Whoever removes the present theme gets a
+  bundled one. The format is in [`docs/spec/theme-pack/`](../spec/theme-pack/1/README.md). Fonts and
+  icon sets of ADR-0010 rule 3 are not read yet.
+- **Token names:** the table of aliases in `theme` keeps every former name of the schema; the check
+  names each that a theme still uses.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18). The template of `theme` is a manifest to fill in, both licence texts and every
   token file of the default theme with its comments and without values. The check lists every finding
@@ -1476,7 +1491,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP, and `user-packs` to read themes and languages. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |

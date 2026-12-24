@@ -14,7 +14,9 @@ cargo-fuzz = true
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+font = ["crates/user-packs/"]
 language = ["crates/l10n/"]
+pack = ["crates/user-packs/", "crates/ports-storage/"]
 project = ["crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
 xtrackcad = ["crates/import-xtrackcad/"]
@@ -25,10 +27,12 @@ spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
+spwk-ports-platform = { path = "../crates/ports-platform" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
+spwk-user-packs = { path = "../crates/user-packs" }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -44,8 +48,22 @@ doc = false
 bench = false
 
 [[bin]]
+name = "font"
+path = "fuzz_targets/font.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "language"
 path = "fuzz_targets/language.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack"
+path = "fuzz_targets/pack.rs"
 test = false
 doc = false
 bench = false

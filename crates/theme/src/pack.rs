@@ -5,6 +5,11 @@
 
 use std::collections::BTreeMap;
 
+use crate::alias;
+use crate::alias::ALIASES;
+use crate::alias::Alias;
+use crate::alias::FormerName;
+use crate::alias::Present;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
 use crate::limit::MAX_TOKEN_FILES;
@@ -69,6 +74,8 @@ pub(crate) struct Reading {
     pub(crate) problems: Vec<ThemeError>,
     /// Where each token of the pack is set.
     pub(crate) places: BTreeMap<String, ThemePlace>,
+    /// The former names of tokens that it uses.
+    pub(crate) former_names: Vec<FormerName>,
 }
 
 impl Reading {
@@ -78,6 +85,11 @@ impl Reading {
     ///
     /// Returns [`ThemeError`] for a wrong manifest and for more files or values than allowed.
     pub(crate) fn of(source: &PackSource<'_>) -> Result<Self, ThemeError> {
+        Self::with_aliases(source, ALIASES)
+    }
+
+    /// Reads a pack in which tokens may have the former names of `aliases`.
+    fn with_aliases(source: &PackSource<'_>, aliases: &[Alias]) -> Result<Self, ThemeError> {
         let manifest = manifest::parse(source.manifest)?;
         if source.token_files.len() > MAX_TOKEN_FILES {
             return Err(ThemeError::TooManyFiles);
@@ -101,10 +113,12 @@ impl Reading {
         let palette = read_palette(&entries, &mut problems);
         let mut settings = TokenSettings::default();
         let mut places = BTreeMap::new();
+        let mut former_names = Vec::new();
         for entry in entries.iter().filter(|entry| entry.group != PALETTE) {
-            match settings.set(entry.name(), entry.value, &palette) {
+            let Present { name, value } = alias::present(entry, aliases, &mut former_names);
+            match settings.set(name.clone(), &value, &palette) {
                 Ok(()) => {
-                    places.insert(entry.name(), entry.place());
+                    places.insert(name, entry.place());
                 }
                 Err(problem) => problems.push(entry.error(problem)),
             }
@@ -114,6 +128,7 @@ impl Reading {
             pack: Pack { manifest, settings },
             problems,
             places,
+            former_names,
         })
     }
 }
@@ -182,6 +197,55 @@ mod tests {
         .unwrap();
         let link = pack.settings.colours.resolve(ColourToken::TextLink);
         assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
+    }
+
+    #[test]
+    fn a_token_still_works_under_its_former_name() {
+        const RENAMED: &[Alias] = &[Alias {
+            former: "text.normal",
+            present: "text.primary",
+        }];
+        let read = |text| {
+            let source = PackSource {
+                manifest: MANIFEST,
+                token_files: &[TokenFile {
+                    name: "a.toml",
+                    text,
+                }],
+            };
+            Reading::with_aliases(&source, RENAMED).unwrap()
+        };
+        let reading = read("[text]\nlink = \"text.normal\"\nnormal = \"#010203\"\n");
+        assert_eq!(reading.problems, []);
+        let link = reading.pack.settings.colours.resolve(ColourToken::TextLink);
+        assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
+        let name = |line| FormerName {
+            former: "text.normal",
+            present: "text.primary",
+            place: ThemePlace {
+                file: "a.toml".to_owned(),
+                line,
+            },
+        };
+        assert_eq!(reading.former_names, [name(2), name(3)]);
+        assert_eq!(reading.places["text.primary"].line, 3);
+
+        let both = read("[text]\nnormal = \"#010203\"\nprimary = \"#010203\"\n");
+        assert_eq!(both.problems.len(), 1, "the token is set twice");
+    }
+
+    #[test]
+    fn every_alias_leads_to_a_token() {
+        for alias in ALIASES {
+            let set = |name: &str| {
+                let mut settings = TokenSettings::default();
+                let value = toml::de::DeValue::Boolean(true);
+                settings.set(name.to_owned(), &value, &Palette::new())
+            };
+            let is_unknown = |name| matches!(set(name), Err(ThemeProblem::UnknownToken(_)));
+            assert!(is_unknown(alias.former), "{alias:?}");
+            assert!(!is_unknown(alias.present), "{alias:?}");
+        }
     }
 
     #[test]

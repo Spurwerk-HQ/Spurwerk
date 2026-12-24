@@ -213,6 +213,7 @@ impl Model {
                 self.autosave = autosave;
                 Some(FileJob::Note(VersionNote::Autosave(autosave)))
             }
+            ProjectRequest::Languages(languages) => Some(FileJob::Languages(languages)),
             ProjectRequest::OpenVersion(key) => {
                 let mut versions = self.versions.iter();
                 let version = versions.find(|version| version.key == key);
