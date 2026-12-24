@@ -127,18 +127,21 @@ impl Window {
     }
 
     /// Types a number and goes on to the next field, since Enter would carry out the dialog.
-    fn wish(&mut self, label: &str, text: &str) {
-        let field = self.harness.get_by_role_and_label(Role::SpinButton, label);
-        field.focus();
+    pub(super) fn wish(&mut self, label: &str, text: &str) {
+        // The inspector, which comes before the dialog, may have a field of the same name.
+        let fields = self
+            .harness
+            .get_all_by_role_and_label(Role::SpinButton, label);
+        fields.last().unwrap().focus();
         self.harness.run();
         self.press(Modifiers::COMMAND, Key::A);
-        self.harness
-            .get_by_role_and_label(Role::SpinButton, label)
-            .type_text(text);
+        let fields = self
+            .harness
+            .get_all_by_role_and_label(Role::SpinButton, label);
+        fields.last().unwrap().type_text(text);
         self.harness.run();
         self.press(Modifiers::NONE, Key::Tab);
     }
-
     fn open_refit(&mut self, command: &'static str) {
         let (menu, command) = (self.text("menu-track"), self.text(command));
         self.go_to_item(&menu, &command);

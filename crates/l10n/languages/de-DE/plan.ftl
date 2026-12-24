@@ -295,7 +295,9 @@ shape-end-radius = Radius Ende
 shape-radii-hint = 0 ist gerade. Ein Radius unter 0 biegt nach rechts ab.
 shape-result-straight = Länge { $length }.
 shape-result-curve = Länge { $length }, kleinster Radius { $radius }.
-shape-other-way = Das Gleis verläuft anders als bisher. Was es nicht mehr trifft, wird getrennt.
+shape-deviation = Größte Abweichung vom bisherigen Verlauf: { $distance }.
+shape-deviates = Das Gleis verläuft anders als bisher, um bis zu { $distance }. Was es nicht mehr trifft, wird getrennt.
+shape-no-such-way = Diese Form kann dem Stück nicht folgen: Sie verliefe anders, um bis zu { $distance }. Um es so zu verlegen, ändere ein Maß.
 shape-radius-too-small = Die Enden liegen weiter auseinander, als ein Kreis mit diesem Radius breit ist.
 shape-impossible = Diese Maße ergeben kein Gleis.
 

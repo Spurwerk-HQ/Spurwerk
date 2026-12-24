@@ -83,8 +83,9 @@ selected piece. Both offer these shapes:
 - a clothoid, which bends more and more evenly from one radius to the other,
 - a Bézier curve, which two handles pull into its form.
 
-If you choose another shape, the track keeps its way as far as that shape allows. The dialog tells you when
-the piece will lead another way.
+If you choose another shape, the track keeps its way as far as that shape allows, and the dialog tells you
+how far it deviates at most. Where no track of that shape can follow the piece, you have to change a
+measure before you can apply it.
 
 To lay track beside other track, select it and choose *Parallel track…* in the menu *Track*. Set the
 side, the number of tracks and the distance. It starts with the distance for which the track system of

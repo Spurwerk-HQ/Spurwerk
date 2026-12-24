@@ -184,8 +184,22 @@ fn a_piece_gets_another_shape_and_the_way_back() {
     }
     window.open_track_dialog("command-change-shape");
     window.pick_text("Shape", "Straight");
-    let hints = window.harness.query_all_by_label_contains("another way");
+    let hints = window
+        .harness
+        .query_all_by_label_contains("cannot follow the piece");
     assert_eq!(hints.count(), 1);
+    window.confirm("Apply");
+    assert!(
+        window.has_dialog(),
+        "nothing is applied before a measure changes"
+    );
+    window.wish("Length", "150");
+    let hints = window
+        .harness
+        .query_all_by_label_contains("another way than before");
+    assert_eq!(hints.count(), 1);
+    window.confirm("Apply");
+    assert_eq!(kinds(&mut window), [ShapeKind::Straight]);
 }
 
 #[test]

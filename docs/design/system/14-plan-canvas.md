@@ -171,7 +171,8 @@ not the last one can be deleted, so no object disappears with its layer.
 - **Track by its measures** opens an input dialog from the menu "Track", for a new piece at the free end
   or for another shape of the selected one. Its first choice is the kind of the shape: straight, arc by
   its start, its centre or its two ends, circle, clothoid or Bézier curve. Another kind keeps the way as
-  far as it can, and a text says when a piece will lead another way than before.
+  far as it can, and a text gives the largest deviation from the way before. A kind that cannot follow the
+  piece within 0.1 mm is refused as an error until the user changes a measure.
 - **The length of a straight run and the place of a turnout** on its line each have an input dialog in the
   menu "Track". A field takes the length or the distance that the user would like, and a drop-down list
   offers up to nine that the track system can make next to it, the nearest chosen. The canvas previews

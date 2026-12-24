@@ -59,6 +59,8 @@ pub(crate) struct ShapeDialog {
     /// The way of the piece now, or where new track would begin.
     before: Curve,
     shape: TrackShape,
+    /// The shape that a choice made out of the way of the piece, until the user changes a measure.
+    converted: Option<TrackShape>,
     /// The track that the measures make.
     curves: Vec<Curve>,
 }
@@ -69,6 +71,7 @@ impl ShapeDialog {
             purpose,
             before,
             shape: TrackShape::of(&before),
+            converted: None,
             curves: Vec::new(),
         }
     }
@@ -131,6 +134,7 @@ impl ShapeDialog {
                 Some(curve)
             });
             self.shape = TrackShape::like(making, &now.unwrap_or(self.before));
+            self.converted = Some(self.shape);
         }
     }
 
@@ -165,10 +169,24 @@ impl ShapeDialog {
             translator.text_with(MessageId::new("shape-result-straight"), &arguments)
         };
         Paragraph::new("result", &text).show(ui, form.kit);
-        if let (ShapeUse::Change(_), [curve]) = (self.purpose, curves.as_slice())
-            && !curve.leads_like(&self.before, SAME_WAY)
-        {
-            let text = translator.text(MessageId::new("shape-other-way"));
+        if let (ShapeUse::Change(_), [curve]) = (self.purpose, curves.as_slice()) {
+            let deviation = curve.deviation(&self.before);
+            let distance = with_unit(deviation);
+            let arguments = Arguments::new().text("distance", &distance);
+            let is_like = deviation <= SAME_WAY;
+            if !is_like && self.converted == Some(self.shape) {
+                let text = translator.text_with(MessageId::new("shape-no-such-way"), &arguments);
+                Paragraph::new("other-way", &text)
+                    .kind(ParagraphKind::Error)
+                    .show(ui, form.kit);
+                return None;
+            }
+            let id = if is_like {
+                MessageId::new("shape-deviation")
+            } else {
+                MessageId::new("shape-deviates")
+            };
+            let text = translator.text_with(id, &arguments);
             Paragraph::new("other-way", &text)
                 .kind(ParagraphKind::Hint)
                 .show(ui, form.kit);

@@ -518,8 +518,12 @@ shape-radii-hint = 0 is straight. A radius below 0 turns to the right.
 shape-result-straight = Length { $length }.
 # Tells what the measures make of curved track. $length is the length, $radius the smallest radius; both with their unit.
 shape-result-curve = Length { $length }, smallest radius { $radius }.
-# Explains that the new shape is not the same way in another form, so that the far end may move.
-shape-other-way = The track leads another way than before. What no longer meets it comes apart.
+# Says how closely the new shape follows the piece as it lies now. $distance is the largest distance between the two with the unit.
+shape-deviation = Largest deviation from the way before: { $distance }.
+# Explains that the new shape is not the same way in another form, so that the far end may move. $distance is the largest distance from the way before with the unit.
+shape-deviates = The track leads another way than before, by up to { $distance }. What no longer meets it comes apart.
+# Error in the dialog: the user chose another kind of shape, and none of that kind follows the piece. $distance is the largest distance from the way before with the unit.
+shape-no-such-way = This shape cannot follow the piece: it would lead another way, by up to { $distance }. To lay it like that, change a measure.
 # Error in the dialog: the two ends of an arc do not lie on one circle of this radius.
 shape-radius-too-small = The ends lie further apart than a circle of this radius is wide.
 # Error in the dialog: the measures make no track.
