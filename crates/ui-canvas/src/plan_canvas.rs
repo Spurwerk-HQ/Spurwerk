@@ -4,6 +4,7 @@
 //! The view of the plan and what the user does in it (design system 14).
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Id;
@@ -32,9 +33,10 @@ use crate::drawn_plan::DrawnPlan;
 use crate::figure::Figure;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
-use crate::gesture::GridSnap;
 use crate::glide::Glide;
 use crate::grid::Grid;
+use crate::grid_view::GridDots;
+use crate::grid_view::GridView;
 use crate::hand::Hand;
 use crate::keyboard::HELD_KEYS;
 use crate::look::Look;
@@ -43,6 +45,7 @@ use crate::measurement::Measurement;
 use crate::navigation;
 use crate::navigation::Wheel;
 use crate::nodes;
+use crate::nodes::Motion;
 use crate::nodes::NodeAction;
 use crate::nodes::Nodes;
 use crate::painting;
@@ -79,8 +82,8 @@ pub struct PlanView<'a> {
     pub lengths: LengthUnit,
     /// The layer that takes new track, or `None` if every layer is locked or hidden.
     pub layer: Option<ObjectId>,
-    /// Whether the dots of the grid draw to them what joins nothing.
-    pub grid_snap: GridSnap,
+    /// How the dots of the grid are used.
+    pub grid: GridView,
     /// What the checks found, the worst first.
     pub findings: &'a [Finding],
     /// Track that the user is about to lay in a dialog.
@@ -121,12 +124,18 @@ pub enum PlanRequest {
     },
 }
 
+/// How long the view stands still before it counts as resting, in seconds: longer than the pause
+/// between two turns of the wheel.
+const REST: f64 = 0.2;
+
 /// The plan of the layout as the user sees it, kept from frame to frame.
 #[derive(Debug, Default)]
 pub struct PlanCanvas {
     plan: DrawnPlan,
     /// `None` until the first frame, which shows the whole layout.
     camera: Option<Camera>,
+    /// When the view last moved, in seconds of egui's clock, until it has rested for a while.
+    moved_at: Option<f64>,
     zoom: Option<Zoom>,
     glide: Option<Glide>,
     /// A place that the next frame brings into view.
@@ -236,6 +245,7 @@ impl PlanCanvas {
             Response::clone(&response).on_hover_text(name);
         }
         let nodes = Nodes {
+            motion: self.motion(ui, camera),
             view,
             plan: &self.plan,
             markers: &markers,
@@ -267,6 +277,21 @@ impl PlanCanvas {
             ui.request_repaint();
         }
         request
+    }
+
+    /// Whether the view, now at `camera`, moves or moved a moment ago.
+    fn motion(&mut self, ui: &Ui, camera: Camera) -> Motion {
+        let now = ui.input(|input| input.time);
+        if self.camera.is_some_and(|last| last != camera) {
+            self.moved_at = Some(now);
+        }
+        let left = self.moved_at.map(|moved| REST - (now - moved));
+        if let Some(left) = left.filter(|left| *left > 0.0) {
+            ui.request_repaint_after(Duration::try_from_secs_f64(left).unwrap_or_default());
+            return Motion::Moving;
+        }
+        self.moved_at = None;
+        Motion::Resting
     }
 
     /// The camera after what the user did with the pointer and the zoom commands.
@@ -316,11 +341,13 @@ impl PlanCanvas {
             minor_dots: colour(ColourToken::CanvasGridMinor),
             major_dots: colour(ColourToken::CanvasGridMajor),
         };
-        let grid = Grid::new(
-            view.project.settings().grid_spacing(),
-            camera.centre,
-            camera.scale,
-        );
+        let grid = match view.grid.dots {
+            GridDots::Shown => {
+                let spacing = view.project.settings().grid_spacing();
+                Grid::new(spacing, camera.centre, camera.scale)
+            }
+            GridDots::Hidden => Grid::HIDDEN,
+        };
         let view = View {
             rect,
             camera,

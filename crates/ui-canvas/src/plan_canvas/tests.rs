@@ -23,6 +23,7 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Platform;
 
 use super::*;
+use crate::grid_view::GridSnap;
 use crate::test_plan::editor_with;
 use crate::test_plan::found_in;
 use crate::test_plan::piece_id;
@@ -33,6 +34,7 @@ mod drawing;
 mod flex;
 mod hand;
 mod measuring;
+mod navigating;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
 
@@ -43,7 +45,7 @@ struct Desk {
     selection: Selection,
     wheel: Wheel,
     access: PlanAccess,
-    grid_snap: GridSnap,
+    grid: GridView,
     requests: Vec<PlanRequest>,
     findings: Vec<Finding>,
 }
@@ -56,7 +58,7 @@ impl Desk {
             selection: Selection::default(),
             wheel: Wheel::Scrolls,
             access: PlanAccess::Editable,
-            grid_snap: GridSnap::Off,
+            grid: GridView::default(),
             requests: Vec::new(),
             findings: Vec::new(),
         }
@@ -114,7 +116,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     access: desk.access,
                     lengths: LengthUnit::Millimetres,
                     layer: Some(project.track().layers()[0].id),
-                    grid_snap: desk.grid_snap,
+                    grid: desk.grid,
                     findings: &desk.findings,
                 };
                 let mut content =
@@ -236,7 +238,7 @@ fn alt_places_without_snapping() {
 #[test]
 fn the_dots_draw_what_joins_nothing() {
     let mut harness = shown(three());
-    harness.state_mut().grid_snap = GridSnap::On;
+    harness.state_mut().grid.snap = GridSnap::On;
     let desk = harness.state();
     let step = desk
         .editor

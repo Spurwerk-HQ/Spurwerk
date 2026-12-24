@@ -12,6 +12,7 @@ use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::GridDots;
 use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
@@ -127,7 +128,7 @@ pub(crate) fn describe(
                 .chain([MenuEntry::Separator])
                 .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator])
-                .chain([item(Command::Plan(PlanCommand::SnapToGrid))])
+                .chain(PlanCommand::GRID.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
         ),
@@ -141,7 +142,10 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         Command::Show(workspace) if workspace == state.shown => ItemMark::Radio(Marked::Yes),
         Command::Use(tool) => ItemMark::Radio(Marked::when(tool == state.tool)),
         Command::Plan(PlanCommand::SnapToGrid) => {
-            ItemMark::Check(Marked::when(state.grid_snap == GridSnap::On))
+            ItemMark::Check(Marked::when(state.grid.snap == GridSnap::On))
+        }
+        Command::Plan(PlanCommand::ShowGrid) => {
+            ItemMark::Check(Marked::when(state.grid.dots == GridDots::Shown))
         }
         Command::Show(_) => ItemMark::Radio(Marked::No),
         Command::File(_)
@@ -190,6 +194,7 @@ fn label(
 mod tests {
     use std::collections::BTreeSet;
 
+    use spwk_ui_canvas::api::GridView;
     use spwk_ui_canvas::api::Selection;
 
     use super::*;
@@ -218,7 +223,7 @@ mod tests {
                 tool: Tool::Select,
                 hand: HandState::Empty,
                 layer: None,
-                grid_snap: GridSnap::Off,
+                grid: GridView::default(),
                 clipboard: &Clipboard::default(),
                 export: ExportState::Possible,
             };

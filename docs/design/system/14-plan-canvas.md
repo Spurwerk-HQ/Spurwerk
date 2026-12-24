@@ -258,6 +258,8 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 | Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |
 | Layer, overlay | `Group` | `Group` | "Overlay polarity" | None |
 
+- While the view moves, only the focused object is a node, since the place of every object changes
+  with each frame; all objects in view are nodes again once it has rested for 0.2 s.
 - While a joint of the plan is insulated, the object list has a column that says which rails.
 - The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
   with its name, which begins with its kind, its layer and its state, filtered by the view; it

@@ -5,7 +5,7 @@
 
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Journey;
-use spwk_ui_canvas::api::GridSnap;
+use spwk_ui_canvas::api::GridView;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::Tool;
 
@@ -29,8 +29,7 @@ pub(crate) struct Situation<'a> {
     pub(crate) tool: Tool,
     pub(crate) hand: HandState,
     pub(crate) clipboard: &'a Clipboard,
-    /// Whether the dots of the grid draw pieces to them.
-    pub(crate) grid_snap: GridSnap,
+    pub(crate) grid: GridView,
     /// The layer that takes new track, if one does.
     pub(crate) layer: Option<ObjectId>,
     pub(crate) export: ExportState,

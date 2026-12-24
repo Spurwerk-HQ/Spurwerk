@@ -19,6 +19,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_ui_canvas::api::GridDots;
 use spwk_ui_canvas::api::GridSnap;
 
 use super::imports::set;
@@ -123,7 +124,12 @@ fn pieces_line_up_and_the_grid_is_switched_in_the_menu() {
     for expected in [GridSnap::On, GridSnap::Off] {
         window.go_to_item("View", "Snap to grid");
         window.press(Modifiers::NONE, Key::Enter);
-        assert_eq!(window.harness.state().views.grid_snap(), expected);
+        assert_eq!(window.harness.state().views.grid().snap, expected);
+    }
+    for expected in [GridDots::Hidden, GridDots::Shown] {
+        window.go_to_item("View", "Show grid");
+        window.press(Modifiers::NONE, Key::Enter);
+        assert_eq!(window.harness.state().views.grid().dots, expected);
     }
 }
 

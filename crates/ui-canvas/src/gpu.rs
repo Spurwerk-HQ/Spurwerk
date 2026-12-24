@@ -159,10 +159,10 @@ impl TileBuffers {
     fn new(device: &wgpu::Device, mesh: &Arc<TileMesh>) -> Self {
         Self {
             source: Arc::downgrade(mesh),
-            centre_lines: LineBuffers::new(device, &mesh.centre_lines),
-            rails: LineBuffers::new(device, &mesh.rails),
-            sleepers: filled(device, &mesh.sleepers, wgpu::BufferUsages::VERTEX),
-            sleeper_count: mesh.sleeper_count,
+            centre_lines: LineBuffers::new(device, &mesh.track.centre_lines),
+            rails: LineBuffers::new(device, &mesh.track.rails),
+            sleepers: filled(device, &mesh.track.sleepers, wgpu::BufferUsages::VERTEX),
+            sleeper_count: mesh.track.sleeper_count,
         }
     }
 }
@@ -173,10 +173,14 @@ impl LineBuffers {
             mesh.vertices.len() % usize::try_from(line_mesh::VERTEX_BYTES).unwrap_or(1),
             0
         );
+        let mut indices = Bytes::default();
+        for index in &mesh.indices {
+            indices.push_index(*index);
+        }
         Some(Self {
             vertices: filled(device, &mesh.vertices, wgpu::BufferUsages::VERTEX)?,
-            indices: filled(device, &mesh.indices, wgpu::BufferUsages::INDEX)?,
-            index_count: mesh.index_count,
+            indices: filled(device, &indices, wgpu::BufferUsages::INDEX)?,
+            index_count: u32::try_from(mesh.indices.len()).ok()?,
         })
     }
 }

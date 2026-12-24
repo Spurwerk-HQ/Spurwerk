@@ -1100,6 +1100,10 @@ msgid "To line up several pieces with the piece you chose last, choose _Align in
 msgstr "Um mehrere Stücke an dem auszurichten, das du zuletzt gewählt hast, wähle im Menü _Gleis_ den Befehl _In einer Reihe ausrichten_, _Untereinander ausrichten_ oder _Richtungen angleichen_. Verbundene Stücke bewegen sich gemeinsam."
 
 #: src/plan.md
+msgid "_View > Show grid_ shows the dots of the grid or hides them."
+msgstr "_Ansicht > Raster anzeigen_ zeigt die Punkte des Rasters oder blendet sie aus."
+
+#: src/plan.md
 msgid "While _View > Snap to grid_ is on, pieces that join nothing go to the nearest dot of the grid, whether you move, place or draw them. You set the distance of the dots in the settings of the Project."
 msgstr "Solange _Ansicht > Am Raster fangen_ eingeschaltet ist, gehen Stücke, die nichts verbinden, zum nächsten Punkt des Rasters, ob du sie verschiebst, einfügst oder zeichnest. Den Abstand der Punkte stellst du in den Projekteinstellungen ein."
 

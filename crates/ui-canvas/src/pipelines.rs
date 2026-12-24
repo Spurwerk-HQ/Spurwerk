@@ -8,7 +8,7 @@ use std::num::NonZeroU64;
 use eframe::wgpu;
 
 use crate::line_mesh;
-use crate::tile;
+use crate::piece_mesh;
 
 /// The bytes that a shader reads of the uniform values of a tile and of the grid, as multiples
 /// of 16.
@@ -71,7 +71,7 @@ impl Pipelines {
                 ["sleeper_vertex", "sleeper_fragment"],
                 wgpu::PrimitiveTopology::TriangleStrip,
                 Some(wgpu::VertexBufferLayout {
-                    array_stride: tile::SLEEPER_BYTES,
+                    array_stride: piece_mesh::SLEEPER_BYTES,
                     step_mode: wgpu::VertexStepMode::Instance,
                     attributes: &sleeper,
                 }),

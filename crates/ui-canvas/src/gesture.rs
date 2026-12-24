@@ -35,16 +35,6 @@ pub(crate) enum Gesture {
     },
 }
 
-/// Whether objects on the dots of the grid stay there.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GridSnap {
-    /// Objects go anywhere.
-    #[default]
-    Off,
-    /// What joins nothing goes to the nearest dot.
-    On,
-}
-
 /// What draws moved objects to it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Snapping {

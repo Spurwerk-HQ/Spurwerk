@@ -24,9 +24,9 @@ use super::PlanCanvas;
 use super::PlanView;
 use crate::camera::Camera;
 use crate::gesture::Gesture;
-use crate::gesture::GridSnap;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
+use crate::grid_view::GridSnap;
 use crate::marks::Marks;
 use crate::selection::Selection;
 use crate::tool::Tool;
@@ -192,7 +192,7 @@ pub(super) fn snapping(ui: &Ui, view: PlanView<'_>, camera: Camera) -> Snapping 
         return Snapping::OFF;
     }
     let reach = view.kit.length(LengthToken::SizeTargetMin) / 2.0;
-    let grid = match view.grid_snap {
+    let grid = match view.grid.snap {
         GridSnap::On => Some(view.project.settings().grid_spacing()),
         GridSnap::Off => None,
     };

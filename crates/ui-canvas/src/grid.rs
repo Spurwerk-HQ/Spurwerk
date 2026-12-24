@@ -23,6 +23,13 @@ pub(crate) struct Grid {
 }
 
 impl Grid {
+    /// No dots at all.
+    pub(crate) const HIDDEN: Self = Self {
+        minor: None,
+        major: None,
+        phase: DVec2::ZERO,
+    };
+
     /// The dots at a distance of `spacing` around `centre`, at `scale` points per millimetre.
     pub(crate) fn new(spacing: Length, centre: DVec2, scale: f64) -> Self {
         let minor = spacing.millimetres();

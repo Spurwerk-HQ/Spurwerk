@@ -72,6 +72,7 @@ command-zoom-in = Vergrößern
 command-zoom-out = Verkleinern
 command-zoom-full-size = Auf 100 % zoomen
 command-zoom-fit = Ganzen Plan zeigen
+command-show-grid = Raster anzeigen
 command-snap-to-grid = Am Raster fangen
 
 ## The panel "Objects", a table of everything in the plan

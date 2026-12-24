@@ -101,7 +101,7 @@ impl Command {
             .into_iter()
             .chain(PlanCommand::EDITS)
             .chain(PlanCommand::VIEWS)
-            .chain([PlanCommand::SnapToGrid]);
+            .chain(PlanCommand::GRID);
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
         let tools = Tool::TRACK.into_iter().chain(DRAWING_TOOLS);
         let tools = tools.chain(MEASURING_TOOLS);

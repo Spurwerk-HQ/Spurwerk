@@ -24,6 +24,7 @@ use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
 use crate::look::Look;
+use crate::piece_mesh::PieceMesh;
 use crate::tile::TileKey;
 use crate::tile::TileMesh;
 
@@ -53,6 +54,7 @@ pub(crate) struct Placed {
     /// The extent with the sleepers.
     pub(crate) bounds: Bounds,
     tile: TileKey,
+    mesh: Arc<PieceMesh>,
 }
 
 #[derive(Debug, Default)]
@@ -89,7 +91,8 @@ impl DrawnPlan {
         half_width(self.look.new_gauge())
     }
 
-    /// Follows `project` with the least work: only tiles with changed pieces are made again.
+    /// Follows `project` with the least work: only changed pieces become triangles again, and only
+    /// their tiles are put together again.
     pub(crate) fn update(&mut self, project: &Arc<Project>, look: Look) {
         let is_shown = self.shown.as_ref();
         if self.look == look && is_shown.is_some_and(|shown| Arc::ptr_eq(shown, project)) {
@@ -146,13 +149,15 @@ impl DrawnPlan {
         let tile = TileKey::at(bounds.centre());
         self.index.insert(entry(piece.id, bounds));
         self.tiles.entry(tile).or_default().pieces.insert(piece.id);
+        let drawn = DrawnPiece {
+            piece: Arc::clone(piece),
+            colour,
+            gauge,
+            input,
+        };
         let placed = Placed {
-            drawn: DrawnPiece {
-                piece: Arc::clone(piece),
-                colour,
-                gauge,
-                input,
-            },
+            mesh: Arc::new(PieceMesh::new(tile.origin(), &drawn, &self.look)),
+            drawn,
             bounds,
             tile,
         };
@@ -174,8 +179,10 @@ impl DrawnPlan {
             .map(|placed| placed.bounds)
             .reduce(Bounds::union);
         if let Some(bounds) = bounds {
-            let drawn = placed.iter().map(|placed| &placed.drawn);
-            tile.mesh = Some(Arc::new(TileMesh::new(key, bounds, drawn, &self.look)));
+            let drawn = placed
+                .iter()
+                .map(|placed| (placed.mesh.as_ref(), placed.drawn.gauge));
+            tile.mesh = Some(Arc::new(TileMesh::new(key, bounds, drawn)));
         } else {
             self.tiles.remove(&key);
         }
@@ -293,8 +300,10 @@ fn entry(id: ObjectId, bounds: Bounds) -> Entry {
 
 #[cfg(test)]
 mod tests {
+    use spwk_geometry::api::Placement;
     use spwk_project::api::Command;
     use spwk_project::api::Editor;
+    use spwk_shared_kernel::api::Angle;
     use spwk_ui_kit::api::Kit;
     use spwk_ui_kit::api::Platform;
 
@@ -333,6 +342,22 @@ mod tests {
         editor.undo();
         show(&mut plan, &editor);
         assert_eq!(meshes(&plan).len(), 2);
+    }
+
+    #[test]
+    fn a_piece_becomes_triangles_only_when_it_changes() {
+        let mut editor = editor_with(vec![straight(0.0, 0.0), straight(0.0, 50.0)]);
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let [moved, still] = [0, 1].map(|place| piece_id(editor.project(), place));
+        let mesh = |plan: &DrawnPlan, id| Arc::downgrade(&plan.piece(id).unwrap().mesh);
+        let before = [moved, still].map(|id| mesh(&plan, id));
+        let movement = Placement::new(DVec2::new(0.0, -20.0), Angle::ZERO);
+        let pieces = BTreeSet::from([moved]);
+        editor.execute(Command::Move { pieces, movement }).unwrap();
+        show(&mut plan, &editor);
+        assert!(!mesh(&plan, moved).ptr_eq(&before[0]));
+        assert!(mesh(&plan, still).ptr_eq(&before[1]), "in the same tile");
     }
 
     #[test]

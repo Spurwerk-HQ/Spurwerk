@@ -111,6 +111,8 @@ command-zoom-out = Zoom out
 command-zoom-full-size = Zoom to 100 %
 # Command that shows the whole plan.
 command-zoom-fit = Zoom to fit
+# Command with a check mark: while it is on, the plan shows dots at the grid spacing of the Project.
+command-show-grid = Show grid
 # Command with a check mark: while it is on, objects that are moved, placed or drawn go to the nearest dot of the grid on the plan.
 command-snap-to-grid = Snap to grid
 

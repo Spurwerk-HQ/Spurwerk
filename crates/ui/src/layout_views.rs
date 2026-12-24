@@ -25,7 +25,7 @@ use spwk_track::api::Object;
 use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::Figure;
-use spwk_ui_canvas::api::GridSnap;
+use spwk_ui_canvas::api::GridView;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
 use spwk_ui_canvas::api::PlanRequest;
@@ -64,7 +64,7 @@ pub(crate) struct LayoutViews {
     inspector: Inspector,
     selection: Selection,
     way: WayBetween,
-    grid_snap: GridSnap,
+    grid: GridView,
     /// The Project that the views were last shown for.
     opening: u64,
     requests: Vec<ViewRequest>,
@@ -168,16 +168,12 @@ impl LayoutViews {
         self.way.get()
     }
 
-    pub(crate) const fn grid_snap(&self) -> GridSnap {
-        self.grid_snap
+    pub(crate) const fn grid(&self) -> GridView {
+        self.grid
     }
 
-    /// Lets the dots of the grid draw pieces to them, or no longer.
-    pub(crate) const fn toggle_grid_snap(&mut self) {
-        self.grid_snap = match self.grid_snap {
-            GridSnap::Off => GridSnap::On,
-            GridSnap::On => GridSnap::Off,
-        };
+    pub(crate) const fn grid_mut(&mut self) -> &mut GridView {
+        &mut self.grid
     }
 
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
@@ -257,7 +253,7 @@ impl LayoutViews {
             },
             lengths: context.lengths,
             layer: self.layer_of_new_track(&context.state.project),
-            grid_snap: self.grid_snap,
+            grid: self.grid,
             findings: &context.state.findings,
             preview: &self.preview,
         };

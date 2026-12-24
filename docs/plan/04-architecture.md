@@ -888,6 +888,11 @@ share the control panel and throttles; only the active backend differs.
   against 16.7 ms for R-NF-1. Drawing the track as egui shapes instead raises eframe's CPU time
   per frame at A3 from 0.58 to 3.22 ms at the 95th percentile and leaves 90 to 92 % of the frames
   within 16.7 ms in the zoom phases of four times A3, so the track mesh stays in retained buffers.
+- While assistive technology or any other program reads the accessibility tree, the plan describes
+  the objects in view as nodes, which costs time in every frame. A moving view therefore describes
+  only the focused object (design system [14](../design/system/14-plan-canvas.md) §6).
+- The benchmark `pan_and_zoom` of `ui-canvas` plays the scripted pan and zoom of R-NF-1 in a window;
+  the [runbook](../runbook/reference-profile.md) §4 says how it is run in the reference profile.
 - **Overlays** show heights and grades, polarity, power districts, feedback sections, findings
   and live occupancy.
   Overlays never rely on colour alone: patterns and labels make them readable for colour-blind

@@ -156,7 +156,8 @@ impl Workbench {
     ) {
         match command {
             PlanCommand::Zoom(zoom) => self.views.zoom(zoom),
-            PlanCommand::SnapToGrid => self.views.toggle_grid_snap(),
+            PlanCommand::SnapToGrid => self.views.grid_mut().toggle_snap(),
+            PlanCommand::ShowGrid => self.views.grid_mut().toggle_dots(),
             PlanCommand::Copy => {
                 self.copy(context);
             }
@@ -356,7 +357,7 @@ fn situation<'a>(
         way: views.way(),
         tool: views.tool(),
         hand: views.hand(),
-        grid_snap: views.grid_snap(),
+        grid: views.grid(),
         clipboard,
         layer: views.layer_of_new_track(&project.project),
     }

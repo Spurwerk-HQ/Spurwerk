@@ -227,6 +227,8 @@ changes, and Spurwerk tells you which article is concerned.
 To line up several pieces with the piece you chose last, choose *Align in a row*, *Align in a column* or
 *Align directions* in the menu *Track*. Pieces that are joined to each other move together.
 
+*View > Show grid* shows the dots of the grid or hides them.
+
 While *View > Snap to grid* is on, pieces that join nothing go to the nearest dot of the grid, whether
 you move, place or draw them. You set the distance of the dots in the settings of the Project.
 
