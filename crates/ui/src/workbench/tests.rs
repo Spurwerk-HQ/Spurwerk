@@ -252,7 +252,7 @@ impl Window {
     }
 
     fn press_until(&mut self, key: Key, label: &str) {
-        for _ in 0..20 {
+        for _ in 0..40 {
             if self.focused().as_deref() == Some(label) {
                 return;
             }

@@ -3,7 +3,6 @@
 
 //! Easements: clothoids between a straight or an arc and a tighter arc (R-TRK-4).
 
-use glam::DMat2;
 use glam::DVec2;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
@@ -13,15 +12,13 @@ use crate::curve::Curve;
 use crate::curve::Shape;
 use crate::error::GeometryError;
 use crate::pose::Pose;
+use crate::root::root;
 
-/// More steps than the search needs wherever an easement fits.
-const MOST_STEPS: u32 = 40;
-/// How near the far end has to come to its place, in millimetres.
-const PRECISION: f64 = 1e-7;
+/// The share of its radius that the exit keeps where the search begins.
+const UNCHANGED: f64 = 1.0;
+
 /// Curvatures that differ by a smaller share count as equal.
 const LEAST_CHANGE: f64 = 1e-6;
-/// The change that gives the slopes of the search, in millimetres and as a share.
-const PROBE: f64 = 1e-4;
 
 /// A straight or an arc and a tighter arc with an easement between them, or without one.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,32 +50,17 @@ impl Easement {
     ) -> Result<Self, GeometryError> {
         let wanted = Wanted::of(entry, transition, exit, length.millimetres().max(0.0))?;
         let before = transition.map_or(0.0, |curve| curve.length().millimetres());
-        let mut entry_length = entry.length().millimetres() + (before - wanted.length) / 2.0;
-        let mut share = 1.0;
-        for _ in 0..MOST_STEPS {
-            let miss = wanted.miss(entry_length, share)?;
-            if miss.length() <= PRECISION {
-                let made = wanted.made(entry_length, share)?;
-                return if made.is_possible(entry, exit) {
-                    Ok(made)
-                } else {
-                    Err(GeometryError::NoEasement)
-                };
-            }
-            let slopes = DMat2::from_cols(
-                (wanted.miss(entry_length + PROBE, share)? - miss) / PROBE,
-                (wanted.miss(entry_length, share + PROBE)? - miss) / PROBE,
-            );
-            let step = slopes.inverse() * miss;
-            if !step.is_finite() {
-                break;
-            }
-            entry_length -= step.x;
-            share -= step.y;
+        let entry_length = entry.length().millimetres() + (before - wanted.length) / 2.0;
+        let first = DVec2::new(entry_length, UNCHANGED);
+        let found = root(first, |measures| wanted.miss(measures.x, measures.y))?;
+        let measures = found.ok_or(GeometryError::NoEasement)?;
+        let made = wanted.made(measures.x, measures.y)?;
+        if made.is_possible(entry, exit) {
+            Ok(made)
+        } else {
+            Err(GeometryError::NoEasement)
         }
-        Err(GeometryError::NoEasement)
     }
-
     /// How far the circle of the tighter curve lies from the flatter one that it would touch
     /// without an easement.
     #[must_use]

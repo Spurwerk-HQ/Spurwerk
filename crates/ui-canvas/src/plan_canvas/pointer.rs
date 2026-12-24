@@ -92,7 +92,8 @@ impl PlanCanvas {
                 let snapping = feedback::snapping(ui, view, camera);
                 let track = view.project.track();
                 let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
-                let drawn = track.draw(from, to, snapping.reach())?;
+                let minimum = view.project.settings().minimum_radius();
+                let drawn = track.draw(from, to, snapping.reach(), minimum).ok()?;
                 Some(PlanRequest::Edit(Command::PlaceFree {
                     curves: vec![drawn.curve],
                     layer: view.layer?,

@@ -49,6 +49,7 @@ use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
+use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
 use crate::workspace::Workspace;
 
@@ -67,6 +68,8 @@ enum OpenDialog {
     ProjectSettings,
     /// Track beside the selection.
     Parallel(ParallelDialog),
+    /// The shape of new track or of the selected piece.
+    Shape(ShapeDialog),
     /// The easement between the selected pieces.
     Easement(EasementDialog),
 }
@@ -278,7 +281,9 @@ impl Workbench {
             match dialog {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
                 OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
-                OpenDialog::Parallel(_) | OpenDialog::Easement(_) => GuideTopic::Plan,
+                OpenDialog::Parallel(_) | OpenDialog::Easement(_) | OpenDialog::Shape(_) => {
+                    GuideTopic::Plan
+                }
             }
         } else if self.views.has_plan_focus(context) {
             GuideTopic::Plan

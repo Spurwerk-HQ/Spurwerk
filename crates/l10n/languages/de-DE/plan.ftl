@@ -28,6 +28,7 @@ plan-hand-joining = { $article } an { $piece }: gedreht um { $angle }°, Lücke 
 plan-free-end = Freies Ende von { $piece }, { $angle }°
 plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }
+plan-drawn-too-tight = Zu eng: Der Mindestradius beträgt { $radius }
 
 ## Commands for the plan, in the menus "Edit" and "View"
 
@@ -115,6 +116,7 @@ command-tool-cut = Gleis schneiden
 command-add-straight = Gerade anfügen
 command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen
+command-new-shape = Neues Gleis nach Maß …
 command-parallel-track = Parallelgleis …
 command-turn-left = Nach links drehen
 command-turn-right = Nach rechts drehen
@@ -128,6 +130,7 @@ command-separate-track = Trennen
 command-halve-track = In der Mitte schneiden
 command-merge-track = Zu einem Stück machen
 command-ease-track = Übergangsbogen …
+command-change-shape = Form ändern …
 
 ## What the checks of the plan find
 
@@ -183,3 +186,44 @@ easement-clothoid = Klothoide eigener Länge
 easement-length = Länge
 easement-result = Länge { $length }, Verschiebung { $offset }. Der Radius des Bogens wird { $radius }.
 easement-too-long = Die Stücke sind für diesen Übergangsbogen zu kurz. Wähle einen kürzeren oder verlängere die Stücke.
+
+## The dialogs "New track by measures" and "Shape", which take the measures of a piece of track
+
+shape-new-title = Neues Gleis nach Maß
+shape-lay = Gleis verlegen
+shape-change-title = Form des Gleises
+shape-apply = Anwenden
+shape-kind = Form
+shape-straight = Gerade
+shape-arc = Bogen ab seinem Anfang
+shape-arc-around = Bogen um einen Mittelpunkt
+shape-arc-on-chord = Bogen zwischen zwei Enden
+shape-circle = Kreis
+shape-clothoid = Klothoide
+shape-bezier = Bézierkurve
+shape-start-x = Anfang X
+shape-start-y = Anfang Y
+shape-end-x = Ende X
+shape-end-y = Ende Y
+shape-centre-x = Mitte X
+shape-centre-y = Mitte Y
+shape-first-handle-x = Griff 1 X
+shape-first-handle-y = Griff 1 Y
+shape-second-handle-x = Griff 2 X
+shape-second-handle-y = Griff 2 Y
+shape-direction = Richtung
+shape-from = Beginnt bei
+shape-length = Länge
+shape-radius = Radius
+shape-angle = Winkel
+shape-side = Biegt ab nach
+shape-left = Links
+shape-right = Rechts
+shape-start-radius = Radius Anfang
+shape-end-radius = Radius Ende
+shape-radii-hint = 0 ist gerade. Ein Radius unter 0 biegt nach rechts ab.
+shape-result-straight = Länge { $length }.
+shape-result-curve = Länge { $length }, kleinster Radius { $radius }.
+shape-other-way = Das Gleis verläuft anders als bisher. Was es nicht mehr trifft, wird getrennt.
+shape-radius-too-small = Die Enden liegen weiter auseinander, als ein Kreis mit diesem Radius breit ist.
+shape-impossible = Diese Maße ergeben kein Gleis.

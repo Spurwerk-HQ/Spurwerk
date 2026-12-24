@@ -16,6 +16,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::LengthToken;
 use spwk_track::api::DrawnTrack;
 use spwk_track::api::Insulation;
+use spwk_track::api::Undrawn;
 use spwk_ui_kit::api::is_focus_visible;
 use spwk_ui_kit::api::paint_focus_ring;
 
@@ -118,8 +119,19 @@ impl PlanCanvas {
             return;
         };
         let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
-        let Some(drawn) = track.draw(from, to, reach) else {
-            return;
+        let minimum = view.project.settings().minimum_radius();
+        let drawn = match track.draw(from, to, reach, minimum) {
+            Ok(drawn) => drawn,
+            Err(Undrawn::NoWay) => return,
+            Err(Undrawn::TooTight) => {
+                if let Some((pointer, minimum)) = ui.pointer_latest_pos().zip(minimum) {
+                    let radius = view.translator.length_with_unit(minimum, view.lengths);
+                    let values = Arguments::new().text("radius", &radius);
+                    let id = MessageId::new("plan-drawn-too-tight");
+                    marks.label(pointer, view.translator.text_with(id, &values));
+                }
+                return;
+            }
         };
         marks.outline_of_curve(&drawn.curve, self.plan.new_half_width());
         for end in [drawn.start, drawn.end].into_iter().flatten() {

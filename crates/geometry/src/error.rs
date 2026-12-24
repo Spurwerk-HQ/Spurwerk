@@ -25,6 +25,12 @@ pub enum GeometryError {
     /// The curves differ too little or are too short for an easement between them.
     #[error("no easement fits between the curves")]
     NoEasement,
+    /// The points lie further apart than the circle is wide.
+    #[error("the radius is too small for the distance of the points")]
+    RadiusTooSmall,
+    /// The curve leads another way than any curve of the wanted kind.
+    #[error("no curve of this kind leads the same way")]
+    OtherShape,
     /// The place lies outside the curve.
     #[error("the place lies outside the curve")]
     OutsideCurve,

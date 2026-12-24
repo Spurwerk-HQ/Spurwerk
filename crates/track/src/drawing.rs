@@ -19,8 +19,12 @@ use crate::connecting::Tolerance;
 use crate::piece::EndpointRef;
 use crate::plan::TrackPlan;
 
-/// The share of the gap at which a Bézier with equal handles comes closest to an arc.
-const HANDLE: f64 = 0.4;
+/// The handles of a Bézier between two endpoints as shares of the gap: the first comes closest to an
+/// arc, the others bend more gently where the endpoints look past each other.
+const HANDLES: [f64; 7] = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+
+/// What rounding may take from a radius.
+const ROUNDING: Length = Length::from_millimetres(1e-6);
 
 /// Track that a drag draws, not yet part of the plan.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,25 +37,57 @@ pub struct DrawnTrack {
     pub end: Option<EndpointRef>,
 }
 
+/// Why a drag draws nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Undrawn {
+    /// The points coincide, or the track would have to turn back.
+    #[error("no curve leads there")]
+    NoWay,
+    /// Every curve between the two endpoints bends below the minimum radius.
+    #[error("the track would be tighter than the minimum radius")]
+    TooTight,
+}
+
 impl TrackPlan {
-    /// The track that a drag from one point to another draws, or `None` if no curve leads there.
+    /// The track that a drag from one point to another draws, nowhere tighter than `minimum`
+    /// (R-TRK-5).
     ///
     /// An open endpoint within `reach` of a point takes its place, and the track leaves it without a
     /// kink: as a straight while the other point lies within `reach` of its direction, otherwise as
-    /// an arc. Between two endpoints it is an arc where one fits and a Bézier elsewhere.
-    #[must_use]
-    pub fn draw(&self, from: DVec2, to: DVec2, reach: Length) -> Option<DrawnTrack> {
+    /// an arc. An arc that would be too tight takes the minimum radius and ends as near to the point
+    /// as it can. Between two endpoints the track is an arc where one fits and a Bézier elsewhere.
+    ///
+    /// # Errors
+    ///
+    /// The error says why there is no such track.
+    pub fn draw(
+        &self,
+        from: DVec2,
+        to: DVec2,
+        reach: Length,
+        minimum: Option<Length>,
+    ) -> Result<DrawnTrack, Undrawn> {
         let start = self.open_end_near(from, reach);
         let end = self
             .open_end_near(to, reach)
             .filter(|end| Some(*end) != start);
         let curve = match (start, end) {
-            (Some((_, start)), Some((_, end))) => curve_between(start, end).ok()?,
-            (Some((_, start)), None) => curve_towards(start, to, reach)?,
-            (None, Some((_, end))) => curve_towards(end, from, reach)?.reversed(),
-            (None, None) => Curve::between(from, to).ok()?,
+            (Some((_, start)), Some((_, end))) => {
+                let curve = curve_between(start, end, minimum).or(Err(Undrawn::NoWay))?;
+                if !keeps(&curve, minimum) {
+                    return Err(Undrawn::TooTight);
+                }
+                curve
+            }
+            (Some((_, start)), None) => {
+                curve_towards(start, to, reach, minimum).ok_or(Undrawn::NoWay)?
+            }
+            (None, Some((_, end))) => curve_towards(end, from, reach, minimum)
+                .ok_or(Undrawn::NoWay)?
+                .reversed(),
+            (None, None) => Curve::between(from, to).or(Err(Undrawn::NoWay))?,
         };
-        Some(DrawnTrack {
+        Ok(DrawnTrack {
             curve,
             start: start.map(|(end, _)| end),
             end: end.map(|(end, _)| end),
@@ -96,39 +132,81 @@ impl TrackPlan {
     }
 }
 
-/// The curve without kinks between two endpoints that look away from their pieces.
-pub(crate) fn curve_between(one: Pose, other: Pose) -> Result<Curve, GeometryError> {
+/// The curve without kinks between two endpoints that look away from their pieces: the first that
+/// keeps `minimum`, or else the gentlest.
+pub(crate) fn curve_between(
+    one: Pose,
+    other: Pose,
+    minimum: Option<Length>,
+) -> Result<Curve, GeometryError> {
     let tolerance = Tolerance::default();
-    let arc = curve_towards(one, other.position, tolerance.gap);
+    let arc = curve_towards(one, other.position, tolerance.gap, minimum);
     if let Some(arc) = arc.filter(|arc| tolerance.joins(arc.end(), other)) {
         return Ok(arc);
     }
-    let handle = one.position.distance(other.position) * HANDLE;
-    Curve::bezier(Bezier([
-        one.position,
-        one.position + one.tangent() * handle,
-        other.position + other.tangent() * handle,
-        other.position,
-    ]))
+    let gap = one.position.distance(other.position);
+    let bent = |share: f64| {
+        let handle = gap * share;
+        Curve::bezier(Bezier([
+            one.position,
+            one.position + one.tangent() * handle,
+            other.position + other.tangent() * handle,
+            other.position,
+        ]))
+    };
+    let [usual, gentler @ ..] = HANDLES;
+    let mut gentlest = bent(usual)?;
+    for share in gentler {
+        if keeps(&gentlest, minimum) {
+            break;
+        }
+        let curve = bent(share)?;
+        if tightness(&curve) < tightness(&gentlest) {
+            gentlest = curve;
+        }
+    }
+    Ok(gentlest)
 }
 
-/// The straight or the arc of up to half a circle that leaves `start` towards `point`.
-fn curve_towards(start: Pose, point: DVec2, reach: Length) -> Option<Curve> {
+/// Whether `curve` is nowhere tighter than `minimum`.
+fn keeps(curve: &Curve, minimum: Option<Length>) -> bool {
+    let radius = curve.tightest().radius();
+    minimum.is_none_or(|minimum| radius.is_none_or(|radius| radius >= minimum - ROUNDING))
+}
+
+fn tightness(curve: &Curve) -> f64 {
+    curve.tightest().radians_per_millimetre().abs()
+}
+
+/// The straight or the arc of up to half a circle that leaves `start` towards `point`, no tighter
+/// than `minimum`.
+fn curve_towards(
+    start: Pose,
+    point: DVec2,
+    reach: Length,
+    minimum: Option<Length>,
+) -> Option<Curve> {
     let way = point - start.position;
     let (ahead, aside) = (way.dot(start.tangent()), way.dot(start.left()));
     if ahead > 0.0 && aside.abs() <= reach.millimetres() {
         return Curve::straight(start, Length::from_millimetres(ahead)).ok();
     }
-    let chord_angle = aside.atan2(ahead);
-    if chord_angle.abs() > FRAC_PI_2 {
+    let chord_angle = aside.atan2(ahead).abs();
+    if chord_angle > FRAC_PI_2 {
         return None;
     }
     let side = if aside > 0.0 { Side::Left } else { Side::Right };
-    let radius = way.length() / (2.0 * chord_angle.abs().sin());
-    let turn = Angle::from_radians(2.0 * chord_angle.abs());
-    Curve::arc(start, Length::from_millimetres(radius), side, turn).ok()
+    let radius = Length::from_millimetres(way.length() / (2.0 * chord_angle.sin()));
+    let (radius, turn) = match minimum {
+        Some(minimum) if radius < minimum => {
+            // The place on the circle that lies in line with its centre and the point.
+            let below_centre = minimum.millimetres() - aside.abs();
+            (minimum, ahead.atan2(below_centre))
+        }
+        _ => (radius, 2.0 * chord_angle),
+    };
+    Curve::arc(start, radius, side, Angle::from_radians(turn)).ok()
 }
-
 #[cfg(test)]
 mod tests {
     use spwk_geometry::api::Shape;
@@ -158,7 +236,7 @@ mod tests {
     #[test]
     fn far_from_other_track_a_drag_draws_a_straight() {
         let drawn = line_of(1)
-            .draw(at(0.0, 50.0), at(30.0, 90.0), REACH)
+            .draw(at(0.0, 50.0), at(30.0, 90.0), REACH, None)
             .unwrap();
         assert_eq!((drawn.start, drawn.end), (None, None));
         assert_eq!(drawn.curve.shape(), Shape::Straight);
@@ -168,12 +246,16 @@ mod tests {
     #[test]
     fn from_an_open_end_track_goes_on_without_a_kink() {
         let plan = line_of(2);
-        let drawn = plan.draw(at(203.0, 1.0), at(300.0, 4.0), REACH).unwrap();
+        let drawn = plan
+            .draw(at(203.0, 1.0), at(300.0, 4.0), REACH, None)
+            .unwrap();
         assert_eq!(drawn.start.unwrap().piece, id(2));
         assert_eq!(drawn.curve.shape(), Shape::Straight);
         assert!((drawn.curve.length().millimetres() - 100.0).abs() < 1e-9);
 
-        let drawn = plan.draw(at(200.0, 0.0), at(300.0, -100.0), REACH).unwrap();
+        let drawn = plan
+            .draw(at(200.0, 0.0), at(300.0, -100.0), REACH, None)
+            .unwrap();
         let Shape::Arc {
             radius,
             side,
@@ -191,7 +273,7 @@ mod tests {
     #[test]
     fn towards_an_open_end_track_arrives_without_a_kink() {
         let drawn = line_of(1)
-            .draw(at(200.0, 100.0), at(102.0, 0.0), REACH)
+            .draw(at(200.0, 100.0), at(102.0, 0.0), REACH, None)
             .unwrap();
         assert_eq!(drawn.start, None);
         assert_eq!(drawn.end.unwrap().piece, id(1));
@@ -203,11 +285,15 @@ mod tests {
     #[test]
     fn two_open_ends_get_an_arc_or_a_smooth_curve() {
         let plan = with_straight(&line_of(1), at(200.0, 100.0), at(200.0, 200.0));
-        let drawn = plan.draw(at(100.0, 0.0), at(200.0, 100.0), REACH).unwrap();
+        let drawn = plan
+            .draw(at(100.0, 0.0), at(200.0, 100.0), REACH, None)
+            .unwrap();
         assert!(matches!(drawn.curve.shape(), Shape::Arc { .. }));
 
         let plan = with_straight(&line_of(1), at(200.0, 50.0), at(300.0, 50.0));
-        let drawn = plan.draw(at(100.0, 0.0), at(200.0, 50.0), REACH).unwrap();
+        let drawn = plan
+            .draw(at(100.0, 0.0), at(200.0, 50.0), REACH, None)
+            .unwrap();
         assert!(matches!(drawn.curve.shape(), Shape::Bezier(_)));
         assert!(drawn.curve.start().tangent().distance(DVec2::X) < 1e-9);
         assert!(drawn.curve.end().tangent().distance(DVec2::X) < 1e-9);
@@ -216,16 +302,44 @@ mod tests {
     }
 
     #[test]
+    fn drawn_track_keeps_the_minimum_radius() {
+        let plan = line_of(1);
+        let minimum = Some(Length::from_millimetres(150.0));
+        let point = at(200.0, 100.0);
+        let drawn = plan.draw(at(100.0, 0.0), point, REACH, minimum).unwrap();
+        let radius = drawn.curve.tightest().radius().unwrap();
+        assert!((radius.millimetres() - 150.0).abs() < 1e-9);
+        let end = drawn.curve.end();
+        let aside = (point - end.position).dot(end.tangent());
+        assert!(aside.abs() < 1e-9, "{aside}");
+
+        let plan = with_straight(&plan, at(200.0, 50.0), at(300.0, 50.0));
+        let draw = |minimum| {
+            let minimum = Some(Length::from_millimetres(minimum));
+            plan.draw(at(100.0, 0.0), at(200.0, 50.0), REACH, minimum)
+        };
+        assert_eq!(draw(150.0), Err(Undrawn::TooTight));
+        let drawn = draw(40.0).unwrap();
+        assert!(drawn.curve.tightest().radius().unwrap().millimetres() >= 40.0);
+    }
+
+    #[test]
     fn no_track_turns_back_or_has_no_length() {
         let plan = line_of(1);
-        assert_eq!(plan.draw(at(100.0, 0.0), at(50.0, 40.0), REACH), None);
         assert_eq!(
-            plan.draw(at(100.0, 0.0), at(101.0, 0.0), Length::ZERO)
+            plan.draw(at(100.0, 0.0), at(50.0, 40.0), REACH, None),
+            Err(Undrawn::NoWay)
+        );
+        assert_eq!(
+            plan.draw(at(100.0, 0.0), at(101.0, 0.0), Length::ZERO, None)
                 .unwrap()
                 .end,
             None
         );
-        assert_eq!(plan.draw(at(100.0, 0.0), at(100.0, 0.0), REACH), None);
+        assert_eq!(
+            plan.draw(at(100.0, 0.0), at(100.0, 0.0), REACH, None),
+            Err(Undrawn::NoWay)
+        );
     }
 
     #[test]

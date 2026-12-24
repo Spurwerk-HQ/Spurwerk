@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::bounds::Bounds;
+pub use crate::conversion::ShapeKind;
 pub use crate::curvature::Curvature;
 pub use crate::curvature::Side;
 pub use crate::curve::Bezier;

@@ -43,6 +43,12 @@ impl Workbench {
                 let is_open = self.is_undecided(ui, outcome);
                 is_open.then_some(OpenDialog::Parallel(dialog))
             }
+            OpenDialog::Shape(mut dialog) => {
+                let (_, access) = self.open_project();
+                let outcome = dialog.show(ui, self.form(access));
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Shape(dialog))
+            }
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
                 let pieces = self.views.selection().objects();
@@ -79,6 +85,9 @@ impl Workbench {
             DialogOutcome::Open => true,
             DialogOutcome::Cancelled => false,
             DialogOutcome::Chosen(edit) => {
+                if matches!(edit, Edit::PlaceFree { .. }) {
+                    self.views.await_new(self.project.state());
+                }
                 self.project.ask(ui, ProjectRequest::Edit(edit));
                 false
             }

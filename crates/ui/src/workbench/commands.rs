@@ -78,7 +78,11 @@ impl Workbench {
             }
             Command::Track(command) => {
                 let edit = command.edit(&situation);
+                let shape = command.shape_dialog(&situation);
                 self.run_on_track(ui, command, edit);
+                if let Some(dialog) = shape {
+                    self.dialog = Some(OpenDialog::Shape(dialog));
+                }
             }
             Command::Arrange(command) => match command.arranged(&situation) {
                 Arranged::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
@@ -205,6 +209,8 @@ impl Workbench {
             }
             TrackCommand::AddStraight
             | TrackCommand::AddCurve(_)
+            | TrackCommand::NewShape
+            | TrackCommand::ChangeShape
             | TrackCommand::Join
             | TrackCommand::Separate
             | TrackCommand::Halve

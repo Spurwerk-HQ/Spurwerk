@@ -48,6 +48,8 @@ Choose *Track > Draw track* and drag from one point to another.
 - From the free end of other track, the new track goes on without a kink: straight on if you drag
   straight ahead, otherwise as a curve. A ring marks the free end.
 - To the free end of other track, the new track arrives without a kink.
+- The new track keeps the smallest radius that you set for the Project. If you drag further aside, the
+  curve takes that radius and ends as near to the pointer as it can.
 
 A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press
 Esc to go back to selecting.
@@ -55,6 +57,18 @@ Esc to go back to selecting.
 You can also build piece by piece: *Add straight* and *Add curve* in the menu *Track* add to the free end
 of the selected piece and select the new one. Set its exact length, radius and angle in the panel
 *Inspector*. If nothing is selected, the new piece lies below the rest of the plan.
+
+To enter the measures of new track, choose *New track by measures…*. *Change shape…* does the same for the
+selected piece. Both offer these shapes:
+
+- a straight,
+- an arc from its start, around a centre or between two ends,
+- a circle, for new track only,
+- a clothoid, which bends more and more evenly from one radius to the other,
+- a Bézier curve, which two handles pull into its form.
+
+If you choose another shape, the track keeps its way as far as that shape allows. The dialog tells you when
+the piece will lead another way.
 
 To lay track beside other track, select it and choose *Parallel track…* in the menu *Track*. Set the
 side, the number of tracks and the distance. For the usual scales the dialog offers the distances of

@@ -62,7 +62,9 @@ not the last one can be deleted, so no track disappears with its layer.
 - *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
   it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
   endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
-  length and radius show the result before release.
+  length and radius show the result before release. The track keeps the minimum radius of the Project:
+  an arc that would be tighter takes that radius and ends as near to the pointer as it can, and where
+  no curve between two free endpoints keeps it, the label says so and nothing is drawn.
 - The commands of the menu "Track" add a straight or a curve at the free end of the selected piece
   and select it, so a layout grows by keyboard alone; the inspector then takes exact values.
 - Single-key tool shortcuts act only while the canvas has focus, which WCAG 2.2 SC 2.1.4 allows,
@@ -118,6 +120,10 @@ not the last one can be deleted, so no track disappears with its layer.
   of the standard for the scale or gauge of the Project, its text names the resulting measures, and
   what does not fit is said as an error in the dialog while its fields stay open. The easement of two
   pieces is found again by selecting the same two, the easement itself or all three.
+- **Track by its measures** opens an input dialog from the menu "Track", for a new piece at the free end
+  or for another shape of the selected one. Its first choice is the kind of the shape: straight, arc by
+  its start, its centre or its two ends, circle, clothoid or Bézier curve. Another kind keeps the way as
+  far as it can, and a text says when a piece will lead another way than before.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays

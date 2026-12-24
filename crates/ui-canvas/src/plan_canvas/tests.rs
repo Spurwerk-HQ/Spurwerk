@@ -18,6 +18,7 @@ use egui_kittest::kittest::Queryable;
 use glam::DVec2;
 use spwk_l10n::api::Languages;
 use spwk_project::api::Editor;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Platform;
 
@@ -422,6 +423,24 @@ fn a_drag_with_the_drawing_tool_goes_on_from_a_free_end() {
     assert!(curve.start().position.distance(DVec2::new(100.0, 100.0)) < 1e-9);
     assert!(curve.start().tangent().distance(DVec2::X) < 1e-9);
     assert_eq!(selected(&harness), []);
+}
+
+#[test]
+fn drawn_track_keeps_the_minimum_radius_of_the_project() {
+    let mut harness = shown(three());
+    let desk = harness.state_mut();
+    desk.canvas.set_tool(Tool::Draw);
+    let settings = desk.editor.project().settings().clone();
+    let minimum = Length::from_millimetres(360.0);
+    let settings = settings.with_minimum_radius(Some(minimum)).unwrap();
+    let edit = Command::ChangeSettings(settings);
+    desk.editor.execute(edit).unwrap();
+    let way = [desk.at(100.0, 100.0), desk.at(150.0, 149.0)];
+    drag(&mut harness, way, Modifiers::NONE, |_| ());
+    let track = harness.state().editor.project().track();
+    let curve = track.pieces().last().unwrap().curves()[0];
+    let radius = curve.tightest().radius().unwrap();
+    assert!((radius - minimum).abs() < Length::from_millimetres(1e-6));
 }
 
 #[test]

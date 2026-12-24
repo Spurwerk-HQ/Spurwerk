@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The dialogs for parallel track and for easements.
+//! The dialogs for parallel track, for easements and for shapes.
 
 use std::sync::Arc;
 
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
+use spwk_geometry::api::ShapeKind;
 use spwk_geometry::api::Side;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Editor;
@@ -38,6 +39,12 @@ fn bend() -> Editor {
     };
     editor.execute(place).unwrap();
     editor
+}
+
+/// The kind of every curve of the track.
+fn kinds(window: &mut Window) -> Vec<ShapeKind> {
+    let curves = window.curves();
+    curves.iter().map(|curve| curve.shape().kind()).collect()
 }
 
 /// The window with both pieces selected and the dialog of `command` over it.
@@ -142,6 +149,46 @@ fn an_easement_is_added_shown_again_and_taken_away() {
 }
 
 #[test]
+fn a_circle_closes_and_an_arc_goes_on_at_the_free_end() {
+    let mut window = track::editing();
+    window.open_track_dialog("command-new-shape");
+    window.pick_text("Shape", "Circle");
+    window.confirm("Lay track");
+    assert_eq!(window.count(), [2, 2, 2]);
+
+    let mut window = track::editing();
+    window.run_track("Add straight");
+    window.open_track_dialog("command-new-shape");
+    window.pick_text("Shape", "Arc around a centre");
+    window.confirm("Lay track");
+    assert_eq!(window.count(), [2, 1, 1]);
+    assert_eq!(kinds(&mut window), [ShapeKind::Straight, ShapeKind::Arc]);
+}
+
+#[test]
+fn a_piece_gets_another_shape_and_the_way_back() {
+    let mut window = track::editing();
+    window.run_track("Add curve to the left");
+    let changes = [
+        ("Bézier curve", ShapeKind::Bezier),
+        ("Clothoid", ShapeKind::Clothoid),
+        ("Arc between two ends", ShapeKind::Arc),
+    ];
+    for (name, kind) in changes {
+        window.open_track_dialog("command-change-shape");
+        window.pick_text("Shape", name);
+        let hints = window.harness.query_all_by_label_contains("another way");
+        assert_eq!(hints.count(), 0, "{name}");
+        window.confirm("Apply");
+        assert_eq!(kinds(&mut window), [kind]);
+    }
+    window.open_track_dialog("command-change-shape");
+    window.pick_text("Shape", "Straight");
+    let hints = window.harness.query_all_by_label_contains("another way");
+    assert_eq!(hints.count(), 1);
+}
+
+#[test]
 fn one_piece_has_parallels_but_no_easement() {
     let mut window = track::editing();
     assert!(!window.can_run_track("Parallel track…"));
@@ -152,7 +199,12 @@ fn one_piece_has_parallels_but_no_easement() {
 
 #[test]
 fn the_dialogs_fit_the_smallest_window_in_every_language() {
-    for command in ["command-parallel-track", "command-ease-track"] {
+    let commands = [
+        "command-parallel-track",
+        "command-ease-track",
+        "command-new-shape",
+    ];
+    for command in commands {
         for language in LANGUAGES {
             let mut window = open(command, language, smallest(1.0));
             let case = format!("{command} in {language}");
@@ -174,4 +226,8 @@ fn track_dialogs_look() {
     window.press(Modifiers::NONE, Key::Escape);
     window.open_track_dialog("command-ease-track");
     window.harness.snapshot("easement");
+    window.press(Modifiers::NONE, Key::Escape);
+    window.open_track_dialog("command-new-shape");
+    window.pick_text("Form", "Klothoide");
+    window.harness.snapshot("shape");
 }

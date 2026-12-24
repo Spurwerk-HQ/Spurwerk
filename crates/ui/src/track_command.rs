@@ -22,6 +22,8 @@ use spwk_ui_canvas::api::Tool;
 use spwk_ui_canvas::api::turn_step;
 
 use crate::project_desk::ProjectAccess;
+use crate::shape_dialog::ShapeDialog;
+use crate::shape_dialog::ShapeUse;
 use crate::situation::HandState;
 use crate::situation::Situation;
 use crate::workspace::Workspace;
@@ -29,7 +31,7 @@ use crate::workspace::Workspace;
 /// The measures of added track, which the user changes in the inspector.
 const ADDED_LENGTH: Length = Length::from_millimetres(100.0);
 pub(crate) const ADDED_RADIUS: Length = Length::from_millimetres(400.0);
-const ADDED_TURN: Angle = Angle::from_degrees(30.0);
+pub(crate) const ADDED_TURN: Angle = Angle::from_degrees(30.0);
 
 /// Something the user can do with track.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -40,6 +42,8 @@ pub(crate) enum TrackCommand {
     AddStraight,
     /// Adds a curve at the free end of the selection.
     AddCurve(Side),
+    /// Opens the dialog for new track by its measures.
+    NewShape,
     /// Opens the dialog for track beside the selection.
     Parallel,
     /// Turns the piece in hand or else the selection.
@@ -54,6 +58,8 @@ pub(crate) enum TrackCommand {
     Merge,
     /// Opens the dialog for the easement between two pieces.
     Ease,
+    /// Opens the dialog for the shape of a piece.
+    ChangeShape,
 }
 
 impl TrackCommand {
@@ -63,20 +69,22 @@ impl TrackCommand {
         Self::Use(Tool::Cut),
     ];
     /// The commands that make new track.
-    pub(crate) const ADDITIONS: [Self; 4] = [
+    pub(crate) const ADDITIONS: [Self; 5] = [
         Self::AddStraight,
         Self::AddCurve(Side::Left),
         Self::AddCurve(Side::Right),
+        Self::NewShape,
         Self::Parallel,
     ];
     pub(crate) const TURNS: [Self; 2] = [Self::Turn(Side::Left), Self::Turn(Side::Right)];
     /// The commands for the track that is selected.
-    pub(crate) const JOINTS: [Self; 5] = [
+    pub(crate) const JOINTS: [Self; 6] = [
         Self::Join,
         Self::Separate,
         Self::Halve,
         Self::Merge,
         Self::Ease,
+        Self::ChangeShape,
     ];
 
     /// The name in the settings, which stays the same in every version.
@@ -96,6 +104,8 @@ impl TrackCommand {
             Self::Merge => "merge-track",
             Self::Parallel => "parallel-track",
             Self::Ease => "ease-track",
+            Self::NewShape => "new-shape",
+            Self::ChangeShape => "change-shape",
         }
     }
 
@@ -115,6 +125,8 @@ impl TrackCommand {
             Self::Merge => MessageId::new("command-merge-track"),
             Self::Parallel => MessageId::new("command-parallel-track"),
             Self::Ease => MessageId::new("command-ease-track"),
+            Self::NewShape => MessageId::new("command-new-shape"),
+            Self::ChangeShape => MessageId::new("command-change-shape"),
         }
     }
 
@@ -129,7 +141,9 @@ impl TrackCommand {
             | Self::Halve
             | Self::Merge
             | Self::Parallel
-            | Self::Ease => false,
+            | Self::Ease
+            | Self::NewShape
+            | Self::ChangeShape => false,
         }
     }
 
@@ -146,10 +160,12 @@ impl TrackCommand {
         situation.project.access == ProjectAccess::Editable
             && match self {
                 Self::Use(_) => true,
+                Self::NewShape => situation.layer.is_some(),
                 Self::AddStraight | Self::AddCurve(_) if objects.is_empty() => {
                     situation.layer.is_some()
                 }
                 Self::AddStraight | Self::AddCurve(_) => free_end(situation).is_some(),
+                Self::ChangeShape => self.shape_dialog(situation).is_some(),
                 Self::Turn(_) => {
                     situation.hand == HandState::Holding || situation.selection.is_editable(track)
                 }
@@ -170,12 +186,42 @@ impl TrackCommand {
             }
     }
 
+    /// The dialog that the command opens for the shape of track.
+    pub(crate) fn shape_dialog(self, situation: &Situation<'_>) -> Option<ShapeDialog> {
+        match self {
+            Self::NewShape => {
+                let place = free_end(situation).or_else(|| {
+                    let track = situation.project.project.track();
+                    Some((clear_place(track), situation.layer?))
+                });
+                let (start, layer) = place?;
+                let usual = Curve::straight(start, ADDED_LENGTH).ok()?;
+                Some(ShapeDialog::new(ShapeUse::New(layer), usual))
+            }
+            Self::ChangeShape => {
+                let piece = chosen_piece(situation).filter(|piece| has_free_shape(piece))?;
+                let [curve] = piece.curves().try_into().ok()?;
+                Some(ShapeDialog::new(ShapeUse::Change(piece.id), curve))
+            }
+            Self::Use(_)
+            | Self::AddStraight
+            | Self::AddCurve(_)
+            | Self::Parallel
+            | Self::Turn(_)
+            | Self::Join
+            | Self::Separate
+            | Self::Halve
+            | Self::Merge
+            | Self::Ease => None,
+        }
+    }
+
     /// What the command does to the Project.
     pub(crate) fn edit(self, situation: &Situation<'_>) -> Option<Edit> {
         let track = situation.project.project.track();
         let selection = situation.selection;
         match self {
-            Self::Use(_) | Self::Parallel | Self::Ease => None,
+            Self::Use(_) | Self::Parallel | Self::Ease | Self::NewShape | Self::ChangeShape => None,
             Self::Turn(_) if situation.hand == HandState::Holding => None,
             Self::Turn(side) => {
                 let pieces = selection.objects();

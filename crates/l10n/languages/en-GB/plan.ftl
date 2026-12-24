@@ -42,6 +42,8 @@ plan-free-end = Free end of { $piece }, { $angle }°
 plan-drawn-straight = Straight: { $length }
 # Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit.
 plan-drawn-curve = Curve: { $length }, radius { $radius }
+# Label beside the pointer while no track can be drawn between two free ends. $radius is the minimum radius of the Project with the unit.
+plan-drawn-too-tight = Too tight: the minimum radius is { $radius }
 
 ## Commands for the plan, in the menus "Edit" and "View"
 
@@ -198,6 +200,8 @@ command-add-straight = Add straight
 command-add-curve-left = Add curve to the left
 # Command that adds a curve to the right at the free end of the selected piece.
 command-add-curve-right = Add curve to the right
+# Command that opens a dialog, in which the user enters the measures of new track.
+command-new-shape = New track by measures…
 # Command that opens a dialog, which lays track parallel to the selected track.
 command-parallel-track = Parallel track…
 # Command that turns the piece of track that is about to be placed, or else the selected pieces, against the clock.
@@ -224,6 +228,8 @@ command-halve-track = Cut in the middle
 command-merge-track = Make one piece
 # Command that opens a dialog, which eases the way from the one of the two selected pieces into the other. An easement is a curve that gets tighter bit by bit.
 command-ease-track = Easement…
+# Command that opens a dialog, in which the user enters another shape for the selected piece.
+command-change-shape = Change shape…
 
 ## What the checks of the plan find
 
@@ -322,3 +328,82 @@ easement-length = Length
 easement-result = Length { $length }, offset { $offset }. The radius of the curve becomes { $radius }.
 # Error in the dialog: the two pieces are too short for the easement.
 easement-too-long = The pieces are too short for this easement. Choose a shorter one or lengthen the pieces.
+
+## The dialogs "New track by measures" and "Shape", which take the measures of a piece of track
+
+# Title of the dialog that makes new track.
+shape-new-title = New track by measures
+# Button that lays the new track and closes the dialog.
+shape-lay = Lay track
+# Title of the dialog that gives a piece of track another shape.
+shape-change-title = Shape of the track
+# Button that gives the piece its new shape and closes the dialog.
+shape-apply = Apply
+# Label of the field that chooses the kind of the shape.
+shape-kind = Shape
+# Choice in the field "Shape".
+shape-straight = Straight
+# Choice in the field "Shape": an arc given by the place and the direction in which it begins.
+shape-arc = Arc from its start
+# Choice in the field "Shape": an arc given by the centre of its circle.
+shape-arc-around = Arc around a centre
+# Choice in the field "Shape": an arc given by its two ends.
+shape-arc-on-chord = Arc between two ends
+# Choice in the field "Shape".
+shape-circle = Circle
+# Choice in the field "Shape": a curve whose curvature grows evenly.
+shape-clothoid = Clothoid
+# Choice in the field "Shape": a curve that two handles pull into its form.
+shape-bezier = Bézier curve
+# Label of the field for the place of the start from left to right.
+shape-start-x = Start X
+# Label of the field for the place of the start from bottom to top.
+shape-start-y = Start Y
+# Label of the field for the place of the end from left to right.
+shape-end-x = End X
+# Label of the field for the place of the end from bottom to top.
+shape-end-y = End Y
+# Label of the field for the place of the centre of a circle from left to right.
+shape-centre-x = Centre X
+# Label of the field for the place of the centre of a circle from bottom to top.
+shape-centre-y = Centre Y
+# Label of the field for the place of the handle at the start of a Bézier curve from left to right.
+shape-first-handle-x = Handle 1 X
+# Label of the field for the place of the handle at the start of a Bézier curve from bottom to top.
+shape-first-handle-y = Handle 1 Y
+# Label of the field for the place of the handle at the end of a Bézier curve from left to right.
+shape-second-handle-x = Handle 2 X
+# Label of the field for the place of the handle at the end of a Bézier curve from bottom to top.
+shape-second-handle-y = Handle 2 Y
+# Label of the field for the direction in which the track begins.
+shape-direction = Direction
+# Label of the field for the angle at which an arc begins, seen from the centre of its circle.
+shape-from = Begins at
+# Label of the field for the length of the track.
+shape-length = Length
+# Label of the field for the radius of an arc.
+shape-radius = Radius
+# Label of the field for the angle by which an arc turns.
+shape-angle = Angle
+# Label of the field for the side to which an arc turns.
+shape-side = Turns to the
+# Choice in the field "Turns to the".
+shape-left = Left
+# Choice in the field "Turns to the".
+shape-right = Right
+# Label of the field for the radius at the start of a clothoid.
+shape-start-radius = Start radius
+# Label of the field for the radius at the end of a clothoid.
+shape-end-radius = End radius
+# Explains the fields "Start radius" and "End radius".
+shape-radii-hint = 0 is straight. A radius below 0 turns to the right.
+# Tells what the measures make of straight track. $length is the length with its unit.
+shape-result-straight = Length { $length }.
+# Tells what the measures make of curved track. $length is the length, $radius the smallest radius; both with their unit.
+shape-result-curve = Length { $length }, smallest radius { $radius }.
+# Explains that the new shape is not the same way in another form, so that the far end may move.
+shape-other-way = The track leads another way than before. What no longer meets it comes apart.
+# Error in the dialog: the two ends of an arc do not lie on one circle of this radius.
+shape-radius-too-small = The ends lie further apart than a circle of this radius is wide.
+# Error in the dialog: the measures make no track.
+shape-impossible = These measures make no track.

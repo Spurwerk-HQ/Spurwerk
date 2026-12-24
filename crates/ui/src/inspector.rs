@@ -40,11 +40,11 @@ use crate::measure_text::MeasureForm;
 use crate::project_desk::ProjectAccess;
 
 /// No layout reaches further from its origin.
-const FARTHEST: Length = Length::from_millimetres(1_000_000.0);
-const SHORTEST_TRACK: Length = Length::from_millimetres(1.0);
-const LONGEST_TRACK: Length = Length::from_millimetres(100_000.0);
-const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);
-const FULL_TURN: Angle = Angle::from_degrees(360.0);
+pub(crate) const FARTHEST: Length = Length::from_millimetres(1_000_000.0);
+pub(crate) const SHORTEST_TRACK: Length = Length::from_millimetres(1.0);
+pub(crate) const LONGEST_TRACK: Length = Length::from_millimetres(100_000.0);
+pub(crate) const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);
+pub(crate) const FULL_TURN: Angle = Angle::from_degrees(360.0);
 
 /// Fills `ui` with the values of the selection and returns the edit that the user asks for.
 ///

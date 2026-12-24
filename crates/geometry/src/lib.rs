@@ -8,8 +8,10 @@
 
 pub mod api;
 
+mod arcs;
 mod bezier;
 mod bounds;
+mod conversion;
 mod curvature;
 mod curve;
 mod easement;
@@ -19,4 +21,5 @@ mod parallel;
 mod placement;
 mod pose;
 mod quadrature;
+mod root;
 mod sweep;

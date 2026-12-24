@@ -46,6 +46,7 @@ mod project_text;
 mod reserved_keys;
 mod settings_dialog;
 mod setup;
+mod shape_dialog;
 mod shortcut_page;
 mod shortcut_text;
 mod situation;

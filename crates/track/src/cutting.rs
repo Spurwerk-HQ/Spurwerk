@@ -133,7 +133,8 @@ impl TrackPlan {
         Ok(edit)
     }
 
-    /// Closes the gap between two open endpoints with free track along a smooth curve.
+    /// Closes the gap between two open endpoints with free track along a smooth curve: one no
+    /// tighter than `minimum`, or the gentlest if there is none.
     ///
     /// # Errors
     ///
@@ -143,6 +144,7 @@ impl TrackPlan {
         one: EndpointRef,
         other: EndpointRef,
         new_id: ObjectId,
+        minimum: Option<Length>,
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
         let place = |end| {
@@ -153,7 +155,7 @@ impl TrackPlan {
         };
         let (from, to) = (place(one)?, place(other)?);
         let layer = self.piece(one.piece).ok_or(Refusal::UnknownPiece)?.layer;
-        let curve = curve_between(from, to)?;
+        let curve = curve_between(from, to, minimum)?;
         self.place([NewPiece::free(curve, layer)], new_id, tolerance)
     }
 }
@@ -283,7 +285,13 @@ mod tests {
             index,
         };
         let edit = plan
-            .bridge(end(1, END), end(3, START), id(4), Tolerance::default())
+            .bridge(
+                end(1, END),
+                end(3, START),
+                id(4),
+                None,
+                Tolerance::default(),
+            )
             .unwrap();
         plan.apply(&edit);
         assert_eq!(plan.connections().count(), 2);

@@ -9,6 +9,7 @@ pub use crate::connecting::Tolerance;
 pub use crate::connection::Connection;
 pub use crate::connection::Insulation;
 pub use crate::drawing::DrawnTrack;
+pub use crate::drawing::Undrawn;
 pub use crate::easing::EasedJoint;
 pub use crate::easing::EasementPreset;
 pub use crate::edit::Change;
