@@ -17,5 +17,3 @@ pub(crate) const PART: usize = 64 << 20;
 pub(crate) const ALL_PARTS: usize = 128 << 20;
 /// The base-2 logarithm of the largest window of a frame.
 pub(crate) const WINDOW_LOG: u32 = 23;
-/// The longest text in characters.
-pub(crate) const TEXT: usize = 10_000;

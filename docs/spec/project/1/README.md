@@ -69,7 +69,8 @@ follows it.
 The content is JSON in the I-JSON profile (RFC 7493) that matches the schema of the part. The
 schemas follow JSON Schema 2020-12. A member that a schema does not name must not occur.
 
-Lengths are in millimetres and angles in radians against the clock. The plan has x to the right and
+The name of a member ends with its unit: `Mm` for millimetres, `Deg` for decimal degrees against the
+clock, `PerMm` for a curvature, which is one divided by the radius. The plan has x to the right and
 y up. Numbers are IEEE 754 double precision; a writer must write enough digits to give the same
 number back.
 
@@ -88,7 +89,7 @@ Beyond the schemas these rules hold:
   same direction. An endpoint looks away from the track. A way that starts or ends at an endpoint
   lies there with its end; an end at no endpoint is a buffer stop.
 - **Sweeps.** The curvature of a `sweep` changes evenly from its first to its second value. The turn
-  of the curve is its length times the mean of the two.
+  of the curve is its length times the mean of the two, in radians.
 - **Placement.** A shape is mirrored at its x axis if `mirrored`, then turned about its origin, then
   moved.
 - **Connections.** An endpoint is part of at most one connection. `insulated` names the rails that the

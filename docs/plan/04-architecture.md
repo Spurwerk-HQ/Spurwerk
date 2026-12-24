@@ -108,7 +108,7 @@ flowchart TB
         ui["ui, ui-canvas, ui-view3d, ui-panel, ui-kit,<br/>ui-translator-tools, ui-theme-tools"]
     end
     subgraph L3["3 Adapters and backends"]
-        store["format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
+        store["format-article, format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
@@ -207,6 +207,7 @@ types only, no I/O.
 
 | Crate | Responsibility |
 |---|---|
+| `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, measures and geometry, with the unit in the name of every field. |
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |

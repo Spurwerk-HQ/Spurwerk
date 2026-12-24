@@ -38,8 +38,8 @@
           "additionalProperties": false,
           "description": "A curve whose curvature changes evenly along its length: a straight with none, an arc with\nthe same at both ends, otherwise a clothoid.",
           "properties": {
-            "curvature": {
-              "description": "The curvature at both ends in radians per millimetre, positive to the left.",
+            "curvaturePerMm": {
+              "description": "The curvature at both ends, positive to the left: one divided by the radius.",
               "items": {
                 "$ref": "#/$defs/Number"
               },
@@ -51,9 +51,9 @@
               "const": "sweep",
               "type": "string"
             },
-            "length": {
+            "lengthMm": {
               "$ref": "#/$defs/Number",
-              "description": "The length in millimetres."
+              "description": "The length."
             },
             "start": {
               "$ref": "#/$defs/PoseValue",
@@ -63,8 +63,8 @@
           "required": [
             "kind",
             "start",
-            "length",
-            "curvature"
+            "lengthMm",
+            "curvaturePerMm"
           ],
           "type": "object"
         },
@@ -76,8 +76,8 @@
               "const": "bezier",
               "type": "string"
             },
-            "points": {
-              "description": "The start, the two handles and the end in millimetres.",
+            "pointsMm": {
+              "description": "The start, the two handles and the end.",
               "items": {
                 "items": {
                   "$ref": "#/$defs/Number"
@@ -93,11 +93,15 @@
           },
           "required": [
             "kind",
-            "points"
+            "pointsMm"
           ],
           "type": "object"
         }
       ]
+    },
+    "Degrees": {
+      "$ref": "#/$defs/Number",
+      "description": "An angle in degrees."
     },
     "EndpointValue": {
       "additionalProperties": false,
@@ -270,8 +274,8 @@
       "additionalProperties": false,
       "description": "Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.",
       "properties": {
-        "at": {
-          "description": "Where the origin of the shape goes, in millimetres.",
+        "atMm": {
+          "description": "Where the origin of the shape goes.",
           "items": {
             "$ref": "#/$defs/Number"
           },
@@ -283,14 +287,14 @@
           "description": "Whether the shape is mirrored.",
           "type": "boolean"
         },
-        "rotation": {
-          "$ref": "#/$defs/Number",
-          "description": "The turn in radians against the clock."
+        "rotationDeg": {
+          "$ref": "#/$defs/Degrees",
+          "description": "The turn against the clock."
         }
       },
       "required": [
-        "at",
-        "rotation",
+        "atMm",
+        "rotationDeg",
         "mirrored"
       ],
       "type": "object"
@@ -299,8 +303,8 @@
       "additionalProperties": false,
       "description": "A place and a direction.",
       "properties": {
-        "at": {
-          "description": "The place in millimetres, x to the right and y up.",
+        "atMm": {
+          "description": "The place, x to the right and y up.",
           "items": {
             "$ref": "#/$defs/Number"
           },
@@ -308,14 +312,14 @@
           "minItems": 2,
           "type": "array"
         },
-        "direction": {
-          "$ref": "#/$defs/Number",
-          "description": "The direction in radians against the clock from the x axis."
+        "directionDeg": {
+          "$ref": "#/$defs/Degrees",
+          "description": "The direction against the clock from the x axis."
         }
       },
       "required": [
-        "at",
-        "direction"
+        "atMm",
+        "directionDeg"
       ],
       "type": "object"
     },

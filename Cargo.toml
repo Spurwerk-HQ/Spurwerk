@@ -20,6 +20,7 @@ spwk-document-layout = { path = "crates/document-layout" }
 spwk-export-image = { path = "crates/export-image" }
 spwk-export-print = { path = "crates/export-print" }
 spwk-export-lists = { path = "crates/export-lists" }
+spwk-format-article = { path = "crates/format-article" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
 spwk-l10n = { path = "crates/l10n" }

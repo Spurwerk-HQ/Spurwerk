@@ -42,12 +42,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -56,12 +56,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           119.5,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -70,12 +70,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           400.0,
           0.0
         ],
         "mirrored": true,
-        "rotation": 0.5235987755982988
+        "rotationDeg": 30.0
       }
     },
     {
@@ -83,18 +83,18 @@
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               149.55978301699878,
               8.553452883833616
             ],
-            "direction": 0.17142857142857143
+            "directionDeg": 9.822133630814113
           }
         ],
         "positions": [
@@ -103,18 +103,18 @@
             "ways": [
               [
                 {
-                  "curvature": [
+                  "curvaturePerMm": [
                     0.0,
                     0.002285714285714286
                   ],
                   "kind": "sweep",
-                  "length": 150.0,
+                  "lengthMm": 150.0,
                   "start": {
-                    "at": [
+                    "atMm": [
                       0.0,
                       0.0
                     ],
-                    "direction": 0.0
+                    "directionDeg": 0.0
                   }
                 }
               ]
@@ -126,12 +126,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           200.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -140,12 +140,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           300.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -154,30 +154,30 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           400.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               200.0,
               40.0
             ],
-            "direction": 0.0
+            "directionDeg": 0.0
           }
         ],
         "positions": [
@@ -187,7 +187,7 @@
               [
                 {
                   "kind": "bezier",
-                  "points": [
+                  "pointsMm": [
                     [
                       0.0,
                       0.0
@@ -215,30 +215,30 @@
       "layer": 2,
       "locked": true,
       "placement": {
-        "at": [
+        "atMm": [
           0.1,
           0.2
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               -8.817456953860943e-14,
               1.0798270435165376e-29
             ],
-            "direction": 0.0
+            "directionDeg": 0.0
           }
         ],
         "positions": [
@@ -247,18 +247,18 @@
             "ways": [
               [
                 {
-                  "curvature": [
+                  "curvaturePerMm": [
                     0.002777777777777778,
                     0.002777777777777778
                   ],
                   "kind": "sweep",
-                  "length": 2261.946710584651,
+                  "lengthMm": 2261.946710584651,
                   "start": {
-                    "at": [
+                    "atMm": [
                       0.0,
                       0.0
                     ],
-                    "direction": 0.0
+                    "directionDeg": 0.0
                   }
                 }
               ]
@@ -270,12 +270,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           -500.0,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     }
   ]

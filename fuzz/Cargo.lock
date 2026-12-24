@@ -350,6 +350,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-format-article"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "serde",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-shared-kernel",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -357,6 +369,7 @@ dependencies = [
  "serde",
  "serde_json",
  "spwk-catalogue",
+ "spwk-format-article",
  "spwk-geometry",
  "spwk-ports-storage",
  "spwk-project",

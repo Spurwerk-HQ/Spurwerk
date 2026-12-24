@@ -12,6 +12,14 @@ use serde::Serialize;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
+use spwk_format_article::api::Degrees;
+use spwk_format_article::api::GeometryValue;
+use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Point;
+use spwk_format_article::api::Text;
+use spwk_format_article::api::Uuid;
+use spwk_format_article::api::point;
+use spwk_format_article::api::vector;
 use spwk_geometry::api::Placement;
 use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::ObjectId;
@@ -24,14 +32,7 @@ use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
-use crate::parts::Invalid;
-use crate::parts::geometry::GeometryValue;
-use crate::parts::geometry::point;
-use crate::parts::geometry::vector;
-use crate::parts::values::Id;
-use crate::parts::values::Number;
-use crate::parts::values::Text;
-use crate::parts::values::Uuid;
+use crate::parts::id::Id;
 
 /// The track plan.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -115,10 +116,10 @@ struct PieceValue {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PlacementValue {
-    /// Where the origin of the shape goes, in millimetres.
-    at: [Number; 2],
-    /// The turn in radians against the clock.
-    rotation: Number,
+    /// Where the origin of the shape goes.
+    at_mm: Point,
+    /// The turn against the clock.
+    rotation_deg: Degrees,
     /// Whether the shape is mirrored.
     mirrored: bool,
 }
@@ -168,8 +169,8 @@ impl From<&Piece> for PieceValue {
             article: piece.source.article().map(Uuid::from),
             geometry: shape.map(GeometryValue::from),
             placement: PlacementValue {
-                at: point(placement.offset()),
-                rotation: placement.rotation().into(),
+                at_mm: point(placement.offset()),
+                rotation_deg: placement.rotation().into(),
                 mirrored: placement.is_mirrored(),
             },
             locked: piece.is_locked,
@@ -289,7 +290,7 @@ impl PieceValue {
             (None, None) => return Err(Invalid),
         };
         let place = self.placement;
-        let placement = Placement::new(vector(place.at), place.rotation.angle());
+        let placement = Placement::new(vector(place.at_mm), place.rotation_deg.angle());
         Ok(Piece {
             id: self.id.try_into()?,
             source,

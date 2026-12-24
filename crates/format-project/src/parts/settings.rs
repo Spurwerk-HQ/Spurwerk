@@ -5,12 +5,11 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Number;
+use spwk_format_article::api::Text;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Scale;
-
-use crate::parts::Invalid;
-use crate::parts::values::Number;
-use crate::parts::values::Text;
 
 /// What the user decided for the whole Project.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -22,15 +21,15 @@ pub(crate) struct ProjectPart {
     /// The number behind the colon of the scale, 87 for 1:87; without it no scale is chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     scale: Option<Number>,
-    /// The gauge of new track in millimetres.
+    /// The gauge of new track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    gauge: Option<Number>,
-    /// The smallest radius allowed, in millimetres.
+    gauge_mm: Option<Number>,
+    /// The smallest radius allowed,.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    minimum_radius: Option<Number>,
-    /// The distance of the dots of the grid in millimetres, 50 if it is left out.
+    minimum_radius_mm: Option<Number>,
+    /// The distance of the dots of the grid, 50 if it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    grid_spacing: Option<Number>,
+    grid_spacing_mm: Option<Number>,
 }
 
 impl From<&ProjectSettings> for ProjectPart {
@@ -38,9 +37,9 @@ impl From<&ProjectSettings> for ProjectPart {
         Self {
             title: settings.title().into(),
             scale: settings.scale().map(|scale| Number(scale.ratio())),
-            gauge: settings.gauge().map(Number::from),
-            minimum_radius: settings.minimum_radius().map(Number::from),
-            grid_spacing: Some(settings.grid_spacing().into()),
+            gauge_mm: settings.gauge().map(Number::from),
+            minimum_radius_mm: settings.minimum_radius().map(Number::from),
+            grid_spacing_mm: Some(settings.grid_spacing().into()),
         }
     }
 }
@@ -53,12 +52,12 @@ impl TryFrom<ProjectPart> for ProjectSettings {
         let settings = Self::default()
             .with_scale(scale.transpose()?)
             .with_title(part.title.0)
-            .and_then(|settings| settings.with_gauge(part.gauge.map(Number::length)))
+            .and_then(|settings| settings.with_gauge(part.gauge_mm.map(Number::length)))
             .and_then(|settings| {
-                settings.with_minimum_radius(part.minimum_radius.map(Number::length))
+                settings.with_minimum_radius(part.minimum_radius_mm.map(Number::length))
             })
             .or(Err(Invalid))?;
-        match part.grid_spacing {
+        match part.grid_spacing_mm {
             Some(spacing) => settings
                 .with_grid_spacing(spacing.length())
                 .or(Err(Invalid)),

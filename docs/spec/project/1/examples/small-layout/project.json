@@ -1,7 +1,7 @@
 {
-  "gauge": 16.5,
-  "gridSpacing": 100.0,
-  "minimumRadius": 437.5,
+  "gaugeMm": 16.5,
+  "gridSpacingMm": 100.0,
+  "minimumRadiusMm": 437.5,
   "scale": 87.0,
   "title": "Beispielanlage „Süd“"
 }

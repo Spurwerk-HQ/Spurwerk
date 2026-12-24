@@ -15,18 +15,19 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Shape;
 
-use crate::parts::Invalid;
-use crate::parts::values::Number;
-use crate::parts::values::Text;
+use crate::invalid::Invalid;
+use crate::values::Degrees;
+use crate::values::Number;
+use crate::values::Text;
 
 /// A point in millimetres, x to the right and y up.
-type Point = [Number; 2];
+pub type Point = [Number; 2];
 
 /// The endpoints of track and the ways between them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct GeometryValue {
+pub struct GeometryValue {
     /// The endpoints, which look away from the track.
     endpoints: Vec<PoseValue>,
     /// The positions of the moving parts; track without any has one.
@@ -35,18 +36,18 @@ pub(crate) struct GeometryValue {
 
 /// A place and a direction.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct PoseValue {
-    /// The place in millimetres, x to the right and y up.
-    at: Point,
-    /// The direction in radians against the clock from the x axis.
-    direction: Number,
+struct PoseValue {
+    /// The place, x to the right and y up.
+    at_mm: Point,
+    /// The direction against the clock from the x axis.
+    direction_deg: Degrees,
 }
 
 /// The ways that are open in one position of the moving parts.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PositionValue {
     /// The name of the position, which may be empty.
@@ -57,46 +58,55 @@ struct PositionValue {
 
 /// A curve of the centre line.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 enum CurveValue {
     /// A curve whose curvature changes evenly along its length: a straight with none, an arc with
     /// the same at both ends, otherwise a clothoid.
     Sweep {
         /// The start, looking along the curve.
         start: PoseValue,
-        /// The length in millimetres.
-        length: Number,
-        /// The curvature at both ends in radians per millimetre, positive to the left.
-        curvature: [Number; 2],
+        /// The length.
+        length_mm: Number,
+        /// The curvature at both ends, positive to the left: one divided by the radius.
+        curvature_per_mm: [Number; 2],
     },
     /// A cubic Bézier.
     Bezier {
-        /// The start, the two handles and the end in millimetres.
-        points: [Point; 4],
+        /// The start, the two handles and the end.
+        points_mm: [Point; 4],
     },
 }
 
 impl From<Pose> for PoseValue {
     fn from(pose: Pose) -> Self {
         Self {
-            at: point(pose.position),
-            direction: pose.direction.into(),
+            at_mm: point(pose.position),
+            direction_deg: pose.direction.into(),
         }
     }
 }
 
 impl From<PoseValue> for Pose {
     fn from(pose: PoseValue) -> Self {
-        Self::new(vector(pose.at), pose.direction.angle())
+        Self::new(vector(pose.at_mm), pose.direction_deg.angle())
     }
 }
 
-pub(crate) const fn point(vector: DVec2) -> [Number; 2] {
+/// The numbers of a point in millimetres.
+#[must_use]
+pub const fn point(vector: DVec2) -> Point {
     [Number(vector.x), Number(vector.y)]
 }
 
-pub(crate) const fn vector([x, y]: [Number; 2]) -> DVec2 {
+/// The point with these numbers.
+#[must_use]
+pub const fn vector([x, y]: Point) -> DVec2 {
     DVec2::new(x.0, y.0)
 }
 
@@ -104,14 +114,14 @@ impl From<&Curve> for CurveValue {
     fn from(curve: &Curve) -> Self {
         if let Shape::Bezier(Bezier(points)) = curve.shape() {
             return Self::Bezier {
-                points: points.map(point),
+                points_mm: points.map(point),
             };
         }
         let [from, to] = curve.end_curvatures();
         Self::Sweep {
             start: curve.start().into(),
-            length: curve.length().into(),
-            curvature: [from, to].map(|value| Number(value.radians_per_millimetre())),
+            length_mm: curve.length().into(),
+            curvature_per_mm: [from, to].map(|value| Number(value.radians_per_millimetre())),
         }
     }
 }
@@ -121,14 +131,14 @@ impl TryFrom<CurveValue> for Curve {
 
     fn try_from(curve: CurveValue) -> Result<Self, Invalid> {
         match curve {
-            CurveValue::Bezier { points } => Self::bezier(Bezier(points.map(vector))),
+            CurveValue::Bezier { points_mm } => Self::bezier(Bezier(points_mm.map(vector))),
             CurveValue::Sweep {
                 start,
-                length,
-                curvature,
+                length_mm,
+                curvature_per_mm,
             } => {
-                let [from, to] = curvature.map(|value| Curvature::per_millimetre(value.0));
-                Self::clothoid(start.into(), length.length(), from, to)
+                let [from, to] = curvature_per_mm.map(|value| Curvature::per_millimetre(value.0));
+                Self::clothoid(start.into(), length_mm.length(), from, to)
             }
         }
         .or(Err(Invalid))

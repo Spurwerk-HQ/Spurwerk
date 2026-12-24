@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use spwk_format_article::api::Invalid;
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::PartName;
@@ -31,7 +32,6 @@ use crate::manifest::Part;
 use crate::parts;
 use crate::parts::ARTICLES;
 use crate::parts::CORE;
-use crate::parts::Invalid;
 use crate::parts::PROJECT;
 use crate::parts::SCHEMA_VERSION;
 use crate::parts::TRACK;
@@ -204,7 +204,7 @@ impl Storage for ProjectFile {
 
 /// The file that holds this manifest and the parts of the core as they are, or `None` if a bound
 /// forbids it.
-#[cfg(feature = "fuzzing")]
+#[cfg(any(test, feature = "fuzzing"))]
 #[must_use]
 pub fn file_of(manifest: &[u8], parts: [&[u8]; 3]) -> Option<Vec<u8>> {
     let mut contents = vec![(manifest::NAME.to_owned(), manifest.to_vec())];

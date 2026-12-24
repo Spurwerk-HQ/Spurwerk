@@ -18,6 +18,24 @@ fn sample_file() -> Vec<u8> {
     storage().write(&project).unwrap()
 }
 
+/// The fuzzer starts from these, so they have to lead past the first check.
+#[test]
+fn the_samples_of_the_fuzz_target_are_whole_files() {
+    for sample in [
+        include_str!("../../../../fuzz/corpus/project/empty.txt"),
+        include_str!("../../../../fuzz/corpus/project/small-layout.txt"),
+    ] {
+        let entries: Vec<_> = sample.split("\n---\n").map(str::as_bytes).collect();
+        let [manifest, parts @ ..] = entries.as_slice() else {
+            panic!("no entry");
+        };
+        let file = file_of(manifest, parts.try_into().unwrap()).unwrap();
+        // The version that the samples and the fuzz target name.
+        let opened = ProjectFile::new("1.0.0").read(&file).unwrap();
+        assert_eq!(opened.access, Access::Editable);
+    }
+}
+
 /// The entries of a file with their names, for a test to change.
 type Entries = Vec<(String, Vec<u8>)>;
 
@@ -210,7 +228,7 @@ fn references_that_lead_nowhere_are_damage() {
         changed(|entries| entries[3].1 = frame::compress(&json).unwrap())
     };
     let layer = r#"{"id":1,"name":"","visible":true,"locked":false,"module":false}"#;
-    let piece = r#"{"id":ID,"layer":LAYER,"article":"00000000-0000-4000-8000-000000000000","placement":{"at":[0,0],"rotation":0,"mirrored":false},"locked":false}"#;
+    let piece = r#"{"id":ID,"layer":LAYER,"article":"00000000-0000-4000-8000-000000000000","placement":{"atMm":[0,0],"rotationDeg":0,"mirrored":false},"locked":false}"#;
     let with = |id: &str, on: &str| {
         let piece = piece.replace("ID", id).replace("LAYER", on);
         format!(r#"{{"layers":[{layer}],"pieces":[{piece}],"connections":[]}}"#)

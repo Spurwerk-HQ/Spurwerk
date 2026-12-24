@@ -24,6 +24,7 @@ glam.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 spwk-catalogue.workspace = true
+spwk-format-article.workspace = true
 spwk-geometry.workspace = true
 spwk-ports-storage.workspace = true
 spwk-project.workspace = true
@@ -36,4 +37,5 @@ zstd.workspace = true
 jsonschema.workspace = true
 proptest.workspace = true
 schemars.workspace = true
+spwk-format-article = { workspace = true, features = ["schema"] }
 spwk-testkit.workspace = true

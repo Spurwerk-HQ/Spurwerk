@@ -17,7 +17,7 @@
   "additionalProperties": false,
   "description": "What the user decided for the whole Project.",
   "properties": {
-    "gauge": {
+    "gaugeMm": {
       "anyOf": [
         {
           "$ref": "#/$defs/Number"
@@ -26,9 +26,9 @@
           "type": "null"
         }
       ],
-      "description": "The gauge of new track in millimetres."
+      "description": "The gauge of new track."
     },
-    "gridSpacing": {
+    "gridSpacingMm": {
       "anyOf": [
         {
           "$ref": "#/$defs/Number"
@@ -37,9 +37,9 @@
           "type": "null"
         }
       ],
-      "description": "The distance of the dots of the grid in millimetres, 50 if it is left out."
+      "description": "The distance of the dots of the grid, 50 if it is left out."
     },
-    "minimumRadius": {
+    "minimumRadiusMm": {
       "anyOf": [
         {
           "$ref": "#/$defs/Number"
@@ -48,7 +48,7 @@
           "type": "null"
         }
       ],
-      "description": "The smallest radius allowed, in millimetres."
+      "description": "The smallest radius allowed,."
     },
     "scale": {
       "anyOf": [
