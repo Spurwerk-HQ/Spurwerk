@@ -241,7 +241,7 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
                 handled += 1;
                 model.request(request)
             }
-            Some(Message::File(result, versions)) => model.file_done(result, versions),
+            Some(Message::File(result, versions)) => model.file_done(*result, versions),
             Some(Message::Checked(project, findings)) => {
                 model.checked(&project, findings);
                 Reaction::default()

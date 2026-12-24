@@ -212,7 +212,8 @@ impl FileWorker<'_> {
         let mut result = FileResult::Started(start);
         loop {
             // The program may be ending.
-            let _received = done.send(Message::File(result, self.versions.versions()));
+            let versions = self.versions.versions();
+            let _received = done.send(Message::File(Box::new(result), versions));
             let Ok(job) = waiting.recv() else {
                 return;
             };

@@ -43,7 +43,7 @@ pub(crate) enum Message {
     /// The window asks for something.
     Request(ProjectRequest),
     /// A file is read or written, after which there are these earlier versions.
-    File(FileResult, Arc<[KeptVersion]>),
+    File(Box<FileResult>, Arc<[KeptVersion]>),
     /// This is what the checks find in a Project.
     Checked(Arc<Project>, Arc<[Finding]>),
     /// The window is gone.
