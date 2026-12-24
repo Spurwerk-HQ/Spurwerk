@@ -240,8 +240,27 @@ request lifetime and authorised file are inputs to this isolated test.
 The [eight read checks](../spec/depot/0.1.0-draft.3/raw-reads.md) run
 inside the temporary selection test. Check the bounded syntax pass
 before tree allocation, the closed response and the selected generation.
-Inspect the staging boundary on the last record. Nested field semantics,
-access rights and durable cursor advancement need separate evidence.
+Inspect the staging boundary on the last record. Access rights and
+durable cursor advancement need separate evidence.
+
+### Projected fields
+
+On 24 December 2026 a separate agent session without the implementation
+context inspected the [field checks](../spec/depot/0.1.0-draft.3/read-fields.md),
+[measurements](../spec/depot/0.1.0-draft.3/read-clearance.md), test assembly
+and [eight additional cases](../spec/depot/0.1.0-draft.3/read-cases.md).
+Check every shape before the decoded rules that assume validated amounts
+and lists. Use only the selected definition fixtures. A refusal must leave
+the record namespace untouched.
+
+The review identified a missing positive control. A reader rejecting
+all positive bogie and traction tyre counts passed the first cases.
+The updated tests accept two for each count before checking invalid
+spellings. The independent recheck found no remaining blocker.
+All 15 altered Rust variants failed as intended on Windows x86-64.
+The restored field tests passed. All 33 changes to the assembly failed
+before the comparison could run. The trial covers synthetic read replies.
+External messages, write validation and authorisation remain separate.
 
 ### Owner checklist for draft.3
 
@@ -276,6 +295,10 @@ access rights and durable cursor advancement need separate evidence.
 - Swap record and page replies. Check the target, strong tag, escaped
   duplicates, explicit end marker and fixed watermark. A conflict at
   item 100 must leave the namespace unchanged and return no markers.
+- Verify that malformed costs, invalid dates, inconsistent clearances
+  and misplaced clears fail before recording an ID. Check both the
+  preview and item 100. Require unsigned digit tokens for all three
+  technical counts and verify valid positive controls.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

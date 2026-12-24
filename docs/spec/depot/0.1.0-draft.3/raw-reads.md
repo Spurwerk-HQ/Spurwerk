@@ -27,8 +27,10 @@ on both paths.
 
 The [joint run](comparison-suite.md) separately checks the schema of
 each projected example, including nested fields and category constraints.
-The Rust envelope tests alone cannot establish those constraints or
-permissions. They assume an authorised, current dispatch. Returning
+After checking the envelope, check [nested fields](read-fields.md) and
+the decoded value rules before changing the selection. The [eight
+field tests](read-cases.md) exercise both paths. They assume an authorised,
+current dispatch. Returning
 markers never triggers a save or a follow-up read. Check the remaining
 page budget, dispatch identity and durable local outcome separately.
 External inputs still require bounded field decoding and fuzz coverage.
@@ -39,8 +41,16 @@ External inputs still require bounded field decoding and fuzz coverage.
 
 //! Bind synthetic read envelopes to the selected inventory and request.
 
+#[path = "clearance.rs"]
+mod clearance;
 #[path = "identifier.rs"]
 mod identifier;
+#[path = "read_cases.rs"]
+mod read_cases;
+#[path = "read_fields.rs"]
+mod read_fields;
+#[path = "scalar.rs"]
+mod scalar;
 #[path = "wire.rs"]
 mod wire;
 
@@ -48,6 +58,7 @@ use serde_json::{Value, json};
 
 use super::super::matches_revision;
 use super::{ReadSet, RecordId, SELECTED};
+use crate::{custom_grants, review};
 
 const OK: u16 = 200;
 const PAGE_LIMIT: usize = 100;
@@ -90,8 +101,7 @@ fn item_envelope(item: &Value) -> bool {
     }) && id(&item["record"]).is_some()
         && id(&item["revision"]).is_some()
         && operation.is_none_or(|value| id(value).is_some())
-        && fields
-            .is_none_or(|value| !archived && value.as_object().is_some_and(|view| !view.is_empty()))
+        && fields.is_none_or(|value| !archived && read_fields::valid(item, value))
 }
 
 impl Reply {
@@ -116,6 +126,7 @@ impl Reply {
         self.envelope(["context", "item"])
             && item_envelope(item)
             && matches_revision(tag, &item["revision"])
+            && review::accepts(&self.0, custom_grants::SELECTED)
             && reads.preview(&self.0, RecordId(target))
     }
 
@@ -138,6 +149,7 @@ impl Reply {
             || fixed.is_some_and(|expected| after != expected)
             || next.is_some_and(|marker| visited.contains(&marker))
             || !items.iter().all(item_envelope)
+            || !review::accepts(&self.0, custom_grants::SELECTED)
             || !reads.page(&self.0)
         {
             return None;

@@ -23,6 +23,21 @@ and a [final document receipt](examples/document.json).
 The challenge requires HTTP 400 and a fresh `DPoP-Nonce` header. The
 example bodies alone cannot authorise an action.
 
+## Equipment counts
+
+On 24 December 2026 @greluc specified the token spelling for
+`technical.axles`, `technical.bogies` and `technical.tractionTyres`.
+Require unsigned JSON numbers in ASCII digits on reads and writes.
+Use 1 to 255 for axles and 0 to 255 for the other two counts. Reject
+signs, fractions, exponents, leading zeroes on multi-digit counts and
+quoted digits. Check this before any numeric conversion that could
+discard the spelling. The unchanged [schema](exchange.json) checks
+the range. [JSON Schema integers](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.1.1)
+also include numbers with a zero fractional part. See the additional
+[read checks](read-fields.md) and [byte fixtures](read-cases.md).
+Checked the schema and [JSON grammar](https://www.rfc-editor.org/rfc/rfc8259#section-6)
+on 24 December 2026.
+
 ## Inherited rules
 
 Use the [draft.2 inventory rules](../0.1.0-draft.2/README.md) for destination

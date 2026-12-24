@@ -85,7 +85,7 @@ function Get-PairEvidence {
 ## Assemble the models
 
 The [earlier authorisation module](../0.1.0-draft.2/authorisation-trial.md#reproduction)
-supplies decoded fields and six base tests. Use the [seven inventory test targets](state-checks.md#inventory-comparisons)
+supplies decoded fields and six base tests. Use the [six inventory test targets](state-checks.md#inventory-comparisons)
 in a separate temporary workspace. Add the [draft.3 replies](reply-checks.md),
 [signing limit](signing-checks.md) and [fresh pairing cases](recovery-checks.md).
 Separate the Depot and client target directories. The two checkouts
@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '69,3,2,18,26,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '69,3,2,52,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -110,8 +110,8 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 
 Check 12 library tests and 94 integration tests with no ignored or
 filtered tests. Also require 14 [envelope tests](state-checks.md#json-envelope-checks)
-and 57 inventory tests across seven targets, including eight
-[read envelope checks](raw-reads.md). The fixture run also checks
+and 65 inventory tests across six targets, including eight
+[read envelope checks](raw-reads.md) and eight [field checks](read-cases.md). The fixture run also checks
 eight [OAuth replies](raw-replies.md), nine [inventory refusals](raw-inventory.md),
 seven [mutation receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),

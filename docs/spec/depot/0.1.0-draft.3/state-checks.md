@@ -141,7 +141,11 @@ Test-UploadDeclaration
 ## Inventory comparisons
 
 The assembler runs this fourth block in both comparison modes.
-Use only seven integration targets from the [reviewed tests](../0.1.0-draft.2/wire-check/README.md).
+Combine the seven [reviewed test targets](../0.1.0-draft.2/wire-check/README.md)
+into six. Put the retry tests and value modules in one temporary target
+so both reads can run the exact value checks before updating a selection.
+Expose only the two trusted fixture definitions to this target. Keep the
+original tests and both retry comparisons.
 Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
 On 24 December 2026 all eleven registry packages again matched the stable
 sparse index and archive hashes. On 23 December 2026 the manifests, licences and Rust sources
@@ -164,11 +168,26 @@ function New-InventoryTrial {
     foreach ($file in 'Cargo.toml','Cargo.lock','clippy.toml','deny.toml') {
         Copy-Item -LiteralPath (Join-Path $source $file) -Destination $wire
     }
-    foreach ($name in 'basic_fields','receipt_targets','record_retry','record_values','stock_grants','technical','warranty') {
+    foreach ($name in 'basic_fields','receipt_targets','record_values','stock_grants','technical','warranty') {
         Copy-Item -LiteralPath (Join-Path $source "tests/$name.rs") -Destination $tests
     }
     foreach ($name in 'custom_grants','record_retry','record_values') {
         Copy-Item -LiteralPath (Join-Path $source "tests/$name") -Destination $tests -Recurse
+    }
+    $values = Join-Path $tests 'record_values.rs'
+    $retry = [IO.File]::ReadAllText((Join-Path $source 'tests/record_retry.rs'))
+    $declarations = [IO.File]::ReadAllText($values)
+    $start = $declarations.IndexOf('#[path = ', [StringComparison]::Ordinal)
+    if ($start -lt 0) { throw 'Missing record modules' }
+    $combined = $retry.TrimEnd() + [char]10 + [char]10 + $declarations.Substring($start)
+    [IO.File]::WriteAllText($values, $combined)
+    $grants = Join-Path $tests 'record_values/custom_grants.rs'
+    $fixtures = [IO.File]::ReadAllText($grants).TrimEnd() + [char]10 + [char]10 +
+        'pub(super) const SELECTED: &[Definition] = &[FAN, INSCRIPTION];' + [char]10
+    [IO.File]::WriteAllText($grants, $fixtures)
+    if ((Get-FileHash $values).Hash -cne '6280D589AB09277D9BF3B0F59CBA1259A1195770A509BE6E5A0B43A52F0F26EF' -or
+        (Get-FileHash $grants).Hash -cne 'D021DD662D93E47A1189C12E1C46EAE2BAA0B425324B8521A5C6998EE509B955') {
+        throw 'Review combined inventory tests'
     }
     $documents = @{
         '9FD872190D880F482D22DF5F712F2380D1192ED59A0A0218031CB535A9DA586C' = 'previous.json'
@@ -216,6 +235,10 @@ function New-InventoryTrial {
         raw_replies = Get-ExampleBlock raw-replies rust
         receipt = Get-ExampleBlock raw-receipts rust
         reads = Get-ExampleBlock raw-reads rust
+        read_fields = Get-ExampleBlock read-fields rust
+        scalar = Get-ExampleBlock read-fields rust 1
+        clearance = Get-ExampleBlock read-clearance rust
+        read_cases = Get-ExampleBlock read-cases rust
         identifier = Get-ExampleBlock identifiers rust
         receipt_fields = Get-ExampleBlock receipt-fields rust
         upload = Get-ExampleBlock raw-uploads rust
@@ -232,7 +255,11 @@ function New-InventoryTrial {
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
         receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
-        reads = 'FD3DB745234236B115A304C918BB0487AE52EE56F4CBE3C024B549B45BAC58FA'
+        reads = 'E71BA16F12D1E8596E02146AA7CED884A32C23D199E5F2943C0A1ACC41396E46'
+        read_fields = 'DA7C105756E42747A39CAFE991F753BB3146D653A712CA6CDA98C32D6E5F087E'
+        scalar = '403B85EF59F5F04553C222C9B669DBE1EBB3E9673ED3DD1A1CC709186BC67F70'
+        clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
+        read_cases = 'F3304D0F62AEDB029FEC666F5FE9E15EB2A21550B7D8B125E2075932655738B8'
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
         receipt_fields = 'E0EE9ED1BAC0E926AFAA6B19EE172A03A2D5E8B3975B4D80D9FC86AE0F60DDED'
         upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
@@ -278,7 +305,8 @@ The 23 December 2026 Windows x86-64 trial failed the selection check
 with the old version and passed all 49 tests with the projected cases.
 
 In the temporary selection module also run eight [read envelope tests](raw-reads.md)
-against the same record namespace. The shared [identifier rule](identifiers.md)
+and eight [nested field tests](read-cases.md) against the same record
+namespace. The shared [identifier rule](identifiers.md)
 covers these reads, record receipts and upload receipts.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
