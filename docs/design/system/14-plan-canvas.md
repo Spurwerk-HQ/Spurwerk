@@ -104,11 +104,14 @@ not the last one can be deleted, so no object disappears with its layer.
 - A **piece in hand** shows the outline of §4 and follows the pointer with its leading endpoint. It snaps
   to a free endpoint nearby; a click places it, and the next piece of the same article goes on at its
   end. Its label is a `Status` node, announced politely while the user works with the keyboard.
+  A turnout over a straight line, with no free endpoint nearby, turns onto the line, and its label names
+  the piece it fits into. A click then fits it in: track makes way, straights of the track system fill
+  what is left, and a toast tells the gap that none of them fills.
 - With the keyboard, a piece in hand starts at a free end of the focused piece (part 04 §6 item 9):
 
   | Key | Action |
   |---|---|
-  | Arrow keys | Go to the next free endpoint in that direction |
+  | Arrow keys | Go to the next free endpoint in that direction; with a turnout also to the joints within straight track |
   | Alt+arrow keys (Option on macOS) | Move the piece by the nudge step without snapping; with Shift by ten steps |
   | Ctrl+R, Ctrl+Shift+R (⌘ on macOS) | Let the next endpoint of a joined piece lead; turn any other piece right or left by 15° |
   | Enter | Places the piece |
@@ -161,6 +164,10 @@ not the last one can be deleted, so no object disappears with its layer.
   or for another shape of the selected one. Its first choice is the kind of the shape: straight, arc by
   its start, its centre or its two ends, circle, clothoid or Bézier curve. Another kind keeps the way as
   far as it can, and a text says when a piece will lead another way than before.
+- **The length of a straight run and the place of a turnout** on its line each have an input dialog in the
+  menu "Track". A field takes the length or the distance that the user would like, and a drop-down list
+  offers up to nine that the track system can make next to it, the nearest chosen. The canvas previews
+  the choice. A loop that would open and locked track are named as an error instead of the fields.
 - **Drawing objects by their measures** open an input dialog from the menu "Drawing", for a new one or
   for the selected one. Another kind keeps the place and the words. The inspector shows the same fields.
   A link has to be a web address with http or https and no user name; "Open link" hands it to the

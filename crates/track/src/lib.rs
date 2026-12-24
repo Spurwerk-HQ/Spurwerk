@@ -22,7 +22,9 @@ mod drawing_object;
 mod easing;
 mod edit;
 mod exchanging;
+mod fitting;
 mod layer;
+mod lengthening;
 mod mirroring;
 mod moving;
 mod note;
@@ -31,9 +33,13 @@ mod passage;
 mod piece;
 mod placing;
 mod plan;
+mod refit;
 mod refusal;
 mod reshaping;
+mod sliding;
 mod snapping;
+mod stock;
+mod stretch;
 mod topology;
 
 #[cfg(test)]

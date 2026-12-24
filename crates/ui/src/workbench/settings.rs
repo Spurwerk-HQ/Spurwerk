@@ -76,6 +76,12 @@ impl Workbench {
                 let is_open = self.is_undecided(ui, outcome);
                 is_open.then_some(OpenDialog::Join(dialog))
             }
+            OpenDialog::Refit(mut dialog) => {
+                let (project, access) = self.open_project();
+                let outcome = dialog.show(ui, self.form(access), &project);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Refit(dialog))
+            }
             OpenDialog::Cut(dialog) => {
                 let (project, _) = self.open_project();
                 let outcome = dialog.show(ui, &self.kit, &self.translator, &project);

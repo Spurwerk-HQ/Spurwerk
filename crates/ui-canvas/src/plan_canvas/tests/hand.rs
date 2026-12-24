@@ -10,6 +10,7 @@ use spwk_geometry::api::Side;
 
 use super::*;
 use crate::test_plan::curve_article;
+use crate::test_plan::turnout_article;
 
 /// The canvas with the focus and a curve in hand.
 fn holding(editor: Editor) -> Harness<'static, Desk> {
@@ -124,4 +125,54 @@ fn assistive_technology_hears_the_piece_and_joins_it_to_an_end() {
     }));
     harness.run();
     harness.get_by_label_contains("B200 at Straight 4");
+}
+
+/// The canvas with a turnout in hand and a line of two straights.
+fn turnout_over_a_line() -> Harness<'static, Desk> {
+    let line = vec![straight(0.0, 0.0), straight(100.0, 0.0)];
+    let mut harness = holding(editor_with(line));
+    harness.state_mut().canvas.take(turnout_article());
+    harness.run();
+    harness
+}
+
+#[test]
+fn a_turnout_over_a_straight_line_fits_into_it() {
+    let mut harness = turnout_over_a_line();
+    let over = harness.state().at(60.0, 3.0);
+    harness.hover_at(over);
+    harness.run();
+    harness.get_by_label("WL fits into Straight 2: turned 180.0°");
+    click(&mut harness, over, Modifiers::NONE);
+    let requests = &harness.state().requests;
+    let Some(PlanRequest::FitIn {
+        placement, line, ..
+    }) = requests.last()
+    else {
+        panic!("{requests:?}");
+    };
+    assert_eq!(*line, harness.state().id(0));
+    assert!(placement.offset().y.abs() < 1e-6);
+    assert_eq!(count(&harness), 2);
+}
+
+#[test]
+fn alt_lays_a_turnout_over_a_line_without_fitting_it_in() {
+    let mut harness = turnout_over_a_line();
+    let over = harness.state().at(60.0, 3.0);
+    click(&mut harness, over, Modifiers::ALT);
+    assert_eq!((count(&harness), joints(&harness)), (3, 1));
+}
+
+#[test]
+fn the_arrows_bring_a_turnout_to_the_joints_of_a_line() {
+    let mut harness = turnout_over_a_line();
+    harness.get_by_label_contains("WL at Straight 2");
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+    harness.get_by_label_contains("WL fits into Straight");
+    harness.key_press(Key::Enter);
+    harness.run();
+    let last = harness.state().requests.last();
+    assert!(matches!(last, Some(PlanRequest::FitIn { .. })), "{last:?}");
 }

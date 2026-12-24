@@ -73,6 +73,7 @@ command-undo = { $edit ->
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
     [attach] Undo attaching a file
+    [refit] Undo change of straight track
     [ease] Undo change of easement
     [lock] { $count ->
         [one] Undo locking { $count } object
@@ -129,6 +130,7 @@ command-redo = { $edit ->
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing
     [attach] Redo attaching a file
+    [refit] Redo change of straight track
     [ease] Redo change of easement
     [lock] { $count ->
         [one] Redo locking { $count } object

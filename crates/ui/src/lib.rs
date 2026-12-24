@@ -60,6 +60,7 @@ mod project_desk;
 mod project_flow;
 mod project_settings_dialog;
 mod project_text;
+mod refit_dialog;
 mod refusal_text;
 mod reserved_keys;
 mod settings_dialog;

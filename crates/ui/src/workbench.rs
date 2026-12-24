@@ -54,6 +54,7 @@ use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
+use crate::refit_dialog::RefitDialog;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::shape_dialog::ShapeDialog;
@@ -88,6 +89,8 @@ enum OpenDialog {
     Update(UpdateDialog),
     /// The track between two ends.
     Join(JoinDialog),
+    /// The length of a run or the place of a turnout.
+    Refit(RefitDialog),
     /// The question before an article is cut.
     Cut(CutDialog),
 }
@@ -99,6 +102,7 @@ impl OpenDialog {
             Self::Parallel(dialog) => dialog.curves(),
             Self::Shape(dialog) => dialog.curves(),
             Self::Join(dialog) => dialog.curves(),
+            Self::Refit(dialog) => dialog.curves(),
             Self::Settings(_)
             | Self::ProjectSettings
             | Self::Easement(_)
@@ -326,6 +330,7 @@ impl Workbench {
                 OpenDialog::Update(_) => GuideTopic::Project,
                 OpenDialog::Article(_)
                 | OpenDialog::Join(_)
+                | OpenDialog::Refit(_)
                 | OpenDialog::Cut(_)
                 | OpenDialog::Parallel(_)
                 | OpenDialog::Easement(_)

@@ -41,6 +41,8 @@ pub enum EditKind {
     Merge,
     /// A piece got another shape.
     Reshape,
+    /// A part of a line was laid anew.
+    Refit,
     /// An easement was added, changed or taken away.
     Ease,
     /// Pieces were locked.
@@ -93,6 +95,7 @@ impl EditSummary {
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
             Command::Reshape { .. } => (EditKind::Reshape, 0),
+            Command::Refit(_) => (EditKind::Refit, 0),
             Command::Ease { .. } => (EditKind::Ease, 0),
             Command::SetLocked { pieces, is_locked } => {
                 let kind = if *is_locked {

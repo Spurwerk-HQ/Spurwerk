@@ -67,11 +67,27 @@ pub(crate) fn curve_article() -> Arc<Article> {
         radius: Value::plain(Length::from_millimetres(200.0)),
         angle: Value::plain(Angle::from_degrees(30.0)),
     };
+    article(7, "B200", measures)
+}
+
+/// A turnout of 50 mm to the left.
+pub(crate) fn turnout_article() -> Arc<Article> {
+    let measures = Measures::Turnout {
+        length: Value::plain(Length::from_millimetres(50.0)),
+        lead: Value::plain(Length::ZERO),
+        radius: Value::plain(Length::from_millimetres(200.0)),
+        angle: Value::plain(Angle::from_degrees(12.0)),
+        side: Side::Left,
+    };
+    article(8, "WL", measures)
+}
+
+fn article(key: u8, number: &str, measures: Measures) -> Arc<Article> {
     Arc::new(Article {
-        id: ArticleId::from_random([7; 16]),
+        id: ArticleId::from_random([key; 16]),
         numbers: vec![ArticleNumber {
             brand: "Example".to_owned(),
-            number: "B200".to_owned(),
+            number: number.to_owned(),
             status: NumberStatus::Current,
         }],
         names: BTreeMap::new(),

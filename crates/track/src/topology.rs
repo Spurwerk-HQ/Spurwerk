@@ -135,7 +135,7 @@ impl TrackPlan {
             .collect()
     }
 
-    fn reached(
+    pub(crate) fn reached(
         &self,
         pieces: impl IntoIterator<Item = ObjectId>,
         may_pass: impl Fn(&Piece) -> bool,

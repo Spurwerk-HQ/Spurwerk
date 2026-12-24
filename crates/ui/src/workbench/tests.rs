@@ -55,6 +55,7 @@ mod paths;
 mod plan;
 mod project;
 mod project_settings;
+mod refitting;
 mod track;
 mod track_dialogs;
 mod updates;

@@ -25,6 +25,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Note;
+use spwk_track::api::Stock;
 use spwk_track::api::Tolerance;
 
 use super::*;
@@ -625,4 +626,24 @@ fn a_circle_of_sectional_curves_closes() {
     let track = editor.project().track();
     assert_eq!(track.connections().count(), usize::from(PIECES));
     assert_eq!(track.open_endpoints().count(), 0);
+}
+
+#[test]
+fn a_refit_is_one_step_that_takes_the_articles_along() {
+    let mut editor = Editor::new(Project::default());
+    editor.execute(place(0.0)).unwrap();
+    let before = editor.project().clone();
+    let mut short = Article::clone(&article_of(60.0, Origin::Own));
+    short.id = ArticleId::from_random([4; 16]);
+    let stock = Stock::new([Arc::new(short)]);
+    let pieces: BTreeSet<_> = before.track().pieces().map(|piece| piece.id).collect();
+    let offers = before.track().lengthenings(&pieces, &stock, mm(120.0));
+    let offer = offers.unwrap().swap_remove(1);
+    assert_eq!(offer.length, mm(120.0));
+    editor.execute(Command::Refit(offer.refit)).unwrap();
+    assert_eq!(editor.project().track().pieces().count(), 2);
+    let summary = editor.next_undo().unwrap();
+    assert_eq!(summary.kind, EditKind::Refit);
+    editor.undo().unwrap();
+    assert_eq!(editor.project().track(), before.track());
 }

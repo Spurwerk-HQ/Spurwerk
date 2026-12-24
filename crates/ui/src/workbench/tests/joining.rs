@@ -67,12 +67,12 @@ fn pose(x: f64, y: f64, degrees: f64) -> Pose {
 
 impl Window {
     /// The text of the toast, which stays after its first frames.
-    fn told(&mut self, part: &str) -> usize {
+    pub(super) fn told(&mut self, part: &str) -> usize {
         self.harness.run_steps(3);
         self.harness.query_all_by_value(part).count()
     }
 
-    fn shown_track(&self) -> usize {
+    pub(super) fn shown_track(&self) -> usize {
         let workbench = self.harness.state();
         let dialog = workbench.dialog.as_ref();
         dialog.map_or(0, |dialog| dialog.preview().len())

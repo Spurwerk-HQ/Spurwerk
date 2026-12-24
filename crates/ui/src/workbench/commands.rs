@@ -4,10 +4,14 @@
 //! How commands start and what they do.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_catalogue::api::Article;
+use spwk_geometry::api::Placement;
+use spwk_l10n::api::Arguments;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::CommandError;
 use spwk_project::api::CopyError;
@@ -35,6 +39,8 @@ use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ArticleObstacle;
 use crate::project_flow::ProjectFlow;
+use crate::refit_dialog;
+use crate::refit_dialog::RefitDialog;
 use crate::refusal_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
@@ -238,6 +244,17 @@ impl Workbench {
                 let dialog = joint.map(|joint| EasementDialog::new(&joint, project.settings()));
                 self.dialog = dialog.map(OpenDialog::Easement);
             }
+            TrackCommand::Lengthen => {
+                let pieces = self.views.selection().objects();
+                let dialog = RefitDialog::of_run(self.project.state(), pieces);
+                self.dialog = dialog.map(OpenDialog::Refit);
+            }
+            TrackCommand::Slide => {
+                if let Some(turnout) = self.views.selection().objects().first() {
+                    let dialog = RefitDialog::of_turnout(self.project.state(), *turnout);
+                    self.dialog = Some(OpenDialog::Refit(dialog));
+                }
+            }
             TrackCommand::AddStraight
             | TrackCommand::AddCurve(_)
             | TrackCommand::NewShape
@@ -258,6 +275,43 @@ impl Workbench {
 }
 
 impl Workbench {
+    /// Fits a turnout into the line of a straight piece and says which gap remains, or why it does
+    /// not fit.
+    pub(super) fn fit_in(
+        &mut self,
+        context: &Context,
+        article: &Arc<Article>,
+        held: Placement,
+        line: ObjectId,
+    ) {
+        let state = self.project.state();
+        let project = &state.project;
+        let mut articles = refit_dialog::articles_of(state, &[line].into());
+        articles.push(Arc::clone(article));
+        let straights = project.straights_like(&articles, &state.catalogue);
+        let gap = project.settings().tolerance().gap;
+        let track = project.track();
+        match track.fit_in(article, held, line, &straights, gap) {
+            Ok(refit) => {
+                if refit.remaining() > gap {
+                    let unit = self.preferences.lengths;
+                    let rest = self.translator.length_with_unit(refit.remaining(), unit);
+                    let values = Arguments::new().text("length", &rest);
+                    let id = MessageId::new("fitted-with-gap");
+                    self.toasts.push(self.translator.text_with(id, &values));
+                }
+                self.project
+                    .ask(context, ProjectRequest::Edit(Edit::Refit(refit)));
+            }
+            Err(refusal) => {
+                let reason = CommandError::Track(refusal);
+                self.toasts
+                    .push(refusal_text::refused(reason, &self.translator));
+            }
+        }
+        context.request_repaint();
+    }
+
     /// Brings two free ends together, asks how, or tells the user why they stay apart.
     fn join(&mut self, context: &Context, joining: Joining) {
         match joining {

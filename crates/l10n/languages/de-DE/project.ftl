@@ -58,6 +58,7 @@ command-undo = { $edit ->
     [annotate] Ergänzung der Zeichnung rückgängig machen
     [redraw] Änderung der Zeichnung rückgängig machen
     [attach] Anhängen einer Datei rückgängig machen
+    [refit] Änderung am geraden Gleis rückgängig machen
     [ease] Übergangsbogen rückgängig machen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt rückgängig machen
@@ -113,6 +114,7 @@ command-redo = { $edit ->
     [annotate] Ergänzung der Zeichnung wiederholen
     [redraw] Änderung der Zeichnung wiederholen
     [attach] Anhängen einer Datei wiederholen
+    [refit] Änderung am geraden Gleis wiederholen
     [ease] Übergangsbogen wiederholen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt wiederholen

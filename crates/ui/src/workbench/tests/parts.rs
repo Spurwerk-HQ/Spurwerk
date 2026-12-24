@@ -27,7 +27,7 @@ use spwk_shared_kernel::api::Scale;
 
 use super::*;
 
-fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Article> {
+pub(super) fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Article> {
     let name = |tag: &str, name: &str| (tag.to_owned(), format!("{name} {number}"));
     Arc::new(Article {
         id: ArticleId::from_random([key; 16]),

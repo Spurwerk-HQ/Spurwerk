@@ -46,8 +46,17 @@ pub(crate) struct HeldPiece {
     pub(crate) own: EndpointIndex,
     /// Where its leading endpoint lies.
     pub(crate) end: Pose,
-    /// The endpoint of the plan that it joins, and the gap that snapping closes.
-    pub(crate) joint: Option<(EndpointRef, Length)>,
+    pub(crate) hold: Hold,
+}
+
+/// What holds a piece in hand where it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Hold {
+    Nothing,
+    /// It joins this endpoint of the plan, and snapping closes this gap.
+    Joint(EndpointRef, Length),
+    /// It takes the place of track in the straight line of this piece.
+    Line(ObjectId),
 }
 
 impl Hand {
@@ -92,13 +101,26 @@ impl Hand {
         let snap = reach.and_then(|reach| plan.snap(self.geometry(), self.placement, reach));
         let Some(snap) = snap else {
             let end = self.end(self.own);
+            let line = reach.and_then(|reach| plan.straight_near(end.position, reach));
+            let on_line = line.and_then(|line| {
+                let placement = plan.on_line(self.geometry(), self.placement, line)?;
+                Some((line, placement))
+            });
+            if let Some((line, placement)) = on_line {
+                return HeldPiece {
+                    placement,
+                    own: self.own,
+                    end: placement.pose(self.drawn(self.own)),
+                    hold: Hold::Line(line),
+                };
+            }
             let position = snapping.on_grid(end.position);
             let shift = Placement::new(position - end.position, Angle::ZERO);
             return HeldPiece {
                 placement: self.placement.then(shift),
                 own: self.own,
                 end: Pose::new(position, end.direction),
-                joint: None,
+                hold: Hold::Nothing,
             };
         };
         let from = self.end(snap.own).position;
@@ -109,14 +131,18 @@ impl Hand {
             placement: snap.placement,
             own: snap.own,
             end,
-            joint: Some((snap.target, gap)),
+            hold: Hold::Joint(snap.target, gap),
         }
     }
 
     /// Where the endpoint `index` lies without snapping.
     fn end(&self, index: EndpointIndex) -> Pose {
-        let drawn = self.geometry().endpoint(index);
-        self.placement.pose(drawn.unwrap_or(ORIGIN))
+        self.placement.pose(self.drawn(index))
+    }
+
+    /// Where the endpoint `index` lies in the drawing of the article.
+    fn drawn(&self, index: EndpointIndex) -> Pose {
+        self.geometry().endpoint(index).unwrap_or(ORIGIN)
     }
 
     /// Holds the leading endpoint at `point`.
@@ -144,12 +170,19 @@ impl Hand {
         }
     }
 
-    /// Joins the nearest free end in the quarter around `direction`.
+    /// Joins the nearest free end in the quarter around `direction`. A turnout also goes to the
+    /// joints of straight lines, into which it fits.
     pub(crate) fn go(&mut self, direction: Direction, plan: &TrackPlan, snapping: Snapping) {
         let held = self.held(plan, snapping);
-        let target = held.joint.map(|(target, _)| target);
+        let target = match held.hold {
+            Hold::Joint(target, _) => Some(target),
+            Hold::Nothing | Hold::Line(_) => None,
+        };
+        let is_turnout = self.geometry().endpoints().len() > 2;
+        let joints = is_turnout.then(|| plan.straight_joints());
         let others = plan
             .open_endpoints()
+            .chain(joints.into_iter().flatten())
             .filter(|(end, _)| Some(*end) != target);
         let distances = others.filter_map(|(end, at)| {
             let way = at.position - held.end.position;
@@ -165,16 +198,21 @@ impl Hand {
     /// `side` elsewhere.
     pub(crate) fn turn(&mut self, side: Side, plan: &TrackPlan, snapping: Snapping) {
         let held = self.held(plan, snapping);
-        if let Some((target, _)) = held.joint {
-            let count = self.geometry().endpoints().len();
-            let step = match side {
-                Side::Left => 1,
-                Side::Right => count - 1,
-            };
-            self.own = EndpointIndex((held.own.0 + step) % count);
-            self.join(plan, target);
-        } else {
+        if held.hold == Hold::Nothing {
             self.placement = self.placement.then(turn_step(held.end.position, side));
+            return;
+        }
+        let count = self.geometry().endpoints().len();
+        let step = match side {
+            Side::Left => 1,
+            Side::Right => count - 1,
+        };
+        self.own = EndpointIndex((held.own.0 + step) % count);
+        match held.hold {
+            Hold::Joint(target, _) => self.join(plan, target),
+            Hold::Line(_) | Hold::Nothing => {
+                self.placement = Placement::aligning(self.drawn(self.own), held.end);
+            }
         }
     }
 

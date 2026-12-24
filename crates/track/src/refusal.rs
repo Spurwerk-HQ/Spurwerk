@@ -18,6 +18,15 @@ pub enum Refusal {
     /// The piece has no such endpoint.
     #[error("the piece has no such endpoint")]
     UnknownEndpoint,
+    /// The pieces are no straight track that can be laid anew.
+    #[error("there is no straight track to lay anew")]
+    NotStraight,
+    /// The straight track is too short.
+    #[error("the straight track is too short")]
+    NoRoom,
+    /// Track would come apart because it leads back to itself.
+    #[error("the track is part of a loop that would open")]
+    ClosedLoop,
     /// The article of the piece is missing, so its shape is not known.
     #[error("the shape of the piece is not known")]
     UnknownShape,

@@ -996,6 +996,38 @@ msgid "While a dialog for new track is open, the plan shows the track that you w
 msgstr "Solange ein Dialog für neues Gleis offen ist, zeigt der Plan das Gleis, das du bekämst."
 
 #: src/plan.md
+msgid "Change straight track"
+msgstr "Gerades Gleis ändern"
+
+#: src/plan.md
+msgid "You can put a turnout into track that is already laid. Take the turnout from the panel _Catalogue_ and hold it over a straight line. It turns onto the line, and the text beside it says that it fits. Click, and Spurwerk takes away the track under it and fills the rest with straights of the same track system. If no straight fills the last bit, a gap stays open and Spurwerk tells you how long it is. With Alt held down, the turnout is placed without changing the line."
+msgstr "Du kannst eine Weiche in Gleis einsetzen, das schon liegt. Nimm die Weiche aus dem Bereich _Katalog_ und halte sie über eine gerade Strecke. Sie dreht sich auf die Strecke, und der Text daneben sagt, dass sie passt. Klicke, und Spurwerk nimmt das Gleis darunter weg und füllt den Rest mit Geraden desselben Gleissystems. Füllt keine Gerade das letzte Stück, bleibt eine Lücke offen, und Spurwerk sagt dir, wie lang sie ist. Mit gedrückter Alt-Taste wird die Weiche gesetzt, ohne die Strecke zu ändern."
+
+#: src/plan.md
+msgid "Change length…"
+msgstr "Länge ändern …"
+
+#: src/plan.md
+msgid "Makes the selected straight track longer or shorter"
+msgstr "Macht das ausgewählte gerade Gleis länger oder kürzer"
+
+#: src/plan.md
+msgid "Slide turnout…"
+msgstr "Weiche verschieben …"
+
+#: src/plan.md
+msgid "Moves the selected turnout along the straight track beside it"
+msgstr "Bewegt die ausgewählte Weiche entlang des geraden Gleises daneben"
+
+#: src/plan.md
+msgid "Both commands open a dialog. Type the length or the distance you would like. The dialog offers those next to it that straights of the track system can make, and the plan shows the one you choose. The smaller part of the layout beside the track moves along."
+msgstr "Beide Befehle öffnen einen Dialog. Gib die Länge oder den Weg ein, den du möchtest. Der Dialog bietet an, was Geraden des Gleissystems in der Nähe davon ergeben, und der Plan zeigt, was du auswählst. Der kleinere Teil der Anlage neben dem Gleis wandert mit."
+
+#: src/plan.md
+msgid "A track that is part of a loop keeps its length, because the loop would open. For articles that you imported, Spurwerk uses straights of the same brand, scale and gauge, because the files name no track system."
+msgstr "Gleis, das zu einem Kreis gehört, behält seine Länge, weil sich der Kreis öffnen würde. Für importierte Artikel nimmt Spurwerk Geraden derselben Marke, Baugröße und Spurweite, weil die Dateien kein Gleissystem nennen."
+
+#: src/plan.md
 msgid "Select"
 msgstr "Auswählen"
 

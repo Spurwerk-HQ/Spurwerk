@@ -271,6 +271,11 @@ impl Editor {
             } => plan.split(piece, DVec2::from(point), new_id?, cutting)?,
             Command::Merge(end) => plan.merge(end)?,
             Command::Reshape { piece, curves } => plan.reshape(piece, curves, tolerance)?,
+            Command::Refit(refit) => {
+                let edit = plan.refit(&refit, new_id?, tolerance)?;
+                self.use_articles(refit.articles())?;
+                edit
+            }
             Command::Ease { pieces, length } => {
                 let joint = plan.eased_joint(&pieces);
                 let joint = joint.ok_or(Refusal::Curve(GeometryError::NoEasement))?;

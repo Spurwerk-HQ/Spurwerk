@@ -52,6 +52,8 @@ plan-joining = Joins: turn { $angle }°, gap { $gap }
 plan-hand-free = { $article }: turned { $angle }°
 # Label at the piece of an article that is about to be placed, while it joins the end of another. $article is its number, $piece the name of the other piece, such as "Straight 3", $angle how far it is turned against the clock and $gap the distance that closes, with the unit.
 plan-hand-joining = { $article } at { $piece }: turned { $angle }°, gap { $gap }
+# Label at a turnout that is about to be placed, while it would take the place of a part of straight track. $article is its number, $piece the name of a piece of that track, such as "Straight 3", $angle how far it is turned against the clock.
+plan-hand-in-line = { $article } fits into { $piece }: turned { $angle }°
 # Name of a free end of track for screen readers. $piece is the name of the piece, such as "Straight 3", $angle the direction in which the end points, against the clock from the right.
 plan-free-end = Free end of { $piece }, { $angle }°
 # Label beside the pointer while a straight is drawn. $length is its length with the unit.
@@ -266,6 +268,10 @@ command-merge-track = Make one piece
 command-ease-track = Easement…
 # Command that opens a dialog, in which the user enters another shape for the selected piece.
 command-change-shape = Change shape…
+# Command that opens a dialog, in which the user gives the selected straight track another length.
+command-lengthen-track = Change length…
+# Command that opens a dialog, in which the user slides the selected turnout along the straight track beside it.
+command-slide-turnout = Slide turnout…
 
 ## What the checks of the plan find
 
@@ -379,6 +385,33 @@ cut-title = Cut this article?
 cut-text = { $name } becomes two parts that cannot be made one piece again. The parts list goes on counting the whole article. You can undo the cut.
 # Button that cuts the article.
 cut-apply = Cut
+
+## The dialogs "Change length" and "Slide turnout", which lay straight track anew
+
+# Title of the dialog that gives straight track another length.
+lengthen-title = Change length
+# Button that carries out the dialog "Change length".
+lengthen-apply = Change
+# Label of the field for the length that the user would like.
+lengthen-wish = Length
+# Label of the field that offers the lengths which the track can have, those next to the wanted one.
+lengthen-offers = Possible length
+# Explains the field "Possible length".
+lengthen-hint = The lengths next to the wanted one that straights of the track system add up to. The smaller side of the track beside it moves along.
+# Title of the dialog that slides a turnout along its line.
+slide-title = Slide turnout
+# Button that carries out the dialog "Slide turnout".
+slide-apply = Slide
+# Label of the field for the distance by which the user would like to slide the turnout.
+slide-wish = Distance
+# Label of the field that offers the distances by which the turnout can slide, those next to the wanted one.
+slide-offers = Possible distance
+# Explains the field "Possible distance".
+slide-hint = The distances next to the wanted one for which straights of the track system fill both sides. A negative distance leads the other way. Track at the branch moves along.
+# Error in both dialogs: the Catalogue has no straights that add up to another length.
+refit-nothing = Straights of this track system make no other length here. Import more articles, or bridge a gap with free track.
+# Notice after a turnout took the place of straight track. $length is the length of the gap that is left, with its unit.
+fitted-with-gap = No straight of this track system fills the last { $length }. The gap stays open.
 
 ## The dialog "Easement", which eases the way from one piece of track into a tighter one
 
@@ -559,6 +592,12 @@ refused-connected = Nothing was changed: the end is already joined to other trac
 refused-apart = Nothing was changed: the ends do not meet. Move them together or close the gap with track.
 # Toast: a piece of track with a fixed shape cannot be cut, joined into one piece or bent.
 refused-fixed-article = Nothing was changed: an article keeps its shape. It cannot be bent or made one piece with other track, and track with several ways cannot be cut.
+# Notice: the command needs straight track beside the selected or held piece, and there is none.
+refused-not-straight = Nothing was changed: there is no straight track here that can be laid anew.
+# Notice: the turnout needs more straight track than there is.
+refused-no-room = Nothing was changed: the straight track here is too short.
+# Notice: the change would pull apart track that leads back to itself.
+refused-closed-loop = Nothing was changed: the track is part of a loop that would open.
 # Track between the two ends would have a smaller radius than the Project allows.
 refused-too-tight = Nothing was changed: track between these ends would be tighter than the smallest radius of the Project. Move the ends further apart.
 # Toast: no known article is the mirror image of the one that was to be mirrored.

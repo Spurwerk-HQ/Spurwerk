@@ -39,6 +39,7 @@ plan-moved = Rechts { $right }, oben { $up }
 plan-joining = Verbindet: Drehung { $angle }°, Lücke { $gap }
 plan-hand-free = { $article }: gedreht um { $angle }°
 plan-hand-joining = { $article } an { $piece }: gedreht um { $angle }°, Lücke { $gap }
+plan-hand-in-line = { $article } passt in { $piece }: gedreht um { $angle }°
 plan-free-end = Freies Ende von { $piece }, { $angle }°
 plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }
@@ -157,6 +158,8 @@ command-halve-track = In der Mitte schneiden
 command-merge-track = Zu einem Stück machen
 command-ease-track = Übergangsbogen …
 command-change-shape = Form ändern …
+command-lengthen-track = Länge ändern …
+command-slide-turnout = Weiche verschieben …
 
 ## What the checks of the plan find
 
@@ -221,6 +224,21 @@ join-moved = { $count ->
 cut-title = Diesen Artikel schneiden?
 cut-text = { $name } wird zu zwei Teilen, die sich nicht wieder zu einem Stück machen lassen. Die Teileliste zählt weiter den ganzen Artikel. Du kannst den Schnitt rückgängig machen.
 cut-apply = Schneiden
+
+## The dialogs "Change length" and "Slide turnout", which lay straight track anew
+
+lengthen-title = Länge ändern
+lengthen-apply = Ändern
+lengthen-wish = Länge
+lengthen-offers = Mögliche Länge
+lengthen-hint = Die Längen nahe der gewünschten, die sich aus Geraden des Gleissystems ergeben. Die kleinere Seite des Gleises daneben wandert mit.
+slide-title = Weiche verschieben
+slide-apply = Verschieben
+slide-wish = Weg
+slide-offers = Möglicher Weg
+slide-hint = Die Wege nahe dem gewünschten, bei denen Geraden des Gleissystems beide Seiten füllen. Ein negativer Weg führt in die andere Richtung. Gleis am Abzweig wandert mit.
+refit-nothing = Geraden dieses Gleissystems ergeben hier keine andere Länge. Importiere weitere Artikel oder schließe eine Lücke mit freiem Gleis.
+fitted-with-gap = Keine Gerade dieses Gleissystems füllt die letzten { $length }. Die Lücke bleibt offen.
 
 ## The dialog "Easement", which eases the way from one piece of track into a tighter one
 
@@ -317,6 +335,9 @@ refused-locked = Nichts wurde geändert: Etwas in der Auswahl oder seine Ebene i
 refused-connected = Nichts wurde geändert: Das Ende ist schon mit anderem Gleis verbunden. Trenne es zuerst.
 refused-apart = Nichts wurde geändert: Die Enden treffen sich nicht. Schiebe sie zusammen oder schließe die Lücke mit Gleis.
 refused-fixed-article = Nichts wurde geändert: Ein Artikel behält seine Form. Er lässt sich nicht biegen oder mit anderem Gleis zu einem Stück machen, und Gleis mit mehreren Wegen lässt sich nicht schneiden.
+refused-not-straight = Nichts wurde geändert: Hier liegt kein gerades Gleis, das sich neu legen lässt.
+refused-no-room = Nichts wurde geändert: Das gerade Gleis ist hier zu kurz.
+refused-closed-loop = Nichts wurde geändert: Das Gleis gehört zu einem Kreis, der sich öffnen würde.
 refused-too-tight = Nichts wurde geändert: Gleis zwischen diesen Enden wäre enger als der kleinste Radius des Projekts. Rücke die Enden weiter auseinander.
 refused-no-counterpart = Nichts wurde geändert: Der Katalog hat für ein Gleisstück keinen gespiegelten Artikel.
 refused-layer-in-use = Nichts wurde geändert: Die Ebene enthält noch Objekte, oder sie ist die einzige.

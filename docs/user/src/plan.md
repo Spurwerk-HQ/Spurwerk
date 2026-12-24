@@ -151,6 +151,27 @@ panel *Parts* goes on counting the whole article. Turnouts and crossings cannot 
 
 While a dialog for new track is open, the plan shows the track that you would get.
 
+## Change straight track {#straight}
+
+You can put a turnout into track that is already laid. Take the turnout from the panel *Catalogue* and
+hold it over a straight line. It turns onto the line, and the text beside it says that it fits. Click,
+and Spurwerk takes away the track under it and fills the rest with straights of the same track system.
+If no straight fills the last bit, a gap stays open and Spurwerk tells you how long it is. With Alt
+held down, the turnout is placed without changing the line.
+
+| Command in the menu *Track* | What it does |
+|---|---|
+| Change length… | Makes the selected straight track longer or shorter |
+| Slide turnout… | Moves the selected turnout along the straight track beside it |
+
+Both commands open a dialog. Type the length or the distance you would like. The dialog offers those next
+to it that straights of the track system can make, and the plan shows the one you choose. The smaller
+part of the layout beside the track moves along.
+
+A track that is part of a loop keeps its length, because the loop would open. For articles that you
+imported, Spurwerk uses straights of the same brand, scale and gauge, because the files name no track
+system.
+
 ## Select {#select}
 
 - **One piece:** click it.

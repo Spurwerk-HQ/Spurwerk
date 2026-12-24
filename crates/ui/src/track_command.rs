@@ -60,6 +60,10 @@ pub(crate) enum TrackCommand {
     Ease,
     /// Opens the dialog for the shape of a piece.
     ChangeShape,
+    /// Opens the dialog for the length of a straight run.
+    Lengthen,
+    /// Opens the dialog that slides a turnout along its line.
+    Slide,
 }
 
 impl TrackCommand {
@@ -73,13 +77,15 @@ impl TrackCommand {
     ];
     pub(crate) const TURNS: [Self; 2] = [Self::Turn(Side::Left), Self::Turn(Side::Right)];
     /// The commands for the track that is selected.
-    pub(crate) const JOINTS: [Self; 6] = [
+    pub(crate) const JOINTS: [Self; 8] = [
         Self::Join,
         Self::Separate,
         Self::Halve,
         Self::Merge,
         Self::Ease,
         Self::ChangeShape,
+        Self::Lengthen,
+        Self::Slide,
     ];
 
     /// The name in the settings, which stays the same in every version.
@@ -98,6 +104,8 @@ impl TrackCommand {
             Self::Ease => "ease-track",
             Self::NewShape => "new-shape",
             Self::ChangeShape => "change-shape",
+            Self::Lengthen => "lengthen-track",
+            Self::Slide => "slide-turnout",
         }
     }
 
@@ -116,6 +124,8 @@ impl TrackCommand {
             Self::Ease => MessageId::new("command-ease-track"),
             Self::NewShape => MessageId::new("command-new-shape"),
             Self::ChangeShape => MessageId::new("command-change-shape"),
+            Self::Lengthen => MessageId::new("command-lengthen-track"),
+            Self::Slide => MessageId::new("command-slide-turnout"),
         }
     }
 
@@ -131,7 +141,9 @@ impl TrackCommand {
             | Self::Parallel
             | Self::Ease
             | Self::NewShape
-            | Self::ChangeShape => false,
+            | Self::ChangeShape
+            | Self::Lengthen
+            | Self::Slide => false,
         }
     }
 
@@ -150,6 +162,8 @@ impl TrackCommand {
                 }
                 Self::AddStraight | Self::AddCurve(_) => free_end(situation).is_some(),
                 Self::ChangeShape => self.shape_dialog(situation).is_some(),
+                Self::Lengthen => track.straight_length(objects).is_some(),
+                Self::Slide => chosen_turnout(situation).is_some(),
                 Self::Turn(_) => {
                     situation.hand == HandState::Holding || situation.selection.is_editable(track)
                 }
@@ -197,7 +211,9 @@ impl TrackCommand {
             | Self::Separate
             | Self::Halve
             | Self::Merge
-            | Self::Ease => None,
+            | Self::Ease
+            | Self::Lengthen
+            | Self::Slide => None,
         }
     }
 
@@ -219,7 +235,13 @@ impl TrackCommand {
         let track = situation.project.project.track();
         let selection = situation.selection;
         match self {
-            Self::Parallel | Self::Join | Self::Ease | Self::NewShape | Self::ChangeShape => None,
+            Self::Parallel
+            | Self::Join
+            | Self::Ease
+            | Self::NewShape
+            | Self::ChangeShape
+            | Self::Lengthen
+            | Self::Slide => None,
             Self::Turn(_) if situation.hand == HandState::Holding => None,
             Self::Turn(side) => {
                 let pieces = selection.objects();
@@ -313,6 +335,12 @@ fn chosen_piece<'a>(situation: &Situation<'a>) -> Option<&'a Piece> {
     let track = situation.project.project.track();
     let piece = track.piece(*piece)?;
     track.is_editable(piece.id).then_some(&**piece)
+}
+
+/// The selected piece, if it has more than two ends.
+pub(crate) fn chosen_turnout(situation: &Situation<'_>) -> Option<ObjectId> {
+    let piece = chosen_piece(situation)?;
+    (piece.endpoints().count() > 2).then_some(piece.id)
 }
 
 /// The two selected pieces, if they are the only ones and can be changed.

@@ -132,6 +132,9 @@ impl Workbench {
                 ViewRequest::Describe(article) => {
                     self.dialog = Some(OpenDialog::Article(ArticleDialog::new(article)));
                 }
+                ViewRequest::FitIn(article, placement, line) => {
+                    self.fit_in(ui, &article, placement, line);
+                }
                 ViewRequest::Cut(dialog) => self.dialog = Some(OpenDialog::Cut(dialog)),
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;

@@ -12,6 +12,7 @@ use eframe::egui::Ui;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
@@ -89,6 +90,8 @@ pub(crate) enum ViewRequest {
     ShowDataSets,
     /// Asks whether to cut an article.
     Cut(CutDialog),
+    /// Fits a turnout, which is held at this place, into the line of this piece.
+    FitIn(Arc<Article>, Placement, ObjectId),
 }
 
 /// What the views are shown with.
@@ -279,6 +282,13 @@ impl LayoutViews {
                 self.requests
                     .push(ViewRequest::Cut(CutDialog { piece, point }));
             }
+            Some(PlanRequest::FitIn {
+                article,
+                placement,
+                line,
+            }) => self
+                .requests
+                .push(ViewRequest::FitIn(article, placement, line)),
             Some(_) | None => {}
         }
     }

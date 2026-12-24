@@ -21,6 +21,7 @@ use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
+use spwk_track::api::Refit;
 use spwk_track::api::Refusal;
 
 use crate::copied::Copied;
@@ -138,6 +139,8 @@ pub enum Command {
         /// The curves, each of which begins where the one before ends.
         curves: Vec<Curve>,
     },
+    /// Lays a part of a line anew.
+    Refit(Refit),
     /// Gives two joined pieces an easement of this length, or none if it is zero.
     Ease {
         /// The two pieces, the easement between two or all three.

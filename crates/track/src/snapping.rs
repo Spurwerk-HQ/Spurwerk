@@ -121,7 +121,8 @@ impl TrackPlan {
     }
 }
 
-fn joining(
+/// The placement at which the endpoint `own` of a piece joins one that lies at `at`.
+pub(crate) fn joining(
     geometry: &TrackGeometry,
     own: EndpointIndex,
     at: Pose,

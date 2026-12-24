@@ -13,7 +13,9 @@ use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use glam::DVec2;
+use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_l10n::api::Translator;
 use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
@@ -106,6 +108,15 @@ pub enum PlanRequest {
     Annotate(Figure, DVec2),
     /// Asks whether to cut this article at this place.
     CutArticle(ObjectId, DVec2),
+    /// Fits a turnout into a straight line.
+    FitIn {
+        /// The turnout.
+        article: Arc<Article>,
+        /// Where it is held.
+        placement: Placement,
+        /// A piece of the line.
+        line: ObjectId,
+    },
 }
 
 /// The plan of the layout as the user sees it, kept from frame to frame.
