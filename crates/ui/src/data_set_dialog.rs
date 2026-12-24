@@ -67,12 +67,12 @@ pub(crate) struct DataSets {
 }
 
 /// The label of the button that takes back or repeats `edit`.
-fn history_label(translator: &Translator, id: &'static str, edit: CatalogueEdit) -> String {
+fn history_label(translator: &Translator, id: MessageId, edit: CatalogueEdit) -> String {
     let edit = match edit {
         CatalogueEdit::Import => "import",
         CatalogueEdit::Removal => "removal",
     };
-    translator.text_with(MessageId::new(id), &Arguments::new().text("edit", edit))
+    translator.text_with(id, &Arguments::new().text("edit", edit))
 }
 
 /// The list of the data sets.
@@ -160,8 +160,8 @@ impl DataSetDialog {
         let import = text(MessageId::new("data-sets-import"));
         let remove = text(MessageId::new("data-set-remove"));
         let label = |id, edit: Option<_>| edit.map(|edit| history_label(translator, id, edit));
-        let undo = label("data-sets-undo", shown.history.undo);
-        let redo = label("data-sets-redo", shown.history.redo);
+        let undo = label(MessageId::new("data-sets-undo"), shown.history.undo);
+        let redo = label(MessageId::new("data-sets-redo"), shown.history.redo);
         let mut dialog = Dialog::new("data-sets", &title, &close).kind(DialogKind::List);
         if shown.offer == ImportOffer::Offered {
             dialog = dialog.action(ActionKind::Default, &import, DataSetChoice::Import);

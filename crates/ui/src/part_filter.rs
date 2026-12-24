@@ -80,14 +80,14 @@ impl PartFilter {
     /// Adds the field with the choice to `ui`; returns another choice once the user makes it.
     pub(crate) fn show(self, ui: &mut Ui, context: ViewContext<'_>) -> Option<Self> {
         let translator = context.translator;
-        let text = |id| translator.text(MessageId::new(id)).into_owned();
+        let text = |id| translator.text(id).into_owned();
         let layers = context.state.project.track().layers();
         let layers = if layers.len() > 1 { layers } else { &[] };
         let layers = layers.iter();
         let layers = layers.map(|layer| (option_name(layer, translator), Self::Layer(layer.id)));
         let options = [
-            (text("parts-of-all"), Self::Whole),
-            (text("parts-of-selection"), Self::Selected),
+            (text(MessageId::new("parts-of-all")), Self::Whole),
+            (text(MessageId::new("parts-of-selection")), Self::Selected),
         ];
         let label = MessageId::new("parts-of");
         Choice::new(label).label_beside().show(
