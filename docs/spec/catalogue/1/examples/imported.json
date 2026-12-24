@@ -1,0 +1,209 @@
+{
+  "articles": [
+    {
+      "id": "beefaab2-0366-508a-b522-b03a3d67bbc8",
+      "names": [
+        {
+          "language": "und",
+          "name": "Straight"
+        }
+      ],
+      "numbers": [
+        {
+          "brand": "Example",
+          "number": "S111",
+          "status": "current"
+        }
+      ],
+      "track": {
+        "gaugeMm": 9.0,
+        "geometry": {
+          "endpoints": [
+            {
+              "atMm": [
+                0.0,
+                0.0
+              ],
+              "directionDeg": 180.0
+            },
+            {
+              "atMm": [
+                111.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          ],
+          "positions": [
+            {
+              "name": "",
+              "ways": [
+                [
+                  {
+                    "curvaturePerMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "kind": "sweep",
+                    "lengthMm": 111.0,
+                    "start": {
+                      "atMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "directionDeg": 0.0
+                    }
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        "measures": {
+          "kind": "straight",
+          "lengthMm": {
+            "state": "known",
+            "value": 111.0
+          }
+        },
+        "scale": 160.0
+      }
+    },
+    {
+      "id": "1a09f3fe-48b6-515c-a39f-9102d2124c7c",
+      "names": [
+        {
+          "language": "und",
+          "name": "Turnout, left"
+        }
+      ],
+      "numbers": [
+        {
+          "brand": "Example",
+          "number": "T15",
+          "status": "current"
+        }
+      ],
+      "track": {
+        "gaugeMm": 9.0,
+        "geometry": {
+          "endpoints": [
+            {
+              "atMm": [
+                0.0,
+                0.0
+              ],
+              "directionDeg": 180.0
+            },
+            {
+              "atMm": [
+                111.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            },
+            {
+              "atMm": [
+                119.29218939408392,
+                14.651894695700634
+              ],
+              "directionDeg": 15.0
+            }
+          ],
+          "positions": [
+            {
+              "name": "straight",
+              "ways": [
+                [
+                  {
+                    "curvaturePerMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "kind": "sweep",
+                    "lengthMm": 111.0,
+                    "start": {
+                      "atMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "directionDeg": 0.0
+                    }
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "diverging",
+              "ways": [
+                [
+                  {
+                    "curvaturePerMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "kind": "sweep",
+                    "lengthMm": 8.0,
+                    "start": {
+                      "atMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "directionDeg": 0.0
+                    }
+                  },
+                  {
+                    "curvaturePerMm": [
+                      0.002325581395348837,
+                      0.002325581395348837
+                    ],
+                    "kind": "sweep",
+                    "lengthMm": 112.57373675363425,
+                    "start": {
+                      "atMm": [
+                        8.0,
+                        0.0
+                      ],
+                      "directionDeg": 0.0
+                    }
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        "measures": {
+          "angleDeg": {
+            "state": "known",
+            "value": 15.0
+          },
+          "kind": "turnout",
+          "leadMm": {
+            "state": "known",
+            "value": 8.0
+          },
+          "lengthMm": {
+            "state": "known",
+            "value": 111.0
+          },
+          "radiusMm": {
+            "state": "known",
+            "value": 430.0
+          },
+          "side": "left"
+        },
+        "scale": 160.0
+      }
+    }
+  ],
+  "format": "org.spurwerk.catalogue",
+  "id": "bf24d6e7-d2a6-502d-a489-ddfee6ce8002",
+  "origin": {
+    "collection": "Example track in N",
+    "kind": "imported",
+    "order": 1,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tool": "Example tool"
+  },
+  "schemaVersion": 1
+}

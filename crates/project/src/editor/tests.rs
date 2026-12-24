@@ -9,6 +9,7 @@ use proptest::prelude::*;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
@@ -141,12 +142,17 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     let layers = project.track().layers().to_vec();
     let track = spwk_track::api::TrackPlan::from_parts(layers, [bare], []).unwrap();
     let read = Project::from_parts(ProjectSettings::default(), uses, track).unwrap();
-    let mut catalogue = Catalogue::default();
-    catalogue.insert(spwk_catalogue::api::Article::clone(&article(third_party(
-        "two",
-    ))));
+    let imported = |article: &Arc<spwk_catalogue::api::Article>| {
+        let Origin::ThirdParty(source) = &article.origin else {
+            panic!("{article:?}");
+        };
+        let article = spwk_catalogue::api::Article::clone(article);
+        Arc::new(ImportedSet::new(source.clone(), [article]))
+    };
+    let other = imported(&article(third_party("two")));
+    let catalogue = Catalogue::of(vec![Arc::clone(&other)]);
     assert_eq!(read.resolved(&catalogue), read);
-    catalogue.insert(spwk_catalogue::api::Article::clone(&known));
+    let catalogue = Catalogue::of(vec![imported(&known), other]);
     assert_eq!(&read.resolved(&catalogue), project);
 }
 

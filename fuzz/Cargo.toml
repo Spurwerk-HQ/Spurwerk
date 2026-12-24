@@ -13,8 +13,9 @@ cargo-fuzz = true
 
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
+catalogue = ["crates/format-article/", "crates/store-catalogue/"]
 language = ["crates/l10n/"]
-project = ["crates/format-project/"]
+project = ["crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
 xtrackcad = ["crates/import-xtrackcad/"]
 
@@ -26,6 +27,7 @@ spwk-l10n = { path = "../crates/l10n" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
+spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
 
 [lints.rust]
@@ -33,6 +35,13 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+
+[[bin]]
+name = "catalogue"
+path = "fuzz_targets/catalogue.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "language"

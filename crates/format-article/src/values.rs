@@ -10,6 +10,7 @@ use serde::Serializer;
 use serde::de;
 use serde::ser;
 use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::DataSetId;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -129,6 +130,20 @@ pub struct Uuid(
 impl From<ArticleId> for Uuid {
     fn from(id: ArticleId) -> Self {
         Self(id.to_string())
+    }
+}
+
+impl From<DataSetId> for Uuid {
+    fn from(id: DataSetId) -> Self {
+        Self(id.to_string())
+    }
+}
+
+impl TryFrom<Uuid> for DataSetId {
+    type Error = Invalid;
+
+    fn try_from(uuid: Uuid) -> Result<Self, Invalid> {
+        uuid.0.parse().or(Err(Invalid))
     }
 }
 

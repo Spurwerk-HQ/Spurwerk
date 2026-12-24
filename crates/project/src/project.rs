@@ -97,9 +97,8 @@ impl Project {
         let mut shapes: BTreeMap<ArticleId, Arc<TrackGeometry>> = BTreeMap::new();
         for article in self.articles.values() {
             if let ArticleUse::Referenced(reference) = article {
-                let found = catalogue.article(reference.id);
-                let same = found.filter(|found| ArticleUse::of(found) == *article);
-                if let Some(found) = same {
+                let found = catalogue.article_of(reference.id, &reference.source);
+                if let Some(found) = found {
                     shapes.insert(reference.id, Arc::new(found.track.geometry.clone()));
                 }
             }

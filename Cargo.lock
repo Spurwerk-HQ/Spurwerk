@@ -3760,6 +3760,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-store-catalogue"
+version = "0.0.0"
+dependencies = [
+ "jsonschema",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-format-article",
+ "spwk-geometry",
+ "spwk-ports-platform",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-store-settings"
 version = "0.0.0"
 dependencies = [

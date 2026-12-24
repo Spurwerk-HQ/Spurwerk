@@ -39,6 +39,8 @@ pub enum Section {
     Themes,
     /// The versions of Projects that autosave keeps.
     Autosave,
+    /// The data sets that the user added to the Catalogue.
+    Catalogue,
 }
 
 impl Section {
@@ -49,6 +51,7 @@ impl Section {
             Self::Languages => "languages",
             Self::Themes => "themes",
             Self::Autosave => "autosave",
+            Self::Catalogue => "catalogue",
         }
     }
 }

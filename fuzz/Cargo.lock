@@ -390,6 +390,7 @@ dependencies = [
  "spwk-ports-interchange",
  "spwk-ports-storage",
  "spwk-shared-kernel",
+ "spwk-store-catalogue",
  "spwk-theme",
 ]
 
@@ -446,6 +447,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-ports-platform"
+version = "0.0.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-ports-storage"
 version = "0.0.0"
 dependencies = [
@@ -467,6 +475,18 @@ dependencies = [
 [[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+
+[[package]]
+name = "spwk-store-catalogue"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-format-article",
+ "spwk-ports-platform",
+ "thiserror",
+]
 
 [[package]]
 name = "spwk-theme"

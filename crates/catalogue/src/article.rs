@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
-use crate::article_id::ArticleId;
+use crate::ids::ArticleId;
 use crate::measures::Measures;
 use crate::origin::Origin;
 use crate::track_geometry::TrackGeometry;
