@@ -23,8 +23,8 @@ same creation requires 200. Compare the quoted revision exactly. A new
 record gets its ID from Depot. Existing records keep their original ID.
 Only splitting a lot returns a second distinct ID in `created`.
 
-The two fixed sets of required fields accept arbitrary order. A match
-consumes the name after JSON unescaping. Reject a missing, repeated or
+The [shared reader](receipt-fields.md) accepts either field set in any order.
+A match consumes the name after JSON unescaping. Reject a missing, repeated or
 extra name at either level. Limit the whole input to one MiB before
 decoding. The visitor never builds a JSON tree. Serde can allocate
 temporary storage for escaped text within that limit.
@@ -46,14 +46,7 @@ on 24 December 2026.
 
 //! Match a synthetic mutation receipt to the pending request before access review.
 
-use std::fmt::{self, Formatter};
-
-use serde_core::de::{DeserializeSeed, Deserializer, Error, MapAccess, Visitor};
-
-use crate::wire;
-
-const BODY_LIMIT: usize = 1 << 20;
-const MAX_ID_BYTES: usize = 64;
+use crate::receipt_fields::{self, Context, Rule, Text, exact, valid_id};
 
 #[derive(Clone, Copy)]
 enum Target<'a> {
@@ -70,19 +63,10 @@ enum Route {
 
 #[derive(Clone, Copy)]
 struct Pending<'a> {
-    instance: &'a str,
-    inventory: &'a str,
-    generation: &'a str,
+    context: Context<'a>,
     operation: &'a str,
     kind: &'a str,
     target: Target<'a>,
-}
-
-fn valid_id(id: &str) -> bool {
-    (1..=MAX_ID_BYTES).contains(&id.len())
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
 impl Pending<'_> {
@@ -97,7 +81,7 @@ impl Pending<'_> {
         else {
             return false;
         };
-        if body.len() > BODY_LIMIT || status != expected || !valid_id(revision) {
+        if status != expected || !valid_id(revision) {
             return false;
         }
         let record = match self.target {
@@ -105,127 +89,29 @@ impl Pending<'_> {
             Target::Existing(id) | Target::Split(id) => exact(id),
         };
         let fields = [
-            ("context", Rule::Context(self)),
+            ("context", Rule::Context(self.context)),
             ("operation", exact(self.operation)),
             ("kind", exact(self.kind)),
             ("record", record),
             ("revision", exact(revision)),
         ];
-        let mut decoder = serde_json::Deserializer::from_slice(body);
-        let result = match self.target {
+        match self.target {
             Target::Split(id) if self.kind == "lot" => {
                 let [context, operation, kind, record, revision] = fields;
-                decoder.deserialize_map(Fields([
-                    context,
-                    operation,
-                    kind,
-                    record,
-                    revision,
-                    ("created", Rule::Text(Text::Assigned(Some(id)))),
-                ]))
+                receipt_fields::matches(
+                    body,
+                    [
+                        context,
+                        operation,
+                        kind,
+                        record,
+                        revision,
+                        ("created", Rule::Text(Text::Assigned(Some(id)))),
+                    ],
+                )
             }
-            Target::Split(_) => return false,
-            Target::New | Target::Existing(_) => decoder.deserialize_map(Fields(fields)),
-        };
-        result.is_ok() && decoder.end().is_ok()
-    }
-}
-
-enum Rule<'a> {
-    Text(Text<'a>),
-    Context(Pending<'a>),
-}
-
-fn exact(value: &str) -> Rule<'_> {
-    Rule::Text(Text::Exact(value))
-}
-
-struct Fields<'a, const N: usize>([(&'static str, Rule<'a>); N]);
-
-impl<'de, const N: usize> Visitor<'de> for Fields<'_, N> {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("one complete receipt or context")
-    }
-
-    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
-        let mut missing = self.0.map(Some);
-        for _ in 0..N {
-            let Some(rule) = map.next_key_seed(Member(&mut missing))? else {
-                return Err(Error::custom("incomplete receipt"));
-            };
-            map.next_value_seed(rule)?;
-        }
-        map.next_key_seed(wire::Excess)?;
-        Ok(())
-    }
-}
-
-struct Member<'a, 'b>(&'a mut [Option<(&'static str, Rule<'b>)>]);
-
-impl<'de, 'b> DeserializeSeed<'de> for Member<'_, 'b> {
-    type Value = Rule<'b>;
-
-    fn deserialize<D: Deserializer<'de>>(self, decoder: D) -> Result<Self::Value, D::Error> {
-        decoder.deserialize_str(self)
-    }
-}
-
-impl<'b> Visitor<'_> for Member<'_, 'b> {
-    type Value = Rule<'b>;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("one outstanding field name")
-    }
-
-    fn visit_str<E: Error>(self, name: &str) -> Result<Self::Value, E> {
-        self.0
-            .iter_mut()
-            .find(|slot| slot.as_ref().is_some_and(|(key, _)| *key == name))
-            .and_then(Option::take)
-            .map(|(_, rule)| rule)
-            .ok_or_else(|| E::custom("unknown or repeated receipt field"))
-    }
-}
-
-impl<'de> DeserializeSeed<'de> for Rule<'_> {
-    type Value = ();
-
-    fn deserialize<D: Deserializer<'de>>(self, decoder: D) -> Result<(), D::Error> {
-        match self {
-            Rule::Context(pending) => decoder.deserialize_map(Fields([
-                ("version", exact("0.1.0-draft.3")),
-                ("instance", exact(pending.instance)),
-                ("inventory", exact(pending.inventory)),
-                ("generation", exact(pending.generation)),
-            ])),
-            Rule::Text(rule) => decoder.deserialize_str(rule),
-        }
-    }
-}
-
-enum Text<'a> {
-    Exact(&'a str),
-    Assigned(Option<&'a str>),
-}
-
-impl Visitor<'_> for Text<'_> {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("the expected text or an assigned identifier")
-    }
-
-    fn visit_str<E: Error>(self, value: &str) -> Result<(), E> {
-        let matches = match self {
-            Text::Exact(expected) => expected == value,
-            Text::Assigned(previous) => previous != Some(value) && valid_id(value),
-        };
-        if matches {
-            Ok(())
-        } else {
-            Err(Error::custom("receipt mismatch"))
+            Target::Split(_) => false,
+            Target::New | Target::Existing(_) => receipt_fields::matches(body, fields),
         }
     }
 }
@@ -233,9 +119,11 @@ impl Visitor<'_> for Text<'_> {
 const EDIT: &str = include_str!("../../examples/receipt.json");
 const TAG: &str = r#""r3""#;
 const PENDING: Pending<'static> = Pending {
-    instance: "test-site",
-    inventory: "sample-ho",
-    generation: "g1",
+    context: Context {
+        instance: "test-site",
+        inventory: "sample-ho",
+        generation: "g1",
+    },
     operation: "op17",
     kind: "object",
     target: Target::Existing("vehicle-17"),

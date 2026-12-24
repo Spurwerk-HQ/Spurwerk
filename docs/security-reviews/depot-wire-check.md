@@ -226,6 +226,15 @@ alone. Escaped text can use decoder scratch space. The caller supplies
 an authorised request and one parsed ETag. These examples do not
 validate transport, current grants or the lifetime of a queued request.
 
+### Final upload receipts
+
+The [upload check](../spec/depot/0.1.0-draft.3/raw-uploads.md) uses the same
+[bounded field reader](../spec/depot/0.1.0-draft.3/receipt-fields.md) as
+record changes. Only the size field accepts an unsigned integer token.
+The joint comparison reconstructs the synthetic document's digest. The
+photo fixture checks equality alone. The origin, parsed headers, pairing,
+request lifetime and authorised file are inputs to this isolated test.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -252,6 +261,10 @@ validate transport, current grants or the lifetime of a queued request.
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for
   its outcome. A match alone cannot settle a pending change.
+- Verify 201 and a single true completion flag. Change the inventory,
+  operation, file ID, media type, length or digest separately. Check
+  both category limits, escaped duplicate names and fractional sizes.
+  A match cannot attach a file or prove the payload's actual type.
 - Keep the trial limited to synthetic inputs. Fixture mode alone gives
   no client agreement, external input approval or permission to connect.
 

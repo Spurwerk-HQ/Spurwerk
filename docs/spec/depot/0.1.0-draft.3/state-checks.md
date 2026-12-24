@@ -107,8 +107,19 @@ function Test-UploadDeclaration {
         Assert-DepotShape $fixture $shape $false
     }
     $fixture.context.version = $version
+    $stored = Get-Content "$base/examples/document.json" -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($key in 'version', 'instance', 'inventory', 'generation') {
+        if ($stored.context[$key] -cne $fixture.context[$key]) { throw "Document context $key" }
+    }
+    foreach ($key in 'operation', 'fileId', 'category', 'mediaType', 'sha256') {
+        if ($stored[$key] -cne $fixture[$key]) { throw "Document receipt $key" }
+    }
+    if (($stored.size -isnot [long] -and $stored.size -isnot [int]) -or $stored.size -ne $fixture.size) {
+        throw 'Document receipt length'
+    }
     foreach ($shape in $exchange, $upload) {
         Assert-DepotShape $fixture $shape $true
+        Assert-DepotShape $stored $shape $true
         foreach ($change in @(
             @('size', (50MB + 1)),
             @('size', 0),
@@ -123,6 +134,7 @@ function Test-UploadDeclaration {
     }
 }
 Test-UploadDeclaration
+'Matched the final document receipt to the reconstructed 50 MiB transfer.'
 'Checked the 50 MiB declaration, both 40-piece suffixes and ten rejections.'
 ```
 
@@ -203,6 +215,8 @@ function New-InventoryTrial {
         proof = Get-ExampleBlock proof-shape rust
         raw_replies = Get-ExampleBlock raw-replies rust
         receipt = Get-ExampleBlock raw-receipts rust
+        receipt_fields = Get-ExampleBlock receipt-fields rust
+        upload = Get-ExampleBlock raw-uploads rust
         refusal = Get-ExampleBlock raw-inventory rust
         surface = Get-ExampleBlock surface rust
         response_cases = Get-ExampleBlock reply-cases rust
@@ -210,12 +224,14 @@ function New-InventoryTrial {
         authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
     }
     $expected = @{
-        lib = '5A52392BC15AFCCB589330181E4593604518D7BAEA118A2AA5D39C078C791F90'
+        lib = 'E0D41907A3D6FA1E45D921854D3E9F667FEC19773AA5F17C5B54E9AB91229EF5'
         binding = 'D66206EC5F3A05299285F025B7818510F986068B0C128F4FE39A138ECA7B5697'
         proof = '410B455A0E8734266C1D038E9F5554B02411B355A4BA164AE507C2ED3AE3FF0E'
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
-        receipt = '4D979A37E2501F1DA50D8E397EFC28C88F05F1E6EF1C5C3CCF343C8C86BE29F9'
+        receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
+        receipt_fields = '0E3D0DA56692AC5BA4AB99859A9FB94859F110FB00DC76EC8F28A9B24D7C0785'
+        upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
         refusal = '8B07E252BAD525F98BA46D6848688D9AAC6989005AFF88248E6565A3B7B90778'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
         responses = '5E5D4049D0B1C94F4091DC68B8A88A5621701870158723EC45FBB2EF7E199264'
@@ -261,16 +277,16 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 62 library tests before
+and its grammar, limit and fixture tests. Require 69 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
-seven [receipt checks](raw-receipts.md),
+seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
 four [proof structure tests](proof-shape.md)
 and the twelve decoded cases shared
 with the model. The 25 negative examples still contain
 well-formed JSON. Their rejection belongs to the [schema checks](exchange-checks.md).
-Keep the three draft.3 messages separate so the article example cannot
+Keep the four draft.3 messages separate so the article example cannot
 replace the inherited lot. The earlier bearer example supplies only a
 syntactically valid second JSON value. Never treat it as a valid grant.
 
@@ -289,13 +305,16 @@ mod fixtures;
 mod flat;
 mod grammar;
 mod receipt;
+mod receipt_fields;
 mod refusal;
 mod surface;
+mod upload;
 mod wire;
 
 #[test]
 fn current_examples_are_single_complete_messages() {
-    let bodies: [&[u8]; 3] = [
+    let bodies: [&[u8]; 4] = [
+        include_bytes!("../../current/document.json"),
         include_bytes!("../../current/create.json"),
         include_bytes!("../../current/device.json"),
         include_bytes!("../../current/nonce.json"),

@@ -9,7 +9,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
 [Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md) ·
-[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Receipt checks](raw-receipts.md)
+[Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Receipt checks](raw-receipts.md) ·
+[Upload checks](raw-uploads.md) · [Shared fields](receipt-fields.md)
 
 This version applies [ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md)
 to R-COL-11 through R-COL-13 on desktop and headless. It changes credential
@@ -17,7 +18,8 @@ binding, proof requirements and failure handling. It is unpublished and
 permits no live connection. The `depot.invalid` origin is illustrative.
 
 Example inputs cover a [decoded request for a code](examples/device.json),
-a [nonce challenge body](examples/nonce.json) and a [new article](examples/create.json).
+a [nonce challenge body](examples/nonce.json), a [new article](examples/create.json)
+and a [final document receipt](examples/document.json).
 The challenge requires HTTP 400 and a fresh `DPoP-Nonce` header. The
 example bodies alone cannot authorise an action.
 
