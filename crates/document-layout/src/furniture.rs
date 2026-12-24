@@ -115,5 +115,6 @@ const fn artifact(mark: Mark) -> Item {
     Item {
         owner: Owner::Artifact(Artifact::Pagination),
         mark,
+        window: None,
     }
 }

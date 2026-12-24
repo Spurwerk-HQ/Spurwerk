@@ -17,10 +17,12 @@ export-orientation = Orientation
 export-portrait = Portrait
 # The longer side of the paper is level.
 export-landscape = Landscape
-# Label of the choice of the scale of the plan on paper. Only scales are offered that fit on the paper.
+# Label of the choice of the scale of the plan on paper. Scales that need more than one page are offered only for files that can hold several.
 export-scale = Scale
 # A scale in that choice. $ratio is the number behind the colon.
 export-scale-ratio = 1:{ $ratio }
+# The same where the plan is larger than the paper and is split into parts. $pages is how many pages it takes, at least two.
+export-scale-ratio-on-pages = 1:{ $ratio } on { $pages } pages
 # Check box: the track of each layer has the colour of the layer.
 export-layer-colours = Layers in their colours
 # Hint below the check box.

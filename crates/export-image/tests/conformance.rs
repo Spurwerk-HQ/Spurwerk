@@ -55,7 +55,7 @@ fn plan(request: &DocumentRequest) -> Document {
         ..PlanStyle::default()
     };
     let scales = plan_scales(&project, request.page, style);
-    let scale = *scales.first().unwrap();
+    let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
     track_plan(&project, request, PlanOptions { scale, style })
 }
 

@@ -78,6 +78,13 @@ impl Sheet {
         self.origin + DVec2::new(from_corner.x, -from_corner.y)
     }
 
+    /// Whether `point` of the layout lies on the plan or its edge.
+    pub(crate) fn shows(&self, point: DVec2) -> bool {
+        let edge = DVec2::splat(EDGE);
+        let at = self.place(point);
+        at.cmpge(self.origin - edge).all() && at.cmple(self.end() + edge).all()
+    }
+
     fn end(&self) -> DVec2 {
         self.origin + self.plan
     }
@@ -126,10 +133,11 @@ impl Sheet {
         shapes.push(Shape::Label(height));
     }
 
-    /// A bar as long as some steps of the grid.
-    pub(crate) fn scale_bar(&self, step: Length, shapes: &mut Vec<Shape>) {
+    /// A bar as long as some steps of the grid, at the lower end of its row, which begins `below`
+    /// the edge of the plan.
+    pub(crate) fn scale_bar(&self, step: Length, below: f64, shapes: &mut Vec<Shape>) {
         let length = grown(step.millimetres(), LEAST_SCALE_BAR * self.ratio) / self.ratio;
-        let y = self.end().y + EDGE + DIMENSION_ROW + SCALE_BAR_ROW - END_MARK;
+        let y = self.end().y + EDGE + below + SCALE_BAR_ROW - END_MARK;
         let start = DVec2::new(self.origin.x, y);
         let end = start + DVec2::X * length;
         shapes.extend(measured(start, end));
@@ -149,9 +157,33 @@ pub(crate) fn on_paper(direction: DVec2) -> DVec2 {
     DVec2::new(direction.x, -direction.y)
 }
 
+/// The four sides of the area between two corners.
+pub(crate) fn frame(corner: DVec2, opposite: DVec2, ink: Ink) -> Shape {
+    let sides = [
+        DVec2::new(opposite.x, corner.y),
+        opposite,
+        DVec2::new(corner.x, opposite.y),
+        corner,
+    ];
+    Shape::Stroke(Stroke {
+        path: Path {
+            start: corner,
+            segments: sides.map(Segment::Line).to_vec(),
+        },
+        ink,
+        weight: LineWeight::Fine,
+        kind: LineKind::Solid,
+    })
+}
+
 /// A straight line.
 pub(crate) fn straight(start: DVec2, end: DVec2, ink: Ink, weight: LineWeight) -> Shape {
-    Shape::Stroke(Stroke {
+    Shape::Stroke(line(start, end, ink, weight))
+}
+
+/// The stroke of a straight line.
+pub(crate) fn line(start: DVec2, end: DVec2, ink: Ink, weight: LineWeight) -> Stroke {
+    Stroke {
         path: Path {
             start,
             segments: vec![Segment::Line(end)],
@@ -159,7 +191,7 @@ pub(crate) fn straight(start: DVec2, end: DVec2, ink: Ink, weight: LineWeight) -
         ink,
         weight,
         kind: LineKind::Solid,
-    })
+    }
 }
 
 /// A dimension line with a mark at both ends.

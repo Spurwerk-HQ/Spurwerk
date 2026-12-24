@@ -42,6 +42,19 @@ pub enum Shape {
     Stroke(Stroke),
     /// A text on one line.
     Label(Label),
+    /// Shapes of which only what lies in an area is seen.
+    Cutout(Cutout),
+}
+
+/// Shapes that end at the edges of an area.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cutout {
+    /// The top left corner of the area.
+    pub corner: DVec2,
+    /// Width and height of the area.
+    pub size: DVec2,
+    /// What is drawn in the coordinates of the drawing, the lowest first.
+    pub shapes: Vec<Shape>,
 }
 
 /// A line along a path.

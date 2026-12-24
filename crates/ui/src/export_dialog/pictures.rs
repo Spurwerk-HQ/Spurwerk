@@ -113,7 +113,7 @@ impl Descriptions {
                 Said::Decorative => Alternative::Decorative,
                 Said::Text(text) => Alternative::Text(Text::Plain(text)),
             };
-            document.describe(picture.figure, alternative);
+            document.describe_picture(picture.image, alternative);
         }
     }
 

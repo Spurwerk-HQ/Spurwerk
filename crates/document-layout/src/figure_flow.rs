@@ -9,9 +9,11 @@ use spwk_document::api::Anchor;
 use spwk_document::api::Drawing;
 use spwk_document::api::Figure;
 use spwk_document::api::FigureContent;
+use spwk_document::api::Label;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_document::api::Shape;
+use spwk_document::api::Stroke;
 use spwk_theme::api::PrintText;
 
 use crate::element::Role;
@@ -26,6 +28,7 @@ use crate::layout::Mark;
 use crate::layout::Owner;
 use crate::layout::PlacedPicture;
 use crate::layout::TextRun;
+use crate::layout::Window;
 
 impl Flow<'_> {
     pub(crate) fn figure(&mut self, figure: &Figure) -> Result<(), LayoutError> {
@@ -75,52 +78,78 @@ impl Flow<'_> {
     }
 
     pub(crate) fn draw_all(&mut self, drawing: &Drawing, at: DVec2, owner: Owner) {
-        for shape in &drawing.shapes {
-            let mark = self.shape(shape, at);
-            self.draw(owner, mark);
+        self.shapes(&drawing.shapes, at, None, owner);
+    }
+
+    fn shapes(&mut self, shapes: &[Shape], at: DVec2, window: Option<Window>, owner: Owner) {
+        for shape in shapes {
+            let mark = match shape {
+                Shape::Stroke(stroke) => Mark::Line(line(stroke, at)),
+                Shape::Label(label) => Mark::Text(self.label(label, at)),
+                Shape::Cutout(cutout) => {
+                    let inner = Window {
+                        at: at + cutout.corner,
+                        size: cutout.size,
+                    };
+                    let inner = window.map_or(inner, |outer| outer.common(inner));
+                    self.shapes(&cutout.shapes, at, Some(inner), owner);
+                    continue;
+                }
+            };
+            self.draw_in(window, owner, mark);
         }
     }
 
-    /// A shape of a drawing whose corner lies `at` this place.
-    fn shape(&self, shape: &Shape, at: DVec2) -> Mark {
-        match shape {
-            Shape::Stroke(stroke) => {
-                let segments = stroke.path.segments.iter().map(|segment| match *segment {
-                    Segment::Line(end) => Segment::Line(at + end),
-                    Segment::Cubic(points) => Segment::Cubic(points.map(|point| at + point)),
-                });
-                Mark::Line(Line {
-                    path: Path {
-                        start: at + stroke.path.start,
-                        segments: segments.collect(),
-                    },
-                    weight: layout::weight(stroke.weight),
-                    colour: layout::colour(stroke.ink),
-                    kind: stroke.kind,
-                })
-            }
-            Shape::Label(label) => {
-                let style = PrintText::Label;
-                let words = self.wording.words(&label.text);
-                let text = self.fonts.drawable(&words, style);
-                let before = match label.anchor {
-                    Anchor::Left => 0.0,
-                    Anchor::Middle => 0.5,
-                    Anchor::Right => 1.0,
-                };
-                let size = label.size.millimetres();
-                let zoom = size / font::size(style);
-                let before = before * zoom * self.fonts.width(&text, style);
-                let along = DVec2::from_angle(-label.turn.radians());
-                Mark::Text(TextRun {
-                    at: at + label.at - along * before,
-                    text,
-                    style,
-                    size,
-                    turn: label.turn,
-                    colour: layout::colour(label.ink),
-                })
-            }
+    /// The words of `label` in a drawing whose corner lies `at` this place.
+    fn label(&self, label: &Label, at: DVec2) -> TextRun {
+        let style = PrintText::Label;
+        let words = self.wording.words(&label.text);
+        let text = self.fonts.drawable(&words, style);
+        let before = match label.anchor {
+            Anchor::Left => 0.0,
+            Anchor::Middle => 0.5,
+            Anchor::Right => 1.0,
+        };
+        let size = label.size.millimetres();
+        let zoom = size / font::size(style);
+        let before = before * zoom * self.fonts.width(&text, style);
+        let along = DVec2::from_angle(-label.turn.radians());
+        TextRun {
+            at: at + label.at - along * before,
+            text,
+            style,
+            size,
+            turn: label.turn,
+            colour: layout::colour(label.ink),
+        }
+    }
+}
+
+/// The line of `stroke` in a drawing whose corner lies `at` this place.
+fn line(stroke: &Stroke, at: DVec2) -> Line {
+    let segments = stroke.path.segments.iter().map(|segment| match *segment {
+        Segment::Line(end) => Segment::Line(at + end),
+        Segment::Cubic(points) => Segment::Cubic(points.map(|point| at + point)),
+    });
+    Line {
+        path: Path {
+            start: at + stroke.path.start,
+            segments: segments.collect(),
+        },
+        weight: layout::weight(stroke.weight),
+        colour: layout::colour(stroke.ink),
+        kind: stroke.kind,
+    }
+}
+
+impl Window {
+    /// The area in both.
+    fn common(self, other: Self) -> Self {
+        let at = self.at.max(other.at);
+        let end = (self.at + self.size).min(other.at + other.size);
+        Self {
+            at,
+            size: (end - at).max(DVec2::ZERO),
         }
     }
 }

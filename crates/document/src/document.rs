@@ -9,6 +9,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 
 use crate::drawing::Drawing;
+use crate::legend::LegendEntry;
 use crate::page::PageFormat;
 use crate::picture::Picture;
 use crate::table::Table;
@@ -126,15 +127,6 @@ impl FigureContent {
     }
 }
 
-/// What a line or a mark in a drawing means.
-#[derive(Clone, Debug, PartialEq)]
-pub struct LegendEntry {
-    /// The line or the mark, in an area of [`LEGEND_SAMPLE`](crate::page::LEGEND_SAMPLE).
-    pub sample: Drawing,
-    /// What it means.
-    pub meaning: Text,
-}
-
 /// What stands for a figure for someone who does not see it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Alternative {
@@ -154,10 +146,10 @@ impl Document {
         figures.into_iter()
     }
 
-    /// Says what stands for the figure with this place in the reading order.
-    pub fn describe(&mut self, place: usize, alternative: Alternative) {
+    /// Says what stands for the image with this place among the images in the reading order.
+    pub fn describe_picture(&mut self, place: usize, alternative: Alternative) {
         let mut left = place;
-        if let Some(figure) = figure_mut(&mut self.blocks, &mut left) {
+        if let Some(figure) = picture_mut(&mut self.blocks, &mut left) {
             figure.alternative = alternative;
         }
     }
@@ -173,11 +165,14 @@ fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
     }
 }
 
-/// The figure that follows `left` others, which counts those before it down.
-fn figure_mut<'a>(blocks: &'a mut [Block], left: &mut usize) -> Option<&'a mut Figure> {
+/// The image that follows `left` others, which counts those before it down.
+fn picture_mut<'a>(blocks: &'a mut [Block], left: &mut usize) -> Option<&'a mut Figure> {
     blocks.iter_mut().find_map(|block| match block {
-        Block::Section(section) => figure_mut(&mut section.blocks, left),
+        Block::Section(section) => picture_mut(&mut section.blocks, left),
         Block::Figure(figure) => {
+            let FigureContent::Picture(_) = figure.content else {
+                return None;
+            };
             if *left == 0 {
                 return Some(figure);
             }

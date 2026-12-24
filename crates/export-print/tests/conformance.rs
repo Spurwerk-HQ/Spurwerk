@@ -46,8 +46,10 @@ use spwk_ports_interchange::api::DocumentExporter as _;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::check_document_exporter;
 use spwk_testkit::api::sample_jpeg;
+use spwk_testkit::api::sample_layers;
 use spwk_testkit::api::sample_photos;
 use spwk_testkit::api::sample_project;
 use spwk_track::api::Alternative as Said;
@@ -81,8 +83,19 @@ fn plan_of(project: &Project, request: &DocumentRequest, notes: PlanNotes) -> Do
         notes,
         ..PlanStyle::default()
     };
-    let scale = *plan_scales(project, request.page, style).first().unwrap();
+    let scales = plan_scales(project, request.page, style);
+    let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
     track_plan(project, request, PlanOptions { scale, style })
+}
+
+/// A plan with two layers, a missing article and the marks of another tool, on several sheets.
+fn plan_in_parts() -> Document {
+    let request = request("en-GB", Paper::A4);
+    let options = PlanOptions {
+        scale: Scale::FULL_SIZE,
+        style: PlanStyle::default(),
+    };
+    track_plan(&sample_layers(), &request, options)
 }
 
 /// A plan with a photo, a decorative image and one that is partly transparent.
@@ -141,7 +154,7 @@ fn long_document() -> Document {
     document
 }
 
-fn documents() -> [(&'static str, Document); 6] {
+fn documents() -> [(&'static str, Document); 7] {
     let project = sample_project();
     let german = request("de-DE", Paper::A3);
     [
@@ -162,6 +175,7 @@ fn documents() -> [(&'static str, Document); 6] {
             plan(&request("en-GB", Paper::A4), PlanNotes::Listed),
         ),
         ("track-plan-de", plan(&german, PlanNotes::Listed)),
+        ("track-plan-in-parts", plan_in_parts()),
         ("every-block", long_document()),
         ("photos", photos()),
     ]
@@ -180,6 +194,72 @@ fn every_kind_of_document_becomes_a_pdf() {
         let file = Path::new(&folder).join(name).with_extension("pdf");
         std::fs::write(file, exporter.export(document).unwrap()).unwrap();
     }
+}
+
+/// The straight lines on the pages of `file`, with their widths and their lengths in millimetres.
+fn straight_lines(file: &[u8]) -> Vec<(f64, f64)> {
+    const MILLIMETRES_PER_POINT: f64 = 25.4 / 72.0;
+    const START: &[u8] = b"stream\n";
+    let starts = file.windows(START.len()).enumerate();
+    let starts = starts.filter(|(_, bytes)| *bytes == START);
+    let streams = starts.filter_map(|(place, _)| {
+        let bytes = file.get(place + START.len()..)?;
+        let content = miniz_oxide::inflate::decompress_to_vec_zlib(bytes).ok()?;
+        String::from_utf8(content).ok()
+    });
+    let mut found = Vec::new();
+    for content in streams {
+        let (mut width, mut at) = (0.0, None);
+        for line in content.lines() {
+            let mut words: Vec<_> = line.split_whitespace().collect();
+            let operator = words.pop();
+            let numbers: Vec<f64> = words.iter().filter_map(|word| word.parse().ok()).collect();
+            match (operator, numbers.as_slice()) {
+                (Some("w"), [points]) => width = points * MILLIMETRES_PER_POINT,
+                (Some("m"), [x, y]) => at = Some((*x, *y)),
+                (Some("l"), [x, y]) => {
+                    if let Some((from_x, from_y)) = at {
+                        let length = f64::hypot(x - from_x, y - from_y);
+                        found.push((width, length * MILLIMETRES_PER_POINT));
+                    }
+                    at = Some((*x, *y));
+                }
+                _ => {}
+            }
+        }
+    }
+    found
+}
+
+/// A length measured with a ruler on the paper is right to within a tenth of a millimetre.
+#[test]
+fn a_length_on_paper_is_that_of_the_plan() {
+    const TOLERANCE: f64 = 0.1;
+    let exporter = PdfExporter::new(Languages::bundled().unwrap());
+    let request = request("en-GB", Paper::A4);
+    // The straight of the first Project is 230 mm long, those of the second 200 mm.
+    for (project, length) in [(sample_project(), 230.0), (sample_layers(), 200.0)] {
+        for ratio in [1.0, 5.0, 10.0] {
+            let options = PlanOptions {
+                scale: Scale::new(ratio).unwrap(),
+                style: PlanStyle::default(),
+            };
+            let file = exporter
+                .export(&track_plan(&project, &request, options))
+                .unwrap();
+            let lines = straight_lines(&file);
+            let is_right = |(width, found): &(f64, f64)| {
+                *width > 0.4 && (found - length / ratio).abs() < TOLERANCE
+            };
+            assert!(lines.iter().any(is_right), "1:{ratio}: {lines:?}");
+        }
+    }
+}
+
+#[test]
+fn an_svg_holds_no_plan_in_parts() {
+    let exporter = SvgExporter::new(Languages::bundled().unwrap());
+    assert!(exporter.export(&plan_in_parts()).is_err());
 }
 
 #[test]

@@ -51,6 +51,13 @@ impl Layout {
             Mark::Text(_) | Mark::Line(_) => None,
         })
     }
+
+    /// Whether a mark ends at the edge of a window.
+    #[must_use]
+    pub fn has_windows(&self) -> bool {
+        let mut items = self.pages.iter().flat_map(|page| &page.items);
+        items.any(|item| item.window.is_some())
+    }
 }
 
 /// A page with its marks, the lowest first and those of the structure in reading order.
@@ -67,6 +74,17 @@ pub struct Item {
     pub owner: Owner,
     /// What is drawn.
     pub mark: Mark,
+    /// The area outside which it is not seen, if there is one.
+    pub window: Option<Window>,
+}
+
+/// An upright area of a page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Window {
+    /// Its top left corner.
+    pub at: DVec2,
+    /// Its width and height.
+    pub size: DVec2,
 }
 
 /// What a mark belongs to.

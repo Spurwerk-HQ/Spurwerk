@@ -19,6 +19,7 @@ use spwk_document_layout::api::Owner;
 use spwk_document_layout::api::Page;
 use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::TextRun;
+use spwk_document_layout::api::Window;
 use spwk_theme::api::Colour;
 use spwk_theme::api::PRINT_DASH;
 
@@ -84,11 +85,20 @@ pub(super) fn draw(
                 marked.properties().artifact().kind(kind);
             }
         }
-        for item in items {
-            match &item.mark {
-                Mark::Text(run) => pen.text(run)?,
-                Mark::Line(line) => pen.line(line),
-                Mark::Picture(placed) => pen.picture(placed),
+        for items in items.chunk_by(|one, other| one.window == other.window) {
+            let window = items.first().and_then(|item| item.window);
+            if let Some(window) = window {
+                pen.open(window);
+            }
+            for item in items {
+                match &item.mark {
+                    Mark::Text(run) => pen.text(run)?,
+                    Mark::Line(line) => pen.line(line),
+                    Mark::Picture(placed) => pen.picture(placed),
+                }
+            }
+            if window.is_some() {
+                pen.content.restore_state();
             }
         }
         pen.content.end_marked_content();
@@ -109,6 +119,17 @@ struct Pen<'a> {
 impl Pen<'_> {
     fn place(&self, point: DVec2) -> [f32; 2] {
         [points(point.x), points(self.height - point.y)]
+    }
+
+    /// Hides what is drawn outside `window` until the state is restored.
+    fn open(&mut self, window: Window) {
+        let [x, y] = self.place(window.at + DVec2::Y * window.size.y);
+        let [width, height] = window.size.to_array().map(points);
+        self.content
+            .save_state()
+            .rect(x, y, width, height)
+            .clip_nonzero()
+            .end_path();
     }
 
     fn text(&mut self, run: &TextRun) -> Result<(), PdfError> {

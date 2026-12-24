@@ -199,7 +199,7 @@ fn drawings() -> [DrawingShape; 5] {
 }
 
 /// A straight article with the number `G<key>`.
-fn straight(key: u8, length: f64) -> Arc<Article> {
+pub(crate) fn straight(key: u8, length: f64) -> Arc<Article> {
     let measures = Measures::Straight {
         length: Value::plain(Length::from_millimetres(length)),
     };

@@ -12,6 +12,7 @@ export-portrait = Hochformat
 export-landscape = Querformat
 export-scale = Maßstab
 export-scale-ratio = 1:{ $ratio }
+export-scale-ratio-on-pages = 1:{ $ratio } auf { $pages } Seiten
 export-layer-colours = Ebenen in ihren Farben
 export-layer-colours-hint = Schalte das für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz.
 export-document-title = Titel

@@ -11,6 +11,7 @@ pub mod api;
 mod document;
 mod drawing;
 mod export_check;
+mod legend;
 mod page;
 mod picture;
 mod table;

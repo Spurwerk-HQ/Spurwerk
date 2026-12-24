@@ -323,6 +323,7 @@ impl ExportDialog {
             language: self.language(context).to_owned(),
             page: self.page,
             scale: self.scale,
+            pages: exporter.pages,
             style: PlanStyle {
                 colours: self.colours,
                 notes: self.notes(exporter.pages),

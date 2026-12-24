@@ -9,6 +9,7 @@ use spwk_document::api::LEGEND_COLUMN;
 use spwk_document::api::LEGEND_ROW;
 use spwk_document::api::LEGEND_SAMPLE;
 use spwk_document::api::LegendEntry;
+use spwk_document::api::LegendWidth;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
@@ -30,6 +31,7 @@ use crate::layout::Mark;
 use crate::layout::Owner;
 use crate::layout::Page;
 use crate::layout::TextRun;
+use crate::layout::Window;
 use crate::wording::Wording;
 
 /// The space between two blocks in millimetres.
@@ -183,7 +185,20 @@ impl<'a> Flow<'a> {
     }
 
     pub(crate) fn draw(&mut self, owner: Owner, mark: Mark) {
-        self.page.items.push(Item { owner, mark });
+        self.page.items.push(Item {
+            owner,
+            mark,
+            window: None,
+        });
+    }
+
+    /// Draws what is seen of `mark` in `window`.
+    pub(crate) fn draw_in(&mut self, window: Option<Window>, owner: Owner, mark: Mark) {
+        self.page.items.push(Item {
+            owner,
+            mark,
+            window,
+        });
     }
 
     fn heading(&mut self, text: &str, style: PrintText) {
@@ -226,13 +241,17 @@ impl<'a> Flow<'a> {
     /// Rows of samples, each with its meaning beside it.
     fn legend(&mut self, entries: &[LegendEntry]) {
         const STYLE: PrintText = PrintText::Label;
-        let width = LEGEND_COLUMN.millimetres() - LEGEND_SAMPLE.x - 2.0 * LEGEND_GAP;
         let row_height = LEGEND_ROW.millimetres();
         self.within(Role::List(ListKind::Marked), |flow, _| {
-            for row in entries.chunks(flow.format.legend_columns()) {
+            for row in flow.format.legend_rows(entries) {
                 flow.make_room(row_height);
                 let mut x = 0.0;
                 for entry in row {
+                    let width = match entry.width {
+                        LegendWidth::Column => LEGEND_COLUMN.millimetres(),
+                        LegendWidth::Row => flow.width(),
+                    };
+                    let width = width - LEGEND_SAMPLE.x - 2.0 * LEGEND_GAP;
                     let words = flow.wording.words(&entry.meaning);
                     let text = flow.fonts.cut(&words, STYLE, width);
                     let above = (row_height - LEGEND_SAMPLE.y) / 2.0;

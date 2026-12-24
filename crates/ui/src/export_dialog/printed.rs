@@ -12,6 +12,7 @@ use spwk_document::api::Text;
 use spwk_document_builder::api::DocumentRequest;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
+use spwk_document_builder::api::PlanScale;
 use spwk_document_builder::api::PlanStyle;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
@@ -20,6 +21,7 @@ use spwk_document_layout::api::Layout;
 use spwk_document_layout::api::Wording;
 use spwk_document_layout::api::lay_out_in_own_language;
 use spwk_ports_interchange::api::ExportedContent;
+use spwk_ports_interchange::api::PageCount;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -36,6 +38,8 @@ pub(super) struct PrintJob {
     pub(super) language: String,
     pub(super) page: PageFormat,
     pub(super) scale: Option<Scale>,
+    /// How many pages the file can hold.
+    pub(super) pages: PageCount,
     pub(super) style: PlanStyle,
     /// Stands on the document in place of the title of the Project.
     pub(super) title: Option<String>,
@@ -46,7 +50,7 @@ pub(super) struct PrintJob {
 impl PartialEq for PrintJob {
     /// The same state of the Project is the same object.
     fn eq(&self, other: &Self) -> bool {
-        let choices = |one: &Self| (one.content, one.page, one.scale, one.style);
+        let choices = |one: &Self| (one.content, one.page, one.scale, one.pages, one.style);
         Arc::ptr_eq(&self.project, &other.project)
             && choices(self) == choices(other)
             && self.title == other.title
@@ -60,8 +64,8 @@ impl PartialEq for PrintJob {
 pub(super) struct Printed {
     pub(super) job: PrintJob,
     pub(super) document: Arc<Document>,
-    /// The scales in which the plan fits on its paper.
-    pub(super) scales: Vec<Scale>,
+    /// The scales in which the plan can be drawn on its paper.
+    pub(super) scales: Vec<PlanScale>,
     /// The pages, or `None` if the plan is larger than its paper.
     pub(super) layout: Option<Layout>,
 }
@@ -79,11 +83,11 @@ impl Printed {
             ExportedContent::PartsList => parts_list(&job.project, context.catalogue, &request),
             ExportedContent::TrackPlan => {
                 scales = plan_scales(&job.project, job.page, job.style);
-                let chosen = job.scale.filter(|scale| scales.contains(scale));
+                if job.pages == PageCount::One {
+                    scales.retain(|scale| scale.pages == 1);
+                }
                 let options = PlanOptions {
-                    scale: chosen
-                        .or(scales.first().copied())
-                        .unwrap_or(Scale::FULL_SIZE),
+                    scale: scale_of(&scales, job.scale),
                     style: job.style,
                 };
                 track_plan(&job.project, &request, options)
@@ -107,9 +111,25 @@ impl Printed {
     }
 }
 
-/// How the user reads `scale`, such as "1:10".
-pub(super) fn scale_name(scale: Scale, context: ExportContext<'_>) -> String {
-    let ratio = vec![("ratio", Argument::Scale(scale))];
-    let text = Text::Message(MessageId::new("export-scale-ratio"), ratio);
+/// The chosen scale if it is offered, else the largest in which the plan fits on one page, else
+/// the one that needs the least paper.
+fn scale_of(offered: &[PlanScale], chosen: Option<Scale>) -> Scale {
+    let mut scales = offered.iter();
+    let found = scales.find(|one| Some(one.scale) == chosen);
+    let whole = || offered.iter().find(|one| one.pages == 1);
+    let found = found.or_else(whole).or(offered.last());
+    found.map_or(Scale::FULL_SIZE, |found| found.scale)
+}
+
+/// How the user reads `scale`, such as "1:10" or "1:5 on 7 pages".
+pub(super) fn scale_name(scale: PlanScale, context: ExportContext<'_>) -> String {
+    let ratio = ("ratio", Argument::Scale(scale.scale));
+    let text = if scale.pages == 1 {
+        Text::Message(MessageId::new("export-scale-ratio"), vec![ratio])
+    } else {
+        let pages = ("pages", Argument::Count(scale.pages));
+        let id = MessageId::new("export-scale-ratio-on-pages");
+        Text::Message(id, vec![ratio, pages])
+    };
     Wording::new(context.translator, context.lengths).words(&text)
 }

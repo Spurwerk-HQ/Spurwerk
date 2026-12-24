@@ -102,9 +102,18 @@ mod tests {
         ];
         assert_eq!(found, expected);
 
-        document.describe(1, Alternative::Decorative);
-        document.describe(3, Alternative::Decorative);
-        let [title, language, _, last] = expected;
-        assert_eq!(document.check(), [title, language, last]);
+        // Drawings do not count.
+        let image = crate::picture::tests::picture();
+        let picture = Block::Figure(Figure {
+            content: FigureContent::Picture(image),
+            caption: None,
+            alternative: Alternative::Missing,
+        });
+        document.blocks.extend([picture.clone(), picture]);
+        document.describe_picture(1, Alternative::Decorative);
+        document.describe_picture(2, Alternative::Decorative);
+        let mut expected = expected.to_vec();
+        expected.push(ExportFinding::NoAlternative(3));
+        assert_eq!(document.check(), expected);
     }
 }

@@ -33,8 +33,8 @@ pub struct NotePicture<'a> {
     pub number: usize,
     /// The place of the image among the files of the note.
     pub place: usize,
-    /// The place of the image among the figures of the document.
-    pub figure: usize,
+    /// The place of the image among the images of the document.
+    pub image: usize,
     /// What the user says about it.
     pub file: &'a NoteFile,
     attachment: &'a Attachment,
@@ -49,24 +49,22 @@ pub fn note_pictures(project: &Project) -> Vec<NotePicture<'_>> {
 
 impl<'a> NotePicture<'a> {
     pub(crate) fn of(project: &'a Project, shown: &ShownPlan<'a>) -> impl Iterator<Item = Self> {
-        let notes = (1..).zip(&shown.notes);
-        let files = notes.flat_map(|(number, (note, content))| {
-            let files = content.files.iter().enumerate();
-            files.map(move |(place, file)| (number, *note, place, file))
+        let files = shown.notes.iter().flat_map(|shown| {
+            let files = shown.note.files.iter().enumerate();
+            files.map(move |(place, file)| (shown.number, shown.id, place, file))
         });
         let images = files.filter_map(|(number, note, place, file)| {
             let attachment = project.attachment(file.content)?;
             attachment.image()?;
             Some((number, note, place, file, attachment))
         });
-        // The plan itself is the first figure.
-        (1..).zip(images).map(|(figure, image)| {
-            let (number, note, place, file, attachment) = image;
+        images.enumerate().map(|(image, found)| {
+            let (number, note, place, file, attachment) = found;
             Self {
                 note,
                 number,
                 place,
-                figure,
+                image,
                 file,
                 attachment,
             }

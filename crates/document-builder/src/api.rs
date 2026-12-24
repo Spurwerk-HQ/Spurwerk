@@ -14,5 +14,6 @@ pub use crate::plan_document::PlanNotes;
 pub use crate::plan_document::PlanOptions;
 pub use crate::plan_document::PlanStyle;
 pub use crate::plan_document::track_plan;
+pub use crate::plan_scale::PlanScale;
 pub use crate::plan_scale::plan_scales;
 pub use crate::request::DocumentRequest;

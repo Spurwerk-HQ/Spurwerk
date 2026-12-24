@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1d. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1e. Last reviewed: 2026-12-24.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -51,15 +51,19 @@ With the colour switched off, or on a printer without colour:
 
 - polarity A prints as a solid line in `print.ink` and polarity B as a dashed one, with "A" and "B"
   in the legend;
-- layer colours print as `print.ink`, and layers are told apart by their names in the legend;
+- layer colours print as `print.ink`. Where a plan shows several layers, each has a number in a thin
+  frame, colour or not: at every connected run of its track and at every line, rectangle and ellipse
+  drawn on it, and in the legend beside its name;
 - every state, finding and overlay keeps its pattern, symbol or label, so nothing is lost.
 
 The print preview shows the output as it will print (R-UI-7). It stands in the dialog that asks what
 is exported and how ([12](12-components-containers.md) §3) and shows one whole page on `print.paper`
 with a border in `border.control`, in every screen theme. A choice below it leads to the other pages.
 Its role is `GraphicsDocument`, its name "Preview of page 1 of 3" and its description the
-alternative texts of the figures on the page. Only the scales are offered in which the plan fits on
-the paper; where none does, an error says so in place of the page. A format without pages, such as
+alternative texts of the figures on the page. A scale that needs more
+than one page says so, "1:5 on 7 pages", and is offered only for a format that holds several; at first
+the largest of one page is chosen. Where even the smallest scale needs too much paper, an error says so
+in place of the page. A format without pages, such as
 CSV, has a hint there. An image of the user's shows its frame until it is decoded.
 
 The first fields of the dialog mend what the export check finds: the title that the Project lacks, and
@@ -75,6 +79,15 @@ that no later export asks again.
   total, date, paper size.
 - Scaled plans carry a scale bar; 1:1 templates carry the test ruler, alignment marks and glue
   overlaps of R-BLD-5.
+- A track plan larger than its paper is split into parts, one on each page, after an overview of the
+  whole plan with the edges and numbers of the parts. Each part is captioned "Part 2 of 6, row 1, column
+  2", has a thin frame and overlaps the next by 10 mm. In the middle of an overlap stand two crosses
+  that lie on those of the next part when the sheets are glued, the first with the number of that part.
+  Parts that would show nothing are left out. Dimensions stand on the overview only.
+- An article of another tool has a letter behind its number, "G2 (A)", and the legend names the tool and
+  the collection behind each letter in a row of its own.
+- An article that is missing on the computer prints as a crossed square of 3 mm with its number and
+  dashed lines to its joints, and the legend explains it.
 - A legend on every page that uses a pattern, symbol or colour addition.
 - The free edge is 15 mm on every side.
 - On a track plan a joint is a thin mark across the track, and an insulated one adds a thick mark

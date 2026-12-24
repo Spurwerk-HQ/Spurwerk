@@ -95,6 +95,10 @@ impl DocumentExporter for SvgExporter {
             let reason = "an SVG file holds no image of the user".to_owned();
             return Err(ExportError::NotRepresentable(reason));
         }
+        if layout.has_windows() {
+            let reason = "an SVG file holds no part of a plan".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
         let mut file = String::new();
         write(&mut file, &layout, page, document.language.as_deref())
             .map_err(|error| ExportError::NotRepresentable(error.to_string()))?;

@@ -1616,8 +1616,36 @@ msgid "Paper and scale"
 msgstr "Papier und Maßstab"
 
 #: src/export.md
-msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ offers only the scales in which the whole plan fits on one page. If you need a larger one, choose larger paper or the other orientation. The plan shows all visible layers, its dimensions, the grid and a legend."
-msgstr "Wähle Größe und Ausrichtung des Papiers. Für den Gleisplan bietet _Maßstab_ nur die Maßstäbe an, in denen der ganze Plan auf eine Seite passt. Brauchst du einen größeren, dann wähle größeres Papier oder die andere Ausrichtung. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende."
+msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ starts with the largest scale in which the whole plan fits on one page. The plan shows all visible layers, its dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in the legend, so that you can tell them apart without colour."
+msgstr "Wähle Größe und Ausrichtung des Papiers. Beim Gleisplan steht unter _Maßstab_ zuerst der größte, in dem der ganze Plan auf eine Seite passt. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende. Sind mehrere Ebenen sichtbar, hat jede eine Nummer, im Plan und in der Legende, damit du sie auch ohne Farbe unterscheiden kannst."
+
+#: src/export.md
+msgid "A PDF can also hold a plan that is larger than its paper. Choose a larger scale; it says how many pages it needs, such as _1:5 on 7 pages_. The first page is an overview that shows where each part belongs. To put the parts together:"
+msgstr "Ein PDF kann auch einen Plan enthalten, der größer ist als sein Papier. Wähle einen größeren Maßstab; er nennt die nötigen Seiten, zum Beispiel _1:5 auf 7 Seiten_. Die erste Seite ist eine Übersicht, die zeigt, wohin jeder Teil gehört. So setzt du die Teile zusammen:"
+
+#: src/export.md
+msgid "Print all pages at _100 %_."
+msgstr "Drucke alle Seiten mit _100 %_."
+
+#: src/export.md
+msgid "Cut one of two neighbouring parts off at its frame."
+msgstr "Schneide einen von zwei benachbarten Teilen an seinem Rahmen ab."
+
+#: src/export.md
+msgid "Lay it on the other so that the crosses meet. The number beside a cross is that of the part that belongs there."
+msgstr "Lege ihn so auf den anderen, dass die Kreuze aufeinanderliegen. Die Nummer neben einem Kreuz ist die des Teils, der dorthin gehört."
+
+#: src/export.md
+msgid "Glue the parts."
+msgstr "Klebe die Teile zusammen."
+
+#: src/export.md
+msgid "SVG and PNG hold one page. Choose larger paper for them if you need a larger scale."
+msgstr "SVG und PNG enthalten eine Seite. Wähle für sie größeres Papier, wenn du einen größeren Maßstab brauchst."
+
+#: src/export.md
+msgid "A letter behind an article number, such as _(A)_, means that the article comes from the files of another program. The legend names it. A crossed square stands for a piece whose article is [missing on your computer](articles.md#missing)."
+msgstr "Ein Buchstabe hinter einer Artikelnummer, zum Beispiel _(A)_, bedeutet, dass der Artikel aus den Dateien eines anderen Programms stammt. Die Legende nennt es. Ein durchkreuztes Quadrat steht für ein Gleisstück, dessen Artikel [auf deinem Computer fehlt](articles.md#missing)."
 
 #: src/export.md
 msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it, followed by the images that you attached to them. If you do not want the images, switch _Images of the notes_ off. SVG and PNG hold only one page and leave the notes out."

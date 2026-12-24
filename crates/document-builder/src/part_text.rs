@@ -3,6 +3,7 @@
 
 //! What parts are called.
 
+use spwk_catalogue::api::ThirdPartySource;
 use spwk_document::api::Argument;
 use spwk_document::api::Text;
 use spwk_project::api::ArticleUse;
@@ -66,14 +67,16 @@ fn article_name(article: &ArticleUse, kind: MessageId, language: &str) -> Text {
         ArticleUse::Embedded(article) => article
             .name(language)
             .map_or_else(|| kind.into(), |name| Text::Plain(name.to_owned())),
-        ArticleUse::Referenced(reference) => {
-            let source = &reference.source;
-            let arguments = vec![
-                ("tool", Argument::Text(source.tool.clone())),
-                ("collection", Argument::Text(source.collection.clone())),
-            ];
-            Text::Message(MessageId::new("part-of-third-party"), arguments)
-        }
+        ArticleUse::Referenced(reference) => third_party(&reference.source),
         ArticleUse::Lost(_) => MessageId::new("part-lost").into(),
     }
+}
+
+/// Where an article of `source` comes from.
+pub(crate) fn third_party(source: &ThirdPartySource) -> Text {
+    let arguments = vec![
+        ("tool", Argument::Text(source.tool.clone())),
+        ("collection", Argument::Text(source.collection.clone())),
+    ];
+    Text::Message(MessageId::new("part-of-third-party"), arguments)
 }

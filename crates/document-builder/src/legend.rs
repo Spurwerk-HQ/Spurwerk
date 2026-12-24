@@ -4,11 +4,14 @@
 //! What the lines of a plan mean.
 
 use glam::DVec2;
+use spwk_document::api::Anchor;
 use spwk_document::api::Argument;
 use spwk_document::api::Drawing;
 use spwk_document::api::Ink;
 use spwk_document::api::LEGEND_SAMPLE;
+use spwk_document::api::Label;
 use spwk_document::api::LegendEntry;
+use spwk_document::api::LegendWidth;
 use spwk_document::api::LineWeight;
 use spwk_document::api::Shape;
 use spwk_document::api::Text;
@@ -18,11 +21,19 @@ use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 
 use crate::annotation_drawing::note_mark;
+use crate::layer_tag::half_width;
+use crate::layer_tag::tag;
+use crate::part_text::third_party;
 use crate::plan_document::PlanOptions;
+use crate::plan_drawing::crossed_square;
 use crate::plan_drawing::joint;
+use crate::plan_parts::alignment_cross;
 use crate::sheet::grid_step;
 use crate::sheet::straight;
 use crate::shown_plan::ShownPlan;
+
+/// From the lower edge of a sample to the baseline of a letter in it, in millimetres.
+const BASELINE: f64 = 0.5;
 
 impl ShownPlan<'_> {
     /// The entries for everything that the plan shows.
@@ -34,7 +45,15 @@ impl ShownPlan<'_> {
         let mut entries = Vec::new();
         for layer in self.layers.values() {
             if let Some(name) = self.layer_name(layer) {
-                entries.push(entry(track(options.style.colours.ink(layer)), name));
+                let mut sample = track(options.style.colours.ink(layer));
+                if let Some(number) = self.layer_number(layer.id) {
+                    let at = middle.with_x(half_width(number));
+                    let after = middle.with_x(2.0 * half_width(number));
+                    let ink = options.style.colours.ink(layer);
+                    sample = vec![straight(after, right, ink, LineWeight::Track)];
+                    sample.extend(tag(at, number));
+                }
+                entries.push(entry(sample, name));
             }
         }
         let joined = |insulation| {
@@ -51,6 +70,10 @@ impl ShownPlan<'_> {
             let insulated = MessageId::new("print-legend-insulated-joint").into();
             entries.push(entry(joined(Insulation::Both), insulated));
         }
+        if !self.placeholders.is_empty() {
+            let placeholders = MessageId::new("print-legend-placeholder").into();
+            entries.push(entry(crossed_square(middle).to_vec(), placeholders));
+        }
         if !self.notes.is_empty() {
             let notes = MessageId::new("print-legend-note").into();
             entries.push(entry(note_mark(middle).to_vec(), notes));
@@ -61,6 +84,24 @@ impl ShownPlan<'_> {
         )];
         let grid = Text::Message(MessageId::new("print-legend-grid"), step);
         entries.push(entry(line(Ink::Grid, LineWeight::Fine), grid));
+        entries.extend(self.sources.iter().filter_map(|source| {
+            let mark = Text::Plain(format!("({})", self.mark_of(source)?));
+            let baseline = middle.with_y(LEGEND_SAMPLE.y - BASELINE);
+            let mark = Label::new(baseline, Anchor::Middle, mark, Ink::Primary);
+            Some(LegendEntry {
+                width: LegendWidth::Row,
+                ..entry(vec![Shape::Label(mark)], third_party(source))
+            })
+        }));
+        entries
+    }
+
+    /// The entries for a part of the plan on a page of its own.
+    pub(crate) fn part_legend(&self, project: &Project, options: PlanOptions) -> Vec<LegendEntry> {
+        let mark = alignment_cross(LEGEND_SAMPLE / 2.0, LEGEND_SAMPLE.y / 2.0);
+        let meaning = MessageId::new("print-legend-alignment").into();
+        let mut entries = vec![entry(mark.to_vec(), meaning)];
+        entries.extend(self.legend(project, options));
         entries
     }
 
@@ -87,5 +128,6 @@ const fn entry(shapes: Vec<Shape>, meaning: Text) -> LegendEntry {
             shapes,
         },
         meaning,
+        width: LegendWidth::Column,
     }
 }

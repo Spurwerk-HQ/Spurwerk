@@ -8,6 +8,7 @@ use spwk_attachment::api::Attachment;
 use spwk_document::api::Alternative;
 use spwk_document::api::Anchor;
 use spwk_document::api::Block;
+use spwk_document::api::Cutout;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Drawing;
@@ -18,6 +19,7 @@ use spwk_document::api::LABEL_SIZE;
 use spwk_document::api::LEGEND_SAMPLE;
 use spwk_document::api::Label;
 use spwk_document::api::LegendEntry;
+use spwk_document::api::LegendWidth;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
@@ -258,6 +260,50 @@ fn a_label_keeps_its_size_and_ends_at_its_place_however_it_is_turned() {
 }
 
 #[test]
+fn a_cutout_is_seen_only_in_its_window() {
+    let label = |text| {
+        Shape::Label(Label::new(
+            DVec2::ONE,
+            Anchor::Left,
+            plain(text),
+            Ink::Primary,
+        ))
+    };
+    let cutout = |corner, size, shapes| {
+        Shape::Cutout(Cutout {
+            corner: DVec2::splat(corner),
+            size: DVec2::splat(size),
+            shapes,
+        })
+    };
+    let mut drawing = Drawing::new(DVec2::splat(60.0));
+    let inner = cutout(20.0, 40.0, vec![label("inside")]);
+    drawing.shapes = vec![
+        cutout(10.0, 30.0, vec![label("cut"), inner]),
+        label("whole"),
+    ];
+    let layout = set(&document(vec![Block::Figure(Figure {
+        content: FigureContent::Drawing(drawing),
+        caption: None,
+        alternative: Alternative::Decorative,
+    })]));
+    let layout = layout.unwrap();
+    assert!(layout.has_windows());
+    let window = |text: &str| {
+        let mut items = layout.pages[0].items.iter();
+        items
+            .find(|item| super::tests::text(item) == Some(text))
+            .unwrap()
+            .window
+    };
+    let [cut, inside] = ["cut", "inside"].map(|text| window(text).unwrap());
+    assert_eq!(cut.size, DVec2::splat(30.0));
+    assert_eq!(inside.at - cut.at, DVec2::splat(10.0));
+    assert_eq!(inside.size, DVec2::splat(20.0));
+    assert_eq!(window("whole"), None);
+}
+
+#[test]
 fn a_figure_has_to_fit_its_page() {
     let page = PageFormat::default();
     let figure = |size| {
@@ -283,6 +329,7 @@ fn a_legend_is_a_list_of_meanings() {
     let entry = |meaning: &str| LegendEntry {
         sample: sample.clone(),
         meaning: plain(meaning),
+        width: LegendWidth::Column,
     };
     let entries = ["Track", "Joint", "Grid", "Station"].map(entry).to_vec();
     let count = entries.len();

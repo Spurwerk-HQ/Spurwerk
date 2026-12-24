@@ -32,6 +32,7 @@ use spwk_document_layout::api::Page;
 use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::Role as ElementRole;
 use spwk_document_layout::api::TextRun;
+use spwk_document_layout::api::Window;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::PRINT_DASH;
@@ -75,6 +76,13 @@ pub(crate) fn show(
         place: TSTransform::new(paper.min.to_vec2(), zoom),
     };
     for item in &page.items {
+        let window = item
+            .window
+            .map(|window| painter.with_clip_rect(sheet.window(window)));
+        let sheet = Sheet {
+            painter: window.as_ref().unwrap_or(&painter),
+            ..sheet
+        };
         match &item.mark {
             Mark::Text(run) => sheet.text(run),
             Mark::Line(line) => sheet.line(line),
@@ -105,6 +113,7 @@ fn alternatives(layout: &Layout, page: &Page) -> String {
 }
 
 /// Where marks in millimetres are drawn on the screen.
+#[derive(Clone, Copy)]
 struct Sheet<'a> {
     painter: &'a Painter,
     place: TSTransform,
@@ -117,6 +126,12 @@ impl Sheet<'_> {
 
     fn length(&self, millimetres: f64) -> f32 {
         screen(DVec2::splat(millimetres)).x * self.place.scaling
+    }
+
+    /// What is seen of `window` on the paper.
+    fn window(&self, window: Window) -> Rect {
+        let area = Rect::from_two_pos(self.at(window.at), self.at(window.at + window.size));
+        area.intersect(self.painter.clip_rect())
     }
 
     fn text(&self, run: &TextRun) {

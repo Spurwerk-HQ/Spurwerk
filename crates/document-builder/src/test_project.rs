@@ -48,6 +48,10 @@ pub(crate) fn assert_inside(drawing: &Drawing) {
     for shape in &drawing.shapes {
         match shape {
             Shape::Label(label) => area(label.at),
+            Shape::Cutout(cutout) => {
+                area(cutout.corner);
+                area(cutout.corner + cutout.size);
+            }
             Shape::Stroke(stroke) => {
                 area(stroke.path.start);
                 for segment in &stroke.path.segments {

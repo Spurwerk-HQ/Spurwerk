@@ -145,7 +145,7 @@ mod tests {
     fn labels(shapes: Vec<Shape>) -> Vec<Label> {
         let labels = shapes.into_iter().filter_map(|shape| match shape {
             Shape::Label(label) => Some(label),
-            Shape::Stroke(_) => None,
+            Shape::Stroke(_) | Shape::Cutout(_) => None,
         });
         labels.collect()
     }
@@ -186,6 +186,7 @@ mod tests {
         let is_secondary = |shape: &Shape| match shape {
             Shape::Stroke(stroke) => stroke.ink == Ink::Secondary,
             Shape::Label(label) => label.ink == Ink::Secondary,
+            Shape::Cutout(_) => false,
         };
         assert!(shapes.iter().all(is_secondary));
         let length = Length::from_millimetres(250.0);

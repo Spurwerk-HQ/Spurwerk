@@ -306,25 +306,39 @@ fn each_content_has_its_formats() {
 }
 
 #[test]
-fn only_scales_that_fit_are_offered() {
+fn a_scale_says_how_many_pages_it_needs() {
     let mut window = open_with(titled(&long_track(2000.0)), "en-GB", smallest(1.0));
-    let upright = window.options("export-scale");
+    let on_one_page = |window: &mut Window| {
+        let scales = window.options("export-scale").into_iter();
+        scales
+            .filter(|scale| !scale.contains("pages"))
+            .collect::<Vec<_>>()
+    };
+    let upright = on_one_page(&mut window);
+    let (first, label) = (upright.first().cloned(), window.text("export-scale"));
+    assert_eq!(first.as_deref(), Some("1:15"));
+    assert_eq!(window.value(Role::ComboBox, &label), first);
     window.pick("export-orientation", "export-landscape");
-    let level = window.options("export-scale");
-    assert!(
-        !upright.is_empty() && level.len() > upright.len(),
-        "{upright:?} {level:?}"
-    );
-    assert!(
-        level.iter().all(|scale| scale.starts_with("1:")),
-        "{level:?}"
-    );
-    assert!(!level.contains(&"1:1".to_owned()), "{level:?}");
+    assert!(on_one_page(&mut window).len() > upright.len());
+    window.pick_text(&label, "1:5 on 3 pages");
+    let (name, _) = window.preview();
+    assert_eq!(name, "Preview of page 1 of 3");
 }
 
 #[test]
+fn a_picture_is_offered_only_the_scales_of_one_page() {
+    let mut window = open_with(titled(&long_track(2000.0)), "en-GB", smallest(1.0));
+    window.pick("export-format", "export-svg-name");
+    let scales = window.options("export-scale");
+    assert_eq!(scales.first().map(String::as_str), Some("1:15"));
+    assert!(
+        scales.iter().all(|scale| !scale.contains("pages")),
+        "{scales:?}"
+    );
+}
+#[test]
 fn a_plan_larger_than_the_paper_is_not_written() {
-    let mut window = open_with(titled(&long_track(1e6)), "en-GB", smallest(1.0));
+    let mut window = open_with(titled(&long_track(1e8)), "en-GB", smallest(1.0));
     let text = window.text("export-no-fit");
     window.harness.get_by_value(&text);
     window.choose_file();

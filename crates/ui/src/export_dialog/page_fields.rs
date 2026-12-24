@@ -40,13 +40,13 @@ impl ExportDialog {
         }
     }
 
-    /// The scale, of which only those are offered that fit, and the colours of the plan.
+    /// The scale, of which only those are offered that the format can hold, and the colours.
     pub(super) fn plan(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
         let translator = context.translator;
         let printed = self.printed(context);
         let chosen = printed.and_then(|printed| {
             let scales = printed.scales.iter();
-            let scales = scales.map(|scale| (printed::scale_name(*scale, context), *scale));
+            let scales = scales.map(|scale| (printed::scale_name(*scale, context), scale.scale));
             let label = MessageId::new("export-scale");
             Choice::new(label).show(ui, context.look(), scales, printed.document.scale?)
         });

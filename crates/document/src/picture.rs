@@ -43,8 +43,13 @@ impl Picture {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// An image without a visible detail.
+    pub(crate) fn picture() -> Picture {
+        Picture::fitting(image(40, 20), DVec2::splat(10.0)).unwrap()
+    }
 
     /// A PNG header with this size; its pixels are not read.
     fn image(width: u32, height: u32) -> Attachment {

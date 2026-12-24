@@ -79,6 +79,9 @@ impl DocumentExporter for PngExporter {
         if layout.pictures().next().is_some() {
             return Err(refused("a PNG file holds no image of the user"));
         }
+        if layout.has_windows() {
+            return Err(refused("a PNG file holds no part of a plan"));
+        }
         let picture = picture::draw(page, layout.page_size)
             .map_err(|_missing| refused("a bundled font lacks a character"))?;
         let texts = [

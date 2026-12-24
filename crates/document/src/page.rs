@@ -130,12 +130,11 @@ impl PageFormat {
     }
 
     /// Width and height in millimetres of a figure that shares its page with a title on one line
-    /// and a legend with this many entries, unless the legend is very long.
+    /// and a legend with this many rows, unless the legend is very long.
     #[must_use]
-    pub fn figure_size(self, legend_entries: usize) -> DVec2 {
+    pub fn figure_size(self, legend_rows: usize) -> DVec2 {
         let content = self.content_size();
-        let rows = legend_entries.div_ceil(self.legend_columns());
-        let rows = u32::try_from(rows).map_or(f64::INFINITY, f64::from);
+        let rows = u32::try_from(legend_rows).map_or(f64::INFINITY, f64::from);
         let legend = rows * LEGEND_ROW.millimetres();
         let height = content.y - TITLE.millimetres() - legend;
         content.with_y(height.max(content.y * LEAST_FIGURE))
@@ -152,10 +151,9 @@ mod tests {
     fn a_legend_takes_room_from_the_figure_but_not_too_much() {
         let page = PageFormat::default();
         assert_eq!(page.legend_columns(), 3);
-        let height = |entries| page.figure_size(entries).y;
+        let height = |rows| page.figure_size(rows).y;
         assert!(height(0) > height(1));
-        assert_eq!(height(1).total_cmp(&height(3)), std::cmp::Ordering::Equal);
-        assert!(height(3) > height(4));
+        assert!(height(1) > height(2));
         assert!(height(5_000) >= page.content_size().y / 2.0);
     }
 
