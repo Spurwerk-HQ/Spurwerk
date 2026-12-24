@@ -77,6 +77,10 @@ command-snap-to-grid = Am Raster fangen
 ## The panel "Objects", a table of everything in the plan
 
 objects-empty = Der Plan ist leer.
+objects-all-hidden = Alle Objekte liegen auf ausgeblendeten Ebenen.
+objects-none-on-layer = Auf dieser Ebene liegen keine Objekte.
+objects-layers-shown = Alle sichtbaren
+objects-layer-hidden = { $name } (ausgeblendet)
 objects-name = Name
 objects-layer = Ebene
 layer-without-name = Ebene { $number }

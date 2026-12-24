@@ -261,7 +261,8 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 - While a joint of the plan is insulated, the object list has a column that says which rails.
 - The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
   with its name, which begins with its kind, its layer and its state, filtered by the view; it
-  shares the selection with the canvas.
+  shares the selection with the canvas. Once the plan has several layers or a hidden one, a drop-down
+  list "Layer" above it limits it to one layer, also to a hidden one, whose name says so.
 - Names come from Fluent messages with the object's data as variables; a state change of the
   focused object is announced politely.
 

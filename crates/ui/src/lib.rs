@@ -43,6 +43,7 @@ mod insulation_text;
 mod join_dialog;
 mod joining;
 mod key_map;
+mod layer_filter;
 mod layer_name;
 mod layer_panel;
 mod layout_views;

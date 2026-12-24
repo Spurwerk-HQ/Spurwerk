@@ -1076,8 +1076,8 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
-msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name."
-msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Objekt zu springen, tippe den Anfang seines Namens."
+msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name. If the plan has several layers, choose one at _Layer_ to list only its objects, even while the layer is hidden."
+msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt sich die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzudrehen. Um zu einem Objekt zu springen, tippe den Anfang seines Namens. Hat der Plan mehrere Ebenen, wählst du bei _Ebene_ eine aus, um nur ihre Objekte aufzulisten, auch wenn die Ebene ausgeblendet ist."
 
 #: src/plan.md
 msgid "Move and delete"

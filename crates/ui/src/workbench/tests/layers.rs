@@ -196,3 +196,31 @@ fn layers_look() {
     window.click_on(Role::GridCell, "Upper");
     window.harness.snapshot("layers");
 }
+
+#[test]
+fn the_object_list_shows_one_layer() {
+    let mut editor = two_layers();
+    let mut first = editor.project().track().layers()[0].clone();
+    first.is_visible = false;
+    editor.execute(Edit::ChangeLayer(first)).unwrap();
+    for language in LANGUAGES {
+        let mut window = open(&editor, language);
+        let title = window.text("panel-objects");
+        window.click_on(Role::Tab, &title);
+        let text = window.text("objects-all-hidden");
+        assert!(window.harness.query_by_value(&text).is_some());
+
+        let label = window.text("objects-layer");
+        let (first, hidden) = if language == "de-DE" {
+            ("Gerade 2", "Ebene 1 (ausgeblendet)")
+        } else {
+            ("Straight 2", "Layer 1 (hidden)")
+        };
+        window.pick_text(&label, hidden);
+        window.harness.get_by_role_and_label(Role::GridCell, first);
+
+        window.pick_text(&label, "Upper");
+        let text = window.text("objects-none-on-layer");
+        assert!(window.harness.query_by_value(&text).is_some());
+    }
+}

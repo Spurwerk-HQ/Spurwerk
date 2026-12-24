@@ -32,6 +32,7 @@ use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
 use crate::insulation_text;
+use crate::layer_filter::LayerFilter;
 use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::project_desk::ProjectAccess;
@@ -79,6 +80,7 @@ impl Property {
 pub(crate) struct ObjectList {
     sorted_by: Property,
     direction: SortDirection,
+    layers: LayerFilter,
     /// `None` until the next frame sorts the objects.
     rows: Option<SortedRows>,
 }
@@ -88,6 +90,7 @@ pub(crate) struct ObjectList {
 struct SortedRows {
     project: Arc<Project>,
     language: String,
+    layers: LayerFilter,
     columns: &'static [Property],
     objects: Vec<ObjectId>,
     places: HashMap<ObjectId, usize>,
@@ -98,6 +101,7 @@ impl Default for ObjectList {
         Self {
             sorted_by: Property::Name,
             direction: SortDirection::Ascending,
+            layers: LayerFilter::default(),
             rows: None,
         }
     }
@@ -113,13 +117,19 @@ impl ObjectList {
     ) -> Option<PlanRequest> {
         let translator = context.translator;
         let project = &context.state.project;
+        self.layers = self.layers.within(project.track());
+        if let Some(chosen) = self.layers.show(ui, context) {
+            self.layers = chosen;
+        }
         let rows = self.rows.take();
         let rows = rows.filter(|rows| {
-            Arc::ptr_eq(&rows.project, project) && rows.language == translator.tag()
+            Arc::ptr_eq(&rows.project, project)
+                && rows.language == translator.tag()
+                && rows.layers == self.layers
         });
         let rows = rows.unwrap_or_else(|| self.sort(project, translator));
         if rows.objects.is_empty() {
-            let text = translator.text(MessageId::new("objects-empty"));
+            let text = translator.text(self.reason_for_none(project.track()));
             Paragraph::new("empty", &text).show(ui, context.kit);
             return None;
         }
@@ -165,6 +175,17 @@ impl ObjectList {
             ui.request_repaint();
         }
         asked.filter(|asked| is_editable || matches!(asked, PlanRequest::Inspect))
+    }
+
+    /// Why the list is empty.
+    fn reason_for_none(&self, track: &TrackPlan) -> MessageId {
+        if track.objects().next().is_none() {
+            return MessageId::new("objects-empty");
+        }
+        match self.layers {
+            LayerFilter::Shown => MessageId::new("objects-all-hidden"),
+            LayerFilter::Only(_) => MessageId::new("objects-none-on-layer"),
+        }
     }
 
     fn column(&self, columns: &[Property]) -> usize {
@@ -224,14 +245,17 @@ impl ObjectList {
         self.sorted_by = property;
     }
 
-    /// The objects on layers that are shown, in the chosen order.
+    /// The objects on the chosen layers, in the chosen order.
     fn sort(&mut self, project: &Arc<Project>, translator: &Translator) -> SortedRows {
         let track = project.track();
         let columns = Property::columns(track);
         if !columns.contains(&self.sorted_by) {
             self.sorted_by = Property::Name;
         }
-        let layers = track.layers().iter().filter(|layer| layer.is_visible);
+        let layers = track
+            .layers()
+            .iter()
+            .filter(|layer| self.layers.takes(layer));
         let ranks: HashMap<_, _> = layers
             .enumerate()
             .map(|(rank, one)| (one.id, rank))
@@ -264,6 +288,7 @@ impl ObjectList {
         SortedRows {
             project: Arc::clone(project),
             language: translator.tag().to_owned(),
+            layers: self.layers,
             columns,
             places: places.map(|(place, object)| (*object, place)).collect(),
             objects,

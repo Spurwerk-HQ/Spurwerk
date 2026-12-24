@@ -118,6 +118,14 @@ command-snap-to-grid = Snap to grid
 
 # Shown instead of the table while the plan has nothing in it.
 objects-empty = The plan is empty.
+# Shown in place of the list of objects when every object lies on a hidden layer.
+objects-all-hidden = All objects are on hidden layers.
+# Shown in place of the list of objects when the layer chosen above it has none.
+objects-none-on-layer = No objects on this layer.
+# First choice of the field "Layer" above the list of objects: the objects of all layers that the plan shows. In a narrow field, so it has to be short.
+objects-layers-shown = All shown
+# Choice of the field "Layer" above the list of objects: a layer that the plan does not show. $name is the name of the layer.
+objects-layer-hidden = { $name } (hidden)
 # Title of the column with the names of the objects, such as "Straight 2".
 objects-name = Name
 # Title of the column with the layer of the plan that each object lies on.

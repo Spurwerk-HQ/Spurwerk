@@ -208,7 +208,8 @@ A coloured outline shows what is selected.
 The panel *Objects* lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails
 are insulated, the column *Insulation* says which. Click
 the title of a column to sort by it, and click it again to turn the order round. To jump to an object,
-type the beginning of its name.
+type the beginning of its name. If the plan has several layers, choose one at *Layer* to list only its
+objects, even while the layer is hidden.
 
 ## Move and delete {#edit}
 
