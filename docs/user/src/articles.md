@@ -17,6 +17,10 @@ This version asks for the path of the file; see [Projects](projects.md#files).
 
 The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
 
+**What you may do with these files:** their authors decide that, not Spurwerk. Reading a file from your own
+installation for your own layout is what it is made for. Spurwerk keeps what it read on your computer and puts no
+article from it into a Project. Before you pass such a file on or publish it, read its licence.
+
 ## Look at an article {#details}
 
 *Details…* above the list shows everything that is known about the current article: its numbers, its

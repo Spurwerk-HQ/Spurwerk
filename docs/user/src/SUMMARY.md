@@ -3,6 +3,7 @@
 [About this guide](index.md)
 
 - [Install Spurwerk](install.md)
+- [Plan your first layout](tutorial.md)
 - [The workbench](workbench.md)
 - [Projects](projects.md)
 - [The track plan](plan.md)
@@ -10,4 +11,5 @@
 - [Parts for the layout](parts.md)
 - [Print and export](export.md)
 - [Languages](languages.md)
+- [Accessibility](accessibility.md)
 - [Your data](data.md)

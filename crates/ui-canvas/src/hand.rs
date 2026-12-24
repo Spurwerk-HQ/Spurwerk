@@ -3,6 +3,7 @@
 
 //! The piece of track that the user is about to place (R-TRK-1, design system 14 §3).
 
+use std::mem;
 use std::sync::Arc;
 
 use eframe::egui::Pos2;
@@ -41,6 +42,8 @@ pub(crate) struct Hand {
     is_nudged: bool,
     /// Flex track whose start lies fast and whose end the user moves.
     laying: Option<Laying>,
+    /// The greatest ID of the plan when the piece was last held.
+    last_id: ObjectId,
     /// Where the pointer was last seen, since only its movement takes the piece along.
     pub(crate) pointer: Option<Pos2>,
 }
@@ -84,6 +87,7 @@ impl Hand {
             placement: Placement::new(centre, Angle::ZERO),
             is_nudged: false,
             laying: None,
+            last_id: plan.last_id(),
             pointer: None,
         };
         let beside = beside.and_then(|piece| plan.open_ends_of(piece).last());
@@ -91,6 +95,15 @@ impl Hand {
             hand.join(plan, end);
         }
         hand
+    }
+
+    /// The last piece of track that came to `plan` since the last call.
+    pub(crate) fn newly_placed(&mut self, plan: &TrackPlan) -> Option<ObjectId> {
+        let last = plan.last_id();
+        let before = mem::replace(&mut self.last_id, last);
+        plan.piece(last)
+            .map(|piece| piece.id)
+            .filter(|id| *id > before)
     }
 
     pub(crate) const fn article(&self) -> &Arc<Article> {

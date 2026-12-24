@@ -59,6 +59,7 @@ mod project_settings;
 mod refitting;
 mod track;
 mod track_dialogs;
+mod tutorial;
 mod updates;
 mod versions;
 

@@ -73,12 +73,13 @@ impl PlanCanvas {
     }
 
     /// Follows orders from outside the canvas and drops a piece that cannot be placed; returns the
-    /// camera that shows the piece.
+    /// camera that shows the piece. The focus goes to track that was placed, so that the next
+    /// article begins there.
     pub(super) fn follow_hand_order(
         &mut self,
         ui: &Ui,
         view: PlanView<'_>,
-        selection: &Selection,
+        selection: &mut Selection,
         response: &Response,
         camera: Camera,
     ) -> Camera {
@@ -89,6 +90,9 @@ impl PlanCanvas {
         }
         let plan = view.project.track();
         let snapping = feedback::snapping(ui, view, camera);
+        if let Some(placed) = self.hand.as_mut().and_then(|hand| hand.newly_placed(plan)) {
+            selection.focus(placed);
+        }
         match (order, &mut self.hand) {
             (None, _) | (Some(HandOrder::Turn(_) | HandOrder::Join(_)), None) => return camera,
             (Some(HandOrder::Take(article, distances)), hand) => {
