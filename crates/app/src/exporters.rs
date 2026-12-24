@@ -18,10 +18,11 @@ use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::Exporter;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_ui::api::ExportJob;
 
-use crate::project_files::FileProblem;
+use crate::file_problem::FileProblem;
 
 /// The exporters, each kind in the order in which the user sees them.
 #[derive(Debug)]
@@ -57,11 +58,13 @@ impl Exporters {
     pub(crate) fn export(
         &self,
         job: &ExportJob,
-        (project, catalogue): (&Project, &Catalogue),
+        project: &Project,
+        (catalogue, prices): (&Catalogue, &PriceList),
     ) -> Result<Vec<u8>, FileProblem> {
         let source = |language| ExportSource {
             project,
             catalogue,
+            prices,
             language,
         };
         let content = match job {

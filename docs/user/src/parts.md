@@ -22,3 +22,36 @@ an article.
 Many makers already fit rail joiners to their track. Then you need fewer than the list says.
 
 You can print the list or write it as a file: [Print and export](export.md).
+
+## Prices {#prices}
+
+*Unit price* and *Total price* show what the parts cost, if you have a price for them. Above the list you
+see the total for each currency. It also says how many rows the total leaves out, because their price or
+quantity is not known.
+
+The prices are yours. They stay in your [data folder](data.md) and serve every Project. A Project that you
+give away holds no prices, but a parts list that you print or export shows them.
+
+### Enter a price
+
+Select a part in the panel *Parts* and press Enter, or double-click it. Enter the price of one piece and the
+three letters of the currency, such as EUR. *Remove price* takes the price away again.
+
+*File > Prices…* lists all your prices. There you can change and remove them, and undo your last changes
+until you quit Spurwerk.
+
+### Import a price list
+
+Spurwerk reads price lists as CSV files. Many shops offer them, and every spreadsheet program can write them.
+
+1. Choose *File > Prices…* and then *Import…*.
+2. Choose the file.
+3. Check what Spurwerk recognised: the sign between the columns, the columns with brand, number and price,
+   the decimal sign and the currency. If the file has no column for the brand, choose *The same for all* and
+   enter the brand.
+4. Look at the preview. Prices that would replace one of yours come first, with your present price.
+5. Press the button that names the number of prices.
+
+Nothing changes before the last step. A price finds its article under its present number and under each of
+its former ones. Rows with an article that the Catalogue does not know are left out unless you mark
+*Also keep unknown articles*. If the file names an article twice, the later row counts.

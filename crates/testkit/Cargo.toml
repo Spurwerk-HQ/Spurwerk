@@ -28,6 +28,7 @@ spwk-ports-component.workspace = true
 spwk-ports-interchange.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true
+spwk-prices.workspace = true
 spwk-project.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-track.workspace = true

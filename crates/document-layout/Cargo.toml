@@ -20,6 +20,7 @@ glam.workspace = true
 skrifa.workspace = true
 spwk-document.workspace = true
 spwk-l10n.workspace = true
+spwk-prices.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 thiserror.workspace = true

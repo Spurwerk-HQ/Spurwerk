@@ -41,6 +41,8 @@ pub enum Section {
     Autosave,
     /// The data sets that the user added to the Catalogue.
     Catalogue,
+    /// The prices of the user.
+    Prices,
 }
 
 impl Section {
@@ -52,6 +54,7 @@ impl Section {
             Self::Themes => "themes",
             Self::Autosave => "autosave",
             Self::Catalogue => "catalogue",
+            Self::Prices => "prices",
         }
     }
 }

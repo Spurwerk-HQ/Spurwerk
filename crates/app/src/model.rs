@@ -15,6 +15,8 @@ use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::CatalogueHistory;
 use spwk_plan_check::api::Finding;
 use spwk_ports_platform::api::FileLocation;
+use spwk_prices::api::PriceHistory;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
 use spwk_ui::api::Autosave;
@@ -29,6 +31,7 @@ use spwk_ui::api::Work;
 
 use self::open_project::OpenProject;
 use crate::catalogue_keeper::CatalogueChange;
+use crate::price_keeper::PriceChange;
 use crate::project_files::FileJob;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
@@ -73,6 +76,8 @@ pub(crate) struct Model {
     left_unsaved: Option<KeptVersion>,
     catalogue: Arc<Catalogue>,
     catalogue_history: CatalogueHistory,
+    prices: Arc<PriceList>,
+    price_history: PriceHistory,
 }
 
 impl Default for Model {
@@ -89,6 +94,8 @@ impl Default for Model {
             left_unsaved: None,
             catalogue: Arc::default(),
             catalogue_history: CatalogueHistory::default(),
+            prices: Arc::default(),
+            price_history: PriceHistory::default(),
         }
     }
 }
@@ -135,6 +142,8 @@ impl Model {
             left_unsaved: self.left_unsaved.clone(),
             catalogue: Arc::clone(&self.catalogue),
             catalogue_history: self.catalogue_history,
+            prices: Arc::clone(&self.prices),
+            price_history: self.price_history,
         }
     }
 
@@ -158,12 +167,8 @@ impl Model {
         let mut messages = Vec::new();
         let job = match request {
             ProjectRequest::New => {
-                let opening = self.next_opening();
-                self.add(OpenProject::new(
-                    opening,
-                    Editor::new(Project::default()),
-                    None,
-                ));
+                let (opening, editor) = (self.next_opening(), Editor::new(Project::default()));
+                self.add(OpenProject::new(opening, editor, None));
                 None
             }
             ProjectRequest::Show(opening) => {
@@ -237,6 +242,12 @@ impl Model {
             }
             ProjectRequest::UndoCatalogue => Some(FileJob::Change(CatalogueChange::Undo)),
             ProjectRequest::RedoCatalogue => Some(FileJob::Change(CatalogueChange::Redo)),
+            ProjectRequest::ReadList(request) => Some(FileJob::ReadList(request)),
+            ProjectRequest::ChangePrices(command) => {
+                Some(FileJob::ChangePrices(PriceChange::Execute(command)))
+            }
+            ProjectRequest::UndoPrices => Some(FileJob::ChangePrices(PriceChange::Undo)),
+            ProjectRequest::RedoPrices => Some(FileJob::ChangePrices(PriceChange::Redo)),
             ProjectRequest::Save
             | ProjectRequest::SaveAs(_)
             | ProjectRequest::Export(..)

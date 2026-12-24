@@ -12,6 +12,7 @@ mod annotation_drawing;
 mod layer_tag;
 mod legend;
 mod note_picture;
+mod part_costs;
 mod part_text;
 mod parts_document;
 mod plan_document;

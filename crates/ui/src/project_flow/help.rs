@@ -27,10 +27,13 @@ impl Notice {
                     GuideTopic::Imports
                 }
                 ProjectNotice::LayoutNotImported(..) => GuideTopic::ImportedLayouts,
+                ProjectNotice::ListNotImported(..) | ProjectNotice::PricesNotSaved(_) => {
+                    GuideTopic::Prices
+                }
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
                 ProjectNotice::NotKept(_) => GuideTopic::Versions,
-                ProjectNotice::CatalogueUnread(_) => GuideTopic::Data,
+                ProjectNotice::CatalogueUnread(_) | ProjectNotice::PricesUnread => GuideTopic::Data,
                 ProjectNotice::OpenedReadOnly
                 | ProjectNotice::NotOpened(..)
                 | ProjectNotice::NotSaved(..) => GuideTopic::Project,
@@ -49,6 +52,9 @@ impl Step {
             Self::Listing(_) => GuideTopic::Versions,
             Self::Exporting(_) => GuideTopic::Export,
             Self::PreviewingLayout(_) => GuideTopic::ImportedLayouts,
+            Self::ListingPrices(_) | Self::Pricing(..) | Self::ImportingPrices(_) => {
+                GuideTopic::Prices
+            }
             Self::ShowingDataSets(_) | Self::Importing(_) => GuideTopic::Imports,
             Self::ShowingAttachments(_) | Self::Describing(_) | Self::Attaching(_) => {
                 GuideTopic::ProjectFiles
@@ -69,6 +75,7 @@ impl Goal {
             Self::Export(_) => GuideTopic::Export,
             Self::Import(_) => GuideTopic::Imports,
             Self::ImportLayout => GuideTopic::ImportedLayouts,
+            Self::ImportPrices(_) => GuideTopic::Prices,
             Self::Attach(_) | Self::ExportAttachment(_) => GuideTopic::ProjectFiles,
         }
     }

@@ -30,6 +30,28 @@ use crate::tool_command::DRAWING_TOOLS;
 use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 
+/// The menu for files; between its groups stands nothing.
+const FILE_MENU: [Option<Command>; 18] = [
+    Some(Command::File(FileCommand::New)),
+    Some(Command::File(FileCommand::Open)),
+    Some(Command::File(FileCommand::Versions)),
+    Some(Command::File(FileCommand::Projects)),
+    Some(Command::File(FileCommand::Close)),
+    None,
+    Some(Command::File(FileCommand::Save)),
+    Some(Command::File(FileCommand::SaveAs)),
+    Some(Command::File(FileCommand::Export)),
+    None,
+    Some(Command::File(FileCommand::ImportLayout)),
+    Some(Command::File(FileCommand::DataSets)),
+    Some(Command::File(FileCommand::Prices)),
+    Some(Command::UpdateArticles),
+    Some(Command::ProjectSettings),
+    Some(Command::Settings),
+    None,
+    Some(Command::Quit),
+];
+
 /// Describes the menus in the language of `translator`.
 pub(crate) fn describe(
     translator: &Translator,
@@ -54,6 +76,7 @@ pub(crate) fn describe(
             },
         })
     };
+    let entry = |command: Option<Command>| command.map_or(MenuEntry::Separator, item);
     let menu = |title: MessageId, entries: Vec<MenuEntry>| Menu {
         title: translator.text(title).into_owned(),
         entries,
@@ -61,28 +84,7 @@ pub(crate) fn describe(
     let commands = key_map.commands().iter().copied();
     let workspaces = commands.filter(|command| matches!(command, Command::Show(_)));
     vec![
-        menu(
-            MessageId::new("menu-file"),
-            vec![
-                item(Command::File(FileCommand::New)),
-                item(Command::File(FileCommand::Open)),
-                item(Command::File(FileCommand::Versions)),
-                item(Command::File(FileCommand::Projects)),
-                item(Command::File(FileCommand::Close)),
-                MenuEntry::Separator,
-                item(Command::File(FileCommand::Save)),
-                item(Command::File(FileCommand::SaveAs)),
-                item(Command::File(FileCommand::Export)),
-                MenuEntry::Separator,
-                item(Command::File(FileCommand::ImportLayout)),
-                item(Command::File(FileCommand::DataSets)),
-                item(Command::UpdateArticles),
-                item(Command::ProjectSettings),
-                item(Command::Settings),
-                MenuEntry::Separator,
-                item(Command::Quit),
-            ],
-        ),
+        menu(MessageId::new("menu-file"), FILE_MENU.map(entry).into()),
         menu(
             MessageId::new("menu-edit"),
             [

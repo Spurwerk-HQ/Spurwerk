@@ -46,7 +46,7 @@ impl Computer {
         let folders = Folders {
             catalogue: Some(self.catalogue.location("")),
             shipped: Some(self.shipped.location("")),
-            versions: None,
+            ..Folders::default()
         };
         with_folders(folders, test);
     }
@@ -77,7 +77,7 @@ fn write(folder: &TestFolder, content: &str) -> FileLocation {
 }
 
 /// Saves a Project with one piece of the only article of the Catalogue.
-fn save_with_piece(desk: &mut ModelThread, file: &FileLocation) -> ProjectState {
+pub(super) fn save_with_piece(desk: &mut ModelThread, file: &FileLocation) -> ProjectState {
     let state = settled(desk);
     let place = Command::PlaceArticle {
         article: Arc::clone(state.catalogue.articles().next().unwrap()),

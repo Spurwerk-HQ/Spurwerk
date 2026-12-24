@@ -8,10 +8,12 @@ use std::sync::Arc;
 
 use eframe::egui::Ui;
 use spwk_catalogue::api::Catalogue;
+use spwk_document_builder::api::PartCosts;
 use spwk_document_builder::api::part_name;
 use spwk_document_builder::api::part_number;
 use spwk_document_builder::api::part_quantity;
 use spwk_document_layout::api::Wording;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Part;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
@@ -26,6 +28,7 @@ use spwk_ui_kit::api::TableRows;
 use crate::layout_views::ViewContext;
 use crate::part_filter::PartFilter;
 use crate::part_filter::TakenPieces;
+use crate::price_form::PriceForm;
 use crate::project_desk::ProjectState;
 
 /// What a column of the list tells.
@@ -36,15 +39,19 @@ enum Property {
     Number,
     Brand,
     Length,
+    Price,
+    Cost,
 }
 
 impl Property {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 7] = [
         Self::Quantity,
         Self::Name,
         Self::Number,
         Self::Brand,
         Self::Length,
+        Self::Price,
+        Self::Cost,
     ];
 
     const fn title(self) -> MessageId {
@@ -54,12 +61,14 @@ impl Property {
             Self::Number => MessageId::new("parts-number"),
             Self::Brand => MessageId::new("parts-brand"),
             Self::Length => MessageId::new("parts-length"),
+            Self::Price => MessageId::new("parts-price"),
+            Self::Cost => MessageId::new("parts-cost"),
         }
     }
 
     const fn kind(self) -> ColumnKind {
         match self {
-            Self::Quantity | Self::Length => ColumnKind::Number,
+            Self::Quantity | Self::Length | Self::Price | Self::Cost => ColumnKind::Number,
             Self::Name | Self::Number | Self::Brand => ColumnKind::Text,
         }
     }
@@ -68,7 +77,9 @@ impl Property {
     const fn share(self) -> f32 {
         match self {
             Self::Name => 3.5,
-            Self::Quantity | Self::Number | Self::Brand | Self::Length => 1.0,
+            Self::Quantity | Self::Brand | Self::Length => 1.0,
+            Self::Number => 1.2,
+            Self::Price | Self::Cost => 1.4,
         }
     }
 }
@@ -80,6 +91,8 @@ struct Counted {
     catalogue: Arc<Catalogue>,
     pieces: TakenPieces,
     parts: Vec<Part>,
+    prices: Arc<PriceList>,
+    costs: PartCosts,
 }
 
 impl Counted {
@@ -90,6 +103,8 @@ impl Counted {
             project: Arc::clone(project),
             catalogue: Arc::clone(catalogue),
             pieces,
+            costs: PartCosts::of(&parts, &state.prices),
+            prices: Arc::clone(&state.prices),
             parts,
         }
     }
@@ -97,6 +112,7 @@ impl Counted {
     fn is_current(&self, state: &ProjectState, pieces: &TakenPieces) -> bool {
         Arc::ptr_eq(&self.project, &state.project)
             && Arc::ptr_eq(&self.catalogue, &state.catalogue)
+            && Arc::ptr_eq(&self.prices, &state.prices)
             && self.pieces == *pieces
     }
 }
@@ -111,10 +127,20 @@ pub(crate) struct PartList {
 }
 
 impl PartList {
-    /// Fills `ui` with the list, which can be limited to a layer or to the `selection`.
-    pub(crate) fn show(&mut self, ui: &mut Ui, context: ViewContext<'_>, selection: &Selection) {
+    /// Fills `ui` with the list, which can be limited to a layer or to the `selection`; returns the
+    /// form for the price of the part that the user opens.
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        context: ViewContext<'_>,
+        selection: &Selection,
+    ) -> Option<PriceForm> {
         let ViewContext {
-            translator, state, ..
+            kit,
+            translator,
+            state,
+            lengths,
+            ..
         } = context;
         self.filter = self.filter.within(state.project.track());
         if let Some(chosen) = self.filter.show(ui, context) {
@@ -124,11 +150,20 @@ impl PartList {
         let counted = self.counted.take();
         let counted = counted.filter(|counted| counted.is_current(state, &pieces));
         let counted = counted.unwrap_or_else(|| Counted::of(state, pieces));
-        let parts = &self.counted.insert(counted).parts;
+        let Counted { parts, costs, .. } = self.counted.insert(counted);
         if parts.is_empty() {
             let text = translator.text(self.filter.reason_for_none(&state.project));
-            Paragraph::new("empty", &text).show(ui, context.kit);
-            return;
+            Paragraph::new("empty", &text).show(ui, kit);
+            return None;
+        }
+        let sums = if costs.has_any() {
+            costs.sums()
+        } else {
+            vec![MessageId::new("parts-no-prices").into()]
+        };
+        let words = Wording::new(translator, lengths);
+        for (place, sum) in sums.iter().enumerate() {
+            Paragraph::new(place, &words.words(sum)).show(ui, kit);
         }
         let titles = Property::ALL.map(|property| translator.text(property.title()));
         let columns: Vec<_> = Property::ALL
@@ -143,14 +178,23 @@ impl PartList {
         let label = translator.text(MessageId::new("panel-parts"));
         let selected = translator.text(MessageId::new("piece-selected"));
         let table = Table::new("parts", &label, &columns, &selected);
-        let rows = ShownRows { parts, context };
+        let rows = ShownRows {
+            parts,
+            costs,
+            context,
+        };
         self.focused = self.focused.filter(|row| *row < parts.len());
-        let request = table.show(ui, context.kit, &rows, self.focused);
-        if let Some(
-            TableRequest::Focus(row) | TableRequest::Choose(row) | TableRequest::Toggle(row),
-        ) = request
-        {
-            self.focused = Some(row);
+        match table.show(ui, kit, &rows, self.focused)? {
+            TableRequest::Focus(row) | TableRequest::Choose(row) | TableRequest::Toggle(row) => {
+                self.focused = Some(row);
+                None
+            }
+            TableRequest::Open(row) => {
+                self.focused = Some(row);
+                let names = parts.get(row)?.kind.names();
+                PriceForm::new(&names, &state.prices, translator)
+            }
+            TableRequest::Extend { .. } | TableRequest::Remove | TableRequest::Sort(_) | _ => None,
         }
     }
 }
@@ -158,6 +202,7 @@ impl PartList {
 /// The rows with what their texts are made of.
 struct ShownRows<'a> {
     parts: &'a [Part],
+    costs: &'a PartCosts,
     context: ViewContext<'a>,
 }
 
@@ -189,6 +234,8 @@ impl TableRows for ShownRows<'_> {
             Property::Length => part.length.map_or(Cow::default(), |length| {
                 translator.length_with_unit(length, lengths).into()
             }),
+            Property::Price => words.words(&self.costs.unit_price(row, part)).into(),
+            Property::Cost => words.words(&self.costs.total_price(row, part)).into(),
         }
     }
 

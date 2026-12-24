@@ -18,7 +18,7 @@ use spwk_shared_kernel::api::MessageId;
 use crate::csv;
 use crate::row;
 
-const HEADER: [&str; 9] = [
+const HEADER: [&str; 12] = [
     "kind",
     "quantity",
     "brand",
@@ -28,6 +28,9 @@ const HEADER: [&str; 9] = [
     "track laid (mm)",
     "source tool",
     "source collection",
+    "unit price",
+    "total price",
+    "currency",
 ];
 
 /// Writes the parts that a layout needs for spreadsheets.
@@ -63,6 +66,10 @@ impl Exporter for PartsCsv {
                 .source
                 .map(|source| (source.tool, source.collection))
                 .unzip();
+            let (unit, total, currency) = match row.price {
+                Some(price) => (Some(price.unit), price.total, Some(price.currency)),
+                None => (None, None, None),
+            };
             let texts = [
                 quantity,
                 row.brand,
@@ -72,6 +79,9 @@ impl Exporter for PartsCsv {
                 length,
                 tool,
                 collection,
+                unit,
+                total,
+                currency,
             ];
             let texts = texts.iter().map(|text| text.as_deref().unwrap_or_default());
             csv::add_record(&mut file, [row.kind.as_str()].into_iter().chain(texts));

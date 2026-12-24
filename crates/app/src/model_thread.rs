@@ -29,13 +29,16 @@ use spwk_ui::api::Work;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
+use crate::list_importers::ListImporters;
 use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::model::Model;
 use crate::model::Reaction;
 use crate::plan_checker;
+use crate::price_keeper::PriceKeeper;
 use crate::project_files::FileJob;
 use crate::project_files::FileWorker;
+use crate::project_files::Start;
 use crate::version_keeper::VersionKeeper;
 
 /// What reads and writes the files of the user.
@@ -44,6 +47,7 @@ pub(crate) struct Formats {
     pub(crate) storage: Box<dyn Storage<Scope = Project>>,
     pub(crate) exporters: Exporters,
     pub(crate) importers: Importers,
+    pub(crate) lists: ListImporters,
 }
 
 /// The folders that the program reads and writes, as far as they can be used.
@@ -51,6 +55,8 @@ pub(crate) struct Formats {
 pub(crate) struct Folders {
     /// Holds the user's part of the Catalogue.
     pub(crate) catalogue: Option<FileLocation>,
+    /// Holds the prices of the user.
+    pub(crate) prices: Option<FileLocation>,
     /// Holds the data sets that come with the program, if there are any.
     pub(crate) shipped: Option<FileLocation>,
     /// Holds earlier versions of Projects.
@@ -99,6 +105,12 @@ impl ModelThread {
                 let importers = formats.importers;
                 let places = (folders.catalogue, folders.shipped);
                 let (catalogue, unread) = CatalogueKeeper::open(files, log, importers, places);
+                let (prices, read) = PriceKeeper::open(files, log, folders.prices);
+                let start = Start {
+                    catalogue: catalogue.catalogue(),
+                    unread,
+                    prices: read,
+                };
                 let worker = FileWorker {
                     files,
                     storage: formats.storage,
@@ -106,8 +118,10 @@ impl ModelThread {
                     log,
                     versions,
                     catalogue,
+                    lists: formats.lists,
+                    prices,
                 };
-                worker.work(unread, &waiting_jobs, &done);
+                worker.work(start, &waiting_jobs, &done);
             })?;
         thread::Builder::new()
             .name("plan checks".to_owned())

@@ -7,6 +7,8 @@
 
 import-xtrackcad-name = XTrackCAD
 import-xtrackcad-description = Liest die Gleise aus den Parameterdateien von XTrackCAD.
+import-csv-name = CSV
+import-csv-description = Liest Listen von Artikeln aus CSV-Dateien.
 file-type-xtp = XTrackCAD-Parameterdatei
 
 ## The dialog with the data sets that were imported from other programs

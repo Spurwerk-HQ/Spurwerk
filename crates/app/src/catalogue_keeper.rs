@@ -24,11 +24,11 @@ use spwk_store_catalogue::api::UnreadSet;
 use spwk_store_catalogue::api::read_published_folder;
 use spwk_ui::api::UnreadSets;
 
+use crate::file_problem::FileProblem;
 use crate::importers::Importers;
 use crate::log::event::Event;
 use crate::log::event::Loggable;
 use crate::log::logger::Logger;
-use crate::project_files::FileProblem;
 
 impl Loggable for CatalogueError {}
 impl Loggable for FileError {}

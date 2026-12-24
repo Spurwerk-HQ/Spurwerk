@@ -16,7 +16,12 @@
       "quantity": 2,
       "brand": "Example",
       "number": "G1",
-      "name": "Gleis für Lücken"
+      "name": "Gleis für Lücken",
+      "price": {
+        "unit": "3.95",
+        "total": "7.90",
+        "currency": "EUR"
+      }
     },
     {
       "kind": "track",
@@ -44,7 +49,12 @@
       "quantity": 2,
       "brand": "Example",
       "number": "J1",
-      "trackSystem": "Beispielgleis"
+      "trackSystem": "Beispielgleis",
+      "price": {
+        "unit": "0.125",
+        "total": "0.25",
+        "currency": "EUR"
+      }
     },
     {
       "kind": "rail-joiner",

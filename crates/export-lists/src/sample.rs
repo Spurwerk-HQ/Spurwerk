@@ -21,6 +21,10 @@ use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_prices::api::Amount;
+use spwk_prices::api::Price;
+use spwk_prices::api::PriceEntry;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
@@ -139,4 +143,16 @@ fn add_joined_straights(editor: &mut Editor, row: f64) {
 /// An empty Project and one with every kind of part.
 pub(crate) fn projects() -> [Project; 2] {
     [Project::default(), mixed()]
+}
+
+/// The prices of an article and of a joiner.
+pub(crate) fn prices() -> PriceList {
+    let entries = [("G1", "3.95"), ("J1", "0.125")].map(|(number, amount)| {
+        let price = Price {
+            amount: Amount::from_decimal(amount).unwrap(),
+            currency: "EUR".parse().unwrap(),
+        };
+        PriceEntry::new("Example", number, price).unwrap()
+    });
+    PriceList::default().with(entries).unwrap()
 }

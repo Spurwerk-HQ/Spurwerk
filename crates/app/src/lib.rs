@@ -16,7 +16,11 @@ mod disk_places;
 #[cfg(feature = "desktop")]
 mod exporters;
 #[cfg(feature = "desktop")]
+mod file_problem;
+#[cfg(feature = "desktop")]
 mod importers;
+#[cfg(feature = "desktop")]
+mod list_importers;
 mod log;
 #[cfg(feature = "desktop")]
 mod model;
@@ -28,6 +32,8 @@ mod no_file_chooser;
 mod plan_checker;
 #[cfg(feature = "desktop")]
 mod preference_map;
+#[cfg(feature = "desktop")]
+mod price_keeper;
 #[cfg(feature = "desktop")]
 mod project_files;
 mod session;

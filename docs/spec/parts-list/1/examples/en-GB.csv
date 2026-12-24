@@ -1,9 +1,9 @@
-kind,quantity,brand,number,name,track system,track laid (mm),source tool,source collection
-flex-track,1,Example,F9,"Track, 1/2"" longer",,900,,
-track,2,Example,G1,"Track, 1/2"" longer",,,,
-track,2,Example,G230,Straight,,,,
-track,1,Example,S5,,,,XTrackCAD,Example H0
-track-without-article,,,,,,200.2,,
-rail-joiner,2,Example,J1,,Example track,,,
-rail-joiner,1,,,,,,,
-insulated-rail-joiner,1,,,,,,,
+kind,quantity,brand,number,name,track system,track laid (mm),source tool,source collection,unit price,total price,currency
+flex-track,1,Example,F9,"Track, 1/2"" longer",,900,,,,,
+track,2,Example,G1,"Track, 1/2"" longer",,,,,3.95,7.90,EUR
+track,2,Example,G230,Straight,,,,,,,
+track,1,Example,S5,,,,XTrackCAD,Example H0,,,
+track-without-article,,,,,,200.2,,,,,
+rail-joiner,2,Example,J1,,Example track,,,,0.125,0.25,EUR
+rail-joiner,1,,,,,,,,,,
+insulated-rail-joiner,1,,,,,,,,,,

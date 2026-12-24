@@ -78,6 +78,20 @@ impl PartKind {
         };
         Some(number)
     }
+
+    /// Every brand and number under which the part is or was sold, the present ones first.
+    #[must_use]
+    pub fn names(&self) -> Vec<(&str, &str)> {
+        let present = self.brand().zip(self.number());
+        let numbers = match self.article() {
+            Some(ArticleUse::Embedded(article)) => article.numbers.as_slice(),
+            Some(ArticleUse::Referenced(_) | ArticleUse::Lost(_)) | None => &[],
+        };
+        let numbers = numbers.iter();
+        let numbers = numbers.map(|number| (number.brand.as_str(), number.number.as_str()));
+        let others = numbers.filter(|name| Some(*name) != present);
+        present.into_iter().chain(others).collect()
+    }
 }
 
 /// One line of a parts list.

@@ -1787,6 +1787,62 @@ msgstr "Viele Hersteller stecken schon Schienenverbinder an ihre Gleise. Dann br
 msgid "You can print the list or write it as a file: [Print and export](export.md)."
 msgstr "Du kannst die Liste drucken oder als Datei schreiben: [Drucken und exportieren](export.md)."
 
+#: src/parts.md
+msgid "Prices"
+msgstr "Preise"
+
+#: src/parts.md
+msgid "_Unit price_ and _Total price_ show what the parts cost, if you have a price for them. Above the list you see the total for each currency. It also says how many rows the total leaves out, because their price or quantity is not known."
+msgstr "_Einzelpreis_ und _Gesamtpreis_ zeigen, was die Teile kosten, wenn du einen Preis für sie hast. Über der Liste steht die Summe für jede Währung. Dort steht auch, wie viele Zeilen in der Summe fehlen, weil ihr Preis oder ihre Menge nicht bekannt ist."
+
+#: src/parts.md
+msgid "The prices are yours. They stay in your [data folder](data.md) and serve every Project. A Project that you give away holds no prices, but a parts list that you print or export shows them."
+msgstr "Die Preise gehören dir. Sie bleiben in deinem [Datenordner](data.md) und gelten für jedes Projekt. Ein Projekt, das du weitergibst, enthält keine Preise, eine gedruckte oder exportierte Teileliste zeigt sie aber."
+
+#: src/parts.md
+msgid "Enter a price"
+msgstr "Einen Preis eintragen"
+
+#: src/parts.md
+msgid "Select a part in the panel _Parts_ and press Enter, or double-click it. Enter the price of one piece and the three letters of the currency, such as EUR. _Remove price_ takes the price away again."
+msgstr "Wähle ein Teil im Panel _Teile_ und drücke die Eingabetaste, oder klicke doppelt darauf. Gib den Preis für ein Stück und die drei Buchstaben der Währung ein, etwa EUR. _Preis entfernen_ nimmt den Preis wieder weg."
+
+#: src/parts.md
+msgid "_File > Prices…_ lists all your prices. There you can change and remove them, and undo your last changes until you quit Spurwerk."
+msgstr "_Datei > Preise …_ listet alle deine Preise auf. Dort kannst du sie ändern und entfernen und deine letzten Änderungen rückgängig machen, bis du Spurwerk beendest."
+
+#: src/parts.md
+msgid "Import a price list"
+msgstr "Eine Preisliste importieren"
+
+#: src/parts.md
+msgid "Spurwerk reads price lists as CSV files. Many shops offer them, and every spreadsheet program can write them."
+msgstr "Spurwerk liest Preislisten als CSV-Dateien. Viele Händler bieten sie an, und jede Tabellenkalkulation kann sie schreiben."
+
+#: src/parts.md
+msgid "Choose _File > Prices…_ and then _Import…_."
+msgstr "Wähle _Datei > Preise …_ und dann _Importieren …_."
+
+#: src/parts.md
+msgid "Choose the file."
+msgstr "Wähle die Datei."
+
+#: src/parts.md
+msgid "Check what Spurwerk recognised: the sign between the columns, the columns with brand, number and price, the decimal sign and the currency. If the file has no column for the brand, choose _The same for all_ and enter the brand."
+msgstr "Prüfe, was Spurwerk erkannt hat: das Zeichen zwischen den Spalten, die Spalten mit Marke, Nummer und Preis, das Dezimalzeichen und die Währung. Hat die Datei keine Spalte für die Marke, wähle _Für alle dieselbe_ und gib die Marke ein."
+
+#: src/parts.md
+msgid "Look at the preview. Prices that would replace one of yours come first, with your present price."
+msgstr "Sieh dir die Vorschau an. Preise, die einen von deinen ersetzen würden, stehen oben, mit deinem bisherigen Preis."
+
+#: src/parts.md
+msgid "Press the button that names the number of prices."
+msgstr "Drücke den Knopf, der die Anzahl der Preise nennt."
+
+#: src/parts.md
+msgid "Nothing changes before the last step. A price finds its article under its present number and under each of its former ones. Rows with an article that the Catalogue does not know are left out unless you mark _Also keep unknown articles_. If the file names an article twice, the later row counts."
+msgstr "Vor dem letzten Schritt ändert sich nichts. Ein Preis findet seinen Artikel unter dessen heutiger Nummer und unter jeder früheren. Zeilen mit einem Artikel, den der Katalog nicht kennt, werden ausgelassen, wenn du nicht _Auch unbekannte Artikel behalten_ ankreuzt. Nennt die Datei einen Artikel zweimal, zählt die spätere Zeile."
+
 #: src/export.md
 msgid "_File_ › _Export…_ writes the track plan or the parts list as a file for paper, for other people or for other programs. The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
 msgstr "_Datei_ › _Exportieren …_ schreibt den Gleisplan oder die Stückliste als Datei für Papier, für andere Menschen oder für andere Programme. Das Projekt selbst bleibt, wie es ist. Ein schreibgeschützt geöffnetes Projekt lässt sich nicht exportieren, weil Teile davon fehlen können."
@@ -2194,6 +2250,14 @@ msgstr "`catalogue`"
 #: src/data.md
 msgid "Articles that you imported"
 msgstr "Artikel, die du importiert hast"
+
+#: src/data.md
+msgid "`prices`"
+msgstr "`prices`"
+
+#: src/data.md
+msgid "Your prices"
+msgstr "Deine Preise"
 
 #: src/data.md
 msgid "`logs`"

@@ -32,14 +32,13 @@ use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FindingPolicy;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
-use spwk_theme::api::LengthToken;
-use spwk_theme::api::MIN_DIALOG_WIDTH;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
@@ -48,15 +47,14 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::TextField;
 
 use crate::choice::Choice;
+use crate::dialog_columns;
+use crate::dialog_columns::DialogSide;
 use crate::export_dialog::pictures::Descriptions;
 use crate::export_dialog::printed::PrintJob;
 use crate::export_dialog::printed::Printed;
 use crate::exporters::Exporters;
 use crate::exporters::Format;
 use crate::project_desk::ExportJob;
-
-/// The width of the choices beside the preview.
-const CHOICES_WIDTH: f32 = 296.0;
 
 /// What the dialog shows and with what.
 #[derive(Clone, Copy)]
@@ -66,6 +64,7 @@ pub(crate) struct ExportContext<'a> {
     pub(crate) lengths: LengthUnit,
     pub(crate) project: &'a Arc<Project>,
     pub(crate) catalogue: &'a Catalogue,
+    pub(crate) prices: &'a Arc<PriceList>,
     pub(crate) exporters: &'a Exporters,
     pub(crate) today: Option<Date>,
     pub(crate) languages: &'a Languages,
@@ -140,7 +139,12 @@ impl ExportDialog {
         let outcome = Dialog::new("export", &title, &cancel)
             .kind(DialogKind::Preview)
             .action(ActionKind::Default, &choose_file, ())
-            .show(ui, context.kit, |ui| self.columns(ui, context));
+            .show(ui, context.kit, |ui| {
+                dialog_columns::show(ui, context.kit, |ui, side| match side {
+                    DialogSide::Choices => self.choices(ui, context),
+                    DialogSide::Preview => self.preview(ui, context, ui.available_width()),
+                });
+            });
         match outcome {
             DialogOutcome::Open => DialogOutcome::Open,
             DialogOutcome::Cancelled => DialogOutcome::Cancelled,
@@ -151,29 +155,6 @@ impl ExportDialog {
                     .map_or(DialogOutcome::Open, DialogOutcome::Chosen)
             }
         }
-    }
-
-    /// Choices and preview, side by side where the dialog is wide enough.
-    fn columns(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
-        let gap = context.kit.length(LengthToken::Space6);
-        let width = ui.available_width();
-        let beside = width - CHOICES_WIDTH - gap;
-        if beside < MIN_DIALOG_WIDTH.get() {
-            self.choices(ui, context);
-            self.preview(ui, context, width);
-            return;
-        }
-        ui.spacing_mut().item_spacing.x = gap;
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width(CHOICES_WIDTH);
-                self.choices(ui, context);
-            });
-            ui.vertical(|ui| {
-                ui.set_width(beside);
-                self.preview(ui, context, beside);
-            });
-        });
     }
 
     fn choices(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
@@ -322,6 +303,7 @@ impl ExportDialog {
         };
         let job = PrintJob {
             project: Arc::clone(context.project),
+            prices: Arc::clone(context.prices),
             content: self.content,
             language: self.language(context).to_owned(),
             page: self.page,

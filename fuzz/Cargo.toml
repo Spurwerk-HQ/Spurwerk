@@ -15,8 +15,10 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 attachment = ["crates/attachment/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
+prices = ["crates/prices/", "crates/store-prices/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
 xtrackcad = ["crates/import-xtrackcad/"]
@@ -28,13 +30,18 @@ spwk-attachment = { path = "../crates/attachment" }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
+spwk-import-csv = { path = "../crates/import-csv" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-layout-import = { path = "../crates/layout-import" }
+spwk-list-import = { path = "../crates/list-import" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
+spwk-prices = { path = "../crates/prices" }
+spwk-project = { path = "../crates/project" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
+spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
 
 [lints.rust]
@@ -58,6 +65,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "csv"
+path = "fuzz_targets/csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "image"
 path = "fuzz_targets/image.rs"
 test = false
@@ -67,6 +81,13 @@ bench = false
 [[bin]]
 name = "language"
 path = "fuzz_targets/language.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "prices"
+path = "fuzz_targets/prices.rs"
 test = false
 doc = false
 bench = false

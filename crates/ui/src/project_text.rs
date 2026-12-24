@@ -21,6 +21,7 @@ use crate::attachment_text;
 use crate::catalogue_text;
 use crate::command;
 use crate::layout_text;
+use crate::price_text;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
@@ -248,6 +249,21 @@ pub(crate) fn notice(
             MessageId::new("catalogue-unread-title"),
             catalogue_text::unread(*sets, translator),
         ),
+        ProjectNotice::ListNotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![price_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::PricesNotSaved(problem) => (
+            MessageId::new("prices-not-changed-title"),
+            vec![price_text::not_changed(*problem, translator)],
+        ),
+        ProjectNotice::PricesUnread => {
+            let text = translator.text(MessageId::new("prices-unread"));
+            (
+                MessageId::new("prices-unread-title"),
+                vec![text.into_owned()],
+            )
+        }
     };
     NoticeText {
         title: translator.text(title).into_owned(),

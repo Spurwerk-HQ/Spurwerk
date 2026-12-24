@@ -43,6 +43,10 @@ use spwk_export_print::api::PdfExporter;
 use spwk_export_print::api::SvgExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
+use spwk_prices::api::Amount;
+use spwk_prices::api::Price;
+use spwk_prices::api::PriceEntry;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
@@ -137,7 +141,7 @@ fn long_document() -> Document {
     let plain = |text: &str| Text::Plain(text.to_owned());
     let mut document = parts_list(
         &sample_project(),
-        &Catalogue::default(),
+        (&Catalogue::default(), &PriceList::default()),
         &request("en-GB", Paper::A4),
     );
     let columns = vec![
@@ -161,7 +165,24 @@ fn long_document() -> Document {
     document
 }
 
-fn documents() -> [(&'static str, Document); 8] {
+/// Prices in two currencies for all parts but the last.
+fn prices(project: &Project) -> PriceList {
+    let mut parts = project.parts(&Catalogue::default(), |_| true);
+    parts.pop();
+    let entries = parts.iter().zip(["EUR", "CHF"].into_iter().cycle());
+    let entries = entries.filter_map(|(part, currency)| {
+        let names = part.kind.names();
+        let (brand, number) = names.first()?;
+        let price = Price {
+            amount: Amount::from_decimal("1234.5").unwrap(),
+            currency: currency.parse().unwrap(),
+        };
+        PriceEntry::new(brand, number, price).ok()
+    });
+    PriceList::default().with(entries).unwrap()
+}
+
+fn documents() -> [(&'static str, Document); 9] {
     let project = sample_project();
     let german = request("de-DE", Paper::A3);
     [
@@ -169,13 +190,25 @@ fn documents() -> [(&'static str, Document); 8] {
             "parts-list",
             parts_list(
                 &project,
-                &Catalogue::default(),
+                (&Catalogue::default(), &PriceList::default()),
                 &request("en-GB", Paper::A4),
             ),
         ),
         (
             "parts-list-de",
-            parts_list(&project, &Catalogue::default(), &german),
+            parts_list(
+                &project,
+                (&Catalogue::default(), &PriceList::default()),
+                &german,
+            ),
+        ),
+        (
+            "parts-list-with-prices",
+            parts_list(
+                &project,
+                (&Catalogue::default(), &prices(&project)),
+                &german,
+            ),
         ),
         (
             "track-plan",
@@ -275,7 +308,7 @@ fn a_list_holds_its_data_as_a_file() {
     let exporter = PdfExporter::new(Languages::bundled().unwrap());
     let mut document = parts_list(
         &sample_project(),
-        &Catalogue::default(),
+        (&Catalogue::default(), &PriceList::default()),
         &request("de-DE", Paper::A4),
     );
     let content = b"kind,quantity\nstraight,1\n".repeat(9);
@@ -313,7 +346,11 @@ fn a_list_holds_its_data_as_a_file() {
 fn a_language_that_nobody_installed_is_refused() {
     let exporter = PdfExporter::new(Languages::bundled().unwrap());
     let project = sample_project();
-    let document = parts_list(&project, &Catalogue::default(), &request("tlh", Paper::A4));
+    let document = parts_list(
+        &project,
+        (&Catalogue::default(), &PriceList::default()),
+        &request("tlh", Paper::A4),
+    );
     assert!(exporter.export(&document).is_err());
 }
 

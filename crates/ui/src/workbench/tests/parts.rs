@@ -116,7 +116,7 @@ pub(super) fn mixed_track() -> ProjectState {
     }
 }
 
-fn open(language: &str, project: ProjectState) -> Window {
+pub(super) fn open(language: &str, project: ProjectState) -> Window {
     let mut window = Start {
         project,
         preferences: in_language(language),
@@ -130,7 +130,7 @@ fn open(language: &str, project: ProjectState) -> Window {
 
 impl Window {
     /// The texts of all cells, row by row.
-    fn cells(&self) -> Vec<String> {
+    pub(super) fn cells(&self) -> Vec<String> {
         let cells = self.harness.query_all_by_role(Role::GridCell);
         let labels = cells.map(|cell| cell.accesskit_node().label().unwrap_or_default());
         labels.collect()
@@ -143,37 +143,67 @@ fn the_parts_are_listed_in_both_languages() {
         (
             "en-GB",
             [
-                ["1", "Track F9", "F9", "Example", "900\u{a0}mm"],
-                ["2", "Track G1", "G1", "Example", ""],
+                ["1", "Track F9", "F9", "Example", "900\u{a0}mm", "None", ""],
+                ["2", "Track G1", "G1", "Example", "", "None", ""],
                 [
                     "1",
                     "Article from XTrackCAD, Example H0",
                     "S5",
                     "Example",
                     "",
+                    "None",
+                    "",
                 ],
-                ["", "Track without an article", "", "", "200\u{a0}mm"],
-                ["2", "Rail joiner, system unknown", "Unknown", "", ""],
+                [
+                    "",
+                    "Track without an article",
+                    "",
+                    "",
+                    "200\u{a0}mm",
+                    "",
+                    "",
+                ],
+                [
+                    "2",
+                    "Rail joiner, system unknown",
+                    "Unknown",
+                    "",
+                    "",
+                    "None",
+                    "",
+                ],
             ],
         ),
         (
             "de-DE",
             [
-                ["1", "Gleis F9", "F9", "Example", "900\u{a0}mm"],
-                ["2", "Gleis G1", "G1", "Example", ""],
+                [
+                    "1",
+                    "Gleis F9",
+                    "F9",
+                    "Example",
+                    "900\u{a0}mm",
+                    "Keiner",
+                    "",
+                ],
+                ["2", "Gleis G1", "G1", "Example", "", "Keiner", ""],
                 [
                     "1",
                     "Artikel aus XTrackCAD, Example H0",
                     "S5",
                     "Example",
                     "",
+                    "Keiner",
+                    "",
                 ],
-                ["", "Gleis ohne Artikel", "", "", "200\u{a0}mm"],
+                ["", "Gleis ohne Artikel", "", "", "200\u{a0}mm", "", ""],
                 [
                     "2",
                     "Schienenverbinder, System unbekannt",
                     "Unbekannt",
                     "",
+                    "",
+                    "Keiner",
                     "",
                 ],
             ],
@@ -199,7 +229,7 @@ fn the_list_counts_a_layer_or_the_selection() {
     editor.execute(away).unwrap();
     project.project = Arc::new(editor.project().clone());
     let mut window = open("en-GB", project);
-    let row = ["1", "Track G1", "G1", "Example", ""];
+    let row = ["1", "Track G1", "G1", "Example", "", "None", ""];
     window.pick_text("Parts for", "Yard");
     assert_eq!(window.cells(), row);
     window.pick_text("Parts for", "Selection");
@@ -222,7 +252,15 @@ fn joiners_are_named_for_their_track_system() {
     for (language, expected) in [
         (
             "en-GB",
-            ["2", "Rail joiner for Example track", "J1", "Example", ""],
+            [
+                "2",
+                "Rail joiner for Example track",
+                "J1",
+                "Example",
+                "",
+                "None",
+                "",
+            ],
         ),
         (
             "de-DE",
@@ -231,6 +269,8 @@ fn joiners_are_named_for_their_track_system() {
                 "Schienenverbinder für Beispielgleis",
                 "J1",
                 "Example",
+                "",
+                "Keiner",
                 "",
             ],
         ),
@@ -258,7 +298,7 @@ fn joiners_are_named_for_their_track_system() {
             ..ProjectState::default()
         };
         let cells = open(language, project).cells();
-        assert_eq!(cells.get(5..), Some(expected.map(str::to_owned).as_slice()));
+        assert_eq!(cells.get(7..), Some(expected.map(str::to_owned).as_slice()));
     }
 }
 

@@ -25,6 +25,7 @@ use spwk_track::api::Refusal;
 
 use super::*;
 use crate::browser::GuideTopic;
+use crate::list_desk::ListRequest;
 use crate::path_dialog::Places;
 use crate::project_desk::Changes;
 use crate::project_desk::ExportJob;
@@ -209,6 +210,12 @@ impl ProjectDesk for FakeDesk {
             }
             ProjectRequest::UndoCatalogue => "undo in the Catalogue".to_owned(),
             ProjectRequest::RedoCatalogue => "redo in the Catalogue".to_owned(),
+            ProjectRequest::ReadList(ListRequest {
+                file, separator, ..
+            }) => format!("read list {} with {separator:?}", file.name()),
+            ProjectRequest::ChangePrices(command) => prices::change(&command),
+            ProjectRequest::UndoPrices => "undo in the prices".to_owned(),
+            ProjectRequest::RedoPrices => "redo in the prices".to_owned(),
         };
         self.files.change(|content| content.requests.push(text));
     }

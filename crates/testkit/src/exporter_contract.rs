@@ -8,6 +8,7 @@ use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::Exporter;
 use spwk_ports_interchange::api::FileType;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 
 use crate::contract::Violation;
@@ -29,11 +30,13 @@ pub fn check_exporter(exporter: &dyn Exporter, projects: &[Project]) -> Result<(
     )?;
     check_extension(descriptor.file)?;
     let catalogue = &Catalogue::default();
+    let prices = &PriceList::default();
     for project in projects {
         for language in LANGUAGES {
             let source = ExportSource {
                 project,
                 catalogue,
+                prices,
                 language,
             };
             let file = exporter.export(source);

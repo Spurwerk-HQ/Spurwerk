@@ -21,6 +21,7 @@ fn written(exporter: &dyn Exporter, language: &str) -> String {
     let source = ExportSource {
         project: &project,
         catalogue: &sample::catalogue(),
+        prices: &sample::prices(),
         language,
     };
     String::from_utf8(exporter.export(source).unwrap()).unwrap()

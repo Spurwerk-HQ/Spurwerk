@@ -3489,6 +3489,7 @@ dependencies = [
  "spwk-format-project",
  "spwk-geometry",
  "spwk-image-decoder",
+ "spwk-import-csv",
  "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-layout-import",
@@ -3498,10 +3499,12 @@ dependencies = [
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-autosave",
  "spwk-store-catalogue",
+ "spwk-store-prices",
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
@@ -3558,6 +3561,7 @@ version = "0.0.0"
 dependencies = [
  "glam",
  "spwk-attachment",
+ "spwk-prices",
  "spwk-shared-kernel",
 ]
 
@@ -3570,6 +3574,7 @@ dependencies = [
  "spwk-catalogue",
  "spwk-document",
  "spwk-geometry",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3588,6 +3593,7 @@ dependencies = [
  "spwk-document",
  "spwk-document-builder",
  "spwk-l10n",
+ "spwk-prices",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
@@ -3610,6 +3616,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3629,6 +3636,7 @@ dependencies = [
  "spwk-geometry",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3653,6 +3661,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3723,6 +3732,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-csv"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-import-xtrackcad"
 version = "0.0.0"
 dependencies = [
@@ -3767,6 +3787,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-list-import"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-plan-check"
 version = "0.0.0"
 dependencies = [
@@ -3806,6 +3837,7 @@ dependencies = [
  "spwk-document",
  "spwk-geometry",
  "spwk-ports-component",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-track",
@@ -3824,6 +3856,14 @@ dependencies = [
 name = "spwk-ports-storage"
 version = "0.0.0"
 dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-prices"
+version = "0.0.0"
+dependencies = [
+ "proptest",
  "thiserror 2.0.21",
 ]
 
@@ -3875,6 +3915,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-store-prices"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-prices",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-store-settings"
 version = "0.0.0"
 dependencies = [
@@ -3900,6 +3953,7 @@ dependencies = [
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-track",
@@ -3945,10 +3999,12 @@ dependencies = [
  "spwk-image-decoder",
  "spwk-l10n",
  "spwk-layout-import",
+ "spwk-list-import",
  "spwk-plan-check",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-ports-platform",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",

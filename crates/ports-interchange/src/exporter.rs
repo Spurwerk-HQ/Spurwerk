@@ -8,6 +8,7 @@ use std::fmt::Debug;
 use spwk_catalogue::api::Catalogue;
 use spwk_document::api::ExportFinding;
 use spwk_ports_component::api::ComponentDescriptor;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 
@@ -57,6 +58,8 @@ pub struct ExportSource<'a> {
     pub project: &'a Project,
     /// The Catalogue, which knows the track systems of its articles.
     pub catalogue: &'a Catalogue,
+    /// The prices that the user keeps.
+    pub prices: &'a PriceList,
     /// The tag of the language in which articles are named.
     pub language: &'a str,
 }

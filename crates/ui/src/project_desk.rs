@@ -17,6 +17,9 @@ use spwk_image_decoder::api::Thumbnail;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
+use spwk_prices::api::PriceCommand;
+use spwk_prices::api::PriceHistory;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Command;
 use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
@@ -31,6 +34,8 @@ use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
 use crate::catalogue_desk::UnreadSets;
 use crate::layout_preview::LayoutPreview;
+use crate::list_desk::ListPreview;
+use crate::list_desk::ListRequest;
 
 /// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -92,6 +97,14 @@ pub enum ProjectRequest {
     UndoCatalogue,
     /// Does the change of the Catalogue again that was taken back last.
     RedoCatalogue,
+    /// Reads a list of articles.
+    ReadList(ListRequest),
+    /// Changes the prices of the user.
+    ChangePrices(PriceCommand),
+    /// Takes the last change of the prices back.
+    UndoPrices,
+    /// Does the change of the prices again that was taken back last.
+    RedoPrices,
 }
 
 /// What is written for other programs and people.
@@ -187,6 +200,10 @@ pub struct ProjectState {
     pub catalogue: Arc<Catalogue>,
     /// What can be undone and done again in the Catalogue.
     pub catalogue_history: CatalogueHistory,
+    /// The prices of the user, which serve every Project.
+    pub prices: Arc<PriceList>,
+    /// What can be undone and done again in the prices.
+    pub price_history: PriceHistory,
 }
 
 impl ProjectState {
@@ -289,6 +306,8 @@ pub enum ProjectMessage {
     Preview(Arc<ImportPreview>),
     /// This is what a layout of another program holds.
     Layout(Arc<LayoutPreview>),
+    /// This is what a list of articles holds.
+    List(Arc<ListPreview>),
     /// A file belongs to this note now, as its last one.
     Attached(ObjectId),
     /// The image with this content is ready for the screen, or cannot be read.
@@ -333,6 +352,12 @@ pub enum ProjectNotice {
     CatalogueNotSaved(SaveProblem),
     /// Some files of the Catalogue cannot be used.
     CatalogueUnread(UnreadSets),
+    /// The list in the file with this name cannot be read.
+    ListNotImported(String, ImportFailure),
+    /// The prices of the user could not be changed.
+    PricesNotSaved(SaveProblem),
+    /// The file with the prices of the user cannot be used.
+    PricesUnread,
 }
 
 /// Why a file was not opened.

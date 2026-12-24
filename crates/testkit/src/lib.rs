@@ -12,6 +12,7 @@ mod exporter_contract;
 mod fake_file_service;
 mod file_service_contract;
 mod layout_importer_contract;
+mod list_importer_contract;
 mod published_set;
 mod sample_drawings;
 mod sample_jpeg;

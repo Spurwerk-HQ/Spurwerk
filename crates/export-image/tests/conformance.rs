@@ -29,6 +29,7 @@ use spwk_document_builder::api::track_plan;
 use spwk_export_image::api::PngExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_testkit::api::check_document_exporter;
@@ -143,9 +144,10 @@ fn a_picture_has_the_chosen_size() {
 #[test]
 fn a_png_holds_no_document_of_several_pages() {
     let exporter = PngExporter::new(Languages::bundled().unwrap());
+    let prices = PriceList::default();
     let mut list = parts_list(
         &sample_project(),
-        &Catalogue::default(),
+        (&Catalogue::default(), &prices),
         &request("en-GB", Paper::A4),
     );
     let blocks = list.blocks.clone();

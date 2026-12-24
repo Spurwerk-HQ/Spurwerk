@@ -61,6 +61,7 @@ impl ProjectFlow {
                 ProjectMessage::Layout(preview) => {
                     self.step = Step::PreviewingLayout(LayoutDialog::new(preview));
                 }
+                ProjectMessage::List(preview) => self.receive_list(preview),
                 ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
             }
         }

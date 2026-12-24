@@ -23,6 +23,7 @@ mod catalogue;
 mod checks;
 mod exports;
 mod layouts;
+mod prices;
 mod several;
 mod versions;
 
@@ -35,11 +36,9 @@ fn with_desk(test: impl FnOnce(&mut ModelThread)) {
 
 /// Runs `test` with a desk that keeps earlier versions in `folder`.
 fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
-    let catalogue = None;
     let folders = Folders {
-        catalogue,
-        shipped: None,
         versions,
+        ..Folders::default()
     };
     with_folders(folders, test);
 }
@@ -52,6 +51,7 @@ fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
             storage: Box::new(ProjectFile::new(VERSION)),
             exporters: Exporters::built_in(&Languages::bundled().unwrap()),
             importers: Importers::built_in(),
+            lists: ListImporters::built_in(),
         };
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &log).unwrap();

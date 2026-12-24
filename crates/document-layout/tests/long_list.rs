@@ -19,6 +19,7 @@ use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Page;
 use spwk_document_layout::api::lay_out_in_own_language;
 use spwk_l10n::api::Languages;
+use spwk_prices::api::PriceList;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_testkit::api::sample_articles;
 
@@ -38,7 +39,11 @@ fn pages(language: &str) -> String {
         }),
         page: PageFormat::default(),
     };
-    let list = parts_list(&sample_articles(ARTICLES), &Catalogue::default(), &request);
+    let list = parts_list(
+        &sample_articles(ARTICLES),
+        (&Catalogue::default(), &PriceList::default()),
+        &request,
+    );
     let layout = lay_out_in_own_language(&list, &Languages::bundled().unwrap()).unwrap();
     let mut text = String::new();
     for (page, number) in layout.pages.iter().zip(1..) {

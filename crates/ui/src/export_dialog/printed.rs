@@ -23,6 +23,7 @@ use spwk_document_layout::api::Wording;
 use spwk_document_layout::api::lay_out_in_own_language;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::PageCount;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -34,6 +35,7 @@ use crate::export_dialog::pictures::Descriptions;
 #[derive(Clone, Debug)]
 pub(super) struct PrintJob {
     pub(super) project: Arc<Project>,
+    pub(super) prices: Arc<PriceList>,
     pub(super) content: ExportedContent,
     /// The tag of the language of the document.
     pub(super) language: String,
@@ -50,13 +52,14 @@ pub(super) struct PrintJob {
 }
 
 impl PartialEq for PrintJob {
-    /// The same state of the Project is the same object.
+    /// The same state of the Project and of the prices is the same object.
     fn eq(&self, other: &Self) -> bool {
         let choices = |one: &Self| {
             let paper = (one.page, one.density, one.pages);
             (one.content, paper, one.scale, one.style)
         };
         Arc::ptr_eq(&self.project, &other.project)
+            && Arc::ptr_eq(&self.prices, &other.prices)
             && choices(self) == choices(other)
             && self.title == other.title
             && self.language == other.language
@@ -85,7 +88,9 @@ impl Printed {
         };
         let mut scales = Vec::new();
         let mut document = match job.content {
-            ExportedContent::PartsList => parts_list(&job.project, context.catalogue, &request),
+            ExportedContent::PartsList => {
+                parts_list(&job.project, (context.catalogue, &job.prices), &request)
+            }
             ExportedContent::TrackPlan => {
                 scales = plan_scales(&job.project, job.page, job.style);
                 if job.pages == PageCount::One {

@@ -56,6 +56,7 @@ mod layouts;
 mod parts;
 mod paths;
 mod plan;
+mod prices;
 mod project;
 mod project_settings;
 mod refitting;
@@ -178,6 +179,7 @@ impl Start {
             exporters: self.exporters,
             importers: vec![imports::IMPORTER],
             layout_importers: vec![layouts::IMPORTER],
+            list_importers: vec![prices::IMPORTER],
             today: exports::today,
             browser: Box::new(FakeBrowser {
                 opened: Rc::clone(&opened),

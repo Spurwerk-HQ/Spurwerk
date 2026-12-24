@@ -94,7 +94,8 @@ impl Conventions {
     }
 
     /// Rewrites a number in the form `-1234.5` with this language's separators.
-    pub(crate) fn localise_digits(&self, plain: &str) -> String {
+    #[must_use]
+    pub fn localise_digits(&self, plain: &str) -> String {
         let (sign, digits) = match plain.strip_prefix('-') {
             Some(digits) => ("-", digits),
             None => ("", plain),

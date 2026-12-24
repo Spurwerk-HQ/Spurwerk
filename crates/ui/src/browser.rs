@@ -70,6 +70,8 @@ pub enum GuideTopic {
     ArticleUpdates,
     /// The parts that a layout needs.
     Parts,
+    /// The prices of the user.
+    Prices,
     /// Printing and exporting.
     Export,
     /// Language, theme and scale.

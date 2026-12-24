@@ -44,12 +44,14 @@ impl ProjectFlow {
     ) -> Step {
         let project = Arc::clone(&self.desk.state().project);
         let catalogue = Arc::clone(&self.desk.state().catalogue);
+        let prices = Arc::clone(&self.desk.state().prices);
         let context = ExportContext {
             kit,
             translator,
             lengths,
             project: &project,
             catalogue: &catalogue,
+            prices: &prices,
             exporters: &self.components.exporters,
             today: (self.today)(),
             languages,
@@ -232,7 +234,10 @@ impl ProjectFlow {
             | ProjectNotice::NotAttached(..)
             | ProjectNotice::CatalogueNotSaved(_)
             | ProjectNotice::CatalogueUnread(_)
-            | ProjectNotice::LayoutNotImported(..) => None,
+            | ProjectNotice::LayoutNotImported(..)
+            | ProjectNotice::ListNotImported(..)
+            | ProjectNotice::PricesNotSaved(_)
+            | ProjectNotice::PricesUnread => None,
         }
     }
 }

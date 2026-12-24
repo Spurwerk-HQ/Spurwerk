@@ -14,6 +14,8 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 
 use crate::attachment_dialog::AttachmentDialog;
+use crate::list_desk::ListRequest;
+use crate::price_dialog::PriceDialog;
 use crate::project_desk::ExportJob;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::Goal;
@@ -34,6 +36,7 @@ impl Goal {
             Self::Open | Self::Save(_) | Self::Export(_) | Self::Import(_) | Self::ImportLayout => {
                 Step::Idle
             }
+            Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
             Self::Attach(note) => Step::ShowingAttachments(AttachmentDialog::new(note)),
             Self::ExportAttachment(copy) => Step::ShowingAttachments(copy.list),
         }
@@ -64,6 +67,11 @@ impl ProjectFlow {
                 let kind = (MessageId::new("layout-file-kind"), extensions);
                 (MessageId::new("layout-title"), kind)
             }
+            Goal::ImportPrices(importer) => {
+                let file = importer.file;
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("price-list-title"), kind)
+            }
             Goal::Attach(_) => (MessageId::new("attach-title"), (ANY_FILE, Vec::new())),
             Goal::ExportAttachment(copy) => {
                 let kind = copy.attachment.media_type();
@@ -73,9 +81,11 @@ impl ProjectFlow {
             }
         };
         let purpose = match &goal {
-            Goal::Open | Goal::Import(_) | Goal::ImportLayout | Goal::Attach(_) => {
-                FilePurpose::Open
-            }
+            Goal::Open
+            | Goal::Import(_)
+            | Goal::ImportLayout
+            | Goal::ImportPrices(_)
+            | Goal::Attach(_) => FilePurpose::Open,
             Goal::ExportAttachment(copy) => FilePurpose::Save {
                 suggested_name: copy.title.clone(),
             },
@@ -123,6 +133,14 @@ impl ProjectFlow {
             }
             Goal::ImportLayout => {
                 self.desk.ask(ProjectRequest::ReadLayout(file));
+                Step::Opening
+            }
+            Goal::ImportPrices(importer) => {
+                self.desk.ask(ProjectRequest::ReadList(ListRequest {
+                    importer: importer.component.id,
+                    file,
+                    separator: None,
+                }));
                 Step::Opening
             }
             Goal::Export(export) => {

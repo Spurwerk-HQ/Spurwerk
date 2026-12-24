@@ -18,7 +18,7 @@ use spwk_ui::api::OpenFailure;
 use spwk_ui::api::ProjectPart;
 use spwk_ui::api::SaveProblem;
 
-use crate::project_files::FileProblem;
+use crate::file_problem::FileProblem;
 
 pub(super) fn missing_part(report: PartReport) -> Option<MissingPart> {
     let part = match report.part {
@@ -58,6 +58,8 @@ pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
         | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
+        | FileProblem::TooManyPrices(_)
+        | FileProblem::Prices(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => OpenFailure::Unreadable,
@@ -70,7 +72,8 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         FileProblem::File(FileError::Denied) => SaveProblem::Denied,
         FileProblem::File(FileError::NoSpace) => SaveProblem::NoSpace,
         FileProblem::Write(WriteError::TooLarge)
-        | FileProblem::Catalogue(CatalogueError::TooLarge) => SaveProblem::TooLarge,
+        | FileProblem::Catalogue(CatalogueError::TooLarge)
+        | FileProblem::TooManyPrices(_) => SaveProblem::TooLarge,
         FileProblem::Protected => SaveProblem::OwnFile,
         FileProblem::OtherProject => SaveProblem::OtherProject,
         FileProblem::File(_)
@@ -82,6 +85,7 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
+        | FileProblem::Prices(_)
         | FileProblem::Versions(_) => SaveProblem::NotWritten,
     }
 }
@@ -108,6 +112,8 @@ pub(super) fn import_failure(problem: &FileProblem) -> ImportFailure {
         | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
+        | FileProblem::TooManyPrices(_)
+        | FileProblem::Prices(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => ImportFailure::Unreadable,
@@ -128,6 +134,8 @@ pub(super) fn attach_failure(problem: &FileProblem) -> AttachFailure {
         | FileProblem::Layout(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
+        | FileProblem::TooManyPrices(_)
+        | FileProblem::Prices(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => AttachFailure::Unreadable,

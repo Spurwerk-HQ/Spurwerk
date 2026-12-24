@@ -93,6 +93,7 @@ impl Command {
             Self::File(FileCommand::Export),
             Self::File(FileCommand::ImportLayout),
             Self::File(FileCommand::DataSets),
+            Self::File(FileCommand::Prices),
             Self::File(FileCommand::Projects),
             Self::File(FileCommand::Close),
             Self::UpdateArticles,
@@ -131,6 +132,7 @@ impl Command {
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::ImportLayout) => "import-layout",
             Self::File(FileCommand::DataSets) => "data-sets",
+            Self::File(FileCommand::Prices) => "prices",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
             Self::UpdateArticles => "update-articles",
@@ -165,6 +167,7 @@ impl Command {
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
+            Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
             Self::UpdateArticles => MessageId::new("command-update-articles"),
@@ -216,6 +219,7 @@ impl Command {
                 | FileCommand::Open
                 | FileCommand::Versions
                 | FileCommand::DataSets
+                | FileCommand::Prices
                 | FileCommand::Close,
             )
             | Self::ProjectSettings
@@ -256,7 +260,8 @@ impl Command {
                     FileCommand::Versions
                     | FileCommand::Export
                     | FileCommand::ImportLayout
-                    | FileCommand::DataSets,
+                    | FileCommand::DataSets
+                    | FileCommand::Prices,
                 )
                 | Self::UpdateArticles
                 | Self::ProjectSettings,

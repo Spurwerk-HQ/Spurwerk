@@ -14,3 +14,4 @@ mod message_id;
 mod object_id;
 mod scale;
 mod web_address;
+mod windows_1252;

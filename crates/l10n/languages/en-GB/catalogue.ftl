@@ -10,6 +10,10 @@ import-xtrackcad-name = XTrackCAD
 # Hint below the name of the importer. "Parameter files" is XTrackCAD's own word for its lists of
 # track and other articles.
 import-xtrackcad-description = Reads the track from the parameter files of XTrackCAD.
+# Name of an importer; CSV is the name of a file format and stays as it is.
+import-csv-name = CSV
+# Hint below the name of that importer.
+import-csv-description = Reads lists of articles from CSV files.
 # Type of file in the platform's dialog: files with the extension "xtp".
 file-type-xtp = XTrackCAD parameter file
 

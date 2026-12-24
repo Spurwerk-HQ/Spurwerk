@@ -201,6 +201,7 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   row names the file without its folders and asks the user to attach it.
   The default button "Open as Project" opens the result beside the other Projects, unsaved and named
   after the file; without anything to open it is missing.
+- Price lists are a pattern of their own (§17).
 
 ## 14. Asking for a file
 
@@ -253,3 +254,26 @@ on the disk again (R-TRK-12, ADR-0005 rule 3).
 - Track copied in a Project of another scale is pasted only after a confirmation that names both
   scales and says that the track keeps its size (R-TRK-20). Its button is "Paste"; undo takes the
   track away again.
+
+## 17. Prices of the user
+
+The prices belong to the user and serve every Project (R-BLD-1); a Project and the Catalogue hold none.
+
+- "Prices…" in the menu "File" lists them by brand and number. Its default button "Import…" asks for a
+  CSV file; "Change…" and the destructive "Remove price" act on the selected row, and "Undo" and "Redo"
+  on the last change of the list until the program ends. A button without anything to act on is missing.
+- The dialog of the import has the choices beside the preview, as the export has (12 §3): the separator,
+  the brand as a column or as one name for all rows, the columns for number and price, the decimal sign,
+  the currency, and whether prices of articles are kept that the Catalogue does not know. Each field
+  begins with what was recognised in the file. A column is named by its place and the first text in it.
+- While a field without which nothing can be read is empty, a sentence stands in place of the preview.
+  Then the text says how many prices are taken over, how many of them replace one, how many rows name an
+  unknown article and how many cannot be read. The table begins with the prices that replace another,
+  each with the price that goes; then come the rows that cannot be read, with the reason and the line,
+  and the unknown articles. The default button names the number of prices; without any it is missing.
+- The form for the price of one article has its amount, written as the language writes numbers, and its
+  currency, which begins with that of the other prices. It opens from the list and from a row of the
+  panel "Parts" by Enter or a double click.
+- The panel "Parts" shows the price of one piece and of all of them. Above the list stands one total
+  for each currency, never a sum of several, and how many rows it leaves out. An article without a price
+  says "None"; without any price, a sentence says how to get some.

@@ -8,31 +8,26 @@ use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
 use spwk_attachment::api::Attachment;
-use spwk_attachment::api::AttachmentError;
 use spwk_catalogue::api::Catalogue;
 use spwk_image_decoder::api::Thumbnail;
 use spwk_layout_import::api::LayoutImport;
-use spwk_layout_import::api::LayoutImportError;
 use spwk_ports_component::api::ComponentId;
-use spwk_ports_interchange::api::ExportError;
-use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedArticles;
+use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_platform::api::ByteLimit;
-use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_ports_storage::api::Opened;
-use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::Storage;
-use spwk_ports_storage::api::WriteError;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_store_autosave::api::AutosaveError;
-use spwk_store_catalogue::api::CatalogueError;
 use spwk_ui::api::Autosave;
 use spwk_ui::api::ExportJob;
 use spwk_ui::api::KeptVersion;
+use spwk_ui::api::ListRequest;
+use spwk_ui::api::UnreadPrices;
 use spwk_ui::api::UnreadSets;
 use spwk_ui::api::VersionKey;
 
@@ -40,10 +35,14 @@ use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::catalogue_keeper::ChangedCatalogue;
 use crate::exporters::Exporters;
+use crate::file_problem::FileProblem;
+use crate::list_importers::ListImporters;
 use crate::log::event::Event;
-use crate::log::event::Loggable;
 use crate::log::logger::Logger;
 use crate::model::Message;
+use crate::price_keeper::ChangedPrices;
+use crate::price_keeper::PriceChange;
+use crate::price_keeper::PriceKeeper;
 use crate::version_keeper::VersionKeeper;
 
 /// The most columns and rows of an image on the screen.
@@ -123,6 +122,10 @@ pub(crate) enum FileJob {
     ReadLayout(FileLocation),
     /// Changes the Catalogue.
     Change(CatalogueChange),
+    /// Reads a list of articles.
+    ReadList(ListRequest),
+    /// Changes the prices of the user.
+    ChangePrices(PriceChange),
 }
 
 /// What the earlier versions have to follow.
@@ -140,12 +143,21 @@ pub(crate) enum VersionNote {
     GivenUp(VersionKey),
 }
 
+/// What the thread finds in the data root when it begins.
+#[derive(Debug)]
+pub(crate) struct Start {
+    pub(crate) catalogue: Arc<Catalogue>,
+    /// How many files of the Catalogue cannot be used.
+    pub(crate) unread: UnreadSets,
+    /// The prices, or that their file cannot be used.
+    pub(crate) prices: Result<Arc<PriceList>, UnreadPrices>,
+}
+
 /// What became of a job.
 #[derive(Debug)]
 pub(crate) enum FileResult {
-    /// The thread begins and knows the earlier versions and the Catalogue, of which this number of
-    /// files cannot be used.
-    Started(Arc<Catalogue>, UnreadSets),
+    /// The thread begins and knows the earlier versions and the files of the user.
+    Started(Start),
     /// The Project with this number was read or not.
     Read(u64, FileLocation, Result<Opened<Project>, FileProblem>),
     /// The file is that of the open Project with this number.
@@ -170,67 +182,10 @@ pub(crate) enum FileResult {
     LayoutRead(FileLocation, Result<Box<LayoutImport>, FileProblem>),
     /// The Catalogue after a change, if it was made.
     Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
-}
-
-/// Why a job was not done.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-pub(crate) enum FileProblem {
-    /// The file service cannot reach the file.
-    #[error(transparent)]
-    File(#[from] FileError),
-    /// The content is not opened.
-    #[error(transparent)]
-    Read(#[from] ReadError),
-    /// The Project has no file.
-    #[error(transparent)]
-    Write(#[from] WriteError),
-    /// The format cannot hold the Project.
-    #[error(transparent)]
-    Export(#[from] ExportError),
-    /// The file is not imported.
-    #[error(transparent)]
-    Import(#[from] ImportError),
-    /// The imported layout contradicts itself.
-    #[error(transparent)]
-    Layout(#[from] LayoutImportError),
-    /// The file cannot belong to a note.
-    #[error(transparent)]
-    Attachment(#[from] AttachmentError),
-    /// This build has no such exporter or importer.
-    #[error("there is no component {0}")]
-    NoComponent(&'static str),
-    /// The Catalogue cannot hold an import.
-    #[error(transparent)]
-    Catalogue(CatalogueError),
-    /// The earlier versions cannot be reached.
-    #[error(transparent)]
-    Versions(AutosaveError),
-    /// The file is the one that the job protects.
-    #[error("a protected file would be replaced")]
-    Protected,
-    /// The file is that of another open Project.
-    #[error("the file of another open Project would be replaced")]
-    OtherProject,
-}
-
-impl Loggable for FileProblem {}
-
-impl From<AutosaveError> for FileProblem {
-    fn from(error: AutosaveError) -> Self {
-        match error {
-            AutosaveError::File(error) => Self::File(error),
-            AutosaveError::Write(_) | AutosaveError::Unknown | _ => Self::Versions(error),
-        }
-    }
-}
-
-impl From<CatalogueError> for FileProblem {
-    fn from(error: CatalogueError) -> Self {
-        match error {
-            CatalogueError::File(error) => Self::File(error),
-            CatalogueError::TooLarge | _ => Self::Catalogue(error),
-        }
-    }
+    /// This is the list in the file.
+    ListRead(ListRequest, Result<ImportedList, FileProblem>),
+    /// The prices after a change, if it was made.
+    PricesChanged(Result<ChangedPrices, FileProblem>),
 }
 
 /// What the thread works with.
@@ -241,18 +196,20 @@ pub(crate) struct FileWorker<'a> {
     pub(crate) log: &'a Logger,
     pub(crate) versions: VersionKeeper<'a>,
     pub(crate) catalogue: CatalogueKeeper<'a>,
+    pub(crate) lists: ListImporters,
+    pub(crate) prices: PriceKeeper<'a>,
 }
 
 impl FileWorker<'_> {
-    /// Tells that `unread` files of the Catalogue cannot be used, and does the waiting jobs in their
-    /// order until no more can come.
+    /// Tells what is there at the `start`, and does the waiting jobs in their order until no more
+    /// can come.
     pub(crate) fn work(
         mut self,
-        unread: UnreadSets,
+        start: Start,
         waiting: &Receiver<FileJob>,
         done: &Sender<Message>,
     ) {
-        let mut result = FileResult::Started(self.catalogue.catalogue(), unread);
+        let mut result = FileResult::Started(start);
         loop {
             // The program may be ending.
             let _received = done.send(Message::File(result, self.versions.versions()));
@@ -269,19 +226,7 @@ impl FileWorker<'_> {
                 opening,
                 file,
                 open,
-            } => {
-                let mut open = open.into_iter();
-                let known = open.find(|(_, other)| self.files.is_same_file(&file, other));
-                if let Some((known, _)) = known {
-                    return FileResult::IsOpen(known);
-                }
-                let opened = self.read(&file);
-                self.note("not opened", opened.as_ref().err());
-                if opened.is_ok() {
-                    self.versions.opened(opening, &file);
-                }
-                FileResult::Read(opening, file, opened)
-            }
+            } => self.open(opening, file, &open),
             FileJob::ReadVersion(opening, version) => {
                 let opened = self.read_version(version.key);
                 self.note("earlier version not opened", opened.as_ref().err());
@@ -362,7 +307,37 @@ impl FileWorker<'_> {
                 self.note("Catalogue not changed", changed.as_ref().err());
                 FileResult::Changed(change, changed)
             }
+            FileJob::ReadList(request) => {
+                let read = self.lists.read(self.files, &request);
+                self.note("list not imported", read.as_ref().err());
+                FileResult::ListRead(request, read)
+            }
+            FileJob::ChangePrices(change) => {
+                let changed = self.prices.change(change);
+                self.note("prices not changed", changed.as_ref().err());
+                FileResult::PricesChanged(changed)
+            }
         }
+    }
+
+    /// Reads the Project in `file`, unless it is one of those that are `open`.
+    fn open(
+        &mut self,
+        opening: u64,
+        file: FileLocation,
+        open: &[(u64, FileLocation)],
+    ) -> FileResult {
+        let mut open = open.iter();
+        let known = open.find(|(_, other)| self.files.is_same_file(&file, other));
+        if let Some((known, _)) = known {
+            return FileResult::IsOpen(*known);
+        }
+        let opened = self.read(&file);
+        self.note("not opened", opened.as_ref().err());
+        if opened.is_ok() {
+            self.versions.opened(opening, &file);
+        }
+        FileResult::Read(opening, file, opened)
     }
 
     fn note(&self, message: &'static str, problem: Option<&FileProblem>) {
@@ -419,9 +394,11 @@ impl FileWorker<'_> {
         project: &Project,
     ) -> Result<(), FileProblem> {
         self.refuse_protected(file, protected)?;
-        let content = self
-            .exporters
-            .export(job, (project, &self.catalogue.catalogue()))?;
+        let content = self.exporters.export(
+            job,
+            project,
+            (&self.catalogue.catalogue(), self.prices.prices()),
+        )?;
         Ok(self.files.save(file, &mut |out| out.write_all(&content))?)
     }
 

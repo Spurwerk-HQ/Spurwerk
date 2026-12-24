@@ -13,7 +13,7 @@ use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_platform::api::FileLocation;
 
-use crate::project_files::FileProblem;
+use crate::file_problem::FileProblem;
 
 /// The importers in the order in which the user sees them.
 #[derive(Debug)]

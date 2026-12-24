@@ -36,6 +36,7 @@ thiserror.workspace = true
 png.workspace = true
 spwk-catalogue.workspace = true
 spwk-document-builder.workspace = true
+spwk-prices.workspace = true
 spwk-project.workspace = true
 spwk-testkit.workspace = true
 spwk-track.workspace = true

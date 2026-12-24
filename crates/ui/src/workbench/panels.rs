@@ -138,6 +138,7 @@ impl Workbench {
                     self.fit_in(ui, &article, placement, line);
                 }
                 ViewRequest::Cut(dialog) => self.dialog = Some(OpenDialog::Cut(dialog)),
+                ViewRequest::Price(form) => self.project.edit_price(ui, form),
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;
                     self.project.run(ui, command, &self.translator);

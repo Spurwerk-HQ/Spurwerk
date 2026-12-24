@@ -486,6 +486,7 @@ version = "0.0.0"
 dependencies = [
  "glam",
  "spwk-attachment",
+ "spwk-prices",
  "spwk-shared-kernel",
 ]
 
@@ -529,13 +530,18 @@ dependencies = [
  "spwk-catalogue",
  "spwk-format-project",
  "spwk-image-decoder",
+ "spwk-import-csv",
  "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-layout-import",
+ "spwk-list-import",
  "spwk-ports-interchange",
  "spwk-ports-storage",
+ "spwk-prices",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-catalogue",
+ "spwk-store-prices",
  "spwk-theme",
 ]
 
@@ -557,6 +563,15 @@ dependencies = [
  "spwk-attachment",
  "thiserror",
  "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-csv"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
 ]
 
 [[package]]
@@ -599,6 +614,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-list-import"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+]
+
+[[package]]
 name = "spwk-ports-component"
 version = "0.0.0"
 dependencies = [
@@ -613,6 +638,7 @@ dependencies = [
  "spwk-document",
  "spwk-geometry",
  "spwk-ports-component",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-track",
@@ -629,6 +655,13 @@ dependencies = [
 
 [[package]]
 name = "spwk-ports-storage"
+version = "0.0.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "spwk-prices"
 version = "0.0.0"
 dependencies = [
  "thiserror",
@@ -661,6 +694,18 @@ dependencies = [
  "spwk-format-article",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "thiserror",
+]
+
+[[package]]
+name = "spwk-store-prices"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-prices",
  "thiserror",
 ]
 

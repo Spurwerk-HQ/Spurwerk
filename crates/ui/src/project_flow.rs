@@ -9,6 +9,7 @@ mod dialogs;
 mod help;
 mod imports;
 mod messages;
+mod prices;
 
 use std::collections::BTreeSet;
 use std::mem;
@@ -23,6 +24,7 @@ use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
+use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Kit;
@@ -38,6 +40,9 @@ use crate::exporters::Exporters;
 use crate::file_request::FileRequest;
 use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
+use crate::price_dialog::PriceDialog;
+use crate::price_form::PriceForm;
+use crate::price_import_dialog::PriceImportDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
@@ -68,6 +73,8 @@ pub(crate) enum FileCommand {
     ImportLayout,
     /// Lists what was imported into the Catalogue.
     DataSets,
+    /// Lists the prices of the user.
+    Prices,
     /// Lists the open Projects.
     Projects,
     /// Puts the shown Project away.
@@ -92,6 +99,8 @@ enum Goal {
     Export(Export),
     Import(CatalogueImporterDescriptor),
     ImportLayout,
+    /// Reading a price list.
+    ImportPrices(ListImporterDescriptor),
     /// Adding a file to this note.
     Attach(ObjectId),
     /// Writing a file of a note.
@@ -120,6 +129,12 @@ enum Step {
     Importing(ImportDialog),
     /// Shows what a layout of another program holds.
     PreviewingLayout(LayoutDialog),
+    /// Shows the prices of the user.
+    ListingPrices(PriceDialog),
+    /// Asks for the price of an article, from the list of the prices or without it.
+    Pricing(PriceForm, Option<PriceDialog>),
+    /// Shows what a price list would change.
+    ImportingPrices(Box<PriceImportDialog>),
     /// Shows the files of a note.
     ShowingAttachments(AttachmentDialog),
     /// Asks what a file of a note is.
@@ -164,6 +179,7 @@ pub(crate) struct Components {
     pub(crate) exporters: Exporters,
     pub(crate) importers: Vec<CatalogueImporterDescriptor>,
     pub(crate) layout_importers: Vec<LayoutImporterDescriptor>,
+    pub(crate) list_importers: Vec<ListImporterDescriptor>,
 }
 
 /// The open Project, with what the user is about to do with it.
@@ -270,6 +286,7 @@ impl ProjectFlow {
             FileCommand::DataSets => {
                 self.step = Step::ShowingDataSets(DataSetDialog::default());
             }
+            FileCommand::Prices => self.step = Step::ListingPrices(PriceDialog::default()),
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -322,6 +339,9 @@ impl ProjectFlow {
             Step::PreviewingLayout(dialog) => {
                 self.layout_dialog(ui, kit, (translator, lengths), dialog)
             }
+            Step::ListingPrices(dialog) => self.price_dialog(ui, kit, translator, dialog),
+            Step::Pricing(form, list) => self.price_form(ui, kit, translator, (form, list)),
+            Step::ImportingPrices(dialog) => self.price_import_dialog(ui, kit, translator, dialog),
             Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
             Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
             step @ (Step::Idle
@@ -369,6 +389,9 @@ impl ProjectFlow {
             | Step::ShowingDataSets(_)
             | Step::Importing(_)
             | Step::PreviewingLayout(_)
+            | Step::ListingPrices(_)
+            | Step::Pricing(..)
+            | Step::ImportingPrices(_)
             | Step::ShowingAttachments(_)
             | Step::Describing(_)
             | Step::Attaching(_)

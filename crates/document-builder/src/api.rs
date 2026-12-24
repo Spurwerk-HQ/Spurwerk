@@ -5,6 +5,7 @@
 
 pub use crate::note_picture::NotePicture;
 pub use crate::note_picture::note_pictures;
+pub use crate::part_costs::PartCosts;
 pub use crate::part_text::part_name;
 pub use crate::part_text::part_number;
 pub use crate::part_text::part_quantity;

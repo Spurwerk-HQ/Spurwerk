@@ -49,6 +49,7 @@ use crate::inspector::Inspector;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
+use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
@@ -101,6 +102,8 @@ pub(crate) enum ViewRequest {
     Describe(Arc<Article>),
     /// Goes to the imported data sets.
     ShowDataSets,
+    /// Asks for the price of a part.
+    Price(PriceForm),
     /// Asks whether to cut an article.
     Cut(CutDialog),
     /// Fits a turnout, which is held at this place, into the line of this piece.
@@ -250,7 +253,8 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Parts {
-            self.parts.show(ui, context, &self.selection);
+            let form = self.parts.show(ui, context, &self.selection);
+            self.requests.extend(form.map(ViewRequest::Price));
             return;
         }
         if let Some(description) = description(panel) {

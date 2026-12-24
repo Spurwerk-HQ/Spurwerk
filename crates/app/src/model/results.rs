@@ -19,10 +19,12 @@ use spwk_ui::api::ImportPreview;
 use spwk_ui::api::KeptVersion;
 use spwk_ui::api::KnownImport;
 use spwk_ui::api::LayoutPreview;
+use spwk_ui::api::ListPreview;
 use spwk_ui::api::MissingCollection;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::ProjectMessage;
 use spwk_ui::api::ProjectNotice as Notice;
+use spwk_ui::api::UnreadPrices;
 use spwk_ui::api::UnreadSets;
 
 use super::Model;
@@ -36,8 +38,11 @@ use super::problems::open_failure;
 use super::problems::save_problem;
 use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::ChangedCatalogue;
+use crate::file_problem::FileProblem;
+use crate::price_keeper::ChangedPrices;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
+use crate::project_files::Start;
 
 impl Model {
     /// Takes over what the file thread did; returns what the user has to know.
@@ -50,12 +55,7 @@ impl Model {
         let is_awaited = !matches!(result, FileResult::Kept(..));
         self.jobs = self.jobs.saturating_sub(is_awaited.into());
         let message = match result {
-            FileResult::Started(catalogue, unread) => {
-                let mut versions = self.versions.iter();
-                self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
-                self.catalogue = catalogue;
-                (unread != UnreadSets::default()).then(|| Notice::CatalogueUnread(unread).into())
-            }
+            FileResult::Started(start) => return self.started(start),
             FileResult::Previewed(_, Ok(read)) => Some(self.preview(read)),
             FileResult::Previewed(file, Err(problem)) => {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
@@ -74,6 +74,23 @@ impl Model {
             FileResult::Changed(change, Ok(changed)) => self.catalogue_changed(change, changed),
             FileResult::Changed(_, Err(problem)) => {
                 Some(Notice::CatalogueNotSaved(save_problem(&problem)).into())
+            }
+            FileResult::ListRead(request, Ok(list)) => {
+                Some(ProjectMessage::List(Arc::new(ListPreview {
+                    request,
+                    list,
+                })))
+            }
+            FileResult::ListRead(request, Err(problem)) => {
+                let name = request.file.name();
+                Some(Notice::ListNotImported(name, import_failure(&problem)).into())
+            }
+            FileResult::PricesChanged(Ok(ChangedPrices { prices, history })) => {
+                (self.prices, self.price_history) = (prices, history);
+                None
+            }
+            FileResult::PricesChanged(Err(problem)) => {
+                Some(Notice::PricesNotSaved(save_problem(&problem)).into())
             }
             FileResult::Noted => None,
             FileResult::Image(hash, image) => {
@@ -95,18 +112,7 @@ impl Model {
             FileResult::Exported(file, Err(problem)) => {
                 Some(Notice::NotExported(file.name(), save_problem(&problem)).into())
             }
-            FileResult::Kept(_, _, Ok(())) => {
-                self.has_told_failure = false;
-                None
-            }
-            FileResult::Kept(opening, state, Err(problem)) => {
-                if let Some(project) = self.opened(opening) {
-                    // The next attempt may succeed with the same state.
-                    project.kept = project.kept.filter(|kept| *kept != state);
-                }
-                let is_told = mem::replace(&mut self.has_told_failure, true);
-                (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
-            }
+            FileResult::Kept(opening, state, result) => self.kept(opening, state, result),
             FileResult::ReadVersion(opening, version, Ok(opened)) => {
                 return self.open_version(opening, version, opened);
             }
@@ -139,6 +145,46 @@ impl Model {
         Reaction {
             jobs: Vec::new(),
             messages: message.into_iter().collect(),
+        }
+    }
+
+    /// Notes whether a state of the Project with the number `opening` is kept as a version.
+    fn kept(
+        &mut self,
+        opening: u64,
+        state: u64,
+        result: Result<(), FileProblem>,
+    ) -> Option<ProjectMessage> {
+        let Err(problem) = result else {
+            self.has_told_failure = false;
+            return None;
+        };
+        if let Some(project) = self.opened(opening) {
+            // The next attempt may succeed with the same state.
+            project.kept = project.kept.filter(|kept| *kept != state);
+        }
+        let is_told = mem::replace(&mut self.has_told_failure, true);
+        (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
+    }
+
+    /// Takes over what the file thread found when it began.
+    fn started(&mut self, start: Start) -> Reaction {
+        let mut versions = self.versions.iter();
+        self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
+        self.catalogue = start.catalogue;
+        let is_unread = start.unread != UnreadSets::default();
+        let unread = is_unread.then_some(Notice::CatalogueUnread(start.unread));
+        let no_prices = match start.prices {
+            Ok(prices) => {
+                self.prices = prices;
+                None
+            }
+            Err(UnreadPrices) => Some(Notice::PricesUnread),
+        };
+        let notices = unread.into_iter().chain(no_prices);
+        Reaction {
+            jobs: Vec::new(),
+            messages: notices.map(ProjectMessage::from).collect(),
         }
     }
 
