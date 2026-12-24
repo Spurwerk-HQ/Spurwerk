@@ -10,7 +10,6 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NominalSize;
-use spwk_catalogue::api::TrackPlace;
 use spwk_track::api::Stock;
 use spwk_track::api::TrackDistances;
 
@@ -38,7 +37,7 @@ impl Project {
         let own = systems.find_map(|system| system.track_spacing.known().copied());
         let standard = || {
             let size = NominalSize::of(article.track.scale)?;
-            size.track_distance(TrackPlace::OpenLine)
+            Some(size.track_distances().first()?.distance)
         };
         let alike = catalogue.articles().filter(|one| are_alike(one, article));
         let radii = alike.filter_map(|article| {

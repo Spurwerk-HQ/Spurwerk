@@ -375,14 +375,22 @@ project-settings-track = Track
 project-settings-size = Size
 # Label of the choice between standard gauge and narrow gauges of the chosen size.
 project-settings-line = Line
-# A line in the choice of standard and narrow gauges. $name is its name by the standard NEM 010, such as H0m. $kind is standard, metre (from 850 mm in the original), narrow (from 650 mm), industrial (from 400 mm) or park (from 300 mm).
-project-settings-line-name = { $kind ->
-    [metre] { $name }, metre gauge
-    [narrow] { $name }, narrow gauge
-    [industrial] { $name }, industrial railway
-    [park] { $name }, park railway
-   *[standard] { $name }, standard gauge
-}
+# Choice in the field "Line". $name is the name of the track, such as H0. $standard is the standard with the gauge, such as NEM 010.
+line-standard-gauge = { $name }, standard gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 850 mm in the original. $name is the name of the track, such as H0m. $standard is the standard with the gauge, such as NEM 010.
+line-metre-gauge = { $name }, metre gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 650 mm in the original. $name is the name of the track, such as H0e. $standard is the standard with the gauge, such as NEM 010.
+line-narrow-gauge = { $name }, narrow gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 400 mm in the original. $name is the name of the track, such as H0i. $standard is the standard with the gauge, such as NEM 010.
+line-industrial-railway = { $name }, industrial railway ({ $standard })
+# Choice in the field "Line": narrow gauge from 300 mm in the original. $name is the name of the track, such as H0p. $standard is the standard with the gauge, such as NEM 010.
+line-park-railway = { $name }, park railway ({ $standard })
+# Choice in the field "Line": American narrow gauge. $name is the name of the track, such as HOn3. $inches is the gauge of the original in inches, such as 36. $standard is the standard with the gauge, such as NMRA S-3.2.
+line-inch-gauge = { $name }, { $inches }-inch gauge ({ $standard })
+# Choice in the field "Line": track of large scales for models of standard and of narrow gauge. $name is the name of the track, such as LS. $standard is the standard with the gauge, such as NMRA S-3.2.
+line-any-gauge = { $name }, every gauge ({ $standard })
+# Stands below a field with a value of a standard. $standard is its number, such as NEM 010. $edition is the year, month or day of its edition. $date is the day on which the value was read there.
+standard-origin = { $standard }, edition { $edition }, read on { $date }.
 # Stands in the choices of size and line while the numbers below are none of the usual ones.
 project-settings-own-value = Own value
 # Label of the field for the number behind the colon of the scale, 87 for 1:87.

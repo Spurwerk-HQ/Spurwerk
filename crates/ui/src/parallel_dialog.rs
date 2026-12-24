@@ -8,7 +8,8 @@ use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
 use spwk_catalogue::api::NominalSize;
-use spwk_catalogue::api::TrackPlace;
+use spwk_catalogue::api::TrackDistance;
+use spwk_catalogue::api::TrackUse;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::GeometryError;
 use spwk_geometry::api::Side;
@@ -31,6 +32,7 @@ use spwk_ui_kit::api::ParagraphKind;
 use crate::choice::Choice;
 use crate::measure_text::MeasureForm;
 use crate::project_desk::ProjectState;
+use crate::standard_text;
 
 const DISTANCES: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(10_000.0);
@@ -75,8 +77,8 @@ impl ParallelDialog {
     ) -> Self {
         let systems = system_distances(state, pieces, translator);
         let settings = state.project.settings();
-        let size = settings.scale().and_then(NominalSize::of);
-        let distance = size.and_then(|size| size.track_distance(TrackPlace::OpenLine));
+        let standard = standard_distances(settings);
+        let distance = standard.first().map(|known| known.distance);
         let own = systems.first().map(|(_, distance)| *distance);
         Self {
             beside: Beside {
@@ -165,33 +167,53 @@ impl ParallelDialog {
             .show(ui, kit);
     }
 
-    /// The distances of the track systems and those that NEM 112 has for the scale of the Project.
+    /// The distances of the track systems and those of the standards for the scale of the Project.
     fn standard_distance(
         &mut self,
         ui: &mut Ui,
         form: MeasureForm<'_>,
         settings: &ProjectSettings,
     ) {
-        let size = settings.scale().and_then(NominalSize::of);
-        let text = |id| form.translator.text(id).into_owned();
-        let places = [
-            (MessageId::new("parallel-open-line"), TrackPlace::OpenLine),
-            (MessageId::new("parallel-station"), TrackPlace::Station),
-        ];
-        let known = places
-            .into_iter()
-            .filter_map(|(name, place)| Some((text(name), size?.track_distance(place)?)));
+        let translator = form.translator;
+        let standard = standard_distances(settings);
+        let chosen = standard
+            .iter()
+            .find(|known| known.distance == self.beside.distance);
+        let hint = chosen.map(|known| standard_text::origin(known.standard, translator));
+        let known = standard
+            .iter()
+            .map(|known| (use_name(known, translator), known.distance));
         let known: Vec<_> = self.systems.iter().cloned().chain(known).collect();
         if known.is_empty() {
             return;
         }
-        let own = text(MessageId::new("parallel-own-distance"));
-        let field = Choice::new(MessageId::new("parallel-place")).no_choice(&own);
+        let own = translator.text(MessageId::new("parallel-own-distance"));
+        let field = Choice::new(MessageId::new("parallel-place"))
+            .hint(hint.as_deref())
+            .no_choice(&own);
         let look = (form.kit, form.translator);
         if let Some(distance) = field.show(ui, look, known, self.beside.distance) {
             self.beside.distance = distance;
         }
     }
+}
+
+/// The distances of the standards for the scale of the Project; the first is the usual one.
+fn standard_distances(settings: &ProjectSettings) -> Vec<TrackDistance> {
+    let size = settings.scale().and_then(NominalSize::of);
+    size.map_or_else(Vec::new, NominalSize::track_distances)
+}
+
+/// What a distance is for, with the standard that has it.
+fn use_name(known: &TrackDistance, translator: &Translator) -> String {
+    let id = match known.track_use {
+        TrackUse::OpenLine => MessageId::new("parallel-open-line"),
+        TrackUse::Station => MessageId::new("parallel-station"),
+        TrackUse::Since1969 => MessageId::new("parallel-since-1969"),
+        TrackUse::Since1920 => MessageId::new("parallel-since-1920"),
+        TrackUse::Before1920 | _ => MessageId::new("parallel-before-1920"),
+    };
+    translator.text(id).into_owned()
 }
 
 /// The distance between tracks for which each track system of `pieces` is made, with its name.

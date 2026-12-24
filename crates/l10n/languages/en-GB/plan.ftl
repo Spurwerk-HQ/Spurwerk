@@ -370,6 +370,12 @@ parallel-place = Standard distance
 parallel-open-line = Open line (NEM 112)
 # Choice in the field "Standard distance": the distance inside stations. NEM 112 is the number of a standard.
 parallel-station = Station (NEM 112)
+# Choice in the field "Standard distance": the distance for American railways since 1969. NMRA RP-7.1 is the number of a standard.
+parallel-since-1969 = Since 1969 (NMRA RP-7.1)
+# Choice in the field "Standard distance": the distance for American railways between 1920 and 1969. NMRA RP-7.1 is the number of a standard.
+parallel-since-1920 = 1920 to 1969 (NMRA RP-7.1)
+# Choice in the field "Standard distance": the distance for American railways before 1920 and for narrow gauge. NMRA RP-7.1 is the number of a standard.
+parallel-before-1920 = Before 1920, narrow gauge (NMRA RP-7.1)
 # Choice in the field "Standard distance": the distance for which a track system is made. $name is the name of the system, such as "C Track".
 parallel-system = { $name } (track system)
 # Stands in the field "Standard distance" while the distance is another one.
@@ -444,8 +450,8 @@ easement-title = Easement
 easement-apply = Apply
 # Label of the field that chooses the easement.
 easement-kind = Easement
-# Explains the field "Easement". NEM 113 is the number of a standard; its easement is the choice "Normal".
-easement-kind-hint = Normal has the offset of NEM 113 for the gauge of the Project.
+# Explains the field "Easement"; "Normal" is one of its choices. $standard is the number of a standard, such as NEM 113. $edition is the year of its edition. $date is the day on which the value was read there.
+easement-kind-origin = Normal has the offset of { $standard } for the gauge of the Project (edition { $edition }, read on { $date }).
 # Explains the field "Easement" where it offers no easements of usual length.
 easement-no-gauge = Sharp, normal and broad easements need a gauge in the Project settings for which NEM 113 has a value.
 # Choice in the field "Easement": the pieces follow each other directly.

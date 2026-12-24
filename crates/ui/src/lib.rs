@@ -73,6 +73,7 @@ mod shape_dialog;
 mod shortcut_page;
 mod shortcut_text;
 mod situation;
+mod standard_text;
 mod toast_queue;
 mod tool_command;
 mod track_command;

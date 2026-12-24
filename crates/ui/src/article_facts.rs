@@ -12,7 +12,6 @@ use spwk_catalogue::api::MeasureField;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Value;
 use spwk_l10n::api::Arguments;
-use spwk_l10n::api::Date;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::LengthUnit;
@@ -23,6 +22,7 @@ use crate::catalogue_filter::TrackSize;
 use crate::catalogue_text;
 use crate::measure_text::Quantity;
 use crate::measure_text::with_unit;
+use crate::standard_text::day;
 
 /// What the words depend on.
 #[derive(Clone, Copy)]
@@ -158,17 +158,6 @@ fn source_text(source: &DataSource, translator: &Translator) -> String {
     )
 }
 
-/// The day that RFC 3339 writes as `text`.
-fn day(text: &str) -> Option<Date> {
-    let mut parts = text.split('-');
-    let date = Date {
-        year: parts.next()?.parse().ok()?,
-        month: parts.next()?.parse().ok()?,
-        day: parts.next()?.parse().ok()?,
-    };
-    parts.next().is_none().then_some(date)
-}
-
 fn field_name(field: MeasureField) -> MessageId {
     match field {
         MeasureField::Length => MessageId::new("measure-length"),
@@ -185,23 +174,5 @@ fn field_name(field: MeasureField) -> MessageId {
         MeasureField::Spacing => MessageId::new("measure-spacing"),
         MeasureField::Tracks => MessageId::new("measure-tracks"),
         MeasureField::Side | _ => MessageId::new("measure-side"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_day_is_read_as_rfc_3339_writes_it() {
-        let written = Date {
-            year: 2026,
-            month: 12,
-            day: 3,
-        };
-        assert_eq!(day("2026-12-03"), Some(written));
-        for wrong in ["", "2026-12", "2026-12-03-1", "x-1-1"] {
-            assert_eq!(day(wrong), None, "{wrong}");
-        }
     }
 }

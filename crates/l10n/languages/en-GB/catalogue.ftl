@@ -169,6 +169,8 @@ catalogue-size-all = All sizes
 catalogue-size-name = { $scale }, { $gauge }
 # A scale without a usual name.
 catalogue-scale = 1:{ $ratio }
+# A scale of American models with its usual name. $name is the name, such as HO, which looks like the H0 of Europe. $ratio is the number behind the colon, such as 87.1.
+catalogue-scale-name = { $name } (1:{ $ratio })
 # Label of the list that chooses the brand whose articles are shown, and title of the column with the brand.
 catalogue-brand = Brand
 # First option of the list of brands: articles of every brand.

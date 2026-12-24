@@ -34,7 +34,7 @@ may be longer than the one you buy: the parts list counts how many pieces it tak
 another beginning. You change its shape later with *Track > Change shape…*.
 
 **Track side by side:** a straight that you hold near a straight goes to the distance its track system has
-between two tracks. If the system names none, that is the distance of the standard NEM 112 for the scale.
+between two tracks. If the system names none, that is the distance of the standard for the scale.
 A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the
 system. The text beside the piece says how far the two lie apart. With the keyboard, use
 *Track > Parallel track…*.
@@ -90,7 +90,8 @@ measure before you can apply it.
 To lay track beside other track, select it and choose *Parallel track…* in the menu *Track*. Set the
 side, the number of tracks and the distance. It starts with the distance for which the track system of
 the pieces is made, if the Catalogue knows it. For the usual scales the dialog offers the distances of
-the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has
+the European standard NEM 112 for open line and for stations, and those of the American NMRA RP-7.1 for
+three periods. Below the field stands which edition the distance comes from. Left and right are seen along the piece that has
 the focus. Turnouts among the selected pieces get no parallel.
 
 ## Ease the way into a curve {#easement}

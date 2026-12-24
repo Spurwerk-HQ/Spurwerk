@@ -35,7 +35,9 @@ says when the folder does not exist and asks before it replaces a file.
 
 - **Name of the layout** stands on printed plans and lists.
 - **Size** is the usual name of the scale, such as *H0*. It sets the scale and the gauge. *Line* offers
-  the narrow gauges of that size, such as *H0m*. The names and values follow the standard NEM 010.
+  the gauges of that size, narrow ones such as *H0m* included. They follow the European standard NEM 010
+  and the American standard NMRA S-3.2. Where the two differ, *Line* offers both values. Names that only
+  the American standard has show the ratio, because *HO (1:87.1)* and *H0* look alike.
 - **Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm.
 - **Limit the radius of curves** marks every curve below the smallest radius as an error on the plan.
 - **Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined.

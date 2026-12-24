@@ -196,13 +196,16 @@ impl CataloguePanel {
 
     fn filter(&self, choices: &FilterChoices, settings: &ProjectSettings) -> Filter {
         let size = match self.size {
-            SizeChoice::OfProject => TrackSize::of_project(settings),
-            SizeChoice::Chosen(size) => size,
+            SizeChoice::OfProject => {
+                let size = TrackSize::of_project(settings);
+                size.and_then(|size| size.nearest(&choices.sizes))
+            }
+            SizeChoice::Chosen(size) => size.filter(|size| choices.sizes.contains(size)),
         };
         let brand = self.brand.clone();
         Filter {
             text: self.text.clone(),
-            size: size.filter(|size| choices.sizes.contains(size)),
+            size,
             brand: brand.filter(|brand| choices.brands.contains(brand)),
         }
     }

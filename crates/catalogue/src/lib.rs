@@ -19,11 +19,13 @@ mod measures;
 mod measures_check;
 mod mirror_image;
 mod names;
+mod nmra_track;
 mod nominal_size;
 mod origin;
 mod published_set;
 mod sha1;
 mod source;
+mod standard;
 #[cfg(test)]
 mod test_measures;
 mod track_geometry;

@@ -87,19 +87,21 @@ pub(crate) fn unread(sets: UnreadSets, translator: &Translator) -> Vec<String> {
     found.map(text).collect()
 }
 
-/// The usual name of a scale, or its ratio, such as "H0" or "1:64".
+/// The usual name of a scale, or its ratio, such as "H0", "HO (1:87.1)" or "1:76".
 pub(crate) fn scale_name(scale: Scale, translator: &Translator) -> String {
-    NominalSize::of(scale).map_or_else(
-        || {
-            let ratio = Number {
-                value: scale.ratio(),
-                decimals: 1,
-            };
-            let ratio = Arguments::new().number("ratio", ratio);
-            translator.text_with(MessageId::new("catalogue-scale"), &ratio)
-        },
-        |size| size.name().to_owned(),
-    )
+    let ratio = Number {
+        value: scale.ratio(),
+        decimals: 1,
+    };
+    let values = Arguments::new().number("ratio", ratio);
+    match NominalSize::of(scale) {
+        Some(size) if size.is_american() => {
+            let values = values.text("name", size.name());
+            translator.text_with(MessageId::new("catalogue-scale-name"), &values)
+        }
+        Some(size) => size.name().to_owned(),
+        None => translator.text_with(MessageId::new("catalogue-scale"), &values),
+    }
 }
 
 /// The size with its usual name, such as "H0, 16.5 mm".

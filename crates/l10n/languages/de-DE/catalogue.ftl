@@ -106,6 +106,7 @@ catalogue-size = Größe
 catalogue-size-all = Alle Größen
 catalogue-size-name = { $scale }, { $gauge }
 catalogue-scale = 1:{ $ratio }
+catalogue-scale-name = { $name } (1:{ $ratio })
 catalogue-brand = Marke
 catalogue-brand-all = Alle Marken
 catalogue-articles = Artikel

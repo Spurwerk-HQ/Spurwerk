@@ -267,13 +267,14 @@ project-settings-name-hint = Steht auf gedruckten Plänen und Listen.
 project-settings-track = Gleis
 project-settings-size = Nenngröße
 project-settings-line = Strecke
-project-settings-line-name = { $kind ->
-    [metre] { $name }, Meterspur
-    [narrow] { $name }, Schmalspur
-    [industrial] { $name }, Feldbahn
-    [park] { $name }, Parkbahn
-   *[standard] { $name }, Normalspur
-}
+line-standard-gauge = { $name }, Normalspur ({ $standard })
+line-metre-gauge = { $name }, Meterspur ({ $standard })
+line-narrow-gauge = { $name }, Schmalspur ({ $standard })
+line-industrial-railway = { $name }, Feldbahn ({ $standard })
+line-park-railway = { $name }, Parkbahn ({ $standard })
+line-inch-gauge = { $name }, { $inches } Zoll Spurweite ({ $standard })
+line-any-gauge = { $name }, jede Spurweite ({ $standard })
+standard-origin = { $standard }, Ausgabe { $edition }, gelesen am { $date }.
 project-settings-own-value = Eigener Wert
 project-settings-scale = Maßstab 1:
 project-settings-gauge = Spurweite
