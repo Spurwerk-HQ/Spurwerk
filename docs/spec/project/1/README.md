@@ -91,7 +91,10 @@ Beyond the schemas these rules hold:
 - **Shapes.** A piece with an `article` alone has the shape of that article; if the file does not
   embed it, the piece has no shape until the reader finds the article. A piece with a `geometry`
   has that shape: it is free track, or with an `article` flex track. With `cut` it is a part that was cut from
-  an article that is no flex track.
+  an article that is no flex track. Free track may have several ways, each in the `positions` that
+  open it, like a turnout. `importedAs` occurs on free track only: it keeps what the file of
+  another program says about a piece that no article matches, and `geometry` is then the shape in
+  that file. A program must not make a catalogue entry of it.
 - **Ways.** The curves of a way follow each other: each starts where the one before ends, in the
   same direction. An endpoint looks away from the track. A way that starts or ends at an endpoint
   lies there with its end; an end at no endpoint is a buffer stop.

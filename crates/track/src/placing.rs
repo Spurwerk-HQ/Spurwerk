@@ -20,6 +20,7 @@ use crate::connecting::Tolerance;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::object::Object;
+use crate::piece::ImportedAs;
 use crate::piece::Piece;
 use crate::piece::Source;
 use crate::plan::TrackPlan;
@@ -36,6 +37,8 @@ pub struct NewPiece {
     pub placement: Placement,
     /// The layer it goes on.
     pub layer: ObjectId,
+    /// What a file it was imported from says about it, while it has no article.
+    pub imported_as: Option<Arc<ImportedAs>>,
 }
 
 impl NewPiece {
@@ -52,6 +55,7 @@ impl NewPiece {
             geometry: Arc::new(article.track.geometry.clone()),
             placement,
             layer,
+            imported_as: None,
         }
     }
 
@@ -63,6 +67,7 @@ impl NewPiece {
             geometry: Arc::new(TrackGeometry::of_curve(curve)),
             placement: Placement::IDENTITY,
             layer,
+            imported_as: None,
         }
     }
 
@@ -83,6 +88,7 @@ impl NewPiece {
             placement: self.placement,
             layer: self.layer,
             is_locked: false,
+            imported_as: self.imported_as,
         }
     }
 }

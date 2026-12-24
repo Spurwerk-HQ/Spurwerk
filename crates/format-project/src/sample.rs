@@ -47,6 +47,7 @@ use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Frame;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::Label;
 use spwk_track::api::Layer;
@@ -259,6 +260,36 @@ fn part_of_article(layer: ObjectId) -> Piece {
         placement: Placement::new(DVec2::new(0.0, -100.0), Angle::ZERO),
         layer,
         is_locked: false,
+        imported_as: None,
+    }
+}
+
+/// A turnout of an imported layout that has no article.
+fn imported_turnout(layer: ObjectId) -> Piece {
+    let straight = Curve::straight(Pose::default(), mm(160.0)).unwrap();
+    let branch = Curve::arc(
+        Pose::default(),
+        mm(600.0),
+        Side::Right,
+        Angle::from_degrees(15.0),
+    );
+    let branch = branch.unwrap();
+    let ends = vec![Pose::default().reversed(), straight.end(), branch.end()];
+    let positions = [("Normal", straight), ("Reverse", branch)];
+    let positions = positions.map(|(name, curve)| (name.to_owned(), vec![vec![curve]]));
+    Piece {
+        id: ObjectId::new(41).unwrap(),
+        source: Source::Free,
+        geometry: Some(Arc::new(TrackGeometry::new(ends, positions).unwrap())),
+        placement: Placement::new(DVec2::new(0.0, -200.0), Angle::ZERO),
+        layer,
+        is_locked: false,
+        imported_as: Some(Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: "Beispiel".to_owned(),
+            number: "4711".to_owned(),
+            name: "Weiche rechts".to_owned(),
+        })),
     }
 }
 
@@ -303,6 +334,7 @@ fn small_layout() -> Project {
         placement,
         layer: ground,
         is_locked: false,
+        imported_as: None,
     };
     let of = |id, article, placement| {
         let geometry = shape(&articles, article);
@@ -352,6 +384,7 @@ fn small_layout() -> Project {
             at(-500.0, 0.0),
         ),
         part_of_article(ground),
+        imported_turnout(ground),
     ];
     let end = |piece, index| EndpointRef {
         piece,

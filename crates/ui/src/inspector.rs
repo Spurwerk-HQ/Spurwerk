@@ -27,7 +27,6 @@ use spwk_track::api::Insulation;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
-use spwk_track::api::Source;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::object_name;
 use spwk_ui_kit::api::CheckBox;
@@ -48,6 +47,8 @@ use crate::measure_fields::SHORTEST_TRACK;
 use crate::measure_fields::SMALLEST_TURN;
 use crate::measure_text::MeasureForm;
 use crate::project_desk::ProjectAccess;
+
+mod imported;
 
 /// The panel with the fields of the selected drawing object.
 #[derive(Debug, Default)]
@@ -154,6 +155,10 @@ impl<'a> Inspected<'a> {
 
     fn piece(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let track = self.section(ui, OBJECT, |ui| self.shape(ui, piece));
+        if let Some(own) = &piece.imported_as {
+            let title = MessageId::new("inspector-imported");
+            self.section(ui, title, |ui| imported::show(ui, self.context, own));
+        }
         let position = self.section(ui, MessageId::new("inspector-position"), |ui| {
             self.position(ui, piece)
         });
@@ -232,8 +237,8 @@ impl<'a> Inspected<'a> {
     /// The measures of the track; those of track without a fixed shape can be changed.
     fn shape(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let curves = piece.curves();
-        let curve = match (piece.source, curves.as_slice()) {
-            (Source::Free | Source::Flex(_), [curve]) => Some(curve),
+        let curve = match curves.as_slice() {
+            [curve] if piece.has_free_shape() => Some(curve),
             _ => None,
         };
         let reshaped = match curve.map(|curve| (curve.start(), curve.shape())) {

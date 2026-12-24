@@ -39,6 +39,19 @@ impl Source {
     }
 }
 
+/// What the file of another program says about a piece of track that was imported from it.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ImportedAs {
+    /// The program that wrote the file.
+    pub tool: String,
+    /// The brand, or an empty text.
+    pub brand: String,
+    /// The article number, or an empty text.
+    pub number: String,
+    /// The name, or an empty text.
+    pub name: String,
+}
+
 /// One placed piece of track.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Piece {
@@ -54,6 +67,8 @@ pub struct Piece {
     pub layer: ObjectId,
     /// Whether the piece is locked against changes.
     pub is_locked: bool,
+    /// What a file it was imported from says about it, while it has no article.
+    pub imported_as: Option<Arc<ImportedAs>>,
 }
 
 impl Piece {
@@ -100,6 +115,18 @@ impl Piece {
         let mut ways = self.geometry.as_deref()?.routes();
         let way = ways.next()?;
         ways.next().is_none().then_some(way)
+    }
+
+    /// Whether the piece can take another shape: free or flex track between two ends.
+    #[must_use]
+    pub fn has_free_shape(&self) -> bool {
+        matches!(self.source, Source::Free | Source::Flex(_)) && self.is_plain()
+    }
+
+    /// Whether one way joins two ends of the piece.
+    pub(crate) fn is_plain(&self) -> bool {
+        let way = self.only_way().map(|way| (way.from(), way.to()));
+        matches!(way, Some((Some(_), Some(_))))
     }
 
     /// Every curve of the piece on the layout.

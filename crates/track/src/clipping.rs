@@ -96,6 +96,7 @@ impl TrackPlan {
                     geometry: Arc::clone(piece.geometry.as_ref()?),
                     placement: piece.placement,
                     layer: piece.layer,
+                    imported_as: piece.imported_as.clone(),
                 })
             })
             .collect();

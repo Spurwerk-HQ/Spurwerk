@@ -167,6 +167,7 @@ pub(crate) fn fork() -> TrackPlan {
             geometry: Arc::new(shape),
             placement: Placement::IDENTITY,
             layer,
+            imported_as: None,
         },
         straight(ends[1]),
         straight(ends[2]),

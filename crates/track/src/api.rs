@@ -38,6 +38,7 @@ pub use crate::note::NoteFile;
 pub use crate::object::Object;
 pub use crate::passage::Passage;
 pub use crate::piece::EndpointRef;
+pub use crate::piece::ImportedAs;
 pub use crate::piece::Piece;
 pub use crate::piece::Source;
 pub use crate::placing::NewPiece;

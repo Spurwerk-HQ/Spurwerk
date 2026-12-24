@@ -170,6 +170,7 @@ mod tests {
         let geometry = turnout_to(Side::Left);
         let placement = plan.placement_at(&geometry, EndpointIndex(0), end, false);
         let turnout = NewPiece {
+            imported_as: None,
             source: Source::Article(LEFT),
             geometry: Arc::new(geometry),
             placement: placement.unwrap(),

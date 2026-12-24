@@ -106,6 +106,7 @@ mod tests {
             geometry: Arc::new(geometry),
             placement: Placement::IDENTITY,
             layer: TrackPlan::default().layers()[0].id,
+            imported_as: None,
         }
     }
 

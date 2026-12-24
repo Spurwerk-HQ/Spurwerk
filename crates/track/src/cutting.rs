@@ -113,7 +113,11 @@ impl TrackPlan {
             rest = reversed(&rest);
         }
         curves.extend(rest);
-        let merged = with_shape(first, first.id, of_way(curves)?);
+        let imported_as = first.imported_as.clone();
+        let merged = Piece {
+            imported_as: imported_as.filter(|own| second.imported_as.as_ref() == Some(own)),
+            ..with_shape(first, first.id, of_way(curves)?)
+        };
 
         let mut edit = Edit::default();
         let both = BTreeSet::from([first.id, second.id]);
@@ -162,16 +166,13 @@ fn cuttable(piece: &Piece, cutting: Cutting) -> Result<Piece, Refusal> {
 
 /// The curves of a piece with one way and no fixed shape, on the layout.
 pub(crate) fn way(piece: &Piece) -> Result<Vec<Curve>, Refusal> {
-    let geometry = piece.geometry.as_deref().ok_or(Refusal::UnknownShape)?;
-    let mut routes = geometry.routes();
-    match (piece.source, routes.next(), routes.next()) {
-        (Source::Free | Source::Flex(_) | Source::Cut(_), Some(route), None) => Ok(route
-            .curves()
-            .iter()
-            .map(|curve| curve.placed(piece.placement))
-            .collect()),
-        _ => Err(Refusal::FixedShape),
+    if piece.geometry.is_none() {
+        return Err(Refusal::UnknownShape);
     }
+    let is_loose = !matches!(piece.source, Source::Article(_)) && piece.is_plain();
+    let way = piece.only_way().filter(|_| is_loose);
+    let curves = way.ok_or(Refusal::FixedShape)?.curves().iter();
+    Ok(curves.map(|curve| curve.placed(piece.placement)).collect())
 }
 
 pub(crate) fn reversed(curves: &[Curve]) -> Vec<Curve> {
@@ -227,9 +228,14 @@ mod tests {
     use spwk_catalogue::api::ArticleId;
 
     use super::*;
+    use crate::connecting::Tolerance;
+    use crate::piece::ImportedAs;
+    use crate::placing::NewPiece;
+    use crate::test_track::after;
     use crate::test_track::fork;
     use crate::test_track::id;
     use crate::test_track::line_of;
+    use crate::test_track::with;
 
     fn lengths(plan: &TrackPlan) -> Vec<f64> {
         plan.pieces()
@@ -241,6 +247,69 @@ mod tests {
                     .sum()
             })
             .collect()
+    }
+
+    #[test]
+    fn free_track_with_several_ways_or_one_end_keeps_its_shape() {
+        let plan = fork();
+        let middle = DVec2::new(100.0, 0.0);
+        let cut = plan.split(id(2), middle, id(9), Cutting::AnyTrack);
+        assert_eq!(cut, Err(Refusal::FixedShape));
+        let bent = plan.reshape(
+            id(2),
+            plan.piece(id(1)).unwrap().curves(),
+            Tolerance::default(),
+        );
+        assert_eq!(bent, Err(Refusal::FixedShape));
+
+        let curve = Curve::between(DVec2::ZERO, DVec2::new(100.0, 0.0)).unwrap();
+        let ways = [(String::new(), vec![vec![curve]])];
+        let buffer = TrackGeometry::new(vec![curve.start().reversed()], ways).unwrap();
+        let layer = plan.layers()[0].id;
+        let buffer = NewPiece {
+            geometry: Arc::new(buffer),
+            ..NewPiece::free(curve, layer)
+        };
+        let plan = with(&TrackPlan::default(), [buffer]);
+        assert!(!plan.piece(id(1)).unwrap().has_free_shape());
+        let cut = plan.split(id(1), middle, id(9), Cutting::AnyTrack);
+        assert_eq!(cut, Err(Refusal::FixedShape));
+    }
+
+    #[test]
+    fn the_parts_of_an_imported_piece_know_where_it_is_from() {
+        let imported = |name: &str| {
+            Some(Arc::new(ImportedAs {
+                tool: "Example".to_owned(),
+                brand: String::new(),
+                number: "1".to_owned(),
+                name: name.to_owned(),
+            }))
+        };
+        let line = line_of(2);
+        let pieces = line.pieces().zip([imported("one"), imported("other")]);
+        let pieces = pieces.map(|(piece, imported_as)| Piece {
+            imported_as,
+            ..Piece::clone(piece)
+        });
+        let layers = line.layers().to_vec();
+        let plan = TrackPlan::from_parts(layers, pieces, line.connections()).unwrap();
+        let edit = plan.split(id(1), DVec2::new(50.0, 0.0), id(9), Cutting::LooseTrack);
+        let halves = after(&plan, &edit.unwrap());
+        let of = |plan: &TrackPlan, number| plan.piece(id(number)).unwrap().imported_as.clone();
+        assert_eq!(
+            (of(&halves, 1), of(&halves, 9)),
+            (imported("one"), imported("one"))
+        );
+
+        let joint = |piece| EndpointRef {
+            piece: id(piece),
+            index: END,
+        };
+        let whole = after(&halves, &halves.merge(joint(1)).unwrap());
+        assert_eq!(of(&whole, 1), imported("one"));
+        let mixed = after(&whole, &whole.merge(joint(1)).unwrap());
+        assert_eq!(of(&mixed, 1), None);
     }
 
     #[test]

@@ -199,7 +199,7 @@ impl TrackCommand {
                 Some(ShapeDialog::new(ShapeUse::New(layer), usual))
             }
             Self::ChangeShape => {
-                let piece = chosen_piece(situation).filter(|piece| has_free_shape(piece))?;
+                let piece = chosen_piece(situation).filter(|piece| piece.has_free_shape())?;
                 let [curve] = piece.curves().try_into().ok()?;
                 Some(ShapeDialog::new(ShapeUse::Change(piece.id), curve))
             }
@@ -275,7 +275,8 @@ impl TrackCommand {
             Self::Merge => {
                 let [one, other] = editable_pair(situation)?;
                 let [first, second] = [track.piece(one)?, track.piece(other)?];
-                let can_merge = first.source == second.source && has_free_shape(first);
+                let is_loose = first.has_free_shape() && second.has_free_shape();
+                let can_merge = is_loose && first.source == second.source;
                 let mut joints = track.connections_of(one);
                 let joint = joints.find(|(_, end)| end.piece == other);
                 joint.filter(|_| can_merge).map(|(end, _)| Edit::Merge(end))
@@ -373,11 +374,4 @@ fn middle<'a>(situation: &Situation<'a>) -> Option<(&'a Piece, DVec2)> {
     let [curve] = piece.curves().try_into().ok()?;
     let middle: Pose = Curve::pose_at(&curve, curve.length() * 0.5);
     Some((piece, middle.position))
-}
-
-const fn has_free_shape(piece: &Piece) -> bool {
-    match piece.source {
-        Source::Free | Source::Flex(_) => true,
-        Source::Article(_) | Source::Cut(_) => false,
-    }
 }

@@ -195,6 +195,8 @@ not the last one can be deleted, so no object disappears with its layer.
   other end keeps its place and its direction, and a straight that joins nothing turns about it. Ring,
   label, minimum radius and typed length are those of *Draw track*.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
+- Free track from an imported layout shows a section "Imported from" with the format and the brand,
+  number and name that the file gives. The fields can be read and copied, not changed.
 
 ## 5. Overlays
 

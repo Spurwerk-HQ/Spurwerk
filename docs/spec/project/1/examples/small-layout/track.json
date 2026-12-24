@@ -464,6 +464,96 @@
         "mirrored": false,
         "rotationDeg": 0.0
       }
+    },
+    {
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              160.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          },
+          {
+            "atMm": [
+              155.29142706151242,
+              -20.44450422655902
+            ],
+            "directionDeg": -14.999999999999982
+          }
+        ],
+        "positions": [
+          {
+            "name": "Normal",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 160.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          },
+          {
+            "name": "Reverse",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    -0.0016666666666666668,
+                    -0.0016666666666666668
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 157.07963267948963,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 41,
+      "importedAs": {
+        "brand": "Beispiel",
+        "name": "Weiche rechts",
+        "number": "4711",
+        "tool": "Example planner"
+      },
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -200.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
+      }
     }
   ]
 }

@@ -9,6 +9,7 @@ use spwk_attachment::api::Attachment;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::check_storage;
 use spwk_testkit::api::sample_photo;
@@ -126,7 +127,7 @@ fn a_damaged_part_leaves_the_others() {
         let kept = &opened.scope;
         let has_settings = kept.settings() == project.settings();
         assert_eq!(has_settings, name != PROJECT);
-        let count = if name == TRACK { 0 } else { 9 };
+        let count = if name == TRACK { 0 } else { 10 };
         assert_eq!(kept.track().pieces().len(), count);
 
         let copy = storage().write(kept).unwrap();
@@ -144,8 +145,30 @@ fn articles_of_a_damaged_part_are_lost_but_their_pieces_stay() {
     let with_shape = opened.scope.track().pieces();
     assert_eq!(
         with_shape.filter(|piece| piece.geometry.is_some()).count(),
-        4
+        5
     );
+}
+
+#[test]
+fn an_imported_turnout_keeps_its_ways_and_its_origin() {
+    let [_, (_, written)] = sample::all();
+    let read = read(&sample_file()).unwrap().scope;
+    let imported = |project: &Project| {
+        let pieces = project.track().pieces();
+        pieces
+            .filter(|piece| piece.imported_as.is_some())
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let kept = imported(&read);
+    assert_eq!(kept, imported(&written));
+    let geometry = kept[0].geometry.as_deref().unwrap();
+    let positions: Vec<_> = geometry
+        .positions()
+        .iter()
+        .map(|position| position.name.as_str())
+        .collect();
+    assert_eq!(positions, ["Normal", "Reverse"]);
 }
 
 #[test]
@@ -155,7 +178,7 @@ fn a_newer_part_is_read_as_far_as_it_is_known() {
     };
     let known = read(&changed(newer)).unwrap();
     assert_eq!(known.access, Access::ReadOnly(Vec::new()));
-    assert_eq!(known.scope.track().pieces().len(), 9);
+    assert_eq!(known.scope.track().pieces().len(), 10);
 
     let unknown = read(&changed(|entries| {
         newer(entries);
@@ -215,7 +238,7 @@ fn a_part_that_cannot_be_carried_over_is_reported_and_the_file_not_replaced() {
         problem: PartProblem::NotMigrated,
     };
     assert_eq!(opened.access, Access::ReadOnly(vec![report]));
-    assert_eq!(opened.scope.track().pieces().len(), 9);
+    assert_eq!(opened.scope.track().pieces().len(), 10);
 }
 
 #[test]

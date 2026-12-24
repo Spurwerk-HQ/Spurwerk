@@ -17,7 +17,6 @@ use crate::drawing::curve_between;
 use crate::drawing::curve_towards;
 use crate::drawing::keeps;
 use crate::piece::EndpointRef;
-use crate::piece::Source;
 use crate::plan::TrackPlan;
 
 impl DrawnTrack {
@@ -61,8 +60,7 @@ impl TrackPlan {
     #[must_use]
     pub fn handle_near(&self, id: ObjectId, point: DVec2, reach: Length) -> Option<EndpointIndex> {
         let piece = self.piece(id)?;
-        let is_bent = matches!(piece.source, Source::Free | Source::Flex(_));
-        if !is_bent || !self.is_editable(id) || piece.curves().len() != 1 {
+        if !piece.has_free_shape() || !self.is_editable(id) || piece.curves().len() != 1 {
             return None;
         }
         let ends = self.open_ends_of(id);

@@ -48,6 +48,7 @@ mod exports;
 mod findings;
 mod full_screen;
 mod help;
+mod imported_track;
 mod imports;
 mod joining;
 mod layers;

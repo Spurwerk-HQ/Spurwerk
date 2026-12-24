@@ -58,6 +58,7 @@ impl Link {
             geometry: Arc::new(TrackGeometry::of_curve(curve)),
             placement: Placement::IDENTITY,
             layer: self.layer,
+            imported_as: None,
         })
     }
 }

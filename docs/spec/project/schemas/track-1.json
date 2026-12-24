@@ -313,6 +313,35 @@
       "minimum": 1,
       "type": "integer"
     },
+    "ImportedValue": {
+      "additionalProperties": false,
+      "description": "Where a piece of an imported layout comes from. Its shape is not that of an article.",
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/Text",
+          "description": "The brand, which may be empty."
+        },
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name, which may be empty."
+        },
+        "number": {
+          "$ref": "#/$defs/Text",
+          "description": "The article number, which may be empty."
+        },
+        "tool": {
+          "$ref": "#/$defs/Text",
+          "description": "The program that wrote the file."
+        }
+      },
+      "required": [
+        "tool",
+        "brand",
+        "number",
+        "name"
+      ],
+      "type": "object"
+    },
     "InsulatedValue": {
       "description": "The rails that an insulated joint interrupts, seen from its first endpoint looking away from the\npiece.",
       "enum": [
@@ -409,6 +438,17 @@
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The ID, which no layer, drawing object or other piece has."
+        },
+        "importedAs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImportedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a file that the piece was imported from says about it; only for free track."
         },
         "layer": {
           "$ref": "#/$defs/Id",

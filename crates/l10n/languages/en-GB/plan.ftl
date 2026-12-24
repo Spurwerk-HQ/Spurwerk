@@ -212,6 +212,16 @@ inspector-angle = Angle
 inspector-way-between = Way between
 # The least radius that a piece of track has along its way.
 inspector-smallest-radius = Smallest radius
+# Heading of the part of the form with what the file of another program says about a piece of track that no article matches.
+inspector-imported = Imported from
+# Label of the name of the program whose file the piece came from. Beside the field, so it has to be short.
+inspector-imported-format = Format
+# Label of the brand that the file names for the piece. Beside the field, so it has to be short.
+inspector-imported-brand = Brand
+# Label of the article number that the file names for the piece. Beside the field, so it has to be short.
+inspector-imported-number = Number
+# Label of the name that the file gives the piece. Beside the field, so it has to be short.
+inspector-imported-name = Name
 # Heading of the part of the form that says where the object lies.
 inspector-position = Position
 # How far the start of the object lies to the right of the origin of the plan.
