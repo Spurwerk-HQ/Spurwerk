@@ -30,8 +30,8 @@ use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
 
 /// The endpoints of track with one way.
-const START: EndpointIndex = EndpointIndex(0);
-const END: EndpointIndex = EndpointIndex(1);
+pub(crate) const START: EndpointIndex = EndpointIndex(0);
+pub(crate) const END: EndpointIndex = EndpointIndex(1);
 
 /// A cut closer than this to the end of a curve goes to the end itself.
 const SHORTEST_PART: Length = Length::from_millimetres(1.0);
@@ -159,7 +159,7 @@ impl TrackPlan {
 }
 
 /// The curves of a piece with one way and no fixed shape, on the layout.
-fn way(piece: &Piece) -> Result<Vec<Curve>, Refusal> {
+pub(crate) fn way(piece: &Piece) -> Result<Vec<Curve>, Refusal> {
     let geometry = piece.geometry.as_deref().ok_or(Refusal::UnknownShape)?;
     let mut routes = geometry.routes();
     match (piece.source, routes.next(), routes.next()) {
@@ -172,7 +172,7 @@ fn way(piece: &Piece) -> Result<Vec<Curve>, Refusal> {
     }
 }
 
-fn reversed(curves: &[Curve]) -> Vec<Curve> {
+pub(crate) fn reversed(curves: &[Curve]) -> Vec<Curve> {
     curves.iter().rev().map(Curve::reversed).collect()
 }
 
@@ -196,6 +196,7 @@ fn cut(mut curves: Vec<Curve>, point: DVec2) -> Result<(Vec<Curve>, Vec<Curve>),
     }
     Ok((curves, back))
 }
+
 pub(crate) fn of_way(curves: Vec<Curve>) -> Result<TrackGeometry, Refusal> {
     let (Some(first), Some(last)) = (curves.first(), curves.last()) else {
         return Err(GeometryError::NoLength.into());
@@ -210,7 +211,7 @@ pub(crate) fn of_way(curves: Vec<Curve>) -> Result<TrackGeometry, Refusal> {
     })
 }
 
-fn with_shape(piece: &Piece, id: ObjectId, geometry: TrackGeometry) -> Piece {
+pub(crate) fn with_shape(piece: &Piece, id: ObjectId, geometry: TrackGeometry) -> Piece {
     Piece {
         id,
         geometry: Some(Arc::new(geometry)),

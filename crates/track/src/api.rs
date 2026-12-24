@@ -3,11 +3,14 @@
 
 //! The interface of this crate.
 
+pub use crate::beside::Beside;
 pub use crate::clipping::Clipping;
 pub use crate::connecting::Tolerance;
 pub use crate::connection::Connection;
 pub use crate::connection::Insulation;
 pub use crate::drawing::DrawnTrack;
+pub use crate::easing::EasedJoint;
+pub use crate::easing::EasementPreset;
 pub use crate::edit::Change;
 pub use crate::edit::Edit;
 pub use crate::layer::Colour;

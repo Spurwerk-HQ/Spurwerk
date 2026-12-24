@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The settings dialog over the workbench and what a change in it does.
+//! The dialogs over the workbench and what the user's choices in them do.
+
+use std::sync::Arc;
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::FieldAccess;
@@ -14,6 +17,8 @@ use spwk_ui_kit::api::Kit;
 use super::OpenDialog;
 use super::Workbench;
 use crate::measure_text::MeasureForm;
+use crate::parallel_dialog::Given;
+use crate::parallel_dialog::ParallelDialog;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectRequest;
 use crate::project_settings_dialog;
@@ -33,24 +38,79 @@ impl Workbench {
                 let outcome = self.project_settings_dialog(ui);
                 (outcome == DialogOutcome::Open).then_some(OpenDialog::ProjectSettings)
             }
+            OpenDialog::Parallel(mut dialog) => {
+                let outcome = self.parallel_dialog(ui, &mut dialog);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Parallel(dialog))
+            }
+            OpenDialog::Easement(mut dialog) => {
+                let (project, access) = self.open_project();
+                let pieces = self.views.selection().objects();
+                let outcome = dialog.show(ui, self.form(access), &project, pieces);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Easement(dialog))
+            }
+        }
+    }
+
+    fn parallel_dialog(&mut self, ui: &Ui, dialog: &mut ParallelDialog) -> DialogOutcome<Edit> {
+        let (project, access) = self.open_project();
+        let selection = self.views.selection();
+        let pieces = selection.objects();
+        let focused = selection.focused().filter(|piece| pieces.contains(piece));
+        let lead = focused.or_else(|| pieces.first().copied());
+        let layer = self.views.layer_of_new_track(&project);
+        let Some((lead, layer)) = lead.zip(layer) else {
+            return DialogOutcome::Cancelled;
+        };
+        let given = Given {
+            project: &project,
+            pieces,
+            lead,
+            layer,
+        };
+        dialog.show(ui, self.form(access), given)
+    }
+
+    /// Carries out the edit that the user chose in a dialog; returns whether they have yet to
+    /// decide.
+    fn is_undecided(&mut self, ui: &Ui, outcome: DialogOutcome<Edit>) -> bool {
+        match outcome {
+            DialogOutcome::Open => true,
+            DialogOutcome::Cancelled => false,
+            DialogOutcome::Chosen(edit) => {
+                self.project.ask(ui, ProjectRequest::Edit(edit));
+                false
+            }
+        }
+    }
+
+    /// The open Project and what fields may change of it.
+    fn open_project(&mut self) -> (Arc<Project>, FieldAccess) {
+        let state = self.project.state();
+        let access = match state.access {
+            ProjectAccess::Editable => FieldAccess::Editable,
+            ProjectAccess::ReadOnly(_) => FieldAccess::ReadOnly,
+        };
+        (Arc::clone(&state.project), access)
+    }
+
+    /// How fields show the measures of a Project.
+    fn form(&self, access: FieldAccess) -> MeasureForm<'_> {
+        MeasureForm {
+            kit: &self.kit,
+            translator: &self.translator,
+            unit: self.preferences.lengths,
+            access,
+            no_value: MessageId::new("value-not-set"),
         }
     }
 
     /// Shows the settings of the Project, each change of which is an edit of its own.
     fn project_settings_dialog(&mut self, ui: &Ui) -> DialogOutcome<()> {
-        let state = self.project.state();
-        let form = MeasureForm {
-            kit: &self.kit,
-            translator: &self.translator,
-            unit: self.preferences.lengths,
-            access: match state.access {
-                ProjectAccess::Editable => FieldAccess::Editable,
-                ProjectAccess::ReadOnly(_) => FieldAccess::ReadOnly,
-            },
-            no_value: MessageId::new("value-not-set"),
-        };
-        let settings = state.project.settings();
-        let (outcome, changed) = project_settings_dialog::show(ui, form, settings);
+        let (project, access) = self.open_project();
+        let form = self.form(access);
+        let (outcome, changed) = project_settings_dialog::show(ui, form, project.settings());
         if let Some(settings) = changed {
             let edit = Edit::ChangeSettings(settings);
             self.project.ask(ui, ProjectRequest::Edit(edit));

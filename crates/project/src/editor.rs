@@ -9,6 +9,7 @@ use std::sync::Arc;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
+use spwk_geometry::api::GeometryError;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
 use spwk_track::api::Counterpart;
@@ -271,6 +272,11 @@ impl Editor {
             Command::Split { piece, point } => plan.split(piece, DVec2::from(point), new_id?)?,
             Command::Merge(end) => plan.merge(end)?,
             Command::Reshape { piece, curves } => plan.reshape(piece, curves, tolerance)?,
+            Command::Ease { pieces, length } => {
+                let joint = plan.eased_joint(&pieces);
+                let joint = joint.ok_or(Refusal::Curve(GeometryError::NoEasement))?;
+                plan.ease(&joint, length, new_id?)?
+            }
             Command::SetLocked { pieces, is_locked } => plan.set_locked(&pieces, is_locked)?,
             Command::MoveToLayer { pieces, layer } => plan.move_to_layer(&pieces, layer)?,
             Command::AddLayer(name) => plan.put_layer(Layer::new(new_id?, name)),

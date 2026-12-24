@@ -115,6 +115,7 @@ command-tool-cut = Gleis schneiden
 command-add-straight = Gerade anfügen
 command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen
+command-parallel-track = Parallelgleis …
 command-turn-left = Nach links drehen
 command-turn-right = Nach rechts drehen
 command-mirror-left-to-right = Links und rechts spiegeln
@@ -126,6 +127,7 @@ command-join-track = Verbinden
 command-separate-track = Trennen
 command-halve-track = In der Mitte schneiden
 command-merge-track = Zu einem Stück machen
+command-ease-track = Übergangsbogen …
 
 ## What the checks of the plan find
 
@@ -148,3 +150,36 @@ findings-empty = Die Prüfungen finden nichts.
 findings-severity = Schwere
 findings-text = Befund
 findings-pieces = Wo
+
+## The dialog "Parallel track", which lays track beside the selected track
+
+parallel-title = Parallelgleis
+parallel-lay = Gleis verlegen
+parallel-side = Seite
+parallel-left = Links
+parallel-right = Rechts
+parallel-side-hint = Entlang des Stücks mit dem Fokus gesehen, von seinem ersten Endpunkt aus.
+parallel-count = Anzahl der Gleise
+parallel-place = Normabstand
+parallel-open-line = Freie Strecke (NEM 112)
+parallel-station = Bahnhof (NEM 112)
+parallel-own-distance = Anderer Abstand
+parallel-distance = Abstand
+parallel-distance-hint = Von Gleismitte zu Gleismitte. In Bögen brauchen lange Fahrzeuge mehr Abstand als auf geradem Gleis.
+parallel-too-far = Auf dieser Seite ist ein Bogen für diesen Abstand zu eng. Wähle einen kleineren Abstand, weniger Gleise oder die andere Seite.
+
+## The dialog "Easement", which eases the way from one piece of track into a tighter one
+
+easement-title = Übergangsbogen
+easement-apply = Anwenden
+easement-kind = Übergangsbogen
+easement-kind-hint = Normal hat die Verschiebung nach NEM 113 für die Spurweite des Projekts.
+easement-no-gauge = Kurz, normal und lang brauchen in den Projekteinstellungen eine Spurweite, für die NEM 113 einen Wert nennt.
+easement-none = Keiner
+easement-sharp = Kurz
+easement-normal = Normal
+easement-broad = Lang
+easement-clothoid = Klothoide eigener Länge
+easement-length = Länge
+easement-result = Länge { $length }, Verschiebung { $offset }. Der Radius des Bogens wird { $radius }.
+easement-too-long = Die Stücke sind für diesen Übergangsbogen zu kurz. Wähle einen kürzeren oder verlängere die Stücke.

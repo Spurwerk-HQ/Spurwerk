@@ -16,6 +16,8 @@ pub use crate::measures::MeasuresError;
 pub use crate::mirror_image::MirrorImage;
 pub use crate::nominal_size::LineKind;
 pub use crate::nominal_size::NominalSize;
+pub use crate::nominal_size::TrackPlace;
+pub use crate::nominal_size::easement_shift;
 pub use crate::origin::Origin;
 pub use crate::origin::ThirdPartySource;
 pub use crate::track_geometry::EndpointIndex;

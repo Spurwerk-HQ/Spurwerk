@@ -27,7 +27,7 @@ impl Window {
         self.press(Modifiers::NONE, Key::Enter);
     }
 
-    fn can_run_track(&mut self, label: &str) -> bool {
+    pub(super) fn can_run_track(&mut self, label: &str) -> bool {
         self.go_to_item("Track", label);
         let item = self.harness.query_by_role_and_label(Role::MenuItem, label);
         let item = item.unwrap_or_else(|| {
@@ -51,7 +51,7 @@ impl Window {
     }
 
     /// How many pieces, connections and selected pieces there are.
-    fn count(&mut self) -> [usize; 3] {
+    pub(super) fn count(&mut self) -> [usize; 3] {
         let workbench = self.harness.state_mut();
         let selected = workbench.views.selection().objects().len();
         let track: &TrackPlan = workbench.project.state().project.track();

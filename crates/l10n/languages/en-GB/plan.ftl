@@ -198,6 +198,8 @@ command-add-straight = Add straight
 command-add-curve-left = Add curve to the left
 # Command that adds a curve to the right at the free end of the selected piece.
 command-add-curve-right = Add curve to the right
+# Command that opens a dialog, which lays track parallel to the selected track.
+command-parallel-track = Parallel track…
 # Command that turns the piece of track that is about to be placed, or else the selected pieces, against the clock.
 command-turn-left = Turn left
 # Command that turns the piece of track that is about to be placed, or else the selected pieces, with the clock.
@@ -220,6 +222,8 @@ command-separate-track = Separate
 command-halve-track = Cut in the middle
 # Command that makes one piece of track of the two that are selected.
 command-merge-track = Make one piece
+# Command that opens a dialog, which eases the way from the one of the two selected pieces into the other. An easement is a curve that gets tighter bit by bit.
+command-ease-track = Easement…
 
 ## What the checks of the plan find
 
@@ -258,3 +262,63 @@ findings-severity = Severity
 findings-text = Finding
 # Title of the column that names the pieces of track.
 findings-pieces = Where
+
+## The dialog "Parallel track", which lays track beside the selected track
+
+# Title of the dialog.
+parallel-title = Parallel track
+# Button that lays the track and closes the dialog.
+parallel-lay = Lay track
+# Label of the field for the side of the selected track on which the new track lies.
+parallel-side = Side
+# Choice in the field "Side".
+parallel-left = Left
+# Choice in the field "Side".
+parallel-right = Right
+# Explains the field "Side". The focused piece is the one of the selected pieces with the focus ring.
+parallel-side-hint = Seen along the focused piece, from its first endpoint on.
+# Label of the field for the number of new tracks next to each other.
+parallel-count = Number of tracks
+# Label of the field that chooses a standard distance between tracks.
+parallel-place = Standard distance
+# Choice in the field "Standard distance": the distance between stations. NEM 112 is the number of a standard.
+parallel-open-line = Open line (NEM 112)
+# Choice in the field "Standard distance": the distance inside stations. NEM 112 is the number of a standard.
+parallel-station = Station (NEM 112)
+# Stands in the field "Standard distance" while the distance is another one.
+parallel-own-distance = Other distance
+# Label of the field for the distance between the centres of neighbouring tracks.
+parallel-distance = Distance
+# Explains the field "Distance".
+parallel-distance-hint = From the centre of one track to the centre of the next. In curves, long vehicles need a larger distance than on straight track.
+# Error in the dialog: a curve is so tight that the track on its inner side would have no radius left.
+parallel-too-far = On this side, a curve is too tight for this distance. Choose a smaller one, fewer tracks or the other side.
+
+## The dialog "Easement", which eases the way from one piece of track into a tighter one
+
+# Title of the dialog. An easement is a curve between a straight and an arc that gets tighter bit by bit.
+easement-title = Easement
+# Button that carries out the choice and closes the dialog.
+easement-apply = Apply
+# Label of the field that chooses the easement.
+easement-kind = Easement
+# Explains the field "Easement". NEM 113 is the number of a standard; its easement is the choice "Normal".
+easement-kind-hint = Normal has the offset of NEM 113 for the gauge of the Project.
+# Explains the field "Easement" where it offers no easements of usual length.
+easement-no-gauge = Sharp, normal and broad easements need a gauge in the Project settings for which NEM 113 has a value.
+# Choice in the field "Easement": the pieces follow each other directly.
+easement-none = None
+# Choice in the field "Easement": half as long as the normal one.
+easement-sharp = Sharp
+# Choice in the field "Easement": the usual length.
+easement-normal = Normal
+# Choice in the field "Easement": half as long again as the normal one.
+easement-broad = Broad
+# Choice in the field "Easement": a clothoid whose length the user enters. A clothoid is the curve whose curvature grows evenly.
+easement-clothoid = Clothoid of your own length
+# Label of the field for the length of the clothoid.
+easement-length = Length
+# Tells what the choice makes of the track. $length is the length of the easement, $offset how far it moves the curve away from the straight, $radius the radius of the tighter piece afterwards; all with their unit.
+easement-result = Length { $length }, offset { $offset }. The radius of the curve becomes { $radius }.
+# Error in the dialog: the two pieces are too short for the easement.
+easement-too-long = The pieces are too short for this easement. Choose a shorter one or lengthen the pieces.

@@ -11,6 +11,7 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
@@ -104,6 +105,13 @@ pub enum Command {
         piece: ObjectId,
         /// The curves, each of which begins where the one before ends.
         curves: Vec<Curve>,
+    },
+    /// Gives two joined pieces an easement of this length, or none if it is zero.
+    Ease {
+        /// The two pieces, the easement between two or all three.
+        pieces: BTreeSet<ObjectId>,
+        /// The length of the easement.
+        length: Length,
     },
     /// Locks pieces or releases them.
     SetLocked {

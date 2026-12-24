@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::Route;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
@@ -91,6 +92,14 @@ impl Piece {
         let ways = geometry.into_iter().flat_map(TrackGeometry::routes);
         let lengths = ways.map(|way| way.curves().iter().map(Curve::length).sum());
         lengths.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
+    }
+
+    /// The way through the piece, unless it has several.
+    #[must_use]
+    pub fn only_way(&self) -> Option<&Route> {
+        let mut ways = self.geometry.as_deref()?.routes();
+        let way = ways.next()?;
+        ways.next().is_none().then_some(way)
     }
 
     /// Every curve of the piece on the layout.

@@ -7,6 +7,7 @@ use std::rc::Rc;
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -50,6 +51,7 @@ mod plan;
 mod project;
 mod project_settings;
 mod track;
+mod track_dialogs;
 mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
@@ -749,13 +751,18 @@ fn everything_fits_the_smallest_window_at_every_scale() {
 /// Checks that the focus is inside the window and that no text is cut but the title of a tab,
 /// which shows in full in its tooltip.
 fn assert_fits(window: &Window, case: &str) {
+    assert_fits_in(window, window.harness.ctx.content_rect(), case);
+}
+
+/// Checks the same for what lies within `content`.
+fn assert_fits_in(window: &Window, content: Rect, case: &str) {
     let harness = &window.harness;
-    let content = harness.ctx.content_rect();
     if let Some(focused) = harness.query_by(is_focused) {
         assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
     }
     let shapes = harness.output().shapes.iter();
     let cut: Vec<_> = shapes
+        .filter(|clipped| content.contains_rect(clipped.shape.visual_bounding_rect()))
         .filter_map(|clipped| {
             let Shape::Text(text) = &clipped.shape else {
                 return None;

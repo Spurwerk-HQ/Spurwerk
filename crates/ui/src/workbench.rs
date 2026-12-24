@@ -33,11 +33,13 @@ use crate::docking::full_screen::FullScreen;
 use crate::docking::full_screen::ScreenChange;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
+use crate::easement_dialog::EasementDialog;
 use crate::floating_notice::NoticeState;
 use crate::help::GuideTopic;
 use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
+use crate::parallel_dialog::ParallelDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
@@ -63,6 +65,10 @@ enum OpenDialog {
     Settings(SettingsDialog),
     /// The settings of the Project.
     ProjectSettings,
+    /// Track beside the selection.
+    Parallel(ParallelDialog),
+    /// The easement between the selected pieces.
+    Easement(EasementDialog),
 }
 
 /// The workspaces with their menus and the dialogs over them.
@@ -272,6 +278,7 @@ impl Workbench {
             match dialog {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
                 OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
+                OpenDialog::Parallel(_) | OpenDialog::Easement(_) => GuideTopic::Plan,
             }
         } else if self.views.has_plan_focus(context) {
             GuideTopic::Plan

@@ -22,8 +22,10 @@ use crate::clipboard::Pasting;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
+use crate::easement_dialog::EasementDialog;
 use crate::layout_views::LayoutViews;
 use crate::menus;
+use crate::parallel_dialog::ParallelDialog;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ArticleObstacle;
@@ -189,6 +191,18 @@ impl Workbench {
         match command {
             TrackCommand::Use(tool) => self.views.set_tool(tool),
             TrackCommand::Turn(side) => self.views.turn_in_hand(side),
+            TrackCommand::Parallel => {
+                let settings = self.project.state().project.settings();
+                self.dialog = Some(OpenDialog::Parallel(ParallelDialog::new(settings)));
+            }
+            TrackCommand::Ease => {
+                let project = &self.project.state().project;
+                let joint = project
+                    .track()
+                    .eased_joint(self.views.selection().objects());
+                let dialog = joint.map(|joint| EasementDialog::new(&joint, project.settings()));
+                self.dialog = dialog.map(OpenDialog::Easement);
+            }
             TrackCommand::AddStraight
             | TrackCommand::AddCurve(_)
             | TrackCommand::Join

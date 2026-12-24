@@ -46,7 +46,7 @@ fn open(project: ProjectState, language: &str) -> Window {
 }
 
 impl Window {
-    fn value(&self, role: Role, label: &str) -> Option<String> {
+    pub(super) fn value(&self, role: Role, label: &str) -> Option<String> {
         let node = self.harness.get_by_role_and_label(role, label);
         node.accesskit_node().value()
     }

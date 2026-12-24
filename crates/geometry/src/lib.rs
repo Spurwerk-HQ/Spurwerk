@@ -12,6 +12,7 @@ mod bezier;
 mod bounds;
 mod curvature;
 mod curve;
+mod easement;
 mod error;
 mod intersection;
 mod parallel;

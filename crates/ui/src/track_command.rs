@@ -40,6 +40,8 @@ pub(crate) enum TrackCommand {
     AddStraight,
     /// Adds a curve at the free end of the selection.
     AddCurve(Side),
+    /// Opens the dialog for track beside the selection.
+    Parallel,
     /// Turns the piece in hand or else the selection.
     Turn(Side),
     /// Joins the free ends of two pieces, with new track where they are apart.
@@ -50,6 +52,8 @@ pub(crate) enum TrackCommand {
     Halve,
     /// Makes one piece of two.
     Merge,
+    /// Opens the dialog for the easement between two pieces.
+    Ease,
 }
 
 impl TrackCommand {
@@ -59,14 +63,21 @@ impl TrackCommand {
         Self::Use(Tool::Cut),
     ];
     /// The commands that make new track.
-    pub(crate) const ADDITIONS: [Self; 3] = [
+    pub(crate) const ADDITIONS: [Self; 4] = [
         Self::AddStraight,
         Self::AddCurve(Side::Left),
         Self::AddCurve(Side::Right),
+        Self::Parallel,
     ];
     pub(crate) const TURNS: [Self; 2] = [Self::Turn(Side::Left), Self::Turn(Side::Right)];
     /// The commands for the track that is selected.
-    pub(crate) const JOINTS: [Self; 4] = [Self::Join, Self::Separate, Self::Halve, Self::Merge];
+    pub(crate) const JOINTS: [Self; 5] = [
+        Self::Join,
+        Self::Separate,
+        Self::Halve,
+        Self::Merge,
+        Self::Ease,
+    ];
 
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
@@ -83,6 +94,8 @@ impl TrackCommand {
             Self::Separate => "separate-track",
             Self::Halve => "halve-track",
             Self::Merge => "merge-track",
+            Self::Parallel => "parallel-track",
+            Self::Ease => "ease-track",
         }
     }
 
@@ -100,6 +113,8 @@ impl TrackCommand {
             Self::Separate => MessageId::new("command-separate-track"),
             Self::Halve => MessageId::new("command-halve-track"),
             Self::Merge => MessageId::new("command-merge-track"),
+            Self::Parallel => MessageId::new("command-parallel-track"),
+            Self::Ease => MessageId::new("command-ease-track"),
         }
     }
 
@@ -112,7 +127,9 @@ impl TrackCommand {
             | Self::Join
             | Self::Separate
             | Self::Halve
-            | Self::Merge => false,
+            | Self::Merge
+            | Self::Parallel
+            | Self::Ease => false,
         }
     }
 
@@ -142,6 +159,13 @@ impl TrackCommand {
                             .iter()
                             .any(|piece| track.connections_of(*piece).next().is_some())
                 }
+                Self::Parallel => {
+                    let mut pieces = objects.iter().filter_map(|id| track.piece(*id));
+                    situation.layer.is_some() && pieces.any(|piece| piece.only_way().is_some())
+                }
+                Self::Ease => track
+                    .eased_joint(objects)
+                    .is_some_and(|joint| joint.pieces().all(|piece| track.is_editable(piece))),
                 Self::Join | Self::Halve | Self::Merge => self.edit(situation).is_some(),
             }
     }
@@ -151,7 +175,7 @@ impl TrackCommand {
         let track = situation.project.project.track();
         let selection = situation.selection;
         match self {
-            Self::Use(_) => None,
+            Self::Use(_) | Self::Parallel | Self::Ease => None,
             Self::Turn(_) if situation.hand == HandState::Holding => None,
             Self::Turn(side) => {
                 let pieces = selection.objects();

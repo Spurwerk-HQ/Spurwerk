@@ -114,6 +114,10 @@ not the last one can be deleted, so no track disappears with its layer.
   brand; where the Catalogue holds none, a dialog names the articles and nothing changes. Groups of
   joined pieces line up with the group that holds the focused piece by the place or the direction in
   which they begin.
+- **Parallel track and easements** open an input dialog from the menu "Track". Its first choice is that
+  of the standard for the scale or gauge of the Project, its text names the resulting measures, and
+  what does not fit is said as an error in the dialog while its fields stay open. The easement of two
+  pieces is found again by selecting the same two, the easement itself or all three.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays

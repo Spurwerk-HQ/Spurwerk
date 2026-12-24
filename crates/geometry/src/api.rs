@@ -10,6 +10,7 @@ pub use crate::curve::Bezier;
 pub use crate::curve::Curve;
 pub use crate::curve::Nearest;
 pub use crate::curve::Shape;
+pub use crate::easement::Easement;
 pub use crate::error::GeometryError;
 pub use crate::intersection::Crossing;
 pub use crate::intersection::crossings;

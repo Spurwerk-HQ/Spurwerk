@@ -56,6 +56,26 @@ You can also build piece by piece: *Add straight* and *Add curve* in the menu *T
 of the selected piece and select the new one. Set its exact length, radius and angle in the panel
 *Inspector*. If nothing is selected, the new piece lies below the rest of the plan.
 
+To lay track beside other track, select it and choose *Parallel track…* in the menu *Track*. Set the
+side, the number of tracks and the distance. For the usual scales the dialog offers the distances of
+the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has
+the focus. Turnouts among the selected pieces get no parallel.
+
+## Ease the way into a curve {#easement}
+
+An easement is a curve between a straight and an arc that gets tighter bit by bit. Trains enter the arc
+without a jerk, and long vehicles stand out less from each other. Select the straight and the arc, or
+two arcs, and choose *Easement…* in the menu *Track*.
+
+- *Normal* has the offset of the standard NEM 113 for the gauge of the Project, *Sharp* is half as long
+  and *Broad* half as long again.
+- *Clothoid of your own length* takes the length that you enter.
+- *None* takes the easement away.
+
+The far ends of both pieces stay where they are. The dialog tells you the length, how far the arc moves
+away from the straight, and its new radius, which is a little smaller than before. Both pieces have to
+be free or flexible track.
+
 ## Join and cut track {#join}
 
 | Command in the menu *Track* | What it does |

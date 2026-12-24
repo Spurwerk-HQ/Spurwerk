@@ -70,6 +70,7 @@ command-undo = { $edit ->
     [merge] Undo merge
     [insulate] Undo change of insulation
     [reshape] Undo change of shape
+    [ease] Undo change of easement
     [lock] { $count ->
         [one] Undo locking { $count } piece
        *[other] Undo locking { $count } pieces
@@ -118,6 +119,7 @@ command-redo = { $edit ->
     [merge] Redo merge
     [insulate] Redo change of insulation
     [reshape] Redo change of shape
+    [ease] Redo change of easement
     [lock] { $count ->
         [one] Redo locking { $count } piece
        *[other] Redo locking { $count } pieces

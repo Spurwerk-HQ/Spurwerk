@@ -3,7 +3,6 @@
 
 //! The dialog that asks what is exported and how (design system 12 §3, 17 §4).
 
-mod choice;
 mod printed;
 
 use std::sync::Arc;
@@ -38,7 +37,7 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::TextField;
 
-use crate::export_dialog::choice::Choice;
+use crate::choice::Choice;
 use crate::export_dialog::printed::PrintJob;
 use crate::export_dialog::printed::Printed;
 use crate::exporters::Exporters;
@@ -60,6 +59,13 @@ pub(crate) struct ExportContext<'a> {
     pub(crate) project: &'a Arc<Project>,
     pub(crate) exporters: &'a Exporters,
     pub(crate) today: Option<Date>,
+}
+
+impl<'a> ExportContext<'a> {
+    /// What fields need to show themselves.
+    const fn look(self) -> (&'a Kit, &'a Translator) {
+        (self.kit, self.translator)
+    }
 }
 
 /// What the user decided to export.
@@ -156,7 +162,7 @@ impl ExportDialog {
             .into_iter()
             .map(|one| (text(content_name(one)), one));
         let label = MessageId::new("export-what");
-        if let Some(content) = Choice::new(label).show(ui, context, contents, self.content) {
+        if let Some(content) = Choice::new(label).show(ui, context.look(), contents, self.content) {
             self.content = content;
             self.format = 0;
             self.shown_page = 0;
@@ -169,7 +175,7 @@ impl ExportDialog {
         if let Some(format) =
             Choice::new(label)
                 .hint(hint.as_deref())
-                .show(ui, context, names, self.format)
+                .show(ui, context.look(), names, self.format)
         {
             self.format = format;
         }
@@ -208,7 +214,7 @@ impl ExportDialog {
         let text = |id| context.translator.text(id).into_owned();
         let papers = Paper::ALL.map(|paper| (paper.name().to_owned(), paper));
         let label = MessageId::new("export-paper");
-        if let Some(paper) = Choice::new(label).show(ui, context, papers, self.page.paper) {
+        if let Some(paper) = Choice::new(label).show(ui, context.look(), papers, self.page.paper) {
             self.page.paper = paper;
         }
         let orientations = [
@@ -218,7 +224,7 @@ impl ExportDialog {
         let orientations = orientations.map(|(name, orientation)| (text(name), orientation));
         let label = MessageId::new("export-orientation");
         if let Some(chosen) =
-            Choice::new(label).show(ui, context, orientations, self.page.orientation)
+            Choice::new(label).show(ui, context.look(), orientations, self.page.orientation)
         {
             self.page.orientation = chosen;
         }
@@ -232,7 +238,7 @@ impl ExportDialog {
             let scales = printed.scales.iter();
             let scales = scales.map(|scale| (printed::scale_name(*scale, context), *scale));
             let label = MessageId::new("export-scale");
-            Choice::new(label).show(ui, context, scales, printed.document.scale?)
+            Choice::new(label).show(ui, context.look(), scales, printed.document.scale?)
         });
         self.scale = chosen.or(self.scale);
         let label = translator.text(MessageId::new("export-layer-colours"));
@@ -285,7 +291,7 @@ impl ExportDialog {
                 (0..count).map(|place| (numbered(MessageId::new("export-page"), place), place));
             let pages: Vec<_> = pages.collect();
             let label = MessageId::new("export-shown-page");
-            if let Some(page) = Choice::new(label).show(ui, context, pages, shown_page) {
+            if let Some(page) = Choice::new(label).show(ui, context.look(), pages, shown_page) {
                 self.shown_page = page;
             }
         }

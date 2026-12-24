@@ -3,7 +3,8 @@
 
 //! The scales and gauges of the standards (R-LIB-3).
 //!
-//! The values are those of NEM 010, edition 2011, a standard of MOROP.
+//! The scales and gauges are those of NEM 010, edition 2011, the distances of tracks those of NEM 112,
+//! edition 2024, and the shifts of easements those of NEM 113, edition 2016, standards of MOROP.
 
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
@@ -29,6 +30,34 @@ const SCALES: [(&str, f64); 12] = [
     ("X", 5.5),
 ];
 
+/// The least distance between the centres of straight standard-gauge tracks in millimetres, on open
+/// line and in stations, for the scales from the first on.
+const TRACK_DISTANCES: [(f64, f64); 8] = [
+    (19.0, 21.0),
+    (25.0, 28.0),
+    (34.0, 38.0),
+    (46.0, 52.0),
+    (63.0, 71.0),
+    (89.0, 103.0),
+    (125.0, 141.0),
+    (178.0, 200.0),
+];
+
+/// The gauges in millimetres, each with how far an easement shifts the straight from the circle.
+const EASEMENT_SHIFTS: [(f64, f64); 8] = [
+    (6.5, 3.0),
+    (9.0, 4.0),
+    (12.0, 6.0),
+    (16.5, 9.0),
+    (22.5, 13.0),
+    (32.0, 18.0),
+    (45.0, 25.0),
+    (64.0, 36.0),
+];
+
+/// How far a gauge may differ from that of a standard and still take its values, as a share.
+const GAUGE_TOLERANCE: f64 = 0.1;
+
 /// The place in [`GAUGES`] of standard gauge for the first scale; each larger one takes the next.
 const FIRST_STANDARD_GAUGE: usize = 1;
 
@@ -52,6 +81,28 @@ pub enum LineKind {
     Industrial,
     /// Narrow gauge from 300 mm, such as park railways.
     Park,
+}
+
+/// Where parallel tracks lie.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TrackPlace {
+    /// Between stations.
+    OpenLine,
+    /// In a station, where people and signals stand between the tracks.
+    Station,
+}
+
+/// How far an easement of usual length shifts a straight away from the circle that it leads to, for
+/// track of `gauge`; `None` where the standard gives no value.
+#[must_use]
+pub fn easement_shift(gauge: Length) -> Option<Length> {
+    let gauge = gauge.millimetres();
+    let known = EASEMENT_SHIFTS.iter();
+    let nearest = known
+        .min_by(|(left, _), (right, _)| (left - gauge).abs().total_cmp(&(right - gauge).abs()));
+    let (known, shift) = nearest?;
+    let is_near = (known - gauge).abs() <= known * GAUGE_TOLERANCE;
+    is_near.then_some(Length::from_millimetres(*shift))
 }
 
 impl LineKind {
@@ -113,6 +164,16 @@ impl NominalSize {
         Scale::new(*ratio)
     }
 
+    /// The least distance between the centres of straight standard-gauge tracks.
+    #[must_use]
+    pub fn track_distance(self, place: TrackPlace) -> Option<Length> {
+        let (line, station) = TRACK_DISTANCES.get(self.index)?;
+        Some(Length::from_millimetres(match place {
+            TrackPlace::OpenLine => *line,
+            TrackPlace::Station => *station,
+        }))
+    }
+
     /// The gauge of the model track for lines of `kind`, if the standard has one.
     #[must_use]
     pub fn gauge(self, kind: LineKind) -> Option<Length> {
@@ -147,6 +208,27 @@ mod tests {
             ("X", LineKind::Park, Some(64.0)),
         ] {
             assert_eq!(gauge(name, kind), expected, "{name}{}", kind.suffix());
+        }
+    }
+
+    #[test]
+    fn distances_and_shifts_are_those_of_the_standards() {
+        let size = |name: &str| NominalSize::all().find(|size| size.name() == name).unwrap();
+        let mm = Length::from_millimetres;
+        let line = TrackPlace::OpenLine;
+        assert_eq!(size("H0").track_distance(line), Some(mm(46.0)));
+        assert_eq!(
+            size("II").track_distance(TrackPlace::Station),
+            Some(mm(200.0))
+        );
+        assert_eq!(size("V").track_distance(line), None);
+        for (gauge, shift) in [
+            (16.5, Some(9.0)),
+            (16.0, Some(9.0)),
+            (20.0, None),
+            (6.5, Some(3.0)),
+        ] {
+            assert_eq!(easement_shift(mm(gauge)), shift.map(mm), "{gauge}");
         }
     }
 

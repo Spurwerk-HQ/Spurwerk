@@ -134,7 +134,7 @@ impl Window {
         self.pick_text(&field, &option);
     }
 
-    fn pick_text(&mut self, field: &str, option: &str) {
+    pub(super) fn pick_text(&mut self, field: &str, option: &str) {
         let field = self.harness.get_by_role_and_label(Role::ComboBox, field);
         field.focus();
         self.harness.run();

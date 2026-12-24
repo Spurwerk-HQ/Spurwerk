@@ -22,6 +22,9 @@ pub enum GeometryError {
     /// The parallel lies beyond the centre of the curve.
     #[error("the parallel lies beyond the centre of the curve")]
     BeyondCentre,
+    /// The curves differ too little or are too short for an easement between them.
+    #[error("no easement fits between the curves")]
+    NoEasement,
     /// The place lies outside the curve.
     #[error("the place lies outside the curve")]
     OutsideCurve,

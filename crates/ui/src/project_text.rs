@@ -110,6 +110,7 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Merge => "merge",
         EditKind::Insulate => "insulate",
         EditKind::Reshape => "reshape",
+        EditKind::Ease => "ease",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",
         EditKind::MoveToLayer => "move-to-layer",

@@ -736,6 +736,34 @@ msgid "You can also build piece by piece: _Add straight_ and _Add curve_ in the 
 msgstr "Du kannst auch Stück für Stück bauen: _Gerade anfügen_ und _Bogen anfügen_ im Menü _Gleis_ setzen am freien Ende des ausgewählten Stücks an und wählen das neue aus. Länge, Radius und Winkel stellst du im Panel _Eigenschaften_ genau ein. Ist nichts ausgewählt, liegt das neue Stück unter dem übrigen Plan."
 
 #: src/plan.md
+msgid "To lay track beside other track, select it and choose _Parallel track…_ in the menu _Track_. Set the side, the number of tracks and the distance. For the usual scales the dialog offers the distances of the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has the focus. Turnouts among the selected pieces get no parallel."
+msgstr "Um Gleis neben anderes Gleis zu legen, wähle es aus und nimm _Parallelgleis …_ im Menü _Gleis_. Stelle die Seite, die Anzahl der Gleise und den Abstand ein. Für die üblichen Maßstäbe bietet der Dialog die Abstände der Norm NEM 112 für freie Strecke und Bahnhof an. Links und rechts gelten entlang des Stücks, das den Fokus hat. Weichen unter den ausgewählten Stücken bekommen kein Parallelgleis."
+
+#: src/plan.md
+msgid "Ease the way into a curve"
+msgstr "Den Weg in einen Bogen sanfter machen"
+
+#: src/plan.md
+msgid "An easement is a curve between a straight and an arc that gets tighter bit by bit. Trains enter the arc without a jerk, and long vehicles stand out less from each other. Select the straight and the arc, or two arcs, and choose _Easement…_ in the menu _Track_."
+msgstr "Ein Übergangsbogen ist eine Kurve zwischen einer Geraden und einem Bogen, die nach und nach enger wird. Züge fahren ohne Ruck in den Bogen, und lange Fahrzeuge stehen weniger gegeneinander über. Wähle die Gerade und den Bogen oder zwei Bögen aus und nimm _Übergangsbogen …_ im Menü _Gleis_."
+
+#: src/plan.md
+msgid "_Normal_ has the offset of the standard NEM 113 for the gauge of the Project, _Sharp_ is half as long and _Broad_ half as long again."
+msgstr "_Normal_ hat die Verschiebung der Norm NEM 113 für die Spurweite des Projekts, _Kurz_ ist halb so lang und _Lang_ anderthalbmal so lang."
+
+#: src/plan.md
+msgid "_Clothoid of your own length_ takes the length that you enter."
+msgstr "_Klothoide eigener Länge_ nimmt die Länge, die du eingibst."
+
+#: src/plan.md
+msgid "_None_ takes the easement away."
+msgstr "_Keiner_ nimmt den Übergangsbogen weg."
+
+#: src/plan.md
+msgid "The far ends of both pieces stay where they are. The dialog tells you the length, how far the arc moves away from the straight, and its new radius, which is a little smaller than before. Both pieces have to be free or flexible track."
+msgstr "Die äußeren Enden beider Stücke bleiben, wo sie sind. Der Dialog nennt dir die Länge, wie weit der Bogen von der Geraden abrückt, und seinen neuen Radius, der etwas kleiner ist als vorher. Beide Stücke müssen freies oder flexibles Gleis sein."
+
+#: src/plan.md
 msgid "Join and cut track"
 msgstr "Gleise verbinden und schneiden"
 

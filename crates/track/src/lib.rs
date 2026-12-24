@@ -9,11 +9,13 @@
 
 pub mod api;
 
+mod beside;
 mod clipping;
 mod connecting;
 mod connection;
 mod cutting;
 mod drawing;
+mod easing;
 mod edit;
 mod layer;
 mod mirroring;
