@@ -206,7 +206,7 @@ code.
      theme (R-UI-23), reviewed by @greluc together with the research (R-UI-21); written and
      reviewed on 2026-12-09 (ADR-0012 rule 1).
 - Also decided or fixed in M0a: the toolchain pinned to the minimum Rust version 1.101 once it is
-  released (planned for 2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
+  released (2026-12-24), raised from 1.100.1 on 2026-12-09 (O-76); every crate of M0 and
   M1 verified at source (version, licence, native code, `unsafe` surface), `zstd` against its
   register row (04 §11), done on 2026-12-21 with the dependency set and its native-code rows
   decided the same day; every other candidate of 04 §10, those after 1.0 included, verified at
