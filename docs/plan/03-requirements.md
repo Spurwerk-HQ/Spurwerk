@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-24.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets
@@ -384,7 +384,7 @@ sizes and metadata rules of the photos and documents of R-COL-1 and R-COL-8.
 | R-IO-14 | Every file format the app writes conforms fully to its published standard or specification, in the edition the format register (04 §6.1) names with version and date checked; the editions are checked before every release, and a newer edition becomes an open point that @greluc decides; adopting it changes the register, which records which readers stay compatible, and a release conforms to the edition the register names: JSON per RFC 8259 and ECMA-404 in the stricter I-JSON profile (RFC 7493), JSON Schema for every published schema (R-DOC-3), and ZIP, Zstandard, CSV, SVG, PNG, PDF, DXF, glTF, 3MF, TOML, Fluent and every other written format; a format without a published specification is not written without an ADR; every writer has conformance tests, with an independent validator where one exists; files that only the app reads (the lock file of the data root, caches) and the logs (R-NF-22) are outside this requirement (ADR-0013 rules 1 and 2). Amended 2026-12-20 with @greluc's approval: a newer edition by decision, and the files outside the register | M | Owner |
 | R-IO-15 | Withdrawn (2026-12-19): "real 3D in PDF", the model of the 3D view as an interactive 3D annotation under PDF/A-4e, dropped by @greluc (O-42); replaced by the 3D view as an image in PDF (R-IO-12, R-SCN-1) | – | – |
 | R-IO-16 | Export of roster entries to JMRI, and import and export of JMRI operations files (locations, cars, trains) | C | JMRI |
-| R-IO-17 | Every import shows a preview before it changes anything: what was recognised (track systems, articles, heights, layers), what will be placed, and what could not be matched; track pieces are matched to Catalogue articles by article number where the source names one, and imported as free track otherwise | M | LR, Owner |
+| R-IO-17 | Every import shows a preview before it changes anything: what was recognised (track systems, articles, heights, layers), what will be placed, what could not be matched, and what is left out; track pieces are matched to Catalogue articles by article number where the source names one, and imported as free track otherwise, a turnout with all its paths and turnout positions; a building without a matching article is imported as a drawing of its outline in its colours; the geometry of both from the source file is then embedded in the Project (ADR-0061). Amended 2026-12-24 with @greluc's approval: embedded geometry, its colours, and the list of what is left out | M | LR, Owner |
 
 **Document kinds (R-IO-12).** A kind is part of a release when the requirement it belongs to is;
 05 checks the list in M9.

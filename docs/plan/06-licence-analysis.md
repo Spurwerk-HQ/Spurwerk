@@ -169,6 +169,11 @@ JMRI's included; a Project references entries of third-party data and never embe
 the project's package index lists a package of third-party data only under ADR-0020 rule 2 (way 3),
 JMRI's unmodified files with an ADR of their own.
 
+Changed 2026-12-24 by @greluc, without a legal review
+([ADR-0061](../adr/0061-a-project-embeds-the-geometry-of-an-imported-layout.md)): a Project
+embeds the geometry of track and buildings in an imported layout where no Catalogue article matches.
+That geometry can come from a parameter file whose licence is unknown.
+
 The material is reached in these ways:
 
 1. **Separate process over a protocol.** Talking to JMRI over its JSON API, or launching a GPL
