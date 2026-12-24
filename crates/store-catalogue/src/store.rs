@@ -7,20 +7,21 @@ use std::fs;
 use std::io;
 use std::sync::Arc;
 
-use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_storage::api::ReadError;
+use spwk_ports_storage::api::Storage;
 
-use crate::data_set;
-use crate::data_set::Refusal;
+use crate::import_file::ImportFile;
+use crate::import_file::SIZE_LIMIT;
+use crate::import_file::Stored;
 
-/// Many times the largest data set that an import of XTrackCAD's own files gives.
-const LIMIT: ByteLimit = ByteLimit::new(64 << 20);
-const EXTENSION: &str = "json";
+pub(crate) const LIMIT: ByteLimit = ByteLimit::new(SIZE_LIMIT);
+pub(crate) const EXTENSION: &str = "json";
 
 /// Why a change of the Catalogue was not kept; the text names no path (R-NF-22).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -50,13 +51,6 @@ pub enum UnreadSet {
     Damaged,
     /// The platform cannot read it.
     Unreadable(FileError),
-}
-
-#[derive(Debug)]
-struct Stored {
-    /// Later imports have greater numbers.
-    order: u32,
-    import: Arc<ImportedSet>,
 }
 
 /// Everything that the user imported into the Catalogue of a data root.
@@ -93,48 +87,62 @@ impl CatalogueStore {
         Ok((Self { folder, sets }, unread))
     }
 
-    /// The Catalogue of all data sets.
+    /// The data sets, the latest last.
     #[must_use]
-    pub fn catalogue(&self) -> Catalogue {
+    pub fn imports(&self) -> Vec<Arc<ImportedSet>> {
         let sets = self.sets.iter();
-        Catalogue::of(sets.map(|set| Arc::clone(&set.import)).collect())
+        sets.map(|set| Arc::clone(&set.import)).collect()
     }
 
-    /// Adds `import` as the latest one. Importing the same file again makes it the latest.
+    /// Keeps exactly `imports`, the latest last. Only files that change are written.
     ///
     /// # Errors
     ///
-    /// Returns [`CatalogueError`] when the disk does not take it; the Catalogue then stays as it
-    /// was.
-    pub fn add(
+    /// Returns [`CatalogueError`] when the disk does not take a change. The changes before it stay,
+    /// and the next call makes up for the others.
+    pub fn keep(
         &mut self,
         files: &dyn FileService,
-        import: Arc<ImportedSet>,
+        imports: &[Arc<ImportedSet>],
     ) -> Result<(), CatalogueError> {
-        let last = self.sets.last().map_or(0, |set| set.order);
-        let order = last.saturating_add(1);
-        let json = data_set::write(&import, order).or(Err(CatalogueError::TooLarge))?;
-        if json.len() as u64 > LIMIT.get() {
-            return Err(CatalogueError::TooLarge);
+        let mut last = 0;
+        for import in imports {
+            let known = self.sets.iter().find(|set| set.import.id() == import.id());
+            let known = known.map(|set| set.order);
+            last = known
+                .filter(|order| *order > last)
+                .unwrap_or_else(|| last.saturating_add(1));
+            if known != Some(last) {
+                let import = Arc::clone(import);
+                self.write(
+                    files,
+                    Stored {
+                        order: last,
+                        import,
+                    },
+                )?;
+            }
         }
-        let id = import.id();
+        let is_kept = |id| imports.iter().any(|import| import.id() == id);
+        let sets = self.sets.iter().map(|set| set.import.id());
+        let gone: Vec<_> = sets.filter(|id| !is_kept(*id)).collect();
+        for id in gone {
+            fs::remove_file(self.file(id).as_path())?;
+            self.sets.retain(|set| set.import.id() != id);
+        }
+        Ok(())
+    }
+
+    fn write(&mut self, files: &dyn FileService, stored: Stored) -> Result<(), CatalogueError> {
+        let id = stored.import.id();
+        let json = ImportFile.write(&stored);
+        let json = json.or(Err(CatalogueError::TooLarge))?;
         files.save(&self.file(id), &mut |out| out.write_all(&json))?;
         self.sets.retain(|set| set.import.id() != id);
-        self.sets.push(Stored { order, import });
+        self.sets.push(stored);
+        self.sets.sort_by_key(|set| (set.order, set.import.id()));
         Ok(())
     }
-
-    /// Removes an import. Projects that use it show its pieces as placeholders afterwards.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CatalogueError`] when the disk keeps the file; the import then stays.
-    pub fn remove(&mut self, id: DataSetId) -> Result<(), CatalogueError> {
-        fs::remove_file(self.file(id).as_path())?;
-        self.sets.retain(|set| set.import.id() != id);
-        Ok(())
-    }
-
     fn file(&self, id: DataSetId) -> FileLocation {
         self.folder.join(&format!("{id}.{EXTENSION}"))
     }
@@ -142,14 +150,11 @@ impl CatalogueStore {
 
 fn read(files: &dyn FileService, file: &FileLocation) -> Result<Stored, UnreadSet> {
     let json = files.read(file, LIMIT).map_err(UnreadSet::Unreadable)?;
-    let (import, order) = data_set::read(&json).map_err(|refusal| match refusal {
-        Refusal::Newer => UnreadSet::Newer,
-        Refusal::Damaged => UnreadSet::Damaged,
-    })?;
-    Ok(Stored {
-        order,
-        import: Arc::new(import),
-    })
+    match ImportFile.read(&json) {
+        Ok(opened) => Ok(opened.scope),
+        Err(ReadError::Newer) => Err(UnreadSet::Newer),
+        Err(_) => Err(UnreadSet::Damaged),
+    }
 }
 
 #[cfg(test)]
@@ -158,10 +163,18 @@ mod tests {
     use spwk_testkit::api::TestFolder;
 
     use super::*;
+    use crate::import;
     use crate::sample;
 
     fn open(folder: &TestFolder) -> (CatalogueStore, Vec<UnreadSet>) {
         CatalogueStore::open(&DiskFileService, folder.location("")).unwrap()
+    }
+
+    fn imports(versions: &str) -> Vec<Arc<ImportedSet>> {
+        let versions = versions.chars();
+        versions
+            .map(|version| Arc::new(sample::import(version)))
+            .collect()
     }
 
     #[test]
@@ -169,35 +182,33 @@ mod tests {
         let folder = TestFolder::new();
         let (mut store, unread) = open(&folder);
         assert_eq!(unread, []);
-        for version in ['a', 'b', 'a'] {
-            let import = Arc::new(sample::import(version));
-            store.add(&DiskFileService, import).unwrap();
+        for versions in ["ab", "abc", "ac", "abc", "bca", "abc", "", "b"] {
+            let expected = imports(versions);
+            store.keep(&DiskFileService, &expected).unwrap();
+            assert_eq!(store.imports(), expected, "{versions}");
+            let (again, unread) = open(&folder);
+            assert_eq!(unread, []);
+            assert_eq!(again.imports(), expected, "{versions}");
+            assert_eq!(folder.names().unwrap().len(), expected.len());
         }
-        let expected = ['b', 'a'].map(|version| Arc::new(sample::import(version)));
-        assert_eq!(store.catalogue().imports(), expected);
-        let (again, unread) = open(&folder);
-        assert_eq!(unread, []);
-        assert_eq!(again.catalogue().imports(), expected);
     }
 
     #[test]
-    fn a_removed_import_is_gone() {
+    fn a_file_that_is_gone_from_the_disk_is_told() {
         let folder = TestFolder::new();
         let (mut store, _) = open(&folder);
-        let import = Arc::new(sample::import('a'));
-        let id = import.id();
-        store.add(&DiskFileService, import).unwrap();
-        store.remove(id).unwrap();
-        assert_eq!(store.catalogue().imports().len(), 0);
-        assert_eq!(folder.names().unwrap().len(), 0);
+        let [import] = imports("a").try_into().unwrap();
+        store
+            .keep(&DiskFileService, &[Arc::clone(&import)])
+            .unwrap();
+        fs::remove_file(store.file(import.id()).as_path()).unwrap();
         let missing = CatalogueError::File(FileError::NotFound);
-        assert_eq!(store.remove(id), Err(missing));
+        assert_eq!(store.keep(&DiskFileService, &[]), Err(missing));
     }
-
     #[test]
     fn files_that_cannot_be_used_stay_and_are_told() {
         let folder = TestFolder::new();
-        let json = data_set::write(&sample::import('a'), 1).unwrap();
+        let json = import::write(&sample::import('a'), 1).unwrap();
         let json = String::from_utf8(json).unwrap();
         let other_id = json.replace(&"a".repeat(64), &"b".repeat(64));
         for (name, content) in [
@@ -214,7 +225,7 @@ mod tests {
         fs::remove_file(folder.location("other-id.json").as_path()).unwrap();
         let (store, unread) = open(&folder);
         assert_eq!(unread, [UnreadSet::Newer]);
-        assert_eq!(store.catalogue().articles().count(), 0);
+        assert_eq!(store.imports(), []);
         assert_eq!(folder.names().unwrap().len(), 2);
     }
 }

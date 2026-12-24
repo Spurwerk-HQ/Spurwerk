@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The thread that owns the open Project, and the window's end of its channels (04 §5.4).
+//! The thread that owns the open Projects, and the window's end of its channels (04 §5.4).
 
 use std::collections::VecDeque;
 use std::io;
@@ -29,13 +29,16 @@ use spwk_ui::api::Work;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
+use crate::list_importers::ListImporters;
 use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::model::Model;
 use crate::model::Reaction;
 use crate::plan_checker;
+use crate::price_keeper::PriceKeeper;
 use crate::project_files::FileJob;
 use crate::project_files::FileWorker;
+use crate::project_files::Start;
 use crate::version_keeper::VersionKeeper;
 
 /// What reads and writes the files of the user.
@@ -44,13 +47,18 @@ pub(crate) struct Formats {
     pub(crate) storage: Box<dyn Storage<Scope = Project>>,
     pub(crate) exporters: Exporters,
     pub(crate) importers: Importers,
+    pub(crate) lists: ListImporters,
 }
 
-/// The folders of the data root, as far as they can be used.
+/// The folders that the program reads and writes, as far as they can be used.
 #[derive(Debug, Default)]
 pub(crate) struct Folders {
-    /// Holds the Catalogue.
+    /// Holds the user's part of the Catalogue.
     pub(crate) catalogue: Option<FileLocation>,
+    /// Holds the prices of the user.
+    pub(crate) prices: Option<FileLocation>,
+    /// Holds the data sets that come with the program, if there are any.
+    pub(crate) shipped: Option<FileLocation>,
     /// Holds earlier versions of Projects.
     pub(crate) versions: Option<FileLocation>,
 }
@@ -95,8 +103,14 @@ impl ModelThread {
             .spawn_scoped(scope, move || {
                 let versions = VersionKeeper::open(files, log, folders.versions);
                 let importers = formats.importers;
-                let (catalogue, unread) =
-                    CatalogueKeeper::open(files, log, importers, folders.catalogue);
+                let places = (folders.catalogue, folders.shipped);
+                let (catalogue, unread) = CatalogueKeeper::open(files, log, importers, places);
+                let (prices, read) = PriceKeeper::open(files, log, folders.prices);
+                let start = Start {
+                    catalogue: catalogue.catalogue(),
+                    unread,
+                    prices: read,
+                };
                 let worker = FileWorker {
                     files,
                     storage: formats.storage,
@@ -104,8 +118,10 @@ impl ModelThread {
                     log,
                     versions,
                     catalogue,
+                    lists: formats.lists,
+                    prices,
                 };
-                worker.work(unread, &waiting_jobs, &done);
+                worker.work(start, &waiting_jobs, &done);
             })?;
         thread::Builder::new()
             .name("plan checks".to_owned())
@@ -209,35 +225,37 @@ struct Others {
     window: Sender<Published>,
 }
 
-/// Handles messages in their order and publishes the state after each. In between, it hands over a
-/// version of the Project whenever one is due.
+/// Handles messages in their order and publishes the state after each. In between, it hands over
+/// versions of the open Projects whenever they are due.
 fn run(waiting: &Receiver<Message>, others: &Others) {
     let mut model = Model::default();
     let mut schedule = Schedule::default();
     let mut handled = 0;
     while let Ok(message) = schedule.next(waiting) {
-        let Reaction { job, messages } = match message {
+        let Reaction { jobs, messages } = match message {
             None => Reaction {
-                job: model.autosave(),
+                jobs: model.autosave(),
                 messages: Vec::new(),
             },
             Some(Message::Request(request)) => {
                 handled += 1;
                 model.request(request)
             }
-            Some(Message::File(result, versions)) => model.file_done(result, versions),
+            Some(Message::File(result, versions)) => model.file_done(*result, versions),
             Some(Message::Checked(project, findings)) => {
                 model.checked(&project, findings);
                 Reaction::default()
             }
             Some(Message::End) => {
                 // Changes are left only if the window ended without asking the user.
-                let _received = model.autosave().map(|job| others.jobs.send(job));
+                for job in model.autosave() {
+                    let _received = others.jobs.send(job);
+                }
                 return;
             }
         };
         schedule.follow(model.autosave_interval());
-        if let Some(job) = job {
+        for job in jobs {
             // The file thread ends only after this one.
             let _received = others.jobs.send(job);
         }

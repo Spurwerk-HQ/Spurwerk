@@ -18,9 +18,13 @@ use spwk_ui::api::SaveProblem;
 
 use super::*;
 
+mod attachments;
 mod catalogue;
 mod checks;
 mod exports;
+mod layouts;
+mod prices;
+mod several;
 mod versions;
 
 const VERSION: &str = "1.0.0";
@@ -32,10 +36,9 @@ fn with_desk(test: impl FnOnce(&mut ModelThread)) {
 
 /// Runs `test` with a desk that keeps earlier versions in `folder`.
 fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
-    let catalogue = None;
     let folders = Folders {
-        catalogue,
         versions,
+        ..Folders::default()
     };
     with_folders(folders, test);
 }
@@ -48,6 +51,7 @@ fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
             storage: Box::new(ProjectFile::new(VERSION)),
             exporters: Exporters::built_in(&Languages::bundled().unwrap()),
             importers: Importers::built_in(),
+            lists: ListImporters::built_in(),
         };
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &log).unwrap();
@@ -104,7 +108,7 @@ fn a_saved_project_opens_again_unchanged() {
         ask(desk, ProjectRequest::Save);
         assert_eq!(fs::read(file.as_path()).unwrap(), first);
 
-        let empty = ask(desk, ProjectRequest::New);
+        let empty = ask(desk, ProjectRequest::Close);
         assert_eq!((layers(&empty), empty.file), (1, None));
         let opened = ask(desk, ProjectRequest::Open(file.clone()));
         assert_eq!(opened.project.track(), saved.project.track());
@@ -212,5 +216,18 @@ fn a_damaged_file_is_only_copied() {
         let state = ask(desk, ProjectRequest::SaveAs(copy.clone()));
         assert_eq!(state.access, ProjectAccess::Editable);
         assert_eq!(state.file, Some(copy));
+    });
+}
+
+#[test]
+fn an_edit_that_the_project_refuses_is_told_with_its_reason() {
+    with_desk(|desk| {
+        let last_layer = settled(desk).project.track().layers()[0].id;
+        let state = ask(desk, ProjectRequest::Edit(Command::RemoveLayer(last_layer)));
+        assert_eq!((layers(&state), state.changes), (1, Changes::None));
+        let Some(ProjectMessage::Refused(reason)) = desk.take_message() else {
+            panic!("no reason is told");
+        };
+        assert_eq!(reason.to_string(), "the layer is in use");
     });
 }

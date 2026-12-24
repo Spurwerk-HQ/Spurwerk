@@ -12,11 +12,13 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
@@ -55,6 +57,7 @@ const fn file(name: &'static str, extension: &'static str) -> FileType {
     FileType {
         name: MessageId::new(name),
         extension,
+        media_type: "text/plain",
     }
 }
 
@@ -71,13 +74,25 @@ pub(super) fn exporters() -> Exporters {
                 component: component("pdf", "export-pdf-name", "export-pdf-description"),
                 file: file("file-type-pdf", "pdf"),
                 pages: PageCount::Any,
+                graphics: Graphics::Vector,
                 findings: FindingPolicy::Refuse,
+                data: DataPolicy::Embed,
             },
             DocumentExporterDescriptor {
                 component: component("svg", "export-svg-name", "export-svg-description"),
                 file: file("file-type-svg", "svg"),
                 pages: PageCount::One,
+                graphics: Graphics::Vector,
                 findings: FindingPolicy::Write,
+                data: DataPolicy::Refuse,
+            },
+            DocumentExporterDescriptor {
+                component: component("png", "export-png-name", "export-png-description"),
+                file: file("file-type-png", "png"),
+                pages: PageCount::One,
+                graphics: Graphics::Pixels,
+                findings: FindingPolicy::Write,
+                data: DataPolicy::Refuse,
             },
         ],
         projects: vec![
@@ -135,7 +150,7 @@ fn long_track(length: f64) -> ProjectState {
 
 impl Window {
     /// Chooses the option called `option` from the field called `field`, both by their messages.
-    fn pick(&mut self, field: &'static str, option: &'static str) {
+    pub(super) fn pick(&mut self, field: &'static str, option: &'static str) {
         let (field, option) = (self.text(field), self.text(option));
         self.pick_text(&field, &option);
     }
@@ -166,7 +181,7 @@ impl Window {
         names
     }
 
-    fn choose_file(&mut self) {
+    pub(super) fn choose_file(&mut self) {
         let button = self.text("export-choose-file");
         let button = self
             .harness
@@ -176,21 +191,20 @@ impl Window {
     }
 
     /// Answers the platform's dialog, which asks for a file of the type `extension`.
-    fn answer_with(&mut self, extension: &str, path: &str) {
+    pub(super) fn answer_with(&mut self, extension: &str, path: &str) {
         self.files.change(|content| {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
             };
             assert!(
-                matches!(&question.purpose, FilePurpose::Save { kind, .. } if kind.extension == extension)
-            );
-            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
+                matches!(&question.purpose, FilePurpose::Save { kind, .. } if kind.extensions == [extension])
+            );            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
         });
         self.harness.run_steps(3);
     }
 
     /// The name and the description of the preview.
-    fn preview(&self) -> (String, String) {
+    pub(super) fn preview(&self) -> (String, String) {
         let role = Role::GraphicsDocument;
         let mut found = self.harness.query_all_by_role(role).filter_map(|node| {
             let node = node.accesskit_node();
@@ -234,6 +248,27 @@ fn the_chosen_exporter_writes_the_chosen_file() {
 }
 
 #[test]
+fn a_list_as_pdf_can_hold_its_data() {
+    let mut window = open("en-GB");
+    let label = window.text("export-data");
+    let plan = window
+        .harness
+        .query_by_role_and_label(Role::ComboBox, &label);
+    assert!(plan.is_none(), "no format holds the data of a plan");
+    window.pick("export-what", "export-parts-list");
+    let offered = window.options("export-data");
+    assert_eq!(
+        offered,
+        ["None", "CSV for spreadsheets", "JSON for programs"]
+    );
+    window.pick("export-data", "export-json-name");
+    window.choose_file();
+    window.answer_with("pdf", "/lists/Parts.pdf");
+    let expected = ["pdf into Parts.pdf with the title 'Harbour' and the data of parts-json"];
+    assert_eq!(window.files.requests(), expected);
+}
+
+#[test]
 fn a_pdf_needs_a_title_that_the_project_keeps() {
     let mut window = open_with(long_track(200.0), "en-GB", smallest(1.0));
     window.choose_file();
@@ -274,7 +309,7 @@ fn a_picture_is_written_without_a_title() {
 #[test]
 fn each_content_has_its_formats() {
     let mut window = open("en-GB");
-    assert_eq!(window.options("export-format").len(), 2);
+    assert_eq!(window.options("export-format").len(), 3);
     window.pick("export-what", "export-parts-list");
     let names = ["export-pdf-name", "export-csv-name", "export-json-name"];
     let names = names.map(|name| window.text(name));
@@ -282,25 +317,58 @@ fn each_content_has_its_formats() {
 }
 
 #[test]
-fn only_scales_that_fit_are_offered() {
+fn a_scale_says_how_many_pages_it_needs() {
     let mut window = open_with(titled(&long_track(2000.0)), "en-GB", smallest(1.0));
-    let upright = window.options("export-scale");
+    let on_one_page = |window: &mut Window| {
+        let scales = window.options("export-scale").into_iter();
+        scales
+            .filter(|scale| !scale.contains("pages"))
+            .collect::<Vec<_>>()
+    };
+    let upright = on_one_page(&mut window);
+    let (first, label) = (upright.first().cloned(), window.text("export-scale"));
+    assert_eq!(first.as_deref(), Some("1:15"));
+    assert_eq!(window.value(Role::ComboBox, &label), first);
     window.pick("export-orientation", "export-landscape");
-    let level = window.options("export-scale");
+    assert!(on_one_page(&mut window).len() > upright.len());
+    window.pick_text(&label, "1:5 on 3 pages");
+    let (name, _) = window.preview();
+    assert_eq!(name, "Preview of page 1 of 3");
+}
+
+#[test]
+fn a_picture_is_offered_only_the_scales_of_one_page() {
+    let mut window = open_with(titled(&long_track(2000.0)), "en-GB", smallest(1.0));
+    window.pick("export-format", "export-svg-name");
+    let scales = window.options("export-scale");
+    assert_eq!(scales.first().map(String::as_str), Some("1:15"));
     assert!(
-        !upright.is_empty() && level.len() > upright.len(),
-        "{upright:?} {level:?}"
+        scales.iter().all(|scale| !scale.contains("pages")),
+        "{scales:?}"
     );
-    assert!(
-        level.iter().all(|scale| scale.starts_with("1:")),
-        "{level:?}"
-    );
-    assert!(!level.contains(&"1:1".to_owned()), "{level:?}");
+}
+#[test]
+fn the_size_of_a_picture_is_chosen_in_pixels() {
+    let mut window = open_with(titled(&parts::mixed_track()), "en-GB", smallest(1.0));
+    let label = window.text("export-picture-size");
+    let field = window
+        .harness
+        .query_by_role_and_label(Role::ComboBox, &label);
+    assert!(field.is_none(), "a PDF has no pixels");
+    window.pick("export-format", "export-png-name");
+    let sizes = window.options("export-picture-size");
+    let expected = ["2,480 × 3,508", "1,240 × 1,754", "794 × 1,123"];
+    assert_eq!(sizes, expected.map(|size| format!("{size} pixels")));
+    window.pick_text(&label, &format!("{} pixels", expected[1]));
+    window.choose_file();
+    window.answer_with("png", "/plans/Plan.png");
+    let expected = "png into Plan.png with the title 'Harbour', 1240 pixels wide";
+    assert_eq!(window.files.requests(), [expected]);
 }
 
 #[test]
 fn a_plan_larger_than_the_paper_is_not_written() {
-    let mut window = open_with(titled(&long_track(1e6)), "en-GB", smallest(1.0));
+    let mut window = open_with(titled(&long_track(1e8)), "en-GB", smallest(1.0));
     let text = window.text("export-no-fit");
     window.harness.get_by_value(&text);
     window.choose_file();
@@ -332,6 +400,7 @@ fn annotated(project: &ProjectState, notes: u32) -> ProjectState {
             at: (f64::from(number), 100.0).into(),
             text: format!("Part {number}"),
             link: None,
+            files: Vec::new(),
         })
     });
     for shape in std::iter::once(text).chain(notes) {

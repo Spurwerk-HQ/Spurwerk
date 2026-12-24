@@ -4,36 +4,62 @@
 //! The importers that this build holds.
 
 use spwk_import_xtrackcad::api::XtrackcadImporter;
+use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
+use spwk_ports_interchange::api::ImportError;
+use spwk_ports_interchange::api::LayoutImporter;
+use spwk_ports_interchange::api::LayoutImporterDescriptor;
+use spwk_ports_platform::api::FileLocation;
 
-use crate::project_files::FileProblem;
+use crate::file_problem::FileProblem;
 
 /// The importers in the order in which the user sees them.
 #[derive(Debug)]
 pub(crate) struct Importers {
-    all: Vec<Box<dyn CatalogueImporter>>,
+    articles: Vec<Box<dyn CatalogueImporter>>,
+    layouts: Vec<Box<dyn LayoutImporter>>,
 }
 
 impl Importers {
     /// Every importer of this build.
     pub(crate) fn built_in() -> Self {
         Self {
-            all: vec![Box::new(XtrackcadImporter)],
+            articles: vec![Box::new(XtrackcadImporter)],
+            layouts: vec![Box::new(XtrackcadLayoutImporter)],
         }
     }
 
-    /// What the importers say about themselves.
-    pub(crate) fn descriptors(&self) -> Vec<CatalogueImporterDescriptor> {
-        self.all.iter().map(|one| one.descriptor()).collect()
+    /// What the importers of articles say about themselves.
+    pub(crate) fn of_articles(&self) -> Vec<CatalogueImporterDescriptor> {
+        self.articles.iter().map(|one| one.descriptor()).collect()
     }
 
-    /// The importer with this ID.
+    /// What the importers of layouts say about themselves.
+    pub(crate) fn of_layouts(&self) -> Vec<LayoutImporterDescriptor> {
+        self.layouts.iter().map(|one| one.descriptor()).collect()
+    }
+
+    /// The importer of articles with this ID.
     pub(crate) fn find(&self, id: ComponentId) -> Result<&dyn CatalogueImporter, FileProblem> {
-        let mut all = self.all.iter();
+        let mut all = self.articles.iter();
         let found = all.find(|one| one.descriptor().component.id == id);
         let missing = FileProblem::NoComponent(id.as_str());
         found.map(|one| &**one).ok_or(missing)
+    }
+
+    /// The importer of layouts for the extension of `file`.
+    pub(crate) fn for_layout(
+        &self,
+        file: &FileLocation,
+    ) -> Result<&dyn LayoutImporter, ImportError> {
+        let extension = file.as_path().extension().ok_or(ImportError::OtherKind)?;
+        let mut all = self.layouts.iter();
+        let found = all.find(|one| {
+            let mut files = one.descriptor().files.iter();
+            files.any(|kind| extension.eq_ignore_ascii_case(kind.extension))
+        });
+        found.map(|one| &**one).ok_or(ImportError::OtherKind)
     }
 }

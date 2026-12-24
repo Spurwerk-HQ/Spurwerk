@@ -80,7 +80,10 @@ impl PathDialog {
                 suggested_name,
             } => {
                 let name = suggested_name.replace(FORBIDDEN, "-");
-                format!("{name}.{}", kind.extension)
+                match kind.extensions.first() {
+                    Some(extension) => format!("{name}.{extension}"),
+                    None => name,
+                }
             }
             FilePurpose::NewFolder { suggested_name } => suggested_name.replace(FORBIDDEN, "-"),
         };
@@ -225,15 +228,15 @@ fn place(path: &str, question: &FileQuestion) -> Option<FileLocation> {
     if !whole.is_absolute() {
         return None;
     }
-    if let FilePurpose::Save { kind, .. } = &question.purpose {
-        let extension = kind.extension;
-        let is_folder = path.ends_with(['/', MAIN_SEPARATOR_STR.chars().next()?]);
-        let has_extension = whole
+    let is_folder = path.ends_with(['/', MAIN_SEPARATOR_STR.chars().next()?]);
+    if let FilePurpose::Save { kind, .. } = &question.purpose
+        && let Some(extension) = kind.extensions.first()
+        && !is_folder
+        && !whole
             .extension()
-            .is_some_and(|own| own.eq_ignore_ascii_case(extension));
-        if !is_folder && !has_extension {
-            whole.as_mut_os_string().push(format!(".{extension}"));
-        }
+            .is_some_and(|own| own.eq_ignore_ascii_case(extension))
+    {
+        whole.as_mut_os_string().push(format!(".{extension}"));
     }
     Some(FileLocation::new(whole))
 }
@@ -278,8 +281,7 @@ mod tests {
     fn projects() -> FileKind {
         FileKind {
             name: "Projects".to_owned(),
-            extension: "spwk",
-            others: &[],
+            extensions: vec!["spwk"],
         }
     }
 
@@ -329,6 +331,14 @@ mod tests {
             named(format!(" \"{}\" ", whole("Plan.spwk")), &save),
             expected
         );
+        let any = question(FilePurpose::Save {
+            kind: FileKind {
+                extensions: Vec::new(),
+                ..projects()
+            },
+            suggested_name: "Plan".to_owned(),
+        });
+        assert_eq!(named(whole("Plan"), &any), Some(whole("Plan")));
         assert_eq!(named(whole("Plan.v2"), &save), Some(whole("Plan.v2.spwk")));
         assert_eq!(named(whole(""), &save), Some(whole("")));
         let open = question(FilePurpose::Open(projects()));

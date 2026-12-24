@@ -17,7 +17,6 @@ use crate::cutting;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::piece::Piece;
-use crate::piece::Source;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
 
@@ -35,7 +34,7 @@ impl TrackPlan {
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
         let before = self.editable(id)?;
-        if matches!(before.source, Source::Article(_)) {
+        if !before.has_free_shape() {
             return Err(Refusal::FixedShape);
         }
         let after = Piece {

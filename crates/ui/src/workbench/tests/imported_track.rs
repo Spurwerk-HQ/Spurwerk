@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Track of an imported layout that has no article.
+
+use std::sync::Arc;
+
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_project::api::Editor;
+use spwk_project::api::Project;
+use spwk_project::api::ProjectSettings;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::ImportedAs;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_track::api::TrackPlan;
+
+use super::*;
+
+/// A free turnout from a file of another program.
+fn turnout() -> Window {
+    let mm = Length::from_millimetres;
+    let straight = Curve::straight(Pose::default(), mm(160.0)).unwrap();
+    let branch = Curve::arc(
+        Pose::default(),
+        mm(600.0),
+        Side::Left,
+        Angle::from_degrees(15.0),
+    );
+    let branch = branch.unwrap();
+    let ends = vec![Pose::default().reversed(), straight.end(), branch.end()];
+    let ways = [("Normal", straight), ("Reverse", branch)];
+    let ways = ways.map(|(name, curve)| (name.to_owned(), vec![vec![curve]]));
+    let layers = TrackPlan::default().layers().to_vec();
+    let piece = Piece {
+        id: ObjectId::new(2).unwrap(),
+        source: Source::Free,
+        geometry: Some(Arc::new(TrackGeometry::new(ends, ways).unwrap())),
+        placement: Placement::IDENTITY,
+        layer: layers[0].id,
+        is_locked: false,
+        imported_as: Some(Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: "Example".to_owned(),
+            number: "4711".to_owned(),
+            name: String::new(),
+        })),
+    };
+    let track = TrackPlan::from_parts(layers, [piece], []).unwrap();
+    let project = Project::from_parts(ProjectSettings::default(), Vec::new(), track).unwrap();
+    let state = ProjectState {
+        project: Arc::new(project.clone()),
+        ..ProjectState::default()
+    };
+    let start = Start {
+        project: state,
+        ..Start::default()
+    };
+    let window = start.open();
+    let editor = Editor::new(project);
+    window.files.change(|content| content.editor = Some(editor));
+    window
+}
+
+#[test]
+fn the_inspector_says_where_a_piece_without_an_article_comes_from() {
+    let mut window = turnout();
+    window.press(Modifiers::COMMAND, Key::A);
+    let _named = window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Turnout 2");
+    let _heading = window
+        .harness
+        .get_by_role_and_label(Role::Group, "Imported from");
+    let value = |label| window.value(Role::TextInput, label);
+    assert_eq!(value("Format").as_deref(), Some("Example planner"));
+    assert_eq!(value("Brand").as_deref(), Some("Example"));
+    assert_eq!(value("Number").as_deref(), Some("4711"));
+    let name = window
+        .harness
+        .query_by_role_and_label(Role::TextInput, "Name");
+    assert!(name.is_none());
+}
+
+#[test]
+fn a_turnout_without_an_article_is_edited_like_other_track_but_keeps_its_shape() {
+    let mut window = turnout();
+    window.press(Modifiers::COMMAND, Key::A);
+    assert!(!window.can_run_track("Change shape…"));
+    assert!(!window.can_run_track("Cut in the middle"));
+
+    window.run_track("Add straight");
+    assert_eq!(window.count(), [2, 1, 1]);
+    window.press(Modifiers::COMMAND, Key::A);
+    window.press(Modifiers::COMMAND, Key::C);
+    window.press(Modifiers::COMMAND, Key::V);
+    assert_eq!(window.count(), [4, 2, 2]);
+    let copied = Arc::clone(&window.harness.state_mut().project.state().project);
+    let origins = copied
+        .track()
+        .pieces()
+        .filter(|piece| piece.imported_as.is_some());
+    assert_eq!(origins.count(), 2);
+}

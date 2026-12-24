@@ -59,6 +59,9 @@
             }
           ]
         },
+        "geometryOrigin": {
+          "kind": "derived"
+        },
         "measures": {
           "kind": "straight",
           "lengthMm": {
@@ -66,7 +69,8 @@
             "value": 111.0
           }
         },
-        "scale": 160.0
+        "scale": 160.0,
+        "trackSystems": []
       }
     },
     {
@@ -104,8 +108,8 @@
             },
             {
               "atMm": [
-                119.29218939408392,
-                14.651894695700634
+                119.292189,
+                14.651895
               ],
               "directionDeg": 15.0
             }
@@ -172,6 +176,9 @@
             }
           ]
         },
+        "geometryOrigin": {
+          "kind": "derived"
+        },
         "measures": {
           "angleDeg": {
             "state": "known",
@@ -192,7 +199,8 @@
           },
           "side": "left"
         },
-        "scale": 160.0
+        "scale": 160.0,
+        "trackSystems": []
       }
     }
   ],
@@ -205,5 +213,7 @@
     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "tool": "Example tool"
   },
-  "schemaVersion": 1
+  "schemaVersion": 1,
+  "sources": [],
+  "trackSystems": []
 }

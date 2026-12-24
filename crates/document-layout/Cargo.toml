@@ -20,6 +20,14 @@ glam.workspace = true
 skrifa.workspace = true
 spwk-document.workspace = true
 spwk-l10n.workspace = true
+spwk-prices.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+spwk-catalogue.workspace = true
+spwk-attachment.workspace = true
+spwk-document-builder.workspace = true
+spwk-testkit.workspace = true

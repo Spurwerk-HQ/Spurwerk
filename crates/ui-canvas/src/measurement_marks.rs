@@ -6,6 +6,7 @@
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use glam::DVec2;
+use spwk_geometry::api::Curve;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_theme::api::ColourToken;
@@ -74,6 +75,17 @@ impl Marks<'_> {
         }
     }
 
+    /// The track that a measurement follows.
+    pub(crate) fn followed(&self, curves: &[Curve]) {
+        let stroke = self.kit.stroke(
+            LengthToken::StrokeSelectionIndicator,
+            ColourToken::SelectionIndicator,
+        );
+        for curve in curves {
+            self.painter.add(Shape::line(self.along(curve), stroke));
+        }
+    }
+
     /// Two ways from a point with an arc between them.
     pub(crate) fn protractor(&self, at: DVec2, ways: [DVec2; 2]) {
         let [one, other] = ways;
@@ -100,7 +112,8 @@ impl Marks<'_> {
 fn graduation(unit: LengthUnit, gap: f64) -> Graduation {
     let inch = Length::from_inches(1.0).millimetres();
     let base = match unit {
-        LengthUnit::Millimetres => 1.0,
+        // A ruler in centimetres is divided into millimetres.
+        LengthUnit::Millimetres | LengthUnit::Centimetres => 1.0,
         LengthUnit::InchFractions if gap <= inch / 2.0 => {
             let marks_per_inch = (inch / gap).log2().floor().exp2();
             return Graduation {
@@ -133,6 +146,7 @@ mod tests {
             (LengthUnit::Millimetres, 0.7, 1.0, 10),
             (LengthUnit::Millimetres, 3.0, 10.0, 10),
             (LengthUnit::Millimetres, 0.02, 0.1, 10),
+            (LengthUnit::Centimetres, 0.7, 1.0, 10),
             (LengthUnit::Inches, 3.0, 25.4, 10),
             (LengthUnit::Inches, 2.0, 2.54, 10),
             (LengthUnit::InchFractions, 3.0, 3.175, 8),

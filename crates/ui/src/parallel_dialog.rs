@@ -8,11 +8,14 @@ use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
 use spwk_catalogue::api::NominalSize;
-use spwk_catalogue::api::TrackPlace;
+use spwk_catalogue::api::TrackDistance;
+use spwk_catalogue::api::TrackUse;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::GeometryError;
 use spwk_geometry::api::Side;
+use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
+use spwk_l10n::api::Translator;
 use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
 use spwk_project::api::ProjectSettings;
@@ -28,6 +31,8 @@ use spwk_ui_kit::api::ParagraphKind;
 
 use crate::choice::Choice;
 use crate::measure_text::MeasureForm;
+use crate::project_desk::ProjectState;
+use crate::standard_text;
 
 const DISTANCES: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(10_000.0);
@@ -36,9 +41,13 @@ const DISTANCE: Length = Length::from_millimetres(50.0);
 const MOST_TRACKS: u32 = 12;
 
 /// What the user has chosen so far.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct ParallelDialog {
     beside: Beside,
+    /// The distances of the track systems that the pieces belong to, each with its name.
+    systems: Vec<(String, Length)>,
+    /// The track that the choice makes.
+    curves: Vec<Curve>,
 }
 
 /// The track that gets parallels.
@@ -59,17 +68,32 @@ impl Given<'_> {
 }
 
 impl ParallelDialog {
-    /// The dialog for a Project with these settings.
-    pub(crate) fn new(settings: &ProjectSettings) -> Self {
-        let size = settings.scale().and_then(NominalSize::of);
-        let distance = size.and_then(|size| size.track_distance(TrackPlace::OpenLine));
+    /// The dialog for `pieces`, which starts with the distance of their track system or else of the
+    /// scale.
+    pub(crate) fn new(
+        state: &ProjectState,
+        pieces: &BTreeSet<ObjectId>,
+        translator: &Translator,
+    ) -> Self {
+        let systems = system_distances(state, pieces, translator);
+        let settings = state.project.settings();
+        let standard = standard_distances(settings);
+        let distance = standard.first().map(|known| known.distance);
+        let own = systems.first().map(|(_, distance)| *distance);
         Self {
             beside: Beside {
                 side: Side::Left,
-                distance: distance.unwrap_or(DISTANCE),
+                distance: own.or(distance).unwrap_or(DISTANCE),
                 count: 1,
             },
+            systems,
+            curves: Vec::new(),
         }
+    }
+
+    /// The track that the user would get now.
+    pub(crate) fn curves(&self) -> &[Curve] {
+        &self.curves
     }
 
     /// Shows the dialog until the user lays the track.
@@ -83,7 +107,6 @@ impl ParallelDialog {
         let title = translator.text(MessageId::new("parallel-title"));
         let cancel = translator.text(MessageId::new("dialog-cancel"));
         let lay = translator.text(MessageId::new("parallel-lay"));
-        let mut curves = None;
         let outcome = Dialog::new("parallel", &title, &cancel)
             .action(ActionKind::Default, &lay, ())
             .show(ui, form.kit, |ui| {
@@ -95,14 +118,15 @@ impl ParallelDialog {
                         .kind(ParagraphKind::Error)
                         .show(ui, form.kit);
                 }
-                curves = laid.ok();
+                self.curves = laid.unwrap_or_default();
             });
         match outcome {
             DialogOutcome::Open => DialogOutcome::Open,
             DialogOutcome::Cancelled => DialogOutcome::Cancelled,
-            DialogOutcome::Chosen(()) => curves.map_or(DialogOutcome::Open, |curves| {
-                let layer = given.layer;
-                DialogOutcome::Chosen(Edit::PlaceFree { curves, layer })
+            DialogOutcome::Chosen(()) if self.curves.is_empty() => DialogOutcome::Open,
+            DialogOutcome::Chosen(()) => DialogOutcome::Chosen(Edit::PlaceFree {
+                curves: self.curves.clone(),
+                layer: given.layer,
             }),
         }
     }
@@ -143,33 +167,77 @@ impl ParallelDialog {
             .show(ui, kit);
     }
 
-    /// The distances that NEM 112 has for the scale of the Project.
+    /// The distances of the track systems and those of the standards for the scale of the Project.
     fn standard_distance(
         &mut self,
         ui: &mut Ui,
         form: MeasureForm<'_>,
         settings: &ProjectSettings,
     ) {
-        let Some(size) = settings.scale().and_then(NominalSize::of) else {
-            return;
-        };
-        let text = |id| form.translator.text(id).into_owned();
-        let places = [
-            (MessageId::new("parallel-open-line"), TrackPlace::OpenLine),
-            (MessageId::new("parallel-station"), TrackPlace::Station),
-        ];
-        let known = places
-            .into_iter()
-            .filter_map(|(name, place)| Some((text(name), size.track_distance(place)?)));
-        let known: Vec<_> = known.collect();
+        let translator = form.translator;
+        let standard = standard_distances(settings);
+        let chosen = standard
+            .iter()
+            .find(|known| known.distance == self.beside.distance);
+        let hint = chosen.map(|known| standard_text::origin(known.standard, translator));
+        let known = standard
+            .iter()
+            .map(|known| (use_name(known, translator), known.distance));
+        let known: Vec<_> = self.systems.iter().cloned().chain(known).collect();
         if known.is_empty() {
             return;
         }
-        let own = text(MessageId::new("parallel-own-distance"));
-        let field = Choice::new(MessageId::new("parallel-place")).no_choice(&own);
+        let own = translator.text(MessageId::new("parallel-own-distance"));
+        let field = Choice::new(MessageId::new("parallel-place"))
+            .hint(hint.as_deref())
+            .no_choice(&own);
         let look = (form.kit, form.translator);
         if let Some(distance) = field.show(ui, look, known, self.beside.distance) {
             self.beside.distance = distance;
         }
     }
+}
+
+/// The distances of the standards for the scale of the Project; the first is the usual one.
+fn standard_distances(settings: &ProjectSettings) -> Vec<TrackDistance> {
+    let size = settings.scale().and_then(NominalSize::of);
+    size.map_or_else(Vec::new, NominalSize::track_distances)
+}
+
+/// What a distance is for, with the standard that has it.
+fn use_name(known: &TrackDistance, translator: &Translator) -> String {
+    let id = match known.track_use {
+        TrackUse::OpenLine => MessageId::new("parallel-open-line"),
+        TrackUse::Station => MessageId::new("parallel-station"),
+        TrackUse::Since1969 => MessageId::new("parallel-since-1969"),
+        TrackUse::Since1920 => MessageId::new("parallel-since-1920"),
+        TrackUse::Before1920 | _ => MessageId::new("parallel-before-1920"),
+    };
+    translator.text(id).into_owned()
+}
+
+/// The distance between tracks for which each track system of `pieces` is made, with its name.
+fn system_distances(
+    state: &ProjectState,
+    pieces: &BTreeSet<ObjectId>,
+    translator: &Translator,
+) -> Vec<(String, Length)> {
+    let (project, catalogue) = (&state.project, &state.catalogue);
+    let pieces = pieces.iter().filter_map(|id| project.track().piece(*id));
+    let articles: BTreeSet<_> = pieces.filter_map(|piece| piece.source.article()).collect();
+    let articles = articles
+        .into_iter()
+        .filter_map(|id| project.whole_article(id, catalogue));
+    let systems: BTreeSet<_> = articles
+        .flat_map(|article| article.track.systems.iter().copied())
+        .collect();
+    let systems = systems.into_iter().filter_map(|id| catalogue.system(id));
+    let distances = systems.filter_map(|system| {
+        let distance = *system.track_spacing.known()?;
+        let name = system.name(translator.tag())?;
+        let arguments = Arguments::new().text("name", name);
+        let label = translator.text_with(MessageId::new("parallel-system"), &arguments);
+        DISTANCES.contains(&distance).then_some((label, distance))
+    });
+    distances.collect()
 }

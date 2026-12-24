@@ -4,15 +4,17 @@
 //! The view of the plan and what the user does in it (design system 14).
 
 use std::sync::Arc;
+use std::time::Duration;
 
-use eframe::egui::Context;
 use eframe::egui::Id;
-use eframe::egui::Memory;
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_l10n::api::Translator;
 use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
@@ -29,9 +31,10 @@ use crate::drawn_plan::DrawnPlan;
 use crate::figure::Figure;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
-use crate::gesture::GridSnap;
 use crate::glide::Glide;
 use crate::grid::Grid;
+use crate::grid_view::GridDots;
+use crate::grid_view::GridView;
 use crate::hand::Hand;
 use crate::keyboard::HELD_KEYS;
 use crate::look::Look;
@@ -40,6 +43,7 @@ use crate::measurement::Measurement;
 use crate::navigation;
 use crate::navigation::Wheel;
 use crate::nodes;
+use crate::nodes::Motion;
 use crate::nodes::NodeAction;
 use crate::nodes::Nodes;
 use crate::painting;
@@ -49,7 +53,9 @@ use crate::plan_canvas::in_hand::HandOrder;
 use crate::selection::Selection;
 use crate::tool::Tool;
 
+mod drawing;
 mod feedback;
+mod flex_in_hand;
 mod in_hand;
 mod keys;
 mod measuring;
@@ -74,10 +80,12 @@ pub struct PlanView<'a> {
     pub lengths: LengthUnit,
     /// The layer that takes new track, or `None` if every layer is locked or hidden.
     pub layer: Option<ObjectId>,
-    /// Whether the dots of the grid draw to them what joins nothing.
-    pub grid_snap: GridSnap,
+    /// How the dots of the grid are used.
+    pub grid: GridView,
     /// What the checks found, the worst first.
     pub findings: &'a [Finding],
+    /// Track that the user is about to lay in a dialog.
+    pub preview: &'a [Curve],
 }
 
 /// Whether the user can change the plan.
@@ -101,7 +109,26 @@ pub enum PlanRequest {
     OpenFinding(usize),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
+    /// Asks whether to cut this article at this place.
+    CutArticle(ObjectId, DVec2),
+    /// Fits a turnout into a straight line.
+    FitIn {
+        /// The turnout.
+        article: Arc<Article>,
+        /// Where it is held.
+        placement: Placement,
+        /// A piece of the line.
+        line: ObjectId,
+    },
 }
+
+/// What is seen of a plan; at first all of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlanPlace(Option<Camera>);
+
+/// How long the view stands still before it counts as resting, in seconds: longer than the pause
+/// between two turns of the wheel.
+const REST: f64 = 0.2;
 
 /// The plan of the layout as the user sees it, kept from frame to frame.
 #[derive(Debug, Default)]
@@ -109,11 +136,15 @@ pub struct PlanCanvas {
     plan: DrawnPlan,
     /// `None` until the first frame, which shows the whole layout.
     camera: Option<Camera>,
+    /// When the view last moved, in seconds of egui's clock, until it has rested for a while.
+    moved_at: Option<f64>,
     zoom: Option<Zoom>,
     glide: Option<Glide>,
     /// A place that the next frame brings into view.
     revealed: Option<DVec2>,
     gesture: Option<Gesture>,
+    /// The length that the user types while drawing.
+    typed: String,
     tool: Tool,
     /// The piece that the user is about to place.
     hand: Option<Hand>,
@@ -127,13 +158,6 @@ pub struct PlanCanvas {
 }
 
 impl PlanCanvas {
-    /// Whether the keyboard acts on the plan.
-    #[must_use]
-    pub fn has_focus(&self, context: &Context) -> bool {
-        let focused = context.memory(Memory::focused);
-        focused.is_some() && focused == self.id
-    }
-
     /// The tool in use.
     #[must_use]
     pub const fn tool(&self) -> Tool {
@@ -158,9 +182,15 @@ impl PlanCanvas {
         self.revealed = Some(place);
     }
 
-    /// Shows all of another Project in the next frame.
-    pub fn show_all(&mut self) {
-        self.camera = None;
+    /// What is seen of the plan, to come back to it.
+    #[must_use]
+    pub const fn seen_place(&self) -> PlanPlace {
+        PlanPlace(self.camera)
+    }
+
+    /// Goes to a place in another Project and drops what the user was doing.
+    pub fn go_to(&mut self, PlanPlace(camera): PlanPlace) {
+        self.camera = camera;
         self.revealed = None;
         self.glide = None;
         self.gesture = None;
@@ -184,6 +214,7 @@ impl PlanCanvas {
         let (_, rect) = ui.allocate_space(ui.available_size());
         let scrolled = nodes::asked_scroll(ui, id, rect.size());
         let response = ui.interact(rect, id, Sense::click_and_drag());
+        self.type_length(ui);
         self.plan
             .update(view.project, Look::of(view.project, view.kit));
 
@@ -215,6 +246,7 @@ impl PlanCanvas {
             Response::clone(&response).on_hover_text(name);
         }
         let nodes = Nodes {
+            motion: self.motion(ui, camera),
             view,
             plan: &self.plan,
             markers: &markers,
@@ -246,6 +278,21 @@ impl PlanCanvas {
             ui.request_repaint();
         }
         request
+    }
+
+    /// Whether the view, now at `camera`, moves or moved a moment ago.
+    fn motion(&mut self, ui: &Ui, camera: Camera) -> Motion {
+        let now = ui.input(|input| input.time);
+        if self.camera.is_some_and(|last| last != camera) {
+            self.moved_at = Some(now);
+        }
+        let left = self.moved_at.map(|moved| REST - (now - moved));
+        if let Some(left) = left.filter(|left| *left > 0.0) {
+            ui.request_repaint_after(Duration::try_from_secs_f64(left).unwrap_or_default());
+            return Motion::Moving;
+        }
+        self.moved_at = None;
+        Motion::Resting
     }
 
     /// The camera after what the user did with the pointer and the zoom commands.
@@ -295,17 +342,25 @@ impl PlanCanvas {
             minor_dots: colour(ColourToken::CanvasGridMinor),
             major_dots: colour(ColourToken::CanvasGridMajor),
         };
-        let grid = Grid::new(
-            view.project.settings().grid_spacing(),
-            camera.centre,
-            camera.scale,
-        );
+        let grid = match view.grid.dots {
+            GridDots::Shown => {
+                let spacing = view.project.settings().grid_spacing();
+                Grid::new(spacing, camera.centre, camera.scale)
+            }
+            GridDots::Hidden => Grid::HIDDEN,
+        };
         let view = View {
             rect,
             camera,
             pixels_per_point: ui.pixels_per_point(),
         };
-        let shape = painting::shape(&self.plan, ground, grid, view);
-        ui.painter_at(rect).add(shape);
+        let painter = ui.painter_at(rect);
+        painter.add(painting::ground(ground, grid, view));
+        for annotation in self.plan.annotations_in(camera.seen(rect.size())) {
+            if let Some((area, colour)) = &annotation.area {
+                painter.add(area.shape(*colour, |point| camera.to_screen(point, rect)));
+            }
+        }
+        painter.add(painting::track(&self.plan, view));
     }
 }

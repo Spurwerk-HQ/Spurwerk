@@ -9,6 +9,8 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::CatalogueEdit;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
@@ -35,6 +37,7 @@ use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::KnownImport;
 use crate::catalogue_desk::MissingCollection;
+use crate::catalogue_desk::UnreadSets;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::SaveProblem;
@@ -50,6 +53,7 @@ pub(super) const IMPORTER: CatalogueImporterDescriptor = CatalogueImporterDescri
     file: FileType {
         name: MessageId::new("file-type-xtp"),
         extension: "xtp",
+        media_type: "text/plain",
     },
 };
 
@@ -76,12 +80,14 @@ pub(super) fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
             }],
             names: [("und".to_owned(), format!("Straight {number}"))].into(),
             origin: Origin::ThirdParty(source.clone()),
-            track: TrackArticle {
-                scale: Scale::new(87.0).unwrap(),
-                gauge: Length::from_millimetres(16.5),
-                geometry: measures.geometry().unwrap(),
+            replaced_by: None,
+            sources: Vec::new(),
+            track: TrackArticle::derived(
+                Scale::new(87.0).unwrap(),
+                Length::from_millimetres(16.5),
                 measures,
-            },
+            )
+            .unwrap(),
         }
     };
     let articles = [straight("S2", 200.0), straight("S1", 100.0)];
@@ -128,7 +134,7 @@ impl Window {
         assert!(self.has_dialog());
     }
 
-    fn tell(&mut self, message: impl Into<ProjectMessage>) {
+    pub(super) fn tell(&mut self, message: impl Into<ProjectMessage>) {
         let message = message.into();
         self.files
             .change(|content| content.messages.push_back(message));
@@ -139,7 +145,7 @@ impl Window {
         self.harness.query_all_by_label_contains(text).count() > 0
     }
 
-    fn enter_on(&mut self, id: &'static str) {
+    pub(super) fn enter_on(&mut self, id: &'static str) {
         let label = self.text(id);
         self.tab_to(&label);
         self.press(Modifiers::NONE, Key::Enter);
@@ -159,7 +165,7 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         let is_open =
-            matches!(&question.purpose, FilePurpose::Open(kind) if kind.extension == "xtp");
+            matches!(&question.purpose, FilePurpose::Open(kind) if kind.extensions == ["xtp"]);
         assert!(is_open, "{question:?}");
     });
     window.harness.run();
@@ -206,7 +212,7 @@ fn a_file_without_track_cannot_be_imported() {
 }
 
 #[test]
-fn a_data_set_goes_only_after_a_question() {
+fn a_data_set_goes_and_comes_back() {
     let sets = [
         set("B track", "a"),
         set("A track", "a"),
@@ -217,17 +223,26 @@ fn a_data_set_goes_only_after_a_question() {
     assert!(window.shows("Earlier version"));
     window.tab_to("A track");
     window.press(Modifiers::NONE, Key::ArrowDown);
-    window.enter_on("data-sets-remove");
-    window.press(Modifiers::NONE, Key::Escape);
-    assert_eq!(window.files.requests(), Vec::<String>::new());
-
-    assert!(window.has_dialog());
-    window.tab_to("A track");
-    window.press(Modifiers::NONE, Key::ArrowDown);
-    window.enter_on("data-sets-remove");
+    assert!(!window.shows("Undo") && !window.shows("Redo"));
     window.enter_on("data-set-remove");
     let removed = format!("remove {}", sets[1].id());
-    assert_eq!(window.files.requests(), [removed]);
+    assert_eq!(window.files.requests(), std::slice::from_ref(&removed));
+
+    assert!(window.has_dialog());
+    window.files.change(|content| {
+        content.state.catalogue_history = CatalogueHistory {
+            undo: Some(CatalogueEdit::Removal),
+            redo: Some(CatalogueEdit::Import),
+        };
+    });
+    window.harness.run();
+    for label in ["Undo removal", "Redo import"] {
+        window.tab_to(label);
+        window.press(Modifiers::NONE, Key::Enter);
+        assert!(window.has_dialog());
+    }
+    let [undo, redo] = ["undo", "redo"].map(|step| format!("{step} in the Catalogue"));
+    assert_eq!(window.files.requests(), [removed, undo, redo]);
 }
 
 #[test]
@@ -261,7 +276,10 @@ fn every_problem_is_told_in_both_languages_and_fits() {
             ProjectNotice::CatalogueNotSaved(SaveProblem::NoSpace),
             ProjectNotice::CatalogueNotSaved(SaveProblem::TooLarge),
             ProjectNotice::CatalogueNotSaved(SaveProblem::NotWritten),
-            ProjectNotice::CatalogueUnread(2),
+            ProjectNotice::CatalogueUnread(UnreadSets {
+                imported: 2,
+                shipped: 1,
+            }),
         ] {
             let mut window = open(ProjectState::default(), language, smallest(2.0));
             window.tell(notice);
@@ -280,7 +298,9 @@ fn the_dialogs_look_as_designed() {
         set("A track", "a"),
         set("A track", "b"),
     ];
-    let mut window = open(having(&sets), "en-GB", Vec2::new(900.0, 600.0));
+    let mut project = having(&sets);
+    project.catalogue_history.undo = Some(CatalogueEdit::Removal);
+    let mut window = open(project, "en-GB", Vec2::new(900.0, 600.0));
     window.show_data_sets();
     window.harness.snapshot("data-sets");
     window.press(Modifiers::NONE, Key::Escape);

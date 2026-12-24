@@ -11,7 +11,11 @@ use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
 use spwk_project::api::Command;
+use spwk_shared_kernel::api::Length;
 use spwk_theme::api::LengthToken;
+use spwk_track::api::Cutting;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Source;
 
 use super::PlanAccess;
 use super::PlanCanvas;
@@ -51,6 +55,13 @@ impl PlanCanvas {
         if response.hovered() && self.tool != Tool::Select {
             ui.set_cursor_icon(self.tool.pointer());
         }
+        if self.tool == Tool::Select {
+            let hovered = response.hover_pos();
+            let hovered = hovered.map(|at| camera.to_plan(at, response.rect));
+            if hovered.is_some_and(|at| handle_at(view, selection, at, reach).is_some()) {
+                ui.set_cursor_icon(CursorIcon::Crosshair);
+            }
+        }
         if response.clicked_by(PointerButton::Primary) {
             if self.tool == Tool::Cut {
                 return self.cut(view, place?, reach);
@@ -58,7 +69,7 @@ impl PlanCanvas {
             if let Tool::Annotate(figure) = self.tool {
                 let is_placed = can_add(view) && !figure.is_drawn();
                 let snapping = feedback::snapping(ui, view, camera);
-                let at = snapping.annotated_to(view.project.track(), place?);
+                let at = self.annotated_to(view, snapping, figure, place?);
                 return is_placed.then_some(PlanRequest::Annotate(figure, at));
             }
             let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
@@ -94,21 +105,13 @@ impl PlanCanvas {
                 selection.add(band.into_iter().flat_map(|band| self.plan.objects_in(band)));
                 None
             }
-            Gesture::Draw { from, to } => {
-                let snapping = feedback::snapping(ui, view, camera);
-                let track = view.project.track();
-                let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
-                let minimum = view.project.settings().minimum_radius();
-                let drawn = track.draw(from, to, snapping.reach(), minimum).ok()?;
-                Some(PlanRequest::Edit(Command::PlaceFree {
-                    curves: vec![drawn.curve],
-                    layer: view.layer?,
-                }))
+            Gesture::Draw { .. } | Gesture::Bend { .. } => {
+                let drawn = self.drawn(ui, view, gesture, camera)?.ok()?;
+                Self::draw(view, gesture, &drawn)
             }
             Gesture::Annotate { figure, from, to } => {
                 let snapping = feedback::snapping(ui, view, camera);
-                let track = view.project.track();
-                let [from, to] = [from, to].map(|point| snapping.annotated_to(track, point));
+                let [from, to] = [from, to].map(|at| self.annotated_to(view, snapping, figure, at));
                 let shape = figure.shape(from, to);
                 let layer = view.layer?;
                 let is_seen = shape.is_valid();
@@ -123,13 +126,19 @@ impl PlanCanvas {
 
     /// Cuts the piece at `place`.
     fn cut(&self, view: PlanView<'_>, place: DVec2, reach: f64) -> Option<PlanRequest> {
-        let piece = self.plan.piece_at(place, reach)?;
-        let can_cut =
-            view.access == PlanAccess::Editable && view.project.track().is_editable(piece);
-        can_cut.then(|| {
+        let track = view.project.track();
+        let piece = track.piece(self.plan.piece_at(place, reach)?)?;
+        if view.access != PlanAccess::Editable || !track.is_editable(piece.id) {
+            return None;
+        }
+        let is_whole = matches!(piece.source, Source::Article(_));
+        Some(if is_whole && piece.only_way().is_some() {
+            PlanRequest::CutArticle(piece.id, place)
+        } else {
             PlanRequest::Edit(Command::Split {
-                piece,
+                piece: piece.id,
                 point: place.into(),
+                cutting: Cutting::LooseTrack,
             })
         })
     }
@@ -154,6 +163,9 @@ impl PlanCanvas {
             }
             Tool::Cut | Tool::Measure(_) => return None,
         }
+        if let Some(end) = handle_at(view, selection, from, reach) {
+            return Some(Gesture::Bend { end, to: from });
+        }
         let Some(object) = self.plan.object_at(from, reach) else {
             return Some(Gesture::Band { from, to: from });
         };
@@ -162,6 +174,26 @@ impl PlanCanvas {
         }
         can_edit(view, selection).then_some(Gesture::Move { from, to: from })
     }
+}
+
+/// The handle at `place` by which the user can bend the only piece that is selected.
+fn handle_at(
+    view: PlanView<'_>,
+    selection: &Selection,
+    place: DVec2,
+    reach: f64,
+) -> Option<EndpointRef> {
+    let mut chosen = selection.objects().iter();
+    let (Some(piece), None) = (chosen.next(), chosen.next()) else {
+        return None;
+    };
+    let track = view.project.track();
+    let index = track.handle_near(*piece, place, Length::from_millimetres(reach))?;
+    let is_editable = view.access == PlanAccess::Editable;
+    is_editable.then_some(EndpointRef {
+        piece: *piece,
+        index,
+    })
 }
 
 /// Whether the user can add something to the plan.

@@ -26,13 +26,28 @@ Drawn from back to front:
    `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
    hides them all;
 3. room and benchwork outlines in `text.secondary`;
-4. track, layer by layer, and over it the drawing objects in the same order: a layer's colour is Project data (ADR-0010 rule 11); a new
+4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
+   `canvas.background`, so that grid, track and words on them stay readable;
+5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
+   a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against
    `canvas.background` gets a warning in the layer settings; inactive layers draw in
-   `text.disabled` and take no input;
-5. the overlay of the active facet (§5);
-6. the selection, its handles and snap feedback (§4);
-7. the focus ring.
+   `text.disabled` and take no input. A piece whose article is missing is a **placeholder**: a
+   crossed square of `size.icon-small` at its place, and from there a line in `pattern.dash` with
+   `stroke.control` to each of its joints, all in the colour of its layer. It is selected, moved and
+   deleted like track, and a joint between two placeholders is drawn halfway between them;
+6. the overlay of the active facet (§5);
+7. the selection, its handles and snap feedback (§4);
+8. the focus ring.
+
+A drawing object can have a **look of its own**, which an import brings (13 §13): a colour, a width and
+a pattern of its lines, and whether its area is filled. A colour below 4.5:1 against
+`canvas.background` is shown lighter or darker until it has that contrast; the Project keeps the
+colour as it is. A heavy line has twice the usual width at every zoom; a width on the layout grows with
+the plan and is never below the usual one. The patterns are counted in line widths, dash and gap in
+turn: dashed 3, 2; dotted 1, 3; dash and dot 8, 3, 1, 3; dash and two dots 8, 3, 1, 3, 1, 3; centre
+line 14, 3, 4, 3; phantom line 14, 3, 4, 3, 4, 3. A locked layer takes the look of its objects away,
+apart from the pattern.
 
 The panel "Layers" lists the layers, the lowest first, with the number of their objects and what
 keeps the user from working on them. Its current row is the **active layer**, on which new objects go;
@@ -64,11 +79,18 @@ not the last one can be deleted, so no object disappears with its layer.
   and *Note* are placed with a click (crosshair), which opens the dialog for the words. The tool stays
   until Escape. Text begins with letters of 30 mm on the layout, and a dimension line runs 50 mm beside
   its points.
-- **Ruler and protractor** (R-TRK-12) are radio items of the menu "Drawing" too. They measure and
+- An end of a dimension line goes to an endpoint, joined or free, else to the nearest place on track,
+  and holds on to it: when that track moves, turns, changes its shape or gives way to another piece,
+  the end follows in the same edit. It lets go when the user moves the line away or deletes the last
+  piece there. "New drawing object by measures…" begins with a dimension line from end to end of the
+  one selected piece, or between the nearest ends of two, so the keyboard needs no coordinates.
+- **Ruler, protractor and "Distance along the track"** (R-TRK-12, R-TRK-20) are radio items of the menu "Drawing" too. They measure and
   change nothing, so they also work in a read-only Project, and what they show belongs to neither the
   Project nor an export. The ruler takes two points, the protractor its vertex and a point on
-  each side. A click sets a point, a drag one at each of its ends; the points go to free endpoints and
-  the grid like the ends of a drawing object. The result stays until the next point begins anew. The
+  each side. "Distance along the track" takes two points, which go to the nearest track, and shows the
+  shortest way that a train can take between them without turning back, or says that there is none;
+  its arrow keys also go to joints. A click sets a point, a drag one at each of its ends; the points
+  of the other two go to free endpoints and the grid like the ends of a drawing object. The result stays until the next point begins anew. The
   label at the last point is a `Status` node, announced politely while the user works with the
   keyboard. By keyboard, measuring starts at a free end of the focused piece, else at the start of
   the focused object or in the middle of the view:
@@ -83,7 +105,8 @@ not the last one can be deleted, so no object disappears with its layer.
 - *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
   it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
   endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
-  length and radius show the result before release. The track keeps the minimum radius of the Project:
+  length, radius and angle show the result before release. Digits typed during the drag set the length,
+  measured from the joined end; Backspace takes the last one back. The track keeps the minimum radius of the Project:
   an arc that would be tighter takes that radius and ends as near to the pointer as it can, and where
   no curve between two free endpoints keeps it, the label says so and nothing is drawn.
 - The commands of the menu "Track" add a straight or a curve at the free end of the selected piece
@@ -96,15 +119,29 @@ not the last one can be deleted, so no object disappears with its layer.
   ([11](11-components-input.md) §7) and the lists "Size" and "Brand". "Size" starts at the scale and
   gauge of the Project where the Catalogue has articles in it. Enter or a click on a row takes the article
   **in hand** and moves the focus to the canvas. Above the table, a sentence says why nothing can be
-  placed. An empty Catalogue shows one sentence and the way to the import.
+  placed. An empty Catalogue shows one sentence and the way to the import. "Details…" above the table
+  opens a dialog of the width for previews ([12](12-components-containers.md) §3) about the current row:
+  a table of property, value, status, source and the day of the last check, first the numbers with
+  their brands, the name, the track system and the size, then the measures. "Not known" and "Does not
+  apply" stand in the column of the values, "Provisional" and "Confirmed" in that of the status.
 - A **piece in hand** shows the outline of §4 and follows the pointer with its leading endpoint. It snaps
   to a free endpoint nearby; a click places it, and the next piece of the same article goes on at its
   end. Its label is a `Status` node, announced politely while the user works with the keyboard.
+  A turnout over a straight line, with no free endpoint nearby, turns onto the line, and its label names
+  the piece it fits into. A click then fits it in: track makes way, straights of the track system fill
+  what is left, and a toast tells the gap that none of them fills.
+  A straight beside a straight goes to the track spacing of its track system, or else to that of the
+  standard for its scale, and a curve beside a curve of the next radius of the system goes around the
+  same centre. Ends that are close lie side by side, and the label names the piece and the distance.
+  Flexible track takes two steps: the first click or Enter fixes its start, then its end follows the
+  pointer and the arrow keys, and the second lays it. It joins free endpoints without a kink, and its
+  label gives length, radius and turn, or says why it cannot be laid there; it stays in hand then.
+  Escape frees the start first.
 - With the keyboard, a piece in hand starts at a free end of the focused piece (part 04 §6 item 9):
 
   | Key | Action |
   |---|---|
-  | Arrow keys | Go to the next free endpoint in that direction |
+  | Arrow keys | Go to the next free endpoint in that direction; with a turnout also to the joints within straight track |
   | Alt+arrow keys (Option on macOS) | Move the piece by the nudge step without snapping; with Shift by ten steps |
   | Ctrl+R, Ctrl+Shift+R (⌘ on macOS) | Let the next endpoint of a joined piece lead; turn any other piece right or left by 15° |
   | Enter | Places the piece |
@@ -140,19 +177,38 @@ not the last one can be deleted, so no object disappears with its layer.
   brand; where the Catalogue holds none, a dialog names the articles and nothing changes. Groups of
   joined pieces line up with the group that holds the focused piece by the place or the direction in
   which they begin.
+- **Preview:** while a dialog for new track is open, the canvas shows that track as an outline in
+  `selection.indicator`, as while the user draws.
+- **Joining** closes the gap between the nearest free ends of two selected pieces. Ends within the limit
+  of the Project settings meet by moving the smaller group of joined pieces, and a toast says how far
+  it moved and turned. Otherwise new track fills the gap, no tighter than the minimum radius. Where
+  several kinds of track fit, an input dialog lets the user choose and names the smallest radius and
+  the length. Where none fits, a toast says why.
+- **Cutting** free and flexible track needs no question. For an article, a confirmation dialog asks first,
+  because its parts cannot be joined into one piece again.
 - **Parallel track and easements** open an input dialog from the menu "Track". Its first choice is that
-  of the standard for the scale or gauge of the Project, its text names the resulting measures, and
+  of the track system of the pieces, or else of the standard for the scale or gauge of the Project, its text names the resulting measures, and
   what does not fit is said as an error in the dialog while its fields stay open. The easement of two
   pieces is found again by selecting the same two, the easement itself or all three.
 - **Track by its measures** opens an input dialog from the menu "Track", for a new piece at the free end
   or for another shape of the selected one. Its first choice is the kind of the shape: straight, arc by
   its start, its centre or its two ends, circle, clothoid or Bézier curve. Another kind keeps the way as
-  far as it can, and a text says when a piece will lead another way than before.
+  far as it can, and a text gives the largest deviation from the way before. A kind that cannot follow the
+  piece within 0.1 mm is refused as an error until the user changes a measure.
+- **The length of a straight run and the place of a turnout** on its line each have an input dialog in the
+  menu "Track". A field takes the length or the distance that the user would like, and a drop-down list
+  offers up to nine that the track system can make next to it, the nearest chosen. The canvas previews
+  the choice. A loop that would open and locked track are named as an error instead of the fields.
 - **Drawing objects by their measures** open an input dialog from the menu "Drawing", for a new one or
   for the selected one. Another kind keeps the place and the words. The inspector shows the same fields.
   A link has to be a web address with http or https and no user name; "Open link" hands it to the
   browser, and nothing else opens it.
+- The **handle** at a free end of the only selected piece bends it if it is free or flexible track. The
+  other end keeps its place and its direction, and a straight that joins nothing turns about it. Ring,
+  label, minimum radius and typed length are those of *Draw track*.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
+- Free track from an imported layout shows a section "Imported from" with the format and the brand,
+  number and name that the file gives. The fields can be read and copied, not changed.
 
 ## 5. Overlays
 
@@ -168,6 +224,7 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Blocks and feedback sections | A bracket along the track with the block name | The name |
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
+| Distance along the track | The way in `selection.indicator` with `stroke.selection-indicator` along the middle of the track, with the dots of the ruler at the points | The length, or that there is no way, in the label |
 | Ruler, protractor | Line, marks and arc in `text.secondary` with `stroke.control`, dots of `size.handle` in `selection.indicator` at the points. The marks are at least `space.2` apart, at powers of ten of the unit, or at halves, quarters and so on of an inch | The figures in the label |
 
 - The bars of insulated joints belong to the track and show in every view, also without the polarity
@@ -219,6 +276,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 |---|---|---|---|---|
 | Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
 | Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
+| Placeholder on the plan | `GraphicsObject` | `Group` | "Placeholder 12, 24611" | As a track piece |
 | Drawing object on the plan | `GraphicsObject` | `Group` | "Note, Buy a signal" | As a track piece; its value is the length of a dimension line or the whole text |
 | Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand or the next point of a measurement there; without either it adds the piece to the selection, so that "Join" can follow |
 | Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |
@@ -226,9 +284,13 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 | Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |
 | Layer, overlay | `Group` | `Group` | "Overlay polarity" | None |
 
+- While the view moves, only the focused object is a node, since the place of every object changes
+  with each frame; all objects in view are nodes again once it has rested for 0.2 s.
+- While a joint of the plan is insulated, the object list has a column that says which rails.
 - The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
   with its name, which begins with its kind, its layer and its state, filtered by the view; it
-  shares the selection with the canvas.
+  shares the selection with the canvas. Once the plan has several layers or a hidden one, a drop-down
+  list "Layer" above it limits it to one layer, also to a hidden one, whose name says so.
 - Names come from Fluent messages with the object's data as variables; a state change of the
   focused object is announced politely.
 

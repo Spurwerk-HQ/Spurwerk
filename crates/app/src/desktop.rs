@@ -22,6 +22,7 @@ use spwk_ui::api::Setup;
 use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
+use crate::list_importers::ListImporters;
 use crate::model_thread::Folders;
 use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
@@ -69,6 +70,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     };
     let folders = Folders {
         catalogue: folder(Section::Catalogue),
+        prices: folder(Section::Prices),
+        shipped: spwk_platform_native::api::locate_catalogue(),
         versions: folder(Section::Autosave),
     };
     let packs = PackKeeper::start(PackPlaces {
@@ -89,9 +92,12 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             storage: Box::new(ProjectFile::new(VERSION_NAME)),
             exporters: Exporters::built_in(&languages),
             importers: Importers::built_in(),
+            lists: ListImporters::built_in(),
         };
         let exporters = formats.exporters.descriptors();
-        let importers = formats.importers.descriptors();
+        let importers = formats.importers.of_articles();
+        let layout_importers = formats.importers.of_layouts();
+        let list_importers = formats.lists.descriptors();
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &session.log)?;
         desk.ask(ProjectRequest::Autosave(preferences.autosave));
@@ -111,6 +117,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,
             importers,
+            layout_importers,
+            list_importers,
             today,
             browser: Box::new(browser),
             looks: Box::new(looks),

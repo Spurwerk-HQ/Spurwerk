@@ -14,12 +14,14 @@ use spwk_project::api::Project;
 use spwk_project::api::ProjectSettings;
 use spwk_track::api::TrackPlan;
 
+use crate::migration::History;
 use crate::parts::articles::ArticlesPart;
 use crate::parts::settings::ProjectPart;
 use crate::parts::track::TrackPart;
 
 pub(crate) mod articles;
 mod drawing;
+mod drawing_look;
 mod id;
 pub(crate) mod settings;
 pub(crate) mod track;
@@ -31,11 +33,17 @@ pub const ARTICLES: PartName = PartName::new("articles");
 /// The track plan.
 pub const TRACK: PartName = PartName::new("track");
 
-/// The version of the schema of every part of the core.
-pub(crate) const SCHEMA_VERSION: u32 = 1;
+/// The files that notes name, which are no part of their own in the file.
+pub const ATTACHMENTS: PartName = PartName::new("attachments");
 
 /// The parts of the core in the order of the file.
 pub(crate) const CORE: [PartName; 3] = [PROJECT, ARTICLES, TRACK];
+
+/// How each part of the core came to its present schema version, in the order of [`CORE`].
+pub(crate) const HISTORIES: Histories = [History::new(&[]), History::new(&[]), History::new(&[])];
+
+/// One history for each part of the core.
+pub(crate) type Histories = [History; CORE.len()];
 
 /// The JSON of every part of `project` in the order of [`CORE`].
 pub(crate) fn write(project: &Project) -> Result<[Vec<u8>; 3], WriteError> {

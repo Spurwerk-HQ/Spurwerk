@@ -94,6 +94,11 @@ fn parallel_track_starts_with_the_distance_of_the_scale() {
     let distance = window.value(Role::SpinButton, "Distance");
     assert_eq!(distance.as_deref(), Some("46 mm"));
     window.pick_text("Standard distance", "Station (NEM 112)");
+    let origin = "NEM 112, edition 2024, read on";
+    assert_eq!(
+        window.harness.query_all_by_label_contains(origin).count(),
+        1
+    );
     window.pick_text("Number of tracks", "2");
     window.confirm("Lay track");
     assert!(!window.has_dialog());
@@ -130,6 +135,11 @@ fn an_easement_is_added_shown_again_and_taken_away() {
     let mut window = open("command-ease-track", "en-GB", smallest(1.0));
     let kind = window.value(Role::ComboBox, "Easement");
     assert_eq!(kind.as_deref(), Some("Normal"));
+    let origin = "NEM 113 for the gauge of the Project (edition 2016";
+    assert_eq!(
+        window.harness.query_all_by_label_contains(origin).count(),
+        1
+    );
     // sqrt(24 · 9 mm · 600 mm)
     let shown = window.harness.query_all_by_label_contains("Length 360");
     assert_eq!(shown.count(), 1);
@@ -184,8 +194,22 @@ fn a_piece_gets_another_shape_and_the_way_back() {
     }
     window.open_track_dialog("command-change-shape");
     window.pick_text("Shape", "Straight");
-    let hints = window.harness.query_all_by_label_contains("another way");
+    let hints = window
+        .harness
+        .query_all_by_label_contains("cannot follow the piece");
     assert_eq!(hints.count(), 1);
+    window.confirm("Apply");
+    assert!(
+        window.has_dialog(),
+        "nothing is applied before a measure changes"
+    );
+    window.wish("Length", "150");
+    let hints = window
+        .harness
+        .query_all_by_label_contains("another way than before");
+    assert_eq!(hints.count(), 1);
+    window.confirm("Apply");
+    assert_eq!(kinds(&mut window), [ShapeKind::Straight]);
 }
 
 #[test]

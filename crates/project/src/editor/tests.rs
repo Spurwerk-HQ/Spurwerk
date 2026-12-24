@@ -9,6 +9,7 @@ use proptest::prelude::*;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
@@ -16,13 +17,20 @@ use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
+use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
-use spwk_track::api::DrawingShape;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Note;
+use spwk_track::api::Stock;
+use spwk_track::api::Tolerance;
 
 use super::*;
+use crate::article_update::ArticleUpdate;
+use crate::copied::Copied;
 use crate::copied::CopyError;
 use crate::edit_summary::EditKind;
 
@@ -31,8 +39,13 @@ fn mm(value: f64) -> Length {
 }
 
 fn article(origin: Origin) -> Arc<Article> {
+    article_of(100.0, origin)
+}
+
+/// A straight of this length in millimetres.
+fn article_of(length: f64, origin: Origin) -> Arc<Article> {
     let measures = Measures::Straight {
-        length: Value::plain(mm(100.0)),
+        length: Value::plain(mm(length)),
     };
     Arc::new(Article {
         id: ArticleId::from_random([3; 16]),
@@ -43,12 +56,9 @@ fn article(origin: Origin) -> Arc<Article> {
         }],
         names: BTreeMap::new(),
         origin,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: mm(16.5),
-            geometry: measures.geometry().unwrap(),
-            measures,
-        },
+        replaced_by: None,
+        sources: Vec::new(),
+        track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     })
 }
 
@@ -238,13 +248,114 @@ fn an_article_is_placed_only_in_the_version_that_the_project_uses() {
     assert_eq!(to_place(&Catalogue::of(vec![set(&second)])), None);
 }
 
+fn imported(articles: &[&Arc<Article>]) -> Catalogue {
+    let sets = articles.iter().map(|article| {
+        let Origin::ThirdParty(source) = &article.origin else {
+            panic!("the article is imported")
+        };
+        Arc::new(ImportedSet::new(source.clone(), [Article::clone(article)]))
+    });
+    Catalogue::of(sets.collect())
+}
+
+/// Two joined pieces of `article`, which is 100 mm long.
+fn two_of(article: &Arc<Article>) -> Editor {
+    let mut editor = Editor::new(Project::default());
+    for x in [0.0, 100.0] {
+        let place = Command::PlaceArticle {
+            article: Arc::clone(article),
+            placement: Placement::new(DVec2::new(x, 0.0), Angle::ZERO),
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+    }
+    editor
+}
+
+fn lengths(editor: &Editor) -> Vec<Option<f64>> {
+    let pieces = editor.project().track().pieces();
+    let lengths = pieces.map(|piece| Some(piece.geometry.as_ref()?.length().millimetres()));
+    lengths.collect()
+}
+
+#[test]
+fn placed_articles_take_another_version_only_on_request_and_as_one_step() {
+    let old = article(third_party("1"));
+    let new = article_of(90.0, third_party("2"));
+    let catalogue = imported(&[&old, &new]);
+    let mut editor = two_of(&old);
+    editor.resolve(&catalogue);
+    assert_eq!(lengths(&editor), [Some(100.0); 2]);
+    let before = editor.project().clone();
+    let updates = before.article_updates(&catalogue);
+    let update = ArticleUpdate {
+        used: Some(old),
+        offered: Arc::clone(&new),
+    };
+    assert_eq!(updates, [update]);
+    assert_eq!(before.joints_lost_to([&new]).len(), 1);
+
+    let command = Command::UpdateArticles(vec![new]);
+    editor.execute(command.clone()).unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
+    assert_eq!(editor.project().track().connections().count(), 0);
+    assert_eq!(editor.project().article_updates(&catalogue), []);
+    let after = editor.project().clone();
+    editor.execute(command).unwrap();
+    editor.undo().unwrap();
+    assert_eq!(editor.project(), &before);
+    editor.redo().unwrap();
+    assert_eq!(editor.project(), &after);
+}
+
+#[test]
+fn a_project_keeps_its_own_copy_until_it_is_updated() {
+    let old = article(Origin::Own);
+    let mut editor = two_of(&old);
+    assert_eq!(editor.project().article_updates(&Catalogue::default()), []);
+    let new = article_of(100.0, third_party("1"));
+    let catalogue = imported(&[&new]);
+    assert_eq!(editor.project().article_updates(&catalogue).len(), 1);
+    let state = editor.state();
+    editor.execute(Command::UpdateArticles(vec![new])).unwrap();
+    assert_ne!(editor.state(), state);
+    assert_eq!(editor.project().track().connections().count(), 1);
+}
+
+#[test]
+fn the_history_gets_the_shapes_of_the_versions_of_its_time() {
+    let old = article(third_party("1"));
+    let new = article_of(90.0, third_party("2"));
+    let saved = two_of(&old).project().clone();
+    let pieces = saved.track().pieces();
+    let bare = pieces.map(|piece| spwk_track::api::Piece {
+        geometry: None,
+        ..spwk_track::api::Piece::clone(piece)
+    });
+    let layers = saved.track().layers().to_vec();
+    let track = spwk_track::api::TrackPlan::from_parts(layers, bare, saved.track().connections());
+    let uses: Vec<_> = saved.used_articles().cloned().collect();
+    let settings = ProjectSettings::default();
+    let read = Project::from_parts(settings, uses, track.unwrap()).unwrap();
+
+    let mut editor = Editor::new(read);
+    let update = Command::UpdateArticles(vec![Arc::clone(&new)]);
+    editor.execute(update).unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
+    editor.resolve(&imported(&[&old, &new]));
+    editor.undo().unwrap();
+    assert_eq!(lengths(&editor), [Some(100.0); 2]);
+    editor.redo().unwrap();
+    assert_eq!(lengths(&editor), [Some(90.0); 2]);
+}
+
 fn any_command() -> impl Strategy<Value = Command> {
     let id = || (1_u64..8).prop_map(|number| ObjectId::new(number).unwrap());
     let ids = || prop::collection::btree_set(id(), 1..3);
     let end = || {
-        (id(), 0_usize..2).prop_map(|(piece, index)| spwk_track::api::EndpointRef {
+        (id(), 0_usize..2).prop_map(|(piece, index)| EndpointRef {
             piece,
-            index: spwk_catalogue::api::EndpointIndex(index),
+            index: EndpointIndex(index),
         })
     };
     prop_oneof![
@@ -347,4 +458,192 @@ fn a_drawing_object_is_added_changed_and_undone() {
     assert_eq!(kinds(&editor), Some(EditKind::Annotate));
     let drawing = editor.project().track().drawing(object).unwrap();
     assert_eq!(drawing.shape, line(100.0));
+}
+
+/// A Project with one note, and the ID of that note.
+fn with_note() -> (Editor, ObjectId) {
+    let mut editor = Editor::new(Project::default());
+    let note = Note {
+        at: DVec2::ZERO,
+        text: "Signal".to_owned(),
+        link: None,
+        files: Vec::new(),
+    };
+    let shape = DrawingShape::Note(note);
+    let layer = ObjectId::FIRST;
+    let outcome = editor.execute(Command::Annotate { shape, layer }).unwrap();
+    let note = outcome.new_objects().next().unwrap();
+    (editor, note)
+}
+
+fn file(content: &[u8]) -> Attachment {
+    Attachment::new(content, "").unwrap()
+}
+
+#[test]
+fn the_same_file_is_held_once_and_returns_with_its_note() {
+    let (mut editor, note) = with_note();
+    let attach = |content| Command::Attach {
+        note,
+        attachment: file(content),
+    };
+    editor.execute(attach(b"plan")).unwrap();
+    editor.execute(attach(b"plan")).unwrap();
+    editor.execute(attach(b"list")).unwrap();
+    let count = |editor: &Editor| editor.project().used_attachments().count();
+    assert_eq!(editor.project().track().files().count(), 3);
+    assert_eq!(count(&editor), 2);
+    assert_eq!(editor.next_undo().unwrap().kind, EditKind::Attach);
+
+    editor.execute(Command::Remove([note].into())).unwrap();
+    assert_eq!(count(&editor), 0);
+    editor.undo();
+    assert_eq!(count(&editor), 2);
+    editor.undo();
+    assert_eq!(count(&editor), 1);
+}
+
+#[test]
+fn copies_of_a_note_take_its_files_along() {
+    let (mut editor, note) = with_note();
+    let attachment = file(b"plan");
+    editor
+        .execute(Command::Attach { note, attachment })
+        .unwrap();
+    let copied = editor.project().copy(&[note].into(), &Catalogue::default());
+    let mut other = Editor::new(Project::default());
+    let paste = Command::Paste {
+        copied: copied.unwrap(),
+        movement: Placement::default(),
+        layer: ObjectId::FIRST,
+    };
+    other.execute(paste).unwrap();
+    let files: Vec<_> = other.project().used_attachments().cloned().collect();
+    assert_eq!(files, [file(b"plan")]);
+}
+
+#[test]
+fn a_project_takes_no_more_files_than_its_own_file_can_hold() {
+    let (editor, note) = with_note();
+    let copied = editor.project().copy(&[note].into(), &Catalogue::default());
+    let paste = |count: usize| Command::Paste {
+        copied: Copied {
+            attachments: (0..count)
+                .map(|number| file(number.to_string().as_bytes()))
+                .collect(),
+            ..copied.clone().unwrap()
+        },
+        movement: Placement::default(),
+        layer: ObjectId::FIRST,
+    };
+    let mut other = Editor::new(Project::default());
+    let refused = other.execute(paste(Project::MOST_ATTACHMENTS + 1));
+    assert_eq!(refused, Err(CommandError::TooManyFiles));
+    assert_eq!(other.project(), &Project::default());
+    assert!(other.execute(paste(Project::MOST_ATTACHMENTS)).is_ok());
+}
+#[test]
+fn only_a_note_takes_files_and_only_known_ones() {
+    let (mut editor, note) = with_note();
+    let drawing = editor.project().track().drawing(note).unwrap();
+    let DrawingShape::Note(mut changed) = drawing.shape.clone() else {
+        panic!("{drawing:?}");
+    };
+    changed.files.push(NoteFile::new(file(b"plan").hash()));
+    let shape = DrawingShape::Note(changed);
+    let object = note;
+    let refused = editor.execute(Command::Redraw { object, shape });
+    assert_eq!(refused, Err(CommandError::UnknownFile));
+
+    editor.execute(place(0.0)).unwrap();
+    let attach = Command::Attach {
+        note: editor.project().last_id(),
+        attachment: file(b"plan"),
+    };
+    let refused = editor.execute(attach);
+    assert_eq!(refused, Err(Refusal::UnknownPiece.into()));
+}
+
+#[test]
+fn ends_meet_within_the_tolerance_of_the_settings() {
+    let mut editor = Editor::new(Project::default());
+    let curves = [(0.0, 100.0), (102.0, 200.0)]
+        .map(|(from, to)| Curve::between(DVec2::new(from, 0.0), DVec2::new(to, 0.0)).unwrap());
+    let place = Command::PlaceFree {
+        curves: curves.to_vec(),
+        layer: ObjectId::FIRST,
+    };
+    editor.execute(place).unwrap();
+    let ends: Vec<_> = editor.project().track().open_endpoints().collect();
+    let end = |x: f64| {
+        let at = |(_, pose): &&(_, Pose)| pose.position.distance(DVec2::new(x, 0.0)) < 1e-6;
+        ends.iter().find(at).unwrap().0
+    };
+    let connect = Command::Connect(end(100.0), end(102.0));
+    let refused = editor.execute(connect.clone());
+    assert_eq!(refused, Err(CommandError::Track(Refusal::Apart)));
+
+    let settings = editor.project().settings().clone();
+    let tolerance = Tolerance {
+        gap: mm(2.5),
+        ..settings.tolerance()
+    };
+    let settings = settings.with_tolerance(tolerance).unwrap();
+    editor.execute(Command::ChangeSettings(settings)).unwrap();
+    editor.execute(connect).unwrap();
+    assert_eq!(editor.project().track().connections().count(), 1);
+}
+
+#[test]
+fn a_circle_of_sectional_curves_closes() {
+    const PIECES: u8 = 24;
+    let measures = Measures::Curve {
+        radius: Value::plain(mm(437.5)),
+        angle: Value::plain(Angle::from_degrees(360.0 / f64::from(PIECES))),
+    };
+    let curve = TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures);
+    let curve = Arc::new(Article {
+        track: curve.unwrap(),
+        ..Article::clone(&article(Origin::Own))
+    });
+    let mut editor = Editor::new(Project::default());
+    let mut placement = Placement::IDENTITY;
+    for _ in 0..PIECES {
+        let place = Command::PlaceArticle {
+            article: Arc::clone(&curve),
+            placement,
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+        let track = editor.project().track();
+        let end = EndpointRef {
+            piece: track.last_id(),
+            index: EndpointIndex(1),
+        };
+        let end = track.endpoint(end).unwrap();
+        placement = Placement::new(end.position, end.direction);
+    }
+    let track = editor.project().track();
+    assert_eq!(track.connections().count(), usize::from(PIECES));
+    assert_eq!(track.open_endpoints().count(), 0);
+}
+
+#[test]
+fn a_refit_is_one_step_that_takes_the_articles_along() {
+    let mut editor = Editor::new(Project::default());
+    editor.execute(place(0.0)).unwrap();
+    let before = editor.project().clone();
+    let mut short = Article::clone(&article_of(60.0, Origin::Own));
+    short.id = ArticleId::from_random([4; 16]);
+    let stock = Stock::new([Arc::new(short)]);
+    let pieces: BTreeSet<_> = before.track().pieces().map(|piece| piece.id).collect();
+    let offers = before.track().lengthenings(&pieces, &stock, mm(120.0));
+    let offer = offers.unwrap().swap_remove(1);
+    assert_eq!(offer.length, mm(120.0));
+    editor.execute(Command::Refit(offer.refit)).unwrap();
+    assert_eq!(editor.project().track().pieces().count(), 2);
+    let summary = editor.next_undo().unwrap();
+    assert_eq!(summary.kind, EditKind::Refit);
+    editor.undo().unwrap();
+    assert_eq!(editor.project().track(), before.track());
 }

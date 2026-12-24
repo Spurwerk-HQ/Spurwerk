@@ -4,14 +4,22 @@
 //! Which file the user is asked for, and what happens with it.
 
 use eframe::egui::Ui;
+use spwk_attachment::api::MediaType;
 use spwk_l10n::api::Translator;
+use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileKind;
+use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 
+use crate::attachment_dialog::AttachmentDialog;
+use crate::list_desk::ListPurpose;
+use crate::list_desk::ListRequest;
+use crate::price_dialog::PriceDialog;
+use crate::project_desk::ExportJob;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
@@ -21,29 +29,83 @@ use crate::project_text;
 /// The extension of a Project's file.
 const EXTENSION: &str = "spwk";
 
+/// What files are called where every one fits.
+const ANY_FILE: MessageId = MessageId::new("any-file-kind");
+
+impl Goal {
+    /// Where the user goes on without a file.
+    fn given_up(self) -> Step {
+        match self {
+            Self::Open
+            | Self::Save(_)
+            | Self::Export(_)
+            | Self::Import(_)
+            | Self::ImportLayout
+            | Self::ImportParts(_) => Step::Idle,
+            Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
+            Self::Attach(note) => Step::ShowingAttachments(AttachmentDialog::new(note)),
+            Self::ExportAttachment(copy) => Step::ShowingAttachments(copy.list),
+        }
+    }
+}
+
 impl ProjectFlow {
     pub(super) fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
         let state = self.desk.state();
-        let project_kind = (MessageId::new("project-file-kind"), EXTENSION);
-        let (title, (kind, extension)) = match &goal {
+        let project_kind = (MessageId::new("project-file-kind"), vec![EXTENSION]);
+        let (title, (kind, extensions)) = match &goal {
             Goal::Open => (MessageId::new("project-open-title"), project_kind),
             Goal::Save(_) => (MessageId::new("project-save-title"), project_kind),
             Goal::Export(export) => {
                 let file = export.format.file();
-                (MessageId::new("export-title"), (file.name, file.extension))
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("export-title"), kind)
             }
             Goal::Import(importer) => {
                 let file = importer.file;
-                (MessageId::new("import-title"), (file.name, file.extension))
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("import-title"), kind)
+            }
+            Goal::ImportLayout => {
+                let files = self.components.layout_importers.iter();
+                let files = files.flat_map(|importer| importer.files);
+                let extensions = files.map(|file| file.extension).collect();
+                let kind = (MessageId::new("layout-file-kind"), extensions);
+                (MessageId::new("layout-title"), kind)
+            }
+            Goal::ImportPrices(importer) => {
+                let file = importer.file;
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("price-list-title"), kind)
+            }
+            Goal::ImportParts(importer) => {
+                let file = importer.file;
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("parts-list-title"), kind)
+            }
+            Goal::Attach(_) => (MessageId::new("attach-title"), (ANY_FILE, Vec::new())),
+            Goal::ExportAttachment(copy) => {
+                let kind = copy.attachment.media_type();
+                let extension = (kind != MediaType::Other).then(|| kind.extension());
+                let kind = (ANY_FILE, extension.into_iter().collect());
+                (MessageId::new("attachment-export-title"), kind)
             }
         };
         let kind = FileKind {
             name: translator.text(kind).into_owned(),
-            extension,
-            others: &[],
+            extensions,
         };
-        let purpose = match goal {
-            Goal::Open | Goal::Import(_) => FilePurpose::Open(kind),
+        let purpose = match &goal {
+            Goal::Open
+            | Goal::Import(_)
+            | Goal::ImportLayout
+            | Goal::ImportPrices(_)
+            | Goal::ImportParts(_)
+            | Goal::Attach(_) => FilePurpose::Open(kind),
+            Goal::ExportAttachment(copy) => FilePurpose::Save {
+                kind,
+                suggested_name: copy.title.clone(),
+            },
             Goal::Save(_) | Goal::Export(_) => FilePurpose::Save {
                 kind,
                 suggested_name: project_text::name(state, translator),
@@ -66,7 +128,7 @@ impl ProjectFlow {
     ) -> Step {
         let file = match self.files.show(ui, kit, translator) {
             FileAnswer::Waiting => return Step::Choosing(goal),
-            FileAnswer::Cancelled | FileAnswer::Failed => return Step::Idle,
+            FileAnswer::Cancelled | FileAnswer::Failed => return goal.given_up(),
             FileAnswer::Chosen(file) => file,
         };
         match goal {
@@ -83,10 +145,40 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::PreviewImport(importer, file));
                 Step::Opening
             }
+            Goal::ImportLayout => {
+                self.desk.ask(ProjectRequest::ReadLayout(file));
+                Step::Opening
+            }
+            Goal::ImportPrices(importer) => self.read_list(ListPurpose::Prices, importer, file),
+            Goal::ImportParts(importer) => self.read_list(ListPurpose::Parts, importer, file),
             Goal::Export(export) => {
                 self.desk.ask(ProjectRequest::Export(file, export.job));
                 Step::Idle
             }
+            Goal::Attach(note) => {
+                self.desk.ask(ProjectRequest::Attach(note, file));
+                Step::Attaching(note)
+            }
+            Goal::ExportAttachment(copy) => {
+                let job = ExportJob::Attachment(Box::new(copy.attachment));
+                self.desk.ask(ProjectRequest::Export(file, job));
+                Step::ShowingAttachments(copy.list)
+            }
         }
+    }
+
+    fn read_list(
+        &mut self,
+        purpose: ListPurpose,
+        importer: ListImporterDescriptor,
+        file: FileLocation,
+    ) -> Step {
+        self.desk.ask(ProjectRequest::ReadList(ListRequest {
+            purpose,
+            importer: importer.component.id,
+            file,
+            separator: None,
+        }));
+        Step::Opening
     }
 }

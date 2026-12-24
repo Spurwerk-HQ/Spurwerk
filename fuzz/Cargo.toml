@@ -13,24 +13,38 @@ cargo-fuzz = true
 
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
+attachment = ["crates/attachment/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 font = ["crates/user-packs/"]
+image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
 pack = ["crates/user-packs/", "crates/ports-storage/"]
-project = ["crates/format-article/", "crates/format-project/"]
+prices = ["crates/prices/", "crates/store-prices/"]
+project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
 xtrackcad = ["crates/import-xtrackcad/"]
+xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
+spwk-attachment = { path = "../crates/attachment" }
+spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
+spwk-image-decoder = { path = "../crates/image-decoder" }
+spwk-import-csv = { path = "../crates/import-csv" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
+spwk-layout-import = { path = "../crates/layout-import" }
+spwk-list-import = { path = "../crates/list-import" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
 spwk-ports-platform = { path = "../crates/ports-platform" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
+spwk-prices = { path = "../crates/prices" }
+spwk-project = { path = "../crates/project" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
+spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
 spwk-user-packs = { path = "../crates/user-packs" }
 
@@ -41,6 +55,13 @@ unsafe_code = "forbid"
 pedantic = { level = "warn", priority = -1 }
 
 [[bin]]
+name = "attachment"
+path = "fuzz_targets/attachment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "catalogue"
 path = "fuzz_targets/catalogue.rs"
 test = false
@@ -48,8 +69,22 @@ doc = false
 bench = false
 
 [[bin]]
+name = "csv"
+path = "fuzz_targets/csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "font"
 path = "fuzz_targets/font.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "image"
+path = "fuzz_targets/image.rs"
 test = false
 doc = false
 bench = false
@@ -64,6 +99,13 @@ bench = false
 [[bin]]
 name = "pack"
 path = "fuzz_targets/pack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "prices"
+path = "fuzz_targets/prices.rs"
 test = false
 doc = false
 bench = false
@@ -85,6 +127,13 @@ bench = false
 [[bin]]
 name = "xtrackcad"
 path = "fuzz_targets/xtrackcad.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xtrackcad-layout"
+path = "fuzz_targets/xtrackcad_layout.rs"
 test = false
 doc = false
 bench = false

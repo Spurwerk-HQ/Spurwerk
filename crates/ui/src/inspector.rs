@@ -9,6 +9,7 @@ use std::sync::Arc;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
@@ -26,7 +27,6 @@ use spwk_track::api::Insulation;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
-use spwk_track::api::Source;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::object_name;
 use spwk_ui_kit::api::CheckBox;
@@ -38,6 +38,7 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Section;
 
 use crate::drawing_form::DrawingForm;
+use crate::insulation_text;
 use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::measure_fields::FARTHEST;
@@ -46,6 +47,8 @@ use crate::measure_fields::SHORTEST_TRACK;
 use crate::measure_fields::SMALLEST_TURN;
 use crate::measure_text::MeasureForm;
 use crate::project_desk::ProjectAccess;
+
+mod imported;
 
 /// The panel with the fields of the selected drawing object.
 #[derive(Debug, Default)]
@@ -116,6 +119,7 @@ impl Inspector {
 
 /// The key of the first section, which is headed by what is selected.
 const OBJECT: MessageId = MessageId::new("inspector-track");
+const ARRANGEMENT: MessageId = MessageId::new("inspector-arrangement");
 
 /// The objects that the inspector shows.
 struct Inspected<'a> {
@@ -151,6 +155,10 @@ impl<'a> Inspected<'a> {
 
     fn piece(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let track = self.section(ui, OBJECT, |ui| self.shape(ui, piece));
+        if let Some(own) = &piece.imported_as {
+            let title = MessageId::new("inspector-imported");
+            self.section(ui, title, |ui| imported::show(ui, self.context, own));
+        }
         let position = self.section(ui, MessageId::new("inspector-position"), |ui| {
             self.position(ui, piece)
         });
@@ -174,16 +182,36 @@ impl<'a> Inspected<'a> {
                 self.fixed(ui, MessageId::new("inspector-way-between"), way.length);
             }
         });
-        self.arrangement(ui)
+        self.section(ui, ARRANGEMENT, |ui| {
+            let turn = self.turn(ui);
+            let layer = self.layer(ui);
+            let lock = self.lock(ui);
+            turn.or(layer).or(lock)
+        })
     }
 
     fn arrangement(&self, ui: &mut Ui) -> Option<Edit> {
-        self.section(ui, MessageId::new("inspector-arrangement"), |ui| {
+        self.section(ui, ARRANGEMENT, |ui| {
             let layer = self.layer(ui);
             let lock = self.lock(ui);
             layer.or(lock)
         })
     }
+
+    /// Lets the user turn all objects about their middle by an angle.
+    fn turn(&self, ui: &mut Ui) -> Option<Edit> {
+        let bounds = self.objects.iter().map(|object| object.bounds());
+        let bounds: Option<Vec<_>> = bounds.collect();
+        let middle = bounds?.into_iter().reduce(Bounds::union)?.centre();
+        let label = MessageId::new("inspector-turn-by");
+        let range = -Angle::FULL_TURN..=Angle::FULL_TURN;
+        let angle = self.form.show(ui, label, Some(Angle::ZERO), range)?;
+        Some(Edit::Move {
+            pieces: self.objects.iter().map(|object| object.id()).collect(),
+            movement: Placement::turning(middle, angle),
+        })
+    }
+
     /// Adds a section; the first one is headed by what is selected.
     fn section<T>(&self, ui: &mut Ui, title: MessageId, content: impl FnOnce(&mut Ui) -> T) -> T {
         let translator = self.context.translator;
@@ -209,8 +237,8 @@ impl<'a> Inspected<'a> {
     /// The measures of the track; those of track without a fixed shape can be changed.
     fn shape(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let curves = piece.curves();
-        let curve = match (piece.source, curves.as_slice()) {
-            (Source::Free | Source::Flex(_), [curve]) => Some(curve),
+        let curve = match curves.as_slice() {
+            [curve] if piece.has_free_shape() => Some(curve),
             _ => None,
         };
         let reshaped = match curve.map(|curve| (curve.start(), curve.shape())) {
@@ -319,7 +347,8 @@ impl<'a> Inspected<'a> {
         let translator = self.context.translator;
         let number = Arguments::new().number("number", Number::whole(end.index.0 + 1));
         let label = translator.text_with(MessageId::new("inspector-joint"), &number);
-        let names = Insulation::ALL.map(|insulation| translator.text(insulation_name(insulation)));
+        let names =
+            Insulation::ALL.map(|insulation| translator.text(insulation_text::name(insulation)));
         let names = names.each_ref().map(AsRef::as_ref);
         let current = self.context.state.project.track().insulation(end);
         let shown = Insulation::ALL.iter().position(|one| *one == current);
@@ -381,15 +410,6 @@ impl<'a> Inspected<'a> {
 
     fn ids(&self) -> BTreeSet<ObjectId> {
         self.objects.iter().map(|object| object.id()).collect()
-    }
-}
-
-const fn insulation_name(insulation: Insulation) -> MessageId {
-    match insulation {
-        Insulation::None => MessageId::new("joint-conducting"),
-        Insulation::Left => MessageId::new("joint-insulated-left"),
-        Insulation::Right => MessageId::new("joint-insulated-right"),
-        Insulation::Both => MessageId::new("joint-insulated-both"),
     }
 }
 

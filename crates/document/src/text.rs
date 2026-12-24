@@ -3,6 +3,7 @@
 
 //! Texts that get their words in the language of the document.
 
+use spwk_prices::api::Price;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -16,6 +17,8 @@ pub enum Text {
     Message(MessageId, Vec<(&'static str, Argument)>),
     /// A length on the layout in the unit of the document.
     Length(Length),
+    /// An amount of money with its currency.
+    Price(Price),
 }
 
 /// The value of a variable in a message.
@@ -29,6 +32,8 @@ pub enum Argument {
     Length(Length),
     /// The number behind the colon of a scale.
     Scale(Scale),
+    /// An amount of money with its currency.
+    Price(Price),
 }
 
 /// A day of the Gregorian calendar.

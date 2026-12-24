@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::GeometryOrigin;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin as ArticleOrigin;
@@ -24,16 +25,16 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::SkipReason;
 use spwk_ports_interchange::api::SkippedEntry;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::MessageId;
 
-use crate::digest;
 use crate::entry::Entry;
 use crate::parameter_file::MOST_BYTES;
 use crate::parameter_file::ParameterFile;
 use crate::scales;
 use crate::shape;
 
-const TOOL: &str = "XTrackCAD";
+pub(crate) const TOOL: &str = "XTrackCAD";
 /// The language tag of names whose language the file does not tell (RFC 5646 §4.1).
 const UNDETERMINED: &str = "und";
 
@@ -54,6 +55,7 @@ impl CatalogueImporter for XtrackcadImporter {
             file: FileType {
                 name: MessageId::new("file-type-xtp"),
                 extension: "xtp",
+                media_type: "text/plain",
             },
         }
     }
@@ -63,7 +65,7 @@ impl CatalogueImporter for XtrackcadImporter {
     }
 
     fn read(&self, file: &[u8]) -> Result<ImportedArticles, ImportError> {
-        let version = digest::hexadecimal(file);
+        let version = ContentHash::of(file).to_string();
         let ParameterFile {
             title,
             entries,
@@ -83,10 +85,14 @@ impl CatalogueImporter for XtrackcadImporter {
             match track(entry) {
                 Ok(track) => articles.push(article(entry, ids.id(entry), track, origin.clone())),
                 Err(reason) => skipped.push(SkippedEntry {
-                    name: [&*entry.brand, &*entry.description, &*entry.number]
-                        .join(" ")
-                        .trim()
-                        .to_owned(),
+                    name: [
+                        &*entry.title.brand,
+                        &*entry.title.description,
+                        &*entry.title.number,
+                    ]
+                    .join(" ")
+                    .trim()
+                    .to_owned(),
                     line: entry.line,
                     reason,
                 }),
@@ -105,31 +111,35 @@ fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
         return Err(SkipReason::Unreadable);
     }
     let (scale, gauge) = scales::scale(&entry.scale).ok_or(SkipReason::Scale)?;
-    let geometry = shape::geometry(entry).map_err(|_unusable| SkipReason::Shape)?;
+    let geometry = shape::geometry(&entry.track).map_err(|_unusable| SkipReason::Shape)?;
     Ok(TrackArticle {
         scale,
         gauge,
+        systems: Vec::new(),
         measures: shape::measures(&geometry),
         geometry,
+        geometry_origin: GeometryOrigin::Stated(None),
     })
 }
 
 fn article(entry: &Entry, id: ArticleId, track: TrackArticle, origin: ArticleOrigin) -> Article {
-    let number = (!entry.number.is_empty()).then(|| ArticleNumber {
-        brand: entry.brand.clone(),
-        number: entry.number.clone(),
+    let number = (!entry.title.number.is_empty()).then(|| ArticleNumber {
+        brand: entry.title.brand.clone(),
+        number: entry.title.number.clone(),
         status: NumberStatus::Current,
     });
-    let name = if entry.description.is_empty() {
-        &entry.number
+    let name = if entry.title.description.is_empty() {
+        &entry.title.number
     } else {
-        &entry.description
+        &entry.title.description
     };
     Article {
         id,
         numbers: number.into_iter().collect(),
         names: BTreeMap::from([(UNDETERMINED.to_owned(), name.clone())]),
         origin,
+        replaced_by: None,
+        sources: Vec::new(),
         track,
     }
 }
@@ -144,7 +154,9 @@ impl<'a> Ids<'a> {
     fn of(entries: &'a [Entry]) -> Self {
         let mut counts = BTreeMap::new();
         for entry in entries {
-            *counts.entry((&*entry.brand, &*entry.number)).or_default() += 1;
+            *counts
+                .entry((&*entry.title.brand, &*entry.title.number))
+                .or_default() += 1;
         }
         Self { counts }
     }
@@ -152,16 +164,18 @@ impl<'a> Ids<'a> {
     /// The ID by the maker and the number, or by everything that the entry calls itself if the
     /// file does not tell its articles apart by their numbers.
     fn id(&self, entry: &Entry) -> ArticleId {
-        let count = self.counts.get(&(&*entry.brand, &*entry.number));
-        if !entry.number.is_empty() && count == Some(&1) {
-            return ArticleId::imported(&[TOOL, &entry.brand, &entry.number]);
+        let count = self
+            .counts
+            .get(&(&*entry.title.brand, &*entry.title.number));
+        if !entry.title.number.is_empty() && count == Some(&1) {
+            return ArticleId::imported(&[TOOL, &entry.title.brand, &entry.title.number]);
         }
         ArticleId::imported(&[
             TOOL,
-            &entry.brand,
-            &entry.number,
+            &entry.title.brand,
+            &entry.title.number,
             &entry.scale,
-            &entry.description,
+            &entry.title.description,
         ])
     }
 }

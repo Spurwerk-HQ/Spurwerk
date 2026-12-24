@@ -4,11 +4,16 @@
 //! How commands start and what they do.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_catalogue::api::Article;
+use spwk_geometry::api::Placement;
+use spwk_l10n::api::Arguments;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::CommandError;
 use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
@@ -20,21 +25,29 @@ use crate::arrange_command::Arranged;
 use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
+use crate::clipboard::ScaleCheck;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::drawing_command::DrawingAction;
 use crate::easement_dialog::EasementDialog;
+use crate::joining;
+use crate::joining::Joining;
 use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::parallel_dialog::ParallelDialog;
+use crate::paste_dialog::PasteDialog;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ArticleObstacle;
 use crate::project_flow::ProjectFlow;
+use crate::refit_dialog;
+use crate::refit_dialog::RefitDialog;
+use crate::refusal_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
 use crate::track_command::TrackCommand;
+use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
 
 impl Workbench {
@@ -80,10 +93,15 @@ impl Workbench {
             }
             Command::Track(command) => {
                 let edit = command.edit(&situation);
-                let shape = command.shape_dialog(&situation);
+                let shape = command.shape_dialog(&situation).map(OpenDialog::Shape);
+                let cut = command.cut_dialog(&situation).map(OpenDialog::Cut);
+                let joining = command.joining(&situation);
                 self.run_on_track(ui, command, edit);
-                if let Some(dialog) = shape {
-                    self.dialog = Some(OpenDialog::Shape(dialog));
+                if let Some(dialog) = shape.or(cut) {
+                    self.dialog = Some(dialog);
+                }
+                if let Some(joining) = joining {
+                    self.join(ui, joining);
                 }
             }
             Command::Use(tool) => {
@@ -95,6 +113,9 @@ impl Workbench {
                     self.dialog = Some(OpenDialog::Drawing(dialog));
                 }
                 Some(DrawingAction::OpenLink(page)) => self.pages.open(ui, Page::Web(page)),
+                Some(DrawingAction::Attachments(note)) => {
+                    self.project.show_attachments(ui, note);
+                }
                 None => {}
             },
             Command::Arrange(command) => match command.arranged(&situation) {
@@ -117,6 +138,11 @@ impl Workbench {
                 self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
             }
             Command::Packs => self.packs.open(ui),
+            Command::UpdateArticles => {
+                let state = self.project.state();
+                let updates = state.project.article_updates(&state.catalogue);
+                self.dialog = Some(OpenDialog::Update(UpdateDialog::new(updates)));
+            }
             Command::ProjectSettings => self.dialog = Some(OpenDialog::ProjectSettings),
             Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
@@ -133,12 +159,13 @@ impl Workbench {
     ) {
         match command {
             PlanCommand::Zoom(zoom) => self.views.zoom(zoom),
-            PlanCommand::SnapToGrid => self.views.toggle_grid_snap(),
+            PlanCommand::SnapToGrid => self.views.grid_mut().toggle_snap(),
+            PlanCommand::ShowGrid => self.views.grid_mut().toggle_dots(),
             PlanCommand::Copy => {
                 self.copy(context);
             }
             PlanCommand::Cut => self.cut(context),
-            PlanCommand::Paste => self.paste(context),
+            PlanCommand::Paste => self.paste(context, ScaleCheck::Needed),
             PlanCommand::SelectAll
             | PlanCommand::SelectConnected
             | PlanCommand::SelectRun
@@ -185,16 +212,19 @@ impl Workbench {
     }
 
     /// Places copies of what was copied last, shows them and selects them.
-    fn paste(&mut self, context: &Context) {
+    pub(super) fn paste(&mut self, context: &Context, check: ScaleCheck) {
         let state = self.project.state();
         let Some(layer) = self.views.layer_of_new_track(&state.project) else {
             return;
         };
-        match self.clipboard.paste(state, layer) {
+        match self.clipboard.paste(state, layer, check) {
             Pasting::Edit { edit, middle } => {
                 self.views.await_new(state);
                 self.views.reveal(middle);
                 self.project.ask(context, ProjectRequest::Edit(edit));
+            }
+            Pasting::OtherScale(scales) => {
+                self.dialog = Some(OpenDialog::Paste(PasteDialog { scales }));
             }
             Pasting::OtherVersion(articles) => {
                 let obstacle = ArticleObstacle::OtherVersion;
@@ -209,8 +239,9 @@ impl Workbench {
         match command {
             TrackCommand::Turn(side) => self.views.turn_in_hand(side),
             TrackCommand::Parallel => {
-                let settings = self.project.state().project.settings();
-                self.dialog = Some(OpenDialog::Parallel(ParallelDialog::new(settings)));
+                let pieces = self.views.selection().objects();
+                let dialog = ParallelDialog::new(self.project.state(), pieces, &self.translator);
+                self.dialog = Some(OpenDialog::Parallel(dialog));
             }
             TrackCommand::Ease => {
                 let project = &self.project.state().project;
@@ -219,6 +250,17 @@ impl Workbench {
                     .eased_joint(self.views.selection().objects());
                 let dialog = joint.map(|joint| EasementDialog::new(&joint, project.settings()));
                 self.dialog = dialog.map(OpenDialog::Easement);
+            }
+            TrackCommand::Lengthen => {
+                let pieces = self.views.selection().objects();
+                let dialog = RefitDialog::of_run(self.project.state(), pieces);
+                self.dialog = dialog.map(OpenDialog::Refit);
+            }
+            TrackCommand::Slide => {
+                if let Some(turnout) = self.views.selection().objects().first() {
+                    let dialog = RefitDialog::of_turnout(self.project.state(), *turnout);
+                    self.dialog = Some(OpenDialog::Refit(dialog));
+                }
             }
             TrackCommand::AddStraight
             | TrackCommand::AddCurve(_)
@@ -239,6 +281,69 @@ impl Workbench {
     }
 }
 
+impl Workbench {
+    /// Fits a turnout into the line of a straight piece and says which gap remains, or why it does
+    /// not fit.
+    pub(super) fn fit_in(
+        &mut self,
+        context: &Context,
+        article: &Arc<Article>,
+        held: Placement,
+        line: ObjectId,
+    ) {
+        let state = self.project.state();
+        let project = &state.project;
+        let mut articles = refit_dialog::articles_of(state, &[line].into());
+        articles.push(Arc::clone(article));
+        let straights = project.straights_like(&articles, &state.catalogue);
+        let gap = project.settings().tolerance().gap;
+        let track = project.track();
+        match track.fit_in(article, held, line, &straights, gap) {
+            Ok(refit) => {
+                if refit.remaining() > gap {
+                    let unit = self.preferences.lengths;
+                    let rest = self.translator.length_with_unit(refit.remaining(), unit);
+                    let values = Arguments::new().text("length", &rest);
+                    let id = MessageId::new("fitted-with-gap");
+                    self.toasts.push(self.translator.text_with(id, &values));
+                }
+                self.project
+                    .ask(context, ProjectRequest::Edit(Edit::Refit(refit)));
+            }
+            Err(refusal) => {
+                let reason = CommandError::Track(refusal);
+                self.toasts
+                    .push(refusal_text::refused(reason, &self.translator));
+            }
+        }
+        context.request_repaint();
+    }
+
+    /// Brings two free ends together, asks how, or tells the user why they stay apart.
+    fn join(&mut self, context: &Context, joining: Joining) {
+        match joining {
+            Joining::Edit(edit) => self.project.ask(context, ProjectRequest::Edit(edit)),
+            Joining::Move(closing) => {
+                let unit = self.preferences.lengths;
+                self.toasts
+                    .push(joining::moved(&closing, unit, &self.translator));
+                let edit = Edit::Move {
+                    pieces: closing.pieces,
+                    movement: closing.movement,
+                };
+                self.project.ask(context, ProjectRequest::Edit(edit));
+            }
+            Joining::Choose(dialog) => self.dialog = Some(OpenDialog::Join(dialog)),
+            Joining::Refused(refusal) => {
+                let reason = CommandError::Track(refusal);
+                self.toasts
+                    .push(refusal_text::refused(reason, &self.translator));
+            }
+        }
+        context.request_repaint();
+    }
+}
+
 /// What the commands depend on, in a window with these views of `project` and with what the user
 /// copied.
 fn situation<'a>(
@@ -247,10 +352,10 @@ fn situation<'a>(
     project: &'a mut ProjectFlow,
     (views, clipboard): (&'a LayoutViews, &'a Clipboard),
 ) -> Situation<'a> {
-    let export = project.export_state();
+    let abilities = project.abilities();
     let project = project.state();
     Situation {
-        export,
+        abilities,
         shown,
         screen: ScreenState::of(context),
         project,
@@ -258,7 +363,7 @@ fn situation<'a>(
         way: views.way(),
         tool: views.tool(),
         hand: views.hand(),
-        grid_snap: views.grid_snap(),
+        grid: views.grid(),
         clipboard,
         layer: views.layer_of_new_track(&project.project),
     }

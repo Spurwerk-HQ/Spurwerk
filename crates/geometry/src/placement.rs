@@ -106,6 +106,24 @@ impl Placement {
         )
     }
 
+    /// The placement that takes this one back.
+    #[must_use]
+    pub fn inverse(self) -> Self {
+        let turned = Self {
+            offset: DVec2::ZERO,
+            rotation: if self.is_mirrored {
+                self.rotation
+            } else {
+                -self.rotation
+            },
+            is_mirrored: self.is_mirrored,
+        };
+        Self {
+            offset: turned.point(-self.offset),
+            ..turned
+        }
+    }
+
     /// This placement, then `next`.
     #[must_use]
     pub fn then(self, next: Self) -> Self {
@@ -157,6 +175,12 @@ mod tests {
             first in placements(), second in placements(), pose in poses(),
         ) {
             assert_same(first.then(second).pose(pose), second.pose(first.pose(pose)));
+        }
+
+        #[test]
+        fn the_inverse_takes_a_placement_back(placement in placements(), pose in poses()) {
+            assert_same(placement.inverse().pose(placement.pose(pose)), pose);
+            assert_same(placement.pose(placement.inverse().pose(pose)), pose);
         }
 
         #[test]

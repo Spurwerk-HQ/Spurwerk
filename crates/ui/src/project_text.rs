@@ -9,6 +9,7 @@ use spwk_catalogue::api::ArticleId;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
@@ -16,8 +17,11 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
+use crate::attachment_text;
 use crate::catalogue_text;
 use crate::command;
+use crate::layout_text;
+use crate::price_text;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
@@ -36,14 +40,20 @@ pub(crate) struct NoticeText {
     pub(crate) paragraphs: Vec<String>,
 }
 
-/// The name of the Project: that of its file, or what an unsaved one is called.
+/// The name of the shown Project.
 pub(crate) fn name(state: &ProjectState, translator: &Translator) -> String {
-    let stem = state
-        .file
-        .as_ref()
-        .and_then(|file| file.as_path().file_stem());
+    name_of(state.file.as_ref(), state.name.as_deref(), translator)
+}
+
+/// The name of a Project: that of its file, or what one without a file is called.
+pub(crate) fn name_of(
+    file: Option<&FileLocation>,
+    name: Option<&str>,
+    translator: &Translator,
+) -> String {
+    let stem = file.and_then(|file| file.as_path().file_stem());
     let stem = stem.map(|stem| stem.to_string_lossy().into_owned());
-    stem.or_else(|| state.name.clone()).unwrap_or_else(|| {
+    stem.or_else(|| name.map(str::to_owned)).unwrap_or_else(|| {
         let untitled = MessageId::new("project-untitled");
         translator.text(untitled).into_owned()
     })
@@ -106,13 +116,16 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Connect => "connect",
         EditKind::Disconnect => "disconnect",
         EditKind::Bridge => "bridge",
+        EditKind::UpdateArticles => "update-articles",
         EditKind::Split => "split",
         EditKind::Merge => "merge",
         EditKind::Insulate => "insulate",
         EditKind::Reshape => "reshape",
+        EditKind::Refit => "refit",
         EditKind::Ease => "ease",
         EditKind::Annotate => "annotate",
         EditKind::Redraw => "redraw",
+        EditKind::Attach => "attach",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",
         EditKind::MoveToLayer => "move-to-layer",
@@ -188,7 +201,9 @@ pub(crate) fn notice(
                 SaveProblem::NoFolder => MessageId::new("export-no-folder"),
                 SaveProblem::Denied => MessageId::new("export-denied"),
                 SaveProblem::NoSpace => MessageId::new("export-no-space"),
-                SaveProblem::OwnFile => MessageId::new("export-own-file"),
+                SaveProblem::OwnFile | SaveProblem::OtherProject => {
+                    MessageId::new("export-open-project")
+                }
                 SaveProblem::TooLarge | SaveProblem::NotWritten => {
                     MessageId::new("export-not-written")
                 }
@@ -204,6 +219,7 @@ pub(crate) fn notice(
                 SaveProblem::NoFolder
                 | SaveProblem::Denied
                 | SaveProblem::OwnFile
+                | SaveProblem::OtherProject
                 | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
             };
             let text = translator.text(id).into_owned();
@@ -215,16 +231,39 @@ pub(crate) fn notice(
         ),
         ProjectNotice::NotImported(file, failure) => (
             MessageId::new("import-failed-title"),
-            vec![catalogue_text::not_imported(file, *failure, translator)],
+            vec![catalogue_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::LayoutNotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![layout_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::NotAttached(file, failure) => (
+            MessageId::new("attach-failed-title"),
+            vec![attachment_text::not_attached(file, *failure, translator)],
         ),
         ProjectNotice::CatalogueNotSaved(problem) => (
             MessageId::new("catalogue-not-changed-title"),
             vec![catalogue_text::not_changed(*problem, translator)],
         ),
-        ProjectNotice::CatalogueUnread(count) => (
+        ProjectNotice::CatalogueUnread(sets) => (
             MessageId::new("catalogue-unread-title"),
-            vec![catalogue_text::unread(*count, translator)],
+            catalogue_text::unread(*sets, translator),
         ),
+        ProjectNotice::ListNotImported(_, file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![price_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::PricesNotSaved(problem) => (
+            MessageId::new("prices-not-changed-title"),
+            vec![price_text::not_changed(*problem, translator)],
+        ),
+        ProjectNotice::PricesUnread => {
+            let text = translator.text(MessageId::new("prices-unread"));
+            (
+                MessageId::new("prices-unread-title"),
+                vec![text.into_owned()],
+            )
+        }
     };
     NoticeText {
         title: translator.text(title).into_owned(),
@@ -242,6 +281,7 @@ fn read_only(access: &ProjectAccess, translator: &Translator) -> Vec<String> {
         let id = match part.reason {
             MissingReason::Damaged => MessageId::new("project-part-damaged"),
             MissingReason::Newer => MessageId::new("project-part-newer"),
+            MissingReason::NotMigrated => MessageId::new("project-part-not-migrated"),
         };
         translator.text_with(id, &arguments)
     });
@@ -260,6 +300,7 @@ const fn part_name(missing: MissingPart) -> &'static str {
         ProjectPart::Settings => "settings",
         ProjectPart::Articles => "articles",
         ProjectPart::Track => "track",
+        ProjectPart::Attachments => "attachments",
     }
 }
 
@@ -288,6 +329,7 @@ const fn not_saved_id(problem: SaveProblem) -> MessageId {
         SaveProblem::NoSpace => MessageId::new("project-save-no-space"),
         SaveProblem::TooLarge => MessageId::new("project-save-too-large"),
         SaveProblem::OwnFile => MessageId::new("project-save-damaged-original"),
+        SaveProblem::OtherProject => MessageId::new("project-save-other-project"),
         SaveProblem::NotWritten => MessageId::new("project-save-not-written"),
     }
 }

@@ -10,16 +10,20 @@ use std::time::SystemTime;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_storage::api::Opened;
+use spwk_ports_storage::api::Storage;
 
 use crate::error::AutosaveError;
 use crate::ring_file::RingFile;
+use crate::ring_file::RingStorage;
+use crate::ring_file::SIZE_LIMIT;
 use crate::version::Entry;
 use crate::version::RingId;
 use crate::version::Version;
 use crate::version::VersionId;
 
 const RING_FILE: &str = "ring.toml";
-const RING_FILE_LIMIT: ByteLimit = ByteLimit::new(64 * 1024);
+const RING_FILE_LIMIT: ByteLimit = ByteLimit::new(SIZE_LIMIT);
 
 /// A ring as it is on the disk.
 #[derive(Debug)]
@@ -41,7 +45,7 @@ impl Ring {
         let Ok(content) = files.read(&folder.join(RING_FILE), RING_FILE_LIMIT) else {
             return Ok(None);
         };
-        let Some(about) = RingFile::read(&content) else {
+        let Ok(Opened { scope: about, .. }) = RingStorage.read(&content) else {
             return Ok(None);
         };
         let mut entries = Vec::new();
@@ -90,9 +94,9 @@ impl Ring {
     }
 
     fn write_about(&self, files: &dyn FileService, about: &RingFile) -> Result<(), AutosaveError> {
-        let text = about.write();
+        let content = RingStorage.write(about)?;
         let place = self.folder.join(RING_FILE);
-        Ok(files.save(&place, &mut |out| out.write_all(text.as_bytes()))?)
+        Ok(files.save(&place, &mut |out| out.write_all(&content))?)
     }
 
     /// The number that the next version gets.

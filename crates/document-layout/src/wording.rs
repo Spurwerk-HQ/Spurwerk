@@ -9,6 +9,7 @@ use spwk_document::api::Text;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_prices::api::Price;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
@@ -45,6 +46,7 @@ impl<'a> Wording<'a> {
             Text::Plain(words) => words.clone(),
             Text::Message(id, arguments) => self.message(*id, arguments),
             Text::Length(length) => self.length(*length),
+            Text::Price(price) => self.price(*price),
         }
     }
 
@@ -66,6 +68,17 @@ impl<'a> Wording<'a> {
         self.translator.length_with_unit(length, self.unit)
     }
 
+    fn price(&self, price: Price) -> String {
+        let amount = price.amount.to_string();
+        let amount = self.translator.conventions().localise_digits(&amount);
+        let currency = price.currency.to_string();
+        let arguments = Arguments::new()
+            .text("amount", &amount)
+            .text("currency", &currency);
+        self.translator
+            .text_with(MessageId::new("price"), &arguments)
+    }
+
     fn message(&self, id: MessageId, arguments: &[(&'static str, Argument)]) -> String {
         let values: Vec<_> = arguments
             .iter()
@@ -75,6 +88,7 @@ impl<'a> Wording<'a> {
                     Argument::Count(count) => Value::Number(Number::whole(*count)),
                     Argument::Length(length) => Value::Text(self.length(*length)),
                     Argument::Scale(scale) => Value::Number(ratio(*scale)),
+                    Argument::Price(price) => Value::Text(self.price(*price)),
                 };
                 (*name, value)
             })
@@ -103,7 +117,27 @@ fn ratio(scale: Scale) -> Number {
 
 #[cfg(test)]
 mod tests {
+    use spwk_l10n::api::Languages;
+    use spwk_prices::api::Amount;
+
     use super::*;
+
+    #[test]
+    fn a_price_is_written_as_the_language_does() {
+        let price = Text::Price(Price {
+            amount: Amount::from_decimal("1234.5").unwrap(),
+            currency: "EUR".parse().unwrap(),
+        });
+        let languages = Languages::bundled().unwrap();
+        for (tag, expected) in [
+            ("en-GB", "EUR\u{a0}1,234.50"),
+            ("de-DE", "1.234,50\u{a0}EUR"),
+        ] {
+            let translator = Translator::new(&languages, tag).unwrap();
+            let words = Wording::new(&translator, LengthUnit::Millimetres).words(&price);
+            assert_eq!(words, expected);
+        }
+    }
 
     #[test]
     fn a_scale_has_only_the_decimals_that_it_needs() {

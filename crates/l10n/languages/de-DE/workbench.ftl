@@ -60,6 +60,7 @@ panel-throttles = Fahrregler
 panel-throttles-description = Hier werden Züge gefahren
 
 panel-parts = Teile
+panel-parts-file = Teile aus Datei
 
 panel-documents = Unterlagen
 panel-documents-description = Enthält Schablonen und Pläne für den Bau

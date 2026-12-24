@@ -13,6 +13,7 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
+use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
@@ -22,6 +23,7 @@ use spwk_l10n::api::Number;
 use spwk_project::api::Command;
 use spwk_shared_kernel::api::MessageId;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::TrackDistances;
 use spwk_ui_kit::api::is_focus_visible;
 
 use super::PlanAccess;
@@ -29,10 +31,12 @@ use super::PlanCanvas;
 use super::PlanRequest;
 use super::PlanView;
 use super::feedback;
+use super::flex_in_hand;
 use crate::camera::Camera;
 use crate::drawn_plan::half_width;
 use crate::hand::Hand;
 use crate::hand::HeldPiece;
+use crate::hand::Hold;
 use crate::keyboard::KeyAction;
 use crate::marks::Marks;
 use crate::navigation;
@@ -43,18 +47,18 @@ use crate::tool::Tool;
 /// What the next frame does with the piece in hand.
 #[derive(Clone, Debug)]
 pub(super) enum HandOrder {
-    /// Takes up a piece of this article.
-    Take(Arc<Article>),
+    /// Takes up a piece of this article, whose system has these distances.
+    Take(Arc<Article>, TrackDistances),
     Turn(Side),
     Join(EndpointRef),
 }
 
 impl PlanCanvas {
-    /// Takes a piece of `article` in hand, to be placed at the pointer or with the keyboard. The
-    /// canvas gets the focus.
-    pub fn take(&mut self, article: Arc<Article>) {
+    /// Takes a piece of `article` in hand, to be placed at the pointer or with the keyboard.
+    /// `distances` tell how far it lies beside other track. The canvas gets the focus.
+    pub fn take(&mut self, article: Arc<Article>, distances: TrackDistances) {
         self.set_tool(Tool::Select);
-        self.hand_order = Some(HandOrder::Take(article));
+        self.hand_order = Some(HandOrder::Take(article, distances));
     }
 
     /// The article of the piece in hand.
@@ -69,12 +73,13 @@ impl PlanCanvas {
     }
 
     /// Follows orders from outside the canvas and drops a piece that cannot be placed; returns the
-    /// camera that shows the piece.
+    /// camera that shows the piece. The focus goes to track that was placed, so that the next
+    /// article begins there.
     pub(super) fn follow_hand_order(
         &mut self,
         ui: &Ui,
         view: PlanView<'_>,
-        selection: &Selection,
+        selection: &mut Selection,
         response: &Response,
         camera: Camera,
     ) -> Camera {
@@ -85,11 +90,14 @@ impl PlanCanvas {
         }
         let plan = view.project.track();
         let snapping = feedback::snapping(ui, view, camera);
+        if let Some(placed) = self.hand.as_mut().and_then(|hand| hand.newly_placed(plan)) {
+            selection.focus(placed);
+        }
         match (order, &mut self.hand) {
             (None, _) | (Some(HandOrder::Turn(_) | HandOrder::Join(_)), None) => return camera,
-            (Some(HandOrder::Take(article)), hand) => {
+            (Some(HandOrder::Take(article, distances)), hand) => {
                 let beside = selection.focused();
-                let mut taken = Hand::new(article, plan, beside, camera.centre);
+                let mut taken = Hand::new((article, distances), plan, beside, camera.centre);
                 taken.pointer = ui.pointer_latest_pos();
                 *hand = Some(taken);
                 response.request_focus();
@@ -109,9 +117,14 @@ impl PlanCanvas {
         camera: Camera,
     ) -> Camera {
         let bounds = self.hand.as_ref().and_then(|hand| {
-            let held = hand.held(view.project.track(), feedback::snapping(ui, view, camera));
-            let curves = placed_curves(hand, held);
-            let bounds = curves.iter().map(Curve::bounds).reduce(Bounds::union)?;
+            let snapping = feedback::snapping(ui, view, camera);
+            let bounds = if let Some(laying) = hand.laying() {
+                flex_in_hand::extent(laying, view, snapping)?
+            } else {
+                let held = hand.held(view.project.track(), snapping);
+                let curves = placed_curves(hand, held);
+                curves.iter().map(Curve::bounds).reduce(Bounds::union)?
+            };
             Some(bounds.grown(half_width(Some(hand.article().track.gauge))))
         });
         bounds.map_or(camera, |bounds| {
@@ -164,7 +177,11 @@ impl PlanCanvas {
             (KeyAction::Go(direction, _), Some(hand)) => hand.go(direction, plan, snapping),
             (KeyAction::Nudge(distance), Some(hand)) => hand.nudge(distance, plan, snapping),
             (KeyAction::Inspect, _) => request = self.place_hand(ui, view, camera),
-            (KeyAction::Cancel, hand) => *hand = None,
+            (KeyAction::Cancel, hand) => {
+                if !hand.as_mut().is_some_and(Hand::stop_laying) {
+                    *hand = None;
+                }
+            }
             (KeyAction::Remove, _) | (_, None) => {}
         }
         (self.showing_hand(ui, view, response, camera), request)
@@ -175,14 +192,27 @@ impl PlanCanvas {
         let layer = view.layer?;
         let hand = self.hand.as_mut()?;
         let snapping = feedback::snapping(ui, view, camera);
+        ui.request_repaint();
+        if hand.is_flex() {
+            return flex_in_hand::lay(hand, view, snapping);
+        }
         let held = hand.held(view.project.track(), snapping);
         hand.go_on(held);
-        ui.request_repaint();
-        Some(PlanRequest::Edit(Command::PlaceArticle {
-            article: Arc::clone(hand.article()),
-            placement: held.placement,
-            layer,
-        }))
+        let (article, placement) = (Arc::clone(hand.article()), held.placement);
+        Some(match held.hold {
+            Hold::Line(line) => PlanRequest::FitIn {
+                article,
+                placement,
+                line,
+            },
+            Hold::Nothing | Hold::Joint(..) | Hold::Beside(..) => {
+                PlanRequest::Edit(Command::PlaceArticle {
+                    article,
+                    placement,
+                    layer,
+                })
+            }
+        })
     }
 
     /// Draws the piece in hand and says what it joins.
@@ -196,25 +226,34 @@ impl PlanCanvas {
         let Some(hand) = &self.hand else {
             return;
         };
+        if let Some(laying) = hand.laying() {
+            flex_in_hand::paint(ui, (hand, laying), view, response, marks);
+            return;
+        }
         let snapping = feedback::snapping(ui, view, marks.camera);
         let held = hand.held(view.project.track(), snapping);
         let half_width = half_width(Some(hand.article().track.gauge));
         for curve in placed_curves(hand, held) {
             marks.outline_of_curve(&curve, half_width);
         }
-        if held.joint.is_some() {
+        if held.hold != Hold::Nothing {
             marks.snap_ring(held.end.position);
         }
         let text = hand_text(hand, held, view);
-        let end = marks.camera.to_screen(held.end.position, response.rect);
-        let place = marks.label(end, text.clone());
-        let id = response.id.with("hand");
-        let status = ui.interact(place, id, Sense::hover());
-        status.widget_info(|| WidgetInfo::labeled(Role::Status, true, &text));
-        if is_focus_visible(ui) {
-            // A piece that follows the pointer changes too often to be read out.
-            ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));
-        }
+        tell(ui, response, marks, held.end.position, &text);
+    }
+}
+
+/// Says `text` about the piece in hand beside `end` and to assistive technology.
+pub(super) fn tell(ui: &Ui, response: &Response, marks: &Marks<'_>, end: DVec2, text: &str) {
+    let end = marks.camera.to_screen(end, response.rect);
+    let place = marks.label(end, text.to_owned());
+    let id = response.id.with("hand");
+    let status = ui.interact(place, id, Sense::hover());
+    status.widget_info(|| WidgetInfo::labeled(Role::Status, true, text));
+    if is_focus_visible(ui) {
+        // A piece that follows the pointer changes too often to be read out.
+        ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));
     }
 }
 
@@ -237,14 +276,28 @@ fn hand_text(hand: &Hand, held: HeldPiece, view: PlanView<'_>) -> String {
         .text("article", name.unwrap_or_default())
         .number("angle", angle);
     let track = view.project.track();
-    let joined = held.joint.and_then(|(target, gap)| {
-        let piece = track.piece(target.piece)?;
-        Some((piece_name(view.project, piece, translator), gap))
-    });
-    let Some((piece, gap)) = joined else {
-        return translator.text_with(MessageId::new("plan-hand-free"), &values);
+    let name = |piece| {
+        let piece = track.piece(piece)?;
+        Some(piece_name(view.project, piece, translator))
     };
-    let gap = translator.length_with_unit(gap, view.lengths);
-    let values = values.text("piece", &piece).text("gap", &gap);
-    translator.text_with(MessageId::new("plan-hand-joining"), &values)
+    match held.hold {
+        Hold::Nothing => translator.text_with(MessageId::new("plan-hand-free"), &values),
+        Hold::Joint(target, gap) => {
+            let piece = name(target.piece).unwrap_or_default();
+            let gap = translator.length_with_unit(gap, view.lengths);
+            let values = values.text("piece", &piece).text("gap", &gap);
+            translator.text_with(MessageId::new("plan-hand-joining"), &values)
+        }
+        Hold::Line(line) => {
+            let piece = name(line).unwrap_or_default();
+            let values = values.text("piece", &piece);
+            translator.text_with(MessageId::new("plan-hand-in-line"), &values)
+        }
+        Hold::Beside(piece, distance) => {
+            let piece = name(piece).unwrap_or_default();
+            let distance = translator.length_with_unit(distance, view.lengths);
+            let values = values.text("piece", &piece).text("distance", &distance);
+            translator.text_with(MessageId::new("plan-hand-beside"), &values)
+        }
+    }
 }

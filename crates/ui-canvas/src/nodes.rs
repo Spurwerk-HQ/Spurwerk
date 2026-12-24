@@ -55,6 +55,16 @@ pub(crate) struct Nodes<'a> {
     pub(crate) markers: &'a [Marker],
     pub(crate) camera: Camera,
     pub(crate) selection: &'a Selection,
+    pub(crate) motion: Motion,
+}
+
+/// Whether the view moves over the plan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Motion {
+    /// Every object in view is described.
+    Resting,
+    /// Only the focused object is, because the places of all of them change with every frame.
+    Moving,
 }
 
 /// What assistive technology asks for.
@@ -69,7 +79,7 @@ pub(crate) enum NodeAction {
 }
 
 impl Nodes<'_> {
-    /// Describes the canvas with the pieces and markers in view; returns what was asked of them.
+    /// Describes the canvas with the objects and markers in view; returns what was asked of them.
     pub(crate) fn show(&self, ui: &mut Ui, canvas: &Response) -> Option<NodeAction> {
         let name = self.name();
         canvas.widget_info(|| WidgetInfo::labeled(Role::GraphicsDocument, true, &*name));
@@ -84,15 +94,33 @@ impl Nodes<'_> {
         child.set_clip_rect(canvas.rect);
         let mut asked = None;
         let seen = self.camera.seen(canvas.rect.size());
+        let is_described =
+            |id| self.motion == Motion::Resting || self.selection.focused() == Some(id);
         for placed in self.plan.near(seen) {
-            asked = asked.or(self.show_piece(&child, canvas, placed));
-            asked = asked.or(self.show_ends(&child, canvas, placed));
+            if is_described(placed.drawn.piece.id) {
+                asked = asked.or(self.show_piece(&child, canvas, placed));
+                asked = asked.or(self.show_ends(&child, canvas, placed));
+            }
         }
         for annotation in self.plan.annotations_in(seen) {
-            asked = asked.or(self.show_annotation(&child, canvas, annotation));
+            if is_described(annotation.object.id) {
+                asked = asked.or(self.show_annotation(&child, canvas, annotation));
+            }
         }
-        for marker in self.markers {
-            asked = asked.or(self.show_marker(&child, canvas, marker));
+        for placeholder in self.plan.placeholders_in(seen) {
+            if is_described(placeholder.piece.id) {
+                let symbol = self.view.kit.length(LengthToken::SizeIconSmall);
+                let place = self
+                    .camera
+                    .place_of(placeholder.bounds, canvas.rect, symbol);
+                let object = Object::Piece(&placeholder.piece);
+                asked = asked.or(self.show_object(&child, canvas, object, place));
+            }
+        }
+        if self.motion == Motion::Resting {
+            for marker in self.markers {
+                asked = asked.or(self.show_marker(&child, canvas, marker));
+            }
         }
         self.show_canvas(ui, canvas);
         asked
@@ -131,9 +159,7 @@ impl Nodes<'_> {
     }
 
     fn show_piece(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
-        let corners = [placed.bounds.least(), placed.bounds.greatest()];
-        let [one, other] = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
-        let place = Rect::from_two_pos(one, other);
+        let place = self.camera.place_of(placed.bounds, canvas.rect, 0.0);
         self.show_object(ui, canvas, Object::Piece(&placed.drawn.piece), place)
     }
 
@@ -151,7 +177,7 @@ impl Nodes<'_> {
             ..
         } = self.view;
         let symbol = kit.length(LengthToken::SizeIconSmall);
-        let place = annotation.place(self.camera, canvas.rect, symbol);
+        let place = self.camera.place_of(annotation.bounds, canvas.rect, symbol);
         let object = Object::Drawing(&annotation.object);
         let asked = self.show_object(ui, canvas, object, place);
         let value = match &annotation.object.shape {
@@ -160,9 +186,10 @@ impl Nodes<'_> {
             }
             DrawingShape::Text(label) => label.text.clone(),
             DrawingShape::Note(note) => note.text.clone(),
-            DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {
-                return asked;
-            }
+            DrawingShape::Line(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_) => return asked,
         };
         ui.accesskit_node_builder(node_id(canvas, object.id()), |node| node.set_value(value));
         asked

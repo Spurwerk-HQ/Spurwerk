@@ -124,14 +124,26 @@ impl Curve {
         made(found.ok_or(GeometryError::OtherShape)?)
     }
 
-    /// Whether this curve stays within `tolerance` of `other` from its start to its end.
+    /// Whether the two curves stay within `tolerance` of each other from their starts to their ends.
     #[must_use]
     pub fn leads_like(&self, other: &Self, tolerance: Length) -> bool {
-        (0..=SAMPLES).all(|step| {
-            let share = f64::from(step) / f64::from(SAMPLES);
-            let point = other.pose_at(other.length() * share).position;
-            self.nearest(point).distance <= tolerance
-        })
+        self.deviation(other) <= tolerance
+    }
+
+    /// The largest distance of a place on one of the two curves from the other, compared at places
+    /// evenly spread along both.
+    #[must_use]
+    pub fn deviation(&self, other: &Self) -> Length {
+        let from = |one: &Self, other: &Self| {
+            let distances = (0..=SAMPLES).map(|step| {
+                let share = f64::from(step) / f64::from(SAMPLES);
+                let point = one.pose_at(one.length() * share).position;
+                other.nearest(point).distance
+            });
+            distances.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
+        };
+        let (own, others) = (from(self, other), from(other, self));
+        if own > others { own } else { others }
     }
 }
 
@@ -149,6 +161,19 @@ mod tests {
 
     fn start() -> Pose {
         Pose::new(DVec2::new(10.0, 20.0), Angle::from_degrees(170.0))
+    }
+
+    #[test]
+    fn the_deviation_is_the_largest_distance_in_both_directions() {
+        let chord = Curve::straight(Pose::default(), mm(100.0)).unwrap();
+        let end = Angle::from_degrees(180.0);
+        let half = Pose::new(DVec2::ZERO, Angle::from_degrees(-90.0));
+        let half = Curve::arc(half, mm(50.0), Side::Left, end).unwrap();
+        assert!((chord.deviation(&half) - mm(50.0)).abs() < mm(1e-6));
+        let longer = Curve::straight(Pose::default(), mm(120.0)).unwrap();
+        for (one, other) in [(chord, longer), (longer, chord)] {
+            assert!((one.deviation(&other) - mm(20.0)).abs() < mm(1e-6));
+        }
     }
 
     #[test]

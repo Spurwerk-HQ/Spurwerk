@@ -10,6 +10,7 @@ use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
 use spwk_track::api::Object;
 use spwk_track::api::TrackPlan;
 
@@ -24,22 +25,14 @@ pub(crate) enum Gesture {
     Move { from: DVec2, to: DVec2 },
     /// Draws track.
     Draw { from: DVec2, to: DVec2 },
+    /// Bends drawn track by this open end of it.
+    Bend { end: EndpointRef, to: DVec2 },
     /// Draws a drawing object.
     Annotate {
         figure: Figure,
         from: DVec2,
         to: DVec2,
     },
-}
-
-/// Whether objects on the dots of the grid stay there.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GridSnap {
-    /// Objects go anywhere.
-    #[default]
-    Off,
-    /// What joins nothing goes to the nearest dot.
-    On,
 }
 
 /// What draws moved objects to it.
@@ -110,6 +103,7 @@ impl Gesture {
             Self::Band { from, .. } => Self::Band { from, to: point },
             Self::Move { from, .. } => Self::Move { from, to: point },
             Self::Draw { from, .. } => Self::Draw { from, to: point },
+            Self::Bend { end, .. } => Self::Bend { end, to: point },
             Self::Annotate { figure, from, .. } => Self::Annotate {
                 figure,
                 from,

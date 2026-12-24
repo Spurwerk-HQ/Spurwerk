@@ -17,10 +17,12 @@ const LONGEST_INPUT: usize = 64;
 /// The finest part of an inch on a common ruler.
 const PARTS_PER_INCH: u32 = 64;
 const INCHES_PER_FOOT: f64 = 12.0;
+const MILLIMETRES_PER_CENTIMETRE: f64 = 10.0;
 
 const fn symbol(unit: LengthUnit) -> MessageId {
     match unit {
         LengthUnit::Millimetres => MessageId::new("unit-millimetre"),
+        LengthUnit::Centimetres => MessageId::new("unit-centimetre"),
         LengthUnit::Inches | LengthUnit::InchFractions => MessageId::new("unit-inch"),
     }
 }
@@ -39,6 +41,7 @@ impl From<LengthUnit> for TypedUnit {
     fn from(unit: LengthUnit) -> Self {
         match unit {
             LengthUnit::Millimetres => Self::Millimetre,
+            LengthUnit::Centimetres => Self::Centimetre,
             LengthUnit::Inches | LengthUnit::InchFractions => Self::Inch,
         }
     }
@@ -60,7 +63,7 @@ impl TypedUnit {
     fn length(self, value: f64) -> Length {
         match self {
             Self::Millimetre => Length::from_millimetres(value),
-            Self::Centimetre => Length::from_millimetres(value * 10.0),
+            Self::Centimetre => Length::from_millimetres(value * MILLIMETRES_PER_CENTIMETRE),
             Self::Metre => Length::from_millimetres(value * 1000.0),
             Self::Inch => Length::from_inches(value),
             Self::Foot => Length::from_inches(value * INCHES_PER_FOOT),
@@ -94,6 +97,7 @@ impl Translator {
         };
         match unit {
             LengthUnit::Millimetres => number(length.millimetres(), 2),
+            LengthUnit::Centimetres => number(length.millimetres() / MILLIMETRES_PER_CENTIMETRE, 3),
             LengthUnit::Inches => number(length.inches(), 3),
             LengthUnit::InchFractions => {
                 let parts = (length.inches() * f64::from(PARTS_PER_INCH)).round();
@@ -227,6 +231,8 @@ mod tests {
             ("25.4", LengthUnit::Millimetres, 25.4),
             ("3/4 in", LengthUnit::Millimetres, 19.05),
             ("3/4\"", LengthUnit::Millimetres, 19.05),
+            ("23.1", LengthUnit::Centimetres, 231.0),
+            ("231 mm", LengthUnit::Centimetres, 231.0),
             ("1 1/2", LengthUnit::InchFractions, 38.1),
             ("1-1/2 inches", LengthUnit::Millimetres, 38.1),
             ("1' 2 1/2\"", LengthUnit::Millimetres, 368.3),
@@ -277,6 +283,7 @@ mod tests {
         let cases = [
             (25.4, LengthUnit::Millimetres, "25,4"),
             (25.4, LengthUnit::Inches, "1"),
+            (231.25, LengthUnit::Centimetres, "23,125"),
             (38.1, LengthUnit::InchFractions, "1 1/2"),
             (-9.525, LengthUnit::InchFractions, "-3/8"),
             (0.0, LengthUnit::InchFractions, "0"),

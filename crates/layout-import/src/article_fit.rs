@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Whether an article has the shape of an imported piece, and how it lies then.
+
+use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::Route;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportedShape;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+
+/// How far the ends and the lengths of the ways may differ, in millimetres.
+const DISTANCE: f64 = 0.5;
+/// How far the directions of the ends may differ.
+const KINK: Angle = Angle::from_degrees(1.0);
+/// By how much another way to lay the article has to be better, in millimetres.
+const BETTER: f64 = 0.01;
+
+/// An article in the place of an imported piece.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct ArticleFit {
+    pub(crate) placement: Placement,
+    /// For each end of the piece the endpoint of the article.
+    pub(crate) ends: Vec<EndpointIndex>,
+    /// The sum of the distances between the ends, in millimetres.
+    error: f64,
+}
+
+/// Lays `article` where `piece` lies; `None` if it has another shape.
+pub(crate) fn fit(piece: &ImportedShape, article: &TrackGeometry) -> Option<ArticleFit> {
+    let first = piece.ends().first()?;
+    if piece.ends().len() != article.endpoints().len() {
+        return None;
+    }
+    let fits = article.endpoints().iter().filter_map(|endpoint| {
+        let placement = Placement::aligning(*endpoint, *first);
+        let fit = laid(piece.ends(), article, placement)?;
+        has_same_ways(piece, article, &fit.ends).then_some(fit)
+    });
+    fits.reduce(|best, fit| {
+        if fit.error + BETTER < best.error {
+            fit
+        } else {
+            best
+        }
+    })
+}
+
+/// The article in this place, if each of its endpoints is at an end of the piece.
+fn laid(ends: &[Pose], article: &TrackGeometry, placement: Placement) -> Option<ArticleFit> {
+    let mut endpoints: Vec<_> = article
+        .endpoints()
+        .iter()
+        .enumerate()
+        .map(|(index, endpoint)| (EndpointIndex(index), placement.pose(*endpoint)))
+        .collect();
+    let mut fit = ArticleFit {
+        placement,
+        ends: Vec::with_capacity(ends.len()),
+        error: 0.0,
+    };
+    for end in ends {
+        let gap = |endpoint: &Pose| endpoint.position.distance(end.position);
+        let near = endpoints.iter().enumerate().filter(|(_, (_, endpoint))| {
+            let kink = (endpoint.direction - end.direction).normalised();
+            gap(endpoint) <= DISTANCE && kink.abs() <= KINK
+        });
+        let (place, _) =
+            near.min_by(|(_, (_, one)), (_, (_, other))| gap(one).total_cmp(&gap(other)))?;
+        let (index, endpoint) = endpoints.swap_remove(place);
+        fit.ends.push(index);
+        fit.error += gap(&endpoint);
+    }
+    Some(fit)
+}
+
+/// Whether the article has every way of the piece; a piece whose ways are not known agrees.
+fn has_same_ways(piece: &ImportedShape, article: &TrackGeometry, ends: &[EndpointIndex]) -> bool {
+    let ImportedShape::Ways(geometry) = piece else {
+        return true;
+    };
+    let on_article =
+        |end: Option<EndpointIndex>| end.and_then(|EndpointIndex(end)| ends.get(end).copied());
+    geometry.routes().all(|way| {
+        let joined = sorted([on_article(way.from()), on_article(way.to())]);
+        article
+            .routes()
+            .any(|known| joined == sorted([known.from(), known.to()]) && is_as_long(way, known))
+    })
+}
+
+fn sorted(mut ends: [Option<EndpointIndex>; 2]) -> [Option<EndpointIndex>; 2] {
+    ends.sort_unstable();
+    ends
+}
+
+fn is_as_long(one: &Route, other: &Route) -> bool {
+    (one.length() - other.length()).abs() <= Length::from_millimetres(DISTANCE)
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::DVec2;
+    use spwk_testkit::api::sample_track_articles;
+
+    use super::*;
+
+    fn shape(number: &str) -> TrackGeometry {
+        let articles = sample_track_articles();
+        let mut articles = articles.into_iter();
+        let article = articles.find(|article| article.number().unwrap().number == number);
+        article.unwrap().track.geometry
+    }
+
+    fn there() -> Placement {
+        Placement::new(DVec2::new(500.0, -200.0), Angle::from_degrees(130.0))
+    }
+
+    #[test]
+    fn an_article_is_laid_where_the_piece_lies() {
+        for number in ["G230", "R360", "WL", "BWL", "K15", "DKW", "DS", "W3"] {
+            let article = shape(number);
+            let piece = ImportedShape::Ways(article.placed(there()));
+            let fit = fit(&piece, &article).unwrap();
+            assert!(fit.error < 1e-6, "{number}: {fit:?}");
+            let gap = fit.placement.offset().distance(there().offset());
+            assert!(gap < 1e-6, "{number}: {fit:?}");
+        }
+    }
+
+    #[test]
+    fn ends_may_come_in_another_order() {
+        let article = shape("WL");
+        let mut ends = article.placed(there()).endpoints().to_vec();
+        ends.rotate_left(1);
+        let fit = fit(&ImportedShape::Ends(ends), &article).unwrap();
+        assert_eq!(fit.ends, [1, 2, 0].map(EndpointIndex));
+    }
+
+    #[test]
+    fn another_shape_does_not_fit() {
+        for (piece, article) in [
+            ("WL", "WR"),
+            ("WL", "G230"),
+            ("K15", "EKW"),
+            ("R360", "G230"),
+        ] {
+            let piece = ImportedShape::Ways(shape(piece));
+            let (one, other) = (fit(&piece, &shape(article)), article);
+            if article == "EKW" {
+                // A slip has the ways of a crossing and more.
+                assert!(one.is_some());
+            } else {
+                assert_eq!(one, None, "{other}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_way_of_another_length_does_not_fit() {
+        let article = shape("R360");
+        let detour = article.length() * 2.0;
+        let ends = article.endpoints().to_vec();
+        let handle = |end: &Pose| end.position + end.reversed().tangent() * detour.millimetres();
+        let [first, second] = ends.as_slice() else {
+            panic!("a curve has two ends")
+        };
+        let points = [
+            first.position,
+            handle(first),
+            handle(second),
+            second.position,
+        ];
+        let way = spwk_geometry::api::Curve::bezier(spwk_geometry::api::Bezier(points)).unwrap();
+        let piece = TrackGeometry::new(ends, [(String::new(), vec![vec![way]])]).unwrap();
+        assert_eq!(fit(&ImportedShape::Ways(piece), &article), None);
+    }
+}

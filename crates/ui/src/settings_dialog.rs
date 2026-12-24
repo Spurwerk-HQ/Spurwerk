@@ -221,6 +221,10 @@ fn length_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
             MessageId::new("settings-lengths-millimetres"),
         ),
         (
+            LengthUnit::Centimetres,
+            MessageId::new("settings-lengths-centimetres"),
+        ),
+        (
             LengthUnit::Inches,
             MessageId::new("settings-lengths-inches"),
         ),

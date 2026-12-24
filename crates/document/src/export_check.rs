@@ -47,14 +47,17 @@ mod tests {
     use super::*;
     use crate::document::Block;
     use crate::document::Figure;
+    use crate::document::FigureContent;
     use crate::document::Section;
     use crate::drawing::Drawing;
     use crate::page::PageFormat;
+    use crate::pixel_density::PixelDensity;
     use crate::text::Text;
 
     fn figure(alternative: Alternative) -> Block {
         Block::Figure(Figure {
-            drawing: Drawing::new(DVec2::ONE),
+            content: FigureContent::Drawing(Drawing::new(DVec2::ONE)),
+            caption: None,
             alternative,
         })
     }
@@ -68,7 +71,9 @@ mod tests {
             scale: None,
             lengths: LengthUnit::Millimetres,
             page: PageFormat::default(),
+            density: PixelDensity::default(),
             blocks,
+            data: None,
         }
     }
 
@@ -89,7 +94,8 @@ mod tests {
             ],
         });
         let blank = figure(Alternative::Text(Text::Plain(" ".to_owned())));
-        let found = document(" ", None, vec![nested, blank]).check();
+        let mut document = document(" ", None, vec![nested, blank]);
+        let found = document.check();
         let expected = [
             ExportFinding::NoTitle,
             ExportFinding::NoLanguage,
@@ -97,5 +103,19 @@ mod tests {
             ExportFinding::NoAlternative(2),
         ];
         assert_eq!(found, expected);
+
+        // Drawings do not count.
+        let image = crate::picture::tests::picture();
+        let picture = Block::Figure(Figure {
+            content: FigureContent::Picture(image),
+            caption: None,
+            alternative: Alternative::Missing,
+        });
+        document.blocks.extend([picture.clone(), picture]);
+        document.describe_picture(1, Alternative::Decorative);
+        document.describe_picture(2, Alternative::Decorative);
+        let mut expected = expected.to_vec();
+        expected.push(ExportFinding::NoAlternative(3));
+        assert_eq!(document.check(), expected);
     }
 }

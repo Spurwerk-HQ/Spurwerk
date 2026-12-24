@@ -27,7 +27,7 @@ pub(super) fn open_with_gap(preferences: Preferences) -> Window {
     let project = Arc::new(editor.project().clone());
     let check = PlanCheck::new(vec![Box::new(LooseEnds)]);
     let project = ProjectState {
-        findings: check.findings(&project).into(),
+        findings: check.findings(&project, &|| false).unwrap().into(),
         project,
         ..ProjectState::default()
     };

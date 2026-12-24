@@ -4,6 +4,8 @@
 use proptest::prelude::*;
 
 use super::*;
+use crate::intersection::Crossing;
+use crate::intersection::crossings;
 
 const TOLERANCE: f64 = 0.01;
 
@@ -140,6 +142,24 @@ proptest! {
             .map(|parallel| parallel.nearest(point).distance.millimetres())
             .fold(f64::INFINITY, f64::min);
         prop_assert!(gap <= TOLERANCE, "{gap}");
+    }
+
+    #[test]
+    fn a_straight_across_the_curve_crosses_it(
+        curve in curves(), share in 0.05..0.95, degrees in 30.0..150.0,
+    ) {
+        let place = curve.pose_at(curve.length() * share);
+        let across = Pose::new(place.position, place.direction + Angle::from_degrees(degrees));
+        let start = Pose::new(place.position - across.tangent() * 3.0, across.direction);
+        let line = Curve::straight(start, mm(5.0)).unwrap();
+        let found = crossings(&curve, &line);
+        let gap = |crossing: &Crossing| crossing.position.distance(place.position);
+        prop_assert!(found.iter().any(|crossing| gap(crossing) < 1e-3), "{found:?}");
+        for crossing in &found {
+            for curve in [&curve, &line] {
+                prop_assert!(curve.nearest(crossing.position).distance < mm(1e-3));
+            }
+        }
     }
 
     #[test]

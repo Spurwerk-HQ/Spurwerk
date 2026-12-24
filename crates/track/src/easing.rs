@@ -245,6 +245,7 @@ impl TrackPlan {
             let shape = of_way(vec![curve])?;
             Ok::<_, Refusal>(Piece {
                 source,
+                imported_as: None,
                 ..with_shape(flat, id, shape)
             })
         });

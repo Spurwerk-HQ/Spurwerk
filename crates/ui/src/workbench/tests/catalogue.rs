@@ -46,7 +46,7 @@ impl Window {
         cells.collect()
     }
 
-    fn search(&mut self, text: &str) {
+    pub(super) fn search(&mut self, text: &str) {
         let name = self.text("catalogue-search");
         let field = self.harness.get_by_role_and_label(Role::SearchInput, &name);
         field.focus();
@@ -129,6 +129,7 @@ fn the_size_of_the_project_is_chosen_until_the_user_chooses() {
     };
     for (project, expected) in [
         (settings(87.0, 16.5), "H0, 16.5\u{a0}mm"),
+        (settings(87.1, 16.535), "H0, 16.5\u{a0}mm"),
         (settings(160.0, 9.0), "All sizes"),
     ] {
         let state = ProjectState {

@@ -9,13 +9,18 @@ use std::sync::Arc;
 use crate::article::Article;
 use crate::data_set::ImportedSet;
 use crate::ids::ArticleId;
+use crate::ids::TrackSystemId;
 use crate::origin::ThirdPartySource;
+use crate::published_set::PublishedSet;
+use crate::track_system::TrackSystem;
 
 /// The articles that a layout can be planned with.
 ///
 /// It is a snapshot that shares its articles, so another thread can have it at no cost.
 #[derive(Clone, Debug, Default)]
 pub struct Catalogue {
+    /// Our own data.
+    published: Vec<Arc<PublishedSet>>,
     /// Every version that was imported, the latest last.
     imports: Vec<Arc<ImportedSet>>,
     offered: BTreeMap<ArticleId, Arc<Article>>,
@@ -36,7 +41,35 @@ impl Catalogue {
                 offered.insert(article.id, Arc::clone(article));
             }
         }
-        Self { imports, offered }
+        let published = Vec::new();
+        Self {
+            published,
+            imports,
+            offered,
+        }
+    }
+
+    /// The same Catalogue with our own data.
+    #[must_use]
+    pub fn with_published(mut self, published: Vec<Arc<PublishedSet>>) -> Self {
+        let articles = published.iter().flat_map(|set| set.articles());
+        self.offered
+            .extend(articles.map(|article| (article.id, Arc::clone(article))));
+        self.published = published;
+        self
+    }
+
+    /// Our own data.
+    #[must_use]
+    pub fn published(&self) -> &[Arc<PublishedSet>] {
+        &self.published
+    }
+
+    /// The track system with this ID.
+    #[must_use]
+    pub fn system(&self, id: TrackSystemId) -> Option<&Arc<TrackSystem>> {
+        let mut systems = self.published.iter().flat_map(|set| set.systems());
+        systems.find(|system| system.id == id)
     }
 
     /// Everything that was imported, the latest last.
@@ -74,6 +107,7 @@ impl Catalogue {
         })
     }
 }
+
 #[cfg(test)]
 mod tests {
     use spwk_shared_kernel::api::Length;
@@ -116,12 +150,14 @@ mod tests {
                 .collect(),
             names: BTreeMap::from([("en".to_owned(), "Straight".to_owned())]),
             origin: Origin::ThirdParty(source("1")),
-            track: TrackArticle {
-                scale: Scale::new(87.0).unwrap(),
-                gauge: Length::from_millimetres(16.5),
-                geometry: measures.geometry().unwrap(),
+            replaced_by: None,
+            sources: Vec::new(),
+            track: TrackArticle::derived(
+                Scale::new(87.0).unwrap(),
+                Length::from_millimetres(16.5),
                 measures,
-            },
+            )
+            .unwrap(),
         }
     }
 

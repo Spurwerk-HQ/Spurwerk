@@ -3,12 +3,15 @@
 
 //! The panels of the workspace that is shown.
 
+use std::sync::Arc;
+
 use eframe::egui::Ui;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Tabs;
 
 use super::OpenDialog;
 use super::Workbench;
+use crate::article_dialog::ArticleDialog;
 use crate::command::Command;
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
@@ -22,9 +25,11 @@ use crate::drawing_dialog::DrawingUse;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
 use crate::layout_views::ViewRequest;
+use crate::parts_file::PartsFileRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::FileCommand;
+use crate::workspace::Workspace;
 
 impl Workbench {
     /// The workspaces as tabs with the panels of the one that is shown; returns the command that
@@ -34,10 +39,8 @@ impl Workbench {
         ui: &mut Ui,
         monitors: &dyn Fn() -> Vec<Monitor>,
     ) -> Option<Command> {
-        if self.docks.workspace() != self.shown {
-            let arranged = self.preferences.arrangements.get(&self.shown);
-            self.docks = Docks::new(self.shown, arranged);
-        }
+        self.arrange_shown();
+
         let translator = &self.translator;
         let names: Vec<_> = self
             .workspaces
@@ -63,12 +66,14 @@ impl Workbench {
             stops: &stops,
             monitors,
         };
+        let listed = self.project.listed().map(Arc::clone);
         let view = ViewContext {
             kit: &self.kit,
             translator,
             state: self.project.state(),
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
+            listed: listed.as_ref(),
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();
@@ -86,6 +91,23 @@ impl Workbench {
         self.follow_docks(ui, events);
         self.follow_views(ui);
         events.command
+    }
+
+    /// Brings the panels of the shown workspace.
+    fn arrange_shown(&mut self) {
+        if self.docks.workspace() != self.shown {
+            let arranged = self.preferences.arrangements.get(&self.shown);
+            self.docks = Docks::new(self.shown, arranged);
+        }
+    }
+
+    /// Goes to a list of parts that the user has just opened.
+    pub(super) fn follow_new_list(&mut self, ui: &Ui) {
+        if self.project.take_new_list() && self.workspaces.contains(&Workspace::Build) {
+            self.shown = Workspace::Build;
+            self.arrange_shown();
+            self.docks.enter(ui, Panel::PartsFile);
+        }
     }
 
     fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
@@ -118,7 +140,9 @@ impl Workbench {
                 ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
                 ViewRequest::Place(article) => {
                     self.docks.enter(ui, Panel::TrackPlan);
-                    self.views.take(article);
+                    let state = self.project.state();
+                    let distances = state.project.distances_like(&article, &state.catalogue);
+                    self.views.take(article, distances);
                 }
                 ViewRequest::Annotate(figure, place) => {
                     let project = &self.project.state().project;
@@ -128,6 +152,19 @@ impl Workbench {
                         layer.map(|layer| DrawingDialog::new(DrawingUse::Placed(layer), shape));
                     self.dialog = dialog.map(OpenDialog::Drawing);
                 }
+                ViewRequest::Describe(article) => {
+                    self.dialog = Some(OpenDialog::Article(ArticleDialog::new(article)));
+                }
+                ViewRequest::FitIn(article, placement, line) => {
+                    self.fit_in(ui, &article, placement, line);
+                }
+                ViewRequest::Cut(dialog) => self.dialog = Some(OpenDialog::Cut(dialog)),
+                ViewRequest::Price(form) => self.project.edit_price(ui, form),
+                ViewRequest::PartsFile(PartsFileRequest::Import) => {
+                    let command = FileCommand::ImportParts;
+                    self.project.run(ui, command, &self.translator);
+                }
+                ViewRequest::PartsFile(PartsFileRequest::Close) => self.project.close_list(),
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;
                     self.project.run(ui, command, &self.translator);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! What a pack holds and what is wrong with it, before it is installed (design system 13 §15).
+//! What a pack holds and what is wrong with it, before it is installed (design system 13 §19).
 
 use std::borrow::Cow;
 

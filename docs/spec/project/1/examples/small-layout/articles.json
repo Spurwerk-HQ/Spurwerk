@@ -64,23 +64,36 @@
               }
             ]
           },
+          "geometryOrigin": {
+            "kind": "derived"
+          },
           "measures": {
             "kind": "straight",
             "lengthMm": {
               "evidence": {
                 "checked": "2026-12-01",
-                "source": "Example catalogue 2026, page 12",
+                "source": "overview",
                 "status": "provisional"
               },
               "state": "known",
+              "tolerance": 0.2,
               "value": 119.5
             }
           },
-          "scale": 87.0
+          "scale": 87.0,
+          "trackSystems": []
         }
       },
       "kind": "embedded",
-      "licence": "CC0-1.0"
+      "licence": "CC0-1.0",
+      "sources": [
+        {
+          "edition": "2026",
+          "key": "overview",
+          "kind": "rangeOverview",
+          "title": "Example catalogue 2026, page 12"
+        }
+      ]
     },
     {
       "article": {
@@ -122,10 +135,10 @@
               },
               {
                 "atMm": [
-                  197.1205217359834,
-                  -19.667159339574926
+                  197.120522,
+                  -19.667159
                 ],
-                "directionDeg": -12.000000000000016
+                "directionDeg": -12.0
               }
             ],
             "positions": [
@@ -190,6 +203,9 @@
               }
             ]
           },
+          "geometryOrigin": {
+            "kind": "derived"
+          },
           "measures": {
             "angleDeg": {
               "state": "known",
@@ -210,10 +226,12 @@
             },
             "side": "right"
           },
-          "scale": 87.0
+          "scale": 87.0,
+          "trackSystems": []
         }
       },
-      "kind": "embedded"
+      "kind": "embedded",
+      "sources": []
     },
     {
       "collection": "Example H0",

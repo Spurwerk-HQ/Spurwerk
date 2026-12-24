@@ -93,6 +93,8 @@ pub(crate) struct Docks {
     released: Option<ReleasedPanel>,
     /// Where the user last worked.
     current: Option<Stop>,
+    /// The panel in which the user worked last, once they went into one.
+    entered: Option<Panel>,
     /// The panel that gets the focus when its window is drawn next.
     awaited: Option<Panel>,
     dialog: Option<MoveDialog>,
@@ -114,6 +116,7 @@ impl Docks {
             frames: WindowFrames::default(),
             released: None,
             current: panels.first().copied().map(Stop::Panel),
+            entered: None,
             awaited: None,
             dialog: None,
             events: DockEvents::default(),
@@ -132,6 +135,11 @@ impl Docks {
     pub(crate) fn has_dialog(&self) -> bool {
         let dialog = self.dialog.as_ref();
         dialog.is_some_and(|dialog| dialog.host() == DockWindow::Main)
+    }
+
+    /// The panel in which the user worked last, or `None` before they went into one.
+    pub(crate) const fn entered_panel(&self) -> Option<Panel> {
+        self.entered
     }
 
     /// Shows `panel` in its window and gives it the focus.
@@ -272,6 +280,7 @@ impl Docks {
             && let Some(next) = cycle.next(&self.stops(window, context.stops), self.current)
         {
             self.current = Some(next);
+            self.entered = next.panel();
             self.awaited = next.panel();
             self.events.entered = next.panel().is_none().then_some(next);
         }
@@ -318,6 +327,7 @@ impl Docks {
             self.events.is_changed = true;
         }
         self.current = input.entered.map(Stop::Panel).or(self.current);
+        self.entered = input.entered.or(self.entered);
         if let Some((panel, position)) = input.dropped {
             self.drop_outside(ui, window, panel, position);
         }
@@ -385,6 +395,7 @@ impl Docks {
     fn moved(&mut self, context: &Context, panel: Panel) {
         self.released = None;
         self.current = Some(Stop::Panel(panel));
+        self.entered = Some(panel);
         self.awaited = Some(panel);
         self.events.is_changed = true;
         context.request_repaint_of(ViewportId::ROOT);

@@ -8,6 +8,7 @@ use eframe::egui::FontId;
 use eframe::egui::Pos2;
 use eframe::egui::Rect;
 use eframe::egui::Shape;
+use eframe::egui::Stroke;
 use eframe::egui::StrokeKind;
 use eframe::egui::Vec2;
 use eframe::egui::emath::Rot2;
@@ -18,14 +19,21 @@ use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
+use spwk_theme::api::LinePattern;
 use spwk_theme::api::TextToken;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
+use spwk_track::api::LineType;
+use spwk_track::api::LineWidth;
 
+use crate::dashes::dashes;
+use crate::look::DrawnLook;
 use crate::marks::Marks;
 
+/// How much wider a heavy line is than a usual one.
+const HEAVY: f32 = 2.0;
 /// How far a drawn curve may leave the true one, in points.
 const TOLERANCE: f32 = 0.1;
 /// The sizes in points at which the glyphs are made. Others are scaled from them, so that zooming
@@ -47,23 +55,55 @@ enum Anchor {
     Middle,
 }
 
+/// The pattern that shows this type of line.
+const fn pattern_of(line: LineType) -> LinePattern {
+    match line {
+        LineType::Solid => LinePattern::Solid,
+        LineType::Dashed => LinePattern::Dashed,
+        LineType::Dotted => LinePattern::Dotted,
+        LineType::DashDot => LinePattern::DashDot,
+        LineType::DashDotDot => LinePattern::DashDotDot,
+        LineType::Centre => LinePattern::Centre,
+        LineType::Phantom => LinePattern::Phantom,
+    }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the screen has no finer lengths and angles"
+)]
+const fn on_screen(value: f64) -> f32 {
+    value as f32
+}
+
 impl Marks<'_> {
-    /// Draws `shape` in `colour`; `figures` words the length of a dimension line.
+    /// Draws the lines and the words of `shape` in this look; `figures` words the length of a
+    /// dimension line.
     pub(crate) fn drawing(
         &self,
         shape: &DrawingShape,
-        colour: Color32,
+        look: DrawnLook,
         figures: impl Fn(Length) -> String,
     ) {
         let tolerance = Length::from_millimetres(self.camera.reach(TOLERANCE));
-        let mut stroke = self
-            .kit
-            .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
-        stroke.color = colour;
+        let colour = look.colour;
+        let stroke = Stroke::new(self.width_of(look.width), colour);
+        let pattern = pattern_of(look.line).dashes().iter();
+        let pattern: Vec<_> = pattern
+            .map(|share| on_screen(share * f64::from(stroke.width)))
+            .collect();
         for line in shape.lines(tolerance) {
             let points = line.into_iter();
             let points = points.map(|point| self.camera.to_screen(point, self.view));
-            self.painter.add(Shape::line(points.collect(), stroke));
+            let points: Vec<_> = points.collect();
+            if pattern.is_empty() {
+                self.painter.add(Shape::line(points, stroke));
+            } else {
+                let seen = dashes(&points, &pattern, self.view.expand(stroke.width));
+                let seen = seen.into_iter();
+                self.painter
+                    .extend(seen.map(|dash| Shape::line(dash.to_vec(), stroke)));
+            }
         }
         match shape {
             DrawingShape::Dimension(dimension) => {
@@ -73,7 +113,20 @@ impl Marks<'_> {
             DrawingShape::Note(note) => {
                 self.note(self.camera.to_screen(note.at, self.view), colour);
             }
-            DrawingShape::Line(_) | DrawingShape::Rectangle(_) | DrawingShape::Ellipse(_) => {}
+            DrawingShape::Line(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_) => {}
+        }
+    }
+
+    /// The width of a line on the screen in points, never thinner than usual.
+    fn width_of(&self, width: LineWidth) -> f32 {
+        let usual = self.kit.length(LengthToken::StrokeControl);
+        match width {
+            LineWidth::Usual => usual,
+            LineWidth::Heavy => usual * HEAVY,
+            LineWidth::Real(width) => on_screen(width.millimetres() * self.camera.scale).max(usual),
         }
     }
 
@@ -97,11 +150,8 @@ impl Marks<'_> {
         text: &str,
         (colour, anchor): (Color32, Anchor),
     ) {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "a size on the screen is small"
-        )]
-        let size = (size.millimetres() * self.camera.scale) as f32;
+        let size = on_screen(size.millimetres() * self.camera.scale);
+
         let mut sizes = GLYPH_SIZES.into_iter();
         let glyphs = sizes.find(|glyphs| *glyphs >= size);
         let [.., largest] = GLYPH_SIZES;
@@ -116,11 +166,8 @@ impl Marks<'_> {
             Anchor::Start => 0.0,
             Anchor::Middle => galley.size().x / 2.0,
         };
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the screen has no finer angles"
-        )]
-        let angle = -place.direction.radians() as f32;
+        let angle = on_screen(-place.direction.radians());
+
         let turn = Rot2::from_angle(angle);
         let scaling = size / glyphs;
         let at = self.camera.to_screen(place.position, self.view);
@@ -173,6 +220,11 @@ impl Marks<'_> {
                 self.around_line(Frame::along(from, to), gap)
             }
             DrawingShape::Rectangle(frame) | DrawingShape::Ellipse(frame) => {
+                self.around_line(frame, gap)
+            }
+            DrawingShape::Path(path) => {
+                let bounds = DrawingShape::Path(path).bounds();
+                let frame = Frame::between(bounds.least(), bounds.greatest());
                 self.around_line(frame, gap)
             }
             DrawingShape::Text(label) => self.around_line(label.frame(), gap),

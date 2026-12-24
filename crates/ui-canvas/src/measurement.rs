@@ -19,13 +19,15 @@ pub enum Instrument {
     Ruler,
     /// The angle between the ways from one point to two others.
     Protractor,
+    /// The shortest way along the track between two points on it.
+    TrackWay,
 }
 
 impl Instrument {
     /// How many points a measurement needs.
     const fn points(self) -> usize {
         match self {
-            Self::Ruler => 2,
+            Self::Ruler | Self::TrackWay => 2,
             Self::Protractor => 3,
         }
     }
@@ -110,10 +112,15 @@ impl Measurement {
         self.next += distance;
     }
 
-    /// Goes to the nearest free end in the quarter around `direction`.
+    /// Goes to the nearest free end in the quarter around `direction`, and along the track also to
+    /// the nearest joint.
     pub(crate) fn go(&mut self, direction: Direction, plan: &TrackPlan) {
         let ends = plan.open_endpoints().map(|(_, end)| end.position);
-        let ways = ends.map(|end| (end, end - self.next));
+        let joints = (self.instrument == Instrument::TrackWay).then(|| plan.connections());
+        let joints = joints.into_iter().flatten();
+        let joints = joints.filter_map(|joint| Some(plan.endpoint(joint.ends()[0])?.position));
+        let places = ends.chain(joints);
+        let ways = places.map(|end| (end, end - self.next));
         let ahead = ways.filter(|(_, way)| direction.leads(*way));
         let nearest = ahead.min_by(|(_, one), (_, other)| one.length().total_cmp(&other.length()));
         if let Some((_, way)) = nearest {

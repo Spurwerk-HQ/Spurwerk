@@ -17,4 +17,6 @@ workspace = true
 
 [dependencies]
 glam.workspace = true
+spwk-attachment.workspace = true
+spwk-prices.workspace = true
 spwk-shared-kernel.workspace = true

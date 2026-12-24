@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Copying track with the articles that it uses (R-TRK-20).
+//! Copying objects with the articles and the files that they use (R-TRK-20).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
@@ -21,6 +22,8 @@ pub struct Copied {
     pub track: Clipping,
     /// Every article that they use.
     pub articles: Vec<Arc<Article>>,
+    /// Every file that they name.
+    pub attachments: Vec<Attachment>,
 }
 
 /// Why pieces cannot be copied.
@@ -58,7 +61,13 @@ impl Project {
             }
         }
         if unknown.is_empty() {
-            Ok(Copied { track, articles })
+            let files = track.files();
+            let attachments = files.filter_map(|file| self.attachment(file).cloned());
+            Ok(Copied {
+                attachments: attachments.collect(),
+                track,
+                articles,
+            })
         } else {
             Err(CopyError::UnknownArticles(unknown))
         }

@@ -7,6 +7,8 @@
 
 import-xtrackcad-name = XTrackCAD
 import-xtrackcad-description = Liest die Gleise aus den Parameterdateien von XTrackCAD.
+import-csv-name = CSV
+import-csv-description = Liest Listen von Artikeln aus CSV-Dateien.
 file-type-xtp = XTrackCAD-Parameterdatei
 
 ## The dialog with the data sets that were imported from other programs
@@ -21,10 +23,15 @@ data-sets-articles = Artikel
 data-sets-state = Zustand
 data-sets-earlier = Frühere Version
 data-sets-import = Importieren …
-data-sets-remove = Entfernen …
-data-set-remove-title = Datensatz entfernen?
-data-set-remove-text = Jedes Projekt zeigt seine Stücke aus { $name } ohne Gleis, bis du die Datei wieder importierst.
 data-set-remove = Datensatz entfernen
+data-sets-undo = { $edit ->
+    [import] Import rückgängig machen
+   *[removal] Entfernen rückgängig machen
+}
+data-sets-redo = { $edit ->
+    [import] Import wiederholen
+   *[removal] Entfernen wiederholen
+}
 
 ## What an import would bring, before it changes anything
 
@@ -64,6 +71,8 @@ import-failed-title = Datei nicht importiert
 import-missing = Es gibt keine Datei { $file }. Vielleicht wurde sie verschoben oder umbenannt.
 import-denied = { $file } ist geschützt und kann nicht gelesen werden.
 import-other-kind = { $file } ist eine Datei anderer Art. Wähle eine Parameterdatei.
+import-unread-version = { $file } hat die Version { $version } ihres Formats, die Spurwerk nicht liest.
+import-damaged = { $file } ist beschädigt und kann nicht importiert werden.
 import-too-large = { $file } ist größer, als eine solche Datei sein kann. Sie wird nicht importiert.
 import-unreadable = { $file } kann nicht gelesen werden.
 
@@ -86,6 +95,10 @@ catalogue-unread = { $count ->
     [one] { $count } importierter Datensatz ist beschädigt oder stammt aus einer neueren Version von Spurwerk. Er bleibt, wie er ist, und wird nicht verwendet. Fehlen Artikel, importiere ihre Datei erneut.
    *[other] { $count } importierte Datensätze sind beschädigt oder stammen aus einer neueren Version von Spurwerk. Sie bleiben, wie sie sind, und werden nicht verwendet. Fehlen Artikel, importiere ihre Dateien erneut.
 }
+catalogue-shipped-unread = { $count ->
+    [one] { $count } mitgelieferter Datensatz lässt sich nicht verwenden, daher fehlen seine Artikel. Das Protokoll nennt den Grund. Installiere Spurwerk neu, um ihn zu reparieren.
+   *[other] { $count } mitgelieferte Datensätze lassen sich nicht verwenden, daher fehlen ihre Artikel. Das Protokoll nennt den Grund. Installiere Spurwerk neu, um sie zu reparieren.
+}
 
 ## The panel "Catalogue"
 
@@ -97,6 +110,7 @@ catalogue-size = Größe
 catalogue-size-all = Alle Größen
 catalogue-size-name = { $scale }, { $gauge }
 catalogue-scale = 1:{ $ratio }
+catalogue-scale-name = { $name } (1:{ $ratio })
 catalogue-brand = Marke
 catalogue-brand-all = Alle Marken
 catalogue-articles = Artikel
@@ -105,3 +119,69 @@ catalogue-name = Name
 catalogue-read-only = Dieses Projekt ist schreibgeschützt, daher lässt sich nichts platzieren.
 catalogue-no-layer = Die aktive Ebene ist ausgeblendet oder gesperrt. Wähle im Panel „Ebenen“ eine andere, um Gleise zu platzieren.
 catalogue-other-version = Das Projekt nutzt eine andere Version dieses Artikels, die hier fehlt. Importiere jene Version, um weitere zu platzieren.
+
+## The details of an article
+
+article-details = Einzelheiten …
+article-title = Artikel { $number }
+article-values = Eigenschaften des Artikels
+article-property = Eigenschaft
+article-value = Wert
+article-certainty = Status
+article-source = Quelle
+article-number = Artikelnummer
+article-former-number = Frühere Nummer
+article-name = Name
+article-system = Gleissystem
+article-with-tolerance = { $value } ± { $tolerance }
+article-unknown = Nicht bekannt
+article-inapplicable = Trifft nicht zu
+article-provisional = Vorläufig
+article-confirmed = Bestätigt
+article-source-edition = { $title }, { $edition }
+article-checked = Geprüft
+
+## The measures of track, as rows of that dialog
+
+measure-length = Länge
+measure-crossing-length = Länge des kreuzenden Gleises
+measure-radius = Radius
+measure-inner-radius = Innerer Radius
+measure-outer-radius = Äußerer Radius
+measure-angle = Winkel
+measure-inner-angle = Innerer Winkel
+measure-outer-angle = Äußerer Winkel
+measure-lead = Weg bis zum Bogen
+measure-diameter = Durchmesser
+measure-division = Winkel zwischen Gleisen
+measure-spacing = Abstand der Gleise
+measure-tracks = Anzahl der Gleise
+measure-side = Seite
+
+command-update-articles = Artikel aktualisieren …
+update-title = Artikel aktualisieren
+update-nothing = Das Projekt nutzt jeden Artikel so, wie der Katalog ihn anbietet, oder der Katalog enthält ihn nicht. Solche Artikel bleiben, wie sie sind.
+update-choice = Artikel
+update-all = Alle
+update-no-joints = Alle Verbindungen halten. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+update-joints = { $count ->
+    [one] Eine Verbindung löst sich; sie steht zuerst. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+   *[other] { $count } Verbindungen lösen sich; sie stehen zuerst. Die Stücke bleiben an ihrem Platz; nichts ändert sich, bevor du Aktualisieren wählst.
+}
+update-list = Was sich ändert
+update-article = Artikel
+update-in-project = Im Projekt
+update-in-catalogue = Im Katalog
+update-pieces = { $one } und { $other }
+update-joint = Verbindung
+update-joined = Verbunden
+update-parted = Löst sich
+update-version = Version
+update-not-here = Fehlt auf diesem Computer
+update-offered = Vorhanden
+update-evidence = Quellen
+update-same-values = Alle Werte sind gleich
+update-track-length = Länge des Gleises
+update-shape = Form
+update-other-shape = Andere Form
+update-apply = Aktualisieren

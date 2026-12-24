@@ -30,14 +30,59 @@ pub enum GuideTopic {
     Project,
     /// Scale, gauge and limits of a Project.
     ProjectSettings,
+    /// Files that belong to notes.
+    ProjectFiles,
+    /// Versions that the program kept.
+    Versions,
+    /// Opening layouts of other programs.
+    ImportedLayouts,
     /// The track plan and how to change it.
     Plan,
+    /// Laying articles.
+    Placing,
+    /// Track without an article, and track beside other track.
+    FreeTrack,
+    /// Curves between straights and arcs.
+    Easements,
+    /// Lines, texts and notes.
+    Drawing,
+    /// Joining and cutting track.
+    Joining,
+    /// Fitting turnouts and lengths into straight track.
+    StraightTrack,
+    /// Selecting, and the list of the objects.
+    Objects,
+    /// Moving, copying and deleting.
+    Moving,
+    /// The values of the selection.
+    Values,
+    /// The layers of the plan.
+    Layers,
+    /// What the checks of the plan found.
+    Findings,
+    /// Importing articles from other programs, and removing them.
+    Imports,
+    /// The details of an article.
+    ArticleDetails,
+    /// Articles that this computer does not have.
+    MissingArticles,
+    /// Taking over changed articles.
+    ArticleUpdates,
+    /// The parts that a layout needs.
+    Parts,
+    /// The parts of a list from a file.
+    PartsFile,
+    /// The prices of the user.
+    Prices,
+    /// Printing and exporting.
+    Export,
     /// Language, theme and scale.
     Settings,
+    /// Installing and removing themes and languages.
+    Packs,
     /// Where the user's data is and what to do about damaged files.
     Data,
 }
-
 /// Something that the browser can show.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Page {

@@ -25,6 +25,7 @@ serde_json.workspace = true
 spwk-catalogue.workspace = true
 spwk-format-article.workspace = true
 spwk-ports-platform.workspace = true
+spwk-ports-storage.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

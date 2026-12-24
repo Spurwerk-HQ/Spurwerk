@@ -12,16 +12,18 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_shared_kernel::api::WebAddress;
+
+use crate::dimension::Dimension;
+use crate::drawing_look::DrawingLook;
+use crate::drawing_path::DrawingPath;
+use crate::note::Note;
 
 /// The most characters of a text or a note.
-const LONGEST_TEXT: usize = 10_000;
+pub(crate) const LONGEST_TEXT: usize = 10_000;
 /// The width of a letter as a share of the font size, as far as it matters without the font.
 const LETTER_WIDTH: f64 = 0.6;
 /// The distance of two lines of text as a share of the font size.
 const LINE_DISTANCE: f64 = 1.4;
-/// The size of the marks at the ends of a dimension line as a share of the font size.
-const TICK: f64 = 0.5;
 
 /// A drawing object of a plan.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,6 +36,8 @@ pub struct DrawingObject {
     pub is_locked: bool,
     /// What it shows and where.
     pub shape: DrawingShape,
+    /// How it looks.
+    pub look: DrawingLook,
 }
 
 /// What a drawing object shows. Points are in millimetres on the layout.
@@ -47,21 +51,12 @@ pub enum DrawingShape {
     Rectangle(Frame),
     /// An ellipse, which is a circle when its frame is a square.
     Ellipse(Frame),
+    /// A line of straight and curved parts, or the area within it.
+    Path(DrawingPath),
     /// Text on the plan.
     Text(Label),
     /// A note at a point, whose text the plan does not show.
     Note(Note),
-}
-
-/// A line that gives the distance of two points.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Dimension {
-    /// The points.
-    pub ends: [DVec2; 2],
-    /// How far the line runs to the left of the points, seen from the first to the second.
-    pub offset: Length,
-    /// The font size of the figures.
-    pub text_size: Length,
 }
 
 /// The rectangle that a shape fills.
@@ -86,17 +81,6 @@ pub struct Label {
     pub text: String,
 }
 
-/// A note.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Note {
-    /// The point.
-    pub at: DVec2,
-    /// The text.
-    pub text: String,
-    /// The page that the note leads to.
-    pub link: Option<WebAddress>,
-}
-
 impl DrawingObject {
     /// The object after a movement of the plan.
     #[must_use]
@@ -106,50 +90,6 @@ impl DrawingObject {
             shape: object.shape.placed(movement),
             ..object
         }
-    }
-}
-
-impl Dimension {
-    /// The distance of the points.
-    #[must_use]
-    pub fn length(&self) -> Length {
-        let [from, to] = self.ends;
-        Length::from_millimetres(from.distance(to))
-    }
-
-    /// The ends of the line that carries the figures.
-    #[must_use]
-    pub fn line(&self) -> [DVec2; 2] {
-        let across = self.left() * self.offset.millimetres();
-        self.ends.map(|end| end + across)
-    }
-
-    /// The middle of the line, looking the way in which its figures are read.
-    #[must_use]
-    pub fn middle(&self) -> Pose {
-        let [from, to] = self.line();
-        upright(Pose::new(from.midpoint(to), way(from, to)))
-    }
-
-    fn left(&self) -> DVec2 {
-        let [from, to] = self.ends;
-        (to - from).normalize_or(DVec2::X).perp()
-    }
-
-    fn lines(&self) -> Vec<Vec<DVec2>> {
-        let [from, to] = self.line();
-        let tick = self.text_size.millimetres() * TICK;
-        let along = (to - from).normalize_or(DVec2::X);
-        let slant = (along + self.left()) * (tick / 2.0);
-        let beyond = self.left() * tick.copysign(self.offset.millimetres());
-        let [first, second] = self.ends;
-        vec![
-            vec![from, to],
-            vec![from - slant, from + slant],
-            vec![to - slant, to + slant],
-            vec![first, from + beyond],
-            vec![second, to + beyond],
-        ]
     }
 }
 
@@ -257,6 +197,19 @@ impl Label {
 }
 
 impl DrawingShape {
+    /// The edge of the area that the shape can fill, as a polyline within `tolerance`, or `None` if
+    /// it encloses none.
+    #[must_use]
+    pub fn area_edge(&self, tolerance: Length) -> Option<Vec<DVec2>> {
+        let encloses = match self {
+            Self::Rectangle(_) | Self::Ellipse(_) => true,
+            Self::Path(path) => path.is_closed(),
+            Self::Line(_) | Self::Dimension(_) | Self::Text(_) | Self::Note(_) => false,
+        };
+        let edge = encloses.then(|| self.lines(tolerance))?;
+        edge.into_iter().next()
+    }
+
     /// Whether every measure is finite and gives something to see.
     #[must_use]
     pub fn is_valid(&self) -> bool {
@@ -273,11 +226,12 @@ impl DrawingShape {
             Self::Rectangle(frame) | Self::Ellipse(frame) => {
                 frame.centre.is_finite() && is_size(frame.width) && is_size(frame.height)
             }
+            Self::Path(path) => path.curves().iter().all(|curve| curve.start().is_finite()),
             Self::Text(label) => {
                 let has_text = !label.text.trim().is_empty() && is_text(&label.text);
                 label.start.is_finite() && is_size(label.text_size) && has_text
             }
-            Self::Note(note) => note.at.is_finite() && is_text(&note.text),
+            Self::Note(note) => note.is_valid(),
         }
     }
 
@@ -301,6 +255,7 @@ impl DrawingShape {
             }),
             Self::Rectangle(place) => Self::Rectangle(frame(place)),
             Self::Ellipse(place) => Self::Ellipse(frame(place)),
+            Self::Path(path) => Self::Path(path.placed(movement)),
             Self::Text(label) => Self::Text(label.placed(movement)),
             Self::Note(note) => Self::Note(Note {
                 at: movement.point(note.at),
@@ -321,6 +276,7 @@ impl DrawingShape {
                 vec![corners.into_iter().chain([first]).collect()]
             }
             Self::Ellipse(frame) => vec![frame.ellipse(tolerance)],
+            Self::Path(path) => vec![path.line(tolerance)],
             Self::Text(_) | Self::Note(_) => Vec::new(),
         }
     }
@@ -334,6 +290,7 @@ impl DrawingShape {
                 ends: [from, to], ..
             }) => Pose::new(*from, way(*from, *to)),
             Self::Rectangle(frame) | Self::Ellipse(frame) => frame.centre,
+            Self::Path(path) => path.curves().first().map_or_default(Curve::start),
             Self::Text(label) => label.start,
             Self::Note(note) => Pose::new(note.at, Angle::ZERO),
         }
@@ -346,6 +303,7 @@ impl DrawingShape {
             Self::Line(ends) => ends.to_vec(),
             Self::Dimension(dimension) => dimension.line().to_vec(),
             Self::Rectangle(frame) | Self::Ellipse(frame) => frame.corners().to_vec(),
+            Self::Path(path) => path.points(),
             Self::Text(label) => label.frame().corners().to_vec(),
             Self::Note(note) => vec![note.at],
         }
@@ -356,6 +314,7 @@ impl DrawingShape {
     pub fn bounds(&self) -> Bounds {
         let points = self.points();
         let more = match self {
+            Self::Path(path) => return path.bounds(),
             Self::Dimension(dimension) => dimension.ends.to_vec(),
             Self::Line(_)
             | Self::Rectangle(_)
@@ -368,12 +327,12 @@ impl DrawingShape {
 }
 
 /// The direction from one point to another.
-fn way(from: DVec2, to: DVec2) -> Angle {
+pub(crate) fn way(from: DVec2, to: DVec2) -> Angle {
     Angle::from_radians((to - from).to_angle())
 }
 
 /// The pose, turned half around if what is written along it would stand on its head.
-fn upright(pose: Pose) -> Pose {
+pub(crate) fn upright(pose: Pose) -> Pose {
     let direction = pose.direction.normalised();
     let is_upside_down = direction > Angle::QUARTER_TURN || direction <= -Angle::QUARTER_TURN;
     if is_upside_down {
@@ -407,6 +366,7 @@ mod tests {
     fn a_dimension_line_runs_beside_what_it_measures() {
         let dimension = Dimension {
             ends: [at(0.0, 0.0), at(-300.0, 0.0)],
+            anchors: [None; 2],
             offset: mm(20.0),
             text_size: mm(10.0),
         };
@@ -477,6 +437,7 @@ mod tests {
             at: point,
             text: String::new(),
             link: None,
+            files: Vec::new(),
         };
         assert!(DrawingShape::Note(note).is_valid());
     }

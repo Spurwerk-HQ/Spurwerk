@@ -91,13 +91,37 @@ fn the_fields_show_what_is_set() {
     assert_eq!(value(Role::ComboBox, "Nenngröße").as_deref(), Some("H0"));
     assert_eq!(
         value(Role::ComboBox, "Strecke").as_deref(),
-        Some("H0m, Meterspur")
+        Some("H0m, Meterspur (NEM 010)")
+    );
+    let origin = "NEM 010, Ausgabe 2011, gelesen am 24.12.2026.";
+    assert_eq!(
+        window.harness.query_all_by_label_contains(origin).count(),
+        1
     );
     assert_eq!(value(Role::SpinButton, "Maßstab 1:").as_deref(), Some("87"));
     assert_eq!(
         value(Role::SpinButton, "Mindestradius").as_deref(),
         Some("360 mm")
     );
+}
+
+#[test]
+fn a_scale_names_the_gauges_of_both_standards() {
+    let mut editor = Editor::new(Project::default());
+    let settings = editor.project().settings().clone();
+    let settings = settings.with_scale(Scale::new(160.0));
+    let gauge = Some(Length::from_millimetres(9.0));
+    let settings = settings.with_gauge(gauge).unwrap();
+    editor.execute(Edit::ChangeSettings(settings)).unwrap();
+    let project = ProjectState {
+        project: Arc::new(editor.project().clone()),
+        ..ProjectState::default()
+    };
+    let mut window = open(project, "en-GB");
+    let shown = window.value(Role::ComboBox, "Line");
+    assert_eq!(shown.as_deref(), Some("N, standard gauge (NEM 010)"));
+    window.pick_text("Line", "N, standard gauge (NMRA S-3.2)");
+    assert!(window.edit().contains("gauge: Some(Length(9.017"));
 }
 
 #[test]
@@ -111,6 +135,14 @@ fn the_radius_is_limited_with_a_box() {
         .click_accesskit();
     window.harness.run();
     assert!(window.edit().contains("minimum_radius: Some"));
+}
+
+#[test]
+fn the_largest_gap_of_a_joint_is_typed() {
+    let mut window = open(ProjectState::default(), "en-GB");
+    window.enter_number("Largest gap", "0.8");
+    let edit = window.edit();
+    assert!(edit.contains("gap: Length(0.8)"), "{edit}");
 }
 
 #[test]

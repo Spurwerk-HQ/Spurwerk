@@ -55,6 +55,7 @@ impl Exporter for PartsJson {
             file: FileType {
                 name: MessageId::new("file-type-json"),
                 extension: "json",
+                media_type: "application/json",
             },
         }
     }

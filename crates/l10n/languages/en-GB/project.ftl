@@ -33,6 +33,10 @@ command-versions = Earlier versions…
 command-save = Save
 # Command in the menu "File" that writes the Project to another file. It asks for the file.
 command-save-as = Save as…
+# Command in the menu "File" that lists the Projects that are open, to go to another one.
+command-projects = Open Projects…
+# Command in the menu "File" that puts the shown Project away. The program goes on.
+command-close = Close Project
 # Command in the menu "File" that writes something of the Project for other programs, such as the parts
 # list. It opens a dialog.
 command-export = Export…
@@ -72,6 +76,8 @@ command-undo = { $edit ->
     [reshape] Undo change of shape
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
+    [attach] Undo attaching a file
+    [refit] Undo change of straight track
     [ease] Undo change of easement
     [lock] { $count ->
         [one] Undo locking { $count } object
@@ -84,6 +90,10 @@ command-undo = { $edit ->
     [move-to-layer] { $count ->
         [one] Undo change of layer of { $count } object
        *[other] Undo change of layer of { $count } objects
+    }
+    [update-articles] { $count ->
+        [one] Undo update of { $count } article
+       *[other] Undo update of { $count } articles
     }
     [add-layer] Undo new layer
     [change-layer] Undo change of a layer
@@ -123,6 +133,8 @@ command-redo = { $edit ->
     [reshape] Redo change of shape
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing
+    [attach] Redo attaching a file
+    [refit] Redo change of straight track
     [ease] Redo change of easement
     [lock] { $count ->
         [one] Redo locking { $count } object
@@ -136,6 +148,10 @@ command-redo = { $edit ->
         [one] Redo change of layer of { $count } object
        *[other] Redo change of layer of { $count } objects
     }
+    [update-articles] { $count ->
+        [one] Redo update of { $count } article
+       *[other] Redo update of { $count } articles
+    }
     [add-layer] Redo new layer
     [change-layer] Redo change of a layer
     [remove-layer] Redo deletion of a layer
@@ -144,7 +160,7 @@ command-redo = { $edit ->
 
 ## Unsaved changes: the question before a Project is put away
 
-# Title of the dialog that asks before unsaved changes are lost: when the user begins a new Project, opens another one or quits.
+# Title of the dialog that asks before unsaved changes are lost: when the user closes a Project or quits.
 project-unsaved-title = Save changes?
 # Text of that dialog. $name is the name of the Project.
 project-unsaved = { $name } has changes that are not saved.
@@ -191,6 +207,12 @@ path-dialog-replace-title = Replace the file?
 path-dialog-replace-text = “{ $file }” exists already. Its content will be lost.
 # Button that writes over the file.
 path-dialog-replace = Replace
+# Title of the question before track from a Project of another scale is pasted.
+paste-scale-title = Paste track of another scale?
+# Text of that question. $from is the scale of the copied track and $to that of this Project, each with its usual name or ratio, such as "H0" or "1:64".
+paste-scale-text = The copied track is of scale { $from }, and this Project is of scale { $to }. The track keeps its size.
+# Button that pastes the track nevertheless.
+paste-scale-apply = Paste
 # Title of a dialog, shown when copied track could not be placed in the Project.
 paste-failed-title = Track not pasted
 # Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. A Project uses each article in one version only.
@@ -238,20 +260,30 @@ project-open-unreadable = { $file } cannot be read.
 
 # Title of the dialog that says why a Project cannot be changed.
 project-read-only-title = Project opened read-only
-# One part of the file is damaged. $part is settings, articles or track.
+# One part of the file is damaged. $part is settings, articles, track or attachments, which are the files that belong to notes.
 project-part-damaged = { $part ->
     [settings] The settings of the Project are damaged and missing.
     [articles] The articles of the Project are damaged and missing.
+    [attachments] Files that belong to notes are damaged and missing.
    *[track] The track plan is damaged and missing.
 }
-# One part of the file was saved by a newer version. $part is settings, articles or track.
+# One part of the file was saved by a newer version. $part is settings, articles, track or attachments, which are the files that belong to notes.
 project-part-newer = { $part ->
     [settings] The settings of the Project were saved by a newer version and are missing.
     [articles] The articles of the Project were saved by a newer version and are missing.
+    [attachments] Files that belong to notes were saved by a newer version and are missing.
    *[track] The track plan was saved by a newer version and is missing.
 }
-# Below the damaged parts. The dialog then has the button "Save a copy…".
-project-read-only-damaged = You can save a copy without what is missing and go on with it. The damaged file stays as it is.
+# One part of the file was saved by an earlier version, and this version cannot convert it.
+# $part is settings, articles, track or attachments, which are the files that belong to notes.
+project-part-not-migrated = { $part ->
+    [settings] An earlier version saved the settings of the Project. They could not be converted and are missing.
+    [articles] An earlier version saved the articles of the Project. They could not be converted and are missing.
+    [attachments] An earlier version saved files that belong to notes. They could not be converted and are missing.
+   *[track] An earlier version saved the track plan. It could not be converted and is missing.
+}
+# Below the parts that are damaged or could not be converted. The dialog then has the button "Save a copy…".
+project-read-only-damaged = You can save a copy without what is missing and go on with it. The file itself stays as it is.
 # Shown when a newer version of the program saved the file.
 project-read-only-newer = A newer version of Spurwerk saved this file. You can look at the Project here. Update Spurwerk to change it.
 # Button that saves what was read into another file. It asks for the file.
@@ -269,6 +301,8 @@ project-save-denied = { $file } or its folder is protected. Save the Project in 
 project-save-no-space = There is no space left for { $file }. Free some space or save the Project on another drive.
 # The Project is larger than the format allows.
 project-save-too-large = The Project is too large for a file. { $file } was not changed.
+# The user chose the file of another Project that is open.
+project-save-other-project = { $file } belongs to another open Project and is not replaced. Save under another name.
 # The user chose the damaged file itself for the copy.
 project-save-damaged-original = { $file } is the damaged file itself and is not replaced. Save the copy under another name.
 # Another reason, such as a drive that was removed.
@@ -314,7 +348,11 @@ versions-project = Project
 versions-kept = Kept
 # Title of the column that says whether the version holds changes that were never saved.
 versions-changes = Changes
-# In that column: the version holds changes that were never saved.
+# Title of the dialog that lists the open Projects, and the name of the list. Its columns are those of the earlier versions: "Project" and "Changes".
+projects-title = Open Projects
+# Button of that dialog: goes to the selected Project.
+projects-show = Show
+# In the column "Changes": the Project or the version holds changes that were never saved.
 versions-unsaved = Not saved
 # Button that opens the selected version.
 versions-open = Open
@@ -341,14 +379,22 @@ project-settings-track = Track
 project-settings-size = Size
 # Label of the choice between standard gauge and narrow gauges of the chosen size.
 project-settings-line = Line
-# A line in the choice of standard and narrow gauges. $name is its name by the standard NEM 010, such as H0m. $kind is standard, metre (from 850 mm in the original), narrow (from 650 mm), industrial (from 400 mm) or park (from 300 mm).
-project-settings-line-name = { $kind ->
-    [metre] { $name }, metre gauge
-    [narrow] { $name }, narrow gauge
-    [industrial] { $name }, industrial railway
-    [park] { $name }, park railway
-   *[standard] { $name }, standard gauge
-}
+# Choice in the field "Line". $name is the name of the track, such as H0. $standard is the standard with the gauge, such as NEM 010.
+line-standard-gauge = { $name }, standard gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 850 mm in the original. $name is the name of the track, such as H0m. $standard is the standard with the gauge, such as NEM 010.
+line-metre-gauge = { $name }, metre gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 650 mm in the original. $name is the name of the track, such as H0e. $standard is the standard with the gauge, such as NEM 010.
+line-narrow-gauge = { $name }, narrow gauge ({ $standard })
+# Choice in the field "Line": narrow gauge from 400 mm in the original. $name is the name of the track, such as H0i. $standard is the standard with the gauge, such as NEM 010.
+line-industrial-railway = { $name }, industrial railway ({ $standard })
+# Choice in the field "Line": narrow gauge from 300 mm in the original. $name is the name of the track, such as H0p. $standard is the standard with the gauge, such as NEM 010.
+line-park-railway = { $name }, park railway ({ $standard })
+# Choice in the field "Line": American narrow gauge. $name is the name of the track, such as HOn3. $inches is the gauge of the original in inches, such as 36. $standard is the standard with the gauge, such as NMRA S-3.2.
+line-inch-gauge = { $name }, { $inches }-inch gauge ({ $standard })
+# Choice in the field "Line": track of large scales for models of standard and of narrow gauge. $name is the name of the track, such as LS. $standard is the standard with the gauge, such as NMRA S-3.2.
+line-any-gauge = { $name }, every gauge ({ $standard })
+# Stands below a field with a value of a standard. $standard is its number, such as NEM 010. $edition is the year, month or day of its edition. $date is the day on which the value was read there.
+standard-origin = { $standard }, edition { $edition }, read on { $date }.
 # Stands in the choices of size and line while the numbers below are none of the usual ones.
 project-settings-own-value = Own value
 # Label of the field for the number behind the colon of the scale, 87 for 1:87.
@@ -361,6 +407,16 @@ project-settings-limit-radius = Limit the radius of curves
 project-settings-limit-radius-hint = Curves below the smallest radius are marked as errors on the plan.
 # Label of the field for the smallest allowed radius of curves.
 project-settings-minimum-radius = Smallest radius
+# Heading of the fields that say when two ends of track count as joined.
+project-settings-joints = Joints
+# Label of the field for the greatest distance between two ends of track that are joined.
+project-settings-joint-gap = Largest gap
+# Label of the field for the greatest angle between two ends of track that are joined.
+project-settings-joint-kink = Largest kink
+# Label of a field: up to which distance the command "Join" moves track to close the gap between two ends.
+project-settings-closing-gap = Gap that moving closes
+# Label of a field: up to which angle the command "Join" turns track to bring two ends together.
+project-settings-closing-kink = Kink that turning closes
 # Heading of the fields for what helps to draw the plan.
 project-settings-plan = Plan
 # Label of the field for the distance between the dots behind the plan.

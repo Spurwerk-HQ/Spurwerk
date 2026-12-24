@@ -20,6 +20,8 @@ platform-look-description = Reads light or dark, high contrast, text size and re
 
 # Symbol of the unit millimetre, shown behind a number.
 unit-millimetre = mm
+# Symbol of the unit centimetre, shown behind a number.
+unit-centimetre = cm
 # Symbol or short name of the unit inch, shown behind a number.
 unit-inch = in
 # Symbol of the unit degree for angles, shown behind a number.

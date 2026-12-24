@@ -23,6 +23,10 @@ msgstr "Über dieses Handbuch"
 msgid "Install Spurwerk"
 msgstr "Spurwerk installieren"
 
+#: src/SUMMARY.md src/tutorial.md
+msgid "Plan your first layout"
+msgstr "Deine erste Anlage planen"
+
 #: src/SUMMARY.md src/workbench.md
 msgid "The workbench"
 msgstr "Die Arbeitsumgebung"
@@ -59,6 +63,10 @@ msgstr "Ein Theme erstellen"
 msgid "Add a language"
 msgstr "Eine Sprache hinzufügen"
 
+#: src/SUMMARY.md src/accessibility.md
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
 #: src/SUMMARY.md src/data.md
 msgid "Your data"
 msgstr "Deine Daten"
@@ -68,8 +76,8 @@ msgid "Spurwerk is a desktop application for model railways. It is made to plan,
 msgstr "Spurwerk ist ein Programm für Modellbahnen am PC. Mit ihm sollst du eine Anlage in einem Werkzeug planen, simulieren, bauen, verwalten und betreiben können."
 
 #: src/index.md
-msgid "This version is an early one. It shows the window with its workspaces and panels, and it keeps your settings. The panels are still empty: you cannot draw a track plan or control a layout yet."
-msgstr "Dies ist eine frühe Version. Sie zeigt das Fenster mit seinen Arbeitsbereichen und Panels und behält deine Einstellungen. Die Panels sind noch leer: Du kannst noch keinen Gleisplan zeichnen und keine Anlage steuern."
+msgid "This version is an early one. You can plan the track of a layout, check it, list its parts and print it. It cannot simulate or control a layout yet, and the panels for that are still empty."
+msgstr "Dies ist eine frühe Version. Du kannst die Gleise einer Anlage planen, prüfen, ihre Teile auflisten und alles drucken. Simulieren oder steuern kann sie eine Anlage noch nicht, und die Panels dafür sind noch leer."
 
 #: src/index.md
 msgid "This guide comes with the program and works without an internet connection. Spurwerk sends nothing over the network, and neither does the guide."
@@ -92,6 +100,14 @@ msgid "[Install Spurwerk](install.md)"
 msgstr "[Spurwerk installieren](install.md)"
 
 #: src/index.md
+msgid "plan a small layout step by step"
+msgstr "Schritt für Schritt eine kleine Anlage planen"
+
+#: src/index.md
+msgid "[Plan your first layout](tutorial.md)"
+msgstr "[Deine erste Anlage planen](tutorial.md)"
+
+#: src/index.md
 msgid "find your way in the window and arrange it"
 msgstr "dich im Fenster zurechtfinden und es einrichten"
 
@@ -106,6 +122,46 @@ msgstr "ein Projekt beginnen, öffnen oder speichern"
 #: src/index.md
 msgid "[Projects](projects.md)"
 msgstr "[Projekte](projects.md)"
+
+#: src/index.md
+msgid "lay, change and check track"
+msgstr "Gleise verlegen, ändern und prüfen"
+
+#: src/index.md
+msgid "[The track plan](plan.md)"
+msgstr "[Der Gleisplan](plan.md)"
+
+#: src/index.md
+msgid "get articles of track into the Catalogue"
+msgstr "Gleisartikel in den Katalog holen"
+
+#: src/index.md
+msgid "[Articles of track](articles.md)"
+msgstr "[Gleisartikel](articles.md)"
+
+#: src/index.md
+msgid "know what to buy"
+msgstr "wissen, was du kaufen musst"
+
+#: src/index.md
+msgid "[Parts for the layout](parts.md)"
+msgstr "[Teile für die Anlage](parts.md)"
+
+#: src/index.md
+msgid "print a plan or pass it on"
+msgstr "einen Plan drucken oder weitergeben"
+
+#: src/index.md
+msgid "[Print and export](export.md)"
+msgstr "[Drucken und exportieren](export.md)"
+
+#: src/index.md
+msgid "use Spurwerk with the keyboard, a screen reader or larger text"
+msgstr "Spurwerk mit der Tastatur, einem Screenreader oder größerer Schrift nutzen"
+
+#: src/index.md
+msgid "[Accessibility](accessibility.md)"
+msgstr "[Barrierefreiheit](accessibility.md)"
 
 #: src/index.md
 msgid "change the language, the theme or the size of everything"
@@ -128,8 +184,8 @@ msgid "Open the guide from the program"
 msgstr "Das Handbuch aus dem Programm öffnen"
 
 #: src/index.md
-msgid "Choose _Help > User guide_, or press F1 on Windows and Linux. The guide opens in your web browser, at the chapter that fits what is on the screen. It appears in German if Spurwerk runs in German, and in English otherwise."
-msgstr "Wähle _Hilfe > Handbuch_ oder drücke unter Windows und Linux F1. Das Handbuch öffnet sich in deinem Webbrowser, und zwar in dem Kapitel, das zum Bildschirminhalt passt. Es erscheint auf Deutsch, wenn Spurwerk auf Deutsch läuft, und sonst auf Englisch."
+msgid "Choose _Help > User guide_, or press F1 on Windows and Linux. The guide opens in your web browser, at the place that fits the panel you work in or the dialog that is open. It appears in German if Spurwerk runs in German, and in English otherwise."
+msgstr "Wähle _Hilfe > Handbuch_ oder drücke unter Windows und Linux F1. Das Handbuch öffnet sich in deinem Webbrowser an der Stelle, die zu dem Panel passt, in dem du arbeitest, oder zu dem Dialog, der offen ist. Es erscheint auf Deutsch, wenn Spurwerk auf Deutsch läuft, sonst auf Englisch."
 
 #: src/install.md
 msgid "What you need"
@@ -226,6 +282,190 @@ msgstr "Was Spurwerk nicht entfernen kann"
 #: src/install.md
 msgid "The driver of your graphics card may keep files of its own for every program that it draws, usually in your user profile. Spurwerk cannot remove them."
 msgstr "Der Treiber deiner Grafikkarte legt vielleicht für jedes Programm, das er zeichnet, eigene Dateien an, meist in deinem Benutzerprofil. Spurwerk kann sie nicht entfernen."
+
+#: src/tutorial.md
+msgid "This tutorial takes you from an empty Project to a printed plan and a list of parts. You lay an oval with a siding. The first way uses the mouse, the [second](#keyboard) the keyboard alone."
+msgstr "Diese Anleitung führt dich von einem leeren Projekt zu einem gedruckten Plan und einer Teileliste. Du verlegst ein Oval mit einem Abstellgleis. Der erste Weg nutzt die Maus, der [zweite](#keyboard) nur die Tastatur."
+
+#: src/tutorial.md
+msgid "Before you begin"
+msgstr "Bevor du anfängst"
+
+#: src/tutorial.md
+msgid "You need a straight, a curve of 30° and a turnout of the same track system in the Catalogue. Spurwerk does not bring articles of its own yet. If XTrackCAD is installed on your computer, [import a file](articles.md#import) with the track that you have or would like to buy."
+msgstr "Du brauchst eine Gerade, einen Bogen von 30° und eine Weiche desselben Gleissystems im Katalog. Spurwerk bringt noch keine eigenen Artikel mit. Wenn XTrackCAD auf deinem Computer installiert ist, [importiere eine Datei](articles.md#import) mit dem Gleis, das du hast oder kaufen möchtest."
+
+#: src/tutorial.md
+msgid "Track with another angle works too: a half circle takes as many curves as their angle goes into 180°."
+msgstr "Gleise mit einem anderen Winkel gehen auch: Ein Halbkreis braucht so viele Bögen, wie ihr Winkel in 180° passt."
+
+#: src/tutorial.md
+msgid "Prepare the Project"
+msgstr "Das Projekt vorbereiten"
+
+#: src/tutorial.md
+msgid "Choose _File > New_, then _File > Project settings…_."
+msgstr "Wähle _Datei > Neu_ und dann _Datei > Projekteinstellungen …_."
+
+#: src/tutorial.md
+msgid "Enter a name for the layout."
+msgstr "Gib der Anlage einen Namen."
+
+#: src/tutorial.md
+msgid "Choose the size of your track, such as _H0_, and close the dialog. The panel _Catalogue_ now shows the articles of that size."
+msgstr "Wähle die Nenngröße deines Gleises, zum Beispiel _H0_, und schließe den Dialog. Das Panel _Katalog_ zeigt jetzt die Artikel dieser Nenngröße."
+
+#: src/tutorial.md
+msgid "Save the Project with _File > Save_."
+msgstr "Speichere das Projekt mit _Datei > Speichern_."
+
+#: src/tutorial.md
+msgid "Lay the oval"
+msgstr "Das Oval verlegen"
+
+#: src/tutorial.md
+msgid "In the panel _Catalogue_, type the number of the curve into the search field and click the article."
+msgstr "Gib im Panel _Katalog_ die Nummer des Bogens in das Suchfeld ein und klicke auf den Artikel."
+
+#: src/tutorial.md
+msgid "Click in the middle of the plan. The first curve lies there, and the next one is already in your hand at its end."
+msgstr "Klicke in die Mitte des Plans. Dort liegt nun der erste Bogen, und der nächste hängt schon an seinem Ende in deiner Hand."
+
+#: src/tutorial.md
+msgid "Click five more times at the ring that marks the end. Six curves of 30° make half a circle."
+msgstr "Klicke noch fünfmal auf den Ring, der das Ende markiert. Sechs Bögen von 30° ergeben einen Halbkreis."
+
+#: src/tutorial.md
+msgid "Press Esc, take the straight from the Catalogue and lay three of them at the end."
+msgstr "Drücke Esc, nimm die Gerade aus dem Katalog und verlege drei davon am Ende."
+
+#: src/tutorial.md
+msgid "Take the curve again and lay six for the other half."
+msgstr "Nimm wieder den Bogen und verlege sechs für die andere Hälfte."
+
+#: src/tutorial.md
+msgid "Take the straight and lay three. The last one closes the oval."
+msgstr "Nimm die Gerade und verlege drei. Die letzte schließt das Oval."
+
+#: src/tutorial.md
+msgid "_View > Zoom to fit_ shows the whole plan."
+msgstr "_Ansicht > Ganzen Plan zeigen_ zeigt den ganzen Plan."
+
+#: src/tutorial.md
+msgid "Add a siding"
+msgstr "Ein Abstellgleis anlegen"
+
+#: src/tutorial.md
+msgid "Take the turnout from the Catalogue and hold it over one of the straight sides. It turns onto the track, and the text beside it says that it fits."
+msgstr "Nimm die Weiche aus dem Katalog und halte sie über eine der geraden Seiten. Sie dreht sich auf das Gleis, und der Text daneben sagt, dass sie passt."
+
+#: src/tutorial.md
+msgid "Click. Spurwerk takes away the track under it and fills the rest."
+msgstr "Klicke. Spurwerk nimmt das Gleis darunter weg und füllt den Rest auf."
+
+#: src/tutorial.md
+msgid "Take the straight and lay two of them at the branch of the turnout."
+msgstr "Nimm die Gerade und verlege zwei davon am abzweigenden Gleis der Weiche."
+
+#: src/tutorial.md
+msgid "If a message says that a gap stays open, no straight of the system fills it. Choose _Edit > Undo_ and hold the turnout at another place."
+msgstr "Wenn eine Meldung sagt, dass eine Lücke offen bleibt, füllt keine Gerade des Systems sie. Wähle _Bearbeiten > Rückgängig_ und halte die Weiche an eine andere Stelle."
+
+#: src/tutorial.md
+msgid "Name the station"
+msgstr "Den Bahnhof benennen"
+
+#: src/tutorial.md
+msgid "In the panel _Layers_, choose _Add layer_. Call it _Notes_ and select it, so that new objects go on it."
+msgstr "Wähle im Panel _Ebenen_ _Ebene hinzufügen_. Nenne sie _Notizen_ und wähle sie aus, damit neue Objekte auf ihr liegen."
+
+#: src/tutorial.md
+msgid "Choose _Drawing > Text_, click beside the siding and type the name of your station."
+msgstr "Wähle _Zeichnung > Text_, klicke neben das Abstellgleis und gib den Namen deines Bahnhofs ein."
+
+#: src/tutorial.md
+msgid "Choose _Drawing > Note_, click where a signal shall stand, and write down what you want to remember."
+msgstr "Wähle _Zeichnung > Notiz_, klicke dorthin, wo ein Signal stehen soll, und schreib auf, was du dir merken willst."
+
+#: src/tutorial.md src/plan.md
+msgid "Check the plan"
+msgstr "Den Plan prüfen"
+
+#: src/tutorial.md
+msgid "Look at the panel _Findings_. The end of the siding is a note, because nothing is joined to it; that is how it should be. For an error or a warning, choose its row and see where it is. [Check the plan](plan.md#check) explains every finding."
+msgstr "Sieh in das Panel _Befunde_. Das Ende des Abstellgleises ist ein Hinweis, weil nichts daran hängt; so soll es sein. Bei einem Fehler oder einer Warnung wähle die Zeile und sieh nach, wo die Stelle ist. [Den Plan prüfen](plan.md#check) erklärt jeden Befund."
+
+#: src/tutorial.md
+msgid "Get the parts and print"
+msgstr "Teile auflisten und drucken"
+
+#: src/tutorial.md
+msgid "Go to the workspace _Build_. The panel _Parts_ lists what you need to buy."
+msgstr "Geh zum Arbeitsbereich _Bauen_. Das Panel _Teile_ listet auf, was du kaufen musst."
+
+#: src/tutorial.md
+msgid "Choose _File > Export…_, then the track plan and PDF."
+msgstr "Wähle _Datei > Exportieren …_, dann den Gleisplan und PDF."
+
+#: src/tutorial.md src/export.md
+msgid "Choose _Choose file…_ and give the file a name."
+msgstr "Wähle _Datei wählen …_ und gib der Datei einen Namen."
+
+#: src/tutorial.md
+msgid "Do the same with the parts list."
+msgstr "Mach dasselbe mit der Teileliste."
+
+#: src/tutorial.md
+msgid "You have planned a layout. Save the Project once more. Spurwerk also keeps [earlier versions](projects.md#versions) by itself while you work."
+msgstr "Du hast eine Anlage geplant. Speichere das Projekt noch einmal. Spurwerk hebt außerdem von selbst [frühere Versionen](projects.md#versions) auf, während du arbeitest."
+
+#: src/tutorial.md
+msgid "The same with the keyboard alone"
+msgstr "Dasselbe nur mit der Tastatur"
+
+#: src/tutorial.md
+msgid "F10 opens the menus on Windows and Linux; the arrow keys go through them and Enter chooses. F6 goes from panel to panel, Tab from field to field. On macOS, hold ⌘ instead of Ctrl, and open the menus as in every other program."
+msgstr "F10 öffnet unter Windows und Linux die Menüs; die Pfeiltasten gehen durch sie hindurch, und die Eingabetaste wählt aus. F6 geht von Panel zu Panel, Tab von Feld zu Feld. Unter macOS hältst du ⌘ statt Strg und öffnest die Menüs wie in jedem anderen Programm."
+
+#: src/tutorial.md
+msgid "**Prepare:** press Ctrl+N for a new Project. Choose _File > Project settings…_ in the menu, set the name and the size, and press Esc. Ctrl+S saves."
+msgstr "**Vorbereiten:** Drücke Strg+N für ein neues Projekt. Wähle im Menü _Datei > Projekteinstellungen …_, stelle Name und Nenngröße ein und drücke Esc. Strg+S speichert."
+
+#: src/tutorial.md
+msgid "**Take the curve:** press F6 until you are in the panel group with the _Inspector_, and go to _Catalogue_ with the right arrow. Press Tab until you are in the search field, and type the number. The down arrow goes to the list, and Enter takes the article to the plan."
+msgstr "**Den Bogen nehmen:** Drücke F6, bis du in der Gruppe mit den _Eigenschaften_ bist, und geh mit dem Pfeil nach rechts zum _Katalog_. Drücke Tab, bis du im Suchfeld bist, und gib die Nummer ein. Der Pfeil nach unten geht in die Liste, und die Eingabetaste nimmt den Artikel mit auf den Plan."
+
+#: src/tutorial.md
+msgid "**Lay half a circle:** press Enter six times, then Esc."
+msgstr "**Einen Halbkreis verlegen:** Drücke sechsmal die Eingabetaste, dann Esc."
+
+#: src/tutorial.md
+msgid "**Go on:** take the straight in the same way and press Enter three times, then Esc. It begins at the piece that you laid last. Take the curve and press Enter six times, then the straight and press Enter three times. Press Esc after each article."
+msgstr "**Weitermachen:** Nimm auf dieselbe Weise die Gerade und drücke dreimal die Eingabetaste, dann Esc. Sie beginnt an dem Stück, das du zuletzt verlegt hast. Nimm den Bogen und drücke sechsmal die Eingabetaste, dann die Gerade und drücke dreimal die Eingabetaste. Drücke nach jedem Artikel Esc."
+
+#: src/tutorial.md
+msgid "**Fit in the turnout:** take the turnout. The up arrow or the down arrow holds it at a straight side, and the arrow keys go on from joint to joint. Press Enter where you want it, then Esc."
+msgstr "**Die Weiche einsetzen:** Nimm die Weiche. Der Pfeil nach oben oder nach unten hält sie an eine gerade Seite, und die Pfeiltasten gehen von Stoß zu Stoß weiter. Drücke die Eingabetaste, wo du sie haben willst, dann Esc."
+
+#: src/tutorial.md
+msgid "**Lay the siding:** take the straight and press Enter twice, then Esc."
+msgstr "**Das Abstellgleis verlegen:** Nimm die Gerade und drücke zweimal die Eingabetaste, dann Esc."
+
+#: src/tutorial.md
+msgid "**Name the station:** choose _Drawing > New drawing object by measures…_, then _Text_. Type the name and where it stands."
+msgstr "**Den Bahnhof benennen:** Wähle _Zeichnung > Neues Zeichenobjekt nach Maß …_, dann _Text_. Gib den Namen ein und wo er steht."
+
+#: src/tutorial.md
+msgid "**Check:** press F6 until you are in the panel group with the _Objects_, and go to _Findings_ with the arrow keys. Tab goes into the list. Enter on a row leads to the place on the plan."
+msgstr "**Prüfen:** Drücke F6, bis du in der Gruppe mit den _Objekten_ bist, und geh mit den Pfeiltasten zu den _Befunden_. Tab geht in die Liste. Die Eingabetaste führt von einer Zeile zu der Stelle auf dem Plan."
+
+#: src/tutorial.md
+msgid "**Print:** press Ctrl+3 for the parts. Choose _File > Export…_ in the menu and go through the dialog with Tab."
+msgstr "**Drucken:** Drücke Strg+3 für die Teile. Wähle im Menü _Datei > Exportieren …_ und geh mit Tab durch den Dialog."
+
+#: src/tutorial.md
+msgid "A screen reader says at which end the piece in your hand joins and how far it is turned. [Work with the keyboard or a screen reader](plan.md#keyboard) lists all keys of the plan."
+msgstr "Ein Screenreader sagt, an welchem Ende das Stück in deiner Hand ansetzt und wie weit es gedreht ist. [Mit Tastatur oder Screenreader arbeiten](plan.md#keyboard) listet alle Tasten des Plans auf."
 
 #: src/workbench.md
 msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window."
@@ -371,7 +611,7 @@ msgstr "Wähle _Ansicht > Vollbild …_ oder drücke unter Windows und Linux F11
 msgid "Change the shortcuts"
 msgstr "Die Tastenkürzel ändern"
 
-#: src/workbench.md src/languages.md
+#: src/workbench.md src/languages.md src/accessibility.md
 msgid "Open the settings with _File > Settings_. On Linux, they are called _Preferences_."
 msgstr "Öffne die Einstellungen mit _Datei > Einstellungen_."
 
@@ -476,8 +716,44 @@ msgid "⇧⌘S"
 msgstr "⇧⌘S"
 
 #: src/projects.md
-msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you begin or open another Project or quit then, Spurwerk asks whether to save."
-msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ bedeutet, dass etwas noch nicht gespeichert ist. Wenn du dann ein anderes Projekt beginnst oder öffnest oder das Programm beendest, fragt Spurwerk, ob es speichern soll."
+msgid "Go to another open Project"
+msgstr "Zu einem anderen offenen Projekt wechseln"
+
+#: src/projects.md
+msgid "_Open Projects…_"
+msgstr "_Offene Projekte …_"
+
+#: src/projects.md
+msgid "Ctrl+Shift+O"
+msgstr "Strg+Umschalt+O"
+
+#: src/projects.md
+msgid "⇧⌘O"
+msgstr "⇧⌘O"
+
+#: src/projects.md
+msgid "Put the Project away"
+msgstr "Das Projekt schließen"
+
+#: src/projects.md
+msgid "_Close Project_"
+msgstr "_Projekt schließen_"
+
+#: src/projects.md
+msgid "Ctrl+W"
+msgstr "Strg+W"
+
+#: src/projects.md
+msgid "⌘W"
+msgstr "⌘W"
+
+#: src/projects.md
+msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you close the Project or quit then, Spurwerk asks whether to save."
+msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ heißt, dass etwas noch nicht gespeichert ist. Schließt du dann das Projekt oder beendest das Programm, fragt Spurwerk, ob es speichern soll."
+
+#: src/projects.md
+msgid "Several Projects can be open at once. The window shows one of them, and each keeps its own undo history and its own unsaved changes. This way you can copy track from one Project and paste it into another."
+msgstr "Mehrere Projekte können gleichzeitig offen sein. Das Fenster zeigt eines davon, und jedes behält seinen eigenen Verlauf zum Rückgängigmachen und seine eigenen ungespeicherten Änderungen. So kannst du Gleise aus einem Projekt kopieren und in ein anderes einfügen."
 
 #: src/projects.md
 msgid "You can keep working while a file is written. If the program or the computer stops at that moment, the old file stays as it was."
@@ -492,6 +768,38 @@ msgid "This version cannot show the system's dialog for choosing a file yet. It 
 msgstr "Diese Version kann den Dialog des Systems zum Auswählen einer Datei noch nicht zeigen. Sie fragt stattdessen nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
+msgid "Open a layout from XTrackCAD"
+msgstr "Eine Anlage aus XTrackCAD öffnen"
+
+#: src/projects.md
+msgid "Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD als Projekte. Die Dateien haben die Endung `.xtc` oder, mit ihren Anhängen, `.xtce`. Importiere vorher die Parameterdateien mit den Gleisen, die du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+
+#: src/projects.md
+msgid "Choose _File > Import layout…_ and choose the file."
+msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
+
+#: src/projects.md
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as heights, buildings and vehicles."
+msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen am Anfang, mit ihrer Zeile. Danach kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
+
+#: src/projects.md
+msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The file of XTrackCAD stays as it is."
+msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die Datei von XTrackCAD bleibt, wie sie ist."
+
+#: src/projects.md
+msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
+msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+
+#: src/projects.md
+msgid "Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own. On the plan, dark colours look lighter on a dark background, so that you can see them."
+msgstr "Linien, Flächen und Texte behalten Form, Farbe, Breite und Ebene. Jede und jeder wird ein eigenes Zeichenobjekt. Auf dem Plan erscheinen dunkle Farben vor dunklem Hintergrund heller, damit du sie siehst."
+
+#: src/projects.md
+msgid "Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the list names it. Attach it to the note yourself, with _Drawing > Attached files…_. The note about the whole layout comes to the corner where the measures of the plan begin."
+msgstr "Notizen behalten ihren Text und ihren Link ins Web. Ein Dokument, das zu einer Notiz gehört, steckt nicht in der Datei: Die Liste nennt es. Hänge es mit _Zeichnung > Angehängte Dateien …_ selbst an die Notiz an. Die Notiz zur ganzen Anlage kommt an die Ecke, an der die Maße des Plans beginnen."
+
+#: src/projects.md
 msgid "Set scale, gauge and limits"
 msgstr "Maßstab, Spurweite und Grenzen festlegen"
 
@@ -504,8 +812,8 @@ msgid "**Name of the layout** stands on printed plans and lists."
 msgstr "**Name der Anlage** steht auf gedruckten Plänen und Listen."
 
 #: src/projects.md
-msgid "**Size** is the usual name of the scale, such as _H0_. It sets the scale and the gauge. _Line_ offers the narrow gauges of that size, such as _H0m_. The names and values follow the standard NEM 010."
-msgstr "**Nenngröße** ist der übliche Name des Maßstabs, zum Beispiel _H0_. Sie legt Maßstab und Spurweite fest. _Strecke_ bietet die Schmalspurweiten dieser Nenngröße an, zum Beispiel _H0m_. Namen und Werte folgen der Norm NEM 010."
+msgid "**Size** is the usual name of the scale, such as _H0_. It sets the scale and the gauge. _Line_ offers the gauges of that size, narrow ones such as _H0m_ included. They follow the European standard NEM 010 and the American standard NMRA S-3.2. Where the two differ, _Line_ offers both values. Names that only the American standard has show the ratio, because _HO (1:87.1)_ and _H0_ look alike."
+msgstr "**Nenngröße** ist der übliche Name des Maßstabs, zum Beispiel _H0_. Sie legt Maßstab und Spurweite fest. _Strecke_ bietet die Spurweiten dieser Nenngröße an, auch schmale wie _H0m_. Sie folgen der europäischen Norm NEM 010 und der amerikanischen Norm NMRA S-3.2. Wo beide voneinander abweichen, bietet _Strecke_ beide Werte an. Namen, die nur die amerikanische Norm kennt, zeigen das Verhältnis, weil _HO (1:87,1)_ und _H0_ einander gleichen."
 
 #: src/projects.md
 msgid "**Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm."
@@ -516,12 +824,44 @@ msgid "**Limit the radius of curves** marks every curve below the smallest radiu
 msgstr "**Bogenradius begrenzen** markiert jeden Bogen unter dem Mindestradius im Plan als Fehler."
 
 #: src/projects.md
+msgid "**Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined. Joints that exist stay when you change them. **Gap that moving closes** and **Kink that turning closes** say up to where _Track > Join_ moves track instead of laying new track between the ends."
+msgstr "**Größte Lücke** und **Größter Knick** sagen, wie weit zwei Gleisenden voneinander abweichen dürfen, um als verbunden zu gelten. Bestehende Verbindungen bleiben, wenn du sie änderst. **Lücke, die Verschieben schließt** und **Knick, den Drehen schließt** sagen, bis wohin _Gleis > Verbinden_ Gleis verschiebt, statt neues Gleis zwischen die Enden zu legen."
+
+#: src/projects.md
 msgid "**Grid spacing** is the distance between the dots behind the plan."
 msgstr "**Rasterabstand** ist der Abstand der Punkte hinter dem Plan."
 
 #: src/projects.md
 msgid "Each change takes effect at once, and you can undo it."
 msgstr "Jede Änderung wirkt sofort, und du kannst sie rückgängig machen."
+
+#: src/projects.md
+msgid "Files in a Project"
+msgstr "Dateien in einem Projekt"
+
+#: src/projects.md
+msgid "_Drawing > Attached files…_ lists the files that belong to the selected note. _Attach…_ copies a file of up to 50 MiB into the Project, so it is still there when the original has moved. All files together can have 200 MiB."
+msgstr "_Zeichnung > Angehängte Dateien …_ zeigt die Dateien, die zu der ausgewählten Notiz gehören. _Anhängen …_ kopiert eine Datei von höchstens 50 MiB in das Projekt; sie ist also auch dann noch da, wenn das Original woanders liegt. Alle Dateien zusammen dürfen 200 MiB haben."
+
+#: src/projects.md
+msgid "Give the file a title. Spurwerk does not keep the name of the original file."
+msgstr "Gib der Datei einen Titel. Den Namen der ursprünglichen Datei behält Spurwerk nicht."
+
+#: src/projects.md
+msgid "For an image, write what it shows, so that people who do not see it know too. If it only decorates, mark it as decoration."
+msgstr "Schreib bei einem Bild dazu, was es zeigt, damit auch Menschen es wissen, die es nicht sehen. Dient es nur als Schmuck, dann kennzeichne es so."
+
+#: src/projects.md
+msgid "_Export…_ writes the file to your disk again, to open it in another program."
+msgstr "_Exportieren …_ schreibt die Datei wieder auf deine Festplatte, damit du sie in einem anderen Programm öffnen kannst."
+
+#: src/projects.md
+msgid "_Remove_ takes the file away from the note. The next time you save, it is gone from the Project too."
+msgstr "_Entfernen_ nimmt die Datei von der Notiz weg. Beim nächsten Speichern ist sie auch aus dem Projekt verschwunden."
+
+#: src/projects.md
+msgid "From photos and other JPEG and PNG images, Spurwerk removes the metadata, such as the place, the time and the camera. Every other file stays exactly as it is, with its own metadata, for example the name of its author. Whoever gets the Project can read them."
+msgstr "Aus Fotos und anderen Bildern im Format JPEG oder PNG entfernt Spurwerk die Metadaten, etwa Ort, Zeit und Kamera. Jede andere Datei bleibt genau so, wie sie ist, mit ihren eigenen Metadaten, zum Beispiel dem Namen ihres Autors. Wer das Projekt bekommt, kann sie lesen."
 
 #: src/projects.md
 msgid "Undo"
@@ -536,8 +876,8 @@ msgid "Earlier versions"
 msgstr "Frühere Versionen"
 
 #: src/projects.md
-msgid "Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When you save, it also keeps what the file held before. These versions are in the data folder; your file changes only when you save."
-msgstr "Alle 10 Minuten sichert Spurwerk eine Version des offenen Projekts, wenn darin etwas nicht gespeichert ist. Beim Speichern sichert es auch, was vorher in der Datei stand. Diese Versionen liegen im Datenordner; deine Datei ändert sich nur, wenn du speicherst."
+msgid "Every 10 minutes Spurwerk keeps a version of each open Project if something in it is not saved. When you save, it also keeps what the file held before. These versions are in the data folder; your file changes only when you save."
+msgstr "Alle 10 Minuten bewahrt Spurwerk eine Version jedes offenen Projekts auf, in dem etwas nicht gespeichert ist. Beim Speichern bewahrt es auch auf, was vorher in der Datei stand. Diese Versionen liegen im Datenordner; deine Datei ändert sich nur, wenn du speicherst."
 
 #: src/projects.md
 msgid "If the program ends without saving, for example after a power cut, the next start offers the last version:"
@@ -570,6 +910,10 @@ msgstr "Wenn sich eine Datei nicht öffnen lässt"
 #: src/projects.md
 msgid "**The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not let you change the Project. Choose _Save a copy…_ to go on without that part. The damaged file is never replaced."
 msgstr "**Die Datei ist beschädigt:** Spurwerk öffnet, was es lesen kann, sagt, welcher Teil fehlt, und lässt dich das Projekt nicht ändern. Wähle _Kopie speichern …_, um ohne diesen Teil weiterzuarbeiten. Die beschädigte Datei wird nie ersetzt."
+
+#: src/projects.md
+msgid "**An earlier version saved the file:** Spurwerk converts it, and the next time you save, the file has the new form. If a part cannot be converted, it is missing, as in a damaged file."
+msgstr "**Eine frühere Version hat die Datei gespeichert:** Spurwerk wandelt sie um, und nach dem nächsten Speichern hat die Datei die neue Form. Lässt sich ein Teil nicht umwandeln, fehlt er wie bei einer beschädigten Datei."
 
 #: src/projects.md
 msgid "**A newer version saved the file:** you can look at the Project if the file can be read. Update Spurwerk to change it."
@@ -664,6 +1008,14 @@ msgid "Click on the plan to place it. Near a free end of other track the piece j
 msgstr "Klicke auf den Plan, um es zu platzieren. In der Nähe eines freien Endes anderer Gleise verbindet es sich damit, und ein Ring markiert dieses Ende. Halte Alt, um es ohne Verbindung abzulegen."
 
 #: src/plan.md
+msgid "**Flexible track:** the first click fixes where it begins, and the second lays it to where the pointer is. In between, it bends with the pointer and joins free ends without a kink. It keeps the smallest radius that you set for the Project; where that is impossible, the text beside it says so and nothing is laid. A piece may be longer than the one you buy: the parts list counts how many pieces it takes. Press Esc to choose another beginning. You change its shape later with _Track > Change shape…_."
+msgstr "**Flexgleis:** Der erste Klick legt fest, wo es beginnt, der zweite verlegt es bis zum Zeiger. Dazwischen biegt es sich mit dem Zeiger und schließt ohne Knick an freie Enden an. Es hält den kleinsten Radius ein, den du für das Projekt festgelegt hast; wo das unmöglich ist, sagt es der Text daneben, und nichts wird verlegt. Ein Stück darf länger sein als das, das du kaufst: Die Stückliste zählt, wie viele Stücke es braucht. Mit Esc wählst du einen anderen Anfang. Seine Form änderst du später mit _Gleis > Form ändern …_."
+
+#: src/plan.md
+msgid "**Track side by side:** a straight that you hold near a straight goes to the distance its track system has between two tracks. If the system names none, that is the distance of the standard for the scale. A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the system. The text beside the piece says how far the two lie apart. With the keyboard, use _Track > Parallel track…_."
+msgstr "**Gleis nebeneinander:** Eine Gerade, die du neben eine Gerade hältst, rückt auf den Abstand, den ihr Gleissystem zwischen zwei Gleisen hat. Nennt das System keinen, gilt der Abstand der Norm für den Maßstab. Ein Bogen, den du neben einen Bogen hältst, geht um denselben Mittelpunkt, wenn die beiden benachbarte Radien des Systems haben. Der Text neben dem Stück sagt, wie weit die beiden auseinanderliegen. Mit der Tastatur nimmst du _Gleis > Parallelgleis …_."
+
+#: src/plan.md
 msgid "The next piece of the same article then goes on at the end of the last one. Press Esc when you are done."
 msgstr "Das nächste Stück desselben Artikels geht dann am Ende des letzten weiter. Drücke Esc, wenn du fertig bist."
 
@@ -740,12 +1092,16 @@ msgid "The new track keeps the smallest radius that you set for the Project. If 
 msgstr "Das neue Gleis hält den kleinsten Radius ein, den du für das Projekt festgelegt hast. Ziehst du weiter zur Seite, bekommt der Bogen diesen Radius und endet so nah am Zeiger wie möglich."
 
 #: src/plan.md
-msgid "A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
-msgstr "Neben dem Mauszeiger stehen Länge und Radius. Halte Alt, um freie Enden in der Nähe nicht zu beachten. Mit Esc wählst du wieder aus."
+msgid "A label beside the pointer shows the length, the radius and the angle. While you drag, you can type how long the track shall be; the pointer then only gives its direction and its bend. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
+msgstr "Eine Beschriftung neben dem Zeiger zeigt Länge, Radius und Winkel. Während du ziehst, kannst du eintippen, wie lang das Gleis sein soll; der Zeiger gibt dann nur noch Richtung und Biegung vor. Halte Alt gedrückt, um freie Enden in der Nähe zu ignorieren. Mit Esc gehst du zurück zum Auswählen."
 
 #: src/plan.md
 msgid "You can also build piece by piece: _Add straight_ and _Add curve_ in the menu _Track_ add to the free end of the selected piece and select the new one. Set its exact length, radius and angle in the panel _Inspector_. If nothing is selected, the new piece lies below the rest of the plan."
 msgstr "Du kannst auch Stück für Stück bauen: _Gerade anfügen_ und _Bogen anfügen_ im Menü _Gleis_ setzen am freien Ende des ausgewählten Stücks an und wählen das neue aus. Länge, Radius und Winkel stellst du im Panel _Eigenschaften_ genau ein. Ist nichts ausgewählt, liegt das neue Stück unter dem übrigen Plan."
+
+#: src/plan.md
+msgid "To change free or flexible track later, select only that piece and drag the square at a free end. The other end stays where it is, and joined track goes on without a kink."
+msgstr "Um freies Gleis oder Flexgleis später zu ändern, wählst du nur dieses Stück aus und ziehst das Quadrat an einem freien Ende. Das andere Ende bleibt, wo es ist, und angeschlossenes Gleis geht ohne Knick weiter."
 
 #: src/plan.md
 msgid "To enter the measures of new track, choose _New track by measures…_. _Change shape…_ does the same for the selected piece. Both offer these shapes:"
@@ -772,12 +1128,12 @@ msgid "a Bézier curve, which two handles pull into its form."
 msgstr "eine Bézierkurve, die zwei Griffe in ihre Form ziehen."
 
 #: src/plan.md
-msgid "If you choose another shape, the track keeps its way as far as that shape allows. The dialog tells you when the piece will lead another way."
-msgstr "Wählst du eine andere Form, behält das Gleis seinen Verlauf, soweit diese Form es erlaubt. Der Dialog sagt dir, wenn das Stück danach anders verläuft."
+msgid "If you choose another shape, the track keeps its way as far as that shape allows, and the dialog tells you how far it deviates at most. Where no track of that shape can follow the piece, you have to change a measure before you can apply it."
+msgstr "Wählst du eine andere Form, behält das Gleis seinen Verlauf, soweit diese Form es zulässt, und der Dialog sagt dir, wie weit es höchstens abweicht. Kann kein Gleis dieser Form dem Stück folgen, musst du ein Maß ändern, bevor du sie übernehmen kannst."
 
 #: src/plan.md
-msgid "To lay track beside other track, select it and choose _Parallel track…_ in the menu _Track_. Set the side, the number of tracks and the distance. For the usual scales the dialog offers the distances of the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has the focus. Turnouts among the selected pieces get no parallel."
-msgstr "Um Gleis neben anderes Gleis zu legen, wähle es aus und nimm _Parallelgleis …_ im Menü _Gleis_. Stelle die Seite, die Anzahl der Gleise und den Abstand ein. Für die üblichen Maßstäbe bietet der Dialog die Abstände der Norm NEM 112 für freie Strecke und Bahnhof an. Links und rechts gelten entlang des Stücks, das den Fokus hat. Weichen unter den ausgewählten Stücken bekommen kein Parallelgleis."
+msgid "To lay track beside other track, select it and choose _Parallel track…_ in the menu _Track_. Set the side, the number of tracks and the distance. It starts with the distance for which the track system of the pieces is made, if the Catalogue knows it. For the usual scales the dialog offers the distances of the European standard NEM 112 for open line and for stations, and those of the American NMRA RP-7.1 for three periods. Below the field stands which edition the distance comes from. Left and right are seen along the piece that has the focus. Turnouts among the selected pieces get no parallel."
+msgstr "Um Gleis neben anderes Gleis zu legen, wähle es aus und nimm _Parallelgleis …_ im Menü _Gleis_. Stelle die Seite, die Anzahl der Gleise und den Abstand ein. Er beginnt mit dem Abstand, für den das Gleissystem der Stücke gemacht ist, wenn der Katalog ihn kennt. Für die üblichen Maßstäbe bietet der Dialog die Abstände der europäischen Norm NEM 112 für freie Strecke und Bahnhof an und die der amerikanischen NMRA RP-7.1 für drei Zeiträume. Unter dem Feld steht, aus welcher Ausgabe der Abstand kommt. Links und rechts gelten entlang des Stücks, das den Fokus hat. Weichen unter den ausgewählten Stücken bekommen kein Parallelgleis."
 
 #: src/plan.md
 msgid "Ease the way into a curve"
@@ -832,8 +1188,8 @@ msgid "Dimension line"
 msgstr "Maßlinie"
 
 #: src/plan.md
-msgid "Drag from one point to another. It runs beside them and shows their distance"
-msgstr "Von einem Punkt zum anderen ziehen. Sie läuft neben den Punkten und zeigt ihren Abstand"
+msgid "Drag from one point to another. It runs beside them and shows their distance. On track, its ends hold on: they follow when you move the track"
+msgstr "Ziehe von einem Punkt zum anderen. Sie verläuft daneben und zeigt den Abstand. Auf einem Gleis halten sich ihre Enden fest: Sie gehen mit, wenn du das Gleis verschiebst"
 
 #: src/plan.md
 msgid "Rectangle, Ellipse"
@@ -860,24 +1216,28 @@ msgid "Click on the place, and type the note. The plan shows only a small symbol
 msgstr "Auf die Stelle klicken und die Notiz eingeben. Der Plan zeigt nur ein kleines Symbol"
 
 #: src/plan.md
-msgid "A tool stays until you press Esc. Ends go to free ends of track nearby. Hold Alt to prevent that."
-msgstr "Ein Werkzeug bleibt, bis du Esc drückst. Enden springen auf freie Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern."
+msgid "A tool stays until you press Esc. Ends go to free ends of track nearby, those of a dimension line to any place on track. Hold Alt to prevent that."
+msgstr "Ein Werkzeug bleibt, bis du Esc drückst. Enden springen zu freien Gleisenden in der Nähe, die einer Maßlinie zu jeder Stelle auf einem Gleis. Halte Alt gedrückt, um das zu verhindern."
 
 #: src/plan.md
-msgid "To enter all measures yourself, choose _New drawing object by measures…_. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web. _Open link_ in the menu _Drawing_ opens it in your browser."
-msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. _Zeichenobjekt ändern…_ ändert wie der Bereich _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben. _Link öffnen_ im Menü _Zeichnung_ öffnet ihn in deinem Browser."
+msgid "To enter all measures yourself, choose _New drawing object by measures…_. With one or two pieces of track selected, it begins with a dimension line that measures them. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web. _Open link_ in the menu _Drawing_ opens it in your browser."
+msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. Sind ein oder zwei Gleisstücke ausgewählt, beginnt es mit einer Maßlinie, die sie misst. _Zeichenobjekt ändern…_ ändert wie das Panel _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben. _Link öffnen_ im Menü _Zeichnung_ öffnet ihn in deinem Browser."
 
 #: src/plan.md
-msgid "Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
-msgstr "Zeichenobjekte liegen wie Gleise auf Ebenen und übernehmen deren Farbe. Auch auswählen, verschieben, drehen, spiegeln, kopieren, sperren und löschen kannst du sie wie Gleise. Die Prüfungen und die Stückliste lassen sie aus."
+msgid "A note can also hold files, such as a photo, a drawing or a manual: select it and choose _Attached files…_ in the menu _Drawing_. [Files in a Project](projects.md#files-in-project) says what happens to them."
+msgstr "Eine Notiz kann auch Dateien enthalten, etwa ein Foto, eine Zeichnung oder eine Anleitung: Wähle sie aus und dann _Angehängte Dateien …_ im Menü _Zeichnung_. [Dateien in einem Projekt](projects.md#files-in-project) sagt, was mit ihnen geschieht."
+
+#: src/plan.md
+msgid "Drawing objects lie on layers and take their colour, like track. Only those from an imported layout can have a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
+msgstr "Zeichenobjekte liegen auf Ebenen und nehmen deren Farbe an, wie Gleis. Nur solche aus einer importierten Anlage können eine eigene Farbe, eine eigene Linienart und eine gefüllte Fläche haben; ändern kannst du sie noch nicht. Du wählst, verschiebst, drehst, spiegelst, kopierst, sperrst und löschst sie auch wie Gleis. Prüfungen und Teileliste lassen sie aus."
 
 #: src/plan.md
 msgid "Measure"
 msgstr "Messen"
 
 #: src/plan.md
-msgid "_Ruler_ and _Protractor_ in the menu _Drawing_ measure on the plan and change nothing."
-msgstr "_Lineal_ und _Winkelmesser_ im Menü _Zeichnung_ messen auf dem Plan und ändern nichts."
+msgid "_Ruler_, _Protractor_ and _Distance along the track_ in the menu _Drawing_ measure on the plan and change nothing."
+msgstr "_Lineal_, _Winkelmesser_ und _Strecke entlang des Gleises_ im Menü _Zeichnung_ messen auf dem Plan und ändern nichts."
 
 #: src/plan.md
 msgid "**Ruler:** click two points, or drag from one to the other. It shows the distance, the direction and the way to the right and up."
@@ -888,8 +1248,12 @@ msgid "**Protractor:** click the point between the two sides, then a point on ea
 msgstr "**Winkelmesser:** Klicke auf den Punkt zwischen den beiden Schenkeln, dann auf je einen Punkt der Schenkel. Er zeigt den Winkel."
 
 #: src/plan.md
-msgid "Points go to free ends of track nearby. Hold Alt to prevent that. With the keyboard, the arrow keys go from free end to free end, Alt with an arrow key moves the point by 1 mm, and Enter sets it. Esc takes the points away, and pressed again puts the instrument away."
-msgstr "Punkte springen zu freien Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern. Mit der Tastatur gehst du mit den Pfeiltasten von freiem Ende zu freiem Ende, Alt mit einer Pfeiltaste verschiebt den Punkt um 1 mm, und mit der Eingabetaste setzt du ihn. Esc nimmt die Punkte weg, noch einmal gedrückt legst du damit das Messwerkzeug weg."
+msgid "**Distance along the track:** click two points on track. It shows the shortest way that a train can take between them without turning back, and marks it on the plan."
+msgstr "**Strecke entlang des Gleises:** Klicke zwei Punkte auf dem Gleis an. Das Werkzeug zeigt den kürzesten Weg, den ein Zug dazwischen ohne Wenden fahren kann, und markiert ihn auf dem Plan."
+
+#: src/plan.md
+msgid "Points go to free ends of track nearby. Hold Alt to prevent that. With the keyboard, the arrow keys go from free end to free end, Alt with an arrow key moves the point by 1 mm, and Enter sets it. When you measure along the track, they also stop at joints, and the point stays on the track. Esc takes the points away, and pressed again puts the instrument away."
+msgstr "Punkte gehen zu freien Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern. Mit der Tastatur gehen die Pfeiltasten von einem freien Ende zum nächsten, Alt mit einer Pfeiltaste verschiebt den Punkt um 1 mm, und die Eingabetaste setzt ihn. Misst du entlang des Gleises, halten sie auch an Gleisverbindungen, und der Punkt bleibt auf dem Gleis. Esc nimmt die Punkte weg und legt beim nächsten Drücken das Messwerkzeug weg."
 
 #: src/plan.md
 msgid "Join and cut track"
@@ -916,8 +1280,8 @@ msgid "Join"
 msgstr "Verbinden"
 
 #: src/plan.md
-msgid "Joins the free ends of two selected pieces. If they are apart, a new curve closes the gap"
-msgstr "Verbindet die freien Enden zweier ausgewählter Stücke. Liegen sie auseinander, schließt ein neuer Bogen die Lücke"
+msgid "Joins the free ends of two selected pieces that are nearest to each other"
+msgstr "Verbindet die freien Enden zweier ausgewählter Stücke, die einander am nächsten sind"
 
 #: src/plan.md
 msgid "Separate"
@@ -942,6 +1306,58 @@ msgstr "Zu einem Stück machen"
 #: src/plan.md
 msgid "Makes one piece of two that are joined"
 msgstr "Macht aus zwei verbundenen Stücken eines"
+
+#: src/plan.md
+msgid "What _Join_ does depends on how far the ends are apart:"
+msgstr "Was _Verbinden_ tut, hängt davon ab, wie weit die Enden auseinander sind:"
+
+#: src/plan.md
+msgid "**A small gap:** Spurwerk moves the smaller group of joined pieces until the ends meet, and tells you how far it moved. You set the limit with _File > Project settings…_, in the section _Joints_."
+msgstr "**Eine kleine Lücke:** Spurwerk verschiebt die kleinere Gruppe verbundener Stücke, bis sich die Enden treffen, und sagt dir, wie weit. Die Grenze stellst du unter _Datei > Projekteinstellungen …_ im Abschnitt _Verbindungen_ ein."
+
+#: src/plan.md
+msgid "**A larger gap:** new track closes it. If several kinds of track fit, you choose one, and the plan shows it while the dialog is open. The track never gets tighter than the smallest radius of the Project. If nothing fits, Spurwerk says so and changes nothing."
+msgstr "**Eine größere Lücke:** Neues Gleis schließt sie. Passen mehrere Arten von Gleis, wählst du eine aus, und der Plan zeigt sie, solange der Dialog offen ist. Das Gleis wird nie enger als der kleinste Radius des Projekts. Passt nichts, sagt Spurwerk das und ändert nichts."
+
+#: src/plan.md
+msgid "Before Spurwerk cuts an article, it asks you. The two parts cannot be made one piece again, and the panel _Parts_ goes on counting the whole article. Turnouts and crossings cannot be cut."
+msgstr "Bevor Spurwerk einen Artikel schneidet, fragt es dich. Die beiden Teile lassen sich nicht wieder zu einem Stück machen, und das Panel _Teile_ zählt weiter den ganzen Artikel. Weichen und Kreuzungen lassen sich nicht schneiden."
+
+#: src/plan.md
+msgid "While a dialog for new track is open, the plan shows the track that you would get."
+msgstr "Solange ein Dialog für neues Gleis offen ist, zeigt der Plan das Gleis, das du bekämst."
+
+#: src/plan.md
+msgid "Change straight track"
+msgstr "Gerades Gleis ändern"
+
+#: src/plan.md
+msgid "You can put a turnout into track that is already laid. Take the turnout from the panel _Catalogue_ and hold it over a straight line. It turns onto the line, and the text beside it says that it fits. Click, and Spurwerk takes away the track under it and fills the rest with straights of the same track system. If no straight fills the last bit, a gap stays open and Spurwerk tells you how long it is. With Alt held down, the turnout is placed without changing the line."
+msgstr "Du kannst eine Weiche in Gleis einsetzen, das schon liegt. Nimm die Weiche aus dem Panel _Katalog_ und halte sie über eine gerade Strecke. Sie dreht sich auf die Strecke, und der Text daneben sagt, dass sie passt. Klicke, und Spurwerk nimmt das Gleis darunter weg und füllt den Rest mit Geraden desselben Gleissystems. Füllt keine Gerade das letzte Stück, bleibt eine Lücke offen, und Spurwerk sagt dir, wie lang sie ist. Mit gedrückter Alt-Taste wird die Weiche gesetzt, ohne die Strecke zu ändern."
+
+#: src/plan.md
+msgid "Change length…"
+msgstr "Länge ändern …"
+
+#: src/plan.md
+msgid "Makes the selected straight track longer or shorter"
+msgstr "Macht das ausgewählte gerade Gleis länger oder kürzer"
+
+#: src/plan.md
+msgid "Slide turnout…"
+msgstr "Weiche verschieben …"
+
+#: src/plan.md
+msgid "Moves the selected turnout along the straight track beside it"
+msgstr "Bewegt die ausgewählte Weiche entlang des geraden Gleises daneben"
+
+#: src/plan.md
+msgid "Both commands open a dialog. Type the length or the distance you would like. The dialog offers those next to it that straights of the track system can make, and the plan shows the one you choose. The smaller part of the layout beside the track moves along."
+msgstr "Beide Befehle öffnen einen Dialog. Gib die Länge oder den Weg ein, den du möchtest. Der Dialog bietet an, was Geraden des Gleissystems in der Nähe davon ergeben, und der Plan zeigt, was du auswählst. Der kleinere Teil der Anlage neben dem Gleis wandert mit."
+
+#: src/plan.md
+msgid "A track that is part of a loop keeps its length, because the loop would open. For articles that you imported, Spurwerk uses straights of the same brand, scale and gauge, because the files name no track system."
+msgstr "Gleis, das zu einem Kreis gehört, behält seine Länge, weil sich der Kreis öffnen würde. Für importierte Artikel nimmt Spurwerk Geraden derselben Marke und Spurweite im selben Maßstab, weil die Dateien kein Gleissystem nennen."
 
 #: src/plan.md
 msgid "Select"
@@ -980,8 +1396,8 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
-msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name."
-msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt die Auswahl mit dem Plan. Klicke auf den Titel einer Spalte, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Objekt zu springen, tippe den Anfang seines Namens."
+msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name. If the plan has several layers, choose one at _Layer_ to list only its objects, even while the layer is hidden."
+msgstr "Das Panel _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt sich die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzudrehen. Um zu einem Objekt zu springen, tippe den Anfang seines Namens. Hat der Plan mehrere Ebenen, wählst du bei _Ebene_ eine aus, um nur ihre Objekte aufzulisten, auch wenn die Ebene ausgeblendet ist."
 
 #: src/plan.md
 msgid "Move and delete"
@@ -992,8 +1408,8 @@ msgid "Drag a selected piece to move everything that is selected. Near a free en
 msgstr "Ziehe ein ausgewähltes Gleis, um alles Ausgewählte zu verschieben. In der Nähe eines freien Endes anderer Gleise drehen sich die Gleise und verbinden sich damit, wenn du loslässt. Ein Ring markiert dieses Ende, und eine Beschriftung sagt, wie weit sich die Gleise drehen und welche Lücke sich schließt. Halte Alt, um sie ohne Verbindung abzulegen."
 
 #: src/plan.md
-msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° about their middle."
-msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte."
+msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° about their middle. To turn several by another angle, enter it at _Turn by_ in the panel _Inspector_; a positive angle turns against the clock."
+msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte. Um mehrere um einen anderen Winkel zu drehen, gibst du ihn im Panel _Eigenschaften_ bei _Drehen_ ein; ein positiver Winkel dreht gegen den Uhrzeigersinn."
 
 #: src/plan.md
 msgid "_Track > Mirror left to right_ and _Mirror top to bottom_ mirror the selected pieces about their middle. A left turnout then becomes the right turnout of the same brand. If the Catalogue holds none, nothing changes, and Spurwerk tells you which article is concerned."
@@ -1004,16 +1420,20 @@ msgid "To line up several pieces with the piece you chose last, choose _Align in
 msgstr "Um mehrere Stücke an dem auszurichten, das du zuletzt gewählt hast, wähle im Menü _Gleis_ den Befehl _In einer Reihe ausrichten_, _Untereinander ausrichten_ oder _Richtungen angleichen_. Verbundene Stücke bewegen sich gemeinsam."
 
 #: src/plan.md
+msgid "_View > Show grid_ shows the dots of the grid or hides them."
+msgstr "_Ansicht > Raster anzeigen_ zeigt die Punkte des Rasters oder blendet sie aus."
+
+#: src/plan.md
 msgid "While _View > Snap to grid_ is on, pieces that join nothing go to the nearest dot of the grid, whether you move, place or draw them. You set the distance of the dots in the settings of the Project."
 msgstr "Solange _Ansicht > Am Raster fangen_ eingeschaltet ist, gehen Stücke, die nichts verbinden, zum nächsten Punkt des Rasters, ob du sie verschiebst, einfügst oder zeichnest. Den Abstand der Punkte stellst du in den Projekteinstellungen ein."
 
 #: src/plan.md
-msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places copies of them on the active layer: beside the originals, or in the same place if you have opened another Project since. That Project gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and Spurwerk tells you which."
-msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale oder an dieselbe Stelle, wenn du inzwischen ein anderes Projekt geöffnet hast. Dieses Projekt erhält auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist."
+msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places copies of them on the active layer: beside the originals, or in the same place if you have gone to another Project since. That Project gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and Spurwerk tells you which. If it has another scale, Spurwerk asks first, because the pieces keep their size."
+msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale, oder an dieselbe Stelle, wenn du inzwischen zu einem anderen Projekt gewechselt bist. Dieses Projekt bekommt auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist. Hat es einen anderen Maßstab, fragt Spurwerk vorher nach, denn die Stücke behalten ihre Größe."
 
 #: src/plan.md
-msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
-msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
+msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change. If Spurwerk cannot make a change, a message at the corner of the window says why."
+msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück. Kann Spurwerk etwas nicht ändern, sagt eine Meldung in der Ecke des Fensters, warum."
 
 #: src/plan.md
 msgid "Set exact values"
@@ -1049,7 +1469,7 @@ msgstr "Mit Ebenen arbeiten"
 
 #: src/plan.md
 msgid "Layers keep parts of a layout apart, such as its levels. The panel _Layers_ lists them with the number of their objects. The selected layer is the active one, and new track and new drawing objects go on it."
-msgstr "Ebenen trennen Teile einer Anlage, etwa ihre Stockwerke. Der Bereich _Ebenen_ führt sie mit der Zahl ihrer Objekte auf. Die ausgewählte Ebene ist die aktive, und neue Gleise und Zeichenobjekte kommen auf sie."
+msgstr "Ebenen trennen Teile einer Anlage, etwa ihre Stockwerke. Das Panel _Ebenen_ führt sie mit der Zahl ihrer Objekte auf. Die ausgewählte Ebene ist die aktive, und neue Gleise und Zeichenobjekte kommen auf sie."
 
 #: src/plan.md
 msgid "_Add layer_ makes a new layer. _Delete layer_ works only while the layer is empty."
@@ -1070,10 +1490,6 @@ msgstr "_Farbe der Objekte_ nimmt eine Farbe wie `#C62828`. Lass das Feld leer, 
 #: src/plan.md
 msgid "Move objects to another layer in the inspector."
 msgstr "Auf eine andere Ebene verschiebst du Objekte in den Eigenschaften."
-
-#: src/plan.md
-msgid "Check the plan"
-msgstr "Den Plan prüfen"
 
 #: src/plan.md
 msgid "While you work, Spurwerk checks the plan and marks what it finds:"
@@ -1104,6 +1520,22 @@ msgid "Two ends of track nearly meet but are not joined"
 msgstr "Zwei Gleisenden treffen sich fast, sind aber nicht verbunden"
 
 #: src/plan.md
+msgid "Warning: Lies on other track"
+msgstr "Warnung: Liegt auf anderem Gleis"
+
+#: src/plan.md
+msgid "Two pieces of the same layer cover each other or cross without a crossing"
+msgstr "Zwei Gleise derselben Ebene liegen übereinander oder kreuzen sich ohne Kreuzung"
+
+#: src/plan.md
+msgid "Note: Lies on track of another layer"
+msgstr "Hinweis: Liegt auf dem Gleis einer anderen Ebene"
+
+#: src/plan.md
+msgid "Track of two layers crosses. That is fine where one passes over the other"
+msgstr "Gleise zweier Ebenen kreuzen sich. Das ist in Ordnung, wo eines über das andere führt"
+
+#: src/plan.md
 msgid "Note: Free end"
 msgstr "Hinweis: Freies Ende"
 
@@ -1112,8 +1544,16 @@ msgid "Nothing is joined to this end. That is fine for the end of a siding"
 msgstr "Mit diesem Ende ist nichts verbunden. Am Ende eines Abstellgleises ist das in Ordnung"
 
 #: src/plan.md
+msgid "Note: Not joined to the rest"
+msgstr "Hinweis: Nicht mit dem Rest verbunden"
+
+#: src/plan.md
+msgid "No train gets from this track to the longest part of the layout"
+msgstr "Von diesem Gleis kommt kein Zug zum längsten Teil der Anlage"
+
+#: src/plan.md
 msgid "The panel _Findings_, behind the panel _Objects_, lists all of them. Choose a row to select the track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row. If marks would cover each other, you see only the worst one. Zoom in to see the others."
-msgstr "Der Bereich _Befunde_ hinter dem Bereich _Objekte_ listet sie alle auf. Wähle eine Zeile, um das Gleis auszuwählen und im Plan zu sehen, oder drücke die Eingabetaste, um dorthin zu gehen. Ein Klick auf eine Markierung im Plan führt zu ihrer Zeile. Würden Markierungen einander verdecken, siehst du nur die schlimmste. Vergrößere den Plan, um die anderen zu sehen."
+msgstr "Das Panel _Befunde_ hinter dem Panel _Objekte_ listet sie alle auf. Wähle eine Zeile, um das Gleis auszuwählen und im Plan zu sehen, oder drücke die Eingabetaste, um dorthin zu gehen. Ein Klick auf eine Markierung im Plan führt zu ihrer Zeile. Würden Markierungen einander verdecken, siehst du nur die schlimmste. Vergrößere den Plan, um die anderen zu sehen."
 
 #: src/plan.md
 msgid "Work with the keyboard or a screen reader"
@@ -1204,12 +1644,44 @@ msgid "The panel _Catalogue_ then lists the articles. [Place articles](plan.md#p
 msgstr "Danach listet das Panel _Katalog_ die Artikel auf. [Artikel platzieren](plan.md#place) sagt, wie du sie verlegst."
 
 #: src/articles.md
+msgid "**What you may do with these files:** their authors decide that, not Spurwerk. Reading a file from your own installation for your own layout is what it is made for. Spurwerk keeps what it read on your computer and puts no article from it into a Project. Before you pass such a file on or publish it, read its licence."
+msgstr "**Was du mit diesen Dateien tun darfst:** Das entscheiden ihre Urheber, nicht Spurwerk. Eine Datei aus deiner eigenen Installation für deine eigene Anlage zu lesen, dafür ist sie gemacht. Spurwerk behält das Gelesene auf deinem Computer und legt keinen Artikel daraus in ein Projekt. Bevor du eine solche Datei weitergibst oder veröffentlichst, lies ihre Lizenz."
+
+#: src/articles.md
+msgid "Look at an article"
+msgstr "Einen Artikel ansehen"
+
+#: src/articles.md
+msgid "_Details…_ above the list shows everything that is known about the current article: its numbers, its track system and every measure with its source and the day on which it was checked."
+msgstr "_Einzelheiten …_ über der Liste zeigt alles, was über den aktuellen Artikel bekannt ist: seine Nummern, sein Gleissystem und jedes Maß mit seiner Quelle und dem Tag, an dem es geprüft wurde."
+
+#: src/articles.md
+msgid "_Confirmed_ means that a second look confirmed the value."
+msgstr "_Bestätigt_ heißt, dass ein zweiter Blick den Wert bestätigt hat."
+
+#: src/articles.md
+msgid "_Provisional_ means that the confirmation is still to come. Measure the piece before you rely on it."
+msgstr "_Vorläufig_ heißt, dass die Bestätigung noch aussteht. Miss das Stück nach, bevor du dich darauf verlässt."
+
+#: src/articles.md
+msgid "_Not known_ means that no source states the value."
+msgstr "_Nicht bekannt_ heißt, dass keine Quelle den Wert nennt."
+
+#: src/articles.md
+msgid "_Does not apply_ means that such an article cannot have the value."
+msgstr "_Trifft nicht zu_ heißt, dass ein solcher Artikel den Wert nicht haben kann."
+
+#: src/articles.md
+msgid "An article from another program names no sources."
+msgstr "Ein Artikel aus einem anderen Programm nennt keine Quellen."
+
+#: src/articles.md
 msgid "Remove imported articles"
 msgstr "Importierte Artikel entfernen"
 
 #: src/articles.md
-msgid "_File > Imported articles…_ lists every data set with its program and the number of its articles. _Remove…_ takes the selected one out of the Catalogue after a question."
-msgstr "_Datei > Importierte Artikel…_ listet jeden Datensatz mit seinem Programm und der Zahl seiner Artikel auf. _Entfernen…_ nimmt den ausgewählten nach einer Rückfrage aus dem Katalog."
+msgid "_File > Imported articles…_ lists every data set with its program and the number of its articles. _Remove data set_ takes the selected one out of the Catalogue. Every Project then shows its pieces from it as placeholders. _Undo removal_ brings the data set back, and _Undo import_ takes the last import back, until you close Spurwerk."
+msgstr "_Datei > Importierte Artikel …_ führt jeden Datensatz mit seinem Programm und der Zahl seiner Artikel auf. _Datensatz entfernen_ nimmt den ausgewählten aus dem Katalog. Jedes Projekt zeigt seine Stücke daraus dann als Platzhalter. _Entfernen rückgängig machen_ holt den Datensatz zurück, und _Import rückgängig machen_ nimmt den letzten Import zurück, bis du Spurwerk schließt."
 
 #: src/articles.md
 msgid "If you import a newer version of a file, the older one stays in the list as _Earlier version_. The Projects planned with it still need it."
@@ -1224,12 +1696,40 @@ msgid "A Project only refers to articles from other programs; it does not contai
 msgstr "Ein Projekt verweist nur auf Artikel aus anderen Programmen; es enthält ihr Gleis nicht. Öffnest du es auf einem anderen Computer, erscheinen die Stücke als Platzhalter, und Spurwerk nennt die Datensätze, die fehlen. Importiere dort dieselben Dateien, und das Gleis erscheint."
 
 #: src/articles.md
+msgid "A placeholder is a crossed square at the place of the piece. Dashed lines lead from it to the track that it joins. You can move and delete it like track."
+msgstr "Ein Platzhalter ist ein durchkreuztes Quadrat an der Stelle des Gleisstücks. Gestrichelte Linien führen von dort zu den Gleisen, mit denen es verbunden ist. Du kannst ihn wie ein Gleis verschieben und löschen."
+
+#: src/articles.md
 msgid "A Project uses every article in one version only. If it uses a version that this computer does not have, the panel _Catalogue_ says so and places no more of that article until you import that version."
 msgstr "Ein Projekt nutzt jeden Artikel nur in einer Version. Nutzt es eine Version, die dieser Computer nicht hat, sagt das Panel _Katalog_ das und platziert keine weiteren Stücke dieses Artikels, bis du jene Version importierst."
 
+#: src/articles.md
+msgid "Update articles in a Project"
+msgstr "Artikel in einem Projekt aktualisieren"
+
+#: src/articles.md
+msgid "A Project keeps the articles as they were when you placed them, even if the Catalogue changes later. To take over what the Catalogue holds now, choose _File > Update articles…_:"
+msgstr "Ein Projekt behält die Artikel so, wie sie beim Platzieren waren, auch wenn sich der Katalog später ändert. Um zu übernehmen, was der Katalog jetzt enthält, wähle _Datei > Artikel aktualisieren …_:"
+
+#: src/articles.md
+msgid "Choose all articles or one of them."
+msgstr "Wähle alle Artikel oder einen davon."
+
+#: src/articles.md
+msgid "Look at the list. Joints that would come apart stand first, then every value that changes, with what the Project and the Catalogue say."
+msgstr "Sieh dir die Liste an. Zuerst stehen Verbindungen, die sich lösen würden, dann jeder Wert, der sich ändert, mit dem, was Projekt und Katalog sagen."
+
+#: src/articles.md
+msgid "Choose _Update_. Until then nothing has changed, and _Edit > Undo_ takes the update back."
+msgstr "Wähle _Aktualisieren_. Bis dahin hat sich nichts geändert, und _Bearbeiten > Rückgängig_ nimmt die Aktualisierung zurück."
+
+#: src/articles.md
+msgid "The pieces stay where they are. Join track that came apart as described in [Join and cut track](plan.md#join). If a piece of a chosen article is locked, nothing is updated; unlock it first. An article that the Catalogue does not hold stays as it is in the Project."
+msgstr "Die Stücke bleiben an ihrem Platz. Verbinde Gleis, das sich gelöst hat, wie in [Gleise verbinden und schneiden](plan.md#join) beschrieben. Ist ein Stück eines gewählten Artikels gesperrt, wird nichts aktualisiert; entsperre es zuerst. Ein Artikel, den der Katalog nicht enthält, bleibt im Projekt, wie er ist."
+
 #: src/parts.md
-msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."
-msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ listet auf, was der Gleisplan braucht, auf allen Ebenen. Es passt immer zum Plan."
+msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs. It always matches the plan. _Parts for_ limits the list to one layer or to the track that is selected in the plan; joints with other track do not count then."
+msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ führt auf, was der Gleisplan braucht. Er passt immer zum Plan. _Teile für_ beschränkt die Liste auf eine Ebene oder auf das Gleis, das im Plan ausgewählt ist; Verbindungen mit anderem Gleis zählen dann nicht."
 
 #: src/parts.md
 msgid "Row"
@@ -1268,20 +1768,24 @@ msgid "Rail joiner"
 msgstr "Schienenverbinder"
 
 #: src/parts.md
-msgid "One for each rail at a joint"
-msgstr "Einer für jede Schiene an einer Verbindung"
+msgid "One for each rail at a joint, for each track system"
+msgstr "Einer je Schiene an einer Verbindung, für jedes Gleissystem"
 
 #: src/parts.md
 msgid "Insulated rail joiner"
 msgstr "Isolierschienenverbinder"
 
 #: src/parts.md
-msgid "One for each rail that an insulated joint interrupts"
-msgstr "Einer für jede Schiene, die ein Isolierstoß unterbricht"
+msgid "One for each rail that an insulated joint interrupts, for each track system"
+msgstr "Einer je Schiene, die eine isolierte Verbindung unterbricht, für jedes Gleissystem"
 
 #: src/parts.md
 msgid "_Track laid_ says how much of a flex track lies on the plan. The quantity is _Unknown_ if the length in which the track is sold is not known. Buy a little more than the list says, because a cut may go wrong."
 msgstr "_Verlegt_ sagt, wie viel eines Flexgleises auf dem Plan liegt. Die Menge ist _Unbekannt_, wenn nicht bekannt ist, in welcher Länge das Gleis verkauft wird. Kaufe etwas mehr, als die Liste sagt, denn ein Schnitt kann misslingen."
+
+#: src/parts.md
+msgid "The number of a rail joiner is _Unknown_ if the Catalogue does not know which one the maker sells. _System unknown_ stands for joints of track from different systems, of imported track and of track without an article."
+msgstr "Die Nummer eines Schienenverbinders ist _Unbekannt_, wenn der Katalog nicht weiß, welchen der Hersteller verkauft. _System unbekannt_ steht für Verbindungen von Gleis verschiedener Systeme, von importiertem Gleis und von Gleis ohne Artikel."
 
 #: src/parts.md
 msgid "Many makers already fit rail joiners to their track. Then you need fewer than the list says."
@@ -1290,6 +1794,98 @@ msgstr "Viele Hersteller stecken schon Schienenverbinder an ihre Gleise. Dann br
 #: src/parts.md
 msgid "You can print the list or write it as a file: [Print and export](export.md)."
 msgstr "Du kannst die Liste drucken oder als Datei schreiben: [Drucken und exportieren](export.md)."
+
+#: src/parts.md
+msgid "Prices"
+msgstr "Preise"
+
+#: src/parts.md
+msgid "_Unit price_ and _Total price_ show what the parts cost, if you have a price for them. Above the list you see the total for each currency. It also says how many rows the total leaves out, because their price or quantity is not known."
+msgstr "_Einzelpreis_ und _Gesamtpreis_ zeigen, was die Teile kosten, wenn du einen Preis für sie hast. Über der Liste steht die Summe für jede Währung. Dort steht auch, wie viele Zeilen in der Summe fehlen, weil ihr Preis oder ihre Menge nicht bekannt ist."
+
+#: src/parts.md
+msgid "The prices are yours. They stay in your [data folder](data.md) and serve every Project. A Project that you give away holds no prices, but a parts list that you print or export shows them."
+msgstr "Die Preise gehören dir. Sie bleiben in deinem [Datenordner](data.md) und gelten für jedes Projekt. Ein Projekt, das du weitergibst, enthält keine Preise, eine gedruckte oder exportierte Teileliste zeigt sie aber."
+
+#: src/parts.md
+msgid "Enter a price"
+msgstr "Einen Preis eintragen"
+
+#: src/parts.md
+msgid "Select a part in the panel _Parts_ and press Enter, or double-click it. Enter the price of one piece and the three letters of the currency, such as EUR. _Remove price_ takes the price away again."
+msgstr "Wähle ein Teil im Panel _Teile_ und drücke die Eingabetaste, oder klicke doppelt darauf. Gib den Preis für ein Stück und die drei Buchstaben der Währung ein, etwa EUR. _Preis entfernen_ nimmt den Preis wieder weg."
+
+#: src/parts.md
+msgid "_File > Prices…_ lists all your prices. There you can change and remove them, and undo your last changes until you quit Spurwerk."
+msgstr "_Datei > Preise …_ listet alle deine Preise auf. Dort kannst du sie ändern und entfernen und deine letzten Änderungen rückgängig machen, bis du Spurwerk beendest."
+
+#: src/parts.md
+msgid "Import a price list"
+msgstr "Eine Preisliste importieren"
+
+#: src/parts.md
+msgid "Spurwerk reads price lists as CSV files. Many shops offer them, and every spreadsheet program can write them."
+msgstr "Spurwerk liest Preislisten als CSV-Dateien. Viele Händler bieten sie an, und jede Tabellenkalkulation kann sie schreiben."
+
+#: src/parts.md
+msgid "Choose _File > Prices…_ and then _Import…_."
+msgstr "Wähle _Datei > Preise …_ und dann _Importieren …_."
+
+#: src/parts.md
+msgid "Choose the file."
+msgstr "Wähle die Datei."
+
+#: src/parts.md
+msgid "Check what Spurwerk recognised: the sign between the columns, the columns with brand, number and price, the decimal sign and the currency. If the file has no column for the brand, choose _The same for all_ and enter the brand."
+msgstr "Prüfe, was Spurwerk erkannt hat: das Zeichen zwischen den Spalten, die Spalten mit Marke, Nummer und Preis, das Dezimalzeichen und die Währung. Hat die Datei keine Spalte für die Marke, wähle _Für alle dieselbe_ und gib die Marke ein."
+
+#: src/parts.md
+msgid "Look at the preview. Prices that would replace one of yours come first, with your present price."
+msgstr "Sieh dir die Vorschau an. Preise, die einen von deinen ersetzen würden, stehen oben, mit deinem bisherigen Preis."
+
+#: src/parts.md
+msgid "Press the button that names the number of prices."
+msgstr "Drücke den Knopf, der die Anzahl der Preise nennt."
+
+#: src/parts.md
+msgid "Nothing changes before the last step. A price finds its article under its present number and under each of its former ones. Rows with an article that the Catalogue does not know are left out unless you mark _Also keep unknown articles_. If the file names an article twice, the later row counts."
+msgstr "Vor dem letzten Schritt ändert sich nichts. Ein Preis findet seinen Artikel unter dessen heutiger Nummer und unter jeder früheren. Zeilen mit einem Artikel, den der Katalog nicht kennt, werden ausgelassen, wenn du nicht _Auch unbekannte Artikel behalten_ ankreuzt. Nennt die Datei einen Artikel zweimal, zählt die spätere Zeile."
+
+#: src/parts.md
+msgid "A parts list from a file"
+msgstr "Eine Teileliste aus einer Datei"
+
+#: src/parts.md
+msgid "You can open a parts list that you have as a CSV file, such as a list of the track that you own or the basket of a shop. You see it beside the parts of the plan and can compare both. Neither the plan nor the Project changes."
+msgstr "Du kannst eine Teileliste öffnen, die du als CSV-Datei hast, zum Beispiel eine Liste der Gleise, die du besitzt, oder den Warenkorb eines Shops. Du siehst sie neben den Teilen des Plans und kannst beides vergleichen. Weder der Plan noch das Projekt ändert sich."
+
+#: src/parts.md
+msgid "Choose _File > Import parts list…_ and then the file."
+msgstr "Wähle _Datei > Teileliste importieren …_ und dann die Datei."
+
+#: src/parts.md
+msgid "Check what Spurwerk recognised: the sign between the columns and the columns with brand, number, quantity and name. If the file has no column for the brand, choose _The same for all_ and enter the brand."
+msgstr "Prüfe, was Spurwerk erkannt hat: das Zeichen zwischen den Spalten und die Spalten mit Marke, Nummer, Menge und Name. Hat die Datei keine Spalte für die Marke, wähle _Für alle dieselbe_ und gib die Marke ein."
+
+#: src/parts.md
+msgid "Look at the preview. Rows that cannot be read come first, with the reason."
+msgstr "Sieh dir die Vorschau an. Zeilen, die nicht lesbar sind, stehen mit dem Grund oben."
+
+#: src/parts.md
+msgid "Press the button that names the number of articles."
+msgstr "Drücke die Schaltfläche, die die Zahl der Artikel nennt."
+
+#: src/parts.md
+msgid "The list opens in the panel _Parts from a file_ in the workspace _Build_. An article that Spurwerk does not know stays in it with the text of the file. If the file names an article more than once, the quantities are added. Where the file gives no quantity, it is _Unknown_."
+msgstr "Die Liste öffnet sich im Panel _Teile aus Datei_ im Arbeitsbereich _Bauen_. Ein Artikel, den Spurwerk nicht kennt, bleibt mit dem Text der Datei darin stehen. Nennt die Datei einen Artikel mehrmals, werden die Mengen addiert. Wo die Datei keine Menge angibt, ist sie _Unbekannt_."
+
+#: src/parts.md
+msgid "_Show > Comparison with the plan_ says for each article how many the plan needs, how many the file holds and what is missing or left over. An article counts under each of its former numbers. Parts without an article number cannot be compared."
+msgstr "_Anzeigen > Vergleich mit dem Plan_ sagt zu jedem Artikel, wie viele der Plan benötigt, wie viele die Datei enthält und was fehlt oder übrig ist. Ein Artikel zählt auch unter jeder seiner früheren Nummern. Teile ohne Artikelnummer lassen sich nicht vergleichen."
+
+#: src/parts.md
+msgid "You can print and export the list and the comparison while the list is open. _Close list_ puts it away; it also closes when you quit Spurwerk."
+msgstr "Solange die Liste geöffnet ist, kannst du sie und den Vergleich drucken und exportieren. _Liste schließen_ legt sie weg; sie schließt sich auch, wenn du Spurwerk beendest."
 
 #: src/export.md
 msgid "_File_ › _Export…_ writes the track plan or the parts list as a file for paper, for other people or for other programs. The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
@@ -1306,10 +1902,6 @@ msgstr "Wähle unter _Was exportieren_ den Gleisplan oder die Stückliste."
 #: src/export.md
 msgid "Choose the format. The preview shows each page as it will print."
 msgstr "Wähle das Format. Die Vorschau zeigt jede Seite so, wie sie gedruckt wird."
-
-#: src/export.md
-msgid "Choose _Choose file…_ and give the file a name."
-msgstr "Wähle _Datei wählen …_ und gib der Datei einen Namen."
 
 #: src/export.md
 msgid "When the file is written, a message at the lower right says so. It goes by itself after a few seconds."
@@ -1392,12 +1984,40 @@ msgid "Paper and scale"
 msgstr "Papier und Maßstab"
 
 #: src/export.md
-msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ offers only the scales in which the whole plan fits on one page. If you need a larger one, choose larger paper or the other orientation. The plan shows all visible layers, its dimensions, the grid and a legend."
-msgstr "Wähle Größe und Ausrichtung des Papiers. Für den Gleisplan bietet _Maßstab_ nur die Maßstäbe an, in denen der ganze Plan auf eine Seite passt. Brauchst du einen größeren, dann wähle größeres Papier oder die andere Ausrichtung. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende."
+msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ starts with the largest scale in which the whole plan fits on one page. The plan shows all visible layers, its dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in the legend, so that you can tell them apart without colour."
+msgstr "Wähle Größe und Ausrichtung des Papiers. Beim Gleisplan steht unter _Maßstab_ zuerst der größte, in dem der ganze Plan auf eine Seite passt. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende. Sind mehrere Ebenen sichtbar, hat jede eine Nummer, im Plan und in der Legende, damit du sie auch ohne Farbe unterscheiden kannst."
 
 #: src/export.md
-msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it. SVG and PNG hold only one page and leave the notes out."
-msgstr "Linien, Formen und Texte, die du auf den Plan gezeichnet hast, gehören dazu. Texte behalten ihre Größe im Maßstab, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und führt die Texte der Notizen darunter auf. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
+msgid "A PDF can also hold a plan that is larger than its paper. Choose a larger scale; it says how many pages it needs, such as _1:5 on 7 pages_. The first page is an overview that shows where each part belongs. To put the parts together:"
+msgstr "Ein PDF kann auch einen Plan enthalten, der größer ist als sein Papier. Wähle einen größeren Maßstab; er nennt die nötigen Seiten, zum Beispiel _1:5 auf 7 Seiten_. Die erste Seite ist eine Übersicht, die zeigt, wohin jeder Teil gehört. So setzt du die Teile zusammen:"
+
+#: src/export.md
+msgid "Print all pages at _100 %_."
+msgstr "Drucke alle Seiten mit _100 %_."
+
+#: src/export.md
+msgid "Cut one of two neighbouring parts off at its frame."
+msgstr "Schneide einen von zwei benachbarten Teilen an seinem Rahmen ab."
+
+#: src/export.md
+msgid "Lay it on the other so that the crosses meet. The number beside a cross is that of the part that belongs there."
+msgstr "Lege ihn so auf den anderen, dass die Kreuze aufeinanderliegen. Die Nummer neben einem Kreuz ist die des Teils, der dorthin gehört."
+
+#: src/export.md
+msgid "Glue the parts."
+msgstr "Klebe die Teile zusammen."
+
+#: src/export.md
+msgid "SVG and PNG hold one page. Choose larger paper for them if you need a larger scale. For a PNG, choose also the _Size of the picture_. The largest is sharp enough to print, the smallest makes the smallest file."
+msgstr "SVG und PNG enthalten eine Seite. Wähle für sie größeres Papier, wenn du einen größeren Maßstab brauchst. Wähle für ein PNG auch die _Größe des Bilds_. Die größte ist scharf genug zum Drucken, die kleinste ergibt die kleinste Datei."
+
+#: src/export.md
+msgid "A letter behind an article number, such as _(A)_, means that the article comes from the files of another program. The legend names it. A crossed square stands for a piece whose article is [missing on your computer](articles.md#missing)."
+msgstr "Ein Buchstabe hinter einer Artikelnummer, zum Beispiel _(A)_, bedeutet, dass der Artikel aus den Dateien eines anderen Programms stammt. Die Legende nennt es. Ein durchkreuztes Quadrat steht für ein Gleisstück, dessen Artikel [auf deinem Computer fehlt](articles.md#missing)."
+
+#: src/export.md
+msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes below it, followed by the images that you attached to them. If you do not want the images, switch _Images of the notes_ off. SVG and PNG hold only one page and leave the notes out."
+msgstr "Linien, Formen und Texte, die du im Plan gezeichnet hast, gehören dazu. Texte behalten ihre maßstäbliche Größe, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und nennt darunter die Texte der Notizen, gefolgt von den Bildern, die du angehängt hast. Wenn du die Bilder nicht willst, schalte _Bilder der Notizen_ aus. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
 
 #: src/export.md
 msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
@@ -1410,6 +2030,26 @@ msgstr "Der Titel"
 #: src/export.md
 msgid "A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks for it, and the Project keeps it. You can change it later under _File_ › _Project settings…_."
 msgstr "Ein PDF braucht einen Titel, weil Screenreader ihn zuerst vorlesen. Hat dein Projekt noch keinen, fragt der Dialog danach, und das Projekt behält ihn. Du kannst ihn später unter _Datei_ › _Projekteinstellungen …_ ändern."
+
+#: src/export.md
+msgid "Images and language"
+msgstr "Bilder und Sprache"
+
+#: src/export.md
+msgid "Someone who does not see an image needs words for it. The dialog asks for a description of every image that has none. If an image tells nothing, tick _Only decoration_ instead. A PDF is written only when each image has one or the other. The Project keeps what you enter, so you are asked only once."
+msgstr "Wer ein Bild nicht sieht, braucht Worte dafür. Der Dialog fragt nach einer Beschreibung für jedes Bild, das noch keine hat. Sagt ein Bild nichts aus, hake stattdessen _Nur Schmuck_ an. Ein PDF wird nur geschrieben, wenn jedes Bild das eine oder das andere hat. Das Projekt behält deine Angaben, du wirst also nur einmal gefragt."
+
+#: src/export.md
+msgid "_Language of the file_ sets the language of everything that Spurwerk writes itself, such as headings and the names of articles. Your own texts stay as they are."
+msgstr "_Sprache der Datei_ bestimmt die Sprache von allem, was Spurwerk selbst schreibt, etwa Überschriften und die Namen der Artikel. Deine eigenen Texte bleiben, wie sie sind."
+
+#: src/export.md
+msgid "Data inside a PDF"
+msgstr "Daten in einem PDF"
+
+#: src/export.md
+msgid "A parts list as PDF can hold its data as well. Choose under _Data in the file_ the format _CSV for spreadsheets_ or _JSON for programs_. The PDF looks the same. PDF viewers list the data as an attachment that you can save."
+msgstr "Eine Stückliste als PDF kann auch ihre Daten enthalten. Wähle unter _Daten in der Datei_ das Format _CSV für Tabellenprogramme_ oder _JSON für Programme_. Das PDF sieht gleich aus. PDF-Betrachter führen die Daten als Anhang auf, den du speichern kannst."
 
 #: src/export.md
 msgid "The parts list in a spreadsheet"
@@ -1631,6 +2271,86 @@ msgstr "Danach ändere die Dateien im Ordner `languages` deines [Datenordners](d
 msgid "Pack the folder into a ZIP file. A translation of the texts of Spurwerk that you share stays under their licence, the GPL 3.0 or later. To bring a language into Spurwerk itself, read [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
 msgstr "Packe den Ordner in eine ZIP-Datei. Eine Übersetzung der Texte von Spurwerk, die du weitergibst, bleibt unter deren Lizenz, der GPL 3.0 oder neuer. Wie eine Sprache in Spurwerk selbst kommt, steht in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
 
+#: src/accessibility.md
+msgid "Spurwerk is made to be used without a mouse, with a screen reader and with little or no sight for colours."
+msgstr "Spurwerk ist dafür gemacht, dass du es ohne Maus, mit einem Screenreader und auch dann nutzen kannst, wenn du Farben schlecht oder gar nicht siehst."
+
+#: src/accessibility.md
+msgid "What you can set"
+msgstr "Was du einstellen kannst"
+
+#: src/accessibility.md
+msgid "**Scale** enlarges everything in the window up to 200 %. It adds to the scale of the system."
+msgstr "**Skalierung** vergrößert alles im Fenster auf bis zu 200 %. Sie kommt zur Skalierung des Systems hinzu."
+
+#: src/accessibility.md
+msgid "**Theme** changes the colours."
+msgstr "**Theme** ändert die Farben."
+
+#: src/accessibility.md
+msgid "**Mouse wheel zooms** lets you zoom without holding a key."
+msgstr "**Mausrad zoomt** lässt dich zoomen, ohne eine Taste zu halten."
+
+#: src/accessibility.md
+msgid "**Shortcuts** gives every command the keys that you can reach."
+msgstr "**Tastenkürzel** gibt jedem Befehl die Tasten, die du erreichst."
+
+#: src/accessibility.md
+msgid "Work without a mouse"
+msgstr "Ohne Maus arbeiten"
+
+#: src/accessibility.md
+msgid "Tab goes to the next field and F6 to the next panel. F10 opens the menus on Windows and Linux."
+msgstr "Tab geht zum nächsten Feld und F6 zum nächsten Panel. F10 öffnet unter Windows und Linux die Menüs."
+
+#: src/accessibility.md
+msgid "The [tutorial](tutorial.md#keyboard) shows how to plan a layout with the keyboard alone."
+msgstr "Die [Anleitung](tutorial.md#keyboard) zeigt, wie du eine Anlage nur mit der Tastatur planst."
+
+#: src/accessibility.md
+msgid "[Arrange the panels](workbench.md#panels) says how to move panels and lines without dragging."
+msgstr "[Die Panels anordnen](workbench.md#panels) sagt, wie du Panels und Linien ohne Ziehen verschiebst."
+
+#: src/accessibility.md
+msgid "Work with a screen reader"
+msgstr "Mit einem Screenreader arbeiten"
+
+#: src/accessibility.md
+msgid "Every part of the window tells its name, its kind and its state."
+msgstr "Jeder Teil des Fensters nennt seinen Namen, seine Art und seinen Zustand."
+
+#: src/accessibility.md
+msgid "The panel _Objects_ lists everything on the plan as a table, and the panel _Findings_ lists what the checks found. You do not need the drawing for either."
+msgstr "Das Panel _Objekte_ listet alles auf dem Plan als Tabelle auf, und das Panel _Befunde_ das, was die Prüfungen gefunden haben. Für beides brauchst du die Zeichnung nicht."
+
+#: src/accessibility.md
+msgid "Messages that appear by themselves are read out."
+msgstr "Meldungen, die von selbst erscheinen, werden vorgelesen."
+
+#: src/accessibility.md
+msgid "A PDF from Spurwerk has a structure and texts that describe its images. Give photos a description when you attach them."
+msgstr "Ein PDF aus Spurwerk hat eine Struktur und Texte, die seine Bilder beschreiben. Gib Fotos eine Beschreibung, wenn du sie anhängst."
+
+#: src/accessibility.md
+msgid "Screen readers cannot read a panel in a window of its own yet. Keep the panels in the main window."
+msgstr "Ein Panel in einem eigenen Fenster können Screenreader noch nicht lesen. Lass die Panels im Hauptfenster."
+
+#: src/accessibility.md
+msgid "Colours"
+msgstr "Farben"
+
+#: src/accessibility.md
+msgid "No information depends on colour alone. Findings have different signs, layers have numbers on paper, and what is selected has an outline."
+msgstr "Keine Information hängt allein von der Farbe ab. Befunde haben verschiedene Zeichen, Ebenen haben auf Papier Nummern, und was ausgewählt ist, hat einen Umriss."
+
+#: src/accessibility.md
+msgid "Get help"
+msgstr "Hilfe bekommen"
+
+#: src/accessibility.md
+msgid "If something keeps you from using Spurwerk, write what you wanted to do and which aid you use in an [issue on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues). GitHub needs an account, and everyone can read what you write there."
+msgstr "Wenn dich etwas daran hindert, Spurwerk zu nutzen, schreib in einem [Issue auf GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues), was du tun wolltest und welches Hilfsmittel du verwendest. GitHub verlangt ein Konto, und alle können lesen, was du dort schreibst."
+
 #: src/data.md
 msgid "Where your data is"
 msgstr "Wo deine Daten sind"
@@ -1726,6 +2446,14 @@ msgstr "`catalogue`"
 #: src/data.md
 msgid "Articles that you imported"
 msgstr "Artikel, die du importiert hast"
+
+#: src/data.md
+msgid "`prices`"
+msgstr "`prices`"
+
+#: src/data.md
+msgid "Your prices"
+msgstr "Deine Preise"
 
 #: src/data.md
 msgid "`logs`"

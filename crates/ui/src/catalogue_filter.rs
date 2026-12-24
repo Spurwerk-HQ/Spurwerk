@@ -11,6 +11,10 @@ use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
+/// How far scale and gauge of a Project may differ from those of articles that belong to it, as a
+/// share. The standards and the manufacturers round differently, as 1:87 and 1:87.1.
+const SIZE_TOLERANCE: f64 = 0.02;
+
 /// The scale and the gauge that track has.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TrackSize {
@@ -50,6 +54,21 @@ impl TrackSize {
     pub(crate) fn of_project(settings: &ProjectSettings) -> Option<Self> {
         let (scale, gauge) = settings.scale().zip(settings.gauge())?;
         Some(Self { scale, gauge })
+    }
+
+    /// The one of sizes that is this one or comes closest to it, if any is alike.
+    pub(crate) fn nearest(self, sizes: &[Self]) -> Option<Self> {
+        let known = sizes.iter().map(|size| (self.difference(*size), *size));
+        let alike = known.filter(|(difference, _)| *difference <= SIZE_TOLERANCE);
+        let nearest = alike.min_by(|(one, _), (other, _)| one.total_cmp(other));
+        nearest.map(|(_, size)| size)
+    }
+
+    /// The larger of the shares by which scale and gauge differ.
+    fn difference(self, other: Self) -> f64 {
+        let share = |own: f64, other: f64| (own - other).abs() / own;
+        let scale = share(self.scale.ratio(), other.scale.ratio());
+        scale.max(share(self.gauge.millimetres(), other.gauge.millimetres()))
     }
 }
 
@@ -158,12 +177,9 @@ mod tests {
                 }],
                 names: [("und".to_owned(), name.to_owned())].into(),
                 origin: Origin::ThirdParty(source.clone()),
-                track: TrackArticle {
-                    scale: size.scale,
-                    gauge: size.gauge,
-                    geometry: measures.geometry().unwrap(),
-                    measures,
-                },
+                replaced_by: None,
+                sources: Vec::new(),
+                track: TrackArticle::derived(size.scale, size.gauge, measures).unwrap(),
             }
         };
         let articles = [
@@ -220,5 +236,20 @@ mod tests {
         let sizes = [size(87.0, 16.5), size(87.0, 12.0), size(160.0, 9.0)];
         assert_eq!(choices.sizes, sizes);
         assert_eq!(choices.brands, ["Alpha", "Zeta"]);
+    }
+
+    #[test]
+    fn the_size_of_the_project_finds_articles_that_round_differently() {
+        let sizes = [size(87.1, 16.5), size(87.1, 12.0), size(76.2, 16.5)];
+        for (project, expected) in [
+            (size(87.0, 16.5), Some(sizes[0])),
+            (size(87.1, 16.5354), Some(sizes[0])),
+            (size(87.0, 12.0), Some(sizes[1])),
+            (size(87.0, 9.0), None),
+        ] {
+            assert_eq!(project.nearest(&sizes), expected, "{project:?}");
+        }
+        let both = [size(87.1, 16.5), size(87.0, 16.5)];
+        assert_eq!(size(87.0, 16.5).nearest(&both), Some(both[1]));
     }
 }

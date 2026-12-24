@@ -20,8 +20,12 @@ pub struct DocumentExporterDescriptor {
     pub file: FileType,
     /// How many pages a file holds.
     pub pages: PageCount,
+    /// How it draws them.
+    pub graphics: Graphics,
     /// What it does with a document that lacks something.
     pub findings: FindingPolicy,
+    /// What it does with the data of a document.
+    pub data: DataPolicy,
 }
 
 /// How many pages a file holds.
@@ -33,6 +37,15 @@ pub enum PageCount {
     Any,
 }
 
+/// How a format draws a page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Graphics {
+    /// With lines that are sharp at every size.
+    Vector,
+    /// With as many pixels as the document says.
+    Pixels,
+}
+
 /// What happens to a document whose check has an open finding (ADR-0013 rule 9).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FindingPolicy {
@@ -40,6 +53,15 @@ pub enum FindingPolicy {
     Refuse,
     /// It is written as it is.
     Write,
+}
+
+/// What happens to the data that go with a document (ADR-0013 rule 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DataPolicy {
+    /// The file holds them beside its pages.
+    Embed,
+    /// The format has no place for them, and a document with data is not written.
+    Refuse,
 }
 
 /// Writes documents in one format (07 §3.1).
@@ -51,7 +73,7 @@ pub trait DocumentExporter: Debug + Send {
     ///
     /// # Errors
     ///
-    /// Returns an error if the document has open findings that the exporter refuses, or if the
-    /// format cannot hold it.
+    /// Returns an error if the document has open findings or data that the exporter refuses, or if
+    /// the format cannot hold it.
     fn export(&self, document: &Document) -> Result<Vec<u8>, ExportError>;
 }

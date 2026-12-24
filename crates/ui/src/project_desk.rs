@@ -7,24 +7,40 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
-use spwk_catalogue::api::DataSetId;
+use spwk_catalogue::api::CatalogueCommand;
+use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
+use spwk_image_decoder::api::Thumbnail;
 use spwk_l10n::api::Languages;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
+use spwk_prices::api::PriceCommand;
+use spwk_prices::api::PriceHistory;
+use spwk_prices::api::PriceList;
 use spwk_project::api::Command;
+use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ContentHash;
+use spwk_shared_kernel::api::ObjectId;
 
+use crate::attachment_desk::AttachFailure;
 use crate::autosave::Autosave;
 use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
+use crate::catalogue_desk::UnreadSets;
+use crate::layout_preview::LayoutPreview;
+use crate::list_desk::ListPreview;
+use crate::list_desk::ListPurpose;
+use crate::list_desk::ListRequest;
 
-/// Holds the open Project outside the window's thread. No call waits.
+/// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
     /// Asks for something to be done after everything asked before.
     fn ask(&mut self, request: ProjectRequest);
@@ -40,10 +56,16 @@ pub trait ProjectDesk: Debug {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum ProjectRequest {
-    /// Puts the open Project away, whose changes are saved or not wanted, and begins an empty one.
+    /// Begins an empty Project and shows it.
     New,
-    /// Puts the Project of a file in place of the open one.
+    /// Opens the Project of a file and shows it.
     Open(FileLocation),
+    /// Shows the open Project with this number.
+    Show(u64),
+    /// Puts the shown Project away, whose changes are saved or not wanted, and shows another one.
+    Close,
+    /// Puts every open Project away like that.
+    CloseAll,
     /// Writes the Project over its file.
     Save,
     /// Writes the Project into another file, which then is its file.
@@ -52,6 +74,10 @@ pub enum ProjectRequest {
     Export(FileLocation, ExportJob),
     /// Edits the Project.
     Edit(Command),
+    /// Reads a file and adds it to this note.
+    Attach(ObjectId, FileLocation),
+    /// Makes an image ready for the screen.
+    ReadImage(Box<Attachment>),
     /// Undoes the last edit.
     Undo,
     /// Does the last undone edit again.
@@ -60,16 +86,30 @@ pub enum ProjectRequest {
     Autosave(Autosave),
     /// Sets documents in one of these languages from now on.
     Languages(Languages),
-    /// Puts an earlier version, as a Project without a file, in place of the open one.
+    /// Opens an earlier version as a Project without a file and shows it.
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
     /// Reads what a file of another program would bring into the Catalogue.
     PreviewImport(ComponentId, FileLocation),
-    /// Brings what a preview showed into the Catalogue.
-    Import(Arc<ImportedSet>),
-    /// Takes an import out of the Catalogue.
-    RemoveImport(DataSetId),
+    /// Reads a layout of another program.
+    ReadLayout(FileLocation),
+    /// Opens the layout that was read as a Project without a file and shows it.
+    OpenLayout(Arc<LayoutPreview>),
+    /// Changes the Catalogue.
+    ChangeCatalogue(CatalogueCommand),
+    /// Takes the last change of the Catalogue back.
+    UndoCatalogue,
+    /// Does the change of the Catalogue again that was taken back last.
+    RedoCatalogue,
+    /// Reads a list of articles.
+    ReadList(ListRequest),
+    /// Changes the prices of the user.
+    ChangePrices(PriceCommand),
+    /// Takes the last change of the prices back.
+    UndoPrices,
+    /// Does the change of the prices again that was taken back last.
+    RedoPrices,
 }
 
 /// What is written for other programs and people.
@@ -81,6 +121,8 @@ pub enum ExportJob {
         exporter: ComponentId,
         /// The tag of the language in which articles are named.
         language: String,
+        /// The list that the user has opened from a file; empty without one.
+        listed: Arc<ListedParts>,
     },
     /// A document as the user saw it.
     Document {
@@ -88,7 +130,13 @@ pub enum ExportJob {
         exporter: ComponentId,
         /// The document.
         document: Arc<Document>,
+        /// The exporter of the Project whose file goes into the document.
+        data: Option<ComponentId>,
+        /// The list that the user has opened from a file; empty without one.
+        listed: Arc<ListedParts>,
     },
+    /// A file that belongs to a note, as the Project holds it.
+    Attachment(Box<Attachment>),
 }
 
 /// Tells an earlier version from all others.
@@ -113,13 +161,28 @@ pub struct KeptVersion {
     pub is_unsaved: bool,
 }
 
-/// The open Project at one moment.
+/// One of the open Projects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenedProject {
+    /// Tells it from every other Project that was open since the start.
+    pub opening: u64,
+    /// Its file, if there is one.
+    pub file: Option<FileLocation>,
+    /// What it is called without a file, if it had a name before.
+    pub name: Option<String>,
+    /// Whether it differs from its file.
+    pub changes: Changes,
+}
+
+/// The shown Project at one moment.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectState {
     /// The Project, a new one after every edit.
     pub project: Arc<Project>,
-    /// Counts the Projects that took the place of another.
+    /// Tells it from every other Project that was open since the start.
     pub opening: u64,
+    /// All open Projects, in the order in which they were opened.
+    pub open: Arc<[OpenedProject]>,
     /// Its file, if there is one.
     pub file: Option<FileLocation>,
     /// What a Project without a file is called, if it had a name before.
@@ -144,6 +207,23 @@ pub struct ProjectState {
     pub left_unsaved: Option<KeptVersion>,
     /// The articles that a layout can be planned with.
     pub catalogue: Arc<Catalogue>,
+    /// What can be undone and done again in the Catalogue.
+    pub catalogue_history: CatalogueHistory,
+    /// The prices of the user, which serve every Project.
+    pub prices: Arc<PriceList>,
+    /// What can be undone and done again in the prices.
+    pub price_history: PriceHistory,
+}
+
+impl ProjectState {
+    /// Another open Project whose closing would lose something.
+    #[must_use]
+    pub fn other_unsaved(&self) -> Option<u64> {
+        let mut others = self.open.iter();
+        let other = others
+            .find(|other| other.opening != self.opening && other.changes == Changes::Unsaved)?;
+        Some(other.opening)
+    }
 }
 
 /// Whether a Project differs from its file.
@@ -185,8 +265,8 @@ impl ProjectAccess {
         match self {
             Self::Editable => true,
             Self::ReadOnly(missing) => {
-                let is_damaged = |part: &MissingPart| part.reason == MissingReason::Damaged;
-                !missing.is_empty() && missing.iter().all(is_damaged)
+                let is_from_newer = |part: &MissingPart| part.reason == MissingReason::Newer;
+                !missing.is_empty() && !missing.iter().any(is_from_newer)
             }
         }
     }
@@ -211,6 +291,8 @@ pub enum ProjectPart {
     Articles,
     /// The track plan.
     Track,
+    /// Files that belong to notes.
+    Attachments,
 }
 
 /// Why a part is missing.
@@ -220,15 +302,27 @@ pub enum MissingReason {
     Damaged,
     /// A newer version of the program wrote it.
     Newer,
+    /// An earlier version of the program wrote it, and it cannot be carried over to this one.
+    NotMigrated,
 }
 
-/// What the user learns about the work with files.
+/// What the user learns about what was asked for.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ProjectMessage {
     /// The export into the file with this name is done.
     Exported(String),
     /// This is what an import would bring.
     Preview(Arc<ImportPreview>),
+    /// This is what a layout of another program holds.
+    Layout(Arc<LayoutPreview>),
+    /// This is what a list of articles holds.
+    List(Arc<ListPreview>),
+    /// A file belongs to this note now, as its last one.
+    Attached(ObjectId),
+    /// The image with this content is ready for the screen, or cannot be read.
+    Image(ContentHash, Option<Arc<Thumbnail>>),
+    /// The Project did not take the last edit.
+    Refused(CommandError),
     /// These articles are in the Catalogue now.
     Imported(Arc<ImportedSet>),
     /// Something that the user has to read.
@@ -259,10 +353,20 @@ pub enum ProjectNotice {
     MissingArticles(Vec<MissingCollection>),
     /// The file with this name cannot be imported.
     NotImported(String, ImportFailure),
+    /// The layout in the file with this name cannot be opened.
+    LayoutNotImported(String, ImportFailure),
+    /// The file with this name was not attached.
+    NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.
     CatalogueNotSaved(SaveProblem),
-    /// This number of files of the Catalogue cannot be used.
-    CatalogueUnread(usize),
+    /// Some files of the Catalogue cannot be used.
+    CatalogueUnread(UnreadSets),
+    /// The list in the file with this name cannot be read.
+    ListNotImported(ListPurpose, String, ImportFailure),
+    /// The prices of the user could not be changed.
+    PricesNotSaved(SaveProblem),
+    /// The file with the prices of the user cannot be used.
+    PricesUnread,
 }
 
 /// Why a file was not opened.
@@ -301,6 +405,8 @@ pub enum SaveProblem {
     TooLarge,
     /// The file is that of the open Project, which this must not replace.
     OwnFile,
+    /// The file is that of another open Project.
+    OtherProject,
     /// The platform cannot write the file.
     NotWritten,
 }
@@ -320,7 +426,7 @@ mod tests {
         };
         let (damaged, newer) = (MissingReason::Damaged, MissingReason::Newer);
         assert!(ProjectAccess::Editable.allows_copy());
-        assert!(missing(&[damaged]).allows_copy());
+        assert!(missing(&[damaged, MissingReason::NotMigrated]).allows_copy());
         assert!(!missing(&[]).allows_copy());
         assert!(!missing(&[damaged, newer]).allows_copy());
     }

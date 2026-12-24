@@ -20,48 +20,57 @@ use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Shape as CurveShape;
-use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 
+use crate::annotation_drawing::DrawingInks;
 use crate::plan_document::PlanOptions;
 use crate::sheet::DIMENSION_ROW;
 use crate::sheet::EDGE;
 use crate::sheet::HEIGHT_COLUMN;
 use crate::sheet::SCALE_BAR_ROW;
 use crate::sheet::Sheet;
+use crate::sheet::TEXT_GAP;
 use crate::sheet::TOLERANCE;
+use crate::sheet::frame;
 use crate::sheet::grid_step;
+use crate::sheet::line;
 use crate::sheet::on_paper;
 use crate::sheet::straight;
+use crate::shown_plan::Placeholder;
+use crate::shown_plan::ShownNote;
+use crate::shown_plan::ShownPiece;
 use crate::shown_plan::ShownPlan;
+use crate::shown_plan::source_of;
 
 // All lengths are millimetres on the paper.
 
 /// Half the length of a mark at a joint, and between the two marks of an insulated one.
 const JOINT_MARK: f64 = 1.2;
 const INSULATION_GAP: f64 = 0.8;
+/// Half the side of the square of a placeholder.
+const SQUARE: f64 = 1.5;
 /// Between a piece of track and its label, and the shortest piece that has one.
 const LABEL_GAP: f64 = 1.5;
 const LEAST_LABELLED: f64 = 12.0;
 
-/// The room for the plan itself on `page` with a legend of this many entries.
-pub(crate) fn plan_area(page: PageFormat, legend_entries: usize) -> DVec2 {
+/// The room for the plan itself on `page` with a legend of this many rows.
+pub(crate) fn plan_area(page: PageFormat, legend_rows: usize) -> DVec2 {
     let beside = DVec2::new(HEIGHT_COLUMN, DIMENSION_ROW + SCALE_BAR_ROW);
-    page.figure_size(legend_entries) - beside - 2.0 * DVec2::splat(EDGE)
+    page.figure_size(legend_rows) - beside - 2.0 * DVec2::splat(EDGE)
 }
 
-/// Draws `shown` for `page`.
+/// Draws the whole of `shown`, with its dimensions, in the middle of `page`.
 pub(crate) fn draw(
     project: &Project,
     shown: &ShownPlan<'_>,
     page: PageFormat,
     options: PlanOptions,
-) -> Drawing {
-    let entries = shown.legend(project, options).len();
-    let width = page.figure_size(entries).x;
+) -> (Drawing, Sheet) {
+    let width = page.content_size().x;
     let bounds = shown.bounds(options.scale);
     let plan = bounds.size() / options.scale.ratio();
     let sheet = Sheet {
@@ -73,31 +82,57 @@ pub(crate) fn draw(
     let height = plan.y + 2.0 * EDGE + DIMENSION_ROW + SCALE_BAR_ROW;
     let mut drawing = Drawing::new(DVec2::new(width, height));
     let shapes = &mut drawing.shapes;
-    let step = grid_step(project, options.scale);
-    sheet.grid(step, shapes);
-    let ink = |layer| {
-        let layer = shown.layers.get(&layer);
-        layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
-    };
-    for (piece, curves) in &shown.pieces {
-        let ink = ink(piece.layer);
-        shapes.extend(curves.iter().map(|curve| sheet.track(curve, ink)));
-    }
-    sheet.joints(project, shown, shapes);
-    for (piece, curves) in &shown.pieces {
-        shapes.extend(sheet.label(project, piece, curves));
-    }
-    for drawing in &shown.drawings {
-        shapes.extend(sheet.drawing(&drawing.shape, ink(drawing.layer)));
-    }
-    for (number, note) in (1..).zip(&shown.notes) {
-        shapes.extend(sheet.note(note, number));
-    }
+    sheet.plan(project, shown, options, shapes);
     sheet.dimensions(shapes);
-    sheet.scale_bar(step, shapes);
-    drawing
+    sheet.scale_bar(grid_step(project, options.scale), DIMENSION_ROW, shapes);
+    (drawing, sheet)
 }
+
 impl Sheet {
+    /// The grid, and everything of `shown` on it.
+    pub(crate) fn plan(
+        &self,
+        project: &Project,
+        shown: &ShownPlan<'_>,
+        options: PlanOptions,
+        shapes: &mut Vec<Shape>,
+    ) {
+        self.grid(grid_step(project, options.scale), shapes);
+        let ink = |layer| {
+            let layer = shown.layers.get(&layer);
+            layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
+        };
+        let inks = |drawing: &DrawingObject| DrawingInks {
+            layer: ink(drawing.layer),
+            own: drawing
+                .look
+                .colour
+                .map(|own| options.style.colours.own(own)),
+        };
+        let areas = shown.drawings.iter().filter_map(|drawing| {
+            let DrawingInks { layer, own } = inks(drawing);
+            self.area(drawing, own.unwrap_or(layer))
+        });
+        shapes.extend(areas);
+        for ShownPiece { piece, curves, .. } in &shown.pieces {
+            let ink = ink(piece.layer);
+            shapes.extend(curves.iter().map(|curve| self.track(curve, ink)));
+        }
+        self.joints(project, shown, shapes);
+        for ShownPiece { piece, curves, .. } in &shown.pieces {
+            shapes.extend(self.label(project, shown, piece, curves));
+        }
+        for placeholder in &shown.placeholders {
+            shapes.extend(self.placeholder(project, shown, placeholder));
+        }
+        for drawing in &shown.drawings {
+            shapes.extend(self.drawing(drawing, inks(drawing)));
+        }
+        self.layer_tags(project, shown, shapes);
+        for ShownNote { number, note, .. } in &shown.notes {
+            shapes.extend(self.note(note, *number));
+        }
+    }
     fn track(&self, curve: &Curve, ink: Ink) -> Shape {
         let start = self.place(curve.start().position);
         let line = |point| Segment::Line(self.place(point));
@@ -124,7 +159,7 @@ impl Sheet {
         })
     }
 
-    /// A mark at every joint of which both pieces are drawn.
+    /// A mark at every joint of which both pieces are on visible layers.
     fn joints(&self, project: &Project, shown: &ShownPlan<'_>, shapes: &mut Vec<Shape>) {
         let plan = project.track();
         for connection in plan.connections() {
@@ -133,7 +168,9 @@ impl Sheet {
                 plan.piece(end.piece)
                     .is_some_and(|piece| shown.layers.contains_key(&piece.layer))
             });
-            if let Some(pose) = plan.endpoint(one).filter(|_| is_drawn) {
+            // A placeholder does not know where its ends are.
+            let pose = plan.endpoint(one).or_else(|| plan.endpoint(other));
+            if let Some(pose) = pose.filter(|pose| is_drawn && self.shows(pose.position)) {
                 let across = on_paper(pose.left());
                 let at = self.place(pose.position);
                 shapes.extend(joint(at, across, connection.insulation()));
@@ -142,11 +179,16 @@ impl Sheet {
     }
 
     /// The article number beside the middle of a piece that is long enough.
-    fn label(&self, project: &Project, piece: &Piece, curves: &[Curve]) -> Option<Shape> {
+    fn label(
+        &self,
+        project: &Project,
+        shown: &ShownPlan<'_>,
+        piece: &Piece,
+        curves: &[Curve],
+    ) -> Option<Shape> {
         let curve = curves.first()?;
         let length = curve.length().millimetres();
-        let article = piece.source.article()?;
-        let number = project.article(article).and_then(ArticleUse::number)?;
+        let text = article_label(project, shown, piece)?;
         if length / self.ratio < LEAST_LABELLED {
             return None;
         }
@@ -164,9 +206,17 @@ impl Sheet {
             Anchor::Right
         };
         let at = self.place(middle.position) + across * LABEL_GAP;
-        let text = Text::Plain(number.number.clone());
         Some(Shape::Label(Label::new(at, anchor, text, Ink::Primary)))
     }
+}
+
+/// The number of the article of `piece`, with the mark of the data that it comes from.
+fn article_label(project: &Project, shown: &ShownPlan<'_>, piece: &Piece) -> Option<Text> {
+    let article = project.article(piece.source.article()?)?;
+    let number = &article.number()?.number;
+    let mark = source_of(project, piece).and_then(|source| shown.mark_of(source));
+    let text = mark.map_or_else(|| number.clone(), |mark| format!("{number} ({mark})"));
+    Some(Text::Plain(text))
 }
 
 /// The mark of a joint: a line across the track, and a second one beside it over each rail that is
@@ -183,6 +233,41 @@ pub(crate) fn joint(at: DVec2, across: DVec2, insulation: Insulation) -> Vec<Sha
         shapes.push(line(beside, beside - across, LineWeight::Track));
     }
     shapes
+}
+
+impl Sheet {
+    /// A crossed square in place of a piece whose shape is not known, with lines to its joints.
+    fn placeholder(
+        &self,
+        project: &Project,
+        shown: &ShownPlan<'_>,
+        placeholder: &Placeholder<'_>,
+    ) -> Vec<Shape> {
+        let at = self.place(placeholder.stand_in.place);
+        let joints = placeholder.stand_in.joints.iter();
+        let mut shapes: Vec<_> = joints
+            .map(|joint| {
+                let mut line = line(at, self.place(*joint), Ink::Secondary, LineWeight::Fine);
+                line.kind = LineKind::Dashed;
+                Shape::Stroke(line)
+            })
+            .collect();
+        shapes.extend(crossed_square(at));
+        if let Some(text) = article_label(project, shown, placeholder.piece) {
+            let above = at - DVec2::Y * (SQUARE + TEXT_GAP);
+            let label = Label::new(above, Anchor::Middle, text, Ink::Primary);
+            shapes.push(Shape::Label(label));
+        }
+        shapes
+    }
+}
+
+/// What stands for a piece whose shape is not known.
+pub(crate) fn crossed_square(at: DVec2) -> [Shape; 3] {
+    let half = DVec2::splat(SQUARE);
+    let [rising, falling] =
+        [half, half.perp()].map(|way| straight(at - way, at + way, Ink::Primary, LineWeight::Fine));
+    [frame(at - half, at + half, Ink::Primary), rising, falling]
 }
 
 #[cfg(test)]

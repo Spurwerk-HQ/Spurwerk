@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The list of the user's themes and languages (design system 13 §15).
+//! The list of the user's themes and languages (design system 13 §19).
 
 use std::borrow::Cow;
 

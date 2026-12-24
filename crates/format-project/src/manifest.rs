@@ -7,6 +7,8 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_ports_storage::api::ReadError;
 
+use crate::attachments::AttachmentValue;
+
 /// What tells a Project from other archives. It is the first member, without white space before it,
 /// so that a platform finds it at a fixed place (ADR-0038 rule 2).
 pub(crate) const FORMAT: &str = "org.spurwerk.project";
@@ -32,6 +34,8 @@ pub(crate) struct Manifest {
     pub(crate) app_version: String,
     /// The parts, in the order of their entries.
     pub(crate) parts: Vec<Part>,
+    /// The files that notes name, in the order of their entries, which follow those of the parts.
+    pub(crate) attachments: Vec<AttachmentValue>,
 }
 
 /// A part of the file.
@@ -146,7 +150,7 @@ mod tests {
 
     fn manifest(app_version: &str, container_version: u32, more: &str) -> String {
         format!(
-            r#"{{"format":"{FORMAT}","containerVersion":{container_version},"appVersion":"{app_version}","parts":[]{more}}}"#
+            r#"{{"format":"{FORMAT}","containerVersion":{container_version},"appVersion":"{app_version}","parts":[],"attachments":[]{more}}}"#
         )
     }
 
@@ -172,9 +176,9 @@ mod tests {
     fn a_newer_container_is_read_as_far_as_it_is_known() {
         let known = read(manifest("1.0.0", 2, "").as_bytes(), "1.0.0");
         assert!(matches!(known, Ok((_, Age::Newer))));
-        let unknown = manifest("1.0.0", 2, r#","attachments":[]"#);
+        let unknown = manifest("1.0.0", 2, r#","signatures":[]"#);
         assert_eq!(read(unknown.as_bytes(), "1.0.0"), Err(ReadError::Newer));
-        let strange = manifest("1.0.0", 1, r#","attachments":[]"#);
+        let strange = manifest("1.0.0", 1, r#","signatures":[]"#);
         let refused = read(strange.as_bytes(), "1.0.0");
         assert!(matches!(refused, Err(ReadError::Refused(_))));
     }

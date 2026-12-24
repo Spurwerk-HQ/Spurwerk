@@ -56,7 +56,7 @@ struct PositionValue {
     ways: Vec<Vec<CurveValue>>,
 }
 
-/// A curve of the centre line.
+/// A curve, such as one of the centre line of track.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(
@@ -65,7 +65,7 @@ struct PositionValue {
     rename_all_fields = "camelCase",
     deny_unknown_fields
 )]
-enum CurveValue {
+pub enum CurveValue {
     /// A curve whose curvature changes evenly along its length: a straight with none, an arc with
     /// the same at both ends, otherwise a clothoid.
     Sweep {

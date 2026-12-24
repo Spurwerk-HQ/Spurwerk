@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The earlier versions of the open Project and of all others (R-NF-7).
+//! The earlier versions of the open Projects and of all others (R-NF-7).
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -26,17 +27,18 @@ use crate::log::logger::Logger;
 
 impl Loggable for AutosaveError {}
 
-/// Keeps versions of the open Project and knows those of all Projects.
+/// Keeps versions of the open Projects and knows those of all Projects.
 pub(crate) struct VersionKeeper<'a> {
     files: &'a dyn FileService,
     log: &'a Logger,
     /// `None` if the data root has no folder for versions.
     store: Option<AutosaveStore>,
     autosave: Autosave,
-    current: Option<Current>,
+    /// The rings of the open Projects by the numbers of the Projects.
+    current: BTreeMap<u64, Current>,
 }
 
-/// The ring of the open Project.
+/// The ring of an open Project.
 #[derive(Clone, Copy, Debug)]
 struct Current {
     ring: RingId,
@@ -57,7 +59,7 @@ impl<'a> VersionKeeper<'a> {
             log,
             store: None,
             autosave: Autosave::default(),
-            current: None,
+            current: BTreeMap::new(),
         };
         let store = store.and_then(|store| keeper.noted(store));
         Self { store, ..keeper }
@@ -77,50 +79,58 @@ impl<'a> VersionKeeper<'a> {
         versions.map(kept_version).collect()
     }
 
-    /// Notes that the Project in `file` took the place of another.
-    pub(crate) fn opened(&mut self, file: &FileLocation) {
-        self.leave();
+    /// Notes that the Project in `file` was opened with the number `opening`.
+    pub(crate) fn opened(&mut self, opening: u64, file: &FileLocation) {
         let store = self.store.as_ref();
-        let ring = store.and_then(|store| store.ring_of(self.files, file));
-        self.current = ring.map(|ring| Current {
-            ring,
-            has_changes: false,
-        });
+        if let Some(ring) = store.and_then(|store| store.ring_of(self.files, file)) {
+            let has_changes = false;
+            let current = Current { ring, has_changes };
+            self.current.insert(opening, current);
+        }
     }
 
-    /// Notes that an earlier version took the place of the open Project. Unsaved changes stay unsaved
-    /// until the Project is saved or given up again.
-    pub(crate) fn opened_version(&mut self, key: VersionKey) {
-        self.leave();
+    /// Notes that an earlier version was opened with the number `opening`. Unsaved changes stay
+    /// unsaved until the Project is saved or given up again.
+    pub(crate) fn opened_version(&mut self, opening: u64, key: VersionKey) {
         let ring = RingId::new(key.project);
-        let store = self.store.as_ref();
-        self.current = store
-            .is_some_and(|store| store.is_unsaved(ring))
-            .then_some(Current {
-                ring,
-                has_changes: true,
-            });
+        let is_unsaved = self.store.as_ref().is_some_and(|s| s.is_unsaved(ring));
+        let is_free = self.current.values().all(|current| current.ring != ring);
+        if is_unsaved && is_free {
+            let has_changes = true;
+            let current = Current { ring, has_changes };
+            self.current.insert(opening, current);
+        }
     }
 
-    /// Notes that the open Project is put away, with its changes saved or not wanted.
-    pub(crate) fn leave(&mut self) {
-        let current = self.current.take();
+    /// Notes that a Project is put away, with its changes saved or not wanted.
+    pub(crate) fn leave(&mut self, opening: u64) {
+        let current = self.current.remove(&opening);
         if let Some(current) = current.filter(|current| current.has_changes) {
             self.settle(current.ring);
         }
     }
 
-    /// Notes that the open Project is again as its file holds it.
-    pub(crate) fn undone(&mut self) {
-        let file_ring = self.current.filter(|current| {
+    /// Notes that every open Project is put away like that.
+    pub(crate) fn leave_all(&mut self) {
+        let open: Vec<_> = self.current.keys().copied().collect();
+        for opening in open {
+            self.leave(opening);
+        }
+    }
+
+    /// Notes that a Project is again as its file holds it.
+    pub(crate) fn undone(&mut self, opening: u64) {
+        let current = self.current.get(&opening).copied();
+        let file_ring = current.filter(|current| {
             let store = self.store.as_ref();
             store.is_some_and(|store| store.has_file(current.ring))
         });
-        self.leave();
-        self.current = file_ring.map(|current| Current {
-            has_changes: false,
-            ..current
-        });
+        self.leave(opening);
+        if let Some(Current { ring, .. }) = file_ring {
+            let has_changes = false;
+            let current = Current { ring, has_changes };
+            self.current.insert(opening, current);
+        }
     }
 
     /// Notes that the unsaved changes of a version are not wanted.
@@ -128,37 +138,40 @@ impl<'a> VersionKeeper<'a> {
         self.settle(RingId::new(key.project));
     }
 
-    /// Keeps the open Project, which has unsaved changes.
+    /// Keeps a Project that has unsaved changes.
     pub(crate) fn keep(
         &mut self,
+        opening: u64,
         file: Option<&FileLocation>,
         name: Option<&str>,
         content: &[u8],
     ) -> Result<(), AutosaveError> {
         let size = self.size();
         let store = self.store.as_mut().ok_or(AutosaveError::Unknown)?;
-        let ring = match self.current {
+        let ring = match self.current.get(&opening) {
             Some(current) => current.ring,
             None => store.begin(self.files, name.unwrap_or_default(), file)?,
         };
-        self.current = Some(Current {
-            ring,
-            has_changes: true,
-        });
+        let has_changes = true;
+        self.current.insert(opening, Current { ring, has_changes });
         let place = (SystemTime::now(), size);
         store.keep(self.files, ring, content, Reason::Unsaved, place)
     }
 
-    /// Notes that the open Project is saved as `file`, which held `replaced` before.
-    pub(crate) fn saved(&mut self, file: &FileLocation, name: &str, replaced: Option<&[u8]>) {
-        let taken = self.take_ring_of(file, name, replaced.is_some());
-        self.current = self.noted(taken).flatten().map(|ring| Current {
-            ring,
-            has_changes: false,
-        });
-        let Some(Current { ring, .. }) = self.current else {
+    /// Notes that a Project is saved as `file`, which held `replaced` before.
+    pub(crate) fn saved(
+        &mut self,
+        (opening, file): (u64, &FileLocation),
+        name: &str,
+        replaced: Option<&[u8]>,
+    ) {
+        let taken = self.take_ring_of((opening, file), name, replaced.is_some());
+        self.current.remove(&opening);
+        let Some(ring) = self.noted(taken).flatten() else {
             return;
         };
+        let has_changes = false;
+        self.current.insert(opening, Current { ring, has_changes });
         let place = (SystemTime::now(), self.size());
         let (files, is_on) = (self.files, self.autosave.switch == AutosaveSwitch::On);
         let kept = self
@@ -171,11 +184,11 @@ impl<'a> VersionKeeper<'a> {
         self.note(kept);
     }
 
-    /// Finds the ring of `file`: its own one, that of the open Project if it had no file yet, or a new
-    /// one if there is something to keep.
+    /// Finds the ring of `file`: its own one, that of the Project if it had no file yet, or a new one
+    /// if there is something to keep.
     fn take_ring_of(
         &mut self,
-        file: &FileLocation,
+        (opening, file): (u64, &FileLocation),
         name: &str,
         has_replaced: bool,
     ) -> Result<Option<RingId>, AutosaveError> {
@@ -183,7 +196,7 @@ impl<'a> VersionKeeper<'a> {
             return Ok(None);
         };
         let own = store.ring_of(self.files, file);
-        let current = self.current.map(|current| current.ring);
+        let current = self.current.get(&opening).map(|current| current.ring);
         if own.is_some() && own == current {
             return Ok(own);
         }
@@ -193,7 +206,7 @@ impl<'a> VersionKeeper<'a> {
             store.assign(self.files, ring, name, file)?;
             return Ok(Some(ring));
         }
-        self.leave();
+        self.leave(opening);
         let is_kept = has_replaced && self.autosave.switch == AutosaveSwitch::On;
         match (own, self.store.as_mut()) {
             (None, Some(store)) if is_kept => store.begin(self.files, name, Some(file)).map(Some),

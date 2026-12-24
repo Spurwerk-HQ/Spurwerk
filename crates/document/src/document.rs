@@ -3,11 +3,16 @@
 
 //! The structure of a document.
 
+use glam::DVec2;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 
 use crate::drawing::Drawing;
+use crate::legend::LegendEntry;
 use crate::page::PageFormat;
+use crate::picture::Picture;
+use crate::pixel_density::PixelDensity;
 use crate::table::Table;
 use crate::text::Date;
 use crate::text::Text;
@@ -29,8 +34,25 @@ pub struct Document {
     pub lengths: LengthUnit,
     /// The paper.
     pub page: PageFormat,
+    /// How sharp it is in a format of pixels.
+    pub density: PixelDensity,
     /// Its content in reading order.
     pub blocks: Vec<Block>,
+    /// What the document says, as a file for programs that goes with it (ADR-0013 rule 3).
+    pub data: Option<DataFile>,
+}
+
+/// A file inside another one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DataFile {
+    /// Its name with the extension, in ASCII.
+    pub name: String,
+    /// Its media type, such as `text/csv`.
+    pub media_type: &'static str,
+    /// What it is, for people.
+    pub description: MessageId,
+    /// What it holds.
+    pub content: Vec<u8>,
 }
 
 /// A part of the content.
@@ -44,7 +66,7 @@ pub enum Block {
     List(List),
     /// Rows and columns.
     Table(Table),
-    /// A drawing.
+    /// A drawing or an image.
     Figure(Figure),
     /// What the lines of a drawing mean.
     Legend(Vec<LegendEntry>),
@@ -77,22 +99,35 @@ pub enum ListKind {
     Marked,
 }
 
-/// A drawing in the text.
+/// Something to look at in the text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Figure {
-    /// What is drawn.
-    pub drawing: Drawing,
+    /// What is seen.
+    pub content: FigureContent,
+    /// The words above it.
+    pub caption: Option<Text>,
     /// What someone hears who does not see it.
     pub alternative: Alternative,
 }
 
-/// What a line or a mark in a drawing means.
+/// What a figure shows.
 #[derive(Clone, Debug, PartialEq)]
-pub struct LegendEntry {
-    /// The line or the mark, in an area of [`LEGEND_SAMPLE`](crate::page::LEGEND_SAMPLE).
-    pub sample: Drawing,
-    /// What it means.
-    pub meaning: Text,
+pub enum FigureContent {
+    /// Lines and words to scale.
+    Drawing(Drawing),
+    /// An image of the user's.
+    Picture(Picture),
+}
+
+impl FigureContent {
+    /// The width and height in millimetres.
+    #[must_use]
+    pub const fn size(&self) -> DVec2 {
+        match self {
+            Self::Drawing(drawing) => drawing.size,
+            Self::Picture(picture) => picture.size,
+        }
+    }
 }
 
 /// What stands for a figure for someone who does not see it.
@@ -113,6 +148,14 @@ impl Document {
         collect_figures(&self.blocks, &mut figures);
         figures.into_iter()
     }
+
+    /// Says what stands for the image with this place among the images in the reading order.
+    pub fn describe_picture(&mut self, place: usize, alternative: Alternative) {
+        let mut left = place;
+        if let Some(figure) = picture_mut(&mut self.blocks, &mut left) {
+            figure.alternative = alternative;
+        }
+    }
 }
 
 fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
@@ -123,4 +166,22 @@ fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
             Block::Paragraph(_) | Block::List(_) | Block::Table(_) | Block::Legend(_) => {}
         }
     }
+}
+
+/// The image that follows `left` others, which counts those before it down.
+fn picture_mut<'a>(blocks: &'a mut [Block], left: &mut usize) -> Option<&'a mut Figure> {
+    blocks.iter_mut().find_map(|block| match block {
+        Block::Section(section) => picture_mut(&mut section.blocks, left),
+        Block::Figure(figure) => {
+            let FigureContent::Picture(_) = figure.content else {
+                return None;
+            };
+            if *left == 0 {
+                return Some(figure);
+            }
+            *left -= 1;
+            None
+        }
+        Block::Paragraph(_) | Block::List(_) | Block::Table(_) | Block::Legend(_) => None,
+    })
 }

@@ -63,6 +63,14 @@ impl Camera {
         }
     }
 
+    /// Where `bounds` lie on the screen, at least `least` points wide and high.
+    pub(crate) fn place_of(self, bounds: Bounds, view: Rect, least: f32) -> Rect {
+        let corners = [bounds.least(), bounds.greatest()];
+        let [one, other] = corners.map(|corner| self.to_screen(corner, view));
+        let place = Rect::from_two_pos(one, other);
+        Rect::from_center_size(place.center(), place.size().max(Vec2::splat(least)))
+    }
+
     /// The camera after a zoom command; `bounds` is the extent of the plan.
     pub(crate) fn zoomed(self, zoom: Zoom, bounds: Option<Bounds>, size: Vec2) -> Self {
         let scale = match zoom {

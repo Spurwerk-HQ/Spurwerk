@@ -12,6 +12,7 @@ repository = "https://github.com/Spurwerk-HQ/Spurwerk"
 publish = false
 
 [workspace.dependencies]
+spwk-attachment = { path = "crates/attachment" }
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
 spwk-document = { path = "crates/document" }
@@ -23,18 +24,24 @@ spwk-export-lists = { path = "crates/export-lists" }
 spwk-format-article = { path = "crates/format-article" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
+spwk-image-decoder = { path = "crates/image-decoder" }
+spwk-import-csv = { path = "crates/import-csv" }
 spwk-import-xtrackcad = { path = "crates/import-xtrackcad" }
 spwk-l10n = { path = "crates/l10n" }
+spwk-layout-import = { path = "crates/layout-import" }
+spwk-list-import = { path = "crates/list-import" }
 spwk-plan-check = { path = "crates/plan-check" }
 spwk-platform-native = { path = "crates/platform-native" }
 spwk-ports-component = { path = "crates/ports-component" }
 spwk-ports-interchange = { path = "crates/ports-interchange" }
 spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-ports-storage = { path = "crates/ports-storage" }
+spwk-prices = { path = "crates/prices" }
 spwk-project = { path = "crates/project" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-autosave = { path = "crates/store-autosave" }
 spwk-store-catalogue = { path = "crates/store-catalogue" }
+spwk-store-prices = { path = "crates/store-prices" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
@@ -61,6 +68,7 @@ fluent-bundle = "0.16.0"
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
 lyon = "1.0.19"
+insta = { version = "1.49.0", default-features = false }
 jsonschema = { version = "0.67.0", default-features = false }
 miniz_oxide = "0.9.1"
 pdf-writer = "0.16.0"
@@ -89,6 +97,7 @@ zip = { version = "9.10.1", default-features = false, features = [
     "deflate-flate2-zlib-rs",
 ] }
 zstd = { version = "0.14.5", default-features = false }
+zune-jpeg = "0.5.17"
 winit = { version = "0.30.13", default-features = false }
 
 [workspace.lints.rust]

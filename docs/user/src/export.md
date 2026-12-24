@@ -24,13 +24,32 @@ that the scale on the paper is right.
 
 ## Paper and scale {#paper}
 
-Choose the size and the orientation of the paper. For the track plan, *Scale* offers only the scales in
-which the whole plan fits on one page. If you need a larger one, choose larger paper or the other
-orientation. The plan shows all visible layers, its dimensions, the grid and a legend.
+Choose the size and the orientation of the paper. For the track plan, *Scale* starts with the
+largest scale in which the whole plan fits on one page. The plan shows all visible layers, its
+dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in
+the legend, so that you can tell them apart without colour.
+
+A PDF can also hold a plan that is larger than its paper. Choose a larger scale; it says how many pages
+it needs, such as *1:5 on 7 pages*. The first page is an overview that shows where each part belongs. To
+put the parts together:
+
+1. Print all pages at *100 %*.
+2. Cut one of two neighbouring parts off at its frame.
+3. Lay it on the other so that the crosses meet. The number beside a cross is that of the part that
+   belongs there.
+4. Glue the parts.
+
+SVG and PNG hold one page. Choose larger paper for them if you need a larger scale. For a PNG, choose also
+the *Size of the picture*. The largest is sharp enough to print, the smallest makes the smallest file.
+
+A letter behind an article number, such as *(A)*, means that the article comes from the files of another
+program. The legend names it. A crossed square stands for a piece whose article is
+[missing on your computer](articles.md#missing).
 
 Lines, shapes and texts that you drew on the plan are part of it. Texts keep their size to scale but are
 never too small to read. A PDF gives each note a number on the plan and lists the texts of the notes
-below it. SVG and PNG hold only one page and leave the notes out.
+below it, followed by the images that you attached to them. If you do not want the images, switch *Images
+of the notes* off. SVG and PNG hold only one page and leave the notes out.
 
 Switch *Layers in their colours* off for a printer without colour. All track is black then.
 
@@ -38,6 +57,21 @@ Switch *Layers in their colours* off for a printer without colour. All track is 
 
 A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks
 for it, and the Project keeps it. You can change it later under *File* › *Project settings…*.
+
+## Images and language {#images}
+
+Someone who does not see an image needs words for it. The dialog asks for a description of every image that
+has none. If an image tells nothing, tick *Only decoration* instead. A PDF is written only when each image
+has one or the other. The Project keeps what you enter, so you are asked only once.
+
+*Language of the file* sets the language of everything that Spurwerk writes itself, such as headings and
+the names of articles. Your own texts stay as they are.
+
+## Data inside a PDF {#data}
+
+A parts list as PDF can hold its data as well. Choose under *Data in the file* the format *CSV for
+spreadsheets* or *JSON for programs*. The PDF looks the same. PDF viewers list the data as an attachment
+that you can save.
 
 ## The parts list in a spreadsheet {#spreadsheet}
 The list for spreadsheets is a CSV file. Import it instead of opening it with a double click, so that

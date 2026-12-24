@@ -33,6 +33,15 @@ pub enum KnownImport {
     SameVersion,
 }
 
+/// How many files of the Catalogue cannot be used.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct UnreadSets {
+    /// Files with the user's imports.
+    pub imported: usize,
+    /// Files that come with the program.
+    pub shipped: usize,
+}
+
 /// Third-party data that pieces of the Project need and the Catalogue does not have.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MissingCollection {
@@ -43,7 +52,7 @@ pub struct MissingCollection {
 }
 
 /// Why a file cannot be imported.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ImportFailure {
     /// There is no such file.
@@ -52,6 +61,10 @@ pub enum ImportFailure {
     Denied,
     /// The file is of another kind.
     OtherKind,
+    /// The importer does not read this version of the format.
+    OtherVersion(String),
+    /// The content contradicts itself.
+    Damaged,
     /// The file is too large.
     TooLarge,
     /// The platform cannot read the file.

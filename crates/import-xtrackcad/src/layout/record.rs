@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The records of a layout file with the lines that belong to them.
+
+use std::iter::Peekable;
+use std::ops::RangeFrom;
+use std::str::Lines;
+
+use crate::words::Words;
+
+/// The most lines of a record.
+const MOST_LINES: usize = 100_000;
+/// The first version that keeps the text of a note in one line with it.
+const FIRST_WITH_QUOTED_NOTES: u32 = 12;
+const COMMENT: char = '#';
+const NOTE: &str = "NOTE";
+const VEHICLE: &str = "CAR";
+
+/// A line that is not indented, with the lines that belong to it.
+#[derive(Clone, Debug)]
+pub(super) struct Record<'a> {
+    /// The number of its first line, from 1.
+    pub(super) line: usize,
+    pub(super) keyword: &'a str,
+    /// What follows the keyword.
+    pub(super) head: Words<'a>,
+    /// The other lines.
+    pub(super) body: Vec<&'a str>,
+    /// Whether all lines were read.
+    pub(super) is_whole: bool,
+}
+
+/// The records of a file.
+#[derive(Debug)]
+pub(super) struct Records<'a> {
+    lines: Peekable<std::iter::Zip<Lines<'a>, RangeFrom<usize>>>,
+    version: u32,
+}
+
+impl<'a> Records<'a> {
+    pub(super) fn new(text: &'a str) -> Self {
+        Self {
+            lines: text.lines().zip(1..).peekable(),
+            version: 0,
+        }
+    }
+
+    /// Tells the version, on which the form of notes depends.
+    pub(super) const fn set_version(&mut self, version: u32) {
+        self.version = version;
+    }
+
+    /// The lines up to an indented end, whatever they look like.
+    fn free_text(&mut self, record: &mut Record<'a>) {
+        for (line, _) in self.lines.by_ref() {
+            if is_indented(line) && is_end(line) {
+                return;
+            }
+            record.add(line);
+        }
+    }
+
+    /// The indented lines up to an end or to the next record.
+    fn indented(&mut self, record: &mut Record<'a>) {
+        while let Some((line, _)) = self
+            .lines
+            .next_if(|(line, _)| is_indented(line) || is_passed_over(line))
+        {
+            if is_end(line) {
+                return;
+            }
+            if !is_passed_over(line) {
+                record.add(line);
+            }
+        }
+    }
+
+    /// Whether a note about a vehicle comes next, which only differs from a record by its first
+    /// word: a keyword is written in capitals.
+    fn is_at_vehicle_note(&mut self) -> bool {
+        self.lines.peek().is_some_and(|(line, _)| {
+            let word = Words::new(line).word().unwrap_or_default();
+            !is_passed_over(line)
+                && !is_indented(line)
+                && word.contains(|letter: char| !letter.is_ascii_uppercase())
+        })
+    }
+}
+
+impl<'a> Iterator for Records<'a> {
+    type Item = Record<'a>;
+
+    fn next(&mut self) -> Option<Record<'a>> {
+        let (line, number) = self.lines.find(|(line, _)| !is_passed_over(line))?;
+        let line = line.trim();
+        let (keyword, head) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+        let mut record = Record {
+            line: number,
+            keyword,
+            head: Words::new(head),
+            body: Vec::new(),
+            is_whole: true,
+        };
+        if is_end(line) {
+            return Some(record);
+        }
+        let has_loose_notes = self.version < FIRST_WITH_QUOTED_NOTES;
+        if has_loose_notes && keyword == NOTE {
+            self.free_text(&mut record);
+        } else {
+            if has_loose_notes && keyword == VEHICLE && self.is_at_vehicle_note() {
+                self.free_text(&mut record);
+            }
+            self.indented(&mut record);
+        }
+        Some(record)
+    }
+}
+
+impl<'a> Record<'a> {
+    /// Whether the record closes the file.
+    pub(super) fn is_end(&self) -> bool {
+        is_end(self.keyword)
+    }
+
+    fn add(&mut self, line: &'a str) {
+        if self.body.len() < MOST_LINES {
+            self.body.push(line);
+        } else {
+            self.is_whole = false;
+        }
+    }
+}
+
+fn is_passed_over(line: &str) -> bool {
+    let line = line.trim_start();
+    line.is_empty() || line.starts_with(COMMENT)
+}
+
+fn is_indented(line: &str) -> bool {
+    line.starts_with(char::is_whitespace)
+}
+
+/// Whether a line closes a record or the file: `END`, or `END$…` since version 12.
+fn is_end(line: &str) -> bool {
+    let line = line.trim();
+    line == "END" || line.starts_with("END$")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The line, the keyword and the number of the other lines of each record.
+    fn records(text: &str, version: u32) -> Vec<(usize, &str, usize)> {
+        let mut records = Records::new(text);
+        records.set_version(version);
+        records
+            .map(|record| (record.line, record.keyword, record.body.len()))
+            .collect()
+    }
+
+    #[test]
+    fn a_record_ends_at_its_end_or_at_the_next_one() {
+        let text = "# x\nDRAW 1\n\tL 1\n\n\tL 2\n\tEND\nTEXT 2\nDRAW 3\n\tL 1\nEND\n";
+        let expected = [
+            (2, "DRAW", 2),
+            (7, "TEXT", 0),
+            (8, "DRAW", 1),
+            (10, "END", 0),
+        ];
+        assert_eq!(records(text, 12), expected);
+    }
+
+    #[test]
+    fn a_note_of_an_old_file_may_look_like_a_record() {
+        let text = "NOTE 1 0\nSTRAIGHT on\nEND\n    END\nTEXT 2\n";
+        assert_eq!(records(text, 10), [(1, "NOTE", 2), (5, "TEXT", 0)]);
+    }
+
+    #[test]
+    fn a_vehicle_of_an_old_file_may_have_a_note() {
+        let text = "CAR 1\nWell used\nSTRAIGHT\n  END\n\tE 1\n\tEND\nCAR 2\nCAR 3\n\tE 1\n\tEND\n";
+        let expected = [(1, "CAR", 3), (7, "CAR", 0), (8, "CAR", 1)];
+        assert_eq!(records(text, 10), expected);
+    }
+
+    #[test]
+    fn a_record_has_a_limit() {
+        let text = format!("DRAW 1\n{}", "\tL\n".repeat(MOST_LINES + 1));
+        let record = Records::new(&text).next().unwrap();
+        assert!(!record.is_whole);
+        assert_eq!(record.body.len(), MOST_LINES);
+    }
+}

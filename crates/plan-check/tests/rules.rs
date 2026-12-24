@@ -8,16 +8,24 @@
     reason = "a helper that fails has to fail its test"
 )]
 
+use std::sync::Arc;
+
 use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::Measures;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_plan_check::api::CheckRule;
 use spwk_plan_check::api::Finding;
 use spwk_plan_check::api::LooseEnds;
 use spwk_plan_check::api::MinimumRadius;
+use spwk_plan_check::api::Overlaps;
 use spwk_plan_check::api::PlanCheck;
+use spwk_plan_check::api::Report;
 use spwk_plan_check::api::Severity;
+use spwk_plan_check::api::StrandedTrack;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
@@ -26,6 +34,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::check_check_rule;
+use spwk_testkit::api::sample_track_articles;
 
 fn mm(value: f64) -> Length {
     Length::from_millimetres(value)
@@ -69,9 +78,9 @@ fn circle(radius: f64) -> Vec<Curve> {
 }
 
 fn find(rule: &dyn CheckRule, project: &Project) -> Vec<Finding> {
-    let mut findings = Vec::new();
-    rule.check(project, &mut findings);
-    findings
+    let mut report = Report::new(&|| false);
+    rule.check(project, &mut report);
+    report.into_findings()
 }
 
 #[test]
@@ -131,7 +140,7 @@ fn a_gap_is_a_warning_between_both_pieces() {
     let curves = vec![straight(0.0, 100.0), straight(103.0, 200.0)];
     let project = layout(None, None, curves);
     let check = PlanCheck::new(vec![Box::new(LooseEnds), Box::new(MinimumRadius)]);
-    let findings = check.findings(&project);
+    let findings = check.findings(&project, &|| false).unwrap();
     let severities: Vec<_> = findings.iter().map(|finding| finding.severity).collect();
     let expected = [Severity::Warning, Severity::Note, Severity::Note];
     assert_eq!(severities, expected);
@@ -140,4 +149,131 @@ fn a_gap_is_a_warning_between_both_pieces() {
     assert_eq!((gap.piece, gap.other), (pieces[0], Some(pieces[1])));
     assert_eq!(gap.lengths, [("gap", mm(3.0))]);
     assert!(gap.place.distance(DVec2::new(101.5, 0.0)) < 1e-9);
+}
+
+/// Straights from one point to another.
+fn lines(ends: &[[f64; 4]]) -> Vec<Curve> {
+    let line = |[x, y, to_x, to_y]: &[f64; 4]| {
+        Curve::between(DVec2::new(*x, *y), DVec2::new(*to_x, *to_y)).unwrap()
+    };
+    ends.iter().map(line).collect()
+}
+
+#[test]
+fn overlaps_keep_the_contract() {
+    let gauge = Some(16.0);
+    let sound = [
+        Project::default(),
+        layout(None, gauge, circle(360.0)),
+        // Track beside track, just out of reach.
+        layout(
+            None,
+            gauge,
+            lines(&[[0.0, 0.0, 200.0, 0.0], [0.0, 8.0, 200.0, 8.0]]),
+        ),
+        // Pieces that follow each other, with a short one between them and with a gap.
+        layout(
+            None,
+            gauge,
+            lines(&[
+                [0.0, 0.0, 100.0, 0.0],
+                [100.0, 0.0, 104.0, 0.0],
+                [104.0, 0.0, 200.0, 0.0],
+                [203.0, 0.0, 300.0, 0.0],
+            ]),
+        ),
+    ];
+    let base = [0.0, 0.0, 200.0, 0.0];
+    let faulty = [
+        [100.0, -50.0, 100.0, 50.0],
+        // Nearly along the other track, under it, and only its end on it.
+        [0.0, -20.0, 200.0, 20.0],
+        [20.0, 0.0, 180.0, 0.0],
+        [100.0, 0.0, 100.0, 90.0],
+        // Too close beside it.
+        [0.0, 7.9, 200.0, 7.9],
+        // Behind its end, but too far over it.
+        [170.0, 0.0, 300.0, 0.0],
+        base,
+    ];
+    let faulty = faulty.map(|other| (layout(None, gauge, lines(&[base, other])), 1));
+    check_check_rule(&Overlaps, &sound, &faulty).unwrap();
+}
+
+#[test]
+fn a_loop_that_crosses_the_track_it_comes_from_is_found_at_the_crossing() {
+    let straight = Curve::between(DVec2::ZERO, DVec2::new(1000.0, 0.0)).unwrap();
+    let back = arc(straight.end(), 200.0, 270.0);
+    let down = Curve::straight(back.end(), mm(400.0)).unwrap();
+    let project = layout(None, None, vec![straight, back, down]);
+    let findings = find(&Overlaps, &project);
+    let [finding] = findings.as_slice() else {
+        panic!("{findings:?}");
+    };
+    let crossing = DVec2::new(800.0, 0.0);
+    assert!(finding.place.distance(crossing) < 1e-6, "{}", finding.place);
+    assert_eq!(finding.severity, Severity::Warning);
+}
+
+#[test]
+fn track_over_track_of_another_layer_is_only_noted() {
+    let mut editor = Editor::new(layout(None, None, lines(&[[0.0, 0.0, 200.0, 0.0]])));
+    editor
+        .execute(Command::AddLayer("Upper".to_owned()))
+        .unwrap();
+    let layer = editor.project().track().layers().last().unwrap().id;
+    let curves = lines(&[[100.0, -50.0, 100.0, 50.0]]);
+    editor
+        .execute(Command::PlaceFree { curves, layer })
+        .unwrap();
+    let findings = find(&Overlaps, editor.project());
+    let severities: Vec<_> = findings.iter().map(|finding| finding.severity).collect();
+    assert_eq!(severities, [Severity::Note]);
+}
+
+#[test]
+fn stranded_track_keeps_the_contract() {
+    let line = [[0.0, 0.0, 100.0, 0.0], [100.0, 0.0, 200.0, 0.0]];
+    let apart = [[0.0, 50.0, 90.0, 50.0], [0.0, 90.0, 90.0, 90.0]];
+    let sound = [
+        Project::default(),
+        layout(None, None, circle(360.0)),
+        layout(None, None, lines(&line)),
+    ];
+    let twins = [[0.0, 0.0, 100.0, 0.0], [0.0, 50.0, 100.0, 50.0]];
+    let faulty = [
+        (layout(None, None, lines(&[line, apart].concat())), 2),
+        (layout(None, None, lines(&twins)), 1),
+    ];
+    check_check_rule(&StrandedTrack, &sound, &faulty).unwrap();
+
+    let findings = find(&StrandedTrack, &faulty[0].0);
+    let lengths = findings.iter().map(|finding| finding.lengths.clone());
+    let lengths: Vec<_> = lengths.flatten().collect();
+    assert_eq!(lengths, [("length", mm(90.0)); 2]);
+    let first = faulty[1].0.track().pieces().next().unwrap().id;
+    assert_ne!(find(&StrandedTrack, &faulty[1].0)[0].piece, first);
+}
+
+#[test]
+fn an_outdated_run_finds_nothing() {
+    let project = layout(None, None, circle(100.0));
+    let check = PlanCheck::new(vec![Box::new(Overlaps), Box::new(LooseEnds)]);
+    assert_eq!(check.findings(&project, &|| true), None);
+    assert_eq!(check.findings(&project, &|| false), Some(Vec::new()));
+}
+
+#[test]
+fn free_exits_of_a_turntable_are_no_loose_ends() {
+    let mut editor = Editor::new(layout(None, None, Vec::new()));
+    let layer = editor.project().track().layers()[0].id;
+    let is_table = |article: &Article| matches!(article.track.measures, Measures::Turntable { .. });
+    let table = sample_track_articles().into_iter().find(is_table).unwrap();
+    let place = Command::PlaceArticle {
+        article: Arc::new(table),
+        placement: Placement::IDENTITY,
+        layer,
+    };
+    editor.execute(place).unwrap();
+    assert_eq!(find(&LooseEnds, editor.project()), []);
 }

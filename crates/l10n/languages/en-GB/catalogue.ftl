@@ -10,6 +10,10 @@ import-xtrackcad-name = XTrackCAD
 # Hint below the name of the importer. "Parameter files" is XTrackCAD's own word for its lists of
 # track and other articles.
 import-xtrackcad-description = Reads the track from the parameter files of XTrackCAD.
+# Name of an importer; CSV is the name of a file format and stays as it is.
+import-csv-name = CSV
+# Hint below the name of that importer.
+import-csv-description = Reads lists of articles from CSV files.
 # Type of file in the platform's dialog: files with the extension "xtp".
 file-type-xtp = XTrackCAD parameter file
 
@@ -35,14 +39,18 @@ data-sets-state = State
 data-sets-earlier = Earlier version
 # Button that asks for a file and then shows what it would bring. Also in the dialog about missing articles.
 data-sets-import = Import…
-# Button that removes the selected data set after a question.
-data-sets-remove = Remove…
-# Title of that question.
-data-set-remove-title = Remove data set?
-# Text of that question. $name is the name of the data set. Pieces are pieces of track.
-data-set-remove-text = Every Project shows its pieces from { $name } without their track until you import the file again.
-# Button of that question.
+# Button that takes the selected data set out at once; the next button brings it back.
 data-set-remove = Remove data set
+# Button that takes the last change of the list back. $edit is that change: import or removal.
+data-sets-undo = { $edit ->
+    [import] Undo import
+   *[removal] Undo removal
+}
+# Button that does the change again that was taken back last. $edit as above.
+data-sets-redo = { $edit ->
+    [import] Redo import
+   *[removal] Redo removal
+}
 
 ## What an import would bring, before it changes anything
 
@@ -103,6 +111,10 @@ import-missing = There is no file { $file }. It may have been moved or renamed.
 import-denied = { $file } is protected and cannot be read.
 # The content is not what the ending of the name promises. $file as above.
 import-other-kind = { $file } is a file of another kind. Choose a parameter file.
+# Another version of the other program wrote the file. $file as above, $version is the version of the format.
+import-unread-version = { $file } has version { $version } of its format, which Spurwerk does not read.
+# The content contradicts itself. $file as above.
+import-damaged = { $file } is damaged and cannot be imported.
 # The file is over the limit of its kind. $file as above.
 import-too-large = { $file } is larger than such a file can be. It is not imported.
 # The system cannot read the file for another reason. $file as above.
@@ -138,6 +150,11 @@ catalogue-unread = { $count ->
     [one] { $count } imported data set is damaged or comes from a newer version of Spurwerk. It is left as it is and not used. If articles are missing, import their file again.
    *[other] { $count } imported data sets are damaged or come from a newer version of Spurwerk. They are left as they are and not used. If articles are missing, import their files again.
 }
+# The same for data sets that come with Spurwerk. $count as above; it follows the text above where both happen.
+catalogue-shipped-unread = { $count ->
+    [one] { $count } data set that comes with Spurwerk cannot be used, so its articles are missing. The log says why. Install Spurwerk again to repair it.
+   *[other] { $count } data sets that come with Spurwerk cannot be used, so their articles are missing. The log says why. Install Spurwerk again to repair them.
+}
 
 ## The panel "Catalogue"
 
@@ -160,6 +177,8 @@ catalogue-size-all = All sizes
 catalogue-size-name = { $scale }, { $gauge }
 # A scale without a usual name.
 catalogue-scale = 1:{ $ratio }
+# A scale of American models with its usual name. $name is the name, such as HO, which looks like the H0 of Europe. $ratio is the number behind the colon, such as 87.1.
+catalogue-scale-name = { $name } (1:{ $ratio })
 # Label of the list that chooses the brand whose articles are shown, and title of the column with the brand.
 catalogue-brand = Brand
 # First option of the list of brands: articles of every brand.
@@ -176,3 +195,125 @@ catalogue-read-only = This Project is read-only, so nothing can be placed.
 catalogue-no-layer = The active layer is hidden or locked. Choose another one in the panel “Layers” to place track.
 # Above the table, after the user chose an article that the Project already uses in another version, which this computer does not have.
 catalogue-other-version = The Project uses another version of this article, which is missing here. Import that version to place more of them.
+
+## The details of an article
+
+# Button above the table of articles. It opens the dialog with everything that is known about the current article.
+article-details = Details…
+# Title of that dialog. $number is the number of the article.
+article-title = Article { $number }
+# Name of the table in the dialog, for screen readers.
+article-values = Properties of the article
+# Title of the column that names the property, such as "Radius".
+article-property = Property
+# Title of the column with the value of the property.
+article-value = Value
+# Title of the column that says whether the value is confirmed.
+article-certainty = Status
+# Title of the column that says where the value comes from.
+article-source = Source
+# Name of a row: the number under which the article is sold, with its brand.
+article-number = Article number
+# Name of a row: a number that the article had earlier, with its brand.
+article-former-number = Former number
+# Name of a row: the name of the article.
+article-name = Name
+# Name of a row: the track system of the maker that the article belongs to.
+article-system = Track system
+# In the column "Value": the value and how far an article may differ from it, both with their unit.
+article-with-tolerance = { $value } ± { $tolerance }
+# In the column "Value": no source states the value.
+article-unknown = Not known
+# In the column "Value": such an article cannot have the value.
+article-inapplicable = Does not apply
+# In the column "Status": the value still waits for its confirmation.
+article-provisional = Provisional
+# In the column "Status": a second look confirmed the value.
+article-confirmed = Confirmed
+# In the column "Source": a printed or published source. $title is its title, $edition its edition or issue.
+article-source-edition = { $title }, { $edition }
+# Title of the column with the day on which the value was last compared with its source.
+article-checked = Checked
+
+## The measures of track, as rows of that dialog
+
+# How long the track is from end to end.
+measure-length = Length
+# The length of the track that crosses.
+measure-crossing-length = Length of the crossing track
+# The radius of the centre line.
+measure-radius = Radius
+# The radius of the inner of two curves.
+measure-inner-radius = Inner radius
+# The radius of the outer of two curves.
+measure-outer-radius = Outer radius
+# How far the track turns, or the angle between two tracks.
+measure-angle = Angle
+# How far the inner of two curves turns.
+measure-inner-angle = Inner angle
+# How far the outer of two curves turns.
+measure-outer-angle = Outer angle
+# The way from the end of a turnout to the place where its curve begins.
+measure-lead = Way to the curve
+# The diameter of the bridge of a turntable.
+measure-diameter = Diameter
+# The angle between two neighbouring tracks at a turntable.
+measure-division = Angle between tracks
+# The distance between two neighbouring tracks at a transfer table.
+measure-spacing = Distance between tracks
+# How many tracks lead to a transfer table.
+measure-tracks = Number of tracks
+# The side to which the track leads away.
+measure-side = Side
+
+# Command in the menu "File". It opens the dialog update-title.
+command-update-articles = Update articles…
+# Title of the dialog that shows which articles of the Project the Catalogue holds in another version.
+update-title = Update articles
+# Text of the dialog when there is nothing to update.
+update-nothing = The Project uses every article as the Catalogue offers it, or the Catalogue does not hold it. Such articles stay as they are.
+# Label of the choice of articles to update in the dialog update-title.
+update-choice = Articles
+# Option of update-choice that takes every article.
+update-all = All
+# Text above the list of changes in the dialog update-title when no joint comes apart.
+update-no-joints = Every joint holds. Pieces stay where they are; nothing changes until you choose Update.
+# Text above the list of changes in the dialog update-title. $count is the number of joints whose ends no longer meet after the update; the list names them first.
+update-joints = { $count ->
+    [one] One joint comes apart; it stands first. Pieces stay where they are; nothing changes until you choose Update.
+   *[other] { $count } joints come apart; they stand first. Pieces stay where they are; nothing changes until you choose Update.
+}
+# Name of the list of changes for assistive technology.
+update-list = What changes
+# Heading of the column with the number of the article, or with the two pieces of a joint.
+update-article = Article
+# Heading of the column with the value that the Project uses now.
+update-in-project = In the Project
+# Heading of the column with the value that the Catalogue offers.
+update-in-catalogue = In the Catalogue
+# First cell of a joint that comes apart. $one and $other are the names of the two pieces.
+update-pieces = { $one } and { $other }
+# Property of a row of the list: how two pieces are joined.
+update-joint = Joint
+# Value of update-joint now.
+update-joined = Joined
+# Value of update-joint after the update.
+update-parted = Comes apart
+# Property of a row of the list: which version of the article is meant. It is used when the values of the version in the Project cannot be shown.
+update-version = Version
+# Value of update-version for the version that the Project uses.
+update-not-here = Missing on this computer
+# Value of update-version for the version of the Catalogue.
+update-offered = Present
+# Property of a row of the list: what the values rest on. It is used when no value changes.
+update-evidence = Sources
+# Value of update-evidence.
+update-same-values = All values are the same
+# Property of a row of the list: the length of the longest way through the piece.
+update-track-length = Length of the track
+# Property of a row of the list: the shape of the piece. It is used when the length stays the same.
+update-shape = Shape
+# Value of update-shape in the Catalogue.
+update-other-shape = Other shape
+# Button that takes the versions of the Catalogue into the Project.
+update-apply = Update

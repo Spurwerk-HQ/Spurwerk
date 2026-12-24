@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
-use spwk_catalogue::api::easement_shift;
+use spwk_catalogue::api::EasementShift;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command as Edit;
@@ -26,6 +26,7 @@ use spwk_ui_kit::api::ParagraphKind;
 
 use crate::choice::Choice;
 use crate::measure_text::MeasureForm;
+use crate::standard_text;
 
 const LENGTHS: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(10_000.0);
@@ -53,17 +54,17 @@ pub(crate) struct EasementDialog {
 #[derive(Clone, Copy, Debug)]
 struct Place<'a> {
     joint: &'a EasedJoint,
-    shift: Option<Length>,
+    shift: Option<EasementShift>,
 }
 
 impl<'a> Place<'a> {
     fn of(joint: &'a EasedJoint, settings: &ProjectSettings) -> Self {
-        let shift = settings.gauge().and_then(easement_shift);
+        let shift = settings.gauge().and_then(EasementShift::of);
         Self { joint, shift }
     }
 
     fn preset(self, preset: EasementPreset) -> Option<Length> {
-        self.joint.preset_length(preset, self.shift?)
+        self.joint.preset_length(preset, self.shift?.shift)
     }
 }
 
@@ -124,11 +125,17 @@ impl EasementDialog {
         let kinds = kinds
             .chain([Wanted::Clothoid])
             .map(|wanted| (name(wanted, translator), wanted));
-        let hint = translator.text(if place.shift.is_some() {
-            MessageId::new("easement-kind-hint")
-        } else {
-            MessageId::new("easement-no-gauge")
-        });
+        let hint = place.shift.map_or_else(
+            || {
+                translator
+                    .text(MessageId::new("easement-no-gauge"))
+                    .into_owned()
+            },
+            |shift| {
+                let id = MessageId::new("easement-kind-origin");
+                standard_text::with_origin(id, shift.standard, translator)
+            },
+        );
         let field = Choice::new(MessageId::new("easement-kind")).hint(Some(&hint));
         if let Some(wanted) = field.show(ui, (form.kit, translator), kinds, self.wanted) {
             self.wanted = wanted;

@@ -4,7 +4,10 @@
 //! PDF 2.0 that conforms to PDF/A-4, PDF/UA-2 and both levels of WTPDF 1.0.
 
 mod content;
+mod data_file;
 mod font;
+mod icc_profile;
+mod image;
 mod metadata;
 mod structure;
 
@@ -14,27 +17,34 @@ use pdf_writer::Name;
 use pdf_writer::Pdf;
 use pdf_writer::Rect;
 use pdf_writer::Ref;
+use pdf_writer::Str;
 use pdf_writer::TextStr;
 use pdf_writer::types::OutputIntentSubtype;
 use pdf_writer::types::TabOrder;
+use spwk_document::api::DataFile;
 use spwk_document::api::Document;
 use spwk_document_layout::api::Layout;
 use spwk_l10n::api::Languages;
+use spwk_l10n::api::Translator;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::MessageId;
 
 use self::content::PageContent;
-use self::font::FontSet;
+use self::content::Resources;
+use self::data_file::Embedded;
 use self::metadata::Metadata;
+use self::metadata::Profile;
 use crate::setting;
 
 /// The sRGB v4 profile of Compact-ICC-Profiles.
@@ -61,6 +71,8 @@ enum PdfError {
     Font,
     #[error("the document is too large for a PDF")]
     TooLarge,
+    #[error("an image is damaged")]
+    Image,
 }
 
 impl PdfExporter {
@@ -69,6 +81,27 @@ impl PdfExporter {
     pub const fn new(languages: Languages) -> Self {
         Self { languages }
     }
+
+    /// The data of `document` with their description in its language.
+    fn data<'a>(
+        &self,
+        document: &'a Document,
+    ) -> Result<Option<(&'a DataFile, String)>, ExportError> {
+        let Some(data) = &document.data else {
+            return Ok(None);
+        };
+        let language = document.language.as_deref().unwrap_or_default();
+        let translator = Translator::new(&self.languages, language)
+            .map_err(|error| ExportError::NotRepresentable(error.to_string()))?;
+        Ok(Some((data, translator.text(data.description).into_owned())))
+    }
+}
+
+/// Everything that a file holds.
+struct Contents<'a> {
+    layout: &'a Layout,
+    metadata: Metadata<'a>,
+    data: Option<(&'a DataFile, String)>,
 }
 
 impl DocumentExporter for PdfExporter {
@@ -84,9 +117,12 @@ impl DocumentExporter for PdfExporter {
             file: FileType {
                 name: MessageId::new("file-type-pdf"),
                 extension: "pdf",
+                media_type: "application/pdf",
             },
             pages: PageCount::Any,
+            graphics: Graphics::Vector,
             findings: FindingPolicy::Refuse,
+            data: DataPolicy::Embed,
         }
     }
 
@@ -100,23 +136,43 @@ impl DocumentExporter for PdfExporter {
             title: &layout.title,
             language: document.language.as_deref().unwrap_or_default(),
             date: document.date,
+            profile: match document.data {
+                Some(_) => Profile::WithFiles,
+                None => Profile::Plain,
+            },
         };
-        write(&layout, metadata).map_err(|error| ExportError::NotRepresentable(error.to_string()))
+        let file = Contents {
+            layout: &layout,
+            metadata,
+            data: self.data(document)?,
+        };
+        write(&file).map_err(|error| ExportError::NotRepresentable(error.to_string()))
     }
 }
 
-fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
-    let mut fonts = FontSet::default();
+fn write(file: &Contents<'_>) -> Result<Vec<u8>, PdfError> {
+    let Contents {
+        layout,
+        metadata,
+        data,
+    } = file;
+    let mut resources = Resources::default();
     let pages = layout.pages.iter();
-    let pages = pages.map(|page| content::draw(page, layout.page_size.y, &mut fonts));
+    let pages = pages.map(|page| content::draw(page, layout.page_size.y, &mut resources));
     let pages = pages.collect::<Result<Vec<PageContent>, _>>()?;
-    let packet = metadata::packet(metadata);
+    let packet = metadata::packet(*metadata);
 
     let mut next = Ref::new(1);
     let mut pdf = Pdf::new();
     pdf.set_version(2, 0);
     let contents = pages.iter().map(|page| page.operators.as_slice());
-    let id = fingerprint(std::iter::once(packet.as_bytes()).chain(contents)).to_vec();
+    let images = resources.images.hashes();
+    let images = images.iter().map(String::as_bytes);
+    let parts = std::iter::once(packet.as_bytes())
+        .chain(contents)
+        .chain(images)
+        .chain(data.iter().map(|(data, _)| data.content.as_slice()));
+    let id = fingerprint(parts).to_vec();
     pdf.set_file_id((id.clone(), id));
 
     let objects = Objects {
@@ -125,14 +181,29 @@ fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
         metadata: next.bump(),
         profile: next.bump(),
     };
-    write_catalogue(&mut pdf, next.bump(), &objects, metadata.language);
+    let catalogue = next.bump();
+    let embedded = match data {
+        Some((data, description)) => {
+            let changed = metadata.date;
+            Some(data_file::write(
+                &mut pdf,
+                &mut next,
+                data,
+                description,
+                changed,
+            )?)
+        }
+        None => None,
+    };
+    write_catalogue(&mut pdf, catalogue, &objects, metadata.language, embedded);
     pdf.metadata(objects.metadata, packet.as_bytes());
     let profile = compressed(SRGB_PROFILE)?;
     pdf.icc_profile(objects.profile, &profile)
         .n(SRGB_COMPONENTS)
         .filter(Filter::FlateDecode);
 
-    let fonts = fonts.write(&mut pdf, &mut next)?;
+    let fonts = resources.fonts.write(&mut pdf, &mut next)?;
+    let images = resources.images.write(&mut pdf, &mut next)?;
     let size = Rect::new(
         0.0,
         0.0,
@@ -159,6 +230,11 @@ fn write(layout: &Layout, metadata: Metadata<'_>) -> Result<Vec<u8>, PdfError> {
             names.pair(Name(font::resource_name(font).as_bytes()), *id);
         }
         names.finish();
+        let mut names = resources.x_objects();
+        for (image, id) in images.iter().enumerate() {
+            names.pair(Name(image::resource_name(image).as_bytes()), *id);
+        }
+        names.finish();
         resources.finish();
         writer.finish();
         pdf.stream(operators, &compressed(&page.operators)?)
@@ -183,13 +259,29 @@ struct Objects {
     profile: Ref,
 }
 
-fn write_catalogue(pdf: &mut Pdf, id: Ref, objects: &Objects, language: &str) {
+fn write_catalogue(
+    pdf: &mut Pdf,
+    id: Ref,
+    objects: &Objects,
+    language: &str,
+    embedded: Option<Embedded<'_>>,
+) {
     let mut catalogue = pdf.catalog(id);
     catalogue
         .pages(objects.page_tree)
         .lang(TextStr(language))
         .metadata(objects.metadata)
         .pair(Name(b"StructTreeRoot"), objects.structure);
+    if let Some(file) = embedded {
+        let mut names = catalogue.names();
+        names
+            .embedded_files()
+            .names()
+            .insert(Str(file.name.as_bytes()), file.specification);
+        names.finish();
+        let mut files = catalogue.insert(Name(b"AF")).array();
+        files.item(file.specification);
+    }
     catalogue.mark_info().marked(true);
     catalogue.viewer_preferences().display_doc_title(true);
     catalogue

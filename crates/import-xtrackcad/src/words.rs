@@ -17,6 +17,11 @@ impl<'a> Words<'a> {
         Self(line)
     }
 
+    /// Everything that is left.
+    pub(crate) fn rest(&self) -> &'a str {
+        self.0.trim()
+    }
+
     /// The next word, which ends at white space.
     pub(crate) fn word(&mut self) -> Option<&'a str> {
         let line = self.0.trim_start();
@@ -38,6 +43,48 @@ impl<'a> Words<'a> {
             *number = self.number()?;
         }
         Some(numbers)
+    }
+
+    /// The next word as a number that counts or names something.
+    pub(crate) fn index(&mut self) -> Option<u32> {
+        self.word()?.parse().ok()
+    }
+
+    /// The next word as a sum of flags, of which only the oldest files write a negative one.
+    pub(crate) fn flags(&mut self) -> Option<i64> {
+        self.word()?.parse().ok()
+    }
+
+    /// Whether a text in quotation marks comes next.
+    pub(crate) fn is_at_text(&self) -> bool {
+        self.0.trim_start().starts_with('"')
+    }
+
+    /// The next text in quotation marks of a layout, in which `\n`, `\t`, `\\` and `\"` stand for
+    /// one character too; `None` if it is not closed.
+    pub(crate) fn escaped_text(&mut self) -> Option<String> {
+        let mut content = String::new();
+        let mut letters = self.0.trim_start().strip_prefix('"')?.chars();
+        loop {
+            match letters.next()? {
+                '"' => {
+                    let rest = letters.as_str();
+                    let Some(rest) = rest.strip_prefix('"') else {
+                        self.0 = rest;
+                        return Some(content);
+                    };
+                    content.push('"');
+                    letters = rest.chars();
+                }
+                '\\' => match letters.next()? {
+                    'n' => content.push('\n'),
+                    't' => content.push('\t'),
+                    escaped @ ('\\' | '"') => content.push(escaped),
+                    other => content.extend(['\\', other]),
+                },
+                other => content.push(other),
+            }
+        }
     }
 
     /// The next text in quotation marks. A doubled mark stands for one, and a text without its
@@ -96,5 +143,20 @@ mod tests {
             assert_eq!(words.word(), rest, "{line}");
         }
         assert_eq!(Words::new("no marks").quoted(), None);
+    }
+
+    #[test]
+    fn a_text_of_a_layout_has_escapes() {
+        for (line, text, rest) in [
+            (r#" "a\nb\\c\d" 1"#, Some("a\nb\\c\\d"), Some("1")),
+            (r#""9"" \"x\"" 2"#, Some("9\" \"x\""), Some("2")),
+            (r#""open"#, None, Some("\"open")),
+            ("word", None, Some("word")),
+        ] {
+            let mut words = Words::new(line);
+            assert_eq!(words.is_at_text(), line != "word");
+            assert_eq!(words.escaped_text().as_deref(), text, "{line}");
+            assert_eq!(words.word(), rest, "{line}");
+        }
     }
 }

@@ -18,6 +18,10 @@ const SOURCES: [PackSource<'static>; 2] = [
         manifest: include_str!("../languages/en-GB/language.toml"),
         catalogue: &[
             CatalogueFile {
+                name: "attachments.ftl",
+                text: include_str!("../languages/en-GB/attachments.ftl"),
+            },
+            CatalogueFile {
                 name: "build.ftl",
                 text: include_str!("../languages/en-GB/build.ftl"),
             },
@@ -34,12 +38,20 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/en-GB/export.ftl"),
             },
             CatalogueFile {
+                name: "layout.ftl",
+                text: include_str!("../languages/en-GB/layout.ftl"),
+            },
+            CatalogueFile {
                 name: "packs.ftl",
                 text: include_str!("../languages/en-GB/packs.ftl"),
             },
             CatalogueFile {
                 name: "plan.ftl",
                 text: include_str!("../languages/en-GB/plan.ftl"),
+            },
+            CatalogueFile {
+                name: "prices.ftl",
+                text: include_str!("../languages/en-GB/prices.ftl"),
             },
             CatalogueFile {
                 name: "print.ftl",
@@ -71,6 +83,10 @@ const SOURCES: [PackSource<'static>; 2] = [
         manifest: include_str!("../languages/de-DE/language.toml"),
         catalogue: &[
             CatalogueFile {
+                name: "attachments.ftl",
+                text: include_str!("../languages/de-DE/attachments.ftl"),
+            },
+            CatalogueFile {
                 name: "build.ftl",
                 text: include_str!("../languages/de-DE/build.ftl"),
             },
@@ -87,12 +103,20 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/de-DE/export.ftl"),
             },
             CatalogueFile {
+                name: "layout.ftl",
+                text: include_str!("../languages/de-DE/layout.ftl"),
+            },
+            CatalogueFile {
                 name: "packs.ftl",
                 text: include_str!("../languages/de-DE/packs.ftl"),
             },
             CatalogueFile {
                 name: "plan.ftl",
                 text: include_str!("../languages/de-DE/plan.ftl"),
+            },
+            CatalogueFile {
+                name: "prices.ftl",
+                text: include_str!("../languages/de-DE/prices.ftl"),
             },
             CatalogueFile {
                 name: "print.ftl",

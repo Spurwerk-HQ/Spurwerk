@@ -6,6 +6,7 @@
 use spwk_project::api::Project;
 
 use crate::finding::Finding;
+use crate::report::Report;
 use crate::rule::CheckRule;
 
 /// The checks that are switched on.
@@ -21,14 +22,23 @@ impl PlanCheck {
         Self { rules }
     }
 
-    /// What all rules find in `project`, the worst first and otherwise in the order of the rules.
+    /// What all rules find in `project`, the worst first and otherwise in the order of the rules, or
+    /// `None` once `is_outdated` says that a newer Project waits.
     #[must_use]
-    pub fn findings(&self, project: &Project) -> Vec<Finding> {
-        let mut findings = Vec::new();
+    pub fn findings(
+        &self,
+        project: &Project,
+        is_outdated: &dyn Fn() -> bool,
+    ) -> Option<Vec<Finding>> {
+        let mut report = Report::new(is_outdated);
         for rule in &self.rules {
-            rule.check(project, &mut findings);
+            rule.check(project, &mut report);
+            if report.is_outdated() {
+                return None;
+            }
         }
+        let mut findings = report.into_findings();
         findings.sort_by_key(|finding| finding.severity);
-        findings
+        Some(findings)
     }
 }

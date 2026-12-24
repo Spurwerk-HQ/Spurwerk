@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -79,6 +79,12 @@ version 12):
 | `.xtq` | Scale definitions |
 | `.xti`, `.xtm` | Partial and module export |
 | CSV | Car inventory |
+
+Added 2026-12-24, observed in 400 layouts of the format versions 7, 10 and 12 and in the 351
+parameter files of an installed XTrackCAD 5.3.1: files up to version 10 mix UTF-8 with lines in
+Windows-1252; the end markers and the endpoint records differ between the versions; a layout only
+names its scale, and the gauge comes from the installation's `.xtq` file; a few parameter files hold
+entries with typing errors, which an importer has to report one by one (R-IO-17).
 
 **Parity** — XTrackCAD's areas and the requirements that cover them:
 

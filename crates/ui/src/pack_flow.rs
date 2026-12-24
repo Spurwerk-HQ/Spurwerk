@@ -38,8 +38,7 @@ use crate::pack_report::PackReport;
 const POLL: Duration = Duration::from_millis(50);
 
 /// The extension of a pack in one file, and that of the manifest of one in a folder.
-const ARCHIVE: &str = "zip";
-const MANIFEST: &[&str] = &["toml"];
+const PACK_FILES: [&str; 2] = ["zip", "toml"];
 
 /// What a place is chosen for.
 #[derive(Clone, Copy, Debug)]
@@ -211,8 +210,7 @@ impl PackFlow {
             PackChoice::Install => {
                 let kind = FileKind {
                     name: text(MessageId::new("pack-file-kind")),
-                    extension: ARCHIVE,
-                    others: MANIFEST,
+                    extensions: PACK_FILES.to_vec(),
                 };
                 let title = MessageId::new("pack-choose-title");
                 (Goal::Install, title, FilePurpose::Open(kind))

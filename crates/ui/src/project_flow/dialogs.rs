@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
-use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
@@ -28,6 +28,7 @@ use crate::project_flow::Next;
 use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
 use crate::project_flow::Step;
+use crate::project_list_dialog::ProjectListDialog;
 use crate::project_text;
 use crate::version_dialog;
 use crate::version_dialog::Recovery;
@@ -38,27 +39,34 @@ impl ProjectFlow {
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        (translator, lengths): (&Translator, LengthUnit),
-        mut dialog: ExportDialog,
+        (translator, lengths, languages): (&Translator, LengthUnit, &Languages),
+        mut dialog: Box<ExportDialog>,
     ) -> Step {
         let project = Arc::clone(&self.desk.state().project);
+        let catalogue = Arc::clone(&self.desk.state().catalogue);
+        let prices = Arc::clone(&self.desk.state().prices);
         let context = ExportContext {
             kit,
             translator,
             lengths,
             project: &project,
-            exporters: &self.exporters,
+            catalogue: &catalogue,
+            prices: &prices,
+            listed: self.listed.as_ref(),
+            exporters: &self.components.exporters,
             today: (self.today)(),
+            languages,
         };
-        match dialog.show(ui, context) {
+        let outcome = dialog.show(ui, context);
+        for image in dialog.take_wanted_images() {
+            self.desk.ask(ProjectRequest::ReadImage(Box::new(image)));
+        }
+        match outcome {
             DialogOutcome::Open => Step::Exporting(dialog),
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(export) => {
                 ui.request_repaint();
-                if let Some(title) = &export.title
-                    && let Ok(settings) = project.settings().clone().with_title(title.clone())
-                {
-                    let edit = Edit::ChangeSettings(settings);
+                for edit in dialog.edits(&project) {
                     self.desk.ask(ProjectRequest::Edit(edit));
                 }
                 self.choose(Goal::Export(export), translator)
@@ -88,7 +96,7 @@ impl ProjectFlow {
         match outcome {
             DialogOutcome::Open => Step::Asking(next),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(Answer::Discard) => self.go_on(ui, next, translator),
+            DialogOutcome::Chosen(Answer::Discard) => self.discard(ui, next),
             DialogOutcome::Chosen(Answer::Save) => {
                 if self.desk.state().file.is_some() {
                     self.desk.ask(ProjectRequest::Save);
@@ -113,7 +121,26 @@ impl ProjectFlow {
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(version) => {
                 ui.request_repaint();
-                Step::Settling(Next::Version(version))
+                self.desk.ask(ProjectRequest::OpenVersion(version));
+                Step::Opening
+            }
+        }
+    }
+
+    pub(super) fn project_list(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        mut dialog: ProjectListDialog,
+    ) -> Step {
+        match dialog.show(ui, kit, translator, self.desk.state()) {
+            DialogOutcome::Open => Step::Switching(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(opening) => {
+                ui.request_repaint();
+                self.desk.ask(ProjectRequest::Show(opening));
+                Step::Opening
             }
         }
     }
@@ -130,7 +157,8 @@ impl ProjectFlow {
             DialogOutcome::Open => return true,
             DialogOutcome::Cancelled => {}
             DialogOutcome::Chosen(Recovery::Open) => {
-                self.step = Step::Settling(Next::Version(version.key));
+                self.desk.ask(ProjectRequest::OpenVersion(version.key));
+                self.step = Step::Opening;
             }
             DialogOutcome::Chosen(Recovery::GiveUp) => {
                 self.desk.ask(ProjectRequest::GiveUp(version.key));
@@ -204,8 +232,13 @@ impl ProjectFlow {
             | ProjectNotice::NotExported(..)
             | ProjectNotice::NotKept(_)
             | ProjectNotice::NotImported(..)
+            | ProjectNotice::NotAttached(..)
             | ProjectNotice::CatalogueNotSaved(_)
-            | ProjectNotice::CatalogueUnread(_) => None,
+            | ProjectNotice::CatalogueUnread(_)
+            | ProjectNotice::LayoutNotImported(..)
+            | ProjectNotice::ListNotImported(..)
+            | ProjectNotice::PricesNotSaved(_)
+            | ProjectNotice::PricesUnread => None,
         }
     }
 }

@@ -3,28 +3,34 @@
 
 //! What the panels show of the layout.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::mem;
 use std::sync::Arc;
 
-use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
+use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::Figure;
-use spwk_ui_canvas::api::GridSnap;
+use spwk_ui_canvas::api::GridView;
 use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
+use spwk_ui_canvas::api::PlanPlace;
 use spwk_ui_canvas::api::PlanRequest;
 use spwk_ui_canvas::api::PlanView;
 use spwk_ui_canvas::api::Selection;
@@ -36,6 +42,7 @@ use spwk_ui_kit::api::Paragraph;
 
 use crate::catalogue_panel::CataloguePanel;
 use crate::catalogue_panel::CatalogueRequest;
+use crate::cut_dialog::CutDialog;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
@@ -43,6 +50,9 @@ use crate::inspector::Inspector;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
+use crate::parts_file::PartsFile;
+use crate::parts_file::PartsFileRequest;
+use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
@@ -57,15 +67,28 @@ pub(crate) struct LayoutViews {
     layers: LayerPanel,
     catalogue: CataloguePanel,
     parts: PartList,
+    parts_file: PartsFile,
     inspector: Inspector,
     selection: Selection,
     way: WayBetween,
-    grid_snap: GridSnap,
+    grid: GridView,
     /// The Project that the views were last shown for.
     opening: u64,
+    /// Where the user left the other open Projects.
+    left: BTreeMap<u64, LeftView>,
     requests: Vec<ViewRequest>,
     /// The last ID before pieces were asked for that are to be selected.
     awaited: Option<ObjectId>,
+    /// Track that a dialog would lay.
+    preview: Vec<Curve>,
+}
+
+/// What the user comes back to in a Project.
+#[derive(Debug, Default)]
+struct LeftView {
+    place: PlanPlace,
+    selection: Selection,
+    layers: LayerPanel,
 }
 
 /// What the user wants beyond the views.
@@ -79,8 +102,18 @@ pub(crate) enum ViewRequest {
     Place(Arc<Article>),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
+    /// Shows everything that is known about this article.
+    Describe(Arc<Article>),
     /// Goes to the imported data sets.
     ShowDataSets,
+    /// Asks for the price of a part.
+    Price(PriceForm),
+    /// Asks for a list of parts, or puts the opened one away.
+    PartsFile(PartsFileRequest),
+    /// Asks whether to cut an article.
+    Cut(CutDialog),
+    /// Fits a turnout, which is held at this place, into the line of this piece.
+    FitIn(Arc<Article>, Placement, ObjectId),
 }
 
 /// What the views are shown with.
@@ -91,6 +124,8 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) state: &'a ProjectState,
     pub(crate) wheel: Wheel,
     pub(crate) lengths: LengthUnit,
+    /// The list that the user has opened from a file.
+    pub(crate) listed: Option<&'a Arc<ListedParts>>,
 }
 
 impl LayoutViews {
@@ -98,19 +133,10 @@ impl LayoutViews {
         &self.selection
     }
 
-    /// Whether the keyboard acts on the plan.
-    pub(crate) fn has_plan_focus(&self, context: &Context) -> bool {
-        self.canvas.has_focus(context)
-    }
-
     /// Follows the Project before any view is shown.
     pub(crate) fn follow(&mut self, state: &ProjectState) {
         if self.opening != state.opening {
-            self.opening = state.opening;
-            self.selection = Selection::default();
-            self.canvas.show_all();
-            self.awaited = None;
-            self.layers = LayerPanel::default();
+            self.go_to(state);
         }
         let track = state.project.track();
         if self.awaited.is_some_and(|before| track.last_id() > before) {
@@ -120,6 +146,22 @@ impl LayoutViews {
         self.way.follow(&state.project, &self.selection);
         self.findings.follow(&state.findings);
         self.layers.follow(track);
+    }
+
+    /// Goes to another Project, to where the user left it.
+    fn go_to(&mut self, state: &ProjectState) {
+        let next = self.left.remove(&state.opening).unwrap_or_default();
+        let before = mem::replace(&mut self.opening, state.opening);
+        let left = LeftView {
+            place: self.canvas.seen_place(),
+            selection: mem::replace(&mut self.selection, next.selection),
+            layers: mem::replace(&mut self.layers, next.layers),
+        };
+        self.left.insert(before, left);
+        let is_open = |opening: &u64| state.open.iter().any(|open| open.opening == *opening);
+        self.left.retain(|opening, _| is_open(opening));
+        self.canvas.go_to(next.place);
+        self.awaited = None;
     }
 
     /// Selects the objects that the next edit makes.
@@ -156,20 +198,26 @@ impl LayoutViews {
         self.way.get()
     }
 
-    pub(crate) const fn grid_snap(&self) -> GridSnap {
-        self.grid_snap
+    pub(crate) const fn grid(&self) -> GridView {
+        self.grid
     }
 
-    /// Lets the dots of the grid draw pieces to them, or no longer.
-    pub(crate) const fn toggle_grid_snap(&mut self) {
-        self.grid_snap = match self.grid_snap {
-            GridSnap::Off => GridSnap::On,
-            GridSnap::On => GridSnap::Off,
-        };
+    pub(crate) const fn grid_mut(&mut self) -> &mut GridView {
+        &mut self.grid
     }
 
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
         self.canvas.zoom(zoom);
+    }
+
+    /// Shows track in the plan that a dialog would lay; returns whether it is other track than
+    /// before.
+    pub(crate) fn preview(&mut self, curves: &[Curve]) -> bool {
+        let is_new = self.preview != curves;
+        if is_new {
+            self.preview = curves.to_vec();
+        }
+        is_new
     }
 
     /// Brings `place` into view.
@@ -213,7 +261,13 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Parts {
-            self.parts.show(ui, context);
+            let form = self.parts.show(ui, context, &self.selection);
+            self.requests.extend(form.map(ViewRequest::Price));
+            return;
+        }
+        if panel == Panel::PartsFile {
+            let request = self.parts_file.show(ui, context);
+            self.requests.extend(request.map(ViewRequest::PartsFile));
             return;
         }
         if let Some(description) = description(panel) {
@@ -235,8 +289,9 @@ impl LayoutViews {
             },
             lengths: context.lengths,
             layer: self.layer_of_new_track(&context.state.project),
-            grid_snap: self.grid_snap,
+            grid: self.grid,
             findings: &context.state.findings,
+            preview: &self.preview,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
         self.follow_request(request, context.state);
@@ -256,6 +311,17 @@ impl LayoutViews {
             Some(PlanRequest::Annotate(figure, place)) => {
                 self.requests.push(ViewRequest::Annotate(figure, place));
             }
+            Some(PlanRequest::CutArticle(piece, point)) => {
+                self.requests
+                    .push(ViewRequest::Cut(CutDialog { piece, point }));
+            }
+            Some(PlanRequest::FitIn {
+                article,
+                placement,
+                line,
+            }) => self
+                .requests
+                .push(ViewRequest::FitIn(article, placement, line)),
             Some(_) | None => {}
         }
     }
@@ -276,14 +342,17 @@ impl LayoutViews {
             Some(CatalogueRequest::Take(article)) => {
                 self.requests.push(ViewRequest::Place(article));
             }
+            Some(CatalogueRequest::Describe(article)) => {
+                self.requests.push(ViewRequest::Describe(article));
+            }
             Some(CatalogueRequest::ShowDataSets) => self.requests.push(ViewRequest::ShowDataSets),
             None => {}
         }
     }
 
-    /// Lets the user place a piece of `article`.
-    pub(crate) fn take(&mut self, article: Arc<Article>) {
-        self.canvas.take(article);
+    /// Lets the user place a piece of `article`, whose track system has these `distances`.
+    pub(crate) fn take(&mut self, article: Arc<Article>, distances: TrackDistances) {
+        self.canvas.take(article, distances);
     }
 
     /// Whether the user is about to place a piece.
@@ -313,7 +382,7 @@ impl LayoutViews {
 
     /// What the user wants since the last call.
     pub(crate) fn take_requests(&mut self) -> Vec<ViewRequest> {
-        std::mem::take(&mut self.requests)
+        mem::take(&mut self.requests)
     }
 }
 
@@ -326,7 +395,8 @@ const fn description(panel: Panel) -> Option<MessageId> {
         | Panel::Layers
         | Panel::Inspector
         | Panel::Catalogue
-        | Panel::Parts => {
+        | Panel::Parts
+        | Panel::PartsFile => {
             return None;
         }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),

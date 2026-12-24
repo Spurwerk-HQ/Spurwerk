@@ -19,6 +19,12 @@
       "id": 11,
       "layer": 2,
       "locked": true,
+      "look": {
+        "lineType": "dashDot",
+        "lineWidth": {
+          "kind": "heavy"
+        }
+      },
       "shape": {
         "endsMm": [
           [
@@ -38,6 +44,21 @@
       "layer": 1,
       "locked": false,
       "shape": {
+        "anchors": [
+          {
+            "endpoint": 0,
+            "kind": "end",
+            "piece": 3
+          },
+          {
+            "atMm": [
+              239.0,
+              -20.0
+            ],
+            "kind": "within",
+            "piece": 3
+          }
+        ],
         "endsMm": [
           [
             0.0,
@@ -117,9 +138,97 @@
           119.5,
           0.0
         ],
+        "files": [
+          {
+            "sha256": "a8cbdd3ab6b09f1a0249315ea90e1b9892e378060febd67e7570b4de444acb05",
+            "title": "Einkaufszettel"
+          }
+        ],
         "kind": "note",
         "link": "https://example.org/signal",
         "text": "Hier fehlt noch ein Signal."
+      }
+    },
+    {
+      "id": 17,
+      "layer": 1,
+      "locked": false,
+      "look": {
+        "colour": [
+          176,
+          176,
+          160
+        ],
+        "filled": true,
+        "lineWidth": {
+          "kind": "real",
+          "widthMm": 3.0
+        }
+      },
+      "shape": {
+        "curves": [
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                600.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.05,
+              0.05
+            ],
+            "kind": "sweep",
+            "lengthMm": 62.83185307179586,
+            "start": {
+              "atMm": [
+                800.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                800.0,
+                40.0
+              ],
+              "directionDeg": 180.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 40.0,
+            "start": {
+              "atMm": [
+                600.0,
+                40.0
+              ],
+              "directionDeg": -90.0
+            }
+          }
+        ],
+        "kind": "path"
       }
     }
   ],
@@ -382,6 +491,153 @@
         "atMm": [
           -500.0,
           0.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
+      }
+    },
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "cut": true,
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              80.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 80.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 40,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -100.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
+      }
+    },
+    {
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              160.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          },
+          {
+            "atMm": [
+              155.29142706151242,
+              -20.44450422655902
+            ],
+            "directionDeg": -14.999999999999982
+          }
+        ],
+        "positions": [
+          {
+            "name": "Normal",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 160.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          },
+          {
+            "name": "Reverse",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    -0.0016666666666666668,
+                    -0.0016666666666666668
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 157.07963267948963,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 41,
+      "importedAs": {
+        "brand": "Beispiel",
+        "name": "Weiche rechts",
+        "number": "4711",
+        "tool": "Example planner"
+      },
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -200.0
         ],
         "mirrored": false,
         "rotationDeg": 0.0

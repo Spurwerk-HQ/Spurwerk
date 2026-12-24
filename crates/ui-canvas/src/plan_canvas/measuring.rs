@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Measuring with the ruler and the protractor (design system 14 §3).
+//! Measuring with the ruler, with the protractor and along the track (design system 14 §3).
 
 use eframe::egui::PointerButton;
 use eframe::egui::Response;
@@ -17,7 +17,9 @@ use spwk_l10n::api::Number;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::LengthToken;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::MeasuredWay;
 use spwk_ui_kit::api::is_focus_visible;
 
 use super::PlanCanvas;
@@ -27,11 +29,15 @@ use crate::camera::Camera;
 use crate::keyboard::KeyAction;
 use crate::marks::Marks;
 use crate::measurement;
+use crate::measurement::Instrument;
 use crate::measurement::Measurement;
 use crate::measurement::Reading;
 use crate::navigation;
 use crate::selection::Selection;
 use crate::tool::Tool;
+
+/// How far a point of a measurement may lie beside the track on which it was set, in millimetres.
+const BESIDE: f64 = 0.01;
 
 impl PlanCanvas {
     /// Begins to measure at the focused object, or in the middle of the view, once the tool is in
@@ -91,9 +97,18 @@ impl PlanCanvas {
             ui.set_cursor_icon(self.tool.pointer());
         }
         let snapping = feedback::snapping(ui, view, camera);
+        let reach = camera.reach(view.kit.length(LengthToken::SizeTargetMin));
+        let track = view.project.track();
+        let (instrument, plan) = (measurement.instrument(), &self.plan);
         let on_plan = |at| {
             let point = camera.to_plan(at, response.rect);
-            snapping.annotated_to(view.project.track(), point)
+            match instrument {
+                Instrument::Ruler | Instrument::Protractor => snapping.annotated_to(track, point),
+                Instrument::TrackWay => {
+                    let place = plan.on_track(track, point, reach);
+                    place.map_or(point, |place| place.position)
+                }
+            }
         };
         if response.drag_started_by(PointerButton::Primary)
             && let Some(pressed) = ui.input(|input| input.pointer.press_origin())
@@ -126,7 +141,16 @@ impl PlanCanvas {
         };
         match action {
             KeyAction::Go(direction, _) => measurement.go(direction, view.project.track()),
-            KeyAction::Nudge(distance) => measurement.nudge(distance),
+            KeyAction::Nudge(distance) => {
+                measurement.nudge(distance);
+                if measurement.instrument() == Instrument::TrackWay {
+                    let reach = distance.length() + BESIDE;
+                    let track = view.project.track();
+                    if let Some(place) = self.plan.on_track(track, measurement.next(), reach) {
+                        measurement.follow(place.position);
+                    }
+                }
+            }
             KeyAction::Inspect => measurement.set(measurement.next()),
             KeyAction::Cancel => {
                 if !measurement.clear() {
@@ -148,6 +172,17 @@ impl PlanCanvas {
         }
     }
 
+    /// The shortest way along the track between two points on it.
+    fn way_between(&self, view: PlanView<'_>, ends: [DVec2; 2]) -> Option<MeasuredWay> {
+        let track = view.project.track();
+        // A joint lies on both of its pieces.
+        let [from, to] = ends.map(|end| self.plan.places_on_track(track, end, BESIDE));
+        let to: Vec<_> = to.collect();
+        let pairs = from.flat_map(|from| to.iter().map(move |to| (from, *to)));
+        let ways = pairs.filter_map(|(from, to)| track.measured_way(from, to));
+        ways.min_by(|one, other| one.length.total_cmp(&other.length))
+    }
+
     /// Draws the measurement and says its result.
     pub(super) fn paint_measurement(
         &self,
@@ -159,18 +194,29 @@ impl PlanCanvas {
         let Some(measurement) = &self.measurement else {
             return;
         };
-        match measurement.reading() {
-            Reading::Point(at) => marks.measured_points(&[at]),
-            Reading::Way(ends) => {
+        let text = match (measurement.instrument(), measurement.reading()) {
+            (_, reading @ Reading::Point(at)) => {
+                marks.measured_points(&[at]);
+                reading_text(reading, view)
+            }
+            (Instrument::TrackWay, Reading::Way(ends)) => {
+                let way = self.way_between(view, ends);
+                let curves = way.as_ref().map(|way| way.curves.as_slice());
+                marks.followed(curves.unwrap_or_default());
+                marks.measured_points(&ends);
+                way_text(way.map(|way| way.length), view)
+            }
+            (_, reading @ Reading::Way(ends)) => {
                 marks.ruler(ends, view.lengths);
                 marks.measured_points(&ends);
+                reading_text(reading, view)
             }
-            Reading::Corner { at, ways } => {
+            (_, reading @ Reading::Corner { at, ways }) => {
                 marks.protractor(at, ways);
                 marks.measured_points(&[at, ways[0], ways[1]]);
+                reading_text(reading, view)
             }
-        }
-        let text = reading_text(measurement.reading(), view);
+        };
         let at = marks.camera.to_screen(measurement.next(), response.rect);
         let place = marks.label(at, text.clone());
         let id = response.id.with("measurement");
@@ -181,6 +227,18 @@ impl PlanCanvas {
             ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));
         }
     }
+}
+
+/// How long the way along the track is, if there is one.
+fn way_text(length: Option<Length>, view: PlanView<'_>) -> String {
+    let translator = view.translator;
+    let Some(length) = length else {
+        let text = translator.text(MessageId::new("plan-measured-no-track"));
+        return text.into_owned();
+    };
+    let length = translator.length_with_unit(length, view.lengths);
+    let values = Arguments::new().text("distance", &length);
+    translator.text_with(MessageId::new("plan-measured-track"), &values)
 }
 
 fn reading_text(reading: Reading, view: PlanView<'_>) -> String {

@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What a layout of another program holds, before it becomes a Project (R-IO-2, R-IO-17, design
+//! system 13 §13).
+
+use std::borrow::Cow;
+use std::sync::Arc;
+
+use eframe::egui::Ui;
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
+use spwk_l10n::api::Translator;
+use spwk_layout_import::api::PieceGroup;
+use spwk_layout_import::api::Recognition;
+use spwk_ports_interchange::api::LayoutProblem;
+use spwk_ports_interchange::api::LeftOut;
+use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::ActionKind;
+use spwk_ui_kit::api::ColumnKind;
+use spwk_ui_kit::api::Dialog;
+use spwk_ui_kit::api::DialogKind;
+use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Paragraph;
+use spwk_ui_kit::api::TableRows;
+
+use crate::dialog_table::DialogColumn;
+use crate::dialog_table::DialogTable;
+use crate::dialog_table::RowRequest;
+use crate::layout_preview::LayoutPreview;
+use crate::layout_text;
+
+const COLUMNS: [DialogColumn; 3] = [
+    DialogColumn::text(MessageId::new("layout-entry"), 1.4),
+    DialogColumn {
+        title: MessageId::new("layout-count"),
+        kind: ColumnKind::Number,
+        share: 0.6,
+    },
+    DialogColumn::text(MessageId::new("layout-result"), 2.0),
+];
+
+/// The dialog about one file.
+#[derive(Debug)]
+pub(crate) struct LayoutDialog {
+    preview: Arc<LayoutPreview>,
+    /// The current row.
+    current: usize,
+}
+
+/// A row of the table.
+enum Entry<'a> {
+    Problem(&'a LayoutProblem),
+    /// A piece that no track fits, with its line.
+    Unshaped(usize),
+    Pieces(&'a PieceGroup),
+    /// Drawings or notes with this name.
+    Drawn(MessageId, usize),
+    LeftOut(LeftOut, usize),
+}
+
+struct Rows<'a> {
+    entries: Vec<Entry<'a>>,
+    current: usize,
+    translator: &'a Translator,
+    unit: LengthUnit,
+}
+
+impl TableRows for Rows<'_> {
+    fn count(&self) -> usize {
+        self.entries.len()
+    }
+
+    fn id(&self, row: usize) -> u64 {
+        u64::try_from(row).unwrap_or(u64::MAX)
+    }
+
+    fn text(&self, row: usize, column: usize) -> Cow<'_, str> {
+        let translator = self.translator;
+        let count = |count| {
+            let count = translator.conventions().format_number(Number::whole(count));
+            Cow::Owned(count)
+        };
+        let place = |line| Cow::Owned(layout_text::place(line, translator));
+        let Some(entry) = self.entries.get(row) else {
+            return Cow::default();
+        };
+        match (entry, column) {
+            (Entry::Problem(problem), 0) => place(problem.line),
+            (Entry::Problem(problem), 2) => {
+                Cow::Owned(layout_text::problem(&problem.kind, translator, self.unit))
+            }
+            (Entry::Unshaped(line), 0) => place(Some(*line)),
+            (Entry::Unshaped(_), 2) => translator.text(MessageId::new("layout-unshaped")),
+            (Entry::Pieces(group), 0) => Cow::Owned(layout_text::piece(group, translator)),
+            (Entry::Pieces(group), 1) => count(group.count),
+            (Entry::Pieces(group), 2) => translator.text(layout_text::result(group)),
+            (Entry::Drawn(name, _), 0) => translator.text(*name),
+            (Entry::Drawn(..), 2) => translator.text(MessageId::new("layout-taken-over")),
+            (Entry::LeftOut(kind, _), 0) => translator.text(layout_text::left_out(*kind)),
+            (Entry::Drawn(_, number) | Entry::LeftOut(_, number), 1) => count(*number),
+            (Entry::LeftOut(..), 2) => translator.text(MessageId::new("layout-left-out")),
+            _ => Cow::default(),
+        }
+    }
+
+    fn is_selected(&self, row: usize) -> bool {
+        row == self.current
+    }
+}
+
+impl LayoutDialog {
+    pub(crate) const fn new(preview: Arc<LayoutPreview>) -> Self {
+        let current = 0;
+        Self { preview, current }
+    }
+
+    /// Shows the dialog until the user decides; the outcome holds what is opened.
+    pub(crate) fn show(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        (translator, unit): (&Translator, LengthUnit),
+    ) -> DialogOutcome<Arc<LayoutPreview>> {
+        let title = translator.text(MessageId::new("layout-title"));
+        let cancel = translator.text(MessageId::new("dialog-cancel"));
+        let open = translator.text(MessageId::new("layout-open"));
+        let preview = Arc::clone(&self.preview);
+        let summary = summary(&preview, translator);
+        let mut dialog = Dialog::new("layout", &title, &cancel).kind(DialogKind::Preview);
+        if !preview.import.is_empty() {
+            dialog = dialog.action(ActionKind::Default, &open, Arc::clone(&preview));
+        }
+        dialog.show(ui, kit, |ui| {
+            for (place, paragraph) in summary.iter().enumerate() {
+                Paragraph::new(place, paragraph).show(ui, kit);
+            }
+            let rows = Rows {
+                entries: entries(&preview),
+                current: self.current,
+                translator,
+                unit,
+            };
+            if rows.count() == 0 {
+                return;
+            }
+            let table = DialogTable {
+                id: "layout",
+                label: MessageId::new("layout-list"),
+                columns: &COLUMNS,
+            };
+            if let Some(RowRequest::Select(row) | RowRequest::Open(row)) =
+                table.show(ui, (kit, translator), &rows, self.current)
+            {
+                self.current = row;
+            }
+        })
+    }
+}
+
+/// What needs attention comes first, then the pieces and drawings, then what is left out.
+fn entries(preview: &LayoutPreview) -> Vec<Entry<'_>> {
+    let import = &preview.import;
+    let problems = import.problems().iter().map(Entry::Problem);
+    let unshaped = import.unshaped().iter().copied().map(Entry::Unshaped);
+    let pieces = import.groups().iter().map(Entry::Pieces);
+    let drawn = [
+        (MessageId::new("layout-drawings"), import.drawings()),
+        (MessageId::new("layout-notes"), import.notes()),
+    ];
+    let drawn = drawn.into_iter().filter(|(_, count)| *count > 0);
+    let drawn = drawn.map(|(name, count)| Entry::Drawn(name, count));
+    let left_out = import.left_out().iter();
+    let left_out = left_out.map(|(kind, count)| Entry::LeftOut(*kind, *count));
+    let track = problems.chain(unshaped).chain(pieces);
+    track.chain(drawn).chain(left_out).collect()
+}
+
+/// The paragraphs above the table.
+fn summary(preview: &LayoutPreview, translator: &Translator) -> Vec<String> {
+    let LayoutPreview { name, import } = preview;
+    let name = Arguments::new().text("name", name);
+    let counted = |id, count: usize| {
+        let arguments = name.clone().number("count", Number::whole(count));
+        translator.text_with(id, &arguments)
+    };
+    let groups = import.groups();
+    let all: usize = groups.iter().map(|group| group.count).sum();
+    let recognised = |group: &&PieceGroup| matches!(group.recognition, Recognition::Article(_));
+    let recognised = groups.iter().filter(recognised);
+    let recognised = recognised.map(|group| group.count).sum();
+    let mut summary = Vec::new();
+    if all == 0 {
+        let id = if import.is_empty() {
+            MessageId::new("layout-empty")
+        } else {
+            MessageId::new("layout-only-drawings")
+        };
+        summary.push(translator.text_with(id, &name));
+    } else {
+        summary.push(counted(MessageId::new("layout-found"), all));
+        summary.push(if recognised == 0 {
+            translator.text(MessageId::new("layout-no-articles")).into()
+        } else if recognised == all {
+            translator
+                .text(MessageId::new("layout-all-articles"))
+                .into()
+        } else {
+            counted(MessageId::new("layout-some-articles"), recognised)
+        });
+    }
+    let is_unknown = |group: &PieceGroup| group.recognition == Recognition::Unknown;
+    if groups.iter().any(is_unknown) {
+        summary.push(translator.text(MessageId::new("layout-advice")).into());
+    }
+    let problems = import.problems().len() + import.unshaped().len();
+    if problems > 0 {
+        summary.push(counted(MessageId::new("layout-problems"), problems));
+    }
+    summary
+}

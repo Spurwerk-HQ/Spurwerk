@@ -33,3 +33,9 @@ spwk-ui-kit.workspace = true
 [dev-dependencies]
 egui_kittest.workspace = true
 proptest.workspace = true
+spwk-testkit.workspace = true
+
+[[bench]]
+name = "pan_and_zoom"
+path = "benches/pan_and_zoom/main.rs"
+harness = false

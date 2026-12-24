@@ -13,6 +13,13 @@ const LINEAR_SEGMENT_END: f64 = 0.040_45;
 /// Light that a screen reflects even where it shows black (WCAG 2.2).
 const FLARE: f64 = 0.05;
 
+/// The contrast of words that can be read (WCAG 2.2, 1.4.3).
+const LEGIBLE: f64 = 4.5;
+/// In how many steps ink is mixed into a colour that cannot.
+const MIXING_STEPS: u16 = 10;
+/// The share of its colour in a filled area, as parts of a whole.
+const TINT: [u16; 2] = [3, 10];
+
 /// An sRGB colour with 8 bits per channel and straight alpha.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Colour {
@@ -70,6 +77,36 @@ impl Colour {
         }
         let (first, second) = (self.over(ground).luminance(), ground.luminance());
         (first.max(second) + FLARE) / (first.min(second) + FLARE)
+    }
+
+    /// The colour that comes closest to this one, which the user chose, and can be read on `ground`:
+    /// as much of `ink` is mixed in as it needs.
+    #[must_use]
+    pub fn legible_on(self, ground: Self, ink: Self) -> Self {
+        let mut mixed = (0..=MIXING_STEPS).map(|step| self.mixed(ink, step, MIXING_STEPS));
+        let legible = mixed.find(|colour| colour.contrast_on(ground) >= LEGIBLE);
+        legible.unwrap_or(ink)
+    }
+
+    /// The colour of an area that the user filled with this one, light enough on `ground` that
+    /// lines and words over it can be read.
+    #[must_use]
+    pub fn tint_on(self, ground: Self) -> Self {
+        let [part, whole] = TINT;
+        ground.mixed(self, part, whole)
+    }
+
+    /// This colour with `part` of `whole` parts of `other`.
+    fn mixed(self, other: Self, part: u16, whole: u16) -> Self {
+        let mix = |own: u8, other: u8| {
+            let sum = u16::from(own) * (whole - part) + u16::from(other) * part;
+            u8::try_from((sum + whole / 2) / whole).unwrap_or(u8::MAX)
+        };
+        Self::opaque(
+            mix(self.red, other.red),
+            mix(self.green, other.green),
+            mix(self.blue, other.blue),
+        )
     }
 
     /// The colour that shows where this one is drawn on an opaque `ground`.
@@ -130,6 +167,22 @@ mod tests {
             Colour::from_hex("#3C1F66"),
             Some(Colour::opaque(0x3C, 0x1F, 0x66))
         );
+    }
+
+    #[test]
+    fn a_colour_of_the_user_can_be_read_on_every_ground() {
+        let [black, white] = [0, u8::MAX].map(|grey| Colour::opaque(grey, grey, grey));
+        let dark = Colour::opaque(30, 30, 34);
+        let red = Colour::opaque(200, 0, 0);
+        assert_eq!(red.legible_on(white, black), red);
+        for (ground, ink) in [(white, black), (dark, white)] {
+            for colour in [black, white, red, Colour::opaque(0, 0, 255)] {
+                let seen = colour.legible_on(ground, ink);
+                assert!(seen.contrast_on(ground) >= LEGIBLE, "{colour} on {ground}");
+                let area = colour.tint_on(ground);
+                assert!(ink.contrast_on(area) >= LEGIBLE, "{colour} on {ground}");
+            }
+        }
     }
 
     #[test]

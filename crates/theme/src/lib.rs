@@ -16,6 +16,7 @@ mod error;
 mod font;
 mod installed;
 mod limit;
+mod line_pattern;
 mod manifest;
 mod pack;
 mod print;

@@ -1,6 +1,6 @@
 [package]
 name = "spwk-import-xtrackcad"
-description = "Reads XTrackCAD parameter files into the Catalogue."
+description = "Reads the parameter files and the layouts of XTrackCAD."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,7 +22,10 @@ spwk-geometry.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-interchange.workspace = true
 spwk-shared-kernel.workspace = true
+spwk-track.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+spwk-layout-import.workspace = true
 spwk-testkit.workspace = true

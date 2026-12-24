@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The dialogs about what other programs bring into the Catalogue.
+//! The dialogs about files of other programs.
 
 use std::sync::Arc;
 
 use eframe::egui::Ui;
-use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::CatalogueCommand;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 
-use crate::data_set_dialog;
 use crate::data_set_dialog::DataSetChoice;
 use crate::data_set_dialog::DataSetDialog;
+use crate::data_set_dialog::DataSets;
 use crate::data_set_dialog::ImportOffer;
 use crate::import_dialog::ImportDialog;
+use crate::layout_dialog::LayoutDialog;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
@@ -24,7 +26,7 @@ use crate::project_flow::Step;
 impl ProjectFlow {
     /// What the user wants with a file of another program, if this build can read one.
     pub(super) fn import_goal(&self) -> Option<Goal> {
-        self.importers.first().copied().map(Goal::Import)
+        self.components.importers.first().copied().map(Goal::Import)
     }
 
     pub(super) fn data_set_dialog(
@@ -35,40 +37,50 @@ impl ProjectFlow {
         mut dialog: DataSetDialog,
     ) -> Step {
         let goal = self.import_goal();
-        let offer = match goal {
-            Some(_) => ImportOffer::Offered,
-            None => ImportOffer::Missing,
+        let state = self.desk.state();
+        let sets = DataSets {
+            catalogue: Arc::clone(&state.catalogue),
+            history: state.catalogue_history,
+            offer: match goal {
+                Some(_) => ImportOffer::Offered,
+                None => ImportOffer::Missing,
+            },
         };
-        let catalogue = Arc::clone(&self.desk.state().catalogue);
-        match dialog.show(ui, kit, translator, (catalogue.imports(), offer)) {
-            DialogOutcome::Open => Step::ShowingDataSets(dialog),
-            DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(choice) => {
+        let request = match dialog.show(ui, kit, translator, &sets) {
+            DialogOutcome::Open => return Step::ShowingDataSets(dialog),
+            DialogOutcome::Cancelled => return Step::Idle,
+            DialogOutcome::Chosen(DataSetChoice::Import) => {
                 ui.request_repaint();
-                match choice {
-                    DataSetChoice::Remove(set) => Step::Removing(set),
-                    DataSetChoice::Import => {
-                        goal.map_or(Step::Idle, |goal| self.choose(goal, translator))
-                    }
-                }
+                return goal.map_or(Step::Idle, |goal| self.choose(goal, translator));
             }
-        }
+            DialogOutcome::Chosen(DataSetChoice::Remove(id)) => {
+                ProjectRequest::ChangeCatalogue(CatalogueCommand::RemoveImport(id))
+            }
+            DialogOutcome::Chosen(DataSetChoice::Undo) => ProjectRequest::UndoCatalogue,
+            DialogOutcome::Chosen(DataSetChoice::Redo) => ProjectRequest::RedoCatalogue,
+        };
+        self.desk.ask(request);
+        ui.request_repaint();
+        Step::ShowingDataSets(dialog)
     }
 
-    pub(super) fn removal_dialog(
+    /// Shows what a layout holds; the user decides whether it becomes a Project.
+    pub(super) fn layout_dialog(
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        translator: &Translator,
-        set: Arc<ImportedSet>,
+        language: (&Translator, LengthUnit),
+        mut dialog: LayoutDialog,
     ) -> Step {
-        match data_set_dialog::confirm_removal(ui, kit, translator, &set) {
-            DialogOutcome::Open => return Step::Removing(set),
-            DialogOutcome::Cancelled => {}
-            DialogOutcome::Chosen(()) => self.desk.ask(ProjectRequest::RemoveImport(set.id())),
+        match dialog.show(ui, kit, language) {
+            DialogOutcome::Open => Step::PreviewingLayout(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(preview) => {
+                self.desk.ask(ProjectRequest::OpenLayout(preview));
+                ui.request_repaint();
+                Step::Opening
+            }
         }
-        ui.request_repaint();
-        Step::ShowingDataSets(DataSetDialog::default())
     }
 
     pub(super) fn import_dialog(
@@ -82,7 +94,8 @@ impl ProjectFlow {
             DialogOutcome::Open => Step::Importing(dialog),
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(set) => {
-                self.desk.ask(ProjectRequest::Import(set));
+                let import = CatalogueCommand::Import(set);
+                self.desk.ask(ProjectRequest::ChangeCatalogue(import));
                 ui.request_repaint();
                 Step::Opening
             }

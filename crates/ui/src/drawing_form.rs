@@ -5,6 +5,8 @@
 
 use eframe::egui::Ui;
 use glam::DVec2;
+use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::WebAddress;
@@ -50,13 +52,15 @@ impl DrawingForm {
             | DrawingShape::Dimension(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_)
             | DrawingShape::Text(_) => None,
         };
         let link = link.unwrap_or_default();
         Self { shape, link }
     }
 
-    pub(crate) const fn figure(&self) -> Figure {
+    /// The kind that the user can choose, or `None` for a path.
+    pub(crate) const fn figure(&self) -> Option<Figure> {
         Figure::of(&self.shape)
     }
 
@@ -113,6 +117,15 @@ impl DrawingForm {
                     &mut frame.height,
                 );
             }
+            DrawingShape::Path(_) => {
+                let old = self.shape.start().position;
+                let mut new = old;
+                point(ui, form, START, &mut new);
+                if new != old {
+                    let movement = Placement::new(new - old, Angle::ZERO);
+                    self.shape = self.shape.clone().placed(movement);
+                }
+            }
             DrawingShape::Text(label) => {
                 text(ui, form, &mut label.text);
                 pose(ui, form, START, &mut label.start);
@@ -143,9 +156,8 @@ impl DrawingForm {
             DrawingShape::Line(_)
             | DrawingShape::Dimension(_)
             | DrawingShape::Rectangle(_)
-            | DrawingShape::Ellipse(_) => {
-                (MessageId::new("drawing-impossible"), ParagraphKind::Error)
-            }
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_) => (MessageId::new("drawing-impossible"), ParagraphKind::Error),
         };
         let text = form.translator.text(text);
         Paragraph::new("missing", &text)
@@ -170,7 +182,7 @@ fn ends(shape: &DrawingShape) -> [DVec2; 2] {
             let [one, _, other, _] = frame.corners();
             [one, other]
         }
-        DrawingShape::Text(_) | DrawingShape::Note(_) => {
+        DrawingShape::Path(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => {
             let start = shape.start().position;
             [start, opposite(start)]
         }
@@ -184,7 +196,8 @@ const fn words(shape: &mut DrawingShape) -> Option<&mut String> {
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
-        | DrawingShape::Ellipse(_) => None,
+        | DrawingShape::Ellipse(_)
+        | DrawingShape::Path(_) => None,
     }
 }
 
@@ -250,7 +263,7 @@ mod tests {
         );
         for figure in Figure::ALL {
             form.turn_into(figure);
-            assert_eq!(form.figure(), figure);
+            assert_eq!(form.figure(), Some(figure));
             let start = form.shape.points()[0];
             assert!(start.distance(DVec2::X) < 300.0, "{form:?}");
         }

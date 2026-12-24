@@ -6,9 +6,9 @@
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Ui;
+use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
-use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_shared_kernel::api::Length;
@@ -17,19 +17,19 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_track::api::DrawingShape;
-use spwk_track::api::DrawnTrack;
 use spwk_track::api::Insulation;
-use spwk_track::api::Undrawn;
 use spwk_ui_kit::api::is_focus_visible;
 use spwk_ui_kit::api::paint_focus_ring;
 
 use super::PlanCanvas;
 use super::PlanView;
 use crate::camera::Camera;
+use crate::figure::Figure;
 use crate::gesture::Gesture;
-use crate::gesture::GridSnap;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
+use crate::grid_view::GridSnap;
+use crate::look::DrawnLook;
 use crate::marks::Marks;
 use crate::selection::Selection;
 use crate::tool::Tool;
@@ -55,7 +55,10 @@ impl PlanCanvas {
         let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
         let seen = camera.seen(response.rect.size());
         self.paint_insulation(view, &marks, seen);
-        self.paint_annotations(view, &marks, seen);
+        self.paint_symbols(view, &marks, seen);
+        for curve in view.preview {
+            marks.outline_of_curve(curve, self.plan.new_half_width());
+        }
         let chosen = selection.objects().iter();
         let chosen: Vec<_> = chosen
             .filter_map(|id| self.plan.piece(*id))
@@ -70,6 +73,10 @@ impl PlanCanvas {
         let annotations = selection.objects().iter();
         for annotation in annotations.filter_map(|id| self.plan.annotation(*id)) {
             marks.outline_of_drawing(&annotation.object.shape, movement);
+        }
+        let placeholders = selection.objects().iter();
+        for placeholder in placeholders.filter_map(|id| self.plan.placeholder(*id)) {
+            marks.outline_of_placeholder(placeholder, movement);
         }
         if let Some(Gesture::Band { from, to }) = self.gesture {
             marks.band(from, to);
@@ -87,7 +94,8 @@ impl PlanCanvas {
             Tool::Draw => self.paint_drawn(ui, view, response, &marks),
             Tool::Annotate(_) => self.paint_annotated(ui, view, response, &marks),
             Tool::Measure(_) => self.paint_measurement(ui, view, response, &marks),
-            Tool::Select | Tool::Cut => {}
+            Tool::Select => self.paint_bent(ui, view, &marks),
+            Tool::Cut => {}
         }
         if response.has_focus()
             && is_focus_visible(ui)
@@ -103,35 +111,67 @@ impl PlanCanvas {
 
     /// Where an object lies on the screen.
     fn place(&self, id: ObjectId, view: PlanView<'_>, camera: Camera, seen: Rect) -> Option<Rect> {
-        if let Some(annotation) = self.plan.annotation(id) {
-            let symbol = view.kit.length(LengthToken::SizeIconSmall);
-            return Some(annotation.place(camera, seen, symbol));
-        }
-        let bounds = self.plan.extent(id)?;
-        let corners = [bounds.least(), bounds.greatest()];
-        let [one, other] = corners.map(|corner| camera.to_screen(corner, seen));
-        Some(Rect::from_two_pos(one, other))
+        let least = match self.plan.piece(id) {
+            Some(_) => 0.0,
+            None => view.kit.length(LengthToken::SizeIconSmall),
+        };
+        Some(camera.place_of(self.plan.extent(id)?, seen, least))
     }
 
-    /// The drawing objects, which lie over the track.
-    fn paint_annotations(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+    /// The placeholders and the drawing objects, which lie over the track.
+    fn paint_symbols(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
         // Symbols and figures reach beyond the shape itself.
         let more = marks
             .camera
             .reach(view.kit.length(LengthToken::SizeTargetMin));
+        for placeholder in self.plan.placeholders_in(seen.grown(more)) {
+            marks.placeholder(placeholder);
+        }
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
-            marks.drawing(&annotation.object.shape, annotation.colour, figures);
+            marks.drawing(&annotation.object.shape, annotation.look, figures);
         }
+    }
+
+    /// The place on the track to which a drawing object draws the pointer at `point`: a free endpoint,
+    /// or for a dimension line whatever it can measure.
+    fn caught(
+        &self,
+        view: PlanView<'_>,
+        snapping: Snapping,
+        figure: Figure,
+        point: DVec2,
+    ) -> Option<DVec2> {
+        let (track, reach) = (view.project.track(), snapping.reach?);
+        if figure == Figure::Dimension {
+            return self.plan.measured_place(track, point, reach.millimetres());
+        }
+        let (_, end) = track.open_end_near(point, reach)?;
+        Some(end.position)
+    }
+
+    /// Where a drawing object begins or ends that is drawn to `point`: on the track nearby, or else at
+    /// the next dot.
+    pub(super) fn annotated_to(
+        &self,
+        view: PlanView<'_>,
+        snapping: Snapping,
+        figure: Figure,
+        point: DVec2,
+    ) -> DVec2 {
+        let caught = self.caught(view, snapping, figure, point);
+        caught.unwrap_or_else(|| snapping.on_grid(point))
     }
 
     /// The drawing object that the drag draws, or the free endpoint where a drag would begin.
     fn paint_annotated(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
-        let track = view.project.track();
+        let Tool::Annotate(figure) = self.tool else {
+            return;
+        };
         let snapping = snapping(ui, view, marks.camera);
         let ring = |point| {
-            if let Some((_, end)) = track.open_end_near(point, snapping.reach()) {
-                marks.snap_ring(end.position);
+            if let Some(place) = self.caught(view, snapping, figure, point) {
+                marks.snap_ring(place);
             }
         };
         let pointer = response.hover_pos();
@@ -142,14 +182,14 @@ impl PlanCanvas {
             return;
         };
         ring(from);
-        let [from, to] = [from, to].map(|point| snapping.annotated_to(track, point));
+        let [from, to] = [from, to].map(|at| self.annotated_to(view, snapping, figure, at));
         let shape = figure.shape(from, to);
         if !shape.is_valid() {
             return;
         }
         let colour = view.kit.colour(ColourToken::SelectionIndicator);
         let figures = |length| view.translator.length_with_unit(length, view.lengths);
-        marks.drawing(&shape, colour, figures);
+        marks.drawing(&shape, DrawnLook::usual(colour), figures);
         if let Some(pointer) = ui.pointer_latest_pos() {
             marks.label(pointer, annotated_text(&shape, view));
         }
@@ -168,45 +208,6 @@ impl PlanCanvas {
             if let Some((placed, end)) = place.filter(|(placed, _)| placed.bounds.meets(seen)) {
                 marks.insulation(end, insulation, placed.half_gauge());
             }
-        }
-    }
-
-    /// The track that the drag draws, or the open endpoint where a drag would begin.
-    fn paint_drawn(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
-        let track = view.project.track();
-        let snapping = snapping(ui, view, marks.camera);
-        let reach = snapping.reach();
-        let Some(Gesture::Draw { from, to }) = self.gesture else {
-            let pointer = response.hover_pos();
-            let place = pointer.map(|at| marks.camera.to_plan(at, response.rect));
-            if let Some((_, end)) = place.and_then(|at| track.open_end_near(at, reach)) {
-                marks.snap_ring(end.position);
-            }
-            return;
-        };
-        let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
-        let minimum = view.project.settings().minimum_radius();
-        let drawn = match track.draw(from, to, reach, minimum) {
-            Ok(drawn) => drawn,
-            Err(Undrawn::NoWay) => return,
-            Err(Undrawn::TooTight) => {
-                if let Some((pointer, minimum)) = ui.pointer_latest_pos().zip(minimum) {
-                    let radius = view.translator.length_with_unit(minimum, view.lengths);
-                    let values = Arguments::new().text("radius", &radius);
-                    let id = MessageId::new("plan-drawn-too-tight");
-                    marks.label(pointer, view.translator.text_with(id, &values));
-                }
-                return;
-            }
-        };
-        marks.outline_of_curve(&drawn.curve, self.plan.new_half_width());
-        for end in [drawn.start, drawn.end].into_iter().flatten() {
-            if let Some(end) = track.endpoint(end) {
-                marks.snap_ring(end.position);
-            }
-        }
-        if let Some(pointer) = ui.pointer_latest_pos() {
-            marks.label(pointer, drawn_text(&drawn, view));
         }
     }
 }
@@ -230,7 +231,7 @@ pub(super) fn snapping(ui: &Ui, view: PlanView<'_>, camera: Camera) -> Snapping 
         return Snapping::OFF;
     }
     let reach = view.kit.length(LengthToken::SizeTargetMin) / 2.0;
-    let grid = match view.grid_snap {
+    let grid = match view.grid.snap {
         GridSnap::On => Some(view.project.settings().grid_spacing()),
         GridSnap::Off => None,
     };
@@ -275,22 +276,6 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         }
         DrawingShape::Line([from, to]) => measure(Length::from_millimetres(from.distance(*to))),
         DrawingShape::Dimension(dimension) => measure(dimension.length()),
-        DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
+        DrawingShape::Path(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
     }
-}
-
-/// The measures of the track that is drawn.
-fn drawn_text(drawn: &DrawnTrack, view: PlanView<'_>) -> String {
-    let translator = view.translator;
-    let measure = |length| translator.length_with_unit(length, view.lengths);
-    let length = measure(drawn.curve.length());
-    if drawn.curve.shape() == Shape::Straight {
-        let values = Arguments::new().text("length", &length);
-        return translator.text_with(MessageId::new("plan-drawn-straight"), &values);
-    }
-    let radius = measure(drawn.curve.tightest().radius().unwrap_or(Length::ZERO));
-    let values = Arguments::new()
-        .text("length", &length)
-        .text("radius", &radius);
-    translator.text_with(MessageId::new("plan-drawn-curve"), &values)
 }

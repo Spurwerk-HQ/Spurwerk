@@ -5,6 +5,10 @@
 
 use std::sync::Arc;
 
+use glam::DVec2;
+use spwk_geometry::api::Placement;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::Angle;
 use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::Instrument;
@@ -14,7 +18,7 @@ use super::*;
 use crate::project_desk::ProjectAccess;
 
 /// A window with one drawing object of this kind, which is selected.
-fn with(kind: &str, text: Option<&str>) -> Window {
+pub(super) fn with(kind: &str, text: Option<&str>) -> Window {
     let mut window = track::editing();
     window.open_drawing("command-new-drawing");
     window.pick_text("Kind", kind);
@@ -27,7 +31,7 @@ fn with(kind: &str, text: Option<&str>) -> Window {
 }
 
 impl Window {
-    fn open_drawing(&mut self, command: &'static str) {
+    pub(super) fn open_drawing(&mut self, command: &'static str) {
         let (menu, command) = (self.text("menu-drawing"), self.text(command));
         self.go_to_item(&menu, &command);
         self.press(Modifiers::NONE, Key::Enter);
@@ -35,7 +39,7 @@ impl Window {
     }
 
     /// Types into a field of several lines.
-    fn write(&mut self, label: &str, text: &str) {
+    pub(super) fn write(&mut self, label: &str, text: &str) {
         let field = self
             .harness
             .get_by_role_and_label(Role::MultilineTextInput, label);
@@ -64,7 +68,7 @@ impl Window {
         self.press(Modifiers::NONE, Key::Tab);
     }
 
-    fn shapes(&mut self) -> Vec<DrawingShape> {
+    pub(super) fn shapes(&mut self) -> Vec<DrawingShape> {
         let state = self.harness.state_mut().project.state();
         let drawings = state.project.track().drawings();
         drawings.map(|drawing| drawing.shape.clone()).collect()
@@ -83,7 +87,10 @@ fn every_kind_is_made_in_the_dialog() {
     for (name, figure) in kinds {
         let mut window = with(name, None);
         let shapes = window.shapes();
-        assert_eq!(shapes.iter().map(Figure::of).collect::<Vec<_>>(), [figure]);
+        assert_eq!(
+            shapes.iter().filter_map(Figure::of).collect::<Vec<_>>(),
+            [figure]
+        );
         assert_eq!(window.selected_pieces(), 1);
     }
 }
@@ -240,4 +247,35 @@ fn drawing_dialog_look() {
     window.pick_text("Art", "Notiz");
     window.write("Text", "Signal am Gleis 2\nfehlt noch");
     window.harness.snapshot("drawing-object");
+}
+
+#[test]
+fn a_dimension_line_begins_at_the_selected_track_and_follows_it() {
+    let mut window = track::editing();
+    window.run_track("Add straight");
+    window.open_drawing("command-new-drawing");
+    window.confirm("Add");
+    let measured = |window: &mut Window| {
+        let shapes = window.shapes();
+        let [DrawingShape::Dimension(dimension)] = shapes.as_slice() else {
+            panic!("{shapes:?}");
+        };
+        *dimension
+    };
+    let before = measured(&mut window);
+    let piece = window.harness.state_mut().project.state().project.track();
+    let piece = Arc::clone(piece.pieces().next().unwrap());
+    let ends: Vec<_> = piece.endpoints().map(|(_, end)| end.position).collect();
+    assert_eq!(before.ends.to_vec(), ends);
+
+    window.files.change(|content| {
+        let editor = content.editor.as_mut().unwrap();
+        let movement = Placement::new(DVec2::new(0.0, 40.0), Angle::ZERO);
+        let pieces = [piece.id].into();
+        editor.execute(Edit::Move { pieces, movement }).unwrap();
+        content.state.project = Arc::new(editor.project().clone());
+    });
+    window.harness.run();
+    let after = measured(&mut window);
+    assert_eq!(after.ends, before.ends.map(|end| end + DVec2::Y * 40.0));
 }

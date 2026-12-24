@@ -17,8 +17,10 @@ use crate::repository::Repository;
 /// veraPDF 1.30.4.
 const VALIDATOR: &str =
     "verapdf/cli@sha256:13572fba3d483b63957fa7400a8f20fe6d26352fababc06a0bc36154fc822290";
-/// PDF/A-4, PDF/UA-2 and WTPDF 1.0 for accessibility and for reuse.
-const PROFILES: [&str; 4] = ["4", "ua2", "wt1a", "wt1r"];
+/// The folders below that of the samples with the kind of PDF/A-4 that their files claim.
+const FOLDERS: [(&str, &str); 2] = [("", "4"), ("with-data", "4f")];
+/// What every file claims: PDF/UA-2 and WTPDF 1.0 for accessibility and for reuse.
+const PROFILES: [&str; 3] = ["ua2", "wt1a", "wt1r"];
 
 /// Where the files are written; Git ignores it.
 const SAMPLE_FOLDER: &str = "out/pdf";
@@ -47,13 +49,18 @@ pub(super) fn check(repository: &Repository) -> Result<Completion, StepError> {
         tests,
         Some((SAMPLE_VARIABLE, folder.as_os_str())),
     )?;
-    let failed: Vec<&str> = PROFILES
-        .into_iter()
-        .filter_map(|profile| match conforms(&folder, profile) {
-            Ok(true) => None,
-            Ok(false) => Some(Ok(profile)),
-            Err(error) => Some(Err(error)),
-        })
+    let checks = FOLDERS.into_iter().flat_map(|(below, archive)| {
+        let profiles = PROFILES.into_iter().chain([archive]);
+        profiles.map(move |profile| (below, profile))
+    });
+    let failed: Vec<&str> = checks
+        .filter_map(
+            |(below, profile)| match conforms(&folder.join(below), profile) {
+                Ok(true) => None,
+                Ok(false) => Some(Ok(profile)),
+                Err(error) => Some(Err(error)),
+            },
+        )
         .collect::<Result<_, _>>()?;
     if failed.is_empty() {
         return Ok(Completion::Done);

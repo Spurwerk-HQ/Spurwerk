@@ -5,11 +5,16 @@
 
 pub mod api;
 
+mod article_update;
 mod article_use;
 mod command;
 mod copied;
 mod edit_summary;
 mod editor;
+mod listed_parts;
+mod part_comparison;
 mod parts;
 mod project;
 mod settings;
+mod step;
+mod straights;

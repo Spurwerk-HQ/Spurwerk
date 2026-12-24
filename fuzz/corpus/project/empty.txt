@@ -1,6 +1,6 @@
-{"appVersion":"1.0.0","containerVersion":1,"format":"org.spurwerk.project","parts":[{"name":"project","owner":{"kind":"core"},"schemaVersion":1},{"name":"articles","owner":{"kind":"core"},"schemaVersion":1},{"name":"track","owner":{"kind":"core"},"schemaVersion":1}]}
+{"appVersion":"1.0.0","attachments":[],"containerVersion":1,"format":"org.spurwerk.project","parts":[{"name":"project","owner":{"kind":"core"},"schemaVersion":1},{"name":"articles","owner":{"kind":"core"},"schemaVersion":1},{"name":"track","owner":{"kind":"core"},"schemaVersion":1}]}
 ---
-{"gridSpacingMm":50.0,"title":""}
+{"closingGapMm":5.0,"closingKinkDeg":5.0,"gridSpacingMm":50.0,"jointGapMm":0.5,"jointKinkDeg":1.0,"title":""}
 ---
 {"articles":[]}
 ---

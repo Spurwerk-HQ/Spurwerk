@@ -4,22 +4,20 @@
 //! Sets blocks below one another and begins a new page where one is full.
 
 use glam::DVec2;
-use spwk_document::api::Alternative;
-use spwk_document::api::Anchor;
 use spwk_document::api::Block;
-use spwk_document::api::Drawing;
-use spwk_document::api::Figure;
 use spwk_document::api::LEGEND_COLUMN;
 use spwk_document::api::LEGEND_ROW;
 use spwk_document::api::LEGEND_SAMPLE;
 use spwk_document::api::LegendEntry;
+use spwk_document::api::LegendWidth;
 use spwk_document::api::List;
 use spwk_document::api::ListKind;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
-use spwk_document::api::Shape;
+use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
+use spwk_theme::api::PrintLine;
 use spwk_theme::api::PrintText;
 
 use crate::element::Element;
@@ -27,7 +25,6 @@ use crate::element::ElementId;
 use crate::element::Role;
 use crate::font;
 use crate::font::Fonts;
-use crate::layout;
 use crate::layout::Artifact;
 use crate::layout::Item;
 use crate::layout::LayoutError;
@@ -36,6 +33,7 @@ use crate::layout::Mark;
 use crate::layout::Owner;
 use crate::layout::Page;
 use crate::layout::TextRun;
+use crate::layout::Window;
 use crate::wording::Wording;
 
 /// The space between two blocks in millimetres.
@@ -47,13 +45,13 @@ const LEGEND_GAP: f64 = 2.0;
 /// Lines of text that stay below a heading on its page.
 const LINES_BELOW_HEADING: f64 = 2.0;
 /// Rounding must not send a figure that just fits to the next page.
-const TOLERANCE: f64 = 1e-6;
+pub(crate) const TOLERANCE: f64 = 1e-6;
 
 /// The page that is being filled, with those before it.
 pub(crate) struct Flow<'a> {
     pub(crate) fonts: &'a Fonts,
     pub(crate) wording: &'a Wording<'a>,
-    format: PageFormat,
+    pub(crate) format: PageFormat,
     pages: Vec<Page>,
     page: Page,
     /// How much of the page is used in millimetres.
@@ -158,7 +156,7 @@ impl<'a> Flow<'a> {
     }
 
     /// The place `x` millimetres from the left margin at the height that is reached.
-    fn place(&self, x: f64) -> DVec2 {
+    pub(crate) fn place(&self, x: f64) -> DVec2 {
         DVec2::splat(self.format.margin().millimetres()) + DVec2::new(x, self.used)
     }
 
@@ -181,15 +179,28 @@ impl<'a> Flow<'a> {
         };
         let line = Line {
             path,
-            weight: spwk_theme::api::PrintLine::Fine,
+            width: PrintLine::Fine.millimetres(),
             colour: PrintColour::InkSecondary.colour(),
-            kind: spwk_document::api::LineKind::Solid,
+            pattern: LinePattern::Solid,
         };
         self.draw(Owner::Artifact(Artifact::Layout), Mark::Line(line));
     }
 
-    fn draw(&mut self, owner: Owner, mark: Mark) {
-        self.page.items.push(Item { owner, mark });
+    pub(crate) fn draw(&mut self, owner: Owner, mark: Mark) {
+        self.page.items.push(Item {
+            owner,
+            mark,
+            window: None,
+        });
+    }
+
+    /// Draws what is seen of `mark` in `window`.
+    pub(crate) fn draw_in(&mut self, window: Option<Window>, owner: Owner, mark: Mark) {
+        self.page.items.push(Item {
+            owner,
+            mark,
+            window,
+        });
     }
 
     fn heading(&mut self, text: &str, style: PrintText) {
@@ -201,7 +212,7 @@ impl<'a> Flow<'a> {
     }
 
     /// Writes `text` over as many lines as it needs, `x` millimetres from the margin.
-    fn lines(&mut self, text: &str, style: PrintText, element: ElementId, x: f64) {
+    pub(crate) fn lines(&mut self, text: &str, style: PrintText, element: ElementId, x: f64) {
         for line in self.fonts.lines(text, style, self.width() - x) {
             self.make_room(font::line_height(style));
             self.write(line, style, x, Owner::Element(element));
@@ -229,43 +240,20 @@ impl<'a> Flow<'a> {
         self.end_block();
     }
 
-    fn figure(&mut self, figure: &Figure) -> Result<(), LayoutError> {
-        let size = figure.drawing.size;
-        let room = self.format.content_size() + DVec2::splat(TOLERANCE);
-        if !size.cmple(room).all() {
-            return Err(LayoutError::FigureTooLarge);
-        }
-        self.make_room(size.y);
-        let at = self.place(0.0);
-        let alternative = match &figure.alternative {
-            Alternative::Text(text) => Some(self.wording.words(text)),
-            Alternative::Missing => Some(String::new()),
-            Alternative::Decorative => None,
-        };
-        let owner = alternative.map_or(Owner::Artifact(Artifact::Layout), |alternative| {
-            let role = Role::Figure {
-                alternative,
-                at,
-                size,
-            };
-            Owner::Element(self.element(role))
-        });
-        self.draw_all(&figure.drawing, at, owner);
-        self.skip(size.y);
-        self.end_block();
-        Ok(())
-    }
-
     /// Rows of samples, each with its meaning beside it.
     fn legend(&mut self, entries: &[LegendEntry]) {
         const STYLE: PrintText = PrintText::Label;
-        let width = LEGEND_COLUMN.millimetres() - LEGEND_SAMPLE.x - 2.0 * LEGEND_GAP;
         let row_height = LEGEND_ROW.millimetres();
         self.within(Role::List(ListKind::Marked), |flow, _| {
-            for row in entries.chunks(flow.format.legend_columns()) {
+            for row in flow.format.legend_rows(entries) {
                 flow.make_room(row_height);
                 let mut x = 0.0;
                 for entry in row {
+                    let width = match entry.width {
+                        LegendWidth::Column => LEGEND_COLUMN.millimetres(),
+                        LegendWidth::Row => flow.width(),
+                    };
+                    let width = width - LEGEND_SAMPLE.x - 2.0 * LEGEND_GAP;
                     let words = flow.wording.words(&entry.meaning);
                     let text = flow.fonts.cut(&words, STYLE, width);
                     let above = (row_height - LEGEND_SAMPLE.y) / 2.0;
@@ -281,56 +269,6 @@ impl<'a> Flow<'a> {
             }
         });
         self.end_block();
-    }
-
-    fn draw_all(&mut self, drawing: &Drawing, at: DVec2, owner: Owner) {
-        for shape in &drawing.shapes {
-            let mark = self.shape(shape, at);
-            self.draw(owner, mark);
-        }
-    }
-
-    /// A shape of a drawing whose corner lies `at` this place.
-    fn shape(&self, shape: &Shape, at: DVec2) -> Mark {
-        match shape {
-            Shape::Stroke(stroke) => {
-                let segments = stroke.path.segments.iter().map(|segment| match *segment {
-                    Segment::Line(end) => Segment::Line(at + end),
-                    Segment::Cubic(points) => Segment::Cubic(points.map(|point| at + point)),
-                });
-                Mark::Line(Line {
-                    path: Path {
-                        start: at + stroke.path.start,
-                        segments: segments.collect(),
-                    },
-                    weight: layout::weight(stroke.weight),
-                    colour: layout::colour(stroke.ink),
-                    kind: stroke.kind,
-                })
-            }
-            Shape::Label(label) => {
-                let style = PrintText::Label;
-                let words = self.wording.words(&label.text);
-                let text = self.fonts.drawable(&words, style);
-                let before = match label.anchor {
-                    Anchor::Left => 0.0,
-                    Anchor::Middle => 0.5,
-                    Anchor::Right => 1.0,
-                };
-                let size = label.size.millimetres();
-                let zoom = size / font::size(style);
-                let before = before * zoom * self.fonts.width(&text, style);
-                let along = DVec2::from_angle(-label.turn.radians());
-                Mark::Text(TextRun {
-                    at: at + label.at - along * before,
-                    text,
-                    style,
-                    size,
-                    turn: label.turn,
-                    colour: layout::colour(label.ink),
-                })
-            }
-        }
     }
 }
 

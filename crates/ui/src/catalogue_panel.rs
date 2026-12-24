@@ -9,7 +9,6 @@ use std::sync::Arc;
 use eframe::egui::Ui;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
-use spwk_catalogue::api::NominalSize;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
@@ -33,6 +32,7 @@ use spwk_ui_kit::api::TableRows;
 use crate::catalogue_filter::Filter;
 use crate::catalogue_filter::FilterChoices;
 use crate::catalogue_filter::TrackSize;
+use crate::catalogue_text;
 use crate::layout_views::ViewContext;
 use crate::project_desk::ProjectAccess;
 
@@ -69,6 +69,8 @@ impl Property {
 pub(crate) enum CatalogueRequest {
     /// Takes a piece of this article in hand.
     Take(Arc<Article>),
+    /// Shows everything that is known about this article.
+    Describe(Arc<Article>),
     /// Goes to the imported data sets.
     ShowDataSets,
 }
@@ -91,7 +93,7 @@ pub(crate) struct CataloguePanel {
     brand: Option<String>,
     choices: Option<(Arc<Catalogue>, FilterChoices)>,
     found: Option<Found>,
-    /// The current row.
+    /// The current row; at first the first one.
     focused: Option<usize>,
     /// The article that could not be taken, because the Project uses another version of it.
     refused: Option<Arc<Article>>,
@@ -175,8 +177,13 @@ impl CataloguePanel {
             let kind = ParagraphKind::Error;
             Paragraph::new("refusal", &refusal).kind(kind).show(ui, kit);
         }
+        let current = found.articles.get(self.focused.unwrap_or_default());
+        let described = describe(ui, context, current);
         let chosen = self.show_articles(ui, context, &found.articles);
         self.found = Some(found);
+        if let Some(article) = described {
+            return Some(CatalogueRequest::Describe(article));
+        }
         let article = chosen.filter(|_| hindrance.is_none())?;
         let version = state.project.version_to_place(&article, catalogue);
         self.refused = if version.is_none() {
@@ -189,13 +196,16 @@ impl CataloguePanel {
 
     fn filter(&self, choices: &FilterChoices, settings: &ProjectSettings) -> Filter {
         let size = match self.size {
-            SizeChoice::OfProject => TrackSize::of_project(settings),
-            SizeChoice::Chosen(size) => size,
+            SizeChoice::OfProject => {
+                let size = TrackSize::of_project(settings);
+                size.and_then(|size| size.nearest(&choices.sizes))
+            }
+            SizeChoice::Chosen(size) => size.filter(|size| choices.sizes.contains(size)),
         };
         let brand = self.brand.clone();
         Filter {
             text: self.text.clone(),
-            size: size.filter(|size| choices.sizes.contains(size)),
+            size,
             brand: brand.filter(|brand| choices.brands.contains(brand)),
         }
     }
@@ -228,7 +238,10 @@ impl CataloguePanel {
             None => {}
         }
 
-        let names = choices.sizes.iter().map(|size| size_name(*size, context));
+        let names = choices
+            .sizes
+            .iter()
+            .map(|size| catalogue_text::size_name(*size, translator, context.lengths));
         let place = choices.sizes.iter();
         let place = place
             .clone()
@@ -296,6 +309,19 @@ impl CataloguePanel {
     }
 }
 
+/// The button to the details of the current article; returns the article once it is pressed.
+fn describe(
+    ui: &mut Ui,
+    context: ViewContext<'_>,
+    article: Option<&Arc<Article>>,
+) -> Option<Arc<Article>> {
+    let label = context.translator.text(MessageId::new("article-details"));
+    let button = ui.add_enabled_ui(article.is_some(), |ui| {
+        Button::new("details", &label).show(ui, context.kit)
+    });
+    article.filter(|_| button.inner.clicked()).map(Arc::clone)
+}
+
 /// What the user chooses in a `Field`.
 #[derive(Clone, Copy, Debug)]
 enum Limit {
@@ -340,25 +366,6 @@ impl Field {
         ui.request_repaint();
         Some(chosen.checked_sub(1).map_or(Limit::None, Limit::To))
     }
-}
-
-/// The size with its usual name, such as "H0, 16.5 mm".
-fn size_name(size: TrackSize, context: ViewContext<'_>) -> String {
-    let translator = context.translator;
-    let scale = NominalSize::of(size.scale).map_or_else(
-        || {
-            let ratio = Number {
-                value: size.scale.ratio(),
-                decimals: 1,
-            };
-            let ratio = Arguments::new().number("ratio", ratio);
-            translator.text_with(MessageId::new("catalogue-scale"), &ratio)
-        },
-        |size| size.name().to_owned(),
-    );
-    let gauge = translator.length_with_unit(size.gauge, context.lengths);
-    let values = Arguments::new().text("scale", &scale).text("gauge", &gauge);
-    translator.text_with(MessageId::new("catalogue-size-name"), &values)
 }
 
 struct ShownRows<'a> {

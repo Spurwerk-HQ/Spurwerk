@@ -3,19 +3,13 @@
 
 //! Following the track from piece to piece (R-TRK-20).
 
-use std::cmp::Ordering;
-use std::cmp::Reverse;
-use std::collections::BTreeMap;
 use std::collections::BTreeSet;
-use std::collections::BinaryHeap;
+use std::iter;
 
 use spwk_catalogue::api::ArticleId;
-use spwk_catalogue::api::Route;
-use spwk_catalogue::api::TrackGeometry;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
-use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::plan::TrackPlan;
 
@@ -26,24 +20,6 @@ pub struct Journey {
     pub pieces: Vec<ObjectId>,
     /// The length of the way between the two pieces, neither of them included.
     pub length: Length,
-}
-
-/// A length that orders the search; no way has an undefined one.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Way(Length);
-
-impl Eq for Way {}
-
-impl PartialOrd for Way {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for Way {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.0.total_cmp(&other.0)
-    }
 }
 
 impl TrackPlan {
@@ -99,51 +75,17 @@ impl TrackPlan {
     /// there is none.
     #[must_use]
     pub fn journey(&self, from: ObjectId, to: ObjectId) -> Option<Journey> {
-        // A state is the endpoint at which the way enters a piece.
-        let mut shortest: BTreeMap<EndpointRef, Way> = BTreeMap::new();
-        let mut before: BTreeMap<EndpointRef, EndpointRef> = BTreeMap::new();
-        let mut open: BinaryHeap<Reverse<(Way, EndpointRef)>> = BinaryHeap::new();
-        for (_, entry) in self.connections_of(from) {
-            shortest.insert(entry, Way(Length::ZERO));
-            open.push(Reverse((Way(Length::ZERO), entry)));
-        }
-        while let Some(Reverse((way, entry))) = open.pop() {
-            if entry.piece == to {
-                return Some(traced(from, entry, way.0, &before));
-            }
-            if shortest.get(&entry).is_some_and(|known| *known < way) {
-                continue;
-            }
-            for (exit, length) in self.exits(entry) {
-                let Some(next) = self.connected(exit) else {
-                    continue;
-                };
-                let further = Way(way.0 + length);
-                if shortest.get(&next).is_none_or(|known| further < *known) {
-                    shortest.insert(next, further);
-                    before.insert(next, entry);
-                    open.push(Reverse((further, next)));
-                }
-            }
-        }
-        None
+        let starts = self.connections_of(from);
+        let found = self.shortest(starts.map(|(_, entry)| (entry, Length::ZERO)), |entry| {
+            (entry.piece == to).then_some(Length::ZERO)
+        })?;
+        let passed = found.entries.iter().map(|entry| entry.piece);
+        Some(Journey {
+            pieces: iter::once(from).chain(passed).collect(),
+            length: found.length,
+        })
     }
-
-    /// The endpoints that the ways from `entry` lead to, each with its length.
-    fn exits(&self, entry: EndpointRef) -> Vec<(EndpointRef, Length)> {
-        let geometry = self
-            .piece(entry.piece)
-            .and_then(|piece| piece.geometry.as_deref());
-        let routes = geometry.into_iter().flat_map(TrackGeometry::routes);
-        routes
-            .filter_map(|route| {
-                let exit = opposite(route, entry)?;
-                Some((exit, route.length()))
-            })
-            .collect()
-    }
-
-    fn reached(
+    pub(crate) fn reached(
         &self,
         pieces: impl IntoIterator<Item = ObjectId>,
         may_pass: impl Fn(&Piece) -> bool,
@@ -163,38 +105,6 @@ impl TrackPlan {
     }
 }
 
-fn traced(
-    from: ObjectId,
-    entry: EndpointRef,
-    length: Length,
-    before: &BTreeMap<EndpointRef, EndpointRef>,
-) -> Journey {
-    let mut pieces = vec![entry.piece];
-    let mut at = entry;
-    while let Some(previous) = before.get(&at) {
-        pieces.push(previous.piece);
-        at = *previous;
-    }
-    pieces.push(from);
-    pieces.reverse();
-    Journey { pieces, length }
-}
-
-fn opposite(route: &Route, entry: EndpointRef) -> Option<EndpointRef> {
-    let (from, to) = (route.from()?, route.to()?);
-    let index = if from == entry.index {
-        to
-    } else if to == entry.index {
-        from
-    } else {
-        return None;
-    };
-    Some(EndpointRef {
-        piece: entry.piece,
-        index,
-    })
-}
-
 /// Whether a piece has more than one way.
 fn is_branching(piece: &Piece) -> bool {
     piece
@@ -209,6 +119,7 @@ mod tests {
     use crate::test_track::fork;
     use crate::test_track::id;
     use crate::test_track::line_of;
+    use crate::test_track::oval;
 
     #[test]
     fn a_run_ends_before_a_turnout() {
@@ -225,6 +136,18 @@ mod tests {
         assert_eq!(journey.pieces, [id(1), id(2), id(4)]);
         let expected = 600.0_f64.mul_add(15.0_f64.to_radians(), 20.0);
         assert!((journey.length.millimetres() - expected).abs() < 1e-6);
+    }
+
+    #[test]
+    fn on_a_loop_the_shorter_side_is_the_way() {
+        let plan = oval(&[300.0, 200.0]);
+        // The two straights, and then the free half circle, the way back and the other half circle.
+        let journey = plan.journey(id(1), id(3)).unwrap();
+        assert_eq!(journey.pieces, [id(1), id(2), id(3)]);
+        let journey = plan.journey(id(2), id(5)).unwrap();
+        assert_eq!(journey.pieces, [id(2), id(1), id(5)]);
+        assert_eq!(plan.run([id(1)]).len(), 5);
+        assert_eq!(plan.connected_track([id(4)]).len(), 5);
     }
 
     /// Both tracks behind the points lead to the turnout, but a train would have to turn back.

@@ -42,13 +42,22 @@ fn open(editor: &Editor, language: &str) -> Window {
 
 impl Window {
     pub(super) fn enter(&mut self, label: &str, text: &str) {
-        let field = self.harness.get_by_role_and_label(Role::TextInput, label);
+        self.type_into(Role::TextInput, label, text);
+    }
+
+    /// Types a number into a field and confirms it.
+    pub(super) fn enter_number(&mut self, label: &str, text: &str) {
+        self.type_into(Role::SpinButton, label, text);
+    }
+
+    fn type_into(&mut self, role: Role, label: &str, text: &str) {
+        let field = self.harness.get_by_role_and_label(role, label);
         field.focus();
         self.harness.run();
         self.press(Modifiers::COMMAND, Key::A);
         self.press(Modifiers::NONE, Key::Delete);
         self.harness
-            .get_by_role_and_label(Role::TextInput, label)
+            .get_by_role_and_label(role, label)
             .type_text(text);
         self.harness.run();
         self.press(Modifiers::NONE, Key::Enter);
@@ -186,4 +195,32 @@ fn layers_look() {
     let mut window = open(&editor, "en-GB");
     window.click_on(Role::GridCell, "Upper");
     window.harness.snapshot("layers");
+}
+
+#[test]
+fn the_object_list_shows_one_layer() {
+    let mut editor = two_layers();
+    let mut first = editor.project().track().layers()[0].clone();
+    first.is_visible = false;
+    editor.execute(Edit::ChangeLayer(first)).unwrap();
+    for language in LANGUAGES {
+        let mut window = open(&editor, language);
+        let title = window.text("panel-objects");
+        window.click_on(Role::Tab, &title);
+        let text = window.text("objects-all-hidden");
+        assert!(window.harness.query_by_value(&text).is_some());
+
+        let label = window.text("objects-layer");
+        let (first, hidden) = if language == "de-DE" {
+            ("Gerade 2", "Ebene 1 (ausgeblendet)")
+        } else {
+            ("Straight 2", "Layer 1 (hidden)")
+        };
+        window.pick_text(&label, hidden);
+        window.harness.get_by_role_and_label(Role::GridCell, first);
+
+        window.pick_text(&label, "Upper");
+        let text = window.text("objects-none-on-layer");
+        assert!(window.harness.query_by_value(&text).is_some());
+    }
 }

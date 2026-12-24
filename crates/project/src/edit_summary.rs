@@ -17,6 +17,8 @@ pub enum EditKind {
     Annotate,
     /// A drawing object shows something else.
     Redraw,
+    /// A file was added to a note.
+    Attach,
     /// Objects were taken away.
     Remove,
     /// Pieces were moved or turned.
@@ -39,6 +41,8 @@ pub enum EditKind {
     Merge,
     /// A piece got another shape.
     Reshape,
+    /// A part of a line was laid anew.
+    Refit,
     /// An easement was added, changed or taken away.
     Ease,
     /// Pieces were locked.
@@ -47,6 +51,8 @@ pub enum EditKind {
     Unlock,
     /// Pieces went to another layer.
     MoveToLayer,
+    /// Articles were taken over in another version.
+    UpdateArticles,
     /// A layer was added.
     AddLayer,
     /// A layer changed.
@@ -68,12 +74,13 @@ impl EditSummary {
     pub(crate) fn of(command: &Command) -> Self {
         let (kind, pieces) = match command {
             Command::ChangeSettings(_) => (EditKind::Settings, 0),
-            Command::PlaceArticle { .. } => (EditKind::Place, 1),
+            Command::PlaceArticle { .. } | Command::PlaceFlex { .. } => (EditKind::Place, 1),
             Command::PlaceFree { curves, .. } => (EditKind::Place, curves.len()),
             Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
             Command::Annotate { .. } => (EditKind::Annotate, 0),
             Command::Redraw { .. } => (EditKind::Redraw, 0),
+            Command::Attach { .. } => (EditKind::Attach, 0),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
             Command::Arrange(groups) => {
@@ -84,10 +91,11 @@ impl EditSummary {
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
             Command::Insulate(..) => (EditKind::Insulate, 0),
-            Command::Bridge(..) => (EditKind::Bridge, 0),
+            Command::Bridge { .. } => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
             Command::Reshape { .. } => (EditKind::Reshape, 0),
+            Command::Refit(_) => (EditKind::Refit, 0),
             Command::Ease { .. } => (EditKind::Ease, 0),
             Command::SetLocked { pieces, is_locked } => {
                 let kind = if *is_locked {
@@ -98,6 +106,7 @@ impl EditSummary {
                 (kind, pieces.len())
             }
             Command::MoveToLayer { pieces, .. } => (EditKind::MoveToLayer, pieces.len()),
+            Command::UpdateArticles(articles) => (EditKind::UpdateArticles, articles.len()),
             Command::AddLayer(_) => (EditKind::AddLayer, 0),
             Command::ChangeLayer(_) => (EditKind::ChangeLayer, 0),
             Command::RemoveLayer(_) => (EditKind::RemoveLayer, 0),

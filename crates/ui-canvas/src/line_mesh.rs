@@ -39,8 +39,22 @@ pub(crate) struct LineStyle {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct LineMesh {
     pub(crate) vertices: Bytes,
-    pub(crate) indices: Bytes,
-    pub(crate) index_count: u32,
+    pub(crate) indices: Vec<u32>,
+}
+
+impl LineMesh {
+    /// Adds the triangles of `other`.
+    pub(crate) fn append(&mut self, other: &Self) {
+        let held = u64::try_from(self.vertices.len()).unwrap_or(u64::MAX) / VERTEX_BYTES;
+        // Lines beyond the last vertex that an index can name are left out.
+        let Ok(held) = u32::try_from(held) else {
+            return;
+        };
+        self.vertices.append(&other.vertices);
+        let indices = other.indices.iter();
+        self.indices
+            .extend(indices.map(|index| index.saturating_add(held)));
+    }
 }
 
 /// Turns lines into triangles.
@@ -121,10 +135,7 @@ impl LineMesher {
             }
             mesh.vertices.push_colour(vertex.style.colour);
         }
-        for index in &self.buffers.indices {
-            mesh.indices.push_index(*index);
-        }
-        mesh.index_count = u32::try_from(self.buffers.indices.len()).unwrap_or(0);
+        mesh.indices = self.buffers.indices;
         mesh
     }
 }
@@ -154,8 +165,22 @@ mod tests {
         }
         assert!(vertices.iter().map(|vertex| vertex.side).sum::<f32>().abs() < 1e-6);
         let mesh = mesher.finish();
-        assert_eq!(mesh.index_count, 6);
+        assert_eq!(mesh.indices.len(), 6);
         assert_eq!(u64::try_from(mesh.vertices.len()), Ok(4 * VERTEX_BYTES));
+    }
+
+    #[test]
+    fn joined_lines_keep_their_triangles() {
+        let line = |y: f64| {
+            let mut mesher = LineMesher::new(DVec2::ZERO);
+            mesher.add(&[DVec2::new(0.0, y), DVec2::new(100.0, y)], STYLE);
+            mesher
+        };
+        let mut both = line(0.0);
+        both.add(&[DVec2::new(0.0, 5.0), DVec2::new(100.0, 5.0)], STYLE);
+        let mut joined = line(0.0).finish();
+        joined.append(&line(5.0).finish());
+        assert_eq!(joined, both.finish());
     }
 
     #[test]

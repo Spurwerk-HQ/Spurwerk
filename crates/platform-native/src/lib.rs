@@ -9,6 +9,6 @@ mod default_folder;
 mod document_folder;
 mod file_service;
 mod font_folders;
-mod guide_place;
+mod installation;
 mod look;
 mod opener;

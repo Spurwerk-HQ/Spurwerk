@@ -11,6 +11,7 @@ use serde::de;
 use serde::ser;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::DataSetId;
+use spwk_catalogue::api::TrackSystemId;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -107,6 +108,12 @@ impl<'de> Deserialize<'de> for Text {
     }
 }
 
+impl From<String> for Text {
+    fn from(text: String) -> Self {
+        Self(text)
+    }
+}
+
 impl From<&str> for Text {
     fn from(text: &str) -> Self {
         Self(text.to_owned())
@@ -136,6 +143,20 @@ impl From<ArticleId> for Uuid {
 impl From<DataSetId> for Uuid {
     fn from(id: DataSetId) -> Self {
         Self(id.to_string())
+    }
+}
+
+impl From<TrackSystemId> for Uuid {
+    fn from(id: TrackSystemId) -> Self {
+        Self(id.to_string())
+    }
+}
+
+impl TryFrom<Uuid> for TrackSystemId {
+    type Error = Invalid;
+
+    fn try_from(uuid: Uuid) -> Result<Self, Invalid> {
+        uuid.0.parse().or(Err(Invalid))
     }
 }
 

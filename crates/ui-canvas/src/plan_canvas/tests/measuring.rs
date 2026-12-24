@@ -32,7 +32,7 @@ fn a_drag_of_the_ruler_measures_and_changes_nothing() {
     // Both ends snap to the free ends of the straights.
     harness.get_by_label("200\u{a0}mm at 90.0°: right 0\u{a0}mm, up 200\u{a0}mm");
     assert_eq!(harness.state().requests.len(), 0);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -95,4 +95,54 @@ fn a_plan_that_can_only_be_read_can_be_measured() {
         point_at(&mut harness, x, y);
     }
     harness.get_by_label("100\u{a0}mm at 0.0°: right 100\u{a0}mm, up 0\u{a0}mm");
+}
+
+/// Two straights in a line and one apart.
+fn on_the_track() -> Harness<'static, Desk> {
+    let mut harness = shown(editor_with(vec![
+        straight(0.0, 0.0),
+        straight(100.0, 0.0),
+        straight(0.0, 100.0),
+    ]));
+    harness.key_press(Key::Tab);
+    harness.run();
+    let tool = Tool::Measure(Instrument::TrackWay);
+    harness.state_mut().canvas.set_tool(tool);
+    harness.run();
+    harness
+}
+
+#[test]
+fn the_way_along_the_track_is_measured_between_any_two_points() {
+    let mut harness = on_the_track();
+    point_at(&mut harness, 30.0, 2.0);
+    point_at(&mut harness, 150.0, -1.0);
+    let label = harness.get_by_role(Role::Status);
+    let label = label.accesskit_node().label().unwrap();
+    let length = label.strip_suffix("\u{a0}mm along the track").unwrap();
+    let length: f64 = length.parse().unwrap();
+    assert!((length - 120.0).abs() < 1.0, "{label}");
+    assert_eq!(harness.state().requests.len(), 0);
+
+    point_at(&mut harness, 30.0, 2.0);
+    point_at(&mut harness, 30.0, 99.0);
+    harness.get_by_label("No way along the track");
+}
+
+#[test]
+fn the_keyboard_measures_along_the_track_from_joint_to_joint() {
+    let mut harness = on_the_track();
+    let press = |harness: &mut Harness<'_, Desk>, modifiers, key| {
+        harness.key_press_modifiers(modifiers, key);
+        harness.run();
+    };
+    press(&mut harness, Modifiers::NONE, Key::ArrowRight);
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    press(&mut harness, Modifiers::NONE, Key::ArrowLeft);
+    harness.get_by_label("100\u{a0}mm along the track");
+    press(&mut harness, Modifiers::ALT, Key::ArrowRight);
+    harness.get_by_label("99\u{a0}mm along the track");
+    // Beside the track there is no place to go to.
+    press(&mut harness, Modifiers::ALT, Key::ArrowUp);
+    harness.get_by_label("99\u{a0}mm along the track");
 }

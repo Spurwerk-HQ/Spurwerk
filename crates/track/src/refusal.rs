@@ -18,6 +18,15 @@ pub enum Refusal {
     /// The piece has no such endpoint.
     #[error("the piece has no such endpoint")]
     UnknownEndpoint,
+    /// The pieces are no straight track that can be laid anew.
+    #[error("there is no straight track to lay anew")]
+    NotStraight,
+    /// The straight track is too short.
+    #[error("the straight track is too short")]
+    NoRoom,
+    /// Track would come apart because it leads back to itself.
+    #[error("the track is part of a loop that would open")]
+    ClosedLoop,
     /// The article of the piece is missing, so its shape is not known.
     #[error("the shape of the piece is not known")]
     UnknownShape,
@@ -30,9 +39,12 @@ pub enum Refusal {
     /// The endpoints do not meet within the tolerance.
     #[error("the endpoints do not meet")]
     Apart,
-    /// Only free and flex track can be cut or joined.
+    /// The piece has a fixed shape, or several ways.
     #[error("an article cannot be cut or joined")]
     FixedShape,
+    /// All track that could close the gap is tighter than the minimum radius.
+    #[error("the track would be tighter than the minimum radius")]
+    TooTight,
     /// No article is known that looks like the mirror image of this one.
     #[error("the article has no mirrored counterpart")]
     NoCounterpart,

@@ -173,7 +173,7 @@ fn the_keyboard_alone_installs_a_pack_after_both_versions_are_shown() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         let is_right = matches!(&question.purpose, FilePurpose::Open(kind)
-            if kind.extension == "zip" && kind.others == ["toml"]);
+            if kind.extensions == ["zip", "toml"]);
         assert!(is_right, "{question:?}");
     });
     assert!(window.reads("Version 1.1.0 takes the place of version 1.0.0"));

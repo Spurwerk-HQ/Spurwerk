@@ -3,10 +3,13 @@
 
 //! The rules that every exporter keeps.
 
+use spwk_catalogue::api::Catalogue;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::Exporter;
 use spwk_ports_interchange::api::FileType;
+use spwk_prices::api::PriceList;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 
 use crate::contract::Violation;
@@ -27,9 +30,18 @@ pub fn check_exporter(exporter: &dyn Exporter, projects: &[Project]) -> Result<(
         &ExtensionPoint::Exporter,
     )?;
     check_extension(descriptor.file)?;
+    let catalogue = &Catalogue::default();
+    let prices = &PriceList::default();
+    let listed = &ListedParts::default();
     for project in projects {
         for language in LANGUAGES {
-            let source = ExportSource { project, language };
+            let source = ExportSource {
+                project,
+                catalogue,
+                prices,
+                listed,
+                language,
+            };
             let file = exporter.export(source);
             let is_written = file.as_ref().is_ok_and(|content| !content.is_empty());
             expect("every Project is written", &is_written, &true)?;
@@ -108,6 +120,7 @@ mod tests {
                     } else {
                         "txt"
                     },
+                    media_type: "text/plain",
                 },
             }
         }

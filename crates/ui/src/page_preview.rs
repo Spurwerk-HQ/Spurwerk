@@ -7,10 +7,12 @@ use eframe::egui::Align2;
 use eframe::egui::Color32;
 use eframe::egui::Painter;
 use eframe::egui::Pos2;
+use eframe::egui::Rect;
 use eframe::egui::Sense;
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use eframe::egui::StrokeKind;
+use eframe::egui::TextureId;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -19,30 +21,41 @@ use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::CubicBezierShape;
 use eframe::egui::epaint::TextShape;
 use glam::DVec2;
-use spwk_document::api::LineKind;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
+use spwk_document_layout::api::FilledArea;
 use spwk_document_layout::api::Layout;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Owner;
 use spwk_document_layout::api::Page;
+use spwk_document_layout::api::PlacedPicture;
 use spwk_document_layout::api::Role as ElementRole;
 use spwk_document_layout::api::TextRun;
+use spwk_document_layout::api::Window;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
+use spwk_theme::api::PrintLine;
+use spwk_ui_canvas::api::AreaMesh;
+use spwk_ui_canvas::api::dashes;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::print_font;
 use spwk_ui_kit::api::screen_colour;
 
-/// Draws `page` of `layout`, called `name`, as large as it fits into `size`.
+use crate::export_dialog::PreviewImages;
+
+const WHOLE_TEXTURE: Rect = Rect {
+    min: Pos2::ZERO,
+    max: Pos2::new(1.0, 1.0),
+};
+
+/// Draws `page` of `layout` with `images`, called `name`, as large as it fits into `size`.
 pub(crate) fn show(
     ui: &mut Ui,
     kit: &Kit,
     name: &str,
-    (layout, page): (&Layout, &Page),
+    (layout, page, images): (&Layout, &Page, &PreviewImages),
     size: Vec2,
 ) {
     let (place, response) = ui.allocate_exact_size(size, Sense::empty());
@@ -64,9 +77,20 @@ pub(crate) fn show(
         place: TSTransform::new(paper.min.to_vec2(), zoom),
     };
     for item in &page.items {
+        let window = item
+            .window
+            .map(|window| painter.with_clip_rect(sheet.window(window)));
+        let sheet = Sheet {
+            painter: window.as_ref().unwrap_or(&painter),
+            ..sheet
+        };
         match &item.mark {
             Mark::Text(run) => sheet.text(run),
             Mark::Line(line) => sheet.line(line),
+            Mark::Area(area) => sheet.area(area),
+            Mark::Picture(placed) => {
+                sheet.picture(placed, images.texture(placed.picture.attachment.hash()));
+            }
         }
     }
     let border = kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl);
@@ -91,6 +115,7 @@ fn alternatives(layout: &Layout, page: &Page) -> String {
 }
 
 /// Where marks in millimetres are drawn on the screen.
+#[derive(Clone, Copy)]
 struct Sheet<'a> {
     painter: &'a Painter,
     place: TSTransform,
@@ -103,6 +128,12 @@ impl Sheet<'_> {
 
     fn length(&self, millimetres: f64) -> f32 {
         screen(DVec2::splat(millimetres)).x * self.place.scaling
+    }
+
+    /// What is seen of `window` on the paper.
+    fn window(&self, window: Window) -> Rect {
+        let area = Rect::from_two_pos(self.at(window.at), self.at(window.at + window.size));
+        area.intersect(self.painter.clip_rect())
     }
 
     fn text(&self, run: &TextRun) {
@@ -124,18 +155,46 @@ impl Sheet<'_> {
 
     fn line(&self, line: &Line) {
         let points = self.course(&line.path);
-        let width = line.weight.millimetres();
-        let stroke = Stroke::new(self.length(width), screen_colour(line.colour));
-        match line.kind {
-            LineKind::Solid => {
-                self.painter.add(Shape::line(points, stroke));
-            }
-            LineKind::Dashed => {
-                let [dash, gap] = PRINT_DASH.map(|share| self.length(share * width));
-                self.painter
-                    .extend(Shape::dashed_line(&points, stroke, dash, gap));
-            }
+        let stroke = Stroke::new(self.length(line.width), screen_colour(line.colour));
+        let pattern = line.pattern.dashes().iter();
+        let pattern: Vec<_> = pattern
+            .map(|share| self.length(share * line.width))
+            .collect();
+        if pattern.is_empty() {
+            self.painter.add(Shape::line(points, stroke));
+            return;
         }
+        let seen = dashes(&points, &pattern, self.painter.clip_rect());
+        let seen = seen.into_iter();
+        self.painter
+            .extend(seen.map(|dash| Shape::line(dash.to_vec(), stroke)));
+    }
+
+    fn area(&self, area: &FilledArea) {
+        let edge = self.course(&area.edge).into_iter();
+        let edge: Vec<_> = edge
+            .map(|point| DVec2::from_array([point.x, point.y].map(f64::from)))
+            .collect();
+        let filled = AreaMesh::within(&edge);
+        let on_screen = |point: DVec2| screen(point).to_pos2();
+        self.painter
+            .add(filled.shape(screen_colour(area.colour), on_screen));
+    }
+
+    /// An image, or its frame in place of one that is not decoded.
+    fn picture(&self, placed: &PlacedPicture, texture: Option<TextureId>) {
+        let end = placed.at + placed.picture.size;
+        let place = Rect::from_two_pos(self.at(placed.at), self.at(end));
+        if let Some(texture) = texture {
+            // The white of the paper leaves the colours of an image as they are.
+            let paper = screen_colour(PrintColour::Paper.colour());
+            self.painter.image(texture, place, WHOLE_TEXTURE, paper);
+            return;
+        }
+        let width = self.length(PrintLine::Fine.millimetres());
+        let stroke = Stroke::new(width, screen_colour(PrintColour::InkSecondary.colour()));
+        self.painter
+            .rect_stroke(place, 0.0, stroke, StrokeKind::Inside);
     }
 
     fn course(&self, path: &Path) -> Vec<Pos2> {

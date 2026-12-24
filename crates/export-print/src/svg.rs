@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 
 use glam::DVec2;
 use spwk_document::api::Document;
-use spwk_document::api::LineKind;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
+use spwk_document_layout::api::FilledArea;
 use spwk_document_layout::api::Layout;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
@@ -25,16 +25,17 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
-use spwk_theme::api::PRINT_DASH;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::Typeface;
 use spwk_theme::api::Weight;
@@ -72,9 +73,12 @@ impl DocumentExporter for SvgExporter {
             file: FileType {
                 name: MessageId::new("file-type-svg"),
                 extension: "svg",
+                media_type: "image/svg+xml",
             },
             pages: PageCount::One,
+            graphics: Graphics::Vector,
             findings: FindingPolicy::Write,
+            data: DataPolicy::Refuse,
         }
     }
 
@@ -84,6 +88,18 @@ impl DocumentExporter for SvgExporter {
             let reason = "an SVG file holds only one page".to_owned();
             return Err(ExportError::NotRepresentable(reason));
         };
+        if document.data.is_some() {
+            let reason = "an SVG file holds no data beside its page".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
+        if layout.pictures().next().is_some() {
+            let reason = "an SVG file holds no image of the user".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
+        if layout.has_windows() {
+            let reason = "an SVG file holds no part of a plan".to_owned();
+            return Err(ExportError::NotRepresentable(reason));
+        }
         let mut file = String::new();
         write(&mut file, &layout, page, document.language.as_deref())
             .map_err(|error| ExportError::NotRepresentable(error.to_string()))?;
@@ -123,6 +139,8 @@ fn write(out: &mut String, layout: &Layout, page: &Page, language: Option<&str>)
             match &item.mark {
                 Mark::Text(run) => write_text(out, run)?,
                 Mark::Line(line) => write_line(out, line)?,
+                Mark::Area(area) => write_area(out, area)?,
+                Mark::Picture(_) => {}
             }
         }
         writeln!(out, "</g>")?;
@@ -157,7 +175,7 @@ fn write_text(out: &mut String, run: &TextRun) -> fmt::Result {
 }
 
 fn write_line(out: &mut String, line: &Line) -> fmt::Result {
-    let width = line.weight.millimetres();
+    let width = rounded(line.width);
     let stroke = hex(line.colour);
     write!(out, r#"<path d=""#)?;
     write_course(out, &line.path)?;
@@ -165,11 +183,20 @@ fn write_line(out: &mut String, line: &Line) -> fmt::Result {
         out,
         r#"" fill="none" stroke="{stroke}" stroke-width="{width}" stroke-linejoin="round""#
     )?;
-    if line.kind == LineKind::Dashed {
-        let [dash, gap] = PRINT_DASH.map(|share| rounded(share * width));
-        write!(out, r#" stroke-dasharray="{dash},{gap}""#)?;
+    if let [first, rest @ ..] = line.pattern.dashes() {
+        write!(out, r#" stroke-dasharray="{}"#, rounded(first * line.width))?;
+        for share in rest {
+            write!(out, ",{}", rounded(share * line.width))?;
+        }
+        write!(out, "\"")?;
     }
     writeln!(out, "/>")
+}
+
+fn write_area(out: &mut String, area: &FilledArea) -> fmt::Result {
+    write!(out, r#"<path d=""#)?;
+    write_course(out, &area.edge)?;
+    writeln!(out, r#"Z" fill="{}"/>"#, hex(area.colour))
 }
 
 fn write_course(out: &mut String, path: &Path) -> fmt::Result {

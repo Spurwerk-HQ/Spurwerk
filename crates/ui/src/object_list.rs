@@ -4,6 +4,7 @@
 //! The list of every object of the plan (design system 14 §6).
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -14,7 +15,9 @@ use spwk_project::api::Command as Edit;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Insulation;
 use spwk_track::api::Object;
+use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::ObjectOrder;
 use spwk_ui_canvas::api::PlanRequest;
 use spwk_ui_canvas::api::Selection;
@@ -28,6 +31,8 @@ use spwk_ui_kit::api::Table;
 use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
+use crate::insulation_text;
+use crate::layer_filter::LayerFilter;
 use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::project_desk::ProjectAccess;
@@ -38,16 +43,26 @@ enum Property {
     Name,
     Layer,
     State,
+    Insulation,
 }
 
 impl Property {
-    const ALL: [Self; 3] = [Self::Name, Self::Layer, Self::State];
+    /// The columns for `track`; joints have one only while some are insulated.
+    fn columns(track: &TrackPlan) -> &'static [Self] {
+        let mut joints = track.connections();
+        if joints.any(|joint| joint.insulation() != Insulation::None) {
+            &[Self::Name, Self::Layer, Self::State, Self::Insulation]
+        } else {
+            &[Self::Name, Self::Layer, Self::State]
+        }
+    }
 
     const fn title(self) -> MessageId {
         match self {
             Self::Name => MessageId::new("objects-name"),
             Self::Layer => MessageId::new("objects-layer"),
             Self::State => MessageId::new("objects-state"),
+            Self::Insulation => MessageId::new("objects-insulation"),
         }
     }
 
@@ -55,7 +70,7 @@ impl Property {
     const fn share(self) -> f32 {
         match self {
             Self::Name => 2.0,
-            Self::Layer | Self::State => 1.0,
+            Self::Layer | Self::State | Self::Insulation => 1.0,
         }
     }
 }
@@ -65,6 +80,7 @@ impl Property {
 pub(crate) struct ObjectList {
     sorted_by: Property,
     direction: SortDirection,
+    layers: LayerFilter,
     /// `None` until the next frame sorts the objects.
     rows: Option<SortedRows>,
 }
@@ -74,6 +90,8 @@ pub(crate) struct ObjectList {
 struct SortedRows {
     project: Arc<Project>,
     language: String,
+    layers: LayerFilter,
+    columns: &'static [Property],
     objects: Vec<ObjectId>,
     places: HashMap<ObjectId, usize>,
 }
@@ -83,6 +101,7 @@ impl Default for ObjectList {
         Self {
             sorted_by: Property::Name,
             direction: SortDirection::Ascending,
+            layers: LayerFilter::default(),
             rows: None,
         }
     }
@@ -98,19 +117,29 @@ impl ObjectList {
     ) -> Option<PlanRequest> {
         let translator = context.translator;
         let project = &context.state.project;
+        self.layers = self.layers.within(project.track());
+        if let Some(chosen) = self.layers.show(ui, context) {
+            self.layers = chosen;
+        }
         let rows = self.rows.take();
         let rows = rows.filter(|rows| {
-            Arc::ptr_eq(&rows.project, project) && rows.language == translator.tag()
+            Arc::ptr_eq(&rows.project, project)
+                && rows.language == translator.tag()
+                && rows.layers == self.layers
         });
         let rows = rows.unwrap_or_else(|| self.sort(project, translator));
         if rows.objects.is_empty() {
-            let text = translator.text(MessageId::new("objects-empty"));
+            let text = translator.text(self.reason_for_none(project.track()));
             Paragraph::new("empty", &text).show(ui, context.kit);
             return None;
         }
 
-        let titles = Property::ALL.map(|property| translator.text(property.title()));
-        let columns: Vec<_> = Property::ALL
+        let titles = rows.columns.iter();
+        let titles: Vec<_> = titles
+            .map(|property| translator.text(property.title()))
+            .collect();
+        let columns: Vec<_> = rows
+            .columns
             .iter()
             .zip(&titles)
             .map(|(property, title)| Column {
@@ -123,7 +152,7 @@ impl ObjectList {
         let selected = translator.text(MessageId::new("piece-selected"));
         let sorted = self.sorting_label(translator);
         let table = Table::new("objects", &label, &columns, &selected).sorting(Sorting {
-            column: self.column(),
+            column: self.column(rows.columns),
             direction: self.direction,
             label: &sorted,
         });
@@ -148,9 +177,21 @@ impl ObjectList {
         asked.filter(|asked| is_editable || matches!(asked, PlanRequest::Inspect))
     }
 
-    fn column(&self) -> usize {
-        let mut all = Property::ALL.iter();
-        all.position(|property| *property == self.sorted_by)
+    /// Why the list is empty.
+    fn reason_for_none(&self, track: &TrackPlan) -> MessageId {
+        if track.objects().next().is_none() {
+            return MessageId::new("objects-empty");
+        }
+        match self.layers {
+            LayerFilter::Shown => MessageId::new("objects-all-hidden"),
+            LayerFilter::Only(_) => MessageId::new("objects-none-on-layer"),
+        }
+    }
+
+    fn column(&self, columns: &[Property]) -> usize {
+        columns
+            .iter()
+            .position(|property| *property == self.sorted_by)
             .unwrap_or_default()
     }
 
@@ -190,7 +231,7 @@ impl ObjectList {
             TableRequest::Remove if selection.is_editable(rows.project.track()) => {
                 return Some(PlanRequest::Edit(Edit::Remove(selection.objects().clone())));
             }
-            TableRequest::Sort(column) => self.sort_by(*Property::ALL.get(column)?),
+            TableRequest::Sort(column) => self.sort_by(*rows.columns.get(column)?),
             TableRequest::Remove | _ => {}
         }
         None
@@ -204,10 +245,17 @@ impl ObjectList {
         self.sorted_by = property;
     }
 
-    /// The objects on layers that are shown, in the chosen order.
-    fn sort(&self, project: &Arc<Project>, translator: &Translator) -> SortedRows {
+    /// The objects on the chosen layers, in the chosen order.
+    fn sort(&mut self, project: &Arc<Project>, translator: &Translator) -> SortedRows {
         let track = project.track();
-        let layers = track.layers().iter().filter(|layer| layer.is_visible);
+        let columns = Property::columns(track);
+        if !columns.contains(&self.sorted_by) {
+            self.sorted_by = Property::Name;
+        }
+        let layers = track
+            .layers()
+            .iter()
+            .filter(|layer| self.layers.takes(layer));
         let ranks: HashMap<_, _> = layers
             .enumerate()
             .map(|(rank, one)| (one.id, rank))
@@ -228,6 +276,9 @@ impl ObjectList {
                 objects
                     .sort_by_key(|object| (object.has_shape(), !object.is_locked(), object.id()));
             }
+            Property::Insulation => {
+                objects.sort_by_key(|object| (insulation(track, *object).is_none(), object.id()));
+            }
         }
         if self.direction == SortDirection::Descending {
             objects.reverse();
@@ -237,6 +288,8 @@ impl ObjectList {
         SortedRows {
             project: Arc::clone(project),
             language: translator.tag().to_owned(),
+            layers: self.layers,
+            columns,
             places: places.map(|(place, object)| (*object, place)).collect(),
             objects,
         }
@@ -268,7 +321,8 @@ impl TableRows for ShownRows<'_> {
     }
 
     fn text(&self, row: usize, column: usize) -> Cow<'_, str> {
-        let (Some(object), Some(property)) = (self.object(row), Property::ALL.get(column)) else {
+        let (Some(object), Some(property)) = (self.object(row), self.rows.columns.get(column))
+        else {
             return Cow::default();
         };
         let project = &self.rows.project;
@@ -279,6 +333,8 @@ impl TableRows for ShownRows<'_> {
                 layer.map_or(Cow::default(), |layer| layer_name(layer, self.translator))
             }
             Property::State => state(object).map_or(Cow::default(), |id| self.translator.text(id)),
+            Property::Insulation => insulation(project.track(), object)
+                .map_or(Cow::default(), |id| self.translator.text(id)),
         }
     }
 
@@ -296,6 +352,19 @@ fn state(object: Object<'_>) -> Option<MessageId> {
         (false, true) => Some(MessageId::new("piece-locked")),
         (false, false) => None,
     }
+}
+
+/// Which rails the joints of `object` interrupt.
+fn insulation(track: &TrackPlan, object: Object<'_>) -> Option<MessageId> {
+    let joints = track.connections_of(object.id());
+    let insulated = joints
+        .map(|(end, _)| track.insulation(end))
+        .filter(|insulation| *insulation != Insulation::None);
+    let kinds: BTreeSet<_> = insulated.map(insulation_text::name).collect();
+    let several = MessageId::new("objects-insulated-several");
+    let mut kinds = kinds.into_iter();
+    let first = kinds.next()?;
+    Some(kinds.next().map_or(first, |_| several))
 }
 
 #[cfg(test)]

@@ -40,8 +40,23 @@ impl Drawing {
 pub enum Shape {
     /// A line.
     Stroke(Stroke),
+    /// A filled area.
+    Area(Area),
     /// A text on one line.
     Label(Label),
+    /// Shapes of which only what lies in an area is seen.
+    Cutout(Cutout),
+}
+
+/// Shapes that end at the edges of an area.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cutout {
+    /// The top left corner of the area.
+    pub corner: DVec2,
+    /// Width and height of the area.
+    pub size: DVec2,
+    /// What is drawn in the coordinates of the drawing, the lowest first.
+    pub shapes: Vec<Shape>,
 }
 
 /// A line along a path.
@@ -55,6 +70,16 @@ pub struct Stroke {
     pub weight: LineWeight,
     /// Its pattern.
     pub kind: LineKind,
+}
+
+/// The area within a path, which is filled with a tint of its colour, so that what lies over it can
+/// be read.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Area {
+    /// Its edge; a line from its end closes it.
+    pub edge: Path,
+    /// The colour that the tint is made of.
+    pub ink: Ink,
 }
 
 /// A course of straight and curved pieces without a gap.
@@ -129,15 +154,19 @@ pub enum Ink {
     Grid,
     /// The colour that the user gave a layer, as red, green and blue in sRGB.
     Layer([u8; 3]),
+    /// The colour of a drawing of the user, of which as much is left as can be read on paper.
+    Own([u8; 3]),
 }
 
 /// The widths of lines in the print style (design system 17 §3).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LineWeight {
     /// The thinnest line that every printer shows.
     Fine,
-    /// Track.
+    /// Track, and lines that stand out.
     Track,
+    /// This width on paper, but never thinner than a fine line.
+    Width(Length),
 }
 
 /// The patterns of lines.
@@ -147,4 +176,14 @@ pub enum LineKind {
     Solid,
     /// In dashes.
     Dashed,
+    /// In dots.
+    Dotted,
+    /// A dash and a dot in turn.
+    DashDot,
+    /// A dash and two dots in turn.
+    DashDotDot,
+    /// A long and a short dash in turn.
+    Centre,
+    /// A long and two short dashes in turn.
+    Phantom,
 }

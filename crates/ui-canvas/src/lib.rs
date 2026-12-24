@@ -7,8 +7,10 @@
 mod annotation_marks;
 mod annotations;
 pub mod api;
+mod area_mesh;
 mod bytes;
 mod camera;
+mod dashes;
 mod detail;
 mod drawn_plan;
 mod figure;
@@ -17,8 +19,10 @@ mod gesture;
 mod glide;
 mod gpu;
 mod grid;
+mod grid_view;
 mod hand;
 mod keyboard;
+mod laying;
 mod line_mesh;
 mod look;
 #[cfg(test)]
@@ -32,8 +36,10 @@ mod navigation;
 mod nodes;
 mod object_name;
 mod painting;
+mod piece_mesh;
 mod piece_name;
 mod pipelines;
+mod placeholders;
 mod plan_canvas;
 mod selection;
 #[cfg(test)]

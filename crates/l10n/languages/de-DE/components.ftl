@@ -11,6 +11,7 @@ platform-look-description = Liest Hell oder Dunkel, hohen Kontrast, Textgröße 
 ## Units of measurement
 
 unit-millimetre = mm
+unit-centimetre = cm
 unit-inch = Zoll
 unit-degree = °
 

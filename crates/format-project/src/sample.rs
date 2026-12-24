@@ -7,15 +7,18 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Evidence;
 use spwk_catalogue::api::EvidenceStatus;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::SourceKind;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::TrackGeometry;
@@ -35,19 +38,28 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::Anchor;
+use spwk_track::api::AnchorPlace;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
 use spwk_track::api::Dimension;
+use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Frame;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::Label;
 use spwk_track::api::Layer;
+use spwk_track::api::LineType;
+use spwk_track::api::LineWidth;
 use spwk_track::api::Note;
+use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
+use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
 
 const LENGTH: f64 = 119.5;
@@ -77,6 +89,16 @@ fn id(number: u8) -> ArticleId {
 }
 
 fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measures) -> ArticleUse {
+    let sources = match origin {
+        Origin::Bundled { .. } => vec![DataSource {
+            key: OVERVIEW.to_owned(),
+            kind: SourceKind::RangeOverview,
+            title: "Example catalogue 2026, page 12".to_owned(),
+            edition: Some("2026".to_owned()),
+            address: None,
+        }],
+        Origin::Own | Origin::ThirdParty(_) => Vec::new(),
+    };
     let names = [("de", "Beispielgleis"), ("en", "Example track")];
     ArticleUse::Embedded(Arc::new(Article {
         id,
@@ -86,24 +108,25 @@ fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measu
             .into_iter()
             .collect::<BTreeMap<_, _>>(),
         origin,
-        track: TrackArticle {
-            scale: Scale::new(87.0).unwrap(),
-            gauge: mm(16.5),
-            geometry: measures.geometry().unwrap(),
-            measures,
-        },
+        replaced_by: None,
+        sources,
+        track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     }))
 }
 
+/// The key of a source.
+const OVERVIEW: &str = "overview";
+
 fn articles() -> Vec<ArticleUse> {
     let evidence = Evidence {
-        source: "Example catalogue 2026, page 12".to_owned(),
+        source: OVERVIEW.to_owned(),
         checked: "2026-12-01".to_owned(),
         status: EvidenceStatus::Provisional,
     };
     let straight = Measures::Straight {
         length: Value::Known {
             value: mm(LENGTH),
+            tolerance: Some(mm(0.2)),
             evidence: Some(evidence),
         },
     };
@@ -176,7 +199,13 @@ fn layers(ground: ObjectId, hidden: ObjectId) -> Vec<Layer> {
     ]
 }
 
-fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
+/// The file that belongs to the note.
+pub(crate) fn attachment() -> Attachment {
+    Attachment::new("Ausfahrsignal Süd".as_bytes(), "txt").unwrap()
+}
+
+fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObject> {
+    let anchor = |place| Anchor { piece, place };
     let at = |x: f64, y: f64| DVec2::new(x, y);
     let ends = [at(0.0, -20.0), at(2.0 * LENGTH, -20.0)];
     let frame = |x: f64, width: f64, height: f64| Frame {
@@ -188,6 +217,10 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
         DrawingShape::Line(ends),
         DrawingShape::Dimension(Dimension {
             ends,
+            anchors: [
+                Some(anchor(AnchorPlace::End(EndpointIndex(0)))),
+                Some(anchor(AnchorPlace::Within(at(2.0 * LENGTH, -20.0)))),
+            ],
             offset: mm(-25.0),
             text_size: mm(8.0),
         }),
@@ -202,7 +235,12 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
             at: at(LENGTH, 0.0),
             text: "Hier fehlt noch ein Signal.".to_owned(),
             link: WebAddress::parse("https://example.org/signal"),
+            files: vec![NoteFile {
+                title: "Einkaufszettel".to_owned(),
+                ..NoteFile::new(attachment().hash())
+            }],
         }),
+        platform(at(600.0, 0.0)),
     ];
     let ids = (11..).filter_map(ObjectId::new);
     let drawings = ids.zip(shapes).map(|(id, shape)| DrawingObject {
@@ -210,11 +248,105 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
         layer: ground,
         is_locked: false,
         shape,
+        look: DrawingLook::default(),
     });
     let mut drawings: Vec<_> = drawings.collect();
     drawings[0].layer = hidden;
     drawings[0].is_locked = true;
+    drawings[0].look = DrawingLook {
+        width: LineWidth::Heavy,
+        line: LineType::DashDot,
+        ..DrawingLook::default()
+    };
+    drawings[6].look = DrawingLook {
+        colour: Some(Colour([176, 176, 160])),
+        width: LineWidth::Real(mm(3.0)),
+        line: LineType::Solid,
+        is_filled: true,
+    };
     drawings
+}
+
+/// An area with a round end.
+fn platform(corner: DVec2) -> DrawingShape {
+    let [width, length] = [40.0, 200.0];
+    let along = corner + DVec2::X * length;
+    let radius = mm(width / 2.0);
+    let round = Curve::arc(
+        Pose::new(along, Angle::ZERO),
+        radius,
+        Side::Left,
+        Angle::HALF_TURN,
+    );
+    let sides = [
+        [corner, along],
+        [along + DVec2::Y * width, corner + DVec2::Y * width],
+        [corner + DVec2::Y * width, corner],
+    ];
+    let [near, far, end] = sides.map(|[from, to]| Curve::between(from, to).unwrap());
+    let path = DrawingPath::new(vec![near, round.unwrap(), far, end]);
+    DrawingShape::Path(path.unwrap())
+}
+
+/// What is left of an article after a cut.
+fn part_of_article(layer: ObjectId) -> Piece {
+    let shape = Curve::straight(Pose::default(), mm(80.0)).unwrap();
+    Piece {
+        id: ObjectId::new(40).unwrap(),
+        source: Source::Cut(id(1)),
+        geometry: Some(free(shape)),
+        placement: Placement::new(DVec2::new(0.0, -100.0), Angle::ZERO),
+        layer,
+        is_locked: false,
+        imported_as: None,
+    }
+}
+
+/// A turnout of an imported layout that has no article.
+fn imported_turnout(layer: ObjectId) -> Piece {
+    let straight = Curve::straight(Pose::default(), mm(160.0)).unwrap();
+    let branch = Curve::arc(
+        Pose::default(),
+        mm(600.0),
+        Side::Right,
+        Angle::from_degrees(15.0),
+    );
+    let branch = branch.unwrap();
+    let ends = vec![Pose::default().reversed(), straight.end(), branch.end()];
+    let positions = [("Normal", straight), ("Reverse", branch)];
+    let positions = positions.map(|(name, curve)| (name.to_owned(), vec![vec![curve]]));
+    Piece {
+        id: ObjectId::new(41).unwrap(),
+        source: Source::Free,
+        geometry: Some(Arc::new(TrackGeometry::new(ends, positions).unwrap())),
+        placement: Placement::new(DVec2::new(0.0, -200.0), Angle::ZERO),
+        layer,
+        is_locked: false,
+        imported_as: Some(Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: "Beispiel".to_owned(),
+            number: "4711".to_owned(),
+            name: "Weiche rechts".to_owned(),
+        })),
+    }
+}
+
+fn settings() -> ProjectSettings {
+    ProjectSettings::default()
+        .with_scale(Scale::new(87.0))
+        .with_title("Beispielanlage „Süd“".to_owned())
+        .unwrap()
+        .with_gauge(Some(mm(16.5)))
+        .unwrap()
+        .with_minimum_radius(Some(mm(437.5)))
+        .unwrap()
+        .with_grid_spacing(mm(100.0))
+        .unwrap()
+        .with_tolerance(Tolerance {
+            gap: mm(0.8),
+            kink: Angle::from_degrees(1.5),
+        })
+        .unwrap()
 }
 
 fn small_layout() -> Project {
@@ -240,6 +372,7 @@ fn small_layout() -> Project {
         placement,
         layer: ground,
         is_locked: false,
+        imported_as: None,
     };
     let of = |id, article, placement| {
         let geometry = shape(&articles, article);
@@ -288,6 +421,8 @@ fn small_layout() -> Project {
             Some(free(circle.unwrap())),
             at(-500.0, 0.0),
         ),
+        part_of_article(ground),
+        imported_turnout(ground),
     ];
     let end = |piece, index| EndpointRef {
         piece,
@@ -299,16 +434,9 @@ fn small_layout() -> Project {
         Insulation::Left,
     )];
     let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
-    let track = track.with_drawings(drawings(ground, hidden)).unwrap();
-    let settings = ProjectSettings::default()
-        .with_scale(Scale::new(87.0))
-        .with_title("Beispielanlage „Süd“".to_owned())
-        .unwrap()
-        .with_gauge(Some(mm(16.5)))
-        .unwrap()
-        .with_minimum_radius(Some(mm(437.5)))
-        .unwrap()
-        .with_grid_spacing(mm(100.0))
+    let track = track
+        .with_drawings(drawings([ground, hidden], one))
         .unwrap();
-    Project::from_parts(settings, articles, track).unwrap()
+    let project = Project::from_parts(settings(), articles, track).unwrap();
+    project.with_attachments([attachment()])
 }

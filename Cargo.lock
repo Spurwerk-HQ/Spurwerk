@@ -1652,6 +1652,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "insta"
+version = "1.49.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd"
+dependencies = [
+ "once_cell",
+ "similar",
+ "tempfile",
+]
+
+[[package]]
 name = "intl-memoizer"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3350,6 +3361,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "similar"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
+
+[[package]]
 name = "siphasher"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3462,6 +3479,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "glam",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-data-root",
  "spwk-document",
@@ -3470,21 +3488,28 @@ dependencies = [
  "spwk-export-print",
  "spwk-format-project",
  "spwk-geometry",
+ "spwk-image-decoder",
+ "spwk-import-csv",
  "spwk-import-xtrackcad",
  "spwk-l10n",
+ "spwk-layout-import",
+ "spwk-list-import",
  "spwk-plan-check",
  "spwk-platform-native",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-autosave",
  "spwk-store-catalogue",
+ "spwk-store-prices",
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "spwk-ui",
  "spwk-user-packs",
  "thiserror 2.0.21",
@@ -3492,12 +3517,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-article-tool"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-store-catalogue",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-attachment"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "proptest",
  "spwk-geometry",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "thiserror 2.0.21",
 ]
 
@@ -3517,6 +3563,8 @@ name = "spwk-document"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
+ "spwk-prices",
  "spwk-shared-kernel",
 ]
 
@@ -3525,8 +3573,11 @@ name = "spwk-document-builder"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
+ "spwk-catalogue",
  "spwk-document",
  "spwk-geometry",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3538,10 +3589,16 @@ name = "spwk-document-layout"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "insta",
  "skrifa 0.50.0",
+ "spwk-attachment",
+ "spwk-catalogue",
  "spwk-document",
+ "spwk-document-builder",
  "spwk-l10n",
+ "spwk-prices",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "thiserror 2.0.21",
 ]
@@ -3555,12 +3612,15 @@ dependencies = [
  "png",
  "proptest",
  "skrifa 0.50.0",
+ "spwk-catalogue",
  "spwk-document",
  "spwk-document-builder",
  "spwk-document-layout",
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
@@ -3579,6 +3639,7 @@ dependencies = [
  "spwk-geometry",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
@@ -3592,16 +3653,23 @@ dependencies = [
  "glam",
  "miniz_oxide 0.9.1",
  "pdf-writer",
+ "png",
  "skrifa 0.50.0",
+ "spwk-attachment",
+ "spwk-catalogue",
  "spwk-document",
  "spwk-document-builder",
  "spwk-document-layout",
+ "spwk-image-decoder",
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "subsetter",
  "thiserror 2.0.21",
 ]
@@ -3631,6 +3699,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-format-article",
  "spwk-geometry",
@@ -3655,6 +3724,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-image-decoder"
+version = "0.0.0"
+dependencies = [
+ "png",
+ "spwk-attachment",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-csv"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-import-xtrackcad"
 version = "0.0.0"
 dependencies = [
@@ -3662,10 +3753,13 @@ dependencies = [
  "proptest",
  "spwk-catalogue",
  "spwk-geometry",
+ "spwk-layout-import",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-shared-kernel",
  "spwk-testkit",
+ "spwk-track",
+ "zip",
 ]
 
 [[package]]
@@ -3681,10 +3775,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-layout-import"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-list-import"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-plan-check"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-catalogue",
  "spwk-geometry",
  "spwk-ports-component",
  "spwk-project",
@@ -3718,9 +3840,12 @@ version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
  "spwk-document",
+ "spwk-geometry",
  "spwk-ports-component",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-track",
  "thiserror 2.0.21",
 ]
 
@@ -3740,11 +3865,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-prices"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-project"
 version = "0.0.0"
 dependencies = [
  "glam",
  "proptest",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-shared-kernel",
@@ -3761,6 +3896,7 @@ name = "spwk-store-autosave"
 version = "0.0.0"
 dependencies = [
  "spwk-ports-platform",
+ "spwk-ports-storage",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
@@ -3778,7 +3914,21 @@ dependencies = [
  "spwk-format-article",
  "spwk-geometry",
  "spwk-ports-platform",
+ "spwk-ports-storage",
  "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-store-prices"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-prices",
  "spwk-testkit",
  "thiserror 2.0.21",
 ]
@@ -3800,6 +3950,7 @@ dependencies = [
  "glam",
  "schemars",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-document",
  "spwk-geometry",
@@ -3808,6 +3959,7 @@ dependencies = [
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-track",
@@ -3844,18 +3996,24 @@ dependencies = [
  "egui_tiles",
  "glam",
  "proptest",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-document",
  "spwk-document-builder",
  "spwk-document-layout",
  "spwk-geometry",
+ "spwk-image-decoder",
  "spwk-l10n",
+ "spwk-layout-import",
+ "spwk-list-import",
  "spwk-plan-check",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-ports-platform",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "spwk-track",
  "spwk-ui-canvas",
@@ -3880,6 +4038,7 @@ dependencies = [
  "spwk-plan-check",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "spwk-track",
  "spwk-ui-kit",

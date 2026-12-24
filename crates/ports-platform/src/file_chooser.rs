@@ -51,10 +51,8 @@ impl FilePurpose {
 pub struct FileKind {
     /// What the user calls such files.
     pub name: String,
-    /// The extension without its dot; a file that is written gets it.
-    pub extension: &'static str,
-    /// Further extensions of files that can be read.
-    pub others: &'static [&'static str],
+    /// The extensions without their dot, the usual one first; without any, every file fits.
+    pub extensions: Vec<&'static str>,
 }
 
 /// What the user answered.
@@ -64,7 +62,8 @@ pub enum FileAnswer {
     Waiting,
     /// The user chose no file.
     Cancelled,
-    /// The user chose this place, which has the extension of the question when a file is written.
+    /// The user chose this place, which has the usual extension of the question, if that names one, when
+    /// a file is written.
     Chosen(FileLocation),
     /// The platform shows no dialog.
     Failed,

@@ -11,6 +11,7 @@ use eframe::egui::CentralPanel;
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_geometry::api::Curve;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
@@ -23,11 +24,11 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 
-use crate::browser::GuideTopic;
-use crate::browser::Page;
+use crate::article_dialog::ArticleDialog;
 use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
+use crate::cut_dialog::CutDialog;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
 use crate::docking::docks::Docks;
@@ -39,23 +40,28 @@ use crate::drawing_dialog::DrawingDialog;
 use crate::easement_dialog::EasementDialog;
 use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
+use crate::join_dialog::JoinDialog;
 use crate::key_map::KeyMap;
 use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
 use crate::pack_flow::PackFlow;
 use crate::parallel_dialog::ParallelDialog;
+use crate::paste_dialog::PasteDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
+use crate::project_flow::Components;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
+use crate::refit_dialog::RefitDialog;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
+use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
 
 /// The name of the program, and the title of the main window until its first frame.
@@ -79,6 +85,38 @@ enum OpenDialog {
     Easement(EasementDialog),
     /// A new drawing object or the selected one.
     Drawing(DrawingDialog),
+    /// The details of an article.
+    Article(ArticleDialog),
+    /// Other versions of articles in use.
+    Update(UpdateDialog),
+    /// The track between two ends.
+    Join(JoinDialog),
+    /// The length of a run or the place of a turnout.
+    Refit(RefitDialog),
+    /// The question before an article is cut.
+    Cut(CutDialog),
+    /// The question before pieces of another scale are pasted.
+    Paste(PasteDialog),
+}
+
+impl OpenDialog {
+    /// The track that the dialog would lay now.
+    fn preview(&self) -> &[Curve] {
+        match self {
+            Self::Parallel(dialog) => dialog.curves(),
+            Self::Shape(dialog) => dialog.curves(),
+            Self::Join(dialog) => dialog.curves(),
+            Self::Refit(dialog) => dialog.curves(),
+            Self::Settings(_)
+            | Self::ProjectSettings
+            | Self::Easement(_)
+            | Self::Drawing(_)
+            | Self::Article(_)
+            | Self::Update(_)
+            | Self::Cut(_)
+            | Self::Paste(_) => &[],
+        }
+    }
 }
 
 /// The workspaces with their menus and the dialogs over them.
@@ -157,7 +195,12 @@ impl Workbench {
             project: ProjectFlow::new(
                 setup.desk,
                 FileRequest::new(setup.chooser, setup.places),
-                (setup.exporters, setup.importers),
+                Components {
+                    exporters: setup.exporters,
+                    importers: setup.importers,
+                    layout_importers: setup.layout_importers,
+                    list_importers: setup.list_importers,
+                },
                 setup.today,
             ),
             title: TITLE.to_owned(),
@@ -254,6 +297,10 @@ impl Workbench {
         } else if let Some(dialog) = self.dialog.take() {
             self.dialog = self.show_dialog(ui, dialog);
         }
+        let preview = self.dialog.as_ref().map_or(&[][..], OpenDialog::preview);
+        if self.views.preview(preview) {
+            ui.request_repaint();
+        }
 
         if is_modal {
             self.help_in_dialog(ui);
@@ -262,7 +309,10 @@ impl Workbench {
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
         let lengths = self.preferences.lengths;
-        self.project.show(ui, &self.kit, &self.translator, lengths);
+        let (kit, translator) = (&self.kit, &self.translator);
+        self.project
+            .show(ui, kit, translator, lengths, &self.languages);
+        self.follow_new_list(ui);
         for text in self.project.take_done(&self.translator) {
             self.toasts.push(text);
         }
@@ -295,41 +345,6 @@ impl Workbench {
             || self.pages.has_dialog()
             || self.packs.has_dialog()
             || self.project.is_modal()
-    }
-
-    /// Opens the guide from an open dialog, unless the dialog used the keys itself.
-    fn help_in_dialog(&mut self, ui: &Ui) {
-        let key_map = &self.key_map;
-        let is_help = |keys| key_map.command(keys).filter(|one| *one == Command::Guide);
-        if spwk_ui_kit::api::take_shortcut(ui, &self.kit, is_help).is_some() {
-            self.open_guide(ui);
-        }
-    }
-
-    /// Opens the guide at the chapter for what is on the screen.
-    fn open_guide(&mut self, context: &Context) {
-        let topic = if !self.notices.is_empty() {
-            GuideTopic::Data
-        } else if self.project.is_modal() {
-            GuideTopic::Project
-        } else if self.packs.has_dialog() {
-            GuideTopic::Settings
-        } else if let Some(dialog) = &self.dialog {
-            match dialog {
-                OpenDialog::Settings(_) => GuideTopic::Settings,
-                OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
-                OpenDialog::Parallel(_)
-                | OpenDialog::Easement(_)
-                | OpenDialog::Shape(_)
-                | OpenDialog::Drawing(_) => GuideTopic::Plan,
-            }
-        } else if self.views.has_plan_focus(context) {
-            GuideTopic::Plan
-        } else {
-            GuideTopic::Workbench
-        };
-        let language = self.translator.tag().to_owned();
-        self.pages.open(context, Page::Guide { topic, language });
     }
 
     fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
@@ -392,6 +407,7 @@ impl App for Workbench {
 }
 
 mod commands;
+mod help;
 mod packs;
 mod panels;
 mod settings;

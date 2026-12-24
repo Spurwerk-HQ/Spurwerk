@@ -6,11 +6,14 @@
 use glam::DVec2;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
 
+use crate::attachment_dialog;
+use crate::attachment_dialog::AttachmentAccess;
 use crate::drawing_dialog::DrawingDialog;
 use crate::drawing_dialog::DrawingUse;
 use crate::project_desk::ProjectAccess;
@@ -21,6 +24,9 @@ use crate::workspace::Workspace;
 /// How long the line is that the dialog for a new object suggests.
 const USUAL_LENGTH: Length = Length::from_millimetres(100.0);
 
+/// Up to which distance two ends count as one place, in millimetres.
+const TOGETHER: f64 = 1.0;
+
 /// Something the user can do with drawing objects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum DrawingCommand {
@@ -30,10 +36,12 @@ pub(crate) enum DrawingCommand {
     Change,
     /// Opens the link of the selected note in the browser.
     OpenLink,
+    /// Lists the files that belong to the selected note.
+    Attachments,
 }
 
 impl DrawingCommand {
-    pub(crate) const ALL: [Self; 3] = [Self::New, Self::Change, Self::OpenLink];
+    pub(crate) const ALL: [Self; 4] = [Self::New, Self::Change, Self::OpenLink, Self::Attachments];
 
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
@@ -41,6 +49,7 @@ impl DrawingCommand {
             Self::New => "new-drawing",
             Self::Change => "change-drawing",
             Self::OpenLink => "open-link",
+            Self::Attachments => "attachments",
         }
     }
 
@@ -49,6 +58,7 @@ impl DrawingCommand {
             Self::New => MessageId::new("command-new-drawing"),
             Self::Change => MessageId::new("command-change-drawing"),
             Self::OpenLink => MessageId::new("command-open-link"),
+            Self::Attachments => MessageId::new("command-attachments"),
         }
     }
 
@@ -62,9 +72,15 @@ impl DrawingCommand {
         let (purpose, shape) = match self {
             Self::New => {
                 let layer = situation.layer.filter(|_| is_editable)?;
-                let place = clear_place(track).position;
-                let end = place + DVec2::X * USUAL_LENGTH.millimetres();
-                (DrawingUse::New(layer), Figure::Line.shape(place, end))
+                let shape = measured_ends(situation).map_or_else(
+                    || {
+                        let place = clear_place(track).position;
+                        let end = place + DVec2::X * USUAL_LENGTH.millimetres();
+                        Figure::Line.shape(place, end)
+                    },
+                    |[from, to]| Figure::Dimension.shape(from, to),
+                );
+                (DrawingUse::New(layer), shape)
             }
             Self::Change => {
                 let drawing = selected(situation)?;
@@ -79,6 +95,15 @@ impl DrawingCommand {
                 };
                 return note.link.clone().map(DrawingAction::OpenLink);
             }
+            Self::Attachments => {
+                let drawing = selected(situation)?;
+                let DrawingShape::Note(note) = &drawing.shape else {
+                    return None;
+                };
+                let access = attachment_dialog::access(situation.project, drawing.id);
+                let has_use = access == AttachmentAccess::Editable || !note.files.is_empty();
+                return has_use.then_some(DrawingAction::Attachments(drawing.id));
+            }
         };
         Some(DrawingAction::Ask(DrawingDialog::new(purpose, shape)))
     }
@@ -91,6 +116,33 @@ pub(crate) enum DrawingAction {
     Ask(DrawingDialog),
     /// Opens a page of the web.
     OpenLink(WebAddress),
+    /// Lists the files of this note.
+    Attachments(ObjectId),
+}
+
+/// What a dimension line measures on the selected track: one piece from end to end, or two pieces
+/// between their nearest ends that lie apart.
+fn measured_ends(situation: &Situation<'_>) -> Option<[DVec2; 2]> {
+    let track = situation.project.project.track();
+    let mut objects = situation.selection.objects().iter();
+    let ends = |id: &ObjectId| -> Option<Vec<DVec2>> {
+        let ends = track.piece(*id)?.endpoints();
+        Some(ends.map(|(_, end)| end.position).collect())
+    };
+    let first = ends(objects.next()?)?;
+    let second = objects.next();
+    if objects.next().is_some() {
+        return None;
+    }
+    let Some(second) = second else {
+        return Some([*first.first()?, *first.get(1)?]);
+    };
+    let second = ends(second)?;
+    let pairs = first
+        .iter()
+        .flat_map(|one| second.iter().map(|other| [*one, *other]));
+    let apart = pairs.filter(|[one, other]| one.distance(*other) > TOGETHER);
+    apart.min_by(|[a, b], [c, d]| a.distance(*b).total_cmp(&c.distance(*d)))
 }
 
 /// The drawing object that alone is selected.

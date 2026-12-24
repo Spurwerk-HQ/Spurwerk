@@ -20,11 +20,13 @@ use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
+use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporter;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
+use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::MessageId;
 
@@ -58,9 +60,12 @@ impl DocumentExporter for PngExporter {
             file: FileType {
                 name: MessageId::new("file-type-png"),
                 extension: "png",
+                media_type: "image/png",
             },
             pages: PageCount::One,
+            graphics: Graphics::Pixels,
             findings: FindingPolicy::Write,
+            data: DataPolicy::Refuse,
         }
     }
 
@@ -70,7 +75,16 @@ impl DocumentExporter for PngExporter {
         let [page] = layout.pages.as_slice() else {
             return Err(refused("a PNG file holds only one page"));
         };
-        let picture = picture::draw(page, layout.page_size)
+        if document.data.is_some() {
+            return Err(refused("a PNG file holds no data beside its page"));
+        }
+        if layout.pictures().next().is_some() {
+            return Err(refused("a PNG file holds no image of the user"));
+        }
+        if layout.has_windows() {
+            return Err(refused("a PNG file holds no part of a plan"));
+        }
+        let picture = picture::draw(page, document.page, document.density)
             .map_err(|_missing| refused("a bundled font lacks a character"))?;
         let texts = [
             ("Title", layout.title.clone()),

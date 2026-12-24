@@ -9,12 +9,16 @@ use eframe::egui_wgpu::RenderState;
 
 use crate::gpu::PlanGpu;
 
+pub use crate::area_mesh::AreaMesh;
 pub use crate::camera::Zoom;
+pub use crate::dashes::dashes;
 pub use crate::figure::Figure;
 pub use crate::finding_text::finding_pieces;
 pub use crate::finding_text::finding_text;
 pub use crate::finding_text::severity_name;
-pub use crate::gesture::GridSnap;
+pub use crate::grid_view::GridDots;
+pub use crate::grid_view::GridSnap;
+pub use crate::grid_view::GridView;
 pub use crate::hand::turn_step;
 pub use crate::measurement::Instrument;
 pub use crate::navigation::Wheel;
@@ -23,6 +27,7 @@ pub use crate::object_name::object_name;
 pub use crate::object_name::object_state;
 pub use crate::plan_canvas::PlanAccess;
 pub use crate::plan_canvas::PlanCanvas;
+pub use crate::plan_canvas::PlanPlace;
 pub use crate::plan_canvas::PlanRequest;
 pub use crate::plan_canvas::PlanView;
 pub use crate::selection::Selection;

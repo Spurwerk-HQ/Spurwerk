@@ -23,6 +23,8 @@ command-open = Öffnen …
 command-versions = Frühere Versionen …
 command-save = Speichern
 command-save-as = Speichern unter …
+command-projects = Offene Projekte …
+command-close = Projekt schließen
 command-export = Exportieren …
 command-project-settings = Projekteinstellungen …
 
@@ -57,6 +59,8 @@ command-undo = { $edit ->
     [reshape] Umformen rückgängig machen
     [annotate] Ergänzung der Zeichnung rückgängig machen
     [redraw] Änderung der Zeichnung rückgängig machen
+    [attach] Anhängen einer Datei rückgängig machen
+    [refit] Änderung am geraden Gleis rückgängig machen
     [ease] Übergangsbogen rückgängig machen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt rückgängig machen
@@ -69,6 +73,10 @@ command-undo = { $edit ->
     [move-to-layer] { $count ->
         [one] Ebenenwechsel von { $count } Objekt rückgängig machen
        *[other] Ebenenwechsel von { $count } Objekten rückgängig machen
+    }
+    [update-articles] { $count ->
+        [one] Aktualisierung von { $count } Artikel rückgängig machen
+       *[other] Aktualisierung von { $count } Artikeln rückgängig machen
     }
     [add-layer] Neue Ebene rückgängig machen
     [change-layer] Änderung einer Ebene rückgängig machen
@@ -107,6 +115,8 @@ command-redo = { $edit ->
     [reshape] Umformen wiederholen
     [annotate] Ergänzung der Zeichnung wiederholen
     [redraw] Änderung der Zeichnung wiederholen
+    [attach] Anhängen einer Datei wiederholen
+    [refit] Änderung am geraden Gleis wiederholen
     [ease] Übergangsbogen wiederholen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt wiederholen
@@ -119,6 +129,10 @@ command-redo = { $edit ->
     [move-to-layer] { $count ->
         [one] Ebenenwechsel von { $count } Objekt wiederholen
        *[other] Ebenenwechsel von { $count } Objekten wiederholen
+    }
+    [update-articles] { $count ->
+        [one] Aktualisierung von { $count } Artikel wiederholen
+       *[other] Aktualisierung von { $count } Artikeln wiederholen
     }
     [add-layer] Neue Ebene wiederholen
     [change-layer] Änderung einer Ebene wiederholen
@@ -149,6 +163,9 @@ path-dialog-unreachable = Dieser Ort ist nicht erreichbar. Wähle einen anderen 
 path-dialog-replace-title = Datei ersetzen?
 path-dialog-replace-text = „{ $file }“ gibt es schon. Der Inhalt geht verloren.
 path-dialog-replace = Ersetzen
+paste-scale-title = Gleise eines anderen Maßstabs einfügen?
+paste-scale-text = Die kopierten Gleise haben den Maßstab { $from }, dieses Projekt den Maßstab { $to }. Die Gleise behalten ihre Größe.
+paste-scale-apply = Einfügen
 paste-failed-title = Gleise nicht eingefügt
 paste-failed = { $count ->
     [one] Dieses Projekt verwendet eine andere Version des Artikels { $articles }. Nichts wurde geändert.
@@ -179,14 +196,22 @@ project-read-only-title = Projekt schreibgeschützt geöffnet
 project-part-damaged = { $part ->
     [settings] Die Einstellungen des Projekts sind beschädigt und fehlen.
     [articles] Die Artikel des Projekts sind beschädigt und fehlen.
+    [attachments] Dateien, die zu Notizen gehören, sind beschädigt und fehlen.
    *[track] Der Gleisplan ist beschädigt und fehlt.
 }
 project-part-newer = { $part ->
     [settings] Die Einstellungen des Projekts stammen aus einer neueren Version und fehlen.
     [articles] Die Artikel des Projekts stammen aus einer neueren Version und fehlen.
+    [attachments] Dateien, die zu Notizen gehören, stammen aus einer neueren Version und fehlen.
    *[track] Der Gleisplan stammt aus einer neueren Version und fehlt.
 }
-project-read-only-damaged = Du kannst eine Kopie ohne das Fehlende speichern und mit ihr weiterarbeiten. Die beschädigte Datei bleibt, wie sie ist.
+project-part-not-migrated = { $part ->
+    [settings] Eine frühere Version hat die Einstellungen des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
+    [articles] Eine frühere Version hat die Artikel des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
+    [attachments] Eine frühere Version hat Dateien gespeichert, die zu Notizen gehören. Sie ließen sich nicht umwandeln und fehlen.
+   *[track] Eine frühere Version hat den Gleisplan gespeichert. Er ließ sich nicht umwandeln und fehlt.
+}
+project-read-only-damaged = Du kannst eine Kopie ohne das Fehlende speichern und mit ihr weiterarbeiten. Die Datei selbst bleibt, wie sie ist.
 project-read-only-newer = Eine neuere Version von Spurwerk hat diese Datei gespeichert. Hier kannst du das Projekt ansehen. Aktualisiere Spurwerk, um es zu ändern.
 project-save-copy = Kopie speichern …
 
@@ -195,6 +220,7 @@ project-save-no-folder = Den Ordner für { $file } gibt es nicht. Speichere das 
 project-save-denied = { $file } oder der Ordner ist geschützt. Speichere das Projekt in einem anderen Ordner oder unter einem anderen Namen.
 project-save-no-space = Für { $file } ist kein Platz mehr. Schaffe Platz oder speichere das Projekt auf einem anderen Laufwerk.
 project-save-too-large = Das Projekt ist zu groß für eine Datei. { $file } wurde nicht verändert.
+project-save-other-project = { $file } gehört zu einem anderen offenen Projekt und wird nicht ersetzt. Speichere unter einem anderen Namen.
 project-save-damaged-original = { $file } ist die beschädigte Datei selbst und wird nicht ersetzt. Speichere die Kopie unter einem anderen Namen.
 project-save-not-written = { $file } kann nicht geschrieben werden. Speichere das Projekt in einem anderen Ordner.
 
@@ -226,6 +252,8 @@ versions-list = Versionen
 versions-project = Projekt
 versions-kept = Gesichert
 versions-changes = Änderungen
+projects-title = Offene Projekte
+projects-show = Anzeigen
 versions-unsaved = Nicht gespeichert
 versions-open = Öffnen
 autosave-failed-title = Keine Version gesichert
@@ -241,19 +269,25 @@ project-settings-name-hint = Steht auf gedruckten Plänen und Listen.
 project-settings-track = Gleis
 project-settings-size = Nenngröße
 project-settings-line = Strecke
-project-settings-line-name = { $kind ->
-    [metre] { $name }, Meterspur
-    [narrow] { $name }, Schmalspur
-    [industrial] { $name }, Feldbahn
-    [park] { $name }, Parkbahn
-   *[standard] { $name }, Normalspur
-}
+line-standard-gauge = { $name }, Normalspur ({ $standard })
+line-metre-gauge = { $name }, Meterspur ({ $standard })
+line-narrow-gauge = { $name }, Schmalspur ({ $standard })
+line-industrial-railway = { $name }, Feldbahn ({ $standard })
+line-park-railway = { $name }, Parkbahn ({ $standard })
+line-inch-gauge = { $name }, { $inches } Zoll Spurweite ({ $standard })
+line-any-gauge = { $name }, jede Spurweite ({ $standard })
+standard-origin = { $standard }, Ausgabe { $edition }, gelesen am { $date }.
 project-settings-own-value = Eigener Wert
 project-settings-scale = Maßstab 1:
 project-settings-gauge = Spurweite
 project-settings-limit-radius = Bogenradius begrenzen
 project-settings-limit-radius-hint = Engere Bögen werden im Plan als Fehler markiert.
 project-settings-minimum-radius = Mindestradius
+project-settings-joints = Verbindungen
+project-settings-joint-gap = Größte Lücke
+project-settings-joint-kink = Größter Knick
+project-settings-closing-gap = Lücke, die Verschieben schließt
+project-settings-closing-kink = Knick, den Drehen schließt
 project-settings-plan = Plan
 project-settings-grid = Rasterabstand
 value-not-set = Nicht festgelegt

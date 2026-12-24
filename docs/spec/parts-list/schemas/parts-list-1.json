@@ -29,6 +29,17 @@
             "null"
           ]
         },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the part costs, if the user has a price for it."
+        },
         "quantity": {
           "description": "How many are needed.",
           "format": "uint",
@@ -54,6 +65,13 @@
           "format": "double",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "trackSystem": {
+          "description": "The track system that a joiner belongs to, named like an article.",
+          "type": [
+            "string",
             "null"
           ]
         }
@@ -92,6 +110,31 @@
           "type": "string"
         }
       ]
+    },
+    "RowPrice": {
+      "description": "What a part costs. Amounts are decimal numbers as text, so that no reader rounds them.",
+      "properties": {
+        "currency": {
+          "description": "The three-letter code of the currency.",
+          "type": "string"
+        },
+        "total": {
+          "description": "The price of as many as are needed, if that is known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "description": "The price of one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "currency"
+      ],
+      "type": "object"
     },
     "RowSource": {
       "description": "The data of another program that an article comes from.",

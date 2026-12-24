@@ -8,14 +8,20 @@ plan-canvas = Plan
 # The same name with the layer that new track goes on. $layer is its name, or its number if it has none.
 plan-canvas-on-layer = Plan, layer { $layer }
 
-# Name of a piece of track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it. "Easement" is track whose curve gets tighter evenly; "bent" is track in any other shape.
+# Name of a piece of track, in lists and for screen readers. $kind is its kind, $number a number that the program gave it. In a "slip" two tracks cross and trains can also change from one to the other. "Easement" is track whose curve gets tighter evenly; "bent" is track in any other shape.
 piece-name = { $kind ->
     [straight] Straight { $number }
     [curve] Curve { $number }
     [turnout] Turnout { $number }
+    [curved-turnout] Curved turnout { $number }
+    [crossing] Crossing { $number }
+    [slip] Slip { $number }
+    [turntable] Turntable { $number }
+    [transfer-table] Transfer table { $number }
     [flex] Flex track { $number }
     [easement] Easement { $number }
     [bent] Bent track { $number }
+    [placeholder] Placeholder { $number }
    *[other] Track piece { $number }
 }
 # Name of a piece of track that is an article of a manufacturer. $article is the number of the article, such as 24611; $kind and $number are those of "piece-name".
@@ -26,6 +32,7 @@ drawing-name = { $kind ->
     [dimension] Dimension line { $number }
     [rectangle] Rectangle { $number }
     [ellipse] Ellipse { $number }
+    [path] Drawing { $number }
     [text] Text { $number }
    *[note] Note { $number }
 }
@@ -47,12 +54,18 @@ plan-joining = Joins: turn { $angle }°, gap { $gap }
 plan-hand-free = { $article }: turned { $angle }°
 # Label at the piece of an article that is about to be placed, while it joins the end of another. $article is its number, $piece the name of the other piece, such as "Straight 3", $angle how far it is turned against the clock and $gap the distance that closes, with the unit.
 plan-hand-joining = { $article } at { $piece }: turned { $angle }°, gap { $gap }
+# Label at a turnout that is about to be placed, while it would take the place of a part of straight track. $article is its number, $piece the name of a piece of that track, such as "Straight 3", $angle how far it is turned against the clock.
+plan-hand-in-line = { $article } fits into { $piece }: turned { $angle }°
+# Label at the piece of an article that is about to be placed, while it lies beside another as the track system has it. $article is its number, $piece the name of the other piece, such as "Straight 3", $angle how far it is turned against the clock and $distance how far the two lie apart, with the unit.
+plan-hand-beside = { $article } beside { $piece }: turned { $angle }°, distance { $distance }
 # Name of a free end of track for screen readers. $piece is the name of the piece, such as "Straight 3", $angle the direction in which the end points, against the clock from the right.
 plan-free-end = Free end of { $piece }, { $angle }°
-# Label beside the pointer while a straight is drawn. $length is its length with the unit.
-plan-drawn-straight = Straight: { $length }
-# Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit.
-plan-drawn-curve = Curve: { $length }, radius { $radius }
+# Label beside the pointer while a straight is drawn. $length is its length with the unit, $angle its direction, against the clock from the right.
+plan-drawn-line = Straight: { $length }, { $angle }°
+# Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit, $angle how far it turns against the clock.
+plan-drawn-bend = Curve: { $length }, radius { $radius }, { $angle }°
+# Label beside the pointer while no track leads there, because it would have to turn back.
+plan-drawn-no-way = No curve leads there without a kink
 # Label beside the pointer while no track can be drawn between two free ends. $radius is the minimum radius of the Project with the unit.
 plan-drawn-too-tight = Too tight: the minimum radius is { $radius }
 
@@ -64,6 +77,10 @@ plan-measured-point = X { $x }, Y { $y }
 plan-measured-way = { $distance } at { $angle }°: right { $right }, up { $up }
 # Label of the protractor. $angle is the angle between the ways from its first point to the two others, up to 180.
 plan-measured-angle = Angle: { $angle }°
+# Label of the tool "Distance along the track". $distance is the length of the shortest way that a train can take between the two points, with its unit.
+plan-measured-track = { $distance } along the track
+# Label of the tool "Distance along the track" when no train can go from one point to the other without turning back, or when a point does not lie on track.
+plan-measured-no-track = No way along the track
 
 # Label beside the pointer while a rectangle or an ellipse is drawn. $width and $height are its size with the unit.
 plan-drawn-frame = { $width } × { $height }
@@ -100,6 +117,8 @@ command-zoom-out = Zoom out
 command-zoom-full-size = Zoom to 100 %
 # Command that shows the whole plan.
 command-zoom-fit = Zoom to fit
+# Command with a check mark: while it is on, the plan shows dots at the grid spacing of the Project.
+command-show-grid = Show grid
 # Command with a check mark: while it is on, objects that are moved, placed or drawn go to the nearest dot of the grid on the plan.
 command-snap-to-grid = Snap to grid
 
@@ -107,6 +126,14 @@ command-snap-to-grid = Snap to grid
 
 # Shown instead of the table while the plan has nothing in it.
 objects-empty = The plan is empty.
+# Shown in place of the list of objects when every object lies on a hidden layer.
+objects-all-hidden = All objects are on hidden layers.
+# Shown in place of the list of objects when the layer chosen above it has none.
+objects-none-on-layer = No objects on this layer.
+# First choice of the field "Layer" above the list of objects: the objects of all layers that the plan shows. In a narrow field, so it has to be short.
+objects-layers-shown = All shown
+# Choice of the field "Layer" above the list of objects: a layer that the plan does not show. $name is the name of the layer.
+objects-layer-hidden = { $name } (hidden)
 # Title of the column with the names of the objects, such as "Straight 2".
 objects-name = Name
 # Title of the column with the layer of the plan that each object lies on.
@@ -115,6 +142,10 @@ objects-layer = Layer
 layer-without-name = Layer { $number }
 # Title of the column that says what is special about an object, such as "Locked".
 objects-state = State
+# Title of the column of the object list that tells which rails the joints of a piece interrupt.
+objects-insulation = Insulation
+# Stands in the column "Insulation" when the joints of a piece differ in the rails that they interrupt.
+objects-insulated-several = Several joints insulated
 # State of a piece of track whose article this computer does not have, so that its shape is unknown.
 objects-missing = Article missing
 # State of a piece of track that is locked against changes and whose article this computer does not have.
@@ -182,6 +213,16 @@ inspector-angle = Angle
 inspector-way-between = Way between
 # The least radius that a piece of track has along its way.
 inspector-smallest-radius = Smallest radius
+# Heading of the part of the form with what the file of another program says about a piece of track that no article matches.
+inspector-imported = Imported from
+# Label of the name of the program whose file the piece came from. Beside the field, so it has to be short.
+inspector-imported-format = Format
+# Label of the brand that the file names for the piece. Beside the field, so it has to be short.
+inspector-imported-brand = Brand
+# Label of the article number that the file names for the piece. Beside the field, so it has to be short.
+inspector-imported-number = Number
+# Label of the name that the file gives the piece. Beside the field, so it has to be short.
+inspector-imported-name = Name
 # Heading of the part of the form that says where the object lies.
 inspector-position = Position
 # How far the start of the object lies to the right of the origin of the plan.
@@ -204,6 +245,8 @@ joint-insulated-right = Right rail insulated
 joint-insulated-both = Both rails insulated
 # Heading of the part of the form with the layer and the lock.
 inspector-arrangement = Arrangement
+# Label of the field that turns all selected objects about their middle by the angle typed into it, against the clock. Beside the field, so it has to be short.
+inspector-turn-by = Turn by
 # The layer of the plan on which the object lies.
 inspector-layer = Layer
 # Check box: the object cannot be moved, changed or deleted.
@@ -221,6 +264,8 @@ command-tool-cut = Cut track
 command-tool-ruler = Ruler
 # Tool in the menu "Drawing": measures the angle between two ways from a point of the plan.
 command-tool-protractor = Protractor
+# Tool in the menu "Drawing": measures the shortest way along the track between two points on it.
+command-tool-track-way = Distance along the track
 # Command that adds a straight at the free end of the selected piece.
 command-add-straight = Add straight
 # Command that adds a curve to the left at the free end of the selected piece.
@@ -257,6 +302,10 @@ command-merge-track = Make one piece
 command-ease-track = Easement…
 # Command that opens a dialog, in which the user enters another shape for the selected piece.
 command-change-shape = Change shape…
+# Command that opens a dialog, in which the user gives the selected straight track another length.
+command-lengthen-track = Change length…
+# Command that opens a dialog, in which the user slides the selected turnout along the straight track beside it.
+command-slide-turnout = Slide turnout…
 
 ## What the checks of the plan find
 
@@ -276,6 +325,12 @@ finding-radius = Radius { $radius } is below the minimum of { $minimum }
 finding-gap = Gap of { $gap }
 # Finding: nothing is joined to an end of track.
 finding-loose-end = Free end
+# Finding: two pieces of the same layer lie on each other or cross without a crossing.
+finding-overlap = Lies on other track
+# Finding: two pieces of different layers lie on each other. That is right where one passes over the other.
+finding-overlap-layers = Lies on track of another layer
+# Finding: this part of the track is not joined to the longest part of the layout. $length is a length with its unit.
+finding-stranded = Not joined to the rest, { $length } long
 # Name of the check that compares radii with the minimum of the project.
 check-minimum-radius-name = Minimum radius
 # What the check "Minimum radius" does.
@@ -284,6 +339,14 @@ check-minimum-radius-description = Finds track with a radius below the minimum o
 check-loose-ends-name = Free ends and gaps
 # What the check "Free ends and gaps" does.
 check-loose-ends-description = Finds ends of track that nothing is joined to.
+# Name of the check that looks for track on top of other track.
+check-overlaps-name = Track on other track
+# What the check "Track on other track" does.
+check-overlaps-description = Finds track that lies on other track or crosses it without a crossing.
+# Name of the check that looks for parts of the track without a connection to the rest.
+check-stranded-track-name = Separate track
+# What the check "Separate track" does.
+check-stranded-track-description = Finds parts of the track that are not joined to the longest one.
 
 ## The panel "Findings", a table of what the checks found
 
@@ -318,6 +381,14 @@ parallel-place = Standard distance
 parallel-open-line = Open line (NEM 112)
 # Choice in the field "Standard distance": the distance inside stations. NEM 112 is the number of a standard.
 parallel-station = Station (NEM 112)
+# Choice in the field "Standard distance": the distance for American railways since 1969. NMRA RP-7.1 is the number of a standard.
+parallel-since-1969 = Since 1969 (NMRA RP-7.1)
+# Choice in the field "Standard distance": the distance for American railways between 1920 and 1969. NMRA RP-7.1 is the number of a standard.
+parallel-since-1920 = 1920 to 1969 (NMRA RP-7.1)
+# Choice in the field "Standard distance": the distance for American railways before 1920 and for narrow gauge. NMRA RP-7.1 is the number of a standard.
+parallel-before-1920 = Before 1920, narrow gauge (NMRA RP-7.1)
+# Choice in the field "Standard distance": the distance for which a track system is made. $name is the name of the system, such as "C Track".
+parallel-system = { $name } (track system)
 # Stands in the field "Standard distance" while the distance is another one.
 parallel-own-distance = Other distance
 # Label of the field for the distance between the centres of neighbouring tracks.
@@ -327,6 +398,61 @@ parallel-distance-hint = From the centre of one track to the centre of the next.
 # Error in the dialog: a curve is so tight that the track on its inner side would have no radius left.
 parallel-too-far = On this side, a curve is too tight for this distance. Choose a smaller one, fewer tracks or the other side.
 
+## Joining two free ends and cutting track
+
+# Title of the dialog that chooses the track between two free ends.
+join-title = Join track
+# Button that lays the track and closes the dialog.
+join-apply = Join
+# Label of the field that chooses the kind of track.
+join-kind = Track between the ends
+# Choice in the field "Track between the ends": a single straight or a single arc.
+join-plain = One straight or arc
+# Choice in the field "Track between the ends": a straight piece and an arc that touches it.
+join-straight-and-arc = Straight and arc
+# Choice in the field "Track between the ends": a curve whose radius changes all the time.
+join-bent = Smooth curve
+# Tells what the chosen track is like. $radius is its smallest radius and $length its length, each with its unit.
+join-result = Smallest radius { $radius }, length { $length }.
+# Message after two free ends were joined by moving track. $count is the number of pieces that moved, $gap the distance with its unit and $angle the angle in degrees by which they turned.
+join-moved = { $count ->
+    [one] Joined: one piece moved by { $gap } and turned by { $angle }°.
+   *[other] Joined: { $count } pieces moved by { $gap } and turned by { $angle }°.
+}
+# Title of the question before an article is cut.
+cut-title = Cut this article?
+# Text of the question. $name is the name of the piece, such as "Straight 12, 24188".
+cut-text = { $name } becomes two parts that cannot be made one piece again. The parts list goes on counting the whole article. You can undo the cut.
+# Button that cuts the article.
+cut-apply = Cut
+
+## The dialogs "Change length" and "Slide turnout", which lay straight track anew
+
+# Title of the dialog that gives straight track another length.
+lengthen-title = Change length
+# Button that carries out the dialog "Change length".
+lengthen-apply = Change
+# Label of the field for the length that the user would like.
+lengthen-wish = Length
+# Label of the field that offers the lengths which the track can have, those next to the wanted one.
+lengthen-offers = Possible length
+# Explains the field "Possible length".
+lengthen-hint = The lengths next to the wanted one that straights of the track system add up to. The smaller side of the track beside it moves along.
+# Title of the dialog that slides a turnout along its line.
+slide-title = Slide turnout
+# Button that carries out the dialog "Slide turnout".
+slide-apply = Slide
+# Label of the field for the distance by which the user would like to slide the turnout.
+slide-wish = Distance
+# Label of the field that offers the distances by which the turnout can slide, those next to the wanted one.
+slide-offers = Possible distance
+# Explains the field "Possible distance".
+slide-hint = The distances next to the wanted one for which straights of the track system fill both sides. A negative distance leads the other way. Track at the branch moves along.
+# Error in both dialogs: the Catalogue has no straights that add up to another length.
+refit-nothing = Straights of this track system make no other length here. Import more articles, or bridge a gap with free track.
+# Notice after a turnout took the place of straight track. $length is the length of the gap that is left, with its unit.
+fitted-with-gap = No straight of this track system fills the last { $length }. The gap stays open.
+
 ## The dialog "Easement", which eases the way from one piece of track into a tighter one
 
 # Title of the dialog. An easement is a curve between a straight and an arc that gets tighter bit by bit.
@@ -335,8 +461,8 @@ easement-title = Easement
 easement-apply = Apply
 # Label of the field that chooses the easement.
 easement-kind = Easement
-# Explains the field "Easement". NEM 113 is the number of a standard; its easement is the choice "Normal".
-easement-kind-hint = Normal has the offset of NEM 113 for the gauge of the Project.
+# Explains the field "Easement"; "Normal" is one of its choices. $standard is the number of a standard, such as NEM 113. $edition is the year of its edition. $date is the day on which the value was read there.
+easement-kind-origin = Normal has the offset of { $standard } for the gauge of the Project (edition { $edition }, read on { $date }).
 # Explains the field "Easement" where it offers no easements of usual length.
 easement-no-gauge = Sharp, normal and broad easements need a gauge in the Project settings for which NEM 113 has a value.
 # Choice in the field "Easement": the pieces follow each other directly.
@@ -428,8 +554,12 @@ shape-radii-hint = 0 is straight. A radius below 0 turns to the right.
 shape-result-straight = Length { $length }.
 # Tells what the measures make of curved track. $length is the length, $radius the smallest radius; both with their unit.
 shape-result-curve = Length { $length }, smallest radius { $radius }.
-# Explains that the new shape is not the same way in another form, so that the far end may move.
-shape-other-way = The track leads another way than before. What no longer meets it comes apart.
+# Says how closely the new shape follows the piece as it lies now. $distance is the largest distance between the two with the unit.
+shape-deviation = Largest deviation from the way before: { $distance }.
+# Explains that the new shape is not the same way in another form, so that the far end may move. $distance is the largest distance from the way before with the unit.
+shape-deviates = The track leads another way than before, by up to { $distance }. What no longer meets it comes apart.
+# Error in the dialog: the user chose another kind of shape, and none of that kind follows the piece. $distance is the largest distance from the way before with the unit.
+shape-no-such-way = This shape cannot follow the piece: it would lead another way, by up to { $distance }. To lay it like that, change a measure.
 # Error in the dialog: the two ends of an arc do not lie on one circle of this radius.
 shape-radius-too-small = The ends lie further apart than a circle of this radius is wide.
 # Error in the dialog: the measures make no track.
@@ -489,3 +619,42 @@ drawing-text-missing = Enter the text that the plan shows.
 drawing-text-too-long = The text is too long.
 # Error in the dialog: both ends of a line lie at the same place, for example.
 drawing-impossible = These measures show nothing.
+
+## Why the Project did not take an edit. Each appears in a toast at the corner of the window.
+
+# Toast for a reason that has no words of its own.
+refused = Nothing was changed: the plan does not allow this.
+# Toast: an object, a layer or an end of track that the edit is about is no longer there.
+refused-gone = Nothing was changed: what this is about is no longer on the plan.
+# Toast: the article of a piece is missing, so the program does not know its shape.
+refused-shape-missing = Nothing was changed: the article of a piece is missing. Import it first.
+# Toast: at least one of the objects, or the layer it lies on, is locked.
+refused-locked = Nothing was changed: something in the selection or its layer is locked. Unlock it first.
+# Toast: an end of track that was to be joined is joined to another one.
+refused-connected = Nothing was changed: the end is already joined to other track. Separate it first.
+# Toast: two ends of track do not meet closely enough to be joined.
+refused-apart = Nothing was changed: the ends do not meet. Move them together or close the gap with track.
+# Toast: a piece of track with a fixed shape cannot be cut, joined into one piece or bent.
+refused-fixed-article = Nothing was changed: an article keeps its shape. It cannot be bent or made one piece with other track, and track with several ways cannot be cut.
+# Notice: the command needs straight track beside the selected or held piece, and there is none.
+refused-not-straight = Nothing was changed: there is no straight track here that can be laid anew.
+# Notice: the turnout needs more straight track than there is.
+refused-no-room = Nothing was changed: the straight track here is too short.
+# Notice: the change would pull apart track that leads back to itself.
+refused-closed-loop = Nothing was changed: the track is part of a loop that would open.
+# Track between the two ends would have a smaller radius than the Project allows.
+refused-too-tight = Nothing was changed: track between these ends would be tighter than the smallest radius of the Project. Move the ends further apart.
+# Toast: no known article is the mirror image of the one that was to be mirrored.
+refused-no-counterpart = Nothing was changed: the Catalogue has no mirrored article for a piece.
+# Toast: a layer that still holds objects, or the only one, was to be deleted.
+refused-layer-in-use = Nothing was changed: the layer still holds objects, or it is the only one.
+# Toast: a curve with these values does not exist.
+refused-curve = Nothing was changed: no track has this shape.
+# Toast: a value is larger or smaller than the plan can hold.
+refused-out-of-range = Nothing was changed: a value is out of range.
+# Toast: the plan cannot hold more objects.
+refused-full = Nothing was changed: the plan can hold no more objects.
+# Toast: a file was to be attached to a note, or notes with files were pasted.
+refused-too-many-files = Nothing was changed: the Project can hold at most 900 attached files with 200 MiB in all.
+# Toast: the Project already has another version of the same article.
+refused-other-version = Nothing was changed: the Project uses the article in another version.

@@ -5,6 +5,7 @@
 
 use spwk_plan_check::api::CheckRule;
 use spwk_plan_check::api::Finding;
+use spwk_plan_check::api::Report;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_project::api::Project;
 
@@ -23,9 +24,9 @@ pub fn check_check_rule(
     faulty: &[(Project, usize)],
 ) -> Result<(), Violation> {
     let find = |project: &Project| {
-        let mut findings = Vec::new();
-        rule.check(project, &mut findings);
-        findings
+        let mut report = Report::new(&|| false);
+        rule.check(project, &mut report);
+        report.into_findings()
     };
     for project in sound {
         let nothing: Vec<Finding> = Vec::new();
@@ -98,22 +99,21 @@ mod tests {
             descriptor
         }
 
-        fn check(&self, project: &Project, findings: &mut Vec<Finding>) {
-            LooseEnds.check(project, findings);
+        fn check(&self, project: &Project, report: &mut Report<'_>) {
+            let mut sound = Report::new(&|| false);
+            LooseEnds.check(project, &mut sound);
+            for mut finding in sound.into_findings() {
+                match self.0 {
+                    Fault::NamesAnother => finding.rule = ComponentId::new("another"),
+                    Fault::KnowsNoPlace => finding.place = DVec2::NAN,
+                    Fault::FindsWithoutReason | Fault::RepeatsItself | Fault::IsOfAnotherKind => {}
+                }
+                report.add(finding);
+            }
             match self.0 {
-                Fault::FindsWithoutReason => LooseEnds.check(&one_straight(), findings),
-                Fault::RepeatsItself => LooseEnds.check(project, findings),
-                Fault::NamesAnother => {
-                    for finding in findings {
-                        finding.rule = ComponentId::new("another");
-                    }
-                }
-                Fault::KnowsNoPlace => {
-                    for finding in findings {
-                        finding.place = DVec2::NAN;
-                    }
-                }
-                Fault::IsOfAnotherKind => {}
+                Fault::FindsWithoutReason => LooseEnds.check(&one_straight(), report),
+                Fault::RepeatsItself => LooseEnds.check(project, report),
+                Fault::NamesAnother | Fault::KnowsNoPlace | Fault::IsOfAnotherKind => {}
             }
         }
     }

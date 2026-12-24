@@ -6,8 +6,10 @@
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_project::api::Command as Edit;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::Scale;
 
 use super::*;
 
@@ -51,6 +53,43 @@ fn cut_track_goes_to_its_place_in_another_project() {
     window.harness.run();
     window.press(Modifiers::COMMAND, Key::V);
     assert_eq!(window.starts(), [DVec2::ZERO]);
+}
+
+#[test]
+fn track_of_another_scale_is_pasted_only_after_a_warning() {
+    let scaled = |ratio| {
+        let mut editor = Editor::new(Project::default());
+        let settings = editor.project().settings().clone();
+        let settings = settings.with_scale(Some(Scale::new(ratio).unwrap()));
+        editor.execute(Edit::ChangeSettings(settings)).unwrap();
+        editor
+    };
+    let mut window = track::editing();
+    let show = |window: &mut Window, editor: Editor| {
+        window.files.change(|content| {
+            content.state.opening += 1;
+            content.state.project = Arc::new(editor.project().clone());
+            content.editor = Some(editor);
+        });
+        window.harness.run();
+    };
+    show(&mut window, scaled(87.0));
+    window.run_track("Add straight");
+    window.press(Modifiers::COMMAND, Key::C);
+    show(&mut window, scaled(160.0));
+    window.press(Modifiers::COMMAND, Key::V);
+    let text = "The copied track is of scale H0, and this Project is of scale N. The track keeps \
+                its size.";
+    window.harness.get_by_value(text);
+    window.press(Modifiers::NONE, Key::Escape);
+    assert_eq!(window.starts(), []);
+    window.press(Modifiers::COMMAND, Key::V);
+    window.click("Paste");
+    assert_eq!(window.starts(), [DVec2::ZERO]);
+
+    show(&mut window, scaled(160.0));
+    window.press(Modifiers::COMMAND, Key::V);
+    assert!(window.is_asking());
 }
 
 #[test]

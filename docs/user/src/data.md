@@ -20,6 +20,7 @@ Spurwerk keeps everything it stores for you in one folder, the data folder.
 | `themes` | Themes that you added |
 | `autosave` | Earlier versions of your Projects |
 | `catalogue` | Articles that you imported |
+| `prices` | Your prices |
 | `logs` | What the program noted about problems, for example a file it could not read |
 
 ## Use another folder {#other}

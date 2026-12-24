@@ -1,0 +1,25 @@
+[package]
+name = "spwk-import-csv"
+description = "Reads lists that spreadsheets and shops write as CSV."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "importer"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-ports-component.workspace = true
+spwk-ports-interchange.workspace = true
+spwk-shared-kernel.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+spwk-testkit.workspace = true

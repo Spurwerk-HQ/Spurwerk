@@ -5,6 +5,8 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+use spwk_catalogue::api::EndpointIndex;
+use spwk_format_article::api::CurveValue;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::Number;
 use spwk_format_article::api::Point;
@@ -12,14 +14,22 @@ use spwk_format_article::api::PoseValue;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
+use spwk_geometry::api::Curve;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::Alternative;
+use spwk_track::api::Anchor;
+use spwk_track::api::AnchorPlace;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
 use spwk_track::api::Note;
+use spwk_track::api::NoteFile;
 
+use crate::parts::drawing_look::LookValue;
 use crate::parts::id::Id;
 
 /// A drawing object, which explains the plan and is no track.
@@ -35,6 +45,9 @@ pub(crate) struct DrawingValue {
     locked: bool,
     /// What it shows and where.
     shape: ShapeValue,
+    /// How it looks; without it, it looks as usual.
+    #[serde(default, skip_serializing_if = "LookValue::is_usual")]
+    look: LookValue,
 }
 
 /// What a drawing object shows.
@@ -56,6 +69,9 @@ enum ShapeValue {
     Dimension {
         /// The points, which lie apart.
         ends_mm: [Point; 2],
+        /// The place on the track that each point follows; `null` for one that follows none.
+        #[serde(default, skip_serializing_if = "follows_nothing")]
+        anchors: [Option<AnchorValue>; 2],
         /// How far the line runs to the left of the points, seen from the first to the second.
         offset_mm: Number,
         /// The font size of the figures, above 0.
@@ -75,6 +91,11 @@ enum ShapeValue {
         /// The width and the height, both above 0.
         size_mm: [Number; 2],
     },
+    /// A line of straight and curved parts, or the area within it.
+    Path {
+        /// The parts in their order, at least one. The end of one lies at the start of the next.
+        curves: Vec<CurveValue>,
+    },
     /// Text on the plan.
     Text {
         /// The start of the first line on its baseline, looking along the line.
@@ -93,6 +114,63 @@ enum ShapeValue {
         /// The address of a web page, which starts with `https://` or `http://`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         link: Option<Text>,
+        /// The files that belong to the note, at most 100.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        files: Vec<FileValue>,
+    },
+}
+
+/// A place on a piece, which moves with it.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum AnchorValue {
+    /// An endpoint.
+    End {
+        /// The piece.
+        piece: Id,
+        /// The place of the endpoint in the list of its geometry, from 0.
+        endpoint: u32,
+    },
+    /// Another point on the track.
+    Within {
+        /// The piece.
+        piece: Id,
+        /// The point about the origin of the piece, before its placement.
+        at_mm: Point,
+    },
+}
+
+/// A file that belongs to a note.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FileValue {
+    /// The SHA-256 of the attachment in lower-case hexadecimal digits.
+    sha256: String,
+    /// What the user calls it, at most 200 characters; it may be empty.
+    title: Text,
+    /// What stands for an image where it cannot be seen. Without it nobody has said yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    alternative: Option<AlternativeValue>,
+}
+
+/// What stands for an image where it cannot be seen.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+enum AlternativeValue {
+    /// Nothing, because the image says nothing that the text does not.
+    Decorative,
+    /// A text, which is not blank.
+    Text {
+        /// The text.
+        text: Text,
     },
 }
 
@@ -103,6 +181,7 @@ impl From<&DrawingObject> for DrawingValue {
             layer: drawing.layer.into(),
             locked: drawing.is_locked,
             shape: (&drawing.shape).into(),
+            look: drawing.look.into(),
         }
     }
 }
@@ -116,6 +195,9 @@ impl From<&DrawingShape> for ShapeValue {
             },
             DrawingShape::Dimension(dimension) => Self::Dimension {
                 ends_mm: dimension.ends.map(point),
+                anchors: dimension
+                    .anchors
+                    .map(|anchor| anchor.map(AnchorValue::from)),
                 offset_mm: dimension.offset.into(),
                 text_size_mm: dimension.text_size.into(),
             },
@@ -127,6 +209,9 @@ impl From<&DrawingShape> for ShapeValue {
                 centre: frame.centre.into(),
                 size_mm: size(frame),
             },
+            DrawingShape::Path(path) => Self::Path {
+                curves: path.curves().iter().map(CurveValue::from).collect(),
+            },
             DrawingShape::Text(label) => Self::Text {
                 start: label.start.into(),
                 text_size_mm: label.text_size.into(),
@@ -136,6 +221,7 @@ impl From<&DrawingShape> for ShapeValue {
                 at_mm: point(note.at),
                 text: note.text.as_str().into(),
                 link: note.link.as_ref().map(|link| link.as_str().into()),
+                files: note.files.iter().map(FileValue::from).collect(),
             },
         }
     }
@@ -150,6 +236,7 @@ impl TryFrom<DrawingValue> for DrawingObject {
             layer: drawing.layer.try_into()?,
             is_locked: drawing.locked,
             shape: drawing.shape.try_into()?,
+            look: drawing.look.into(),
         })
     }
 }
@@ -167,15 +254,25 @@ impl TryFrom<ShapeValue> for DrawingShape {
             ShapeValue::Line { ends_mm } => Self::Line(ends_mm.map(vector)),
             ShapeValue::Dimension {
                 ends_mm,
+                anchors: [first, second],
                 offset_mm,
                 text_size_mm,
             } => Self::Dimension(Dimension {
                 ends: ends_mm.map(vector),
+                anchors: [
+                    first.map(Anchor::try_from).transpose()?,
+                    second.map(Anchor::try_from).transpose()?,
+                ],
                 offset: offset_mm.length(),
                 text_size: text_size_mm.length(),
             }),
             ShapeValue::Rectangle { centre, size_mm } => Self::Rectangle(frame(centre, size_mm)),
             ShapeValue::Ellipse { centre, size_mm } => Self::Ellipse(frame(centre, size_mm)),
+            ShapeValue::Path { curves } => {
+                let curves = curves.into_iter().map(Curve::try_from);
+                let path = DrawingPath::new(curves.collect::<Result<_, _>>()?);
+                Self::Path(path.ok_or(Invalid)?)
+            }
             ShapeValue::Text {
                 start,
                 text_size_mm,
@@ -185,14 +282,94 @@ impl TryFrom<ShapeValue> for DrawingShape {
                 text_size: text_size_mm.length(),
                 text: text.0,
             }),
-            ShapeValue::Note { at_mm, text, link } => Self::Note(Note {
+            ShapeValue::Note {
+                at_mm,
+                text,
+                link,
+                files,
+            } => Self::Note(Note {
                 at: vector(at_mm),
                 text: text.0,
                 link: match link {
                     Some(link) => Some(WebAddress::parse(&link.0).ok_or(Invalid)?),
                     None => None,
                 },
+                files: files
+                    .into_iter()
+                    .map(NoteFile::try_from)
+                    .collect::<Result<_, _>>()?,
             }),
+        })
+    }
+}
+
+const fn follows_nothing(anchors: &[Option<AnchorValue>; 2]) -> bool {
+    matches!(anchors, [None, None])
+}
+
+impl From<Anchor> for AnchorValue {
+    fn from(anchor: Anchor) -> Self {
+        let piece = anchor.piece.into();
+        match anchor.place {
+            // No article has so many endpoints that the number would not fit.
+            AnchorPlace::End(index) => Self::End {
+                piece,
+                endpoint: u32::try_from(index.0).unwrap_or(u32::MAX),
+            },
+            AnchorPlace::Within(at) => Self::Within {
+                piece,
+                at_mm: point(at),
+            },
+        }
+    }
+}
+
+impl TryFrom<AnchorValue> for Anchor {
+    type Error = Invalid;
+
+    fn try_from(anchor: AnchorValue) -> Result<Self, Invalid> {
+        let (piece, place) = match anchor {
+            AnchorValue::End { piece, endpoint } => {
+                let index = usize::try_from(endpoint).or(Err(Invalid))?;
+                (piece, AnchorPlace::End(EndpointIndex(index)))
+            }
+            AnchorValue::Within { piece, at_mm } => (piece, AnchorPlace::Within(vector(at_mm))),
+        };
+        Ok(Self {
+            piece: piece.try_into()?,
+            place,
+        })
+    }
+}
+
+impl From<&NoteFile> for FileValue {
+    fn from(file: &NoteFile) -> Self {
+        Self {
+            sha256: file.content.to_string(),
+            title: file.title.as_str().into(),
+            alternative: match &file.alternative {
+                Alternative::Missing => None,
+                Alternative::Decorative => Some(AlternativeValue::Decorative),
+                Alternative::Text(text) => Some(AlternativeValue::Text {
+                    text: text.as_str().into(),
+                }),
+            },
+        }
+    }
+}
+
+impl TryFrom<FileValue> for NoteFile {
+    type Error = Invalid;
+
+    fn try_from(file: FileValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            content: ContentHash::parse(&file.sha256).ok_or(Invalid)?,
+            title: file.title.0,
+            alternative: match file.alternative {
+                None => Alternative::Missing,
+                Some(AlternativeValue::Decorative) => Alternative::Decorative,
+                Some(AlternativeValue::Text { text }) => Alternative::Text(text.0),
+            },
         })
     }
 }

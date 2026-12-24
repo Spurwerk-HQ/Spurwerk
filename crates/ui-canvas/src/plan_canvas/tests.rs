@@ -23,14 +23,20 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Platform;
 
 use super::*;
+use crate::grid_view::GridSnap;
 use crate::test_plan::editor_with;
 use crate::test_plan::found_in;
 use crate::test_plan::piece_id;
 use crate::test_plan::straight;
 
 mod annotating;
+mod drawing;
+mod flex;
 mod hand;
 mod measuring;
+mod names;
+mod navigating;
+mod placeholders;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
 
@@ -41,7 +47,7 @@ struct Desk {
     selection: Selection,
     wheel: Wheel,
     access: PlanAccess,
-    grid_snap: GridSnap,
+    grid: GridView,
     requests: Vec<PlanRequest>,
     findings: Vec<Finding>,
 }
@@ -54,7 +60,7 @@ impl Desk {
             selection: Selection::default(),
             wheel: Wheel::Scrolls,
             access: PlanAccess::Editable,
-            grid_snap: GridSnap::Off,
+            grid: GridView::default(),
             requests: Vec::new(),
             findings: Vec::new(),
         }
@@ -91,9 +97,13 @@ fn three() -> Editor {
 }
 
 fn shown(editor: Editor) -> Harness<'static, Desk> {
+    shown_in("en-GB", editor)
+}
+
+fn shown_in(language: &str, editor: Editor) -> Harness<'static, Desk> {
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
     let installed = kit.clone();
-    let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
+    let translator = Translator::new(&Languages::bundled().unwrap(), language).unwrap();
     let mut project = Arc::new(editor.project().clone());
     let mut harness = Harness::builder()
         .with_size(SIZE)
@@ -104,6 +114,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     project = Arc::new(desk.editor.project().clone());
                 }
                 let view = PlanView {
+                    preview: &[],
                     kit: &kit,
                     translator: &translator,
                     project: &project,
@@ -111,7 +122,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     access: desk.access,
                     lengths: LengthUnit::Millimetres,
                     layer: Some(project.track().layers()[0].id),
-                    grid_snap: desk.grid_snap,
+                    grid: desk.grid,
                     findings: &desk.findings,
                 };
                 let mut content =
@@ -185,7 +196,7 @@ fn a_click_selects_a_piece_and_ctrl_adds_another() {
     assert_eq!(selected(&harness), [1]);
     let beside = first + Vec2::new(0.0, -100.0);
     click(&mut harness, beside, Modifiers::NONE);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -198,7 +209,7 @@ fn a_rectangle_selects_what_lies_wholly_inside() {
     let desk = harness.state();
     let corners = [desk.at(50.0, 224.0), desk.at(120.0, 170.0)];
     drag(&mut harness, corners, Modifiers::NONE, |_| ());
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -233,7 +244,7 @@ fn alt_places_without_snapping() {
 #[test]
 fn the_dots_draw_what_joins_nothing() {
     let mut harness = shown(three());
-    harness.state_mut().grid_snap = GridSnap::On;
+    harness.state_mut().grid.snap = GridSnap::On;
     let desk = harness.state();
     let step = desk
         .editor
@@ -274,7 +285,7 @@ fn the_arrows_walk_from_piece_to_piece() {
     harness.key_press(Key::ArrowUp);
     harness.run();
     assert_eq!(focused(&harness), Some(ids[1]));
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
     harness.key_press_modifiers(Modifiers::SHIFT, Key::ArrowUp);
     harness.run();
     assert_eq!(selected(&harness), [1, 2]);
@@ -283,7 +294,7 @@ fn the_arrows_walk_from_piece_to_piece() {
     assert_eq!(selected(&harness), [1]);
     harness.key_press(Key::Escape);
     harness.run();
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
     harness.key_press(Key::Enter);
     harness.run();
     assert_eq!(selected(&harness), [2]);
@@ -406,7 +417,7 @@ fn space_and_a_drag_push_the_plan_and_select_nothing() {
     let after = harness.state().camera();
     let pushed = (before.centre.x - after.centre.x) * after.scale;
     assert!((pushed - 40.0).abs() < 7.0, "{pushed}");
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -424,7 +435,7 @@ fn a_drag_with_the_drawing_tool_goes_on_from_a_free_end() {
     let curve = track.pieces().last().unwrap().curves()[0];
     assert!(curve.start().position.distance(DVec2::new(100.0, 100.0)) < 1e-9);
     assert!(curve.start().tangent().distance(DVec2::X) < 1e-9);
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]
@@ -483,7 +494,7 @@ fn escape_puts_the_tool_away_before_the_selection() {
     assert_eq!(selected(&harness), [1]);
     harness.key_press(Key::Escape);
     harness.run();
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 /// The three straights with their six loose ends.
@@ -503,7 +514,7 @@ fn a_click_on_a_marker_opens_its_finding() {
     click(&mut harness, at, Modifiers::NONE);
     let requests = &harness.state().requests;
     assert!(matches!(requests.as_slice(), [PlanRequest::OpenFinding(3)]));
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), Vec::<usize>::new());
 }
 
 #[test]

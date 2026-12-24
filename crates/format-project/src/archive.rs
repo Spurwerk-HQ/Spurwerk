@@ -14,8 +14,7 @@ use spwk_ports_storage::api::MAX_ARCHIVE_ENTRIES;
 use spwk_ports_storage::api::MAX_ENTRY_NAME;
 use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::is_entry_name;
-
-use crate::crc32;
+use spwk_shared_kernel::api::crc32;
 
 const LOCAL_HEADER: [u8; 4] = *b"PK\x03\x04";
 const CENTRAL_HEADER: [u8; 4] = *b"PK\x01\x02";
@@ -42,10 +41,7 @@ pub(crate) struct Entry<'a> {
 
 /// The archive of `entries`, or `None` if it would break a bound.
 pub(crate) fn write(entries: &[Entry<'_>]) -> Option<Vec<u8>> {
-    let checksums: Vec<u32> = entries
-        .iter()
-        .map(|entry| crc32::checksum(entry.content))
-        .collect();
+    let checksums: Vec<u32> = entries.iter().map(|entry| crc32(entry.content)).collect();
     assemble(entries, &checksums)
 }
 
@@ -191,7 +187,7 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
     let entry = Entry {
         name,
         content,
-        is_intact: crc32::checksum(content) == checksum,
+        is_intact: crc32(content) == checksum,
     };
     Ok((entry, checksum, rest))
 }

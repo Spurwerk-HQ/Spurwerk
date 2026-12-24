@@ -21,7 +21,7 @@ use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
 use crate::project_flow::FileCommand;
 use crate::project_text;
-use crate::situation::ExportState;
+use crate::situation::Ability;
 use crate::situation::Situation;
 use crate::tool_command;
 use crate::tool_command::DRAWING_TOOLS;
@@ -36,6 +36,8 @@ pub(crate) enum Command {
     File(FileCommand),
     /// Opens the settings of the Project.
     ProjectSettings,
+    /// Shows what the Catalogue offers in another version than the Project uses.
+    UpdateArticles,
     /// Undoes the last edit of the Project.
     Undo,
     /// Does the last undone edit again.
@@ -91,7 +93,13 @@ impl Command {
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
+            Self::File(FileCommand::ImportLayout),
             Self::File(FileCommand::DataSets),
+            Self::File(FileCommand::ImportParts),
+            Self::File(FileCommand::Prices),
+            Self::File(FileCommand::Projects),
+            Self::File(FileCommand::Close),
+            Self::UpdateArticles,
             Self::ProjectSettings,
             Self::Undo,
             Self::Redo,
@@ -100,7 +108,7 @@ impl Command {
             .into_iter()
             .chain(PlanCommand::EDITS)
             .chain(PlanCommand::VIEWS)
-            .chain([PlanCommand::SnapToGrid]);
+            .chain(PlanCommand::GRID);
         let program = [
             Self::FullScreen,
             Self::Settings,
@@ -131,7 +139,13 @@ impl Command {
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
+            Self::File(FileCommand::ImportLayout) => "import-layout",
             Self::File(FileCommand::DataSets) => "data-sets",
+            Self::File(FileCommand::ImportParts) => "import-parts",
+            Self::File(FileCommand::Prices) => "prices",
+            Self::File(FileCommand::Projects) => "projects",
+            Self::File(FileCommand::Close) => "close",
+            Self::UpdateArticles => "update-articles",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
             Self::Redo => "redo",
@@ -162,7 +176,13 @@ impl Command {
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
+            Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
+            Self::File(FileCommand::ImportParts) => MessageId::new("command-import-parts"),
+            Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
+            Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
+            Self::File(FileCommand::Close) => MessageId::new("command-close"),
+            Self::UpdateArticles => MessageId::new("command-update-articles"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
@@ -193,18 +213,30 @@ impl Command {
             Self::Track(command) => command.is_available(situation),
             Self::Drawing(command) => command.action(situation).is_some(),
             Self::Arrange(command) => command.is_available(situation),
-            Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
+            Self::UpdateArticles | Self::File(FileCommand::Save) => {
+                state.access == ProjectAccess::Editable
+            }
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
+            Self::File(FileCommand::Projects) => state.open.len() > 1,
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
             Self::File(FileCommand::Export) => {
-                situation.export == ExportState::Possible && state.access == ProjectAccess::Editable
+                situation.abilities.export == Ability::Given
+                    && state.access == ProjectAccess::Editable
+            }
+            Self::File(FileCommand::ImportLayout) => {
+                situation.abilities.layout_import == Ability::Given
+            }
+            Self::File(FileCommand::ImportParts) => {
+                situation.abilities.list_import == Ability::Given
             }
             Self::File(
                 FileCommand::New
                 | FileCommand::Open
                 | FileCommand::Versions
-                | FileCommand::DataSets,
+                | FileCommand::DataSets
+                | FileCommand::Prices
+                | FileCommand::Close,
             )
             | Self::ProjectSettings
             | Self::Show(_)
@@ -224,6 +256,8 @@ impl Command {
             (Self::File(FileCommand::Open), _) => (PRIMARY, Key::O),
             (Self::File(FileCommand::Save), _) => (PRIMARY, Key::S),
             (Self::File(FileCommand::SaveAs), _) => (PRIMARY_SHIFT, Key::S),
+            (Self::File(FileCommand::Projects), _) => (PRIMARY_SHIFT, Key::O),
+            (Self::File(FileCommand::Close), _) => (PRIMARY, Key::W),
             (Self::Track(TrackCommand::Turn(Side::Right)), _) => (PRIMARY, Key::R),
             (Self::Track(TrackCommand::Turn(Side::Left)), _) => (PRIMARY_SHIFT, Key::R),
             (Self::Undo, _) => (PRIMARY, Key::Z),
@@ -239,7 +273,15 @@ impl Command {
                 | Self::Track(_)
                 | Self::Drawing(_)
                 | Self::Arrange(_)
-                | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
+                | Self::File(
+                    FileCommand::Versions
+                    | FileCommand::Export
+                    | FileCommand::ImportLayout
+                    | FileCommand::DataSets
+                    | FileCommand::ImportParts
+                    | FileCommand::Prices,
+                )
+                | Self::UpdateArticles
                 | Self::ProjectSettings
                 | Self::Packs,
                 _,

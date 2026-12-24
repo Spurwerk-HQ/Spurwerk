@@ -77,16 +77,19 @@ impl PlanGpu {
         }
     }
 
+    /// Uploads the uniform values of the ground.
+    pub(crate) fn prepare_ground(&self, queue: &wgpu::Queue, grid: &Bytes) {
+        queue.write_buffer(&self.grid.buffer, 0, grid.as_slice());
+    }
+
     /// Uploads what changed; `tile_values` holds the uniform values of each of `tiles`.
-    pub(crate) fn prepare(
+    pub(crate) fn prepare_track(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        grid: &Bytes,
         tiles: &[SeenTile],
         tile_values: &Bytes,
     ) {
-        queue.write_buffer(&self.grid.buffer, 0, grid.as_slice());
         let count = u32::try_from(tiles.len()).unwrap_or(u32::MAX);
         if count > self.tiles.capacity {
             self.tiles = Uniforms::new(device, &self.pipelines, count.next_power_of_two());
@@ -103,12 +106,15 @@ impl PlanGpu {
         }
     }
 
-    /// Draws the dots and then the track, all sleepers below all rails.
-    pub(crate) fn paint(&self, pass: &mut wgpu::RenderPass<'static>, tiles: &[SeenTile]) {
+    /// Draws the background and the dots.
+    pub(crate) fn paint_ground(&self, pass: &mut wgpu::RenderPass<'static>) {
         pass.set_pipeline(&self.pipelines.grid);
         pass.set_bind_group(0, &self.grid.group, &[0]);
         pass.draw(0..3, 0..1);
+    }
 
+    /// Draws the track, all sleepers below all rails.
+    pub(crate) fn paint_track(&self, pass: &mut wgpu::RenderPass<'static>, tiles: &[SeenTile]) {
         let offsets = (0..).step_by(UNIFORM_STRIDE as usize);
         let held = offsets.zip(tiles).filter_map(|(offset, tile): (u32, _)| {
             Some((offset, tile.detail, self.meshes.get(&tile.key)?))
@@ -159,10 +165,10 @@ impl TileBuffers {
     fn new(device: &wgpu::Device, mesh: &Arc<TileMesh>) -> Self {
         Self {
             source: Arc::downgrade(mesh),
-            centre_lines: LineBuffers::new(device, &mesh.centre_lines),
-            rails: LineBuffers::new(device, &mesh.rails),
-            sleepers: filled(device, &mesh.sleepers, wgpu::BufferUsages::VERTEX),
-            sleeper_count: mesh.sleeper_count,
+            centre_lines: LineBuffers::new(device, &mesh.track.centre_lines),
+            rails: LineBuffers::new(device, &mesh.track.rails),
+            sleepers: filled(device, &mesh.track.sleepers, wgpu::BufferUsages::VERTEX),
+            sleeper_count: mesh.track.sleeper_count,
         }
     }
 }
@@ -173,10 +179,14 @@ impl LineBuffers {
             mesh.vertices.len() % usize::try_from(line_mesh::VERTEX_BYTES).unwrap_or(1),
             0
         );
+        let mut indices = Bytes::default();
+        for index in &mesh.indices {
+            indices.push_index(*index);
+        }
         Some(Self {
             vertices: filled(device, &mesh.vertices, wgpu::BufferUsages::VERTEX)?,
-            indices: filled(device, &mesh.indices, wgpu::BufferUsages::INDEX)?,
-            index_count: mesh.index_count,
+            indices: filled(device, &indices, wgpu::BufferUsages::INDEX)?,
+            index_count: u32::try_from(mesh.indices.len()).ok()?,
         })
     }
 }

@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
 name = "arbitrary"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -121,6 +127,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdeflate"
+version = "0.3.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
+dependencies = [
+ "simd-adler32",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -132,6 +147,8 @@ version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
+ "crc32fast",
+ "miniz_oxide 0.9.1",
  "zlib-rs",
 ]
 
@@ -300,6 +317,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "miniz_oxide"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
+ "simd-adler32",
+]
+
+[[package]]
+name = "miniz_oxide"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+dependencies = [
+ "adler2",
+ "simd-adler32",
+]
+
+[[package]]
 name = "nix"
 version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -331,6 +368,19 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "png"
+version = "0.18.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
+dependencies = [
+ "bitflags",
+ "crc32fast",
+ "fdeflate",
+ "flate2",
+ "miniz_oxide 0.8.9",
+]
 
 [[package]]
 name = "polycool"
@@ -456,6 +506,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
+name = "simd-adler32"
+version = "0.3.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+
+[[package]]
 name = "skrifa"
 version = "0.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -475,6 +531,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
+name = "spwk-attachment"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
@@ -489,6 +553,8 @@ name = "spwk-document"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
+ "spwk-prices",
  "spwk-shared-kernel",
 ]
 
@@ -511,6 +577,7 @@ dependencies = [
  "glam",
  "serde",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-format-article",
  "spwk-geometry",
@@ -527,14 +594,23 @@ name = "spwk-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "spwk-attachment",
+ "spwk-catalogue",
  "spwk-format-project",
+ "spwk-image-decoder",
+ "spwk-import-csv",
  "spwk-import-xtrackcad",
  "spwk-l10n",
+ "spwk-layout-import",
+ "spwk-list-import",
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
+ "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-catalogue",
+ "spwk-store-prices",
  "spwk-theme",
  "spwk-user-packs",
 ]
@@ -550,6 +626,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-image-decoder"
+version = "0.0.0"
+dependencies = [
+ "png",
+ "spwk-attachment",
+ "thiserror",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-csv"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+]
+
+[[package]]
 name = "spwk-import-xtrackcad"
 version = "0.0.0"
 dependencies = [
@@ -559,6 +654,8 @@ dependencies = [
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-shared-kernel",
+ "spwk-track",
+ "zip",
 ]
 
 [[package]]
@@ -570,6 +667,31 @@ dependencies = [
  "spwk-shared-kernel",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "spwk-layout-import"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
+ "thiserror",
+]
+
+[[package]]
+name = "spwk-list-import"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
 ]
 
 [[package]]
@@ -585,9 +707,12 @@ version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
  "spwk-document",
+ "spwk-geometry",
  "spwk-ports-component",
+ "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-track",
  "thiserror",
 ]
 
@@ -607,10 +732,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-prices"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-project"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-shared-kernel",
@@ -631,6 +765,19 @@ dependencies = [
  "spwk-catalogue",
  "spwk-format-article",
  "spwk-ports-platform",
+ "spwk-ports-storage",
+ "thiserror",
+]
+
+[[package]]
+name = "spwk-store-prices"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-prices",
  "thiserror",
 ]
 
@@ -1009,4 +1156,19 @@ checksum = "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
 dependencies = [
  "cc",
  "pkg-config",
+]
+
+[[package]]
+name = "zune-core"
+version = "0.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a0c9618cb48dd637f299644aee840956c4e0a4c758e53740bed4f0a780c595a"
+
+[[package]]
+name = "zune-jpeg"
+version = "0.5.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15"
+dependencies = [
+ "zune-core",
 ]

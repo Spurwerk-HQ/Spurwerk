@@ -9,6 +9,8 @@ use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::Exporter;
 use spwk_testkit::api::Specification;
 
+use crate::comparison_csv::ComparisonCsv;
+use crate::listed_csv::ListedCsv;
 use crate::parts_csv::PartsCsv;
 use crate::parts_json::PartsJson;
 use crate::parts_json::PartsList;
@@ -20,6 +22,9 @@ fn written(exporter: &dyn Exporter, language: &str) -> String {
     let project = sample::mixed();
     let source = ExportSource {
         project: &project,
+        catalogue: &sample::catalogue(),
+        prices: &sample::prices(),
+        listed: &sample::listed(),
         language,
     };
     String::from_utf8(exporter.export(source).unwrap()).unwrap()
@@ -39,6 +44,20 @@ fn the_published_schema_and_examples_are_those_of_the_code() {
         for (text, extension) in [(json, "json"), (csv, "csv")] {
             let path = format!("1/examples/{language}.{extension}");
             assert_eq!(specification.check(&path, &text), Ok(()));
+        }
+    }
+}
+
+#[test]
+fn the_published_examples_of_an_opened_list_are_those_of_the_code() {
+    let specification = Specification::new("listed-parts");
+    let exporters: [(&dyn Exporter, &str); 2] =
+        [(&ListedCsv, "list"), (&ComparisonCsv, "comparison")];
+    for language in ["en-GB", "de-DE"] {
+        for (exporter, name) in exporters {
+            let path = format!("1/examples/{name}-{language}.csv");
+            let csv = written(exporter, language);
+            assert_eq!(specification.check(&path, &csv), Ok(()));
         }
     }
 }

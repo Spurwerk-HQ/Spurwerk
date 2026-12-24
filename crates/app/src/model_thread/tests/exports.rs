@@ -6,6 +6,7 @@
 use spwk_document::api::Block;
 use spwk_document::api::Document;
 use spwk_document::api::PageFormat;
+use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
 use spwk_ports_component::api::ComponentId;
 use spwk_shared_kernel::api::LengthUnit;
@@ -18,7 +19,14 @@ const PARTS_CSV: ComponentId = ComponentId::new("export-parts-csv");
 
 fn export(exporter: ComponentId, file: &FileLocation) -> ProjectRequest {
     let language = "en-GB".to_owned();
-    ProjectRequest::Export(file.clone(), ExportJob::Project { exporter, language })
+    ProjectRequest::Export(
+        file.clone(),
+        ExportJob::Project {
+            exporter,
+            language,
+            listed: Arc::default(),
+        },
+    )
 }
 
 #[test]
@@ -48,11 +56,15 @@ fn a_document_is_written_as_the_user_saw_it() {
         scale: None,
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
+        density: PixelDensity::default(),
         blocks: vec![Block::Paragraph(Text::Plain("No parts".to_owned()))],
+        data: None,
     };
     let job = ExportJob::Document {
         exporter: ComponentId::new("export-pdf"),
         document: Arc::new(document),
+        data: Some(PARTS_CSV),
+        listed: Arc::default(),
     };
     with_desk(|desk| {
         ask(desk, ProjectRequest::Export(file.clone(), job));
@@ -61,6 +73,8 @@ fn a_document_is_written_as_the_user_saw_it() {
     });
     let written = fs::read(file.as_path()).unwrap();
     assert!(written.starts_with(b"%PDF-2.0"));
+    let written = String::from_utf8_lossy(&written);
+    assert!(written.contains("(parts-list.csv)"), "the data are missing");
 }
 
 #[test]

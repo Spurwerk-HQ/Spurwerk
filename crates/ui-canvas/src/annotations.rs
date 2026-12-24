@@ -7,8 +7,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use eframe::egui::Color32;
-use eframe::egui::Rect;
-use eframe::egui::Vec2;
 use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_shared_kernel::api::Length;
@@ -18,11 +16,14 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::TrackPlan;
 
-use crate::camera::Camera;
+use crate::area_mesh::AreaMesh;
+use crate::look::DrawnLook;
 use crate::look::Input;
 use crate::look::Look;
 
-/// How far a searched ellipse may leave the true one.
+/// How far the edge of a filled area may leave the true one.
+const AREA_TOLERANCE: Length = Length::from_millimetres(0.2);
+/// How far a searched curve may leave the true one.
 const SEARCH_TOLERANCE: Length = Length::from_millimetres(1.0);
 
 /// The seen drawing objects.
@@ -37,7 +38,9 @@ pub(crate) struct Annotations {
 #[derive(Debug)]
 pub(crate) struct Annotation {
     pub(crate) object: Arc<DrawingObject>,
-    pub(crate) colour: Color32,
+    pub(crate) look: DrawnLook,
+    /// The area within its lines and its colour, if it is filled.
+    pub(crate) area: Option<(AreaMesh, Color32)>,
     pub(crate) bounds: Bounds,
     input: Input,
 }
@@ -48,13 +51,16 @@ impl Annotations {
         let mut annotations = Self::default();
         let mut order = Vec::new();
         for object in plan.drawings() {
-            let Some((colour, input)) = look.of_layer(object.layer) else {
+            let Some((look, input)) = look.of_drawing(object) else {
                 continue;
             };
-            let [red, green, blue, alpha] = colour;
             let annotation = Annotation {
                 object: Arc::clone(object),
-                colour: Color32::from_rgba_premultiplied(red, green, blue, alpha),
+                look,
+                area: look.area.and_then(|colour| {
+                    let edge = object.shape.area_edge(AREA_TOLERANCE)?;
+                    Some((AreaMesh::within(&edge), colour))
+                }),
                 bounds: object.shape.bounds(),
                 input,
             };
@@ -98,34 +104,31 @@ impl Annotations {
             let place = annotation.bounds.grown(reach);
             place.contains(point)
         });
-        let distances =
-            near.map(|(id, annotation)| (id, distance(&annotation.object.shape, point)));
+        let distances = near.map(|(id, annotation)| (id, distance(&annotation.object, point)));
         distances
             .filter(|(_, distance)| *distance <= reach)
             .min_by(|(_, one), (_, other)| one.total_cmp(other))
     }
 }
 
-impl Annotation {
-    /// Its place on the screen, which is at least `least` points wide and high.
-    pub(crate) fn place(&self, camera: Camera, view: Rect, least: f32) -> Rect {
-        let corners = [self.bounds.least(), self.bounds.greatest()];
-        let [one, other] = corners.map(|corner| camera.to_screen(corner, view));
-        let place = Rect::from_two_pos(one, other);
-        Rect::from_center_size(place.center(), place.size().max(Vec2::splat(least)))
-    }
-}
-
-/// How far `point` is from what the user sees of `shape`, in millimetres. An outline is empty inside,
+/// How far `point` is from what the user sees of `object`, in millimetres. An outline is empty inside,
 /// while a text fills its frame.
-fn distance(shape: &DrawingShape, point: DVec2) -> f64 {
+fn distance(object: &DrawingObject, point: DVec2) -> f64 {
+    let shape = &object.shape;
+    if object.look.is_filled
+        && let Some(edge) = shape.area_edge(SEARCH_TOLERANCE)
+        && is_within(&edge, point)
+    {
+        return 0.0;
+    }
     match shape {
         DrawingShape::Text(label) => distance_from_frame(&label.frame(), point),
         DrawingShape::Note(note) => note.at.distance(point),
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
-        | DrawingShape::Ellipse(_) => {
+        | DrawingShape::Ellipse(_)
+        | DrawingShape::Path(_) => {
             let lines = shape.lines(SEARCH_TOLERANCE);
             let parts = lines.iter().flat_map(|line| line.windows(2));
             let distances = parts.filter_map(|part| match part {
@@ -137,7 +140,23 @@ fn distance(shape: &DrawingShape, point: DVec2) -> f64 {
     }
 }
 
-fn distance_from_line(from: DVec2, to: DVec2, point: DVec2) -> f64 {
+/// Whether `edge`, which its last part closes, goes around `point`.
+fn is_within(edge: &[DVec2], point: DVec2) -> bool {
+    let mut turns = 0;
+    let closing = edge.last().into_iter().chain(edge);
+    for (from, to) in closing.zip(edge) {
+        let is_left = (*to - *from).perp_dot(point - *from) > 0.0;
+        if from.y <= point.y && point.y < to.y && is_left {
+            turns += 1;
+        } else if to.y <= point.y && point.y < from.y && !is_left {
+            turns -= 1;
+        }
+    }
+    turns != 0
+}
+
+/// How far `point` is from the line between two points, in millimetres.
+pub(crate) fn distance_from_line(from: DVec2, to: DVec2, point: DVec2) -> f64 {
     let way = to - from;
     let share = (point - from).dot(way) / way.length_squared();
     // A line without length has no direction and is a point.
@@ -160,6 +179,7 @@ fn distance_from_frame(frame: &Frame, point: DVec2) -> f64 {
 mod tests {
     use spwk_geometry::api::Pose;
     use spwk_shared_kernel::api::Angle;
+    use spwk_track::api::DrawingLook;
     use spwk_track::api::Label;
 
     use super::*;
@@ -169,14 +189,25 @@ mod tests {
         let mm = Length::from_millimetres;
         let frame = Frame::between(DVec2::ZERO, DVec2::new(200.0, 100.0));
         let middle = DVec2::new(100.0, 50.0);
-        let rectangle = DrawingShape::Rectangle(frame);
+        let object = |shape| DrawingObject {
+            id: ObjectId::new(1).unwrap(),
+            layer: ObjectId::new(2).unwrap(),
+            is_locked: false,
+            shape,
+            look: DrawingLook::default(),
+        };
+        let mut rectangle = object(DrawingShape::Rectangle(frame));
         assert!((distance(&rectangle, middle) - 50.0).abs() < 1e-9);
-        assert!(distance(&DrawingShape::Ellipse(frame), DVec2::new(200.0, 50.0)) < 1.0);
-        let text = DrawingShape::Text(Label {
+        rectangle.look.is_filled = true;
+        assert!(distance(&rectangle, middle) < 1e-9);
+        assert!((distance(&rectangle, DVec2::new(100.0, 120.0)) - 20.0).abs() < 1e-9);
+        let ellipse = object(DrawingShape::Ellipse(frame));
+        assert!(distance(&ellipse, DVec2::new(200.0, 50.0)) < 1.0);
+        let text = object(DrawingShape::Text(Label {
             start: Pose::new(DVec2::ZERO, Angle::ZERO),
             text_size: mm(20.0),
             text: "Station".to_owned(),
-        });
+        }));
         assert!(distance(&text, DVec2::new(30.0, 10.0)) < 1e-9);
         assert!((distance(&text, DVec2::new(30.0, 25.0)) - 5.0).abs() < 1e-9);
     }

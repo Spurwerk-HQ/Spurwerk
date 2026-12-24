@@ -12,6 +12,7 @@ use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::GridDots;
 use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
@@ -28,6 +29,30 @@ use crate::situation::Situation;
 use crate::tool_command::DRAWING_TOOLS;
 use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
+
+/// The menu for files; between its groups stands nothing.
+const FILE_MENU: [Option<Command>; 20] = [
+    Some(Command::File(FileCommand::New)),
+    Some(Command::File(FileCommand::Open)),
+    Some(Command::File(FileCommand::Versions)),
+    Some(Command::File(FileCommand::Projects)),
+    Some(Command::File(FileCommand::Close)),
+    None,
+    Some(Command::File(FileCommand::Save)),
+    Some(Command::File(FileCommand::SaveAs)),
+    Some(Command::File(FileCommand::Export)),
+    None,
+    Some(Command::File(FileCommand::ImportLayout)),
+    Some(Command::File(FileCommand::ImportParts)),
+    Some(Command::File(FileCommand::DataSets)),
+    Some(Command::File(FileCommand::Prices)),
+    Some(Command::UpdateArticles),
+    Some(Command::ProjectSettings),
+    Some(Command::Settings),
+    Some(Command::Packs),
+    None,
+    Some(Command::Quit),
+];
 
 /// Describes the menus in the language of `translator`.
 pub(crate) fn describe(
@@ -53,6 +78,7 @@ pub(crate) fn describe(
             },
         })
     };
+    let entry = |command: Option<Command>| command.map_or(MenuEntry::Separator, item);
     let menu = |title: MessageId, entries: Vec<MenuEntry>| Menu {
         title: translator.text(title).into_owned(),
         entries,
@@ -60,25 +86,7 @@ pub(crate) fn describe(
     let commands = key_map.commands().iter().copied();
     let workspaces = commands.filter(|command| matches!(command, Command::Show(_)));
     vec![
-        menu(
-            MessageId::new("menu-file"),
-            vec![
-                item(Command::File(FileCommand::New)),
-                item(Command::File(FileCommand::Open)),
-                item(Command::File(FileCommand::Versions)),
-                MenuEntry::Separator,
-                item(Command::File(FileCommand::Save)),
-                item(Command::File(FileCommand::SaveAs)),
-                item(Command::File(FileCommand::Export)),
-                MenuEntry::Separator,
-                item(Command::File(FileCommand::DataSets)),
-                item(Command::ProjectSettings),
-                item(Command::Settings),
-                item(Command::Packs),
-                MenuEntry::Separator,
-                item(Command::Quit),
-            ],
-        ),
+        menu(MessageId::new("menu-file"), FILE_MENU.map(entry).into()),
         menu(
             MessageId::new("menu-edit"),
             [
@@ -127,7 +135,7 @@ pub(crate) fn describe(
                 .chain([MenuEntry::Separator])
                 .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator])
-                .chain([item(Command::Plan(PlanCommand::SnapToGrid))])
+                .chain(PlanCommand::GRID.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
         ),
@@ -141,10 +149,14 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         Command::Show(workspace) if workspace == state.shown => ItemMark::Radio(Marked::Yes),
         Command::Use(tool) => ItemMark::Radio(Marked::when(tool == state.tool)),
         Command::Plan(PlanCommand::SnapToGrid) => {
-            ItemMark::Check(Marked::when(state.grid_snap == GridSnap::On))
+            ItemMark::Check(Marked::when(state.grid.snap == GridSnap::On))
+        }
+        Command::Plan(PlanCommand::ShowGrid) => {
+            ItemMark::Check(Marked::when(state.grid.dots == GridDots::Shown))
         }
         Command::Show(_) => ItemMark::Radio(Marked::No),
         Command::File(_)
+        | Command::UpdateArticles
         | Command::ProjectSettings
         | Command::Undo
         | Command::Redo
@@ -172,6 +184,7 @@ fn label(
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
+        | Command::UpdateArticles
         | Command::ProjectSettings
         | Command::Plan(_)
         | Command::Use(_)
@@ -190,6 +203,7 @@ fn label(
 mod tests {
     use std::collections::BTreeSet;
 
+    use spwk_ui_canvas::api::GridView;
     use spwk_ui_canvas::api::Selection;
 
     use super::*;
@@ -197,7 +211,8 @@ mod tests {
     use crate::docking::full_screen::ScreenState;
     use crate::preferences::ShortcutChanges;
     use crate::project_desk::ProjectState;
-    use crate::situation::ExportState;
+    use crate::situation::Abilities;
+    use crate::situation::Ability;
     use crate::situation::HandState;
     use crate::workspace::Workspace;
 
@@ -218,9 +233,13 @@ mod tests {
                 tool: Tool::Select,
                 hand: HandState::Empty,
                 layer: None,
-                grid_snap: GridSnap::Off,
+                grid: GridView::default(),
                 clipboard: &Clipboard::default(),
-                export: ExportState::Possible,
+                abilities: Abilities {
+                    export: Ability::Given,
+                    layout_import: Ability::Given,
+                    list_import: Ability::Given,
+                },
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);

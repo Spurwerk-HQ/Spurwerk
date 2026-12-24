@@ -12,11 +12,13 @@ use std::io::Cursor;
 
 use png::Decoder;
 use png::Info;
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
+use spwk_document::api::PixelDensity;
 use spwk_document_builder::api::DocumentRequest;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
@@ -27,8 +29,11 @@ use spwk_document_builder::api::track_plan;
 use spwk_export_image::api::PngExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_interchange::api::DocumentExporter as _;
+use spwk_prices::api::PriceList;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_testkit::api::check_document_exporter;
+use spwk_testkit::api::sample_drawings;
 use spwk_testkit::api::sample_project;
 
 fn request(language: &str, paper: Paper) -> DocumentRequest {
@@ -48,14 +53,17 @@ fn request(language: &str, paper: Paper) -> DocumentRequest {
 }
 
 fn plan(request: &DocumentRequest) -> Document {
-    let project = sample_project();
+    plan_of(&sample_project(), request)
+}
+
+fn plan_of(project: &Project, request: &DocumentRequest) -> Document {
     let style = PlanStyle {
         notes: PlanNotes::LeftOut,
         ..PlanStyle::default()
     };
-    let scales = plan_scales(&project, request.page, style);
-    let scale = *scales.first().unwrap();
-    track_plan(&project, request, PlanOptions { scale, style })
+    let scales = plan_scales(project, request.page, style);
+    let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
+    track_plan(project, request, PlanOptions { scale, style })
 }
 
 /// What the file of `document` says about itself, with its pixels.
@@ -109,9 +117,39 @@ fn a_picture_has_the_size_of_its_paper() {
 }
 
 #[test]
+fn an_area_is_filled_with_a_tint_below_the_track() {
+    let (_, pixels) = read(&plan_of(&sample_drawings(), &request("en-GB", Paper::A4)));
+    let count = |colour: [u8; 3]| {
+        let pixels = pixels.chunks_exact(colour.len());
+        pixels.filter(|pixel| *pixel == colour).count()
+    };
+    let area = count([0xE7, 0xE3, 0xCF]);
+    assert!(area > 100_000, "{area} pixels");
+    let words = count([0x00, 0x40, 0xC8]);
+    assert!(words > 100, "{words} pixels");
+}
+
+#[test]
+fn a_picture_has_the_chosen_size() {
+    let mut document = plan(&request("en-GB", Paper::A4));
+    document.density = PixelDensity::Screen;
+    let (info, _) = read(&document);
+    assert_eq!(
+        [info.width, info.height],
+        PixelDensity::Screen.size(document.page)
+    );
+    assert_eq!(info.pixel_dims.unwrap().xppu, 3_780);
+}
+
+#[test]
 fn a_png_holds_no_document_of_several_pages() {
     let exporter = PngExporter::new(Languages::bundled().unwrap());
-    let mut list = parts_list(&sample_project(), &request("en-GB", Paper::A4));
+    let prices = PriceList::default();
+    let mut list = parts_list(
+        &sample_project(),
+        (&Catalogue::default(), &prices),
+        &request("en-GB", Paper::A4),
+    );
     let blocks = list.blocks.clone();
     list.blocks.extend((0..20).flat_map(|_| blocks.clone()));
     assert!(exporter.export(&list).is_err());

@@ -37,6 +37,10 @@ impl Bytes {
         self.0.extend(index.to_ne_bytes());
     }
 
+    pub(crate) fn append(&mut self, other: &Self) {
+        self.0.extend_from_slice(&other.0);
+    }
+
     pub(crate) fn push_colour(&mut self, colour: [u8; 4]) {
         self.0.extend(colour);
     }

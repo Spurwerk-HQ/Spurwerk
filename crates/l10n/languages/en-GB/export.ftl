@@ -17,10 +17,16 @@ export-orientation = Orientation
 export-portrait = Portrait
 # The longer side of the paper is level.
 export-landscape = Landscape
-# Label of the choice of the scale of the plan on paper. Only scales are offered that fit on the paper.
+# Label of the choice of the scale of the plan on paper. Scales that need more than one page are offered only for files that can hold several.
 export-scale = Scale
 # A scale in that choice. $ratio is the number behind the colon.
 export-scale-ratio = 1:{ $ratio }
+# The same where the plan is larger than the paper and is split into parts. $pages is how many pages it takes, at least two.
+export-scale-ratio-on-pages = 1:{ $ratio } on { $pages } pages
+# Label of the choice of the size in pixels, shown only for a format such as PNG.
+export-picture-size = Size of the picture
+# A size in that choice.
+export-pixels = { $width } × { $height } pixels
 # Check box: the track of each layer has the colour of the layer.
 export-layer-colours = Layers in their colours
 # Hint below the check box.
@@ -31,6 +37,24 @@ export-document-title = Title
 export-title-needed = Enter a title. This format is written only with one.
 # Hint below the field where the format is also written without a title.
 export-title-advised = Screen readers read the title first. The Project keeps it.
+# Label of the choice of the language in which the exported file is written. The options are the names of languages.
+export-language = Language of the file
+# Label of the choice of the data that a PDF holds as a file inside it, beside its pages. The options are export-data-none and formats such as export-csv-name.
+export-data = Data in the file
+# The first option: the file holds only its pages.
+export-data-none = None
+# Hint below the choice.
+export-data-hint = Other programs can take the list out of the file. PDF viewers show it as an attachment.
+# Label of a box in the export dialog. When ticked, the images that the user attached to notes are printed below the plan.
+export-pictures = Images of the notes
+# Label of a field for the description of an image. $picture is the line above the image, such as "Image to note 3: Depot".
+export-picture-description = Description: { $picture }
+# Below that field: what the description is for.
+export-picture-hint = Say what can be seen. Screen readers read it out. The Project keeps it.
+# Below that field while it is empty and the format demands a description.
+export-picture-needed = Describe the image or mark it as decoration. This format is written only then.
+# Label of a box below that field. Ticked for an image that tells the reader nothing. $picture is the same as in the label of the field.
+export-picture-decorative = Only decoration: { $picture }
 # Error in place of the preview: no scale is small enough for the chosen paper.
 export-no-fit = The plan is too large for this paper. Choose a larger one.
 # In place of the preview, for a format such as CSV.
@@ -50,6 +74,10 @@ export-choose-file = Choose file…
 export-track-plan = Track plan
 # The list of the parts that the layout needs.
 export-parts-list = Parts list
+# The parts of the list that the user has opened from a file.
+export-listed-parts = Parts from the file
+# What the plan needs beside what that list holds.
+export-parts-comparison = Comparison of plan and file
 
 ## The formats
 
@@ -68,7 +96,7 @@ export-svg-description = The plan as lines and text that can be edited. One unit
 # A plan as a PNG file.
 export-png-name = PNG for web pages and messages
 # Hint below the choice.
-export-png-description = The plan as a picture, sharp enough to print. Every device can show it.
+export-png-description = The plan as a picture that every device can show.
 # A document as a PDF file.
 export-pdf-name = PDF for printing and passing on
 # Hint below the choice.
@@ -99,7 +127,7 @@ export-no-folder = The folder for { $file } does not exist. Export into another 
 export-denied = { $file } or its folder is protected. Export into another folder or under another name.
 # The disk is full.
 export-no-space = There is no space left for { $file }. Free some space or export to another drive.
-# The user chose the file of the Project itself.
-export-own-file = { $file } holds the Project itself and is not replaced. Export under another name.
+# The user chose the file of a Project that is open.
+export-open-project = { $file } holds an open Project and is not replaced. Export under another name.
 # Another reason, such as a drive that was removed.
 export-not-written = { $file } cannot be written. Export into another folder.

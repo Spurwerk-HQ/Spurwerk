@@ -9,12 +9,14 @@ use spwk_document::api::Ink;
 use spwk_document::api::LineKind;
 use spwk_document::api::LineWeight;
 use spwk_document::api::Path;
+use spwk_document::api::Picture;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
+use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
 use spwk_theme::api::PrintText;
@@ -41,6 +43,24 @@ pub struct Layout {
     pub elements: Vec<Element>,
 }
 
+impl Layout {
+    /// The images on the pages, in reading order.
+    pub fn pictures(&self) -> impl Iterator<Item = &PlacedPicture> {
+        let items = self.pages.iter().flat_map(|page| &page.items);
+        items.filter_map(|item| match &item.mark {
+            Mark::Picture(picture) => Some(picture),
+            Mark::Text(_) | Mark::Line(_) | Mark::Area(_) => None,
+        })
+    }
+
+    /// Whether a mark ends at the edge of a window.
+    #[must_use]
+    pub fn has_windows(&self) -> bool {
+        let mut items = self.pages.iter().flat_map(|page| &page.items);
+        items.any(|item| item.window.is_some())
+    }
+}
+
 /// A page with its marks, the lowest first and those of the structure in reading order.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Page {
@@ -55,6 +75,17 @@ pub struct Item {
     pub owner: Owner,
     /// What is drawn.
     pub mark: Mark,
+    /// The area outside which it is not seen, if there is one.
+    pub window: Option<Window>,
+}
+
+/// An upright area of a page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Window {
+    /// Its top left corner.
+    pub at: DVec2,
+    /// Its width and height.
+    pub size: DVec2,
 }
 
 /// What a mark belongs to.
@@ -82,6 +113,19 @@ pub enum Mark {
     Text(TextRun),
     /// A line.
     Line(Line),
+    /// A filled area.
+    Area(FilledArea),
+    /// An image of the user's.
+    Picture(PlacedPicture),
+}
+
+/// An image, upright on the page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacedPicture {
+    /// Its top left corner.
+    pub at: DVec2,
+    /// The image and its size.
+    pub picture: Picture,
 }
 
 /// Words on one line in one font, which has a glyph for each character.
@@ -120,12 +164,21 @@ impl TextRun {
 pub struct Line {
     /// Its course on the page.
     pub path: Path,
-    /// Its width.
-    pub weight: PrintLine,
+    /// Its width in millimetres.
+    pub width: f64,
     /// Its colour.
     pub colour: Colour,
     /// Its pattern.
-    pub kind: LineKind,
+    pub pattern: LinePattern,
+}
+
+/// The area within a path. Where the path crosses itself, everything within is filled.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FilledArea {
+    /// Its edge on the page; a line from its end closes it.
+    pub edge: Path,
+    /// The colour that it is filled with.
+    pub colour: Colour,
 }
 
 /// Why a document is not set.
@@ -186,19 +239,45 @@ pub fn lay_out_in_own_language(
 }
 
 /// The colour of `ink` on paper.
-pub(crate) const fn colour(ink: Ink) -> Colour {
+pub(crate) fn colour(ink: Ink) -> Colour {
     match ink {
         Ink::Primary => PrintColour::Ink.colour(),
         Ink::Secondary => PrintColour::InkSecondary.colour(),
         Ink::Grid => PrintColour::Grid.colour(),
         Ink::Layer([red, green, blue]) => Colour::opaque(red, green, blue),
+        Ink::Own([red, green, blue]) => Colour::opaque(red, green, blue)
+            .legible_on(PrintColour::Paper.colour(), PrintColour::Ink.colour()),
     }
 }
 
-/// The width of a line on paper.
-pub(crate) const fn weight(weight: LineWeight) -> PrintLine {
+/// The colour of an area that is filled with `ink`.
+pub(crate) fn tint(ink: Ink) -> Colour {
+    let full = match ink {
+        Ink::Own([red, green, blue]) => Colour::opaque(red, green, blue),
+        Ink::Primary | Ink::Secondary | Ink::Grid | Ink::Layer(_) => colour(ink),
+    };
+    full.tint_on(PrintColour::Paper.colour())
+}
+
+/// The width of a line on paper in millimetres.
+pub(crate) fn width(weight: LineWeight) -> f64 {
+    let least = PrintLine::Fine.millimetres();
     match weight {
-        LineWeight::Track => PrintLine::Track,
-        LineWeight::Fine => PrintLine::Fine,
+        LineWeight::Track => PrintLine::Track.millimetres(),
+        LineWeight::Fine => least,
+        LineWeight::Width(width) => width.millimetres().max(least),
+    }
+}
+
+/// The pattern of a line on paper.
+pub(crate) const fn pattern(kind: LineKind) -> LinePattern {
+    match kind {
+        LineKind::Solid => LinePattern::Solid,
+        LineKind::Dashed => LinePattern::Dashed,
+        LineKind::Dotted => LinePattern::Dotted,
+        LineKind::DashDot => LinePattern::DashDot,
+        LineKind::DashDotDot => LinePattern::DashDotDot,
+        LineKind::Centre => LinePattern::Centre,
+        LineKind::Phantom => LinePattern::Phantom,
     }
 }

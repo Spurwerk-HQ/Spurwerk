@@ -3,7 +3,22 @@
 
 //! CSV in the profile of ADR-0013 rule 11: RFC 4180 in UTF-8 without a byte order mark.
 
+use spwk_ports_interchange::api::FileType;
+use spwk_shared_kernel::api::MessageId;
+
 const LINE_END: &str = "\r\n";
+
+/// The type of the files.
+pub(crate) const FILE_TYPE: FileType = FileType {
+    name: MessageId::new("file-type-csv"),
+    extension: "csv",
+    media_type: "text/csv",
+};
+
+/// A quantity as a field; empty where it is not known.
+pub(crate) fn quantity(quantity: Option<usize>) -> String {
+    quantity.map_or_else(String::new, |quantity| quantity.to_string())
+}
 
 /// Adds one record with `fields` to `file`.
 pub(crate) fn add_record<'a>(file: &mut String, fields: impl IntoIterator<Item = &'a str>) {

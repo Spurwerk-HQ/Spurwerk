@@ -11,13 +11,14 @@ use spwk_catalogue::api::EndpointIndex;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Partners;
 use crate::connecting::Tolerance;
 use crate::connection::Connection;
 use crate::connection::Insulation;
-use crate::drawing_object::DrawingShape;
+use crate::drawing_look::NewDrawing;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::piece::EndpointRef;
@@ -32,7 +33,7 @@ use crate::refusal::Refusal;
 pub struct Clipping {
     pieces: Vec<NewPiece>,
     joints: Vec<Joint>,
-    drawings: Vec<DrawingShape>,
+    drawings: Vec<NewDrawing>,
 }
 
 /// Two endpoints of copied pieces, each of which is given by its place among the pieces.
@@ -57,6 +58,15 @@ impl Clipping {
         sources.filter_map(Source::article).collect()
     }
 
+    /// The contents of the files that belong to notes.
+    pub fn files(&self) -> impl Iterator<Item = ContentHash> {
+        let files = self
+            .drawings
+            .iter()
+            .flat_map(|drawing| drawing.shape.files());
+        files.map(|file| file.content)
+    }
+
     /// The rectangle around the objects where they were copied.
     #[must_use]
     pub fn bounds(&self) -> Option<Bounds> {
@@ -64,7 +74,7 @@ impl Clipping {
             let curves = piece.geometry.curves().into_iter();
             curves.map(|curve| curve.placed(piece.placement))
         });
-        let drawings = self.drawings.iter().map(DrawingShape::bounds);
+        let drawings = self.drawings.iter().map(|drawing| drawing.shape.bounds());
         curves
             .map(|curve| Curve::bounds(&curve))
             .chain(drawings)
@@ -77,7 +87,11 @@ impl TrackPlan {
     #[must_use]
     pub fn clipping(&self, objects: &BTreeSet<ObjectId>) -> Option<Clipping> {
         let drawings = objects.iter().filter_map(|id| self.drawing(*id));
-        let drawings: Vec<_> = drawings.map(|drawing| drawing.shape.clone()).collect();
+        let drawings = drawings.map(|drawing| NewDrawing {
+            shape: drawing.shape.clone(),
+            look: drawing.look,
+        });
+        let drawings = drawings.collect();
         let is_piece = |id: &&ObjectId| self.drawing(**id).is_none();
         let pieces: Vec<_> = objects.iter().filter(is_piece).copied().collect();
         let copies: Option<Vec<_>> = pieces
@@ -89,6 +103,7 @@ impl TrackPlan {
                     geometry: Arc::clone(piece.geometry.as_ref()?),
                     placement: piece.placement,
                     layer: piece.layer,
+                    imported_as: piece.imported_as.clone(),
                 })
             })
             .collect();
@@ -150,7 +165,10 @@ impl TrackPlan {
         if !clipping.drawings.is_empty() {
             let next = placed.last().map_or(Some(first_id), |id| id.next());
             let drawings = clipping.drawings.iter().cloned();
-            let drawings = drawings.map(|drawing| drawing.placed(movement));
+            let drawings = drawings.map(|drawing| NewDrawing {
+                shape: drawing.shape.placed(movement),
+                ..drawing
+            });
             edit.append(self.annotate(drawings, layer, next.ok_or(Refusal::Full)?)?);
         }
         let placed = placed.into_iter().collect();

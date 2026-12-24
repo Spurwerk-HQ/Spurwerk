@@ -7,17 +7,21 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::BridgeKind;
+use spwk_track::api::Cutting;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
+use spwk_track::api::Refit;
 use spwk_track::api::Refusal;
 
 use crate::copied::Copied;
@@ -35,6 +39,15 @@ pub enum Command {
         article: Arc<Article>,
         /// Where it goes.
         placement: Placement,
+        /// The layer it goes on.
+        layer: ObjectId,
+    },
+    /// Lays flex track.
+    PlaceFlex {
+        /// Its article.
+        article: Arc<Article>,
+        /// The way that it is bent to.
+        curve: Curve,
         /// The layer it goes on.
         layer: ObjectId,
     },
@@ -75,6 +88,13 @@ pub enum Command {
         /// What it shows and where.
         shape: DrawingShape,
     },
+    /// Adds a file to a note.
+    Attach {
+        /// The note.
+        note: ObjectId,
+        /// The file.
+        attachment: Attachment,
+    },
     /// Takes objects away.
     Remove(BTreeSet<ObjectId>),
     /// Moves and turns objects together.
@@ -103,14 +123,21 @@ pub enum Command {
     Insulate(EndpointRef, Insulation),
     /// Parts pieces from each other and from all others.
     Separate(BTreeSet<ObjectId>),
-    /// Closes the gap between two endpoints with free track.
-    Bridge(EndpointRef, EndpointRef),
+    /// Closes the gap between two endpoints with free track, no tighter than the settings allow.
+    Bridge {
+        /// The endpoints.
+        ends: [EndpointRef; 2],
+        /// How the track leads from one to the other.
+        kind: BridgeKind,
+    },
     /// Cuts a piece at the place nearest to a point in millimetres.
     Split {
         /// The piece.
         piece: ObjectId,
         /// The point.
         point: (f64, f64),
+        /// Which track the cut may go through.
+        cutting: Cutting,
     },
     /// Makes one piece of the two that are joined here.
     Merge(EndpointRef),
@@ -121,6 +148,8 @@ pub enum Command {
         /// The curves, each of which begins where the one before ends.
         curves: Vec<Curve>,
     },
+    /// Lays a part of a line anew.
+    Refit(Refit),
     /// Gives two joined pieces an easement of this length, or none if it is zero.
     Ease {
         /// The two pieces, the easement between two or all three.
@@ -142,6 +171,8 @@ pub enum Command {
         /// The layer.
         layer: ObjectId,
     },
+    /// Gives the pieces of articles that the Project uses the version of them that is here.
+    UpdateArticles(Vec<Arc<Article>>),
     /// Adds a layer with this name.
     AddLayer(String),
     /// Changes a layer.
@@ -160,4 +191,10 @@ pub enum CommandError {
     /// The Project uses the article in another version.
     #[error("the Project uses the article in another version")]
     OtherVersion,
+    /// The Project does not hold the content of a file that a note names.
+    #[error("a note names a file that the Project does not hold")]
+    UnknownFile,
+    /// The Project would hold more or larger files than its own file can.
+    #[error("the Project cannot hold so many or so large files")]
+    TooManyFiles,
 }

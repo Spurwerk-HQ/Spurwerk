@@ -17,6 +17,8 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Piece;
+use spwk_track::api::TrackPlan;
+use spwk_track::api::TrackPoint;
 
 use crate::annotations::Annotation;
 use crate::annotations::Annotations;
@@ -24,6 +26,9 @@ use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
 use crate::look::Look;
+use crate::piece_mesh::PieceMesh;
+use crate::placeholders::Placeholder;
+use crate::placeholders::Placeholders;
 use crate::tile::TileKey;
 use crate::tile::TileMesh;
 
@@ -42,6 +47,7 @@ pub(crate) struct DrawnPlan {
     tiles: BTreeMap<TileKey, Tile>,
     index: RTree<Entry>,
     annotations: Annotations,
+    placeholders: Placeholders,
     /// The Project that all of this shows.
     shown: Option<Arc<Project>>,
 }
@@ -53,6 +59,7 @@ pub(crate) struct Placed {
     /// The extent with the sleepers.
     pub(crate) bounds: Bounds,
     tile: TileKey,
+    mesh: Arc<PieceMesh>,
 }
 
 #[derive(Debug, Default)]
@@ -89,7 +96,8 @@ impl DrawnPlan {
         half_width(self.look.new_gauge())
     }
 
-    /// Follows `project` with the least work: only tiles with changed pieces are made again.
+    /// Follows `project` with the least work: only changed pieces become triangles again, and only
+    /// their tiles are put together again.
     pub(crate) fn update(&mut self, project: &Arc<Project>, look: Look) {
         let is_shown = self.shown.as_ref();
         if self.look == look && is_shown.is_some_and(|shown| Arc::ptr_eq(shown, project)) {
@@ -124,6 +132,7 @@ impl DrawnPlan {
             self.draw(key);
         }
         self.annotations = Annotations::of(track, &self.look);
+        self.placeholders = Placeholders::of(track, &self.look);
         self.shown = Some(Arc::clone(project));
     }
 
@@ -146,13 +155,15 @@ impl DrawnPlan {
         let tile = TileKey::at(bounds.centre());
         self.index.insert(entry(piece.id, bounds));
         self.tiles.entry(tile).or_default().pieces.insert(piece.id);
+        let drawn = DrawnPiece {
+            piece: Arc::clone(piece),
+            colour,
+            gauge,
+            input,
+        };
         let placed = Placed {
-            drawn: DrawnPiece {
-                piece: Arc::clone(piece),
-                colour,
-                gauge,
-                input,
-            },
+            mesh: Arc::new(PieceMesh::new(tile.origin(), &drawn, &self.look)),
+            drawn,
             bounds,
             tile,
         };
@@ -174,8 +185,10 @@ impl DrawnPlan {
             .map(|placed| placed.bounds)
             .reduce(Bounds::union);
         if let Some(bounds) = bounds {
-            let drawn = placed.iter().map(|placed| &placed.drawn);
-            tile.mesh = Some(Arc::new(TileMesh::new(key, bounds, drawn, &self.look)));
+            let drawn = placed
+                .iter()
+                .map(|placed| (placed.mesh.as_ref(), placed.drawn.gauge));
+            tile.mesh = Some(Arc::new(TileMesh::new(key, bounds, drawn)));
         } else {
             self.tiles.remove(&key);
         }
@@ -193,7 +206,9 @@ impl DrawnPlan {
     pub(crate) fn bounds(&self) -> Option<Bounds> {
         let tiles = self.tiles.values().filter_map(|tile| tile.mesh.as_ref());
         let tiles = tiles.map(|mesh| mesh.bounds);
-        tiles.chain(self.annotations.bounds()).reduce(Bounds::union)
+        let others = self.annotations.bounds().into_iter();
+        let others = others.chain(self.placeholders.bounds());
+        tiles.chain(others).reduce(Bounds::union)
     }
 
     /// The drawing objects that reach into `view`, the lowest first.
@@ -206,10 +221,21 @@ impl DrawnPlan {
         self.annotations.get(id)
     }
 
+    /// The placeholders that reach into `view`.
+    pub(crate) fn placeholders_in(&self, view: Bounds) -> impl Iterator<Item = &Placeholder> {
+        self.placeholders.near(view)
+    }
+
+    /// A placeholder that is drawn.
+    pub(crate) fn placeholder(&self, id: ObjectId) -> Option<&Placeholder> {
+        self.placeholders.get(id)
+    }
+
     /// The object nearest to `point` within `reach` millimetres of it.
     pub(crate) fn object_at(&self, point: DVec2, reach: f64) -> Option<ObjectId> {
         let piece = self.nearest_piece(point, reach);
         let found = piece.into_iter().chain(self.annotations.at(point, reach));
+        let found = found.chain(self.placeholders.at(point, reach));
         found
             .min_by(|(_, one), (_, other)| one.total_cmp(other))
             .map(|(id, _)| id)
@@ -232,6 +258,48 @@ impl DrawnPlan {
         distances.min_by(|(_, one), (_, other)| one.total_cmp(other))
     }
 
+    /// The place on the track nearest to `point` within `reach` millimetres of it, also on locked
+    /// layers.
+    pub(crate) fn on_track(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> Option<TrackPoint> {
+        let places = self.places_on_track(track, point, reach);
+        let distance = |place: &TrackPoint| place.position.distance_squared(point);
+        places.min_by(|one, other| distance(one).total_cmp(&distance(other)))
+    }
+
+    /// What a dimension line measures nearest to `point` within `reach` millimetres: an endpoint
+    /// before any other place on the track.
+    pub(crate) fn measured_place(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> Option<DVec2> {
+        let near = self.near(Bounds::at(point).grown(reach));
+        let ends = near.flat_map(|placed| placed.drawn.piece.endpoints());
+        let ends = ends.map(|(_, end)| (end.position.distance(point), end.position));
+        let ends = ends.filter(|(distance, _)| *distance <= reach);
+        let end = ends.min_by(|(one, _), (other, _)| one.total_cmp(other));
+        let end = end.map(|(_, end)| end);
+        end.or_else(|| Some(self.on_track(track, point, reach)?.position))
+    }
+
+    /// The place on every piece whose track lies within `reach` millimetres of `point`.
+    pub(crate) fn places_on_track(
+        &self,
+        track: &TrackPlan,
+        point: DVec2,
+        reach: f64,
+    ) -> impl Iterator<Item = TrackPoint> {
+        let near = self.near(Bounds::at(point).grown(reach));
+        let places = near.filter_map(move |placed| track.point_on(placed.drawn.piece.id, point));
+        places.filter(move |place| place.position.distance(point) <= reach)
+    }
+
     /// A piece that is drawn.
     pub(crate) fn piece(&self, id: ObjectId) -> Option<&Placed> {
         self.pieces.get(&id)
@@ -240,7 +308,9 @@ impl DrawnPlan {
     /// The extent of an object that is drawn.
     pub(crate) fn extent(&self, id: ObjectId) -> Option<Bounds> {
         let piece = self.piece(id).map(|placed| placed.bounds);
-        piece.or_else(|| Some(self.annotation(id)?.bounds))
+        piece
+            .or_else(|| Some(self.annotation(id)?.bounds))
+            .or_else(|| Some(self.placeholder(id)?.bounds))
     }
 
     /// The objects that take input, with their extents.
@@ -249,7 +319,10 @@ impl DrawnPlan {
         let pieces = pieces.filter(|(_, placed)| placed.takes_input());
         let pieces = pieces.map(|(id, placed)| (*id, placed.bounds));
         let annotations = self.annotations.open();
-        pieces.chain(annotations.map(|(id, annotation)| (id, annotation.bounds)))
+        let placeholders = self.placeholders.open();
+        pieces
+            .chain(annotations.map(|(id, annotation)| (id, annotation.bounds)))
+            .chain(placeholders.map(|(id, placeholder)| (id, placeholder.bounds)))
     }
 
     /// The objects that lie wholly in `bounds` and take input.
@@ -293,8 +366,10 @@ fn entry(id: ObjectId, bounds: Bounds) -> Entry {
 
 #[cfg(test)]
 mod tests {
+    use spwk_geometry::api::Placement;
     use spwk_project::api::Command;
     use spwk_project::api::Editor;
+    use spwk_shared_kernel::api::Angle;
     use spwk_ui_kit::api::Kit;
     use spwk_ui_kit::api::Platform;
 
@@ -333,6 +408,36 @@ mod tests {
         editor.undo();
         show(&mut plan, &editor);
         assert_eq!(meshes(&plan).len(), 2);
+    }
+
+    #[test]
+    fn a_piece_becomes_triangles_only_when_it_changes() {
+        let mut editor = editor_with(vec![straight(0.0, 0.0), straight(0.0, 50.0)]);
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let [moved, still] = [0, 1].map(|place| piece_id(editor.project(), place));
+        let mesh = |plan: &DrawnPlan, id| Arc::downgrade(&plan.piece(id).unwrap().mesh);
+        let before = [moved, still].map(|id| mesh(&plan, id));
+        let movement = Placement::new(DVec2::new(0.0, -20.0), Angle::ZERO);
+        let pieces = BTreeSet::from([moved]);
+        editor.execute(Command::Move { pieces, movement }).unwrap();
+        show(&mut plan, &editor);
+        assert!(!mesh(&plan, moved).ptr_eq(&before[0]));
+        assert!(mesh(&plan, still).ptr_eq(&before[1]), "in the same tile");
+    }
+
+    #[test]
+    fn a_hit_test_on_a_large_layout_looks_at_the_pieces_nearby_only() {
+        let places = (0..5_000).map(|place| (f64::from(place % 50), f64::from(place / 50)));
+        let curves = places.map(|(column, row)| straight(column * 150.0, row * 40.0));
+        let editor = editor_with(curves.collect());
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let point = DVec2::new(7.0 * 150.0 + 50.0, 9.0 * 40.0);
+        let wanted = Some(piece_id(editor.project(), 9 * 50 + 7));
+        assert_eq!(plan.piece_at(point, 5.0), wanted);
+        let looked_at = plan.near(Bounds::at(point).grown(5.0)).count();
+        assert_eq!(looked_at, 1);
     }
 
     #[test]

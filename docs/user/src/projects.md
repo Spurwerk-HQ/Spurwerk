@@ -11,9 +11,14 @@ copy, move and back up like any other file.
 | Open a file | *Open…* | Ctrl+O | ⌘O |
 | Write to the same file | *Save* | Ctrl+S | ⌘S |
 | Write to another file | *Save as…* | Ctrl+Shift+S | ⇧⌘S |
+| Go to another open Project | *Open Projects…* | Ctrl+Shift+O | ⇧⌘O |
+| Put the Project away | *Close Project* | Ctrl+W | ⌘W |
 
 The title of the window shows the name of the Project. *(changed)* means that something is not saved
-yet. If you begin or open another Project or quit then, Spurwerk asks whether to save.
+yet. If you close the Project or quit then, Spurwerk asks whether to save.
+
+Several Projects can be open at once. The window shows one of them, and each keeps its own undo history
+and its own unsaved changes. This way you can copy track from one Project and paste it into another.
 
 You can keep working while a file is written. If the program or the computer stops at that moment,
 the old file stays as it was.
@@ -24,18 +29,63 @@ This version cannot show the system's dialog for choosing a file yet. It asks fo
 instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save,
 says when the folder does not exist and asks before it replaces a file.
 
+## Open a layout from XTrackCAD {#import}
+
+Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with
+their attachments. Import the parameter files with the track that you use first; see
+[Import articles from XTrackCAD](articles.md#import).
+
+1. Choose *File > Import layout…* and choose the file.
+2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
+   the pieces of track, the drawings and notes, and at last everything that is left out, such as heights,
+   buildings and vehicles.
+3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The file
+   of XTrackCAD stays as it is.
+
+A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
+piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
+what the other program called it. Joined track stays joined, even across a small gap.
+
+Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
+On the plan, dark colours look lighter on a dark background, so that you can see them.
+
+Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the
+list names it. Attach it to the note yourself, with *Drawing > Attached files…*. The note about the whole
+layout comes to the corner where the measures of the plan begin.
+
 ## Set scale, gauge and limits {#settings}
 
 *File > Project settings…* holds what applies to the whole layout:
 
 - **Name of the layout** stands on printed plans and lists.
 - **Size** is the usual name of the scale, such as *H0*. It sets the scale and the gauge. *Line* offers
-  the narrow gauges of that size, such as *H0m*. The names and values follow the standard NEM 010.
+  the gauges of that size, narrow ones such as *H0m* included. They follow the European standard NEM 010
+  and the American standard NMRA S-3.2. Where the two differ, *Line* offers both values. Names that only
+  the American standard has show the ratio, because *HO (1:87.1)* and *H0* look alike.
 - **Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm.
 - **Limit the radius of curves** marks every curve below the smallest radius as an error on the plan.
+- **Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined.
+  Joints that exist stay when you change them. **Gap that moving closes** and **Kink that turning
+  closes** say up to where *Track > Join* moves track instead of laying new track between the ends.
 - **Grid spacing** is the distance between the dots behind the plan.
 
 Each change takes effect at once, and you can undo it.
+
+## Files in a Project {#files-in-project}
+
+*Drawing > Attached files…* lists the files that belong to the selected note. *Attach…* copies a file
+of up to 50 MiB into the Project, so it is still there when the original has moved. All files together
+can have 200 MiB.
+
+- Give the file a title. Spurwerk does not keep the name of the original file.
+- For an image, write what it shows, so that people who do not see it know too. If it only decorates,
+  mark it as decoration.
+- *Export…* writes the file to your disk again, to open it in another program.
+- *Remove* takes the file away from the note. The next time you save, it is gone from the Project too.
+
+From photos and other JPEG and PNG images, Spurwerk removes the metadata, such as the place, the time
+and the camera. Every other file stays exactly as it is, with its own metadata, for example the name of
+its author. Whoever gets the Project can read them.
 
 ## Undo {#undo}
 
@@ -44,7 +94,7 @@ undo every change since you opened the Project, also after saving.
 
 ## Earlier versions {#versions}
 
-Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When
+Every 10 minutes Spurwerk keeps a version of each open Project if something in it is not saved. When
 you save, it also keeps what the file held before. These versions are in the data folder; your file
 changes only when you save.
 
@@ -67,6 +117,8 @@ everything since you last saved.
 - **The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not
   let you change the Project. Choose *Save a copy…* to go on without that part. The damaged file is
   never replaced.
+- **An earlier version saved the file:** Spurwerk converts it, and the next time you save, the file has
+  the new form. If a part cannot be converted, it is missing, as in a damaged file.
 - **A newer version saved the file:** you can look at the Project if the file can be read. Update
   Spurwerk to change it.
 - **Articles are missing:** the Project opens, but some pieces show without their track. See

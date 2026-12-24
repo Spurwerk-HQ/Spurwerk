@@ -18,6 +18,7 @@ use super::PlanView;
 use super::pointer::can_edit;
 use super::pointer::moving;
 use crate::camera::Camera;
+use crate::gesture::Gesture;
 use crate::keyboard;
 use crate::keyboard::KeyAction;
 use crate::keyboard::Reach;
@@ -54,6 +55,12 @@ impl PlanCanvas {
                 Some(action) => self.move_hand(ui, view, response, camera, action),
                 None => (camera, None),
             };
+        }
+        if matches!(
+            self.gesture,
+            Some(Gesture::Draw { .. } | Gesture::Bend { .. })
+        ) {
+            return (camera, None);
         }
         if self.measurement.is_some() {
             let camera = action.map_or(camera, |action| {

@@ -8,13 +8,18 @@ use std::ops::RangeInclusive;
 use eframe::egui::Ui;
 use spwk_catalogue::api::LineKind;
 use spwk_catalogue::api::NominalSize;
+use spwk_catalogue::api::StandardGauge;
 use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
+use spwk_project::api::GREATEST_KINK;
 use spwk_project::api::ProjectSettings;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Tolerance;
 use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
@@ -24,7 +29,9 @@ use spwk_ui_kit::api::LabelPlace;
 use spwk_ui_kit::api::Section;
 use spwk_ui_kit::api::TextField;
 
+use crate::catalogue_text::scale_name;
 use crate::measure_text::MeasureForm;
+use crate::standard_text;
 use crate::track_command::ADDED_RADIUS;
 
 /// Models from full size down to the smallest that anyone builds.
@@ -33,6 +40,9 @@ const GAUGES: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
 const RADII: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(100_000.0);
+const JOINT_GAPS: RangeInclusive<Length> =
+    Length::from_millimetres(0.01)..=Length::from_millimetres(10.0);
+const LEAST_KINK: Angle = Angle::from_degrees(0.01);
 const GRID_SPACINGS: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
 
@@ -51,8 +61,10 @@ pub(crate) fn show(
         let page = Page { form, settings };
         let layout = page.layout(ui);
         let track = page.section(ui, MessageId::new("project-settings-track"), Page::track);
+        let joints = MessageId::new("project-settings-joints");
+        let joints = page.section(ui, joints, Page::joints);
         let plan = page.section(ui, MessageId::new("project-settings-plan"), Page::plan);
-        changed = layout.or(track).or(plan);
+        changed = layout.or(track).or(joints).or(plan);
     });
     (outcome, changed)
 }
@@ -120,7 +132,9 @@ impl Page<'_> {
         let not_set = translator.text(self.form.no_value);
         let own = translator.text(MessageId::new("project-settings-own-value"));
         let sizes: Vec<_> = NominalSize::all().collect();
-        let names = sizes.iter().map(|size| size.name());
+        let names = sizes.iter().filter_map(|size| size.scale());
+        let names: Vec<_> = names.map(|scale| scale_name(scale, translator)).collect();
+        let names = names.iter().map(String::as_str);
         let names: Vec<_> = [not_set.as_ref()].into_iter().chain(names).collect();
         let place = sizes.iter().position(|size| Some(*size) == shown);
         let place = match (place, self.settings.scale()) {
@@ -135,7 +149,7 @@ impl Page<'_> {
         let size = chosen.checked_sub(1).and_then(|place| sizes.get(place));
         let settings = self.settings.clone();
         let settings = settings.with_scale(size.and_then(|size| size.scale()));
-        let gauge = size.and_then(|size| size.gauge(LineKind::Standard));
+        let gauge = size.and_then(|size| Some(size.gauges().first()?.gauge));
         settings.with_gauge(gauge).ok()
     }
 
@@ -145,23 +159,22 @@ impl Page<'_> {
         let translator = self.form.translator;
         let label = translator.text(MessageId::new("project-settings-line"));
         let own = translator.text(MessageId::new("project-settings-own-value"));
-        let kinds: Vec<_> = LineKind::ALL
-            .into_iter()
-            .filter_map(|kind| Some((kind, size.gauge(kind)?)))
-            .collect();
-        let names = kinds
-            .iter()
-            .map(|(kind, _)| line_name(size, *kind, translator));
-        let names: Vec<_> = names.collect();
+        let known = size.gauges();
+        let names: Vec<_> = known.iter().map(|one| line_name(one, translator)).collect();
         let names: Vec<_> = names.iter().map(String::as_str).collect();
         let gauge = self.settings.gauge();
-        let shown = kinds.iter().position(|(_, one)| Some(*one) == gauge);
-        let field = DropDown::new("line", &label, &names)
+        let shown = known.iter().position(|one| Some(one.gauge) == gauge);
+        let hint = shown.and_then(|place| known.get(place));
+        let hint = hint.map(|one| standard_text::origin(one.standard, translator));
+        let mut field = DropDown::new("line", &label, &names)
             .label_place(LabelPlace::Beside)
             .no_choice(&own);
+        if let Some(hint) = &hint {
+            field = field.hint(hint);
+        }
         let shown = shown.unwrap_or(names.len());
         let chosen = self.enabled(ui, |ui| field.show(ui, self.form.kit, shown))?;
-        kinds.get(chosen).map(|(_, gauge)| *gauge)
+        known.get(chosen).map(|one| one.gauge)
     }
 
     /// Whether curves have a smallest radius, and which.
@@ -189,6 +202,42 @@ impl Page<'_> {
         self.settings.clone().with_minimum_radius(radius).ok()
     }
 
+    /// How far two ends may differ to be joined as they are, or by moving track.
+    fn joints(&self, ui: &mut Ui) -> Option<ProjectSettings> {
+        let labels = [
+            MessageId::new("project-settings-joint-gap"),
+            MessageId::new("project-settings-joint-kink"),
+        ];
+        let joined = self.tolerance(ui, labels, self.settings.tolerance());
+        let labels = [
+            MessageId::new("project-settings-closing-gap"),
+            MessageId::new("project-settings-closing-kink"),
+        ];
+        let closed = self.tolerance(ui, labels, self.settings.closing());
+        let settings = self.settings.clone();
+        if let Some(joined) = joined {
+            return settings.with_tolerance(joined).ok();
+        }
+        settings.with_closing(closed?).ok()
+    }
+
+    /// The fields for a gap and a kink.
+    fn tolerance(
+        &self,
+        ui: &mut Ui,
+        [gap_label, kink_label]: [MessageId; 2],
+        shown: Tolerance,
+    ) -> Option<Tolerance> {
+        let gap = self.form.show(ui, gap_label, Some(shown.gap), JOINT_GAPS);
+        let kinks = LEAST_KINK..=GREATEST_KINK;
+        let kink = self.form.show(ui, kink_label, Some(shown.kink), kinks);
+        match (gap, kink) {
+            (Some(gap), _) => Some(Tolerance { gap, ..shown }),
+            (None, Some(kink)) => Some(Tolerance { kink, ..shown }),
+            (None, None) => None,
+        }
+    }
+
     /// What helps to draw.
     fn plan(&self, ui: &mut Ui) -> Option<ProjectSettings> {
         let label = MessageId::new("project-settings-grid");
@@ -204,16 +253,23 @@ impl Page<'_> {
     }
 }
 
-/// The name of the track of a scale for lines of `kind`, such as "H0m, metre gauge".
-fn line_name(size: NominalSize, kind: LineKind, translator: &Translator) -> String {
-    let kind_name = match kind {
-        LineKind::Standard => "standard",
-        LineKind::Metre => "metre",
-        LineKind::Narrow => "narrow",
-        LineKind::Industrial => "industrial",
-        LineKind::Park => "park",
+/// The name of the track that a standard has for a scale, such as "H0m, metre gauge (NEM 010)".
+fn line_name(gauge: &StandardGauge, translator: &Translator) -> String {
+    let arguments = Arguments::new()
+        .text("name", &gauge.name)
+        .text("standard", gauge.standard.name);
+    let id = match gauge.line {
+        LineKind::Standard => MessageId::new("line-standard-gauge"),
+        LineKind::Metre => MessageId::new("line-metre-gauge"),
+        LineKind::Narrow => MessageId::new("line-narrow-gauge"),
+        LineKind::Industrial => MessageId::new("line-industrial-railway"),
+        LineKind::Park => MessageId::new("line-park-railway"),
+        LineKind::Inches(inches) => {
+            let inches = Number::whole(usize::from(inches));
+            let arguments = arguments.number("inches", inches);
+            return translator.text_with(MessageId::new("line-inch-gauge"), &arguments);
+        }
+        LineKind::Any | _ => MessageId::new("line-any-gauge"),
     };
-    let name = format!("{}{}", size.name(), kind.suffix());
-    let arguments = Arguments::new().text("name", &name).text("kind", kind_name);
-    translator.text_with(MessageId::new("project-settings-line-name"), &arguments)
+    translator.text_with(id, &arguments)
 }
