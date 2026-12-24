@@ -1,11 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::env;
+
+use glam::DVec2;
 use proptest::prelude::*;
+use spwk_attachment::api::Attachment;
+use spwk_project::api::ArticleUse;
+use spwk_project::api::Command;
+use spwk_project::api::Editor;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::check_storage;
+use spwk_testkit::api::sample_photo;
+use spwk_track::api::Alternative;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Note;
+use spwk_track::api::NoteFile;
+
+use spwk_ports_storage::api::PartReport;
 
 use super::*;
 use crate::migration::MigrationFailed;
+use crate::parts::ATTACHMENTS;
+use crate::parts::PROJECT;
+use crate::parts::TRACK;
 use crate::sample;
 
 const VERSION: &str = "0.1.0";
@@ -27,10 +45,10 @@ fn the_samples_of_the_fuzz_target_are_whole_files() {
         include_str!("../../../../fuzz/corpus/project/small-layout.txt"),
     ] {
         let entries: Vec<_> = sample.split("\n---\n").map(str::as_bytes).collect();
-        let [manifest, parts @ ..] = entries.as_slice() else {
-            panic!("no entry");
+        let [manifest, project, articles, track, files @ ..] = entries.as_slice() else {
+            panic!("an entry is missing");
         };
-        let file = file_of(manifest, parts.try_into().unwrap()).unwrap();
+        let file = file_of(manifest, [project, articles, track], files).unwrap();
         // The version that the samples and the fuzz target name.
         let opened = ProjectFile::new("1.0.0").read(&file).unwrap();
         assert_eq!(opened.access, Access::Editable);
@@ -212,7 +230,7 @@ fn parts_of_extensions_stay_as_they_are() {
                 version: "2.1.0".to_owned(),
             },
         };
-        entries.push((part.entry_name(), frame.clone()));
+        entries.insert(4, (part.entry_name(), frame.clone()));
         edit_manifest(entries, |manifest| manifest.parts.push(part));
     });
     let mut storage = storage();
@@ -306,6 +324,148 @@ fn references_that_lead_nowhere_are_damage() {
     ] {
         let opened = read(&plan(&json)).unwrap();
         assert!(matches!(opened.access, Access::ReadOnly(_)), "{json}");
+    }
+}
+
+/// An empty Project with a photo that names someone.
+fn with_photo(alternative: Alternative) -> Project {
+    let photo = Attachment::new(&sample_photo(AUTHOR), "PNG").unwrap();
+    let mut editor = Editor::new(Project::default());
+    let mut note = Note {
+        at: DVec2::ZERO,
+        text: String::new(),
+        link: None,
+        files: Vec::new(),
+    };
+    let shape = DrawingShape::Note(note.clone());
+    let layer = ObjectId::FIRST;
+    let added = editor.execute(Command::Annotate { shape, layer }).unwrap();
+    let object = added.new_objects().next().unwrap();
+    note.files = vec![NoteFile {
+        alternative,
+        ..NoteFile::new(photo.hash())
+    }];
+    let attachment = photo;
+    let attach = Command::Attach {
+        note: object,
+        attachment,
+    };
+    editor.execute(attach).unwrap();
+    let shape = DrawingShape::Note(note);
+    editor.execute(Command::Redraw { object, shape }).unwrap();
+    editor.project().clone()
+}
+
+const AUTHOR: &str = "Mira Beispiel";
+
+#[test]
+fn a_photo_and_its_description_are_read_again() {
+    for alternative in [
+        Alternative::Missing,
+        Alternative::Decorative,
+        Alternative::Text("The harbour".to_owned()),
+    ] {
+        let project = with_photo(alternative);
+        let file = storage().write(&project).unwrap();
+        let opened = read(&file).unwrap();
+        assert_eq!(opened.access, Access::Editable);
+        assert_eq!(opened.scope.track(), project.track());
+        let photos: Vec<_> = opened.scope.used_attachments().cloned().collect();
+        assert_eq!(
+            photos,
+            project.used_attachments().cloned().collect::<Vec<_>>()
+        );
+        assert_eq!(photos.len(), 1);
+    }
+}
+
+#[test]
+fn a_file_tells_nothing_about_its_writer() {
+    let mut texts = vec![AUTHOR.to_owned()];
+    texts.push(env!("CARGO_MANIFEST_DIR").to_owned());
+    let names = [
+        "USERNAME",
+        "USER",
+        "COMPUTERNAME",
+        "HOSTNAME",
+        "HOME",
+        "USERPROFILE",
+    ];
+    // A shorter name could be part of any word.
+    let is_telling = |name: &String| name.len() > 3 && name != "root";
+    texts.extend(names.into_iter().filter_map(|name| env::var(name).ok()));
+    texts.retain(is_telling);
+    let [_, (_, layout)] = sample::all();
+    for project in [layout, with_photo(Alternative::Missing)] {
+        let file = storage().write(&project).unwrap();
+        for (name, content) in entries(&file) {
+            let content = frame::decompress(&content).unwrap_or(content);
+            for text in &texts {
+                let has_text = content
+                    .windows(text.len())
+                    .any(|part| part == text.as_bytes());
+                assert!(!has_text && !name.contains(text), "{name} holds {text}");
+            }
+        }
+    }
+}
+
+#[test]
+fn what_no_note_names_is_not_saved() {
+    let project = with_photo(Alternative::Missing);
+    let object = project.track().drawings().next().unwrap().id;
+    let mut editor = Editor::new(project);
+    editor.execute(Command::Remove([object].into())).unwrap();
+    let count = |editor: &Editor| entries(&storage().write(editor.project()).unwrap()).len();
+    assert_eq!(count(&editor), 4);
+    editor.undo();
+    assert_eq!(count(&editor), 5);
+}
+
+#[test]
+fn a_damaged_attachment_leaves_the_rest() {
+    let mut file = sample_file();
+    let content = sample::attachment().content().to_vec();
+    let mut places = file.windows(content.len());
+    let at = places.position(|bytes| bytes == content).unwrap();
+    file[at] ^= 1;
+    let opened = read(&file).unwrap();
+    let report = PartReport {
+        part: ATTACHMENTS,
+        problem: PartProblem::Damaged,
+    };
+    assert_eq!(opened.access, Access::ReadOnly(vec![report]));
+    assert_eq!(opened.scope.track().files().count(), 0);
+    assert_eq!(opened.scope.track().drawings().len(), 6);
+    let copy = storage().write(&opened.scope).unwrap();
+    assert_eq!(read(&copy).unwrap().access, Access::Editable);
+}
+
+#[test]
+fn an_attachment_is_named_by_what_it_holds() {
+    let other = changed(|entries| entries[4].1[0] ^= 1);
+    let opened = read(&other).unwrap();
+    assert!(matches!(opened.access, Access::ReadOnly(_)));
+
+    let missing = changed(|entries| {
+        entries.pop();
+        edit_manifest(entries, |manifest| manifest.attachments.clear());
+    });
+    let report = PartReport {
+        part: TRACK,
+        problem: PartProblem::Damaged,
+    };
+    let opened = read(&missing).unwrap();
+    assert_eq!(opened.access, Access::ReadOnly(vec![report]));
+
+    let longer = changed(|entries| entries[4].1.push(0));
+    let renamed = changed(|entries| {
+        let name = entries[4].0.replace("txt", "exe");
+        entries[4].0.clone_from(&name);
+        edit_manifest(entries, |manifest| manifest.attachments[0].name = name);
+    });
+    for file in [longer, renamed] {
+        assert!(matches!(read(&file), Err(ReadError::Refused(_))));
     }
 }
 

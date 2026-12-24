@@ -8,7 +8,6 @@
 
 pub mod api;
 
-mod digest;
 mod entry;
 mod importer;
 mod parameter_file;

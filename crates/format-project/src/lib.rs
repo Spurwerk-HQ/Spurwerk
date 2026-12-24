@@ -9,7 +9,8 @@
 pub mod api;
 
 mod archive;
-mod crc32;
+mod assembly;
+mod attachments;
 mod frame;
 mod limits;
 mod manifest;

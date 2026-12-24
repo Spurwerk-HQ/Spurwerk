@@ -100,6 +100,7 @@ fn drawings() -> [DrawingShape; 5] {
             at,
             text: text.to_owned(),
             link,
+            files: Vec::new(),
         })
     };
     [

@@ -117,6 +117,12 @@
           119.5,
           0.0
         ],
+        "files": [
+          {
+            "sha256": "a8cbdd3ab6b09f1a0249315ea90e1b9892e378060febd67e7570b4de444acb05",
+            "title": "Einkaufszettel"
+          }
+        ],
         "kind": "note",
         "link": "https://example.org/signal",
         "text": "Hier fehlt noch ein Signal."

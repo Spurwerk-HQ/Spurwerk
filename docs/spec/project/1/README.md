@@ -24,6 +24,7 @@ The file is a ZIP archive with these entries, in this order:
 | `project.json.zst` | The settings of the Project | [project](../schemas/project-1.json) |
 | `articles.json.zst` | The articles that the Project uses | [articles](../schemas/articles-1.json) |
 | `track.json.zst` | The track plan | [track](../schemas/track-1.json) |
+| `attachments/<sha256>.<extension>` | The files that belong to notes, any number of them | None |
 | `ext/<package>.json.zst` | The data of an extension, any number of them | The extension's own |
 
 `unzip` and then `zstd -d` make every part readable.
@@ -52,10 +53,14 @@ must be its first member, with no white space before it. The file then has `PK\x
 `manifest.json` at byte 30 and `{"format":"org.spurwerk.project"` at byte 43, which tells a Project
 from other archives. A reader must not depend on the order of any members.
 
-`parts` lists every other entry in its order. The name of a part is the name of its entry without
+`parts` lists the entries with JSON in their order. The name of a part is the name of its entry without
 `.json.zst`. A part of the core has one of the names above; a part of an extension is named `ext/`
 and the ID of its package. A file with an entry that the manifest does not name, or without an
 entry that it names, must be refused.
+
+`attachments` lists the files that belong to notes in the order of their entries, which follow the
+parts of the core, before those of extensions. Each has the name of its entry, its media type and
+its size in bytes.
 
 `containerVersion` is the version of the archive and the manifest, `schemaVersion` that of each
 part. A change that a reader of the older version would misread raises the number.
@@ -102,6 +107,33 @@ Beyond the schemas these rules hold:
   control characters, quotation marks, angle or curly brackets, backslash, caret, vertical bar or
   grave accent. A reader never opens it unasked.
 
+## Attachments
+
+An attachment is the file itself, stored as it is, without a frame of its own. Its entry is named by
+the SHA-256 of its content in lower-case hexadecimal digits and the extension of its media type:
+
+| Media type | Extension |
+|---|---|
+| `image/jpeg` | `jpg` |
+| `image/png` | `png` |
+| `application/pdf` | `pdf` |
+| `text/plain` | `txt` |
+| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `docx` |
+| `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | `xlsx` |
+| `application/vnd.oasis.opendocument.text` | `odt` |
+| `application/vnd.oasis.opendocument.spreadsheet` | `ods` |
+| `application/octet-stream`, any other file | `bin` |
+
+- The `files` of a note name attachments by their SHA-256, each with the title that the user gave it.
+  The name that the file had on the user's computer is not in the Project. A writer leaves out an
+  attachment that no note names.
+- An image has at most 100 million pixels and carries no metadata but its orientation and its colour
+  profile: a writer takes out Exif, XMP and IPTC data, comments and text chunks, without encoding
+  the image again. The orientation is an Exif block with that tag alone.
+- The `alternative` of a file says for an image what a person reads who does not see it, or that the
+  image is decorative. Without it nothing is said yet.
+- Any other file holds what its author left in it. A reader never opens or runs one unasked.
+
 ## Limits
 
 A reader refuses a file beyond these limits, and a writer must not write one:
@@ -114,12 +146,17 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The manifest | 1 MiB |
 | A part, decompressed | 64 MiB |
 | All parts, decompressed | 128 MiB |
+| An attachment | 50 MiB |
+| The files of a note | 100 |
+| The title of a file | 200 characters |
 | A text | 10,000 characters |
 
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
   readable. A reader must not write over a file with a damaged part.
+- An attachment is damaged when its CRC-32 or its SHA-256 is wrong, or when it is an image that cannot
+  be read. The rest of the file stays readable.
 - A part in an earlier `schemaVersion` is converted when it is read, and written in the present one.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.

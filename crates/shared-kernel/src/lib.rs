@@ -6,6 +6,8 @@
 pub mod api;
 
 mod angle;
+mod content_hash;
+mod crc32;
 mod length;
 mod length_unit;
 mod message_id;

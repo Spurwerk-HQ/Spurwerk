@@ -209,6 +209,8 @@ pub enum ProjectPart {
     Articles,
     /// The track plan.
     Track,
+    /// Files that belong to notes.
+    Attachments,
 }
 
 /// Why a part is missing.

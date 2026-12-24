@@ -7,15 +7,18 @@ use std::mem;
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
 use spwk_geometry::api::GeometryError;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
 use spwk_track::api::Counterpart;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::Edit;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
+use spwk_track::api::NoteFile;
 use spwk_track::api::Refusal;
 use spwk_track::api::Tolerance;
 
@@ -246,11 +249,20 @@ impl Editor {
                 layer,
             } => {
                 let edit = plan.paste(&copied.track, movement, layer, new_id?, tolerance)?;
+                self.check_room(&copied.attachments)?;
                 self.use_articles(&copied.articles)?;
+                self.keep_attachments(copied.attachments);
                 edit
             }
-            Command::Annotate { shape, layer } => plan.annotate([shape], layer, new_id?)?,
-            Command::Redraw { object, shape } => plan.redraw(object, shape)?,
+            Command::Attach { note, attachment } => self.attach(note, attachment)?,
+            Command::Annotate { shape, layer } => {
+                self.check_files(&shape)?;
+                plan.annotate([shape], layer, new_id?)?
+            }
+            Command::Redraw { object, shape } => {
+                self.check_files(&shape)?;
+                plan.redraw(object, shape)?
+            }
             Command::Remove(pieces) => plan.remove(&pieces)?,
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
             Command::Arrange(groups) => plan.move_groups(&groups, tolerance)?,
@@ -295,6 +307,41 @@ impl Editor {
             Command::RemoveLayer(layer) => plan.remove_layer(layer)?,
         };
         Ok((None, edit))
+    }
+
+    fn attach(&mut self, note: ObjectId, attachment: Attachment) -> Result<Edit, CommandError> {
+        let plan = &self.project.track;
+        let shape = plan.note_with_file(note, NoteFile::new(attachment.hash()));
+        let edit = plan.redraw(note, shape.ok_or(Refusal::UnknownPiece)?)?;
+        let attachments = vec![attachment];
+        self.check_room(&attachments)?;
+        self.keep_attachments(attachments);
+        Ok(edit)
+    }
+
+    /// Checks that the file of the Project can hold `attachments` too.
+    fn check_room(&self, attachments: &[Attachment]) -> Result<(), CommandError> {
+        if self.project.takes_attachments(attachments) {
+            Ok(())
+        } else {
+            Err(CommandError::TooManyFiles)
+        }
+    }
+
+    /// Checks that the Project holds the files that `shape` names.
+    fn check_files(&self, shape: &DrawingShape) -> Result<(), CommandError> {
+        let mut files = shape.files().iter();
+        if files.all(|file| self.project.attachment(file.content).is_some()) {
+            Ok(())
+        } else {
+            Err(CommandError::UnknownFile)
+        }
+    }
+
+    /// Keeps contents for as long as the Project is open, so that an undone edit finds them again.
+    fn keep_attachments(&mut self, attachments: Vec<Attachment>) {
+        let attachments = attachments.into_iter().map(|one| (one.hash(), one));
+        self.project.attachments.extend(attachments);
     }
 
     /// Keeps what the Project needs of `articles`, all of them or none.

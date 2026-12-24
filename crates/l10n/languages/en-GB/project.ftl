@@ -72,6 +72,7 @@ command-undo = { $edit ->
     [reshape] Undo change of shape
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
+    [attach] Undo attaching a file
     [ease] Undo change of easement
     [lock] { $count ->
         [one] Undo locking { $count } object
@@ -123,6 +124,7 @@ command-redo = { $edit ->
     [reshape] Redo change of shape
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing
+    [attach] Redo attaching a file
     [ease] Redo change of easement
     [lock] { $count ->
         [one] Redo locking { $count } object
@@ -234,23 +236,26 @@ project-open-unreadable = { $file } cannot be read.
 
 # Title of the dialog that says why a Project cannot be changed.
 project-read-only-title = Project opened read-only
-# One part of the file is damaged. $part is settings, articles or track.
+# One part of the file is damaged. $part is settings, articles, track or attachments, which are the files that belong to notes.
 project-part-damaged = { $part ->
     [settings] The settings of the Project are damaged and missing.
     [articles] The articles of the Project are damaged and missing.
+    [attachments] Files that belong to notes are damaged and missing.
    *[track] The track plan is damaged and missing.
 }
-# One part of the file was saved by a newer version. $part is settings, articles or track.
+# One part of the file was saved by a newer version. $part is settings, articles, track or attachments, which are the files that belong to notes.
 project-part-newer = { $part ->
     [settings] The settings of the Project were saved by a newer version and are missing.
     [articles] The articles of the Project were saved by a newer version and are missing.
+    [attachments] Files that belong to notes were saved by a newer version and are missing.
    *[track] The track plan was saved by a newer version and is missing.
 }
 # One part of the file was saved by an earlier version, and this version cannot convert it.
-# $part is settings, articles or track.
+# $part is settings, articles, track or attachments, which are the files that belong to notes.
 project-part-not-migrated = { $part ->
     [settings] An earlier version saved the settings of the Project. They could not be converted and are missing.
     [articles] An earlier version saved the articles of the Project. They could not be converted and are missing.
+    [attachments] An earlier version saved files that belong to notes. They could not be converted and are missing.
    *[track] An earlier version saved the track plan. It could not be converted and is missing.
 }
 # Below the parts that are damaged or could not be converted. The dialog then has the button "Save a copy…".

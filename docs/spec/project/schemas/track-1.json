@@ -1,6 +1,44 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "AlternativeValue": {
+      "description": "What stands for an image where it cannot be seen.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Nothing, because the image says nothing that the text does not.",
+          "properties": {
+            "kind": {
+              "const": "decorative",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A text, which is not blank.",
+          "properties": {
+            "kind": {
+              "const": "text",
+              "type": "string"
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text."
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ConnectionValue": {
       "additionalProperties": false,
       "description": "Two joined endpoints.",
@@ -150,6 +188,36 @@
       "required": [
         "piece",
         "endpoint"
+      ],
+      "type": "object"
+    },
+    "FileValue": {
+      "additionalProperties": false,
+      "description": "A file that belongs to a note.",
+      "properties": {
+        "alternative": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AlternativeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What stands for an image where it cannot be seen. Without it nobody has said yet."
+        },
+        "sha256": {
+          "description": "The SHA-256 of the attachment in lower-case hexadecimal digits.",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/Text",
+          "description": "What the user calls it, at most 200 characters; it may be empty."
+        }
+      },
+      "required": [
+        "sha256",
+        "title"
       ],
       "type": "object"
     },
@@ -546,6 +614,13 @@
               },
               "maxItems": 2,
               "minItems": 2,
+              "type": "array"
+            },
+            "files": {
+              "description": "The files that belong to the note, at most 100.",
+              "items": {
+                "$ref": "#/$defs/FileValue"
+              },
               "type": "array"
             },
             "kind": {

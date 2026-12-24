@@ -57,6 +57,7 @@ command-undo = { $edit ->
     [reshape] Umformen rückgängig machen
     [annotate] Ergänzung der Zeichnung rückgängig machen
     [redraw] Änderung der Zeichnung rückgängig machen
+    [attach] Anhängen einer Datei rückgängig machen
     [ease] Übergangsbogen rückgängig machen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt rückgängig machen
@@ -107,6 +108,7 @@ command-redo = { $edit ->
     [reshape] Umformen wiederholen
     [annotate] Ergänzung der Zeichnung wiederholen
     [redraw] Änderung der Zeichnung wiederholen
+    [attach] Anhängen einer Datei wiederholen
     [ease] Übergangsbogen wiederholen
     [lock] { $count ->
         [one] Sperren von { $count } Objekt wiederholen
@@ -177,16 +179,19 @@ project-read-only-title = Projekt schreibgeschützt geöffnet
 project-part-damaged = { $part ->
     [settings] Die Einstellungen des Projekts sind beschädigt und fehlen.
     [articles] Die Artikel des Projekts sind beschädigt und fehlen.
+    [attachments] Dateien, die zu Notizen gehören, sind beschädigt und fehlen.
    *[track] Der Gleisplan ist beschädigt und fehlt.
 }
 project-part-newer = { $part ->
     [settings] Die Einstellungen des Projekts stammen aus einer neueren Version und fehlen.
     [articles] Die Artikel des Projekts stammen aus einer neueren Version und fehlen.
+    [attachments] Dateien, die zu Notizen gehören, stammen aus einer neueren Version und fehlen.
    *[track] Der Gleisplan stammt aus einer neueren Version und fehlt.
 }
 project-part-not-migrated = { $part ->
     [settings] Eine frühere Version hat die Einstellungen des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
     [articles] Eine frühere Version hat die Artikel des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
+    [attachments] Eine frühere Version hat Dateien gespeichert, die zu Notizen gehören. Sie ließen sich nicht umwandeln und fehlen.
    *[track] Eine frühere Version hat den Gleisplan gespeichert. Er ließ sich nicht umwandeln und fehlt.
 }
 project-read-only-damaged = Du kannst eine Kopie ohne das Fehlende speichern und mit ihr weiterarbeiten. Die Datei selbst bleibt, wie sie ist.

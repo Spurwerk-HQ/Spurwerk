@@ -14,6 +14,7 @@ use spwk_testkit::api::Specification;
 
 use crate::archive;
 use crate::archive::Entry;
+use crate::attachments::AttachmentValue;
 use crate::frame;
 use crate::manifest;
 use crate::manifest::CONTAINER_VERSION;
@@ -60,10 +61,11 @@ fn schemas() -> [(String, Value); 4] {
     ]
 }
 
-/// The JSON of every entry of a file.
+/// The JSON of the manifest and of every part of a file.
 fn contents(file: &[u8]) -> Vec<(String, Value)> {
     let entries = archive::read(file).unwrap().into_iter();
     entries
+        .take(1 + CORE.len())
         .map(|entry| {
             let json = frame::decompress(entry.content);
             let json = json.unwrap_or_else(|_| entry.content.to_vec());
@@ -96,6 +98,12 @@ fn written_files_match_their_schemas_and_the_examples() {
             let file = format!("1/examples/{name}/{entry}");
             assert_eq!(specification().check_json(&file, value), Ok(()));
         }
+        for attachment in project.used_attachments() {
+            let entry = AttachmentValue::from(attachment).name;
+            let file = format!("1/examples/{name}/{entry}");
+            let text = str::from_utf8(attachment.content()).unwrap();
+            assert_eq!(specification().check(&file, text), Ok(()));
+        }
     }
 }
 
@@ -111,6 +119,10 @@ fn published(folder: &str) -> (Manifest, Vec<u8>) {
             part.entry_name(),
             frame::compress(part_json.as_bytes()).unwrap(),
         ));
+    }
+    for attachment in &manifest.attachments {
+        let text = specification().read(&format!("{folder}/{}", attachment.name));
+        contents.push((attachment.name.clone(), text.unwrap().into_bytes()));
     }
     let entries: Vec<_> = contents
         .iter()

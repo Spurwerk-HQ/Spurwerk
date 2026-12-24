@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! SHA-256 (FIPS 180-4), which names the version of an imported file. It protects nothing here.
+//! SHA-256 (FIPS 180-4), which names what a file holds.
+
+use std::fmt;
 
 const BLOCK: usize = 64;
 const LENGTH_FIELD: usize = 8;
@@ -77,8 +79,58 @@ const fn root_fraction(value: u128, degree: u32) -> u32 {
     root as u32
 }
 
-/// The digest of `message` in hexadecimal digits.
-pub(crate) fn hexadecimal(message: &[u8]) -> String {
+/// The SHA-256 of a content, which is the same for the same bytes wherever they lie.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ContentHash([u8; Self::BYTES]);
+
+impl ContentHash {
+    /// The length in bytes.
+    const BYTES: usize = 32;
+
+    /// The hash of `content`.
+    #[must_use]
+    pub fn of(content: &[u8]) -> Self {
+        let mut hash = [0; Self::BYTES];
+        let words = digest(content).into_iter();
+        for (bytes, word) in hash.as_chunks_mut::<4>().0.iter_mut().zip(words) {
+            *bytes = word.to_be_bytes();
+        }
+        Self(hash)
+    }
+
+    /// Reads the 64 lower-case hexadecimal digits that [`Display`](fmt::Display) writes.
+    #[must_use]
+    pub fn parse(digits: &str) -> Option<Self> {
+        let value = |digit: u8| match digit {
+            b'0'..=b'9' => Some(digit - b'0'),
+            b'a'..=b'f' => Some(digit - b'a' + 10),
+            _ => None,
+        };
+        let (pairs, rest) = digits.as_bytes().as_chunks::<2>();
+        if pairs.len() != Self::BYTES || !rest.is_empty() {
+            return None;
+        }
+        let mut hash = [0; Self::BYTES];
+        for (byte, [high, low]) in hash.iter_mut().zip(pairs) {
+            *byte = value(*high)? << 4 | value(*low)?;
+        }
+        Some(Self(hash))
+    }
+}
+
+impl fmt::Display for ContentHash {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
+    }
+}
+
+impl fmt::Debug for ContentHash {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ContentHash({self})")
+    }
+}
+
+fn digest(message: &[u8]) -> [u32; 8] {
     let (blocks, rest) = message.as_chunks::<BLOCK>();
     let mut end = rest.to_vec();
     end.push(0x80);
@@ -87,8 +139,7 @@ pub(crate) fn hexadecimal(message: &[u8]) -> String {
     end.extend((message.len() as u64).wrapping_mul(8).to_be_bytes());
 
     let blocks = blocks.iter().chain(end.as_chunks::<BLOCK>().0);
-    let state = blocks.fold(START, mixed);
-    state.map(|word| format!("{word:08x}")).concat()
+    blocks.fold(START, mixed)
 }
 
 /// The state after `block` (§6.2.2).
@@ -160,7 +211,22 @@ mod tests {
                 "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
             ),
         ] {
-            assert_eq!(hexadecimal(message.as_bytes()), expected);
+            let hash = ContentHash::of(message.as_bytes());
+            assert_eq!(hash.to_string(), expected);
+            assert_eq!(ContentHash::parse(expected), Some(hash));
+        }
+    }
+
+    #[test]
+    fn only_its_own_digits_are_read() {
+        let digits = ContentHash::of(b"").to_string();
+        for wrong in [
+            "",
+            digits.split_at(1).1,
+            &digits.to_uppercase(),
+            &format!("{digits}0"),
+        ] {
+            assert_eq!(ContentHash::parse(wrong), None, "{wrong}");
         }
     }
 }

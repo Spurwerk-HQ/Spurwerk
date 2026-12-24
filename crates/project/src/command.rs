@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_geometry::api::Curve;
@@ -74,6 +75,13 @@ pub enum Command {
         object: ObjectId,
         /// What it shows and where.
         shape: DrawingShape,
+    },
+    /// Adds a file to a note.
+    Attach {
+        /// The note.
+        note: ObjectId,
+        /// The file.
+        attachment: Attachment,
     },
     /// Takes objects away.
     Remove(BTreeSet<ObjectId>),
@@ -160,4 +168,10 @@ pub enum CommandError {
     /// The Project uses the article in another version.
     #[error("the Project uses the article in another version")]
     OtherVersion,
+    /// The Project does not hold the content of a file that a note names.
+    #[error("a note names a file that the Project does not hold")]
+    UnknownFile,
+    /// The Project would hold more or larger files than its own file can.
+    #[error("the Project cannot hold so many or so large files")]
+    TooManyFiles,
 }

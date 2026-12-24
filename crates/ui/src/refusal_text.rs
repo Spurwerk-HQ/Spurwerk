@@ -17,7 +17,8 @@ const fn message(reason: CommandError) -> MessageId {
     let refusal = match reason {
         CommandError::Track(refusal) => refusal,
         CommandError::OtherVersion => return MessageId::new("refused-other-version"),
-        _ => return MessageId::new("refused"),
+        CommandError::TooManyFiles => return MessageId::new("refused-too-many-files"),
+        CommandError::UnknownFile | _ => return MessageId::new("refused"),
     };
     match refusal {
         Refusal::UnknownPiece | Refusal::UnknownLayer | Refusal::UnknownEndpoint => {

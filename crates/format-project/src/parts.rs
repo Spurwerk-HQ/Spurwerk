@@ -32,6 +32,9 @@ pub const ARTICLES: PartName = PartName::new("articles");
 /// The track plan.
 pub const TRACK: PartName = PartName::new("track");
 
+/// The files that notes name, which are no part of their own in the file.
+pub const ATTACHMENTS: PartName = PartName::new("attachments");
+
 /// The parts of the core in the order of the file.
 pub(crate) const CORE: [PartName; 3] = [PROJECT, ARTICLES, TRACK];
 

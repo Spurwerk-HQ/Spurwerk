@@ -24,9 +24,9 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::SkipReason;
 use spwk_ports_interchange::api::SkippedEntry;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::MessageId;
 
-use crate::digest;
 use crate::entry::Entry;
 use crate::parameter_file::MOST_BYTES;
 use crate::parameter_file::ParameterFile;
@@ -63,7 +63,7 @@ impl CatalogueImporter for XtrackcadImporter {
     }
 
     fn read(&self, file: &[u8]) -> Result<ImportedArticles, ImportError> {
-        let version = digest::hexadecimal(file);
+        let version = ContentHash::of(file).to_string();
         let ParameterFile {
             title,
             entries,

@@ -89,6 +89,7 @@ impl Figure {
                 at: from,
                 text: String::new(),
                 link: None,
+                files: Vec::new(),
             }),
         }
     }

@@ -20,9 +20,10 @@ use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
-use spwk_track::api::DrawingShape;
+use spwk_track::api::Note;
 
 use super::*;
+use crate::copied::Copied;
 use crate::copied::CopyError;
 use crate::edit_summary::EditKind;
 
@@ -347,4 +348,108 @@ fn a_drawing_object_is_added_changed_and_undone() {
     assert_eq!(kinds(&editor), Some(EditKind::Annotate));
     let drawing = editor.project().track().drawing(object).unwrap();
     assert_eq!(drawing.shape, line(100.0));
+}
+
+/// A Project with one note, and the ID of that note.
+fn with_note() -> (Editor, ObjectId) {
+    let mut editor = Editor::new(Project::default());
+    let note = Note {
+        at: DVec2::ZERO,
+        text: "Signal".to_owned(),
+        link: None,
+        files: Vec::new(),
+    };
+    let shape = DrawingShape::Note(note);
+    let layer = ObjectId::FIRST;
+    let outcome = editor.execute(Command::Annotate { shape, layer }).unwrap();
+    let note = outcome.new_objects().next().unwrap();
+    (editor, note)
+}
+
+fn file(content: &[u8]) -> Attachment {
+    Attachment::new(content, "").unwrap()
+}
+
+#[test]
+fn the_same_file_is_held_once_and_returns_with_its_note() {
+    let (mut editor, note) = with_note();
+    let attach = |content| Command::Attach {
+        note,
+        attachment: file(content),
+    };
+    editor.execute(attach(b"plan")).unwrap();
+    editor.execute(attach(b"plan")).unwrap();
+    editor.execute(attach(b"list")).unwrap();
+    let count = |editor: &Editor| editor.project().used_attachments().count();
+    assert_eq!(editor.project().track().files().count(), 3);
+    assert_eq!(count(&editor), 2);
+    assert_eq!(editor.next_undo().unwrap().kind, EditKind::Attach);
+
+    editor.execute(Command::Remove([note].into())).unwrap();
+    assert_eq!(count(&editor), 0);
+    editor.undo();
+    assert_eq!(count(&editor), 2);
+    editor.undo();
+    assert_eq!(count(&editor), 1);
+}
+
+#[test]
+fn copies_of_a_note_take_its_files_along() {
+    let (mut editor, note) = with_note();
+    let attachment = file(b"plan");
+    editor
+        .execute(Command::Attach { note, attachment })
+        .unwrap();
+    let copied = editor.project().copy(&[note].into(), &Catalogue::default());
+    let mut other = Editor::new(Project::default());
+    let paste = Command::Paste {
+        copied: copied.unwrap(),
+        movement: Placement::default(),
+        layer: ObjectId::FIRST,
+    };
+    other.execute(paste).unwrap();
+    let files: Vec<_> = other.project().used_attachments().cloned().collect();
+    assert_eq!(files, [file(b"plan")]);
+}
+
+#[test]
+fn a_project_takes_no_more_files_than_its_own_file_can_hold() {
+    let (editor, note) = with_note();
+    let copied = editor.project().copy(&[note].into(), &Catalogue::default());
+    let paste = |count: usize| Command::Paste {
+        copied: Copied {
+            attachments: (0..count)
+                .map(|number| file(number.to_string().as_bytes()))
+                .collect(),
+            ..copied.clone().unwrap()
+        },
+        movement: Placement::default(),
+        layer: ObjectId::FIRST,
+    };
+    let mut other = Editor::new(Project::default());
+    let refused = other.execute(paste(Project::MOST_ATTACHMENTS + 1));
+    assert_eq!(refused, Err(CommandError::TooManyFiles));
+    assert_eq!(other.project(), &Project::default());
+    assert!(other.execute(paste(Project::MOST_ATTACHMENTS)).is_ok());
+}
+#[test]
+fn only_a_note_takes_files_and_only_known_ones() {
+    let (mut editor, note) = with_note();
+    let drawing = editor.project().track().drawing(note).unwrap();
+    let DrawingShape::Note(mut changed) = drawing.shape.clone() else {
+        panic!("{drawing:?}");
+    };
+    changed.files.push(NoteFile::new(file(b"plan").hash()));
+    let shape = DrawingShape::Note(changed);
+    let object = note;
+    let refused = editor.execute(Command::Redraw { object, shape });
+    assert_eq!(refused, Err(CommandError::UnknownFile));
+
+    editor.execute(place(0.0)).unwrap();
+    let attach = Command::Attach {
+        note: editor.project().last_id(),
+        attachment: file(b"plan"),
+    };
+    let refused = editor.execute(attach);
+    assert_eq!(refused, Err(Refusal::UnknownPiece.into()));
 }

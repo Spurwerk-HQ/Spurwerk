@@ -113,6 +113,7 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Ease => "ease",
         EditKind::Annotate => "annotate",
         EditKind::Redraw => "redraw",
+        EditKind::Attach => "attach",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",
         EditKind::MoveToLayer => "move-to-layer",
@@ -261,6 +262,7 @@ const fn part_name(missing: MissingPart) -> &'static str {
         ProjectPart::Settings => "settings",
         ProjectPart::Articles => "articles",
         ProjectPart::Track => "track",
+        ProjectPart::Attachments => "attachments",
     }
 }
 

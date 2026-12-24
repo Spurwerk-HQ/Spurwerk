@@ -3490,6 +3490,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-attachment"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
@@ -3629,6 +3638,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-format-article",
  "spwk-geometry",
@@ -3742,6 +3752,7 @@ version = "0.0.0"
 dependencies = [
  "glam",
  "proptest",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-shared-kernel",

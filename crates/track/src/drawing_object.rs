@@ -12,10 +12,11 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_shared_kernel::api::WebAddress;
+
+use crate::note::Note;
 
 /// The most characters of a text or a note.
-const LONGEST_TEXT: usize = 10_000;
+pub(crate) const LONGEST_TEXT: usize = 10_000;
 /// The width of a letter as a share of the font size, as far as it matters without the font.
 const LETTER_WIDTH: f64 = 0.6;
 /// The distance of two lines of text as a share of the font size.
@@ -84,17 +85,6 @@ pub struct Label {
     pub text_size: Length,
     /// The text.
     pub text: String,
-}
-
-/// A note.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Note {
-    /// The point.
-    pub at: DVec2,
-    /// The text.
-    pub text: String,
-    /// The page that the note leads to.
-    pub link: Option<WebAddress>,
 }
 
 impl DrawingObject {
@@ -277,7 +267,7 @@ impl DrawingShape {
                 let has_text = !label.text.trim().is_empty() && is_text(&label.text);
                 label.start.is_finite() && is_size(label.text_size) && has_text
             }
-            Self::Note(note) => note.at.is_finite() && is_text(&note.text),
+            Self::Note(note) => note.is_valid(),
         }
     }
 
@@ -477,6 +467,7 @@ mod tests {
             at: point,
             text: String::new(),
             link: None,
+            files: Vec::new(),
         };
         assert!(DrawingShape::Note(note).is_valid());
     }

@@ -331,6 +331,7 @@ fn annotated(project: &ProjectState, notes: u32) -> ProjectState {
             at: (f64::from(number), 100.0).into(),
             text: format!("Part {number}"),
             link: None,
+            files: Vec::new(),
         })
     });
     for shape in std::iter::once(text).chain(notes) {

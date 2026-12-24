@@ -12,6 +12,7 @@ repository = "https://github.com/Spurwerk-HQ/Spurwerk"
 publish = false
 
 [workspace.dependencies]
+spwk-attachment = { path = "crates/attachment" }
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
 spwk-document = { path = "crates/document" }

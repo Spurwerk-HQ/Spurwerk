@@ -23,6 +23,7 @@ mod edit;
 mod layer;
 mod mirroring;
 mod moving;
+mod note;
 mod object;
 mod piece;
 mod placing;

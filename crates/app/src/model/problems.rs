@@ -23,6 +23,7 @@ pub(super) fn missing_part(report: PartReport) -> Option<MissingPart> {
         spwk_format_project::api::PROJECT => ProjectPart::Settings,
         spwk_format_project::api::ARTICLES => ProjectPart::Articles,
         spwk_format_project::api::TRACK => ProjectPart::Track,
+        spwk_format_project::api::ATTACHMENTS => ProjectPart::Attachments,
         _ => return None,
     };
     let reason = match report.problem {

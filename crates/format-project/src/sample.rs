@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
@@ -46,6 +47,7 @@ use spwk_track::api::Insulation;
 use spwk_track::api::Label;
 use spwk_track::api::Layer;
 use spwk_track::api::Note;
+use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
@@ -176,6 +178,11 @@ fn layers(ground: ObjectId, hidden: ObjectId) -> Vec<Layer> {
     ]
 }
 
+/// The file that belongs to the note.
+pub(crate) fn attachment() -> Attachment {
+    Attachment::new("Ausfahrsignal Süd".as_bytes(), "txt").unwrap()
+}
+
 fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
     let at = |x: f64, y: f64| DVec2::new(x, y);
     let ends = [at(0.0, -20.0), at(2.0 * LENGTH, -20.0)];
@@ -202,6 +209,10 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
             at: at(LENGTH, 0.0),
             text: "Hier fehlt noch ein Signal.".to_owned(),
             link: WebAddress::parse("https://example.org/signal"),
+            files: vec![NoteFile {
+                title: "Einkaufszettel".to_owned(),
+                ..NoteFile::new(attachment().hash())
+            }],
         }),
     ];
     let ids = (11..).filter_map(ObjectId::new);
@@ -310,5 +321,6 @@ fn small_layout() -> Project {
         .unwrap()
         .with_grid_spacing(mm(100.0))
         .unwrap();
-    Project::from_parts(settings, articles, track).unwrap()
+    let project = Project::from_parts(settings, articles, track).unwrap();
+    project.with_attachments([attachment()])
 }

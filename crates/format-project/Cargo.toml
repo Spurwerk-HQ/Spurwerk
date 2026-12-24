@@ -23,6 +23,7 @@ fuzzing = []
 glam.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+spwk-attachment.workspace = true
 spwk-catalogue.workspace = true
 spwk-format-article.workspace = true
 spwk-geometry.workspace = true

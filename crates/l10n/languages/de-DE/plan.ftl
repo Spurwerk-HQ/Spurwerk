@@ -297,4 +297,5 @@ refused-layer-in-use = Nichts wurde geändert: Die Ebene enthält noch Objekte, 
 refused-curve = Nichts wurde geändert: Kein Gleis hat diese Form.
 refused-out-of-range = Nichts wurde geändert: Ein Wert liegt außerhalb des Bereichs.
 refused-full = Nichts wurde geändert: Der Plan fasst keine weiteren Objekte.
+refused-too-many-files = Nichts wurde geändert: Das Projekt fasst höchstens 900 angehängte Dateien mit zusammen 200 MiB.
 refused-other-version = Nichts wurde geändert: Das Projekt nutzt den Artikel in einer anderen Version.

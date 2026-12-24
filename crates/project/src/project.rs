@@ -7,11 +7,13 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackGeometry;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
@@ -25,6 +27,7 @@ pub struct Project {
     pub(crate) settings: ProjectSettings,
     pub(crate) articles: BTreeMap<ArticleId, ArticleUse>,
     pub(crate) track: TrackPlan,
+    pub(crate) attachments: BTreeMap<ContentHash, Attachment>,
 }
 
 /// Why parts make no Project.
@@ -37,6 +40,12 @@ pub enum ProjectError {
 }
 
 impl Project {
+    /// The most files of all notes. With the parts of a Project they stay below the most entries
+    /// that its file can have.
+    pub const MOST_ATTACHMENTS: usize = 900;
+    /// The most bytes of the files of all notes, which leave room for the parts of a Project.
+    pub const MOST_ATTACHED_BYTES: usize = 200 << 20;
+
     /// Puts a Project together from its parts, as a file holds them.
     ///
     /// # Errors
@@ -62,7 +71,18 @@ impl Project {
             settings,
             articles,
             track,
+            attachments: BTreeMap::new(),
         })
+    }
+
+    /// The Project with the contents of the files that its notes name.
+    #[must_use]
+    pub fn with_attachments(self, attachments: impl IntoIterator<Item = Attachment>) -> Self {
+        let attachments = attachments.into_iter();
+        Self {
+            attachments: attachments.map(|one| (one.hash(), one)).collect(),
+            ..self
+        }
     }
 
     /// What the user decided for the whole Project.
@@ -81,6 +101,27 @@ impl Project {
     #[must_use]
     pub fn article(&self, id: ArticleId) -> Option<&ArticleUse> {
         self.articles.get(&id)
+    }
+
+    /// The file with this content, which a note names or named since the Project was opened.
+    #[must_use]
+    pub fn attachment(&self, content: ContentHash) -> Option<&Attachment> {
+        self.attachments.get(&content)
+    }
+
+    /// Whether there is room for more files beside those that notes name.
+    #[must_use]
+    pub(crate) fn takes_attachments(&self, more: &[Attachment]) -> bool {
+        let all = self.used_attachments().chain(more);
+        let sizes: BTreeMap<_, _> = all.map(|one| (one.hash(), one.content().len())).collect();
+        sizes.len() <= Self::MOST_ATTACHMENTS
+            && sizes.values().sum::<usize>() <= Self::MOST_ATTACHED_BYTES
+    }
+
+    /// The files that notes name, each content once.
+    pub fn used_attachments(&self) -> impl Iterator<Item = &Attachment> {
+        let used: BTreeSet<_> = self.track.files().collect();
+        used.into_iter().filter_map(|file| self.attachment(file))
     }
 
     /// An article that the Project uses with everything about it, or `None` if `catalogue` lacks

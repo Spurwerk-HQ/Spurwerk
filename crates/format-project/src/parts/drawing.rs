@@ -12,13 +12,16 @@ use spwk_format_article::api::PoseValue;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_track::api::Alternative;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
 use spwk_track::api::Note;
+use spwk_track::api::NoteFile;
 
 use crate::parts::id::Id;
 
@@ -93,6 +96,37 @@ enum ShapeValue {
         /// The address of a web page, which starts with `https://` or `http://`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         link: Option<Text>,
+        /// The files that belong to the note, at most 100.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        files: Vec<FileValue>,
+    },
+}
+
+/// A file that belongs to a note.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FileValue {
+    /// The SHA-256 of the attachment in lower-case hexadecimal digits.
+    sha256: String,
+    /// What the user calls it, at most 200 characters; it may be empty.
+    title: Text,
+    /// What stands for an image where it cannot be seen. Without it nobody has said yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    alternative: Option<AlternativeValue>,
+}
+
+/// What stands for an image where it cannot be seen.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+enum AlternativeValue {
+    /// Nothing, because the image says nothing that the text does not.
+    Decorative,
+    /// A text, which is not blank.
+    Text {
+        /// The text.
+        text: Text,
     },
 }
 
@@ -136,6 +170,7 @@ impl From<&DrawingShape> for ShapeValue {
                 at_mm: point(note.at),
                 text: note.text.as_str().into(),
                 link: note.link.as_ref().map(|link| link.as_str().into()),
+                files: note.files.iter().map(FileValue::from).collect(),
             },
         }
     }
@@ -185,14 +220,55 @@ impl TryFrom<ShapeValue> for DrawingShape {
                 text_size: text_size_mm.length(),
                 text: text.0,
             }),
-            ShapeValue::Note { at_mm, text, link } => Self::Note(Note {
+            ShapeValue::Note {
+                at_mm,
+                text,
+                link,
+                files,
+            } => Self::Note(Note {
                 at: vector(at_mm),
                 text: text.0,
                 link: match link {
                     Some(link) => Some(WebAddress::parse(&link.0).ok_or(Invalid)?),
                     None => None,
                 },
+                files: files
+                    .into_iter()
+                    .map(NoteFile::try_from)
+                    .collect::<Result<_, _>>()?,
             }),
+        })
+    }
+}
+
+impl From<&NoteFile> for FileValue {
+    fn from(file: &NoteFile) -> Self {
+        Self {
+            sha256: file.content.to_string(),
+            title: file.title.as_str().into(),
+            alternative: match &file.alternative {
+                Alternative::Missing => None,
+                Alternative::Decorative => Some(AlternativeValue::Decorative),
+                Alternative::Text(text) => Some(AlternativeValue::Text {
+                    text: text.as_str().into(),
+                }),
+            },
+        }
+    }
+}
+
+impl TryFrom<FileValue> for NoteFile {
+    type Error = Invalid;
+
+    fn try_from(file: FileValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            content: ContentHash::parse(&file.sha256).ok_or(Invalid)?,
+            title: file.title.0,
+            alternative: match file.alternative {
+                None => Alternative::Missing,
+                Some(AlternativeValue::Decorative) => Alternative::Decorative,
+                Some(AlternativeValue::Text { text }) => Alternative::Text(text.0),
+            },
         })
     }
 }

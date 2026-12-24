@@ -11,6 +11,7 @@ use spwk_catalogue::api::EndpointIndex;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Partners;
@@ -55,6 +56,12 @@ impl Clipping {
     pub fn articles(&self) -> BTreeSet<ArticleId> {
         let sources = self.pieces.iter().map(|piece| piece.source);
         sources.filter_map(Source::article).collect()
+    }
+
+    /// The contents of the files that belong to notes.
+    pub fn files(&self) -> impl Iterator<Item = ContentHash> {
+        let files = self.drawings.iter().flat_map(DrawingShape::files);
+        files.map(|file| file.content)
     }
 
     /// The rectangle around the objects where they were copied.

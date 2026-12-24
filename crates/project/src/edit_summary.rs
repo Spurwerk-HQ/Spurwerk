@@ -17,6 +17,8 @@ pub enum EditKind {
     Annotate,
     /// A drawing object shows something else.
     Redraw,
+    /// A file was added to a note.
+    Attach,
     /// Objects were taken away.
     Remove,
     /// Pieces were moved or turned.
@@ -74,6 +76,7 @@ impl EditSummary {
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
             Command::Annotate { .. } => (EditKind::Annotate, 0),
             Command::Redraw { .. } => (EditKind::Redraw, 0),
+            Command::Attach { .. } => (EditKind::Attach, 0),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
             Command::Arrange(groups) => {

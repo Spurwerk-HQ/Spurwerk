@@ -519,7 +519,12 @@ fn a_refused_edit_says_why_in_every_language() {
         curve,
     ];
     let reasons = reasons.map(CommandError::Track);
-    let reasons = reasons.into_iter().chain([CommandError::OtherVersion]);
+    let others = [
+        CommandError::OtherVersion,
+        CommandError::TooManyFiles,
+        CommandError::UnknownFile,
+    ];
+    let reasons = reasons.into_iter().chain(others);
     let bundled = Languages::bundled().unwrap();
     for tag in LANGUAGES {
         let translator = Translator::new(&bundled, tag).unwrap();
