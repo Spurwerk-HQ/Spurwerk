@@ -69,5 +69,9 @@ and labels.
 
 - Only format version 7.1 was available; anything unknown is rejected with the offset.
 - Buildings, trees and other library objects have a position but no name or shape in the file.
-- Free turntable stalls have no position, and curves in the SVG image are approximations.
+- Free turntable stalls have no position.
+- The SVG image is a check, not a drawing of the articles: curves are approximations, a turntable or
+  traverser shows every known way across it, not the position of its bridge, and a piece with four
+  endpoints is drawn as a double slip. A plan does not say which ways a piece has, so article 85395,
+  sold as a single slip (nine pieces in plans 003, 010 and 015), shows one curve too many.
 - There is no fuzz target; the tests cover every truncated file and changes of every single byte.

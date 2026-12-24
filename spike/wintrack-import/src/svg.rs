@@ -16,6 +16,10 @@ const OBJECT_RADIUS: f64 = 8.0;
 const LABEL_SIZE: f64 = 40.0;
 /// Distance of a curve's control points from its ends, as a part of the chord.
 const CONTROL_DISTANCE: f64 = 0.35;
+/// Most endpoints of a turnout, crossing or slip; a piece with more moves a bridge between them.
+const MAX_FIXED_ENDPOINTS: usize = 4;
+/// Smallest sine of the angle between two axes that still gives a usable intersection.
+const MIN_CROSSING_SINE: f64 = 0.01;
 
 const STYLE: &str = "<style>path{fill:none;stroke-width:6}.track{stroke:#000}\
 .hidden{stroke:#777;stroke-dasharray:20 12}.line{stroke:#1663b0;stroke-width:3}\
@@ -58,20 +62,40 @@ impl Drawing {
         }
     }
 
-    /// Draws a curve between any two known endpoints that lie on opposite sides of the piece.
     fn add_track(&mut self, item: &Item, endpoints: &[Endpoint]) {
         let class = if item.hidden { "hidden" } else { "track" };
-        let mut starts: Vec<Pose> = Vec::new();
-        for end in endpoints.iter().filter_map(|endpoint| endpoint.pose) {
-            for start in &starts {
-                if start.relative(end).heading.abs() > FRAC_PI_2 {
-                    self.add_curve(class, *start, end);
+        let ends: Vec<Pose> = endpoints.iter().filter_map(|e| e.pose).collect();
+        if ends.len() < 2 {
+            self.add_dot(item.pose);
+        } else if endpoints.len() > MAX_FIXED_ENDPOINTS {
+            self.add_bridge_ways(class, &ends);
+        } else {
+            self.add_fixed_ways(class, &ends);
+        }
+    }
+
+    /// Draws a curve between any two ends that lie on opposite sides of the piece.
+    fn add_fixed_ways(&mut self, class: &str, ends: &[Pose]) {
+        for (index, end) in ends.iter().enumerate() {
+            for start in ends.iter().take(index) {
+                if start.relative(*end).heading.abs() > FRAC_PI_2 {
+                    self.add_curve(class, *start, *end);
                 }
             }
-            starts.push(end);
         }
-        if starts.len() < 2 {
-            self.add_dot(item.pose);
+    }
+
+    /// Draws the straight ways of a turntable or traverser, from each end to the middle.
+    fn add_bridge_ways(&mut self, class: &str, ends: &[Pose]) {
+        let Some(centre) = bridge_centre(ends) else {
+            return;
+        };
+        for end in ends {
+            let middle = end.place(Pose {
+                x: end.relative(centre).x,
+                ..Pose::default()
+            });
+            self.add_line(class, &[*end, middle]);
         }
     }
 
@@ -98,7 +122,7 @@ impl Drawing {
     }
     fn add_shape(&mut self, pose: Pose, shape: &Shape) {
         match shape {
-            Shape::FlexTrack { far_end } => self.add_line(&[pose, pose.place(*far_end)]),
+            Shape::FlexTrack { far_end } => self.add_line("line", &[pose, pose.place(*far_end)]),
             Shape::CentredLine {
                 direction,
                 half_length,
@@ -114,7 +138,7 @@ impl Drawing {
                         ..Pose::default()
                     })
                 };
-                self.add_line(&[end(-half_length), end(*half_length)]);
+                self.add_line("line", &[end(-half_length), end(*half_length)]);
                 self.add_text(pose, label);
             }
             Shape::Polyline { steps } => {
@@ -131,20 +155,20 @@ impl Drawing {
                     });
                     points.push(end);
                 }
-                self.add_line(&points);
+                self.add_line("line", &points);
             }
             Shape::Label { text, .. } => self.add_text(pose, text),
         }
     }
 
-    fn add_line(&mut self, poses: &[Pose]) {
+    fn add_line(&mut self, class: &str, poses: &[Pose]) {
         let mut path = String::new();
         for pose in poses {
             let (x, y) = self.point(*pose);
             let command = if path.is_empty() { 'M' } else { 'L' };
             append(&mut path, format_args!("{command}{x:.1} {y:.1}"));
         }
-        self.add(format_args!(r#"<path class="line" d="{path}"/>"#));
+        self.add(format_args!(r#"<path class="{class}" d="{path}"/>"#));
     }
 
     fn add_text(&mut self, pose: Pose, text: &str) {
@@ -198,6 +222,30 @@ impl Drawing {
             self.elements
         )
     }
+}
+
+/// The point where the axes of a turntable meet, or the mean of the ends if all are parallel.
+fn bridge_centre(ends: &[Pose]) -> Option<Pose> {
+    let first = ends.first()?;
+    let crossing = ends
+        .iter()
+        .map(|end| first.relative(*end))
+        .max_by(|a, b| a.heading.sin().abs().total_cmp(&b.heading.sin().abs()))?;
+    let (sin, cos) = crossing.heading.sin_cos();
+    if sin.abs() > MIN_CROSSING_SINE {
+        return Some(first.place(Pose {
+            x: crossing.x - crossing.y * cos / sin,
+            ..Pose::default()
+        }));
+    }
+    let (count, x, y) = ends.iter().fold((0.0, 0.0, 0.0), |(count, x, y), end| {
+        (count + 1.0, x + end.x, y + end.y)
+    });
+    Some(Pose {
+        x: x / count,
+        y: y / count,
+        ..Pose::default()
+    })
 }
 
 fn append(target: &mut String, text: fmt::Arguments<'_>) {

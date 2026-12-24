@@ -260,6 +260,95 @@ fn draws_every_item() {
     assert_eq!(svg.matches("<text").count(), 1, "the label");
 }
 
+/// The numbers in the paths of one class, path by path.
+fn path_numbers(svg: &str, class: &str) -> Vec<Vec<f64>> {
+    let start = format!(r#"<path class="{class}" d=""#);
+    let paths = svg.lines().filter_map(|line| line.strip_prefix(&start));
+    paths
+        .map(|path| {
+            path.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-'))
+                .filter(|number| !number.is_empty())
+                .map(|number| number.parse().expect("a number"))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn draws_a_turnout_alike_at_every_anchor() {
+    let shapes = ArticleShapes::learn([&plan()]);
+    let ways = |anchor: u8, (x, y, heading): (f32, f32, f32)| {
+        let mut plan = plan();
+        let turnout = &mut plan.objects[2];
+        (turnout.anchor, turnout.x, turnout.y, turnout.heading) = (anchor, x, y, heading);
+        path_numbers(&render_svg(&Layout::from_plan(&plan, &shapes)), "track")
+    };
+    let expected = ways(0, (456.0, 0.0, 0.0));
+    for (anchor, pose) in [(1, (634.0, 0.0, PI)), (2, (630.0, 30.0, 0.25 + PI))] {
+        let actual = ways(anchor, pose);
+        assert_eq!(actual.len(), expected.len(), "ways at anchor {anchor}");
+        for (actual, expected) in actual.iter().flatten().zip(expected.iter().flatten()) {
+            assert!(
+                (actual - expected).abs() < 0.2,
+                "anchor {anchor}: {actual}, not {expected}"
+            );
+        }
+    }
+}
+
+/// Draws a single piece with the given ends and returns its ways.
+fn draw_piece(ends: impl IntoIterator<Item = Pose>) -> Vec<Vec<f64>> {
+    let mut layout = import(&plan());
+    layout.items.truncate(1);
+    let endpoint = |pose| Endpoint {
+        pose: Some(pose),
+        source: EndpointSource::LearntShape,
+        height: None,
+        joined_to: None,
+    };
+    layout.items[0].content = Content::Track(ends.into_iter().map(endpoint).collect());
+    path_numbers(&render_svg(&layout), "track")
+}
+
+#[test]
+fn draws_a_turntable_with_straight_ways_through_its_centre() {
+    let end = |heading: f64| Pose {
+        x: 500.0 + 155.0 * heading.cos(),
+        y: 100.0 + 155.0 * heading.sin(),
+        heading,
+    };
+    let ways = draw_piece([0.0, 0.3, 0.6, 2.8, 3.1].map(end));
+    assert_eq!(ways.len(), 5, "one way per end");
+    for way in ways {
+        assert_eq!(way.len(), 4, "a straight way: {way:?}");
+        assert!(
+            (way[2] - 500.0).abs() < 0.2 && (way[3] + 100.0).abs() < 0.2,
+            "{way:?} does not lead to the centre"
+        );
+    }
+}
+
+#[test]
+fn draws_a_traverser_with_parallel_ways() {
+    let left = [0.0, 58.0, 116.0].map(|y| Pose {
+        x: 0.0,
+        y,
+        heading: PI.into(),
+    });
+    let right = left.map(|pose| Pose {
+        x: 370.0,
+        heading: 0.0,
+        ..pose
+    });
+    let ways = draw_piece(left.into_iter().chain(right));
+    assert_eq!(ways.len(), 6, "one way per end");
+    for way in ways {
+        assert_eq!(way.len(), 4, "a straight way: {way:?}");
+        assert!((way[1] - way[3]).abs() < 0.2, "{way:?} is not parallel");
+        assert!((way[2] - 185.0).abs() < 0.2, "{way:?} ends off the middle");
+    }
+}
+
 #[test]
 fn rejects_every_truncated_file() {
     let bytes = encode(&plan());
