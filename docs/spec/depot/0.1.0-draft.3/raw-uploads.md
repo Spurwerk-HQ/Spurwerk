@@ -49,7 +49,8 @@ on 24 December 2026.
 
 //! Match a final upload reply to the authorised file and its stored location.
 
-use crate::receipt_fields::{self, Context, Rule, exact, valid_id};
+use super::identifier::valid_id;
+use super::receipt_fields::{self, Context, Rule, exact};
 
 const MIB: u64 = 1 << 20;
 const PHOTO_LIMIT: u64 = 20 * MIB;

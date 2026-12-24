@@ -23,10 +23,13 @@ The synthetic requests make no reservation and change no inventory.
 
 //! Exercise synthetic changes at the byte boundary before grant checks.
 
+#[path = "write_receipts.rs"]
+mod write_receipts;
+
 use serde_json::{Value, json};
 
 use super::super::Kind;
-use super::writes::valid;
+use super::writes;
 use crate::{CREATION, Method, Request, creation_request};
 
 const EDIT: &str = include_str!("../../examples/edit.json");
@@ -62,6 +65,10 @@ fn changes() -> [(Request<'static>, Kind, &'static str, &'static str); 2] {
         (article(), Kind::Article, ARTICLE, "fields"),
         (edit(), Kind::Object, EDIT, "patch"),
     ]
+}
+
+fn valid(request: Request<'_>, kind: Kind, bytes: &[u8]) -> bool {
+    writes::check(request, kind, bytes).is_some()
 }
 
 fn accepts(request: Request<'_>, kind: Kind, body: &Value) -> bool {

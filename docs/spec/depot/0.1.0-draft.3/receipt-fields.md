@@ -54,11 +54,8 @@ use std::fmt::{self, Formatter};
 
 use serde_core::de::{DeserializeSeed, Deserializer, Error, MapAccess, Visitor};
 
-#[path = "identifier.rs"]
-mod identifier;
-
-use crate::wire;
-pub(super) use identifier::valid_id;
+use super::identifier::valid_id;
+use super::wire;
 
 const BODY_LIMIT: usize = 1 << 20;
 

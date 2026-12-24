@@ -375,6 +375,24 @@ preparation refused all 72 altered procedures. The pass bounds the
 input to the decoder. It makes no claim about total memory consumption
 or other JSON shapes. External input still requires review and fuzzing.
 
+### Receipts derived from checked writes
+
+On 24 December 2026 a separate session reviewed the
+[paired checks](../spec/depot/0.1.0-draft.3/write-receipts.md).
+It found that all stock examples used lots. A change assigning every
+stock response to a lot passed the original five cases. The sixth
+case checks all 30 combinations of writable kind, response kind and
+route for an archive request. It also refuses both read-only input kinds.
+The independent reviewer checked Git blob `c45bac9`, all eight changed
+module hashes and both procedure pins with no remaining finding.
+
+On Windows x86-64 all 179 fixture tests passed. The six cases rejected
+all 18 altered Rust variants. Preparation rejected all 78 changes to the
+procedure. The record target includes all 18 existing receipt tests.
+The reader compares the checked request and the returned fields only.
+The outstanding callback, pairing and rights for each affected record
+still require a separate check. This grants no external input access.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -404,6 +422,8 @@ or other JSON shapes. External input still requires review and fuzzing.
 - Check the [receipt budget](../spec/depot/0.1.0-draft.3/receipt-fields.md#token-limits-before-decoding)
   before decoding. Compare fully escaped text at 71 and 72 characters,
   eight and nine digits and padding at the one MiB message limit.
+- Use the checked write to select the expected kind for an archive.
+  Check a single target for a move and both targets for a split.
 - Check receipts against the selected inventory, generation, operation
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for

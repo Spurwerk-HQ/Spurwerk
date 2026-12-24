@@ -28,7 +28,9 @@ requires at least one field. Only edits can clear optional groups.
 For stock requests check one action and its exact keys. A split needs
 a lot. Validate positive quantities and whole pieces wherever a quantity
 is required. The [eight cases](write-cases.md) exercise message validation
-in isolation. A successful result grants no rights. Separately check the
+in isolation. The [paired cases](write-receipts.md) use the resulting
+expectation to check a response on either route. A successful result
+grants no rights. Separately check the
 current record kind, grant, source and destination, available stock,
 revision and retry state before applying a change.
 
@@ -38,12 +40,39 @@ revision and retry state before applying a change.
 
 //! Validate synthetic record changes against the intended route and kind.
 
+#[path = "receipt.rs"]
+mod receipt;
+
 use serde_json::Value;
 
 use super::super::Kind;
 use super::read_fields::positive_quantity;
+use super::receipt_fields::Context;
 use super::{closed, closed_context, decode, id, read_fields};
 use crate::{Method, Request, agrees, custom_grants, review};
+
+#[derive(Clone, Copy)]
+enum Target<'a> {
+    New,
+    Existing(&'a str),
+    Split(&'a str),
+}
+
+#[derive(Clone, Copy)]
+/// The response path chosen by the caller before receiving a reply.
+pub(super) enum Route {
+    Direct,
+    Outcome,
+}
+
+#[derive(Clone, Copy)]
+/// The receipt fields fixed by a validated write in one selection.
+pub(super) struct Pending<'a> {
+    context: Context<'a>,
+    operation: &'a str,
+    kind: Kind,
+    target: Target<'a>,
+}
 
 fn writable(kind: Kind, key: &str) -> bool {
     match key {
@@ -79,58 +108,72 @@ fn create(body: &Value, kind: Kind) -> bool {
         && changes(body, kind, fields)
 }
 
-fn action(value: &Value, kind: Kind) -> bool {
+fn stock<'a>(value: &Value, kind: Kind, record: &'a str) -> Option<Target<'a>> {
     if value == "archive" {
-        return true;
+        return Some(Target::Existing(record));
     }
     if closed(value, ["split"]) {
-        return kind == Kind::Lot && positive_quantity(&value["split"]);
+        return (kind == Kind::Lot && positive_quantity(&value["split"]))
+            .then_some(Target::Split(record));
     }
     let destination = if closed(value, ["from", "moveTo", "quantity"]) {
         id(&value["from"]).is_some() && id(&value["moveTo"]).is_some()
     } else {
         closed(value, ["allocateTo", "quantity"]) && id(&value["allocateTo"]).is_some()
     };
-    destination && positive_quantity(&value["quantity"])
+    (destination && positive_quantity(&value["quantity"])).then_some(Target::Existing(record))
 }
 
-pub(super) fn valid(request: Request<'_>, kind: Kind, bytes: &[u8]) -> bool {
-    let Some(body) = decode(bytes) else {
-        return false;
+fn target<'a>(request: Request<'a>, kind: Kind, body: &Value) -> Option<Target<'a>> {
+    let Some(record) = request.record else {
+        return create(body, kind).then_some(Target::New);
     };
-    if matches!(kind, Kind::Definition | Kind::Location)
-        || !closed_context(&body)
-        || id(&body["operation"]).is_none()
-        || !agrees(request, &body)
-    {
-        return false;
-    }
-    if request.record.is_none() {
-        return create(&body, kind);
-    }
-    if id(&body["record"]).is_none() || id(&body["revision"]).is_none() {
-        return false;
-    }
+    id(&body["record"])?;
+    id(&body["revision"])?;
     match request.method {
         Method::Patch => {
-            closed(
-                &body,
-                [
-                    "context",
-                    "operation",
-                    "kind",
-                    "record",
-                    "revision",
-                    "patch",
-                ],
-            ) && changes(&body, kind, &body["patch"])
+            let keys = [
+                "context",
+                "operation",
+                "kind",
+                "record",
+                "revision",
+                "patch",
+            ];
+            (closed(body, keys) && changes(body, kind, &body["patch"]))
+                .then_some(Target::Existing(record))
         }
         Method::Post => {
-            closed(
-                &body,
+            if !closed(
+                body,
                 ["context", "operation", "record", "revision", "action"],
-            ) && action(&body["action"], kind)
+            ) {
+                return None;
+            }
+            stock(&body["action"], kind, record)
         }
     }
+}
+
+/// Derives the receipt expectation from one checked request in the selected inventory.
+pub(super) fn check<'a>(request: Request<'a>, kind: Kind, bytes: &[u8]) -> Option<Pending<'a>> {
+    if matches!(kind, Kind::Definition | Kind::Location) {
+        return None;
+    }
+    let body = decode(bytes)?;
+    if !closed_context(&body) || !agrees(request, &body) {
+        return None;
+    }
+    id(&body["operation"])?;
+    Some(Pending {
+        context: Context {
+            instance: request.selected.instance,
+            inventory: request.selected.inventory,
+            generation: request.selected.generation,
+        },
+        operation: request.operation?,
+        kind,
+        target: target(request, kind, &body)?,
+    })
 }
 ```

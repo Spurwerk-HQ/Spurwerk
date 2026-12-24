@@ -13,9 +13,10 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 Check the actual bytes of a successful create, edit, stock change or
 outcome lookup before [reviewing access to each record](../0.1.0-draft.2/checks.md#receipt-target-comparison).
-The caller supplies the approved request in the same pairing, an authorised
-kind and valid identifiers. It selects the route from the request and passes
-the single parsed ETag value. The body cannot select its own operation,
+The [request reader](write-receipts.md) derives the expected fields
+from the selected inventory and a checked write. Keep it in the same
+pairing. The caller selects the response route and passes the single
+parsed ETag value. The body cannot select its own operation,
 inventory, restore generation or route.
 
 Require HTTP 201 only for a direct creation. An outcome lookup on the
@@ -46,31 +47,19 @@ on 24 December 2026.
 
 //! Match a synthetic mutation receipt to the pending request before access review.
 
-use crate::receipt_fields::{self, Context, Rule, Text, exact, valid_id};
-
-#[derive(Clone, Copy)]
-enum Target<'a> {
-    New,
-    Existing(&'a str),
-    Split(&'a str),
-}
-
-#[derive(Clone, Copy)]
-enum Route {
-    Direct,
-    Outcome,
-}
-
-#[derive(Clone, Copy)]
-struct Pending<'a> {
-    context: Context<'a>,
-    operation: &'a str,
-    kind: &'a str,
-    target: Target<'a>,
-}
+use super::super::identifier::valid_id;
+use super::super::receipt_fields::{self, Context, Rule, Text, exact};
+use super::{Kind, Pending, Route, Target};
 
 impl Pending<'_> {
-    fn matches(self, route: Route, status: u16, tag: &str, body: &[u8]) -> bool {
+    /// Checks the response shape and binding before a separate access decision.
+    pub(in super::super) fn matches(
+        self,
+        route: Route,
+        status: u16,
+        tag: &str,
+        body: &[u8],
+    ) -> bool {
         let expected = match (route, self.target) {
             (Route::Direct, Target::New) => 201,
             (Route::Direct, Target::Existing(_) | Target::Split(_)) | (Route::Outcome, _) => 200,
@@ -88,15 +77,21 @@ impl Pending<'_> {
             Target::New => Rule::Text(Text::Assigned(None)),
             Target::Existing(id) | Target::Split(id) => exact(id),
         };
+        let kind = match self.kind {
+            Kind::Article => "article",
+            Kind::Object => "object",
+            Kind::Lot => "lot",
+            Kind::Definition | Kind::Location => return false,
+        };
         let fields = [
             ("context", Rule::Context(self.context)),
             ("operation", exact(self.operation)),
-            ("kind", exact(self.kind)),
+            ("kind", exact(kind)),
             ("record", record),
             ("revision", exact(revision)),
         ];
         match self.target {
-            Target::Split(id) if self.kind == "lot" => {
+            Target::Split(id) if self.kind == Kind::Lot => {
                 let [context, operation, kind, record, revision] = fields;
                 receipt_fields::matches(
                     body,
@@ -125,7 +120,7 @@ const PENDING: Pending<'static> = Pending {
         generation: "g1",
     },
     operation: "op17",
-    kind: "object",
+    kind: Kind::Object,
     target: Target::Existing("vehicle-17"),
 };
 
@@ -197,7 +192,7 @@ fn only_creation_accepts_a_server_assigned_primary_id() {
 #[test]
 fn only_a_split_has_a_second_distinct_lot() {
     let split = Pending {
-        kind: "lot",
+        kind: Kind::Lot,
         target: Target::Split("lot-1"),
         ..PENDING
     };

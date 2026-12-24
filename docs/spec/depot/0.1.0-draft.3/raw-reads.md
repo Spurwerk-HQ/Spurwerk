@@ -10,7 +10,8 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 [Run the fixtures](comparison-setup.md#run) · [Examples and schema checks](exchange-checks.md) · [Page recovery](../0.1.0-draft.2/pages-trial.md)
 
 The [write checks](raw-writes.md) share the byte reader, context
-shape and field checks in the temporary record module.
+shape and field checks in the temporary record module. The same target
+includes [receipt checks](write-receipts.md) and their shared reader.
 
 ## Read one response
 
@@ -52,8 +53,12 @@ mod page_batch;
 mod read_cases;
 #[path = "read_fields.rs"]
 mod read_fields;
+#[path = "receipt_fields.rs"]
+mod receipt_fields;
 #[path = "scalar.rs"]
 mod scalar;
+#[path = "upload.rs"]
+mod upload;
 #[path = "wire.rs"]
 mod wire;
 #[path = "write_cases.rs"]

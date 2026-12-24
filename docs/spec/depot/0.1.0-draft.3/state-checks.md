@@ -244,6 +244,7 @@ function New-InventoryTrial {
         page_matrix = Get-ExampleBlock page-matrix rust
         writes = Get-ExampleBlock raw-writes rust
         write_cases = Get-ExampleBlock write-cases rust
+        write_receipts = Get-ExampleBlock write-receipts rust
         read_fields = Get-ExampleBlock read-fields rust
         scalar = Get-ExampleBlock read-fields rust 1
         clearance = Get-ExampleBlock read-clearance rust
@@ -259,26 +260,27 @@ function New-InventoryTrial {
         authorisation = $authorisation + [char]10 + '#[path = "responses.rs"]' + [char]10 + 'mod responses;' + [char]10
     }
     $expected = @{
-        lib = 'E0D41907A3D6FA1E45D921854D3E9F667FEC19773AA5F17C5B54E9AB91229EF5'
+        lib = '2DA8A9677DE3D48449794D819DF08DD1BFCD3E057DC33E6B01CD8C652B7807D7'
         binding = 'D66206EC5F3A05299285F025B7818510F986068B0C128F4FE39A138ECA7B5697'
         proof = 'B7A7549E0EA5D7D0AF103027985CE74351758A814B093C7FF662247D6AE5291D'
         proof_input = '97AB4AA101AF2921CFDF92F71B4D6D011524AB8A56E54E26DA4118792C2B069E'
         surface = 'EC87EC91E4ABAB33A417BB1A002B9422AF22E0D5A359BA5D6AD89D815956658B'
         raw_replies = '9E6FE7DB1D0A732C82CFE06C08EF1922FE1A39C7D974BBE5549E5D6B531635DE'
-        receipt = 'D3CAA270E2366046447FBDC989C4F8E62E3F8C9C44ACAFF0967E9EE65B1628F6'
-        records = 'DFE61D94896F23180DA1E4D7AA435B337C505BE3E2B2CF59592DD161D1E4E26E'
+        receipt = 'F18D552F8491F0BBDD6EC17E6340EB1E4C2E3B87E7D3373D38126A8CCF10E75F'
+        records = '73541C6BDF00EDAC708F6C3F77864292DFBB5849A9E5258B2C9B3DBD325EB8E4'
         page_batch = '644D9D24913D1395F5D0BDDC20925C1F2BC08288B67DF721F84DCF5EA8D0C36A'
         page_cases = '48B6DD670CE9FE20E44C9FA1F8BD2B51410DB891DD6006539E7EA5DB19CB8B4E'
         page_matrix = 'EC9B30F24FE1FD777DC0B8A48A2595AFD6D8A02D3B6722DCB6F3948AD24C593D'
-        writes = 'E90849FB90F23A80F3BF6E59E6C63A9DA2EEDDE83111CD619130FF04A1AF9F04'
-        write_cases = '3AFEBAD1DA0F277A0DB416D4A70A77BEF0DC2034E39EEF95729F051BC940B912'
+        writes = '1932B3115901415EB783E54A19A8CEFCAAEE928DCC3D3F8DF0DBB67ED73D6CED'
+        write_cases = 'B567C70CA4F302BD456E9CFEBDBEE61F45CD760F44EFB385475B3DF7F7176DA7'
+        write_receipts = 'A2D1F0D1F9F8C384DF6A8E302BB3198BDE6EFD13A68A0D72B8011140258E23E0'
         read_fields = '926F2C1E8DBB2EC6516E22EF7F7C9C8019DFB4573AE03211A3FD75C968B43B4E'
         scalar = '403B85EF59F5F04553C222C9B669DBE1EBB3E9673ED3DD1A1CC709186BC67F70'
         clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
         read_cases = 'AB3364A403A79B97C774C49EC33BED1B849861E9A6E7D776829C468BBB8A89FF'
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
-        receipt_fields = 'B6ED90EF2A0FF60F2D3D15D5E1A2F4C60EE69A15057AD76D830E7BE29D4C3870'
-        upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
+        receipt_fields = '2DB24901A9A7B7D01B050FFDF1B9C34E6AA1948F68B009C6C197C2D930F9EABC'
+        upload = 'ACA97660FE9468D9092E2DA5FC38579EB6516BA763D3C2A0AE63111353D96AB1'
         refusal = 'CA5CB8115C13E03368E74633823B3989D5642A441DCEBD333EB1DD54CC7DDCAD'
         progress = 'D038344F875F61AA11749F3F72C24E2E7C65AA3E28DF2A6AD0782FC27568E9AE'
         response_cases = '71E4FB92EB9FB5A7CFD7B423F4AE3FF848D7A0A812C5F3F32F05E5B15F6E43AB'
@@ -330,17 +332,19 @@ Check eight [write cases](write-cases.md) through the same
 bounded reader. Both sets use the [equipment count matrix](read-cases.md#equipment-count-matrix)
 to check 3,300 raw inputs. The shared [identifier rule](identifiers.md) covers
 these reads and writes, record receipts and upload receipts.
+The record target also runs four
+[receipt budget checks](receipt-fields.md#token-limits-before-decoding),
+seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md)
+and six [request and response checks](write-receipts.md). It requires 98 tests.
 For each trace omit the call, assign it to the model project and supply
 a changed service result in separate runs. All 39 controls failed as expected.
 
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 86 library tests before
+and its grammar, limit and fixture tests. Require 68 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
-four [receipt budget checks](receipt-fields.md#token-limits-before-decoding),
-seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 eight [progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),
 four [proof structure tests](proof-shape.md), five [proof input tests](proof-input.md)
@@ -365,11 +369,8 @@ mod checks;
 mod fixtures;
 mod flat;
 mod grammar;
-mod receipt;
-mod receipt_fields;
 mod refusal;
 mod surface;
-mod upload;
 mod wire;
 
 #[test]
