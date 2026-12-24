@@ -516,6 +516,34 @@ msgid "Each change takes effect at once, and you can undo it."
 msgstr "Jede Änderung wirkt sofort, und du kannst sie rückgängig machen."
 
 #: src/projects.md
+msgid "Files in a Project"
+msgstr "Dateien in einem Projekt"
+
+#: src/projects.md
+msgid "_Drawing > Attached files…_ lists the files that belong to the selected note. _Attach…_ copies a file of up to 50 MiB into the Project, so it is still there when the original has moved. All files together can have 200 MiB."
+msgstr "_Zeichnung > Angehängte Dateien …_ zeigt die Dateien, die zu der ausgewählten Notiz gehören. _Anhängen …_ kopiert eine Datei von höchstens 50 MiB in das Projekt; sie ist also auch dann noch da, wenn das Original woanders liegt. Alle Dateien zusammen dürfen 200 MiB haben."
+
+#: src/projects.md
+msgid "Give the file a title. Spurwerk does not keep the name of the original file."
+msgstr "Gib der Datei einen Titel. Den Namen der ursprünglichen Datei behält Spurwerk nicht."
+
+#: src/projects.md
+msgid "For an image, write what it shows, so that people who do not see it know too. If it only decorates, mark it as decoration."
+msgstr "Schreib bei einem Bild dazu, was es zeigt, damit auch Menschen es wissen, die es nicht sehen. Dient es nur als Schmuck, dann kennzeichne es so."
+
+#: src/projects.md
+msgid "_Export…_ writes the file to your disk again, to open it in another program."
+msgstr "_Exportieren …_ schreibt die Datei wieder auf deine Festplatte, damit du sie in einem anderen Programm öffnen kannst."
+
+#: src/projects.md
+msgid "_Remove_ takes the file away from the note. The next time you save, it is gone from the Project too."
+msgstr "_Entfernen_ nimmt die Datei von der Notiz weg. Beim nächsten Speichern ist sie auch aus dem Projekt verschwunden."
+
+#: src/projects.md
+msgid "From photos and other JPEG and PNG images, Spurwerk removes the metadata, such as the place, the time and the camera. Every other file stays exactly as it is, with its own metadata, for example the name of its author. Whoever gets the Project can read them."
+msgstr "Aus Fotos und anderen Bildern im Format JPEG oder PNG entfernt Spurwerk die Metadaten, etwa Ort, Zeit und Kamera. Jede andere Datei bleibt genau so, wie sie ist, mit ihren eigenen Metadaten, zum Beispiel dem Namen ihres Autors. Wer das Projekt bekommt, kann sie lesen."
+
+#: src/projects.md
 msgid "Undo"
 msgstr "Rückgängig machen"
 
@@ -862,6 +890,10 @@ msgstr "Ein Werkzeug bleibt, bis du Esc drückst. Enden springen auf freie Gleis
 #: src/plan.md
 msgid "To enter all measures yourself, choose _New drawing object by measures…_. _Change drawing object…_, like the panel _Inspector_, changes the object that you selected. There you can also give a note a link to a page on the web. _Open link_ in the menu _Drawing_ opens it in your browser."
 msgstr "Um alle Maße selbst einzugeben, wähle _Neues Zeichenobjekt nach Maß…_. _Zeichenobjekt ändern…_ ändert wie der Bereich _Eigenschaften_ das ausgewählte Objekt. Dort kannst du einer Notiz auch einen Link zu einer Seite im Web geben. _Link öffnen_ im Menü _Zeichnung_ öffnet ihn in deinem Browser."
+
+#: src/plan.md
+msgid "A note can also hold files, such as a photo, a drawing or a manual: select it and choose _Attached files…_ in the menu _Drawing_. [Files in a Project](projects.md#files-in-project) says what happens to them."
+msgstr "Eine Notiz kann auch Dateien enthalten, etwa ein Foto, eine Zeichnung oder eine Anleitung: Wähle sie aus und dann _Angehängte Dateien …_ im Menü _Zeichnung_. [Dateien in einem Projekt](projects.md#files-in-project) sagt, was mit ihnen geschieht."
 
 #: src/plan.md
 msgid "Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."

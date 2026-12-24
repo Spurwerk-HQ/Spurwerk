@@ -204,6 +204,7 @@ impl ProjectFlow {
             | ProjectNotice::NotExported(..)
             | ProjectNotice::NotKept(_)
             | ProjectNotice::NotImported(..)
+            | ProjectNotice::NotAttached(..)
             | ProjectNotice::CatalogueNotSaved(_)
             | ProjectNotice::CatalogueUnread(_) => None,
         }

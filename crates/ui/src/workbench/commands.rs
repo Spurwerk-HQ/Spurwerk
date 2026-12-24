@@ -95,6 +95,9 @@ impl Workbench {
                     self.dialog = Some(OpenDialog::Drawing(dialog));
                 }
                 Some(DrawingAction::OpenLink(page)) => self.pages.open(ui, Page::Web(page)),
+                Some(DrawingAction::Attachments(note)) => {
+                    self.project.show_attachments(ui, note);
+                }
                 None => {}
             },
             Command::Arrange(command) => match command.arranged(&situation) {

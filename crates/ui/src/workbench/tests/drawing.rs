@@ -14,7 +14,7 @@ use super::*;
 use crate::project_desk::ProjectAccess;
 
 /// A window with one drawing object of this kind, which is selected.
-fn with(kind: &str, text: Option<&str>) -> Window {
+pub(super) fn with(kind: &str, text: Option<&str>) -> Window {
     let mut window = track::editing();
     window.open_drawing("command-new-drawing");
     window.pick_text("Kind", kind);
@@ -27,7 +27,7 @@ fn with(kind: &str, text: Option<&str>) -> Window {
 }
 
 impl Window {
-    fn open_drawing(&mut self, command: &'static str) {
+    pub(super) fn open_drawing(&mut self, command: &'static str) {
         let (menu, command) = (self.text("menu-drawing"), self.text(command));
         self.go_to_item(&menu, &command);
         self.press(Modifiers::NONE, Key::Enter);
@@ -35,7 +35,7 @@ impl Window {
     }
 
     /// Types into a field of several lines.
-    fn write(&mut self, label: &str, text: &str) {
+    pub(super) fn write(&mut self, label: &str, text: &str) {
         let field = self
             .harness
             .get_by_role_and_label(Role::MultilineTextInput, label);
@@ -64,7 +64,7 @@ impl Window {
         self.press(Modifiers::NONE, Key::Tab);
     }
 
-    fn shapes(&mut self) -> Vec<DrawingShape> {
+    pub(super) fn shapes(&mut self) -> Vec<DrawingShape> {
         let state = self.harness.state_mut().project.state();
         let drawings = state.project.track().drawings();
         drawings.map(|drawing| drawing.shape.clone()).collect()

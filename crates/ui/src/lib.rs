@@ -5,6 +5,10 @@
 
 pub mod api;
 mod arrange_command;
+mod attachment_desk;
+mod attachment_dialog;
+mod attachment_form;
+mod attachment_text;
 mod autosave;
 mod autosave_page;
 mod browser;

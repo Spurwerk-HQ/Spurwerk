@@ -107,7 +107,7 @@ impl Files {
 }
 
 impl Content {
-    fn execute(&mut self, edit: Edit) {
+    pub(super) fn execute(&mut self, edit: Edit) {
         if let Some(editor) = &mut self.editor {
             editor.execute(edit).unwrap();
             self.state.project = Arc::new(editor.project().clone());
@@ -128,6 +128,10 @@ impl ProjectDesk for FakeDesk {
                 let (exporter, title) = (exporter.as_str(), &document.title);
                 format!("{exporter} into {} with the title '{title}'", file.name())
             }
+            ProjectRequest::Export(file, ExportJob::Attachment(attachment)) => {
+                format!("{} into {}", attachment.media_type().name(), file.name())
+            }
+            ProjectRequest::Attach(note, file) => format!("attach {} to {note:?}", file.name()),
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
             ProjectRequest::Edit(edit) => {
@@ -393,7 +397,7 @@ fn an_untitled_project_is_saved_where_the_user_says() {
     let questions = window.files.0.borrow().questions.clone();
     assert_eq!(questions.len(), 1);
     assert_eq!(questions[0].purpose, purpose);
-    assert_eq!(questions[0].kind.extension, "spwk");
+    assert_eq!(questions[0].kind.extension, Some("spwk"));
 }
 
 #[test]

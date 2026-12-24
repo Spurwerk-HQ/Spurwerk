@@ -18,6 +18,7 @@ use spwk_ui::api::SaveProblem;
 
 use super::*;
 
+mod attachments;
 mod catalogue;
 mod checks;
 mod exports;

@@ -16,6 +16,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
+use crate::attachment_text;
 use crate::catalogue_text;
 use crate::command;
 use crate::project_desk::Changes;
@@ -217,6 +218,10 @@ pub(crate) fn notice(
         ProjectNotice::NotImported(file, failure) => (
             MessageId::new("import-failed-title"),
             vec![catalogue_text::not_imported(file, *failure, translator)],
+        ),
+        ProjectNotice::NotAttached(file, failure) => (
+            MessageId::new("attach-failed-title"),
+            vec![attachment_text::not_attached(file, *failure, translator)],
         ),
         ProjectNotice::CatalogueNotSaved(problem) => (
             MessageId::new("catalogue-not-changed-title"),

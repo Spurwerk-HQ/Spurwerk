@@ -6,11 +6,14 @@
 use glam::DVec2;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
 
+use crate::attachment_dialog;
+use crate::attachment_dialog::AttachmentAccess;
 use crate::drawing_dialog::DrawingDialog;
 use crate::drawing_dialog::DrawingUse;
 use crate::project_desk::ProjectAccess;
@@ -30,10 +33,12 @@ pub(crate) enum DrawingCommand {
     Change,
     /// Opens the link of the selected note in the browser.
     OpenLink,
+    /// Lists the files that belong to the selected note.
+    Attachments,
 }
 
 impl DrawingCommand {
-    pub(crate) const ALL: [Self; 3] = [Self::New, Self::Change, Self::OpenLink];
+    pub(crate) const ALL: [Self; 4] = [Self::New, Self::Change, Self::OpenLink, Self::Attachments];
 
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
@@ -41,6 +46,7 @@ impl DrawingCommand {
             Self::New => "new-drawing",
             Self::Change => "change-drawing",
             Self::OpenLink => "open-link",
+            Self::Attachments => "attachments",
         }
     }
 
@@ -49,6 +55,7 @@ impl DrawingCommand {
             Self::New => MessageId::new("command-new-drawing"),
             Self::Change => MessageId::new("command-change-drawing"),
             Self::OpenLink => MessageId::new("command-open-link"),
+            Self::Attachments => MessageId::new("command-attachments"),
         }
     }
 
@@ -79,6 +86,15 @@ impl DrawingCommand {
                 };
                 return note.link.clone().map(DrawingAction::OpenLink);
             }
+            Self::Attachments => {
+                let drawing = selected(situation)?;
+                let DrawingShape::Note(note) = &drawing.shape else {
+                    return None;
+                };
+                let access = attachment_dialog::access(situation.project, drawing.id);
+                let has_use = access == AttachmentAccess::Editable || !note.files.is_empty();
+                return has_use.then_some(DrawingAction::Attachments(drawing.id));
+            }
         };
         Some(DrawingAction::Ask(DrawingDialog::new(purpose, shape)))
     }
@@ -91,6 +107,8 @@ pub(crate) enum DrawingAction {
     Ask(DrawingDialog),
     /// Opens a page of the web.
     OpenLink(WebAddress),
+    /// Lists the files of this note.
+    Attachments(ObjectId),
 }
 
 /// The drawing object that alone is selected.

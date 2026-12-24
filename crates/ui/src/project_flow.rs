@@ -3,6 +3,7 @@
 
 //! New, Open, Save and closing the window, with every question they ask before something is lost.
 
+mod attachments;
 mod chooser;
 mod dialogs;
 mod imports;
@@ -22,8 +23,12 @@ use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_project::api::CommandError;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Kit;
 
+use self::attachments::AttachmentCopy;
+use crate::attachment_dialog::AttachmentDialog;
+use crate::attachment_form::AttachmentForm;
 use crate::catalogue_text;
 use crate::data_set_dialog::DataSetDialog;
 use crate::export_dialog::Export;
@@ -80,6 +85,10 @@ enum Goal {
     Save(Option<Next>),
     Export(Export),
     Import(CatalogueImporterDescriptor),
+    /// Adding a file to this note.
+    Attach(ObjectId),
+    /// Writing a file of a note.
+    ExportAttachment(AttachmentCopy),
 }
 
 /// How far the user has come. Until the way is done, the window takes no other command.
@@ -102,6 +111,12 @@ enum Step {
     Removing(Arc<ImportedSet>),
     /// Shows what an import would bring.
     Importing(ImportDialog),
+    /// Shows the files of a note.
+    ShowingAttachments(AttachmentDialog),
+    /// Asks what a file of a note is.
+    Describing(AttachmentForm),
+    /// Waits for a file that is read for this note.
+    Attaching(ObjectId),
     Opening,
     Saving(Next),
 }
@@ -279,14 +294,24 @@ impl ProjectFlow {
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
             Step::Removing(set) => self.removal_dialog(ui, kit, translator, set),
             Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
-            step @ (Step::Idle | Step::Settling(_) | Step::Opening | Step::Saving(_)) => step,
+            Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
+            Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
+            step @ (Step::Idle
+            | Step::Settling(_)
+            | Step::Attaching(_)
+            | Step::Opening
+            | Step::Saving(_)) => step,
         };
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
         }
         let is_waiting = matches!(
             self.step,
-            Step::Settling(_) | Step::Choosing(_) | Step::Opening | Step::Saving(_)
+            Step::Settling(_)
+                | Step::Choosing(_)
+                | Step::Attaching(_)
+                | Step::Opening
+                | Step::Saving(_)
         );
         let state = self.desk.state();
         if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
@@ -310,6 +335,7 @@ impl ProjectFlow {
             match message {
                 ProjectMessage::Exported(file) => self.done.push(Done::Export(file)),
                 ProjectMessage::Imported(set) => self.done.push(Done::Import(set)),
+                ProjectMessage::Attached(note) => self.describe_last(note),
                 ProjectMessage::Refused(reason) => self.done.push(Done::Refused(reason)),
                 ProjectMessage::Preview(preview) => {
                     self.step = Step::Importing(ImportDialog::new(preview));
@@ -334,6 +360,9 @@ impl ProjectFlow {
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
             Step::Opening if !is_busy => Step::Idle,
+            Step::Attaching(note) if !is_busy && self.notice.is_none() => {
+                Step::ShowingAttachments(AttachmentDialog::new(note))
+            }
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
@@ -343,6 +372,9 @@ impl ProjectFlow {
             | Step::ShowingDataSets(_)
             | Step::Removing(_)
             | Step::Importing(_)
+            | Step::ShowingAttachments(_)
+            | Step::Describing(_)
+            | Step::Attaching(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         }

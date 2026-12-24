@@ -76,7 +76,10 @@ impl PathDialog {
             FilePurpose::Open => String::new(),
             FilePurpose::Save { suggested_name } => {
                 let name = suggested_name.replace(FORBIDDEN, "-");
-                format!("{name}.{}", question.kind.extension)
+                match question.kind.extension {
+                    Some(extension) => format!("{name}.{extension}"),
+                    None => name,
+                }
             }
         };
         Self {
@@ -210,12 +213,14 @@ fn place(path: &str, question: &FileQuestion) -> Option<FileLocation> {
     if !whole.is_absolute() {
         return None;
     }
-    let extension = question.kind.extension;
     let is_folder = path.ends_with(['/', MAIN_SEPARATOR_STR.chars().next()?]);
-    let has_extension = whole
-        .extension()
-        .is_some_and(|own| own.eq_ignore_ascii_case(extension));
-    if matches!(question.purpose, FilePurpose::Save { .. }) && !is_folder && !has_extension {
+    if let Some(extension) = question.kind.extension
+        && matches!(question.purpose, FilePurpose::Save { .. })
+        && !is_folder
+        && !whole
+            .extension()
+            .is_some_and(|own| own.eq_ignore_ascii_case(extension))
+    {
         whole.as_mut_os_string().push(format!(".{extension}"));
     }
     Some(FileLocation::new(whole))
@@ -257,7 +262,7 @@ mod tests {
             title: "Title".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: "spwk",
+                extension: Some("spwk"),
             },
         }
     }
@@ -290,6 +295,9 @@ mod tests {
             named(format!(" \"{}\" ", whole("Plan.spwk")), &save),
             expected
         );
+        let mut any = save.clone();
+        any.kind.extension = None;
+        assert_eq!(named(whole("Plan"), &any), Some(whole("Plan")));
         assert_eq!(named(whole("Plan.v2"), &save), Some(whole("Plan.v2.spwk")));
         assert_eq!(named(whole(""), &save), Some(whole("")));
         let open = question(FilePurpose::Open);

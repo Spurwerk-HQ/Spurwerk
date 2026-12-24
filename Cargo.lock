@@ -3462,6 +3462,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "glam",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-data-root",
  "spwk-document",
@@ -3485,6 +3486,7 @@ dependencies = [
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "spwk-ui",
  "thiserror 2.0.21",
 ]
@@ -3852,6 +3854,7 @@ dependencies = [
  "egui_tiles",
  "glam",
  "proptest",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-document",
  "spwk-document-builder",
@@ -3864,6 +3867,7 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "spwk-theme",
  "spwk-track",
  "spwk-ui-canvas",

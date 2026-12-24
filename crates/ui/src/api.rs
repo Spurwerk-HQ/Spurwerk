@@ -19,6 +19,7 @@ use crate::docking::desktop;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
 
+pub use crate::attachment_desk::AttachFailure;
 pub use crate::autosave::Autosave;
 pub use crate::autosave::AutosaveInterval;
 pub use crate::autosave::AutosaveSwitch;

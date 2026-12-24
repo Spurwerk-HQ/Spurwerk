@@ -35,6 +35,7 @@ use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
 mod arrange;
+mod attachments;
 mod catalogue;
 mod clipboard;
 mod desktop;
@@ -749,19 +750,29 @@ fn everything_fits_the_smallest_window_at_every_scale() {
     }
 }
 
-/// Checks that the focus is inside the window and that no text is cut but the title of a tab,
-/// which shows in full in its tooltip.
+/// Checks that the focus is inside the window and that no text is cut but the title of a tab and
+/// the cell of a table, which show in full in their tooltips.
 fn assert_fits(window: &Window, case: &str) {
     assert_fits_in(window, window.harness.ctx.content_rect(), case);
 }
 
-/// Checks the same for what lies within `content`.
+/// Checks the same for what lies within `content` and above its background.
 fn assert_fits_in(window: &Window, content: Rect, case: &str) {
     let harness = &window.harness;
     if let Some(focused) = harness.query_by(is_focused) {
         assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
     }
-    let shapes = harness.output().shapes.iter();
+    let shapes = &harness.output().shapes;
+    let is_background = |shape: &Shape| {
+        let place = shape.visual_bounding_rect();
+        matches!(shape, Shape::Rect(_))
+            && place.contains_rect(content)
+            && place.width() < content.width() + 4.0
+    };
+    let behind = shapes
+        .iter()
+        .rposition(|clipped| is_background(&clipped.shape));
+    let shapes = shapes.iter().skip(behind.unwrap_or_default());
     let cut: Vec<_> = shapes
         .filter(|clipped| content.contains_rect(clipped.shape.visual_bounding_rect()))
         .filter_map(|clipped| {
@@ -770,7 +781,13 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
             };
             text.galley.elided.then(|| text.galley.text().to_owned())
         })
-        .filter(|text| harness.query_by_role_and_label(Role::Tab, text).is_none())
+        .filter(|text| {
+            let mut may_be_cut = [Role::Tab, Role::GridCell].into_iter();
+            !may_be_cut.any(|role| {
+                let mut found = harness.query_all_by_role_and_label(role, text);
+                found.next().is_some()
+            })
+        })
         .collect();
     assert!(cut.is_empty(), "{case}: cut are {cut:?}");
 }

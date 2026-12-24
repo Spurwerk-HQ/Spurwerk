@@ -40,6 +40,7 @@ headless = []
 minimal = ["desktop"]
 # One feature per optional component.
 desktop = [
+    "dep:spwk-attachment",
     "dep:spwk-catalogue",
     "dep:spwk-document",
     "dep:spwk-export-image",
@@ -64,6 +65,7 @@ workspace-operate = ["desktop"]
 
 [dependencies]
 anyhow.workspace = true
+spwk-attachment = { workspace = true, optional = true }
 spwk-catalogue = { workspace = true, optional = true }
 spwk-data-root.workspace = true
 spwk-document = { workspace = true, optional = true }
@@ -92,3 +94,4 @@ spwk-ui = { workspace = true, optional = true }
 glam.workspace = true
 spwk-geometry.workspace = true
 spwk-testkit.workspace = true
+spwk-track.workspace = true

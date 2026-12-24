@@ -7,6 +7,7 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
@@ -18,7 +19,9 @@ use spwk_project::api::Command;
 use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ObjectId;
 
+use crate::attachment_desk::AttachFailure;
 use crate::autosave::Autosave;
 use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
@@ -52,6 +55,8 @@ pub enum ProjectRequest {
     Export(FileLocation, ExportJob),
     /// Edits the Project.
     Edit(Command),
+    /// Reads a file and adds it to this note.
+    Attach(ObjectId, FileLocation),
     /// Undoes the last edit.
     Undo,
     /// Does the last undone edit again.
@@ -87,6 +92,8 @@ pub enum ExportJob {
         /// The document.
         document: Arc<Document>,
     },
+    /// A file that belongs to a note, as the Project holds it.
+    Attachment(Box<Attachment>),
 }
 
 /// Tells an earlier version from all others.
@@ -231,6 +238,8 @@ pub enum ProjectMessage {
     Exported(String),
     /// This is what an import would bring.
     Preview(Arc<ImportPreview>),
+    /// A file belongs to this note now, as its last one.
+    Attached(ObjectId),
     /// The Project did not take the last edit.
     Refused(CommandError),
     /// These articles are in the Catalogue now.
@@ -263,6 +272,8 @@ pub enum ProjectNotice {
     MissingArticles(Vec<MissingCollection>),
     /// The file with this name cannot be imported.
     NotImported(String, ImportFailure),
+    /// The file with this name was not attached.
+    NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.
     CatalogueNotSaved(SaveProblem),
     /// This number of files of the Catalogue cannot be used.

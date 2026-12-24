@@ -19,6 +19,7 @@ workspace = true
 eframe.workspace = true
 egui_tiles.workspace = true
 glam.workspace = true
+spwk-attachment.workspace = true
 spwk-catalogue.workspace = true
 spwk-document.workspace = true
 spwk-document-builder.workspace = true
@@ -39,6 +40,7 @@ thiserror.workspace = true
 winit.workspace = true
 
 [dev-dependencies]
+spwk-testkit.workspace = true
 egui_kittest.workspace = true
 proptest.workspace = true
 

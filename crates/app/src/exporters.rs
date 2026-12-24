@@ -67,6 +67,7 @@ impl Exporters {
                 let found = all.find(|one| one.descriptor().component.id == *exporter);
                 found.ok_or_else(|| missing(*exporter))?.export(document)
             }
+            ExportJob::Attachment(attachment) => Ok(attachment.content().to_vec()),
         };
         Ok(content?)
     }

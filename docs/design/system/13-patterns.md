@@ -202,3 +202,21 @@ of ours takes its place, so that no command ends in a dead end.
 - A file that exists is replaced only after a confirmation with the destructive button "Replace";
   "Cancel" there leads back to the path.
 - The window never waits for the disk; a place that does not answer leaves the dialog usable.
+
+## 15. Files that belong to a note
+
+The Project holds a copy of each file, so nothing opens another program and nothing looks for a file
+on the disk again (R-TRK-12, ADR-0005 rule 3).
+
+- "Attached files…" in the menu "Drawing" opens a list of the files of the selected note: title, kind,
+  size and, for an image, its description, "Missing" or "Decorative". The text above says that whoever
+  gets the Project gets the files too.
+- "Attach…" is the default button; "Describe…", "Export…" and the destructive "Remove" act on the
+  selected row and are missing while there is none. Undo brings a removed file back, so nothing asks
+  first. Of a Project that can only be read, only "Export…" remains.
+- After a file is attached, a dialog asks for its title; the file's own name is not kept, because it
+  often tells more than its owner means to tell. For an image it also asks what the image shows, or for
+  the mark that it is only decoration. It can stay empty until the image goes into an exported document.
+- The same dialog says what happens to the metadata: an image is stored without them, any other file
+  keeps its own, which whoever gets the Project can read (R-SEC-3).
+- A file that cannot be attached is named with the reason, and nothing has changed.

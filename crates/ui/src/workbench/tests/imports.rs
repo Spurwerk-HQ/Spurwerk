@@ -128,7 +128,7 @@ impl Window {
         assert!(self.has_dialog());
     }
 
-    fn tell(&mut self, message: impl Into<ProjectMessage>) {
+    pub(super) fn tell(&mut self, message: impl Into<ProjectMessage>) {
         let message = message.into();
         self.files
             .change(|content| content.messages.push_back(message));
@@ -139,7 +139,7 @@ impl Window {
         self.harness.query_all_by_label_contains(text).count() > 0
     }
 
-    fn enter_on(&mut self, id: &'static str) {
+    pub(super) fn enter_on(&mut self, id: &'static str) {
         let label = self.text(id);
         self.tab_to(&label);
         self.press(Modifiers::NONE, Key::Enter);
@@ -159,7 +159,7 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extension, "xtp");
+        assert_eq!(question.kind.extension, Some("xtp"));
     });
     window.harness.run();
     let read = "import-xtrackcad reads example.xtp";

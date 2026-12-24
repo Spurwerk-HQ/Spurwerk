@@ -7,6 +7,8 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_attachment::api::Attachment;
+use spwk_attachment::api::AttachmentError;
 use spwk_catalogue::api::Catalogue;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
@@ -21,6 +23,7 @@ use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::Storage;
 use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_store_autosave::api::AutosaveError;
 use spwk_store_catalogue::api::CatalogueError;
 use spwk_ui::api::Autosave;
@@ -36,6 +39,13 @@ use crate::log::event::Loggable;
 use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::version_keeper::VersionKeeper;
+
+/// A note of the Project that was opened as this one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NotePlace {
+    pub(crate) opening: u64,
+    pub(crate) note: ObjectId,
+}
 
 /// Something to do with a file.
 #[derive(Debug)]
@@ -79,6 +89,8 @@ pub(crate) enum FileJob {
         /// The number of the state that `project` is.
         state: u64,
     },
+    /// Reads a file that is to belong to this note.
+    Attach(NotePlace, FileLocation),
     /// Notes something about earlier versions.
     Note(VersionNote),
     /// Reads what a file of another program would bring into the Catalogue.
@@ -116,6 +128,8 @@ pub(crate) enum FileResult {
     Exported(FileLocation, Result<(), FileProblem>),
     /// The state with this number was kept or not.
     Kept(u64, Result<(), FileProblem>),
+    /// A file for this note was read or not.
+    Attached(NotePlace, FileLocation, Result<Attachment, FileProblem>),
     /// The versions follow what was noted.
     Noted,
     /// This is what an import would bring.
@@ -142,6 +156,9 @@ pub(crate) enum FileProblem {
     /// The file is not imported.
     #[error(transparent)]
     Import(#[from] ImportError),
+    /// The file cannot belong to a note.
+    #[error(transparent)]
+    Attachment(#[from] AttachmentError),
     /// This build has no such exporter or importer.
     #[error("there is no component {0}")]
     NoComponent(&'static str),
@@ -255,6 +272,11 @@ impl FileWorker<'_> {
                 self.note("no version kept", kept.as_ref().err());
                 FileResult::Kept(state, kept)
             }
+            FileJob::Attach(note, file) => {
+                let read = self.read_attachment(&file);
+                self.note("not attached", read.as_ref().err());
+                FileResult::Attached(note, file, read)
+            }
             FileJob::Note(note) => {
                 match note {
                     VersionNote::Autosave(autosave) => self.versions.set(autosave),
@@ -296,6 +318,13 @@ impl FileWorker<'_> {
     fn read_version(&mut self, version: VersionKey) -> Result<Opened<Project>, FileProblem> {
         let content = self.versions.read(version, self.limit())?;
         Ok(self.storage.read(&content)?)
+    }
+
+    fn read_attachment(&self, file: &FileLocation) -> Result<Attachment, FileProblem> {
+        let limit = u64::try_from(Attachment::MAX_BYTES).unwrap_or(u64::MAX);
+        let content = self.files.read(file, ByteLimit::new(limit))?;
+        let extension = file.as_path().extension().unwrap_or_default();
+        Ok(Attachment::new(&content, &extension.to_string_lossy())?)
     }
 
     fn write(

@@ -10,6 +10,7 @@ use spwk_ports_storage::api::PartReport;
 use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::WriteError;
 use spwk_store_catalogue::api::CatalogueError;
+use spwk_ui::api::AttachFailure;
 use spwk_ui::api::ImportFailure;
 use spwk_ui::api::MissingPart;
 use spwk_ui::api::MissingReason;
@@ -18,6 +19,7 @@ use spwk_ui::api::ProjectPart;
 use spwk_ui::api::SaveProblem;
 
 use crate::project_files::FileProblem;
+
 pub(super) fn missing_part(report: PartReport) -> Option<MissingPart> {
     let part = match report.part {
         spwk_format_project::api::PROJECT => ProjectPart::Settings,
@@ -52,6 +54,7 @@ pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)
@@ -72,6 +75,7 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_) => SaveProblem::NotWritten,
@@ -91,9 +95,28 @@ pub(super) const fn import_failure(problem: &FileProblem) -> ImportFailure {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected => ImportFailure::Unreadable,
+    }
+}
+
+pub(super) fn attach_failure(problem: &FileProblem) -> AttachFailure {
+    match problem {
+        FileProblem::File(FileError::NotFound) => AttachFailure::Missing,
+        FileProblem::File(FileError::Denied) => AttachFailure::Denied,
+        FileProblem::File(FileError::TooLarge) => AttachFailure::TooLarge,
+        FileProblem::Attachment(error) => AttachFailure::from(*error),
+        FileProblem::File(_)
+        | FileProblem::Read(_)
+        | FileProblem::Write(_)
+        | FileProblem::Export(_)
+        | FileProblem::Import(_)
+        | FileProblem::NoComponent(_)
+        | FileProblem::Catalogue(_)
+        | FileProblem::Versions(_)
+        | FileProblem::Protected => AttachFailure::Unreadable,
     }
 }

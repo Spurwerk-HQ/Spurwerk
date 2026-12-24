@@ -37,6 +37,22 @@ says when the folder does not exist and asks before it replaces a file.
 
 Each change takes effect at once, and you can undo it.
 
+## Files in a Project {#files-in-project}
+
+*Drawing > Attached files…* lists the files that belong to the selected note. *Attach…* copies a file
+of up to 50 MiB into the Project, so it is still there when the original has moved. All files together
+can have 200 MiB.
+
+- Give the file a title. Spurwerk does not keep the name of the original file.
+- For an image, write what it shows, so that people who do not see it know too. If it only decorates,
+  mark it as decoration.
+- *Export…* writes the file to your disk again, to open it in another program.
+- *Remove* takes the file away from the note. The next time you save, it is gone from the Project too.
+
+From photos and other JPEG and PNG images, Spurwerk removes the metadata, such as the place, the time
+and the camera. Every other file stays exactly as it is, with its own metadata, for example the name of
+its author. Whoever gets the Project can read them.
+
 ## Undo {#undo}
 
 *Edit > Undo* takes the last change back, and *Redo* does it again. The menu names the change. You can
