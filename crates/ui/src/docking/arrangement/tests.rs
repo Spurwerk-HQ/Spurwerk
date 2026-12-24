@@ -171,6 +171,29 @@ fn the_tab_in_front_stays_when_one_before_it_goes() {
 }
 
 #[test]
+fn extreme_shares_of_nested_parts_stay_above_zero() {
+    let parts = |shares: [f32; 2], panels: [Panel; 2]| {
+        let parts = shares.into_iter().zip(panels);
+        let parts = parts.map(|(share, panel)| Part {
+            share,
+            area: group(&[panel], 0),
+        });
+        Area::split(Direction::Row, parts.collect()).unwrap()
+    };
+    let inner = parts(
+        [f32::MIN_POSITIVE, f32::MAX],
+        [Panel::Inspector, Panel::Objects],
+    );
+    let outer = [
+        (f32::MIN_POSITIVE, inner),
+        (f32::MAX, group(&[Panel::TrackPlan], 0)),
+    ];
+    let outer = outer.map(|(share, area)| Part { share, area });
+    let area = Area::split(Direction::Row, outer.into()).unwrap();
+    assert!(is_tidy(&area), "{area:?}");
+}
+
+#[test]
 fn wrong_shares_become_usual_ones() {
     for share in [0.0, -1.0, f32::NAN, f32::INFINITY] {
         let parts = [Panel::TrackPlan, Panel::Objects].map(|panel| Part {
