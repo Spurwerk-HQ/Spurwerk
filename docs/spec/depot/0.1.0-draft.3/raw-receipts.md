@@ -25,9 +25,9 @@ Only splitting a lot returns a second distinct ID in `created`.
 
 The [shared reader](receipt-fields.md) accepts either field set in any order.
 A match consumes the name after JSON unescaping. Reject a missing, repeated or
-extra name at either level. Limit the whole input to one MiB before
-decoding. The visitor never builds a JSON tree. Serde can allocate
-temporary storage for escaped text within that limit.
+extra name at either level. Limit the whole input to one MiB and check
+[token lengths](receipt-fields.md#token-limits-before-decoding) before
+decoding. The visitor never builds a JSON tree.
 
 A matching receipt is eligible for further review. It does not settle a
 queue entry. Verify the pairing, current permissions, request lifetime and

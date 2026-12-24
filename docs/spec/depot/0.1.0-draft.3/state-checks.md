@@ -277,7 +277,7 @@ function New-InventoryTrial {
         clearance = 'E79F7E731F45D56303FD39BB6593AF72B0E75EA8BA793631FE3D051C37DCB6D5'
         read_cases = 'AB3364A403A79B97C774C49EC33BED1B849861E9A6E7D776829C468BBB8A89FF'
         identifier = 'B9978E40C05DDF64BDF1590A4D412DB28B39CC6FE293E3185BBFE4CC6C01769C'
-        receipt_fields = 'E0EE9ED1BAC0E926AFAA6B19EE172A03A2D5E8B3975B4D80D9FC86AE0F60DDED'
+        receipt_fields = 'B6ED90EF2A0FF60F2D3D15D5E1A2F4C60EE69A15057AD76D830E7BE29D4C3870'
         upload = '837BCC52AF5EFD88D7EE29D10B5B90471EEFED37FAB61E16CE24F05AD7FDF22F'
         refusal = 'CA5CB8115C13E03368E74633823B3989D5642A441DCEBD333EB1DD54CC7DDCAD'
         progress = 'D038344F875F61AA11749F3F72C24E2E7C65AA3E28DF2A6AD0782FC27568E9AE'
@@ -336,9 +336,10 @@ a changed service result in separate runs. All 39 controls failed as expected.
 ## JSON envelope checks
 
 Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
-and its grammar, limit and fixture tests. Require 82 library tests before
+and its grammar, limit and fixture tests. Require 86 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),
+four [receipt budget checks](receipt-fields.md#token-limits-before-decoding),
 seven [receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 eight [progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),

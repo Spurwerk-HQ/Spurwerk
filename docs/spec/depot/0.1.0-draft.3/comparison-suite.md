@@ -95,7 +95,7 @@ exchange only checked synthetic observations.
 $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
-Test-LocalPackage $inventoryTrial wire '82,3,2,74,3,3,2,0'
+Test-LocalPackage $inventoryTrial wire '86,3,2,74,3,3,2,0'
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 ```
@@ -117,6 +117,7 @@ and eight [write checks](raw-writes.md). Fourteen [sequence tests](page-cases.md
 include a second comparison of the [160 page decisions](page-matrix.md).
 The fixture run also checks
 eight [OAuth replies](raw-replies.md), nine [inventory refusals](raw-inventory.md),
+four [receipt budget checks](receipt-fields.md#token-limits-before-decoding),
 seven [mutation receipt checks](raw-receipts.md), seven [upload checks](raw-uploads.md),
 eight [upload progress checks](upload-progress.md),
 four [OpenAPI checks](surface.md), four [request checks](request-checks.md#independent-request-comparison),

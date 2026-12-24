@@ -25,7 +25,8 @@ the inventory, category and ID from the location against the request
 and body. The approved media type determines the category. Compare
 the whole byte count and digest with the original declaration.
 
-The [shared reader](receipt-fields.md) checks the closed body. The trial
+The [shared reader](receipt-fields.md#token-limits-before-decoding) bounds
+text and digit runs before decoding the closed body. The trial
 accepts only positive unsigned digit tokens for byte counts. Integral
 spellings such as `3145728.0` and `3145728e0` are unsupported even though
 JSON Schema treats them as integers. Never round a fractional size.

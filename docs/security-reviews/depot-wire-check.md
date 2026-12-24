@@ -358,6 +358,23 @@ stopped before writing the comparison. This result covers synthetic
 JSON buffers only. Compact decoding, signature verification and
 admission of external messages remain separate.
 
+### Receipt token limits
+
+On 24 December 2026 a separate session reviewed the
+[receipt limits](../spec/depot/0.1.0-draft.3/receipt-fields.md#token-limits-before-decoding).
+It identified missing cases for two leading escape digits, the final
+hexadecimal digit and raw non-ASCII text. Four altered checks survived
+the initial tests. The independent follow-up at Git blob `ca25bd6`
+confirmed all four new cases, the five relevant module digests and both
+procedure pins. It found no remaining blocker for the isolated trial.
+
+On Windows x86-64 two tests reproduced the missing token limits with
+deliberately oversized expectations. All 86 library tests passed with
+the limits. The tests caught all 18 changes to the Rust checks and
+preparation refused all 72 altered procedures. The pass bounds the
+input to the decoder. It makes no claim about total memory consumption
+or other JSON shapes. External input still requires review and fuzzing.
+
 ### Owner checklist for draft.3
 
 - Verify that the 16 KiB check precedes decoding and uses the actual
@@ -384,6 +401,9 @@ admission of external messages remain separate.
   before conversion. Repeat literal and escaped names in the header,
   nested key and claims, including an unchanged final value. Check each
   buffer limit independently and bind the result to the selected request.
+- Check the [receipt budget](../spec/depot/0.1.0-draft.3/receipt-fields.md#token-limits-before-decoding)
+  before decoding. Compare fully escaped text at 71 and 72 characters,
+  eight and nine digits and padding at the one MiB message limit.
 - Check receipts against the selected inventory, generation, operation
   and target. Require a matching strong ETag and a distinct second ID
   only for a lot split. Verify 201 for a direct creation and 200 for
