@@ -43,6 +43,9 @@ A Project only refers to articles from other programs; it does not contain their
 it on another computer, the pieces show as placeholders, and Spurwerk names the data sets that are
 missing. Import the same files there, and the track appears.
 
+A placeholder is a crossed square at the place of the piece. Dashed lines lead from it to the track that
+it joins. You can move and delete it like track.
+
 A Project uses every article in one version only. If it uses a version that this computer does not have,
 the panel *Catalogue* says so and places no more of that article until you import that version.
 

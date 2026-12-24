@@ -40,6 +40,7 @@ use crate::test_plan::found_in;
 use crate::test_plan::insulated_line;
 use crate::test_plan::oval;
 use crate::test_plan::short_bend;
+use crate::test_plan::with_placeholder;
 use crate::tool::Tool;
 
 const SIZE: Vec2 = Vec2::new(480.0, 320.0);
@@ -125,6 +126,11 @@ fn findings() {
 #[test]
 fn drawing_objects() {
     compare(Arc::new(annotated().project().clone()), "drawing-objects");
+}
+
+#[test]
+fn placeholder() {
+    compare(Arc::new(with_placeholder()), "placeholder");
 }
 
 #[test]

@@ -7,8 +7,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use eframe::egui::Color32;
-use eframe::egui::Rect;
-use eframe::egui::Vec2;
 use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_shared_kernel::api::Length;
@@ -18,7 +16,6 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::TrackPlan;
 
-use crate::camera::Camera;
 use crate::look::Input;
 use crate::look::Look;
 
@@ -106,16 +103,6 @@ impl Annotations {
     }
 }
 
-impl Annotation {
-    /// Its place on the screen, which is at least `least` points wide and high.
-    pub(crate) fn place(&self, camera: Camera, view: Rect, least: f32) -> Rect {
-        let corners = [self.bounds.least(), self.bounds.greatest()];
-        let [one, other] = corners.map(|corner| camera.to_screen(corner, view));
-        let place = Rect::from_two_pos(one, other);
-        Rect::from_center_size(place.center(), place.size().max(Vec2::splat(least)))
-    }
-}
-
 /// How far `point` is from what the user sees of `shape`, in millimetres. An outline is empty inside,
 /// while a text fills its frame.
 fn distance(shape: &DrawingShape, point: DVec2) -> f64 {
@@ -137,7 +124,8 @@ fn distance(shape: &DrawingShape, point: DVec2) -> f64 {
     }
 }
 
-fn distance_from_line(from: DVec2, to: DVec2, point: DVec2) -> f64 {
+/// How far `point` is from the line between two points, in millimetres.
+pub(crate) fn distance_from_line(from: DVec2, to: DVec2, point: DVec2) -> f64 {
     let way = to - from;
     let share = (point - from).dot(way) / way.length_squared();
     // A line without length has no direction and is a point.

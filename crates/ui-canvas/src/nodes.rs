@@ -107,6 +107,16 @@ impl Nodes<'_> {
                 asked = asked.or(self.show_annotation(&child, canvas, annotation));
             }
         }
+        for placeholder in self.plan.placeholders_in(seen) {
+            if is_described(placeholder.piece.id) {
+                let symbol = self.view.kit.length(LengthToken::SizeIconSmall);
+                let place = self
+                    .camera
+                    .place_of(placeholder.bounds, canvas.rect, symbol);
+                let object = Object::Piece(&placeholder.piece);
+                asked = asked.or(self.show_object(&child, canvas, object, place));
+            }
+        }
         if self.motion == Motion::Resting {
             for marker in self.markers {
                 asked = asked.or(self.show_marker(&child, canvas, marker));
@@ -149,9 +159,7 @@ impl Nodes<'_> {
     }
 
     fn show_piece(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
-        let corners = [placed.bounds.least(), placed.bounds.greatest()];
-        let [one, other] = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
-        let place = Rect::from_two_pos(one, other);
+        let place = self.camera.place_of(placed.bounds, canvas.rect, 0.0);
         self.show_object(ui, canvas, Object::Piece(&placed.drawn.piece), place)
     }
 
@@ -169,7 +177,7 @@ impl Nodes<'_> {
             ..
         } = self.view;
         let symbol = kit.length(LengthToken::SizeIconSmall);
-        let place = annotation.place(self.camera, canvas.rect, symbol);
+        let place = self.camera.place_of(annotation.bounds, canvas.rect, symbol);
         let object = Object::Drawing(&annotation.object);
         let asked = self.show_object(ui, canvas, object, place);
         let value = match &annotation.object.shape {

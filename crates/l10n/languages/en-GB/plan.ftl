@@ -21,6 +21,7 @@ piece-name = { $kind ->
     [flex] Flex track { $number }
     [easement] Easement { $number }
     [bent] Bent track { $number }
+    [placeholder] Placeholder { $number }
    *[other] Track piece { $number }
 }
 # Name of a piece of track that is an article of a manufacturer. $article is the number of the article, such as 24611; $kind and $number are those of "piece-name".

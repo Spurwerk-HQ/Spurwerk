@@ -14,6 +14,7 @@ use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
@@ -25,6 +26,8 @@ use spwk_plan_check::api::Finding;
 use spwk_plan_check::api::LooseEnds;
 use spwk_plan_check::api::MinimumRadius;
 use spwk_plan_check::api::PlanCheck;
+use spwk_project::api::ArticleReference;
+use spwk_project::api::ArticleUse;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
@@ -37,6 +40,9 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_track::api::TrackPlan;
 
 use crate::figure::Figure;
 
@@ -256,4 +262,40 @@ pub(crate) fn every_kind() -> Arc<Project> {
         editor.execute(place).unwrap();
     }
     Arc::new(editor.project().clone())
+}
+
+/// Three straights of 100 mm in a line; the article of the middle one is missing.
+pub(crate) fn with_placeholder() -> Project {
+    let editor = editor_with(
+        (0..3)
+            .map(|place| straight(100.0 * f64::from(place), 0.0))
+            .collect(),
+    );
+    let project = editor.project();
+    let article = straight_article();
+    let missing = piece_id(project, 1);
+    let pieces = project.track().pieces().map(|piece| {
+        let mut piece = Piece::clone(piece);
+        if piece.id == missing {
+            piece.placement = Placement::new(piece.start().position, Angle::ZERO);
+            piece.source = Source::Article(article.id);
+            piece.geometry = None;
+        }
+        piece
+    });
+    let layers = project.track().layers().to_vec();
+    let connections: Vec<_> = project.track().connections().collect();
+    let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
+    let reference = ArticleReference {
+        id: article.id,
+        number: article.numbers.first().cloned(),
+        source: ThirdPartySource {
+            tool: "Example tool".to_owned(),
+            collection: "Example H0".to_owned(),
+            licence: None,
+            version: "1".to_owned(),
+        },
+    };
+    let articles = vec![ArticleUse::Referenced(reference)];
+    Project::from_parts(project.settings().clone(), articles, track).unwrap()
 }

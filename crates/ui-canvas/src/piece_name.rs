@@ -32,7 +32,7 @@ pub(crate) fn piece_name(project: &Project, piece: &Piece, translator: &Translat
 }
 
 /// Every kind that a name tells apart.
-pub(crate) const KINDS: [&str; 12] = [
+pub(crate) const KINDS: [&str; 13] = [
     "straight",
     "curve",
     "turnout",
@@ -44,6 +44,7 @@ pub(crate) const KINDS: [&str; 12] = [
     "flex",
     "easement",
     "bent",
+    "placeholder",
     "other",
 ];
 
@@ -58,6 +59,9 @@ fn article_number(article: &ArticleUse) -> Option<&str> {
 }
 
 fn kind(piece: &Piece, article: Option<&ArticleUse>) -> &'static str {
+    if piece.geometry.is_none() {
+        return "placeholder";
+    }
     match piece.source {
         Source::Flex(_) => "flex",
         Source::Free => {

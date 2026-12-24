@@ -29,7 +29,10 @@ Drawn from back to front:
 4. track, layer by layer, and over it the drawing objects in the same order: a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against
    `canvas.background` gets a warning in the layer settings; inactive layers draw in
-   `text.disabled` and take no input;
+   `text.disabled` and take no input. A piece whose article is missing is a **placeholder**: a
+   crossed square of `size.icon-small` at its place, and from there a line in `pattern.dash` with
+   `stroke.control` to each of its joints, all in the colour of its layer. It is selected, moved and
+   deleted like track, and a joint between two placeholders is drawn halfway between them;
 5. the overlay of the active facet (§5);
 6. the selection, its handles and snap feedback (§4);
 7. the focus ring.
@@ -259,6 +262,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 |---|---|---|---|---|
 | Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
 | Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
+| Placeholder on the plan | `GraphicsObject` | `Group` | "Placeholder 12, 24611" | As a track piece |
 | Drawing object on the plan | `GraphicsObject` | `Group` | "Note, Buy a signal" | As a track piece; its value is the length of a dimension line or the whole text |
 | Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand or the next point of a measurement there; without either it adds the piece to the selection, so that "Join" can follow |
 | Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |

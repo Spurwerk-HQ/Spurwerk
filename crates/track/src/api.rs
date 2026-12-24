@@ -49,5 +49,6 @@ pub use crate::side_by_side::TrackDistances;
 pub use crate::sliding::Slide;
 pub use crate::snapping::MovementSnap;
 pub use crate::snapping::Snap;
+pub use crate::stand_in::StandIn;
 pub use crate::stock::Stock;
 pub use crate::topology::Journey;

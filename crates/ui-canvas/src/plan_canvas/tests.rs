@@ -36,6 +36,7 @@ mod hand;
 mod measuring;
 mod names;
 mod navigating;
+mod placeholders;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
 

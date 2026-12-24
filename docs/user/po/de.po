@@ -1416,6 +1416,10 @@ msgid "A Project only refers to articles from other programs; it does not contai
 msgstr "Ein Projekt verweist nur auf Artikel aus anderen Programmen; es enthält ihr Gleis nicht. Öffnest du es auf einem anderen Computer, erscheinen die Stücke als Platzhalter, und Spurwerk nennt die Datensätze, die fehlen. Importiere dort dieselben Dateien, und das Gleis erscheint."
 
 #: src/articles.md
+msgid "A placeholder is a crossed square at the place of the piece. Dashed lines lead from it to the track that it joins. You can move and delete it like track."
+msgstr "Ein Platzhalter ist ein durchkreuztes Quadrat an der Stelle des Gleisstücks. Gestrichelte Linien führen von dort zu den Gleisen, mit denen es verbunden ist. Du kannst ihn wie ein Gleis verschieben und löschen."
+
+#: src/articles.md
 msgid "A Project uses every article in one version only. If it uses a version that this computer does not have, the panel _Catalogue_ says so and places no more of that article until you import that version."
 msgstr "Ein Projekt nutzt jeden Artikel nur in einer Version. Nutzt es eine Version, die dieser Computer nicht hat, sagt das Panel _Katalog_ das und platziert keine weiteren Stücke dieses Artikels, bis du jene Version importierst."
 

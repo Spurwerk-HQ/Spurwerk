@@ -37,6 +37,7 @@ mod painting;
 mod piece_mesh;
 mod piece_name;
 mod pipelines;
+mod placeholders;
 mod plan_canvas;
 mod selection;
 #[cfg(test)]

@@ -27,6 +27,8 @@ use crate::look::DrawnPiece;
 use crate::look::Input;
 use crate::look::Look;
 use crate::piece_mesh::PieceMesh;
+use crate::placeholders::Placeholder;
+use crate::placeholders::Placeholders;
 use crate::tile::TileKey;
 use crate::tile::TileMesh;
 
@@ -45,6 +47,7 @@ pub(crate) struct DrawnPlan {
     tiles: BTreeMap<TileKey, Tile>,
     index: RTree<Entry>,
     annotations: Annotations,
+    placeholders: Placeholders,
     /// The Project that all of this shows.
     shown: Option<Arc<Project>>,
 }
@@ -129,6 +132,7 @@ impl DrawnPlan {
             self.draw(key);
         }
         self.annotations = Annotations::of(track, &self.look);
+        self.placeholders = Placeholders::of(track, &self.look);
         self.shown = Some(Arc::clone(project));
     }
 
@@ -202,7 +206,9 @@ impl DrawnPlan {
     pub(crate) fn bounds(&self) -> Option<Bounds> {
         let tiles = self.tiles.values().filter_map(|tile| tile.mesh.as_ref());
         let tiles = tiles.map(|mesh| mesh.bounds);
-        tiles.chain(self.annotations.bounds()).reduce(Bounds::union)
+        let others = self.annotations.bounds().into_iter();
+        let others = others.chain(self.placeholders.bounds());
+        tiles.chain(others).reduce(Bounds::union)
     }
 
     /// The drawing objects that reach into `view`, the lowest first.
@@ -215,10 +221,21 @@ impl DrawnPlan {
         self.annotations.get(id)
     }
 
+    /// The placeholders that reach into `view`.
+    pub(crate) fn placeholders_in(&self, view: Bounds) -> impl Iterator<Item = &Placeholder> {
+        self.placeholders.near(view)
+    }
+
+    /// A placeholder that is drawn.
+    pub(crate) fn placeholder(&self, id: ObjectId) -> Option<&Placeholder> {
+        self.placeholders.get(id)
+    }
+
     /// The object nearest to `point` within `reach` millimetres of it.
     pub(crate) fn object_at(&self, point: DVec2, reach: f64) -> Option<ObjectId> {
         let piece = self.nearest_piece(point, reach);
         let found = piece.into_iter().chain(self.annotations.at(point, reach));
+        let found = found.chain(self.placeholders.at(point, reach));
         found
             .min_by(|(_, one), (_, other)| one.total_cmp(other))
             .map(|(id, _)| id)
@@ -291,7 +308,9 @@ impl DrawnPlan {
     /// The extent of an object that is drawn.
     pub(crate) fn extent(&self, id: ObjectId) -> Option<Bounds> {
         let piece = self.piece(id).map(|placed| placed.bounds);
-        piece.or_else(|| Some(self.annotation(id)?.bounds))
+        piece
+            .or_else(|| Some(self.annotation(id)?.bounds))
+            .or_else(|| Some(self.placeholder(id)?.bounds))
     }
 
     /// The objects that take input, with their extents.
@@ -300,7 +319,10 @@ impl DrawnPlan {
         let pieces = pieces.filter(|(_, placed)| placed.takes_input());
         let pieces = pieces.map(|(id, placed)| (*id, placed.bounds));
         let annotations = self.annotations.open();
-        pieces.chain(annotations.map(|(id, annotation)| (id, annotation.bounds)))
+        let placeholders = self.placeholders.open();
+        pieces
+            .chain(annotations.map(|(id, annotation)| (id, annotation.bounds)))
+            .chain(placeholders.map(|(id, placeholder)| (id, placeholder.bounds)))
     }
 
     /// The objects that lie wholly in `bounds` and take input.

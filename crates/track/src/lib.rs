@@ -44,6 +44,7 @@ mod search;
 mod side_by_side;
 mod sliding;
 mod snapping;
+mod stand_in;
 mod stock;
 mod stretch;
 mod topology;

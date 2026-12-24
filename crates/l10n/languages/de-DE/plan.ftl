@@ -18,6 +18,7 @@ piece-name = { $kind ->
     [flex] Flexgleis { $number }
     [easement] Übergangsbogen { $number }
     [bent] Gebogenes Gleis { $number }
+    [placeholder] Platzhalter { $number }
    *[other] Gleisstück { $number }
 }
 piece-name-with-article = { piece-name }, { $article }

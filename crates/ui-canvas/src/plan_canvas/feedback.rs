@@ -54,7 +54,7 @@ impl PlanCanvas {
         let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
         let seen = camera.seen(response.rect.size());
         self.paint_insulation(view, &marks, seen);
-        self.paint_annotations(view, &marks, seen);
+        self.paint_symbols(view, &marks, seen);
         for curve in view.preview {
             marks.outline_of_curve(curve, self.plan.new_half_width());
         }
@@ -72,6 +72,10 @@ impl PlanCanvas {
         let annotations = selection.objects().iter();
         for annotation in annotations.filter_map(|id| self.plan.annotation(*id)) {
             marks.outline_of_drawing(&annotation.object.shape, movement);
+        }
+        let placeholders = selection.objects().iter();
+        for placeholder in placeholders.filter_map(|id| self.plan.placeholder(*id)) {
+            marks.outline_of_placeholder(placeholder, movement);
         }
         if let Some(Gesture::Band { from, to }) = self.gesture {
             marks.band(from, to);
@@ -106,22 +110,22 @@ impl PlanCanvas {
 
     /// Where an object lies on the screen.
     fn place(&self, id: ObjectId, view: PlanView<'_>, camera: Camera, seen: Rect) -> Option<Rect> {
-        if let Some(annotation) = self.plan.annotation(id) {
-            let symbol = view.kit.length(LengthToken::SizeIconSmall);
-            return Some(annotation.place(camera, seen, symbol));
-        }
-        let bounds = self.plan.extent(id)?;
-        let corners = [bounds.least(), bounds.greatest()];
-        let [one, other] = corners.map(|corner| camera.to_screen(corner, seen));
-        Some(Rect::from_two_pos(one, other))
+        let least = match self.plan.piece(id) {
+            Some(_) => 0.0,
+            None => view.kit.length(LengthToken::SizeIconSmall),
+        };
+        Some(camera.place_of(self.plan.extent(id)?, seen, least))
     }
 
-    /// The drawing objects, which lie over the track.
-    fn paint_annotations(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+    /// The placeholders and the drawing objects, which lie over the track.
+    fn paint_symbols(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
         // Symbols and figures reach beyond the shape itself.
         let more = marks
             .camera
             .reach(view.kit.length(LengthToken::SizeTargetMin));
+        for placeholder in self.plan.placeholders_in(seen.grown(more)) {
+            marks.placeholder(placeholder);
+        }
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
             marks.drawing(&annotation.object.shape, annotation.colour, figures);
