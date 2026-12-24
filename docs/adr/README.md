@@ -73,8 +73,9 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0057](0057-extensions-as-webassembly-components-in-processes-of-their-own.md) | Extensions as WebAssembly components on `wasmtime` LTS, each in a process of its own, with a Python subset as the script language | Accepted; its rule 2 changed for the bundled interpreter, and its rules 3, 4 and 10 completed, by ADR-0058; its rules 8 and 9 completed by ADR-0059 | – |
 | [0058](0058-monty-shipped-as-bytecode-and-extension-processes-on-a-local-socket.md) | Monty shipped as bytecode, and extension processes on a local socket | Accepted; its rule 8 completed by ADR-0059 | O-95 |
 | [0059](0059-version-1-of-the-extension-interface.md) | Version 1 of the extension interface: stage 1 only, a typed view, proposed edits, scripts that take trains over, and the Python subset | Accepted | O-95 (values of the limits) |
-| [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Accepted | O-21 |
+| [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Accepted; its rule 3 superseded in part by ADR-0062 | O-21 |
 | [0061](0061-a-project-embeds-the-geometry-of-an-imported-layout.md) | A Project embeds the geometry of an imported layout where no article matches | Accepted; supersedes ADR-0020 rule 1 in part | O-23 (notices in a Project) |
+| [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part | O-21, O-96 (plans of 9.0 and later) |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

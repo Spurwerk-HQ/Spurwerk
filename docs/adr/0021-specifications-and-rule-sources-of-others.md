@@ -6,7 +6,8 @@
   on 2026-12-11, and that again for the Z21 and JMRI backends by
   [ADR-0031](0031-z21-and-jmri-backends-before-1-0.md) on 2026-12-18; an exception from rule 1 for
   the analysis of WinTrack plans is decided in
-  [ADR-0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) on 2026-12-24
+  [ADR-0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) on 2026-12-24, and one for
+  their import in [ADR-0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) the same day
 - **Date:** 2026-12-10
 - **Deciders:** @greluc
 - **Related:** O-17, O-21, O-72 · R-HW-4, R-HW-6 to R-HW-9, R-HW-18, R-CTL-4, R-CTL-8, R-IO-8,

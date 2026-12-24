@@ -115,7 +115,7 @@ flowchart TB
     subgraph L3["3 Adapters and backends"]
         store["format-project, store-collection, store-catalogue,<br/>store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, platform-native, audio,<br/>input-stop-devices, input-controllers"]
-        ix["import-xtrackcad, import-jmri, import-csv,<br/>import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        ix["import-xtrackcad, import-wintrack, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
         ext["packages, extension-host"]
         hw["backend-z21, backend-jmri, backend-link,<br/>link-device-sim, transport;<br/>after 1.0: further backend-*"]
@@ -231,6 +231,7 @@ types only, no I/O.
 | `packages` | Packages (ADR-0008, ADR-0024, 07 §4): manifest and envelope checks with the archive limits of ADR-0005, verification of the index signature, the index version and the hash of every package, install, update with the previous version kept, removal, the index client over a connection (R-LIB-8). Hands installed content to the readers only through the installed-content port of `ports-storage`, which `app` wires (07 §2.3); packages the app builds leave out Catalogue entries imported from a third-party installation (§2, 07 §4.5). |
 | `extension-host` | Extensions (ADR-0008, ADR-0057, [08](08-extension-system.md)): runs each in the sandbox, `wasmtime` with its Pulley interpreter, in a process of its own with limits (the app's own program in another role, connected over a local socket, ADR-0058), starts and ends these processes on demand, reads their messages as untrusted input, checks interface version, granted capabilities and everything they return, and adapts each extension to the port it implements (check rule, importer, exporter, assistant, rule condition or action, simulation model, UI contribution), to the facets and object kinds it defines (§4.6) and to the services it offers other extensions. Never on the UI or runtime thread. Split before extension stage 1 (08 §15) into the sandbox with its limits, the crate that loads the bundled interpreter's bytecode (the only `unsafe` of our crates, ADR-0058 rule 3; no crate but these two names `wasmtime`), the handling of the processes, the capability broker with the services between extensions, and one adapter crate per extension point. |
 | `import-xtrackcad` | XTrackCAD parameter files to Catalogue entries; XTrackCAD layouts to Projects (R-IO-1, R-IO-2). |
+| `import-wintrack` | WinTrack plans to Projects (R-IO-8a, ADR-0060, ADR-0062). |
 | `import-jmri` | JMRI decoder definitions, roster entries and signal systems from the user's JMRI installation (R-IO-4). |
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
@@ -239,7 +240,7 @@ types only, no I/O.
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render, with the title and the alternative text as `iTXt` chunks (ADR-0013 rule 12). |
-| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8, WinTrack plans R-IO-8a) only where the format is documented or after O-21. |
+| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
 | `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
@@ -715,8 +716,8 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
-- **Interchange:** XTrackCAD parameter files and layouts (import), OMRIF (import and export), JMRI
-  decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
+- **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
+  OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
   of the layout (export); later JMRI panel files, the JMRI roster and operations files, timetables
   and own glTF structures (§3.5).

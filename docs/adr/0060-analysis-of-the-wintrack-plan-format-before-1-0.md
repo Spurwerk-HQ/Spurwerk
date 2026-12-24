@@ -3,7 +3,9 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
 
 - **Status:** Accepted on 2026-12-24 by @greluc. It is the ADR that ADR-0021 rule 1 asks for, and
-  for the analysis of this one format it is an exception from that rule's wait for O-21 and 1.0
+  for the analysis of this one format it is an exception from that rule's wait for O-21 and 1.0;
+  its rule 3 superseded in its date and its wait for O-21 by
+  [ADR-0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md)
 - **Date:** 2026-12-24
 - **Deciders:** @greluc
 - **Related:** R-IO-8a · R-IO-17 · R-LIB-1 · R-SEC-2 · O-21 · ADR-0004 · ADR-0007 · ADR-0020 ·

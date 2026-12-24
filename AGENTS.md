@@ -157,8 +157,8 @@ exists, code and documents move together in the same commit.
   tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
   their public documentation; never decompile them, and reverse-engineer an undocumented file format
   only after the legal review (O-21) and an accepted ADR, and not before 1.0; the one exception is
-  the spike on WinTrack plan files that @greluc allowed on 2026-12-24 (ADR-0060). Trackplanner.io is not
-  evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
+  the WinTrack plan format, read from plan files only and imported from M1a on (ADR-0060, ADR-0062).
+  Trackplanner.io is not evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
   in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
   ADR-0020, ADR-0021 and ADR-0061.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
