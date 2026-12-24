@@ -10,6 +10,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
+use spwk_project::api::Command;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::TrackPlan;
@@ -25,6 +26,8 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
 use crate::docking::panel::Panel;
+use crate::finding_list::FindingList;
+use crate::finding_list::FindingRequest;
 use crate::inspector;
 use crate::object_list::ObjectList;
 use crate::project_desk::ProjectAccess;
@@ -35,12 +38,22 @@ use crate::project_desk::ProjectState;
 pub(crate) struct LayoutViews {
     canvas: PlanCanvas,
     objects: ObjectList,
+    findings: FindingList,
     selection: Selection,
     /// The Project that the views were last shown for.
     opening: u64,
-    requests: Vec<PlanRequest>,
+    requests: Vec<ViewRequest>,
     /// The last ID before pieces were asked for that are to be selected.
     awaited: Option<ObjectId>,
+}
+
+/// What the user wants beyond the views.
+#[derive(Clone, Debug)]
+pub(crate) enum ViewRequest {
+    /// Changes the Project.
+    Edit(Command),
+    /// Goes on in another panel.
+    Enter(Panel),
 }
 
 /// What the views are shown with.
@@ -76,6 +89,7 @@ impl LayoutViews {
             self.select_new(track);
         }
         self.selection.keep_known(state.project.track());
+        self.findings.follow(&state.findings);
     }
 
     /// Selects the pieces that the next edit makes.
@@ -114,12 +128,17 @@ impl LayoutViews {
     pub(crate) fn show(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
         if panel == Panel::Objects {
             let request = self.objects.show(ui, context, &mut self.selection);
-            self.requests.extend(request);
+            self.follow_request(request, context.state);
+            return;
+        }
+        if panel == Panel::Findings {
+            let request = self.findings.show(ui, context);
+            self.follow_finding(request, context.state);
             return;
         }
         if panel == Panel::Inspector {
             let edit = inspector::show(ui, context, &self.selection);
-            self.requests.extend(edit.map(PlanRequest::Edit));
+            self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
         if let Some(description) = description(panel) {
@@ -141,13 +160,51 @@ impl LayoutViews {
             },
             lengths: context.lengths,
             layer: layer_of_new_track(context.state.project.track()),
+            findings: &context.state.findings,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
-        self.requests.extend(request);
+        self.follow_request(request, context.state);
+    }
+
+    /// Does what the user wants in the plan or in the list of objects.
+    fn follow_request(&mut self, request: Option<PlanRequest>, state: &ProjectState) {
+        match request {
+            Some(PlanRequest::Edit(edit)) => self.requests.push(ViewRequest::Edit(edit)),
+            Some(PlanRequest::Inspect) => {
+                self.requests.push(ViewRequest::Enter(Panel::Inspector));
+            }
+            Some(PlanRequest::OpenFinding(row)) => {
+                self.choose_finding(row, state);
+                self.requests.push(ViewRequest::Enter(Panel::Findings));
+            }
+            Some(_) | None => {}
+        }
+    }
+
+    fn follow_finding(&mut self, request: Option<FindingRequest>, state: &ProjectState) {
+        match request {
+            Some(FindingRequest::Show(row)) => self.choose_finding(row, state),
+            Some(FindingRequest::Enter(row)) => {
+                self.choose_finding(row, state);
+                self.requests.push(ViewRequest::Enter(Panel::TrackPlan));
+            }
+            None => {}
+        }
+    }
+
+    /// Selects the pieces of a finding and brings its place into view.
+    fn choose_finding(&mut self, row: usize, state: &ProjectState) {
+        let Some(finding) = self.findings.choose(row) else {
+            return;
+        };
+        let pieces = [finding.piece].into_iter().chain(finding.other);
+        self.selection.replace(pieces, finding.piece);
+        self.selection.keep_known(state.project.track());
+        self.canvas.reveal(finding.place);
     }
 
     /// What the user wants since the last call.
-    pub(crate) fn take_requests(&mut self) -> Vec<PlanRequest> {
+    pub(crate) fn take_requests(&mut self) -> Vec<ViewRequest> {
         std::mem::take(&mut self.requests)
     }
 }
@@ -162,7 +219,7 @@ pub(crate) fn layer_of_new_track(track: &TrackPlan) -> Option<ObjectId> {
 /// What belongs into a panel that has no content yet.
 const fn description(panel: Panel) -> Option<MessageId> {
     let id = match panel {
-        Panel::TrackPlan | Panel::Objects | Panel::Inspector => return None,
+        Panel::TrackPlan | Panel::Objects | Panel::Findings | Panel::Inspector => return None,
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),
         Panel::Parts => MessageId::new("panel-parts-description"),

@@ -32,6 +32,7 @@ mod separator;
 mod shortcut_field;
 mod shortcut_input;
 mod state;
+mod status_symbol;
 mod style;
 mod tab_strip;
 mod table;

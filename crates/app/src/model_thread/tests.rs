@@ -16,6 +16,7 @@ use spwk_ui::api::SaveProblem;
 
 use super::*;
 
+mod checks;
 mod versions;
 
 const VERSION: &str = "1.0.0";

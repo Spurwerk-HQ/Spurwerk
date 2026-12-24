@@ -7,6 +7,7 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use spwk_plan_check::api::Finding;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
 use spwk_project::api::EditSummary;
@@ -95,6 +96,10 @@ pub struct ProjectState {
     pub redo: Option<EditSummary>,
     /// Whether something that was asked for is still going on.
     pub work: Work,
+    /// What the checks found last, the worst first.
+    pub findings: Arc<[Finding]>,
+    /// Whether the checks have not seen the Project yet.
+    pub checks: Work,
     /// The earlier versions of all Projects, the newest first.
     pub versions: Arc<[KeptVersion]>,
     /// The newest changes that the program kept before it ended without saving them.

@@ -17,6 +17,7 @@ spwk-data-root = { path = "crates/data-root" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
 spwk-l10n = { path = "crates/l10n" }
+spwk-plan-check = { path = "crates/plan-check" }
 spwk-platform-native = { path = "crates/platform-native" }
 spwk-ports-component = { path = "crates/ports-component" }
 spwk-ports-platform = { path = "crates/ports-platform" }

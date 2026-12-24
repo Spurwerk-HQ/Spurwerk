@@ -5,6 +5,7 @@
 
 use std::collections::VecDeque;
 use std::io;
+use std::sync::Arc;
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::RecvError;
@@ -29,6 +30,7 @@ use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::model::Model;
 use crate::model::Reaction;
+use crate::plan_checker;
 use crate::project_files::FileJob;
 use crate::project_files::FileWorker;
 use crate::version_keeper::VersionKeeper;
@@ -54,8 +56,8 @@ pub(crate) struct ModelThread {
 }
 
 impl ModelThread {
-    /// Starts the model thread and the file thread, which keeps earlier versions in the folder
-    /// `versions`; `scope` ends only after the last file is written.
+    /// Starts the model thread, the thread of the checks and the file thread, which keeps earlier
+    /// versions in the folder `versions`; `scope` ends only after the last file is written.
     pub(crate) fn start<'scope>(
         scope: &'scope Scope<'scope, '_>,
         files: &'scope dyn FileService,
@@ -66,7 +68,8 @@ impl ModelThread {
         let (requests, waiting) = mpsc::channel();
         let (window, published) = mpsc::channel();
         let (jobs, waiting_jobs) = mpsc::channel();
-        let done = requests.clone();
+        let (checks, waiting_checks) = mpsc::channel();
+        let (done, checked) = (requests.clone(), requests.clone());
         thread::Builder::new()
             .name("project files".to_owned())
             .spawn_scoped(scope, move || {
@@ -79,8 +82,18 @@ impl ModelThread {
                 worker.work(&waiting_jobs, &done);
             })?;
         thread::Builder::new()
+            .name("plan checks".to_owned())
+            .spawn_scoped(scope, move || {
+                plan_checker::work(&plan_checker::built_in(), &waiting_checks, &checked);
+            })?;
+        let others = Others {
+            jobs,
+            checks,
+            window,
+        };
+        thread::Builder::new()
             .name("model".to_owned())
-            .spawn_scoped(scope, move || run(&waiting, &jobs, &window))?;
+            .spawn_scoped(scope, move || run(&waiting, &others))?;
         Ok(Self {
             requests,
             published,
@@ -123,7 +136,7 @@ impl ProjectDesk for ModelThread {
 
 impl Drop for ModelThread {
     fn drop(&mut self) {
-        // The file thread keeps a sender too, so the channel does not close by itself.
+        // The other threads keep senders too, so the channel does not close by itself.
         let _received = self.requests.send(Message::End);
     }
 }
@@ -162,9 +175,17 @@ impl Schedule {
     }
 }
 
+/// The ways to the threads that the model thread gives work or news.
+#[derive(Debug)]
+struct Others {
+    jobs: Sender<FileJob>,
+    checks: Sender<Arc<Project>>,
+    window: Sender<Published>,
+}
+
 /// Handles messages in their order and publishes the state after each. In between, it hands over a
 /// version of the Project whenever one is due.
-fn run(waiting: &Receiver<Message>, jobs: &Sender<FileJob>, window: &Sender<Published>) {
+fn run(waiting: &Receiver<Message>, others: &Others) {
     let mut model = Model::default();
     let mut schedule = Schedule::default();
     let mut handled = 0;
@@ -179,16 +200,24 @@ fn run(waiting: &Receiver<Message>, jobs: &Sender<FileJob>, window: &Sender<Publ
                 model.request(request)
             }
             Some(Message::File(result, versions)) => model.file_done(result, versions),
+            Some(Message::Checked(project, findings)) => {
+                model.checked(&project, findings);
+                Reaction::default()
+            }
             Some(Message::End) => {
                 // Changes are left only if the window ended without asking the user.
-                let _received = model.autosave().map(|job| jobs.send(job));
+                let _received = model.autosave().map(|job| others.jobs.send(job));
                 return;
             }
         };
         schedule.follow(model.autosave_interval());
         if let Some(job) = job {
             // The file thread ends only after this one.
-            let _received = jobs.send(job);
+            let _received = others.jobs.send(job);
+        }
+        if let Some(project) = model.refresh() {
+            // The thread of the checks ends only after this one.
+            let _received = others.checks.send(project);
         }
         let published = Published {
             state: model.state(),
@@ -196,8 +225,9 @@ fn run(waiting: &Receiver<Message>, jobs: &Sender<FileJob>, window: &Sender<Publ
             message,
         };
         // The window may be gone while the last files are written.
-        let _received = window.send(published);
+        let _received = others.window.send(published);
     }
 }
+
 #[cfg(test)]
 mod tests;

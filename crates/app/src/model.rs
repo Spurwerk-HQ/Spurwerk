@@ -7,6 +7,7 @@ use std::mem;
 use std::sync::Arc;
 use std::time::Duration;
 
+use spwk_plan_check::api::Finding;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_storage::api::Access;
@@ -44,6 +45,8 @@ pub(crate) enum Message {
     Request(ProjectRequest),
     /// A file is read or written, after which there are these earlier versions.
     File(FileResult, Arc<[KeptVersion]>),
+    /// This is what the checks find in a Project.
+    Checked(Arc<Project>, Arc<[Finding]>),
     /// The window is gone.
     End,
 }
@@ -76,6 +79,17 @@ pub(crate) struct Model {
     has_told_failure: bool,
     versions: Arc<[KeptVersion]>,
     left_unsaved: Option<KeptVersion>,
+    snapshot: Snapshot,
+    findings: Arc<[Finding]>,
+    checks: Work,
+}
+
+/// The open Project as the other threads get it.
+#[derive(Debug, Default)]
+struct Snapshot {
+    project: Arc<Project>,
+    /// The opening and the state of the editor that it shows.
+    of: (u64, u64),
 }
 
 impl Default for Model {
@@ -93,15 +107,38 @@ impl Default for Model {
             has_told_failure: false,
             versions: Arc::default(),
             left_unsaved: None,
+            snapshot: Snapshot::default(),
+            findings: Arc::default(),
+            checks: Work::Done,
         }
     }
 }
 
 impl Model {
+    /// Takes a new snapshot if the Project has changed; returns it for the checks.
+    pub(crate) fn refresh(&mut self) -> Option<Arc<Project>> {
+        let of = (self.opening, self.editor.state());
+        if self.snapshot.of == of {
+            return None;
+        }
+        let project = Arc::new(self.editor.project().clone());
+        self.checks = Work::Busy;
+        self.snapshot = Snapshot { project, of };
+        Some(Arc::clone(&self.snapshot.project))
+    }
+
+    /// Takes over what the checks found, unless the Project has changed since.
+    pub(crate) fn checked(&mut self, project: &Arc<Project>, findings: Arc<[Finding]>) {
+        if Arc::ptr_eq(project, &self.snapshot.project) {
+            self.findings = findings;
+            self.checks = Work::Done;
+        }
+    }
+
     /// The state as the window shows it.
     pub(crate) fn state(&self) -> ProjectState {
         ProjectState {
-            project: Arc::new(self.editor.project().clone()),
+            project: Arc::clone(&self.snapshot.project),
             opening: self.opening,
             file: self.file.clone(),
             name: self.name.clone(),
@@ -118,6 +155,8 @@ impl Model {
             } else {
                 Work::Busy
             },
+            findings: Arc::clone(&self.findings),
+            checks: self.checks,
             versions: Arc::clone(&self.versions),
             left_unsaved: self.left_unsaved.clone(),
         }
@@ -209,6 +248,7 @@ impl Model {
         self.name = None;
         self.access = ProjectAccess::Editable;
         self.kept = None;
+        self.findings = Arc::default();
     }
 
     fn write(&self, file: FileLocation, protected: Option<FileLocation>) -> FileJob {

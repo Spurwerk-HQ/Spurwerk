@@ -13,8 +13,6 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
-use spwk_l10n::api::Translator;
-use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::has_assistive_technology;
@@ -22,8 +20,11 @@ use spwk_ui_kit::api::has_assistive_technology;
 use crate::camera::Camera;
 use crate::drawn_plan::DrawnPlan;
 use crate::drawn_plan::Placed;
+use crate::finding_text::marker_name;
+use crate::markers::Marker;
 use crate::piece_name::piece_name;
 use crate::piece_name::piece_state;
+use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
 
 /// How far a scroll action pushes the plan, as a share of the view.
@@ -39,9 +40,9 @@ const SCROLLS: [(Action, Vec2); 4] = [
 
 /// What the nodes tell of.
 pub(crate) struct Nodes<'a> {
-    pub(crate) translator: &'a Translator,
-    pub(crate) project: &'a Project,
+    pub(crate) view: PlanView<'a>,
     pub(crate) plan: &'a DrawnPlan,
+    pub(crate) markers: &'a [Marker],
     pub(crate) camera: Camera,
     pub(crate) selection: &'a Selection,
 }
@@ -51,12 +52,14 @@ pub(crate) struct Nodes<'a> {
 pub(crate) enum NodeAction {
     Focus(ObjectId),
     Choose(ObjectId),
+    /// Opens the finding at this place in the list.
+    Open(usize),
 }
 
 impl Nodes<'_> {
-    /// Describes the canvas and the pieces in view; returns what was asked of them.
+    /// Describes the canvas with the pieces and markers in view; returns what was asked of them.
     pub(crate) fn show(&self, ui: &mut Ui, canvas: &Response) -> Option<NodeAction> {
-        let name = self.translator.text(MessageId::new("plan-canvas"));
+        let name = self.view.translator.text(MessageId::new("plan-canvas"));
         canvas.widget_info(|| WidgetInfo::labeled(Role::GraphicsDocument, true, &*name));
         if !has_assistive_technology(ui) {
             return None;
@@ -70,6 +73,9 @@ impl Nodes<'_> {
         let mut asked = None;
         for placed in self.plan.near(self.camera.seen(canvas.rect.size())) {
             asked = asked.or(self.show_piece(&child, canvas, placed));
+        }
+        for marker in self.markers {
+            asked = asked.or(self.show_marker(&child, canvas, marker));
         }
         self.show_canvas(ui, canvas);
         asked
@@ -95,11 +101,11 @@ impl Nodes<'_> {
         let corners = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
         let place = Rect::from_two_pos(corners[0], corners[1]);
         let response = ui.interact(place, id, Sense::hover());
-        let name = piece_name(self.project, piece, self.translator);
+        let name = piece_name(self.view.project, piece, self.view.translator);
         response.widget_info(|| WidgetInfo::labeled(Role::GraphicsObject, true, &name));
 
         let is_selected = self.selection.contains(piece.id);
-        let state = piece_state(piece, is_selected, self.translator);
+        let state = piece_state(piece, is_selected, self.view.translator);
         ui.accesskit_node_builder(id, |node| {
             node.set_selected(is_selected);
             node.add_action(Action::Focus);
@@ -113,6 +119,22 @@ impl Nodes<'_> {
         } else {
             is_asked(ui, id, Action::Focus).then_some(NodeAction::Focus(piece.id))
         }
+    }
+
+    fn show_marker(&self, ui: &Ui, canvas: &Response, marker: &Marker) -> Option<NodeAction> {
+        let finding = self.view.findings.get(marker.finding)?;
+        let id = canvas.id.with(("finding", marker.finding));
+        let response = ui.interact(marker.rect, id, Sense::hover());
+        let PlanView {
+            project,
+            translator,
+            lengths,
+            ..
+        } = self.view;
+        let name = marker_name(finding, project, translator, lengths);
+        response.widget_info(|| WidgetInfo::labeled(Role::GraphicsSymbol, true, &name));
+        ui.accesskit_node_builder(id, |node| node.add_action(Action::Click));
+        is_asked(ui, id, Action::Click).then_some(NodeAction::Open(marker.finding))
     }
 }
 

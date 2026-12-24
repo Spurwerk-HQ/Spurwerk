@@ -195,7 +195,8 @@ impl ProjectFlow {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
         }
         let is_waiting = !matches!(self.step, Step::Idle | Step::Asking(_) | Step::Listing(_));
-        if is_waiting || self.desk.state().work == Work::Busy {
+        let state = self.desk.state();
+        if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
             ui.request_repaint_after(POLL);
         }
     }

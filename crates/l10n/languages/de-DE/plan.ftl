@@ -79,3 +79,25 @@ command-join-track = Verbinden
 command-separate-track = Trennen
 command-halve-track = In der Mitte schneiden
 command-merge-track = Zu einem Stück machen
+
+## What the checks of the plan find
+
+severity-error = Fehler
+severity-warning = Warnung
+severity-note = Hinweis
+finding-marker = { $severity }: { $text }, { $pieces }
+finding-pieces = { $one } und { $other }
+finding-radius = Radius { $radius } unter dem Mindestradius { $minimum }
+finding-gap = Lücke von { $gap }
+finding-loose-end = Freies Ende
+check-minimum-radius-name = Mindestradius
+check-minimum-radius-description = Findet Gleise, deren Radius unter dem Mindestradius des Projekts liegt.
+check-loose-ends-name = Freie Enden und Lücken
+check-loose-ends-description = Findet Gleisenden, mit denen nichts verbunden ist.
+
+## The panel "Findings", a table of what the checks found
+
+findings-empty = Die Prüfungen finden nichts.
+findings-severity = Schwere
+findings-text = Befund
+findings-pieces = Wo

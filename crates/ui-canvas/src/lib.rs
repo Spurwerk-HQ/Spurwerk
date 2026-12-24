@@ -9,6 +9,7 @@ mod bytes;
 mod camera;
 mod detail;
 mod drawn_plan;
+mod finding_text;
 mod gesture;
 mod glide;
 mod gpu;
@@ -19,6 +20,7 @@ mod look;
 #[cfg(test)]
 #[cfg(windows)]
 mod looks;
+mod markers;
 mod marks;
 mod navigation;
 mod nodes;

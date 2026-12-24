@@ -9,6 +9,11 @@ use glam::DVec2;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_plan_check::api::CheckRule;
+use spwk_plan_check::api::Finding;
+use spwk_plan_check::api::LooseEnds;
+use spwk_plan_check::api::MinimumRadius;
+use spwk_plan_check::api::PlanCheck;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
@@ -36,6 +41,12 @@ pub(crate) fn editor_with(curves: Vec<Curve>) -> Editor {
         .execute(Command::PlaceFree { curves, layer })
         .unwrap();
     editor
+}
+
+/// What the checks of loose ends and of the smallest radius find.
+pub(crate) fn found_in(project: &Project) -> Vec<Finding> {
+    let rules: Vec<Box<dyn CheckRule>> = vec![Box::new(MinimumRadius), Box::new(LooseEnds)];
+    PlanCheck::new(rules).findings(project)
 }
 
 /// Three straights above each other on an open, a hidden and a locked layer.
@@ -72,6 +83,20 @@ pub(crate) fn short_bend() -> Arc<Project> {
     let radius = Length::from_millimetres(200.0);
     let bend = Curve::arc(start.end(), radius, Side::Left, Angle::from_degrees(30.0)).unwrap();
     Arc::new(editor_with(vec![start, bend]).project().clone())
+}
+
+/// A bend below the minimum radius between a gap and a free end.
+pub(crate) fn faulty() -> Arc<Project> {
+    let start = straight(0.0, 0.0);
+    let after_gap = Pose::new(DVec2::new(104.0, 0.0), Angle::ZERO);
+    let radius = Length::from_millimetres(200.0);
+    let bend = Curve::arc(after_gap, radius, Side::Left, Angle::from_degrees(40.0)).unwrap();
+    let mut editor = editor_with(vec![start, bend]);
+    let settings = editor.project().settings().clone();
+    let minimum = Some(Length::from_millimetres(360.0));
+    let settings = settings.with_minimum_radius(minimum).unwrap();
+    editor.execute(Command::ChangeSettings(settings)).unwrap();
+    Arc::new(editor.project().clone())
 }
 
 /// An oval of two straights and four quarter circles.

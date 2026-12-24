@@ -75,10 +75,13 @@ impl Arrangement {
     /// tools.
     pub(crate) fn initial(workspace: Workspace) -> Self {
         let (views, tools) = Panel::of(workspace).split_at(1);
-        let tools = tools.iter().filter_map(|tool| {
+        let leading = tools.iter().filter(|tool| tool.companion().is_none());
+        let tools = leading.filter_map(|tool| {
+            let others = tools.iter().filter(|one| one.companion() == Some(*tool));
+            let group = [tool].into_iter().chain(others).copied();
             Some(Part {
                 share: 1.0,
-                area: Area::group(vec![*tool], 0)?,
+                area: Area::group(group.collect(), 0)?,
             })
         });
         let tools = Area::split(Direction::Column, tools.collect());
@@ -93,13 +96,19 @@ impl Arrangement {
     }
 
     /// Holds each of `panels` once: others and repeated ones go, missing ones come to the front
-    /// of the main window.
+    /// beside their companion or in the main window.
     pub(crate) fn complete(self, panels: &[Panel]) -> Self {
         let mut missing: BTreeSet<_> = panels.iter().copied().collect();
         let mut arrangement = self.retain(|panel| missing.remove(&panel));
         for panel in panels {
             if missing.contains(panel) {
-                arrangement.add(*panel, Destination::Window(DockWindow::Main));
+                let companion = panel.companion();
+                let companion = companion.filter(|one| arrangement.window_of(*one).is_some());
+                let destination = companion
+                    .map_or(Destination::Window(DockWindow::Main), |companion| {
+                        Destination::Beside(companion, Side::Same)
+                    });
+                arrangement.add(*panel, destination);
             }
         }
         arrangement

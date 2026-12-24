@@ -97,6 +97,12 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 
 - At a zoom where the two rails of a track lie less than 3 dip apart, a track draws as one line and
   the polarity overlay shows a split line along it.
+- A finding's marker is drawn over everything else, on a disc of `surface.panel`, so that its
+  symbol keeps its contrast; a note takes the information symbol. Where markers would cover each
+  other, only that of the worst finding is shown, until the user zooms in. A click on a marker, like its `Click`,
+  selects the pieces and opens the findings list at that row; the pointer over it shows its name.
+- The findings list is a table with the columns severity, finding and where, the worst first.
+  Choosing a row selects its pieces and brings its place into view; Enter goes there.
 - Mark an excessive grade with the warning symbol at the affected track. The finding names the
   gauge, actual grade, exceeded limit and its source. Show enough precision to distinguish the
   two percentages. The warning leaves the track colour unchanged and allows the edit.

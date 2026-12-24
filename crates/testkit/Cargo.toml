@@ -16,6 +16,13 @@ kind = "support"
 workspace = true
 
 [dependencies]
+spwk-plan-check.workspace = true
+spwk-ports-component.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true
+spwk-project.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+glam.workspace = true
+spwk-geometry.workspace = true

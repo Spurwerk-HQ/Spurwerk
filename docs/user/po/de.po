@@ -728,6 +728,50 @@ msgid "You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2\"
 msgstr "Du kannst jede Einheit tippen, etwa `25,4 mm`, `3 cm`, `3/4 in` oder `1' 2 1/2\"`. In welcher Einheit Spurwerk Längen zeigt, wählst du in den Einstellungen unter _Längen_."
 
 #: src/plan.md
+msgid "Check the plan"
+msgstr "Den Plan prüfen"
+
+#: src/plan.md
+msgid "While you work, Spurwerk checks the plan and marks what it finds:"
+msgstr "Während du arbeitest, prüft Spurwerk den Plan und markiert, was es findet:"
+
+#: src/plan.md
+msgid "Finding"
+msgstr "Befund"
+
+#: src/plan.md
+msgid "What it means"
+msgstr "Was er bedeutet"
+
+#: src/plan.md
+msgid "Error: Radius"
+msgstr "Fehler: Radius"
+
+#: src/plan.md
+msgid "The track is curved more tightly than the minimum radius of the project allows"
+msgstr "Das Gleis ist enger gebogen, als der Mindestradius des Projekts erlaubt"
+
+#: src/plan.md
+msgid "Warning: Gap"
+msgstr "Warnung: Lücke"
+
+#: src/plan.md
+msgid "Two ends of track nearly meet but are not joined"
+msgstr "Zwei Gleisenden treffen sich fast, sind aber nicht verbunden"
+
+#: src/plan.md
+msgid "Note: Free end"
+msgstr "Hinweis: Freies Ende"
+
+#: src/plan.md
+msgid "Nothing is joined to this end. That is fine for the end of a siding"
+msgstr "Mit diesem Ende ist nichts verbunden. Am Ende eines Abstellgleises ist das in Ordnung"
+
+#: src/plan.md
+msgid "The panel _Findings_, behind the panel _Objects_, lists all of them. Choose a row to select the track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row. If marks would cover each other, you see only the worst one. Zoom in to see the others."
+msgstr "Der Bereich _Befunde_ hinter dem Bereich _Objekte_ listet sie alle auf. Wähle eine Zeile, um das Gleis auszuwählen und im Plan zu sehen, oder drücke die Eingabetaste, um dorthin zu gehen. Ein Klick auf eine Markierung im Plan führt zu ihrer Zeile. Würden Markierungen einander verdecken, siehst du nur die schlimmste. Vergrößere den Plan, um die anderen zu sehen."
+
+#: src/plan.md
 msgid "Work with the keyboard or a screen reader"
 msgstr "Mit Tastatur oder Screenreader arbeiten"
 

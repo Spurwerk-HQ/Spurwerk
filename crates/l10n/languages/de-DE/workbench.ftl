@@ -45,6 +45,7 @@ command-quit = Beenden
 panel-track-plan = Gleisplan
 
 panel-objects = Objekte
+panel-findings = Befunde
 
 panel-inspector = Eigenschaften
 

@@ -182,6 +182,7 @@ fn a_click_on_a_title_turns_the_order_round() {
     assert!(top(&window, "Straight 2") > top(&window, "Straight 3"));
     title(&window, "Name, sorted descending");
 }
+
 #[test]
 fn an_empty_plan_says_so_in_the_list() {
     let window = open(ProjectState::default());

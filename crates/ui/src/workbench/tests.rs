@@ -35,6 +35,7 @@ use crate::project_desk::ProjectState;
 
 mod desktop;
 mod docking;
+mod findings;
 mod full_screen;
 mod help;
 mod plan;

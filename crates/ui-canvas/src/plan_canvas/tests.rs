@@ -21,6 +21,7 @@ use spwk_ui_kit::api::Platform;
 
 use super::*;
 use crate::test_plan::editor_with;
+use crate::test_plan::found_in;
 use crate::test_plan::piece_id;
 use crate::test_plan::straight;
 
@@ -34,6 +35,7 @@ struct Desk {
     wheel: Wheel,
     access: PlanAccess,
     requests: Vec<PlanRequest>,
+    findings: Vec<Finding>,
 }
 
 impl Desk {
@@ -45,6 +47,7 @@ impl Desk {
             wheel: Wheel::Scrolls,
             access: PlanAccess::Editable,
             requests: Vec::new(),
+            findings: Vec::new(),
         }
     }
 
@@ -99,6 +102,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     access: desk.access,
                     lengths: LengthUnit::Millimetres,
                     layer: Some(project.track().layers()[0].id),
+                    findings: &desk.findings,
                 };
                 let mut content =
                     ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(Pos2::ZERO, SIZE)));
@@ -432,4 +436,67 @@ fn escape_puts_the_tool_away_before_the_selection() {
     harness.key_press(Key::Escape);
     harness.run();
     assert_eq!(selected(&harness), []);
+}
+
+/// The three straights with their six loose ends.
+fn three_checked() -> Harness<'static, Desk> {
+    let mut harness = shown(three());
+    let desk = harness.state_mut();
+    desk.findings = found_in(desk.editor.project());
+    harness.run();
+    harness
+}
+
+#[test]
+fn a_click_on_a_marker_opens_its_finding() {
+    let mut harness = three_checked();
+    let place = harness.state().findings[3].place;
+    let at = harness.state().at(place.x, place.y);
+    click(&mut harness, at, Modifiers::NONE);
+    let requests = &harness.state().requests;
+    assert!(matches!(requests.as_slice(), [PlanRequest::OpenFinding(3)]));
+    assert_eq!(selected(&harness), []);
+}
+
+#[test]
+fn assistive_technology_reads_and_opens_markers() {
+    let mut harness = three_checked();
+    let name = format!(
+        "Note: Free end, Straight {}",
+        harness.state().id(0).number()
+    );
+    let markers = harness.query_all_by_role_and_label(Role::GraphicsSymbol, &name);
+    let markers: Vec<_> = markers.collect();
+    assert_eq!(markers.len(), 2);
+    markers[1].click_accesskit();
+    drop(markers);
+    harness.run();
+    let requests = &harness.state().requests;
+    assert!(matches!(requests.as_slice(), [PlanRequest::OpenFinding(1)]));
+}
+
+#[test]
+fn markers_that_would_cover_each_other_become_one() {
+    let mut harness = three_checked();
+    for _ in 0..40 {
+        harness.state_mut().canvas.zoom(Zoom::Out);
+        harness.run();
+    }
+    let markers = harness.query_all_by_role(Role::GraphicsSymbol).count();
+    assert!((1..6).contains(&markers), "{markers}");
+}
+
+#[test]
+fn a_place_out_of_view_is_brought_into_it() {
+    let mut harness = three_checked();
+    let before = harness.state().camera();
+    harness.state_mut().canvas.reveal(DVec2::new(50.0, 100.0));
+    harness.run_steps(60);
+    assert_eq!(harness.state().camera(), before);
+    let place = DVec2::new(5000.0, 100.0);
+    harness.state_mut().canvas.reveal(place);
+    harness.run_steps(60);
+    let after = harness.state().camera();
+    assert!(after.centre.distance(place) < 1e-9);
+    assert!((after.scale - before.scale).abs() < f64::EPSILON);
 }

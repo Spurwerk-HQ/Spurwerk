@@ -27,6 +27,8 @@ use crate::plan_canvas::PlanAccess;
 use crate::plan_canvas::PlanCanvas;
 use crate::plan_canvas::PlanView;
 use crate::selection::Selection;
+use crate::test_plan::faulty;
+use crate::test_plan::found_in;
 use crate::test_plan::oval;
 use crate::test_plan::piece_id;
 use crate::test_plan::short_bend;
@@ -42,6 +44,7 @@ fn compare(project: Arc<Project>, name: &str) {
     let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
     let mut selection = Selection::default();
     selection.choose(piece_id(&project, 1));
+    let findings = found_in(&project);
     let mut canvas = PlanCanvas::default();
     let mut harness = Harness::builder()
         .with_size(SIZE)
@@ -56,6 +59,7 @@ fn compare(project: Arc<Project>, name: &str) {
                 access: PlanAccess::Editable,
                 lengths: LengthUnit::Millimetres,
                 layer: None,
+                findings: &findings,
             };
             assert!(canvas.show(ui, view, &mut selection).is_none());
         });
@@ -71,4 +75,9 @@ fn whole_layout() {
 #[test]
 fn sleepers() {
     compare(short_bend(), "sleepers");
+}
+
+#[test]
+fn findings() {
+    compare(faulty(), "findings");
 }

@@ -5,7 +5,6 @@
 
 use eframe::egui::Ui;
 use spwk_shared_kernel::api::MessageId;
-use spwk_ui_canvas::api::PlanRequest;
 use spwk_ui_kit::api::Tabs;
 
 use super::Workbench;
@@ -15,9 +14,9 @@ use crate::docking::docks::DockEvents;
 use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
 use crate::docking::monitor::Monitor;
-use crate::docking::panel::Panel;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
+use crate::layout_views::ViewRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
 
@@ -103,9 +102,8 @@ impl Workbench {
     fn follow_views(&mut self, ui: &Ui) {
         for request in self.views.take_requests() {
             match request {
-                PlanRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
-                PlanRequest::Inspect => self.docks.enter(ui, Panel::Inspector),
-                _ => {}
+                ViewRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
+                ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
             }
         }
     }

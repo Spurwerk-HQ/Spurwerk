@@ -21,6 +21,7 @@ use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
 use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
+use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
@@ -34,6 +35,7 @@ use spwk_ui_kit::api::hold_keys;
 use crate::camera::Camera;
 use crate::camera::Zoom;
 use crate::drawn_plan::DrawnPlan;
+use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
 use crate::glide::Glide;
 use crate::grid::Grid;
@@ -42,6 +44,7 @@ use crate::keyboard::HELD_KEYS;
 use crate::keyboard::KeyAction;
 use crate::keyboard::Reach;
 use crate::look::Look;
+use crate::markers;
 use crate::navigation;
 use crate::navigation::Wheel;
 use crate::nodes;
@@ -77,6 +80,8 @@ pub struct PlanView<'a> {
     pub lengths: LengthUnit,
     /// The layer that takes new track, or `None` if every layer is locked or hidden.
     pub layer: Option<ObjectId>,
+    /// What the checks found, the worst first.
+    pub findings: &'a [Finding],
 }
 
 /// Whether the user can change the plan.
@@ -96,6 +101,8 @@ pub enum PlanRequest {
     Edit(Command),
     /// Goes on with the selection in the inspector.
     Inspect,
+    /// Opens the finding at this place in the list.
+    OpenFinding(usize),
 }
 
 /// The plan of the layout as the user sees it, kept from frame to frame.
@@ -106,6 +113,8 @@ pub struct PlanCanvas {
     camera: Option<Camera>,
     zoom: Option<Zoom>,
     glide: Option<Glide>,
+    /// A place that the next frame brings into view.
+    revealed: Option<DVec2>,
     gesture: Option<Gesture>,
     tool: Tool,
     /// Whether Space, while held, pushed the plan, so that its release selects nothing.
@@ -139,9 +148,15 @@ impl PlanCanvas {
         self.zoom = Some(zoom);
     }
 
+    /// Brings `place` into view in the next frame.
+    pub const fn reveal(&mut self, place: DVec2) {
+        self.revealed = Some(place);
+    }
+
     /// Shows all of another Project in the next frame.
     pub fn show_all(&mut self) {
         self.camera = None;
+        self.revealed = None;
         self.glide = None;
         self.gesture = None;
     }
@@ -173,11 +188,19 @@ impl PlanCanvas {
             request = request.or(asked);
         }
         self.paint(ui, view, rect, camera);
+        let markers = markers::in_view(view.findings, view.kit, camera, rect);
         self.paint_marks(ui, view, &response, camera, selection);
+        markers::paint(&markers, &ui.painter_at(rect), view.kit);
+        let pointed = response.hover_pos();
+        let pointed = pointed.and_then(|at| markers::finding_at(&markers, at));
+        if let Some(finding) = pointed.and_then(|index| view.findings.get(index)) {
+            let name = marker_name(finding, view.project, view.translator, view.lengths);
+            Response::clone(&response).on_hover_text(name);
+        }
         let nodes = Nodes {
-            translator: view.translator,
-            project: view.project,
+            view,
             plan: &self.plan,
+            markers: &markers,
             camera,
             selection,
         };
@@ -187,6 +210,7 @@ impl PlanCanvas {
                 response.request_focus();
             }
             Some(NodeAction::Choose(piece)) => selection.choose(piece),
+            Some(NodeAction::Open(finding)) => request = Some(PlanRequest::OpenFinding(finding)),
             None => {}
         }
         if self.camera != Some(camera) {
@@ -212,6 +236,15 @@ impl PlanCanvas {
                 camera = wanted;
                 self.glide = None;
             }
+        }
+        if let Some(place) = self.revealed.take()
+            && !camera.seen(size).contains(place)
+        {
+            let wanted = Camera {
+                centre: place,
+                ..camera
+            };
+            self.glide = Some(Glide::new(ui, camera, wanted));
         }
         if let Some(glide) = self.glide {
             let (on_the_way, has_arrived) = glide.camera(ui, view.kit);
@@ -254,6 +287,11 @@ impl PlanCanvas {
         if response.clicked_by(PointerButton::Primary) {
             if self.tool == Tool::Cut {
                 return self.cut(view, place?, reach);
+            }
+            let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
+            let pointer = response.interact_pointer_pos().filter(|_| !is_adding);
+            if let Some(finding) = pointer.and_then(|at| markers::finding_at(&markers, at)) {
+                return Some(PlanRequest::OpenFinding(finding));
             }
             match place.and_then(|at| self.plan.piece_at(at, reach)) {
                 Some(piece) if is_adding => selection.toggle(piece),

@@ -79,6 +79,20 @@ it in steps with the arrow keys and with Page Up and Page Down. Esc takes back w
 You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2"`. Choose the unit in which
 Spurwerk shows lengths under *Lengths* in the settings.
 
+## Check the plan {#check}
+
+While you work, Spurwerk checks the plan and marks what it finds:
+
+| Finding | What it means |
+|---|---|
+| Error: Radius | The track is curved more tightly than the minimum radius of the project allows |
+| Warning: Gap | Two ends of track nearly meet but are not joined |
+| Note: Free end | Nothing is joined to this end. That is fine for the end of a siding |
+
+The panel *Findings*, behind the panel *Objects*, lists all of them. Choose a row to select the
+track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row.
+If marks would cover each other, you see only the worst one. Zoom in to see the others.
+
 ## Work with the keyboard or a screen reader {#keyboard}
 
 Press Tab until the plan has the focus.

@@ -29,8 +29,12 @@ pub(crate) enum Mark {
     Radio,
     /// A list opens below.
     Expand,
-    /// The value is wrong.
+    /// Something is wrong.
     Error,
+    /// Something may be wrong.
+    Warning,
+    /// Something is worth knowing.
+    Information,
     /// A menu with more actions opens.
     More,
 }
@@ -68,6 +72,18 @@ pub(crate) fn paint_turned(
             painter.circle_stroke(at(12.0, 12.0), radius * scale, stroke);
             line(vec![at(12.0, 7.5), at(12.0, 12.5)]);
             painter.circle_filled(at(12.0, 16.0), stroke.width / 2.0, colour);
+        }
+        Mark::Warning => {
+            let corners = vec![at(12.0, 4.0), at(21.0, 19.5), at(3.0, 19.5)];
+            painter.add(Shape::closed_line(corners, stroke));
+            line(vec![at(12.0, 9.5), at(12.0, 13.5)]);
+            painter.circle_filled(at(12.0, 16.5), stroke.width / 2.0, colour);
+        }
+        Mark::Information => {
+            let radius = GRID * FRAC_1_SQRT_2 / 2.0;
+            painter.circle_stroke(at(12.0, 12.0), radius * scale, stroke);
+            painter.circle_filled(at(12.0, 8.0), stroke.width / 2.0, colour);
+            line(vec![at(12.0, 11.5), at(12.0, 16.5)]);
         }
         Mark::More => {
             for y in [5.0, 12.0, 19.0] {

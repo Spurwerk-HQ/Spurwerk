@@ -129,3 +129,41 @@ command-separate-track = Separate
 command-halve-track = Cut in the middle
 # Command that makes one piece of track of the two that are selected.
 command-merge-track = Make one piece
+
+## What the checks of the plan find
+
+# How bad a finding of the checks is: the layout breaks a limit or cannot work.
+severity-error = Error
+# How bad a finding of the checks is: the layout may not work as planned.
+severity-warning = Warning
+# How bad a finding of the checks is: something that is often intended, such as the end of a siding.
+severity-note = Note
+# Name of the marker of a finding on the plan, read by screen readers. $severity is "Error", "Warning" or "Note", $text says what was found, $pieces names the pieces of track.
+finding-marker = { $severity }: { $text }, { $pieces }
+# The two pieces of track that a finding is about, by their names.
+finding-pieces = { $one } and { $other }
+# Finding: a piece of track is curved too tightly. $radius is its smallest radius, $minimum the smallest that the user allows, both with the unit.
+finding-radius = Radius { $radius } is below the minimum of { $minimum }
+# Finding: two ends of track nearly meet but are not joined. $gap is their distance with the unit.
+finding-gap = Gap of { $gap }
+# Finding: nothing is joined to an end of track.
+finding-loose-end = Free end
+# Name of the check that compares radii with the minimum of the project.
+check-minimum-radius-name = Minimum radius
+# What the check "Minimum radius" does.
+check-minimum-radius-description = Finds track with a radius below the minimum of the project.
+# Name of the check that looks for ends of track without a connection.
+check-loose-ends-name = Free ends and gaps
+# What the check "Free ends and gaps" does.
+check-loose-ends-description = Finds ends of track that nothing is joined to.
+
+## The panel "Findings", a table of what the checks found
+
+# Shown instead of the table while the checks find nothing.
+findings-empty = The checks find nothing.
+# Title of the column that says how bad a finding is.
+findings-severity = Severity
+# Title of the column that says what was found.
+findings-text = Finding
+# Title of the column that names the pieces of track.
+findings-pieces = Where

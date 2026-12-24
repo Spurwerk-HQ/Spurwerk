@@ -14,6 +14,8 @@ pub enum Panel {
     TrackPlan,
     /// The objects of the plan as a table.
     Objects,
+    /// What the checks of the plan found.
+    Findings,
     /// The values of the selection.
     Inspector,
     /// The diagram that turnouts, routes and signals are operated on.
@@ -31,9 +33,10 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 10] = [
         Self::TrackPlan,
         Self::Objects,
+        Self::Findings,
         Self::Inspector,
         Self::ControlPanel,
         Self::Throttles,
@@ -55,6 +58,7 @@ impl Panel {
         match self {
             Self::TrackPlan => "track-plan",
             Self::Objects => "objects",
+            Self::Findings => "findings",
             Self::Inspector => "inspector",
             Self::ControlPanel => "control-panel",
             Self::Throttles => "throttles",
@@ -70,6 +74,7 @@ impl Panel {
         match self {
             Self::TrackPlan => MessageId::new("panel-track-plan"),
             Self::Objects => MessageId::new("panel-objects"),
+            Self::Findings => MessageId::new("panel-findings"),
             Self::Inspector => MessageId::new("panel-inspector"),
             Self::ControlPanel => MessageId::new("panel-control-panel"),
             Self::Throttles => MessageId::new("panel-throttles"),
@@ -80,10 +85,31 @@ impl Panel {
         }
     }
 
+    /// The panel whose place this one shares unless the user moves it.
+    pub(crate) const fn companion(self) -> Option<Self> {
+        match self {
+            Self::Findings => Some(Self::Objects),
+            Self::TrackPlan
+            | Self::Objects
+            | Self::Inspector
+            | Self::ControlPanel
+            | Self::Throttles
+            | Self::Parts
+            | Self::Documents
+            | Self::RollingStock
+            | Self::Decoders => None,
+        }
+    }
+
     /// The panels of `workspace`, its main view first.
     pub(crate) const fn of(workspace: Workspace) -> &'static [Self] {
         match workspace {
-            Workspace::Plan => &[Self::TrackPlan, Self::Objects, Self::Inspector],
+            Workspace::Plan => &[
+                Self::TrackPlan,
+                Self::Objects,
+                Self::Findings,
+                Self::Inspector,
+            ],
             Workspace::Simulate | Workspace::Operate => &[Self::ControlPanel, Self::Throttles],
             Workspace::Build => &[Self::Parts, Self::Documents],
             Workspace::Manage => &[Self::RollingStock, Self::Decoders],

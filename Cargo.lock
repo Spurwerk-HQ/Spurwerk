@@ -3416,9 +3416,12 @@ name = "spwk-app"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "glam",
  "spwk-data-root",
  "spwk-format-project",
+ "spwk-geometry",
  "spwk-l10n",
+ "spwk-plan-check",
  "spwk-platform-native",
  "spwk-ports-platform",
  "spwk-ports-storage",
@@ -3498,6 +3501,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-plan-check"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
 name = "spwk-platform-native"
 version = "0.0.0"
 dependencies = [
@@ -3570,8 +3586,13 @@ dependencies = [
 name = "spwk-testkit"
 version = "0.0.0"
 dependencies = [
+ "glam",
+ "spwk-geometry",
+ "spwk-plan-check",
+ "spwk-ports-component",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-project",
  "thiserror 2.0.21",
 ]
 
@@ -3607,6 +3628,7 @@ dependencies = [
  "proptest",
  "spwk-geometry",
  "spwk-l10n",
+ "spwk-plan-check",
  "spwk-ports-component",
  "spwk-ports-platform",
  "spwk-project",
@@ -3632,6 +3654,7 @@ dependencies = [
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-l10n",
+ "spwk-plan-check",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-theme",

@@ -39,6 +39,8 @@ pub use crate::separator::SeparatorLine;
 pub use crate::shortcut_field::ShortcutField;
 pub use crate::shortcut_field::ShortcutInput;
 pub use crate::shortcut_input::take_shortcut;
+pub use crate::status_symbol::Status;
+pub use crate::status_symbol::paint_status;
 pub use crate::table::Column;
 pub use crate::table::ColumnKind;
 pub use crate::table::SortDirection;

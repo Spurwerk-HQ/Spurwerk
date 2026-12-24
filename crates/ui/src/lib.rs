@@ -10,6 +10,7 @@ mod command;
 #[cfg(any(target_os = "linux", test))]
 mod display;
 pub(crate) mod docking;
+mod finding_list;
 mod floating_notice;
 mod help;
 mod inspector;

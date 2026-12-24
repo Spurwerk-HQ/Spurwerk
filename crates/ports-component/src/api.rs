@@ -31,6 +31,8 @@ pub enum ExtensionPoint {
     PlatformService,
     /// The persistence of one kind of data.
     Storage,
+    /// A check of a Project.
+    CheckRule,
     /// A part of the user interface, such as a workspace.
     UiContribution,
 }
