@@ -277,3 +277,27 @@ The prices belong to the user and serve every Project (R-BLD-1); a Project and t
 - The panel "Parts" shows the price of one piece and of all of them. Above the list stands one total
   for each currency, never a sum of several, and how many rows it leaves out. An article without a price
   says "None"; without any price, a sentence says how to get some.
+
+## 18. A parts list from a file
+
+A list that a shop, another program or the user wrote can be seen beside the parts of the plan (R-IO-7).
+It changes neither the Project nor the Catalogue.
+
+- "Import parts list…" in the menu "File" asks for a CSV file. The dialog has the fields of the price
+  import (§17) for the separator, the brand and the number, and the columns for the quantity and for the
+  name, which the file need not have. The text beside them says how many rows name a known article, an
+  unknown one or one that an earlier row has named, and how many cannot be read. The table begins with
+  the rows that cannot be read, with the reason and the line, and then the unknown articles. The default
+  button names the number of articles; without any it is missing.
+- The list opens in the panel "Parts from a file" in the workspace "Build", beside the panel "Parts" and
+  never in its place. The first line names the file and says that the list is not from the plan. An
+  article that nobody knows stands there with the text of the file.
+- "Show" changes between the list and its comparison with the plan. The comparison has a row for each
+  article of either side with the quantity that the plan needs, that in the file, and the difference in
+  words: "2 missing", "As needed" or "1 left over". No colour says it instead. Parts of the plan without
+  a number are counted in a sentence above the table.
+- "Close list" puts it away, and so does the end of the program. It stays open while the user changes
+  the plan or shows another Project, and the comparison follows.
+- While a list is open, "Export…" offers it and the comparison as documents and as CSV. Their titles name
+  the file, so that no paper is taken for the parts list of the plan.
+- Without a list, the panel says what belongs there and has the button "Import…".

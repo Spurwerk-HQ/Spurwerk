@@ -5,7 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::article_key::ArticleKey;
+use spwk_shared_kernel::api::ArticleKey;
+
 use crate::price::Price;
 use crate::price::PriceEntry;
 

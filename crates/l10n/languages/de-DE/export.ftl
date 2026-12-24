@@ -40,6 +40,8 @@ export-choose-file = Datei wählen …
 
 export-track-plan = Gleisplan
 export-parts-list = Stückliste
+export-listed-parts = Teile aus der Datei
+export-parts-comparison = Vergleich von Plan und Datei
 
 ## The formats
 

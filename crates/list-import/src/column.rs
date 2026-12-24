@@ -16,6 +16,14 @@ pub enum Brand {
 }
 
 impl Brand {
+    /// Whether the user or the file says where the brand stands.
+    pub(crate) fn is_told(&self) -> bool {
+        match self {
+            Self::Column(_) => true,
+            Self::Same(brand) => !brand.trim().is_empty(),
+        }
+    }
+
     /// The brand of `record`; empty where it has none.
     pub(crate) fn of<'a>(&'a self, record: &'a ImportedRecord) -> &'a str {
         match self {
@@ -31,6 +39,8 @@ pub(crate) enum Column {
     Brand,
     Number,
     Price,
+    Quantity,
+    Name,
 }
 
 impl Column {
@@ -82,6 +92,31 @@ impl Column {
                 "preis",
                 "vk",
             ],
+            Self::Quantity => &[
+                "quantity",
+                "menge",
+                "anzahl",
+                "stückzahl",
+                "qty",
+                "mengestk",
+                "mengestück",
+                "stück",
+                "stk",
+                "pieces",
+                "pcs",
+            ],
+            Self::Name => &[
+                "name",
+                "bezeichnung",
+                "artikelbezeichnung",
+                "artikelname",
+                "articlename",
+                "productname",
+                "beschreibung",
+                "description",
+                "title",
+                "titel",
+            ],
         }
     }
 
@@ -97,10 +132,11 @@ impl Column {
         let exact = position(|title, name| title == name);
         exact.or_else(|| match self {
             Self::Price => position(|title, name| title.starts_with(name)),
-            Self::Brand | Self::Number => None,
+            Self::Brand | Self::Number | Self::Quantity | Self::Name => None,
         })
     }
 }
+
 fn letters(title: &str) -> String {
     let letters = title.chars().filter(|sign| sign.is_alphabetic());
     letters.flat_map(char::to_lowercase).collect()
@@ -138,15 +174,25 @@ mod tests {
     fn columns_are_found_by_their_titles() {
         let columns = |title: &str| {
             let list = list(&[title]);
-            [Column::Brand, Column::Number, Column::Price].map(|column| column.find(&list))
+            [
+                Column::Brand,
+                Column::Number,
+                Column::Price,
+                Column::Quantity,
+                Column::Name,
+            ]
+            .map(|column| column.find(&list))
         };
         for (title, expected) in [
-            ("Hersteller;Artikel-Nr.;Bezeichnung;Preis (EUR)", [0, 1, 3]),
-            ("name;number;unit price;brand", [3, 1, 2]),
-            ("Artikel;Art.-Nr.;Marke;UVP", [2, 1, 3]),
+            (
+                "Hersteller;Artikel-Nr.;Bezeichnung;Preis (EUR);Menge (Stk.)",
+                [0, 1, 3, 4, 2],
+            ),
+            ("name;number;unit price;brand;Qty.", [3, 1, 2, 4, 0]),
+            ("Titel;Art.-Nr.;Marke;UVP;Anzahl", [2, 1, 3, 4, 0]),
         ] {
             assert_eq!(columns(title), expected.map(Some), "{title}");
         }
-        assert_eq!(columns("Example;G1;3,95"), [None; 3]);
+        assert_eq!(columns("Example;G1;3,95;2;Track"), [None; 5]);
     }
 }

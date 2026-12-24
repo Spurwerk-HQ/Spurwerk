@@ -15,6 +15,8 @@ use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
 use spwk_document_builder::api::PlanScale;
 use spwk_document_builder::api::PlanStyle;
+use spwk_document_builder::api::listed_parts;
+use spwk_document_builder::api::parts_comparison;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
@@ -24,6 +26,7 @@ use spwk_document_layout::api::lay_out_in_own_language;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::PageCount;
 use spwk_prices::api::PriceList;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -36,6 +39,8 @@ use crate::export_dialog::pictures::Descriptions;
 pub(super) struct PrintJob {
     pub(super) project: Arc<Project>,
     pub(super) prices: Arc<PriceList>,
+    /// The list that the user has opened from a file.
+    pub(super) listed: Option<Arc<ListedParts>>,
     pub(super) content: ExportedContent,
     /// The tag of the language of the document.
     pub(super) language: String,
@@ -52,13 +57,15 @@ pub(super) struct PrintJob {
 }
 
 impl PartialEq for PrintJob {
-    /// The same state of the Project and of the prices is the same object.
+    /// The same state of the Project, of the prices and of the opened list is the same object.
     fn eq(&self, other: &Self) -> bool {
         let choices = |one: &Self| {
             let paper = (one.page, one.density, one.pages);
             (one.content, paper, one.scale, one.style)
         };
+        let list = |one: &Self| one.listed.as_ref().map(Arc::as_ptr);
         Arc::ptr_eq(&self.project, &other.project)
+            && list(self) == list(other)
             && Arc::ptr_eq(&self.prices, &other.prices)
             && choices(self) == choices(other)
             && self.title == other.title
@@ -87,9 +94,14 @@ impl Printed {
             page: job.page,
         };
         let mut scales = Vec::new();
+        let listed = job.listed.clone().unwrap_or_default();
         let mut document = match job.content {
             ExportedContent::PartsList => {
                 parts_list(&job.project, (context.catalogue, &job.prices), &request)
+            }
+            ExportedContent::ListedParts => listed_parts(&job.project, &listed, &request),
+            ExportedContent::PartsComparison => {
+                parts_comparison(&job.project, (context.catalogue, &listed), &request)
             }
             ExportedContent::TrackPlan => {
                 scales = plan_scales(&job.project, job.page, job.style);

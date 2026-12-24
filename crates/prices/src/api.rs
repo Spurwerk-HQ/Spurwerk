@@ -4,7 +4,6 @@
 //! The interface of this crate.
 
 pub use crate::amount::Amount;
-pub use crate::article_key::ArticleKey;
 pub use crate::costs::Costs;
 pub use crate::currency::Currency;
 pub use crate::currency::NoCurrency;

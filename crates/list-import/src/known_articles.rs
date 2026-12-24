@@ -6,15 +6,16 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
+use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::TrackSystem;
-use spwk_prices::api::ArticleKey;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ArticleKey;
 
 /// An article under all its brands and numbers.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct KnownArticle {
     /// The brand that sells it now.
     pub brand: String,
@@ -22,6 +23,8 @@ pub struct KnownArticle {
     pub number: String,
     /// Every brand and number that it ever had, this one first.
     pub keys: Vec<ArticleKey>,
+    /// The article itself, unless another program defines it.
+    pub article: Option<Arc<Article>>,
 }
 
 impl KnownArticle {
@@ -36,6 +39,7 @@ impl KnownArticle {
             keys: numbers
                 .map(|(brand, number)| ArticleKey::new(brand, number))
                 .collect(),
+            article: None,
         })
     }
 }
@@ -52,8 +56,7 @@ impl KnownArticles {
         let mut all = Self::default();
         let articles = catalogue.articles();
         for article in articles {
-            let present = article.number();
-            all.add(present, &article.numbers);
+            all.add_article(article);
         }
         let systems = catalogue.published().iter().flat_map(|set| set.systems());
         for system in systems {
@@ -63,8 +66,12 @@ impl KnownArticles {
         }
         for article in project.used_articles() {
             match article {
-                ArticleUse::Embedded(article) => all.add(article.number(), &article.numbers),
-                ArticleUse::Referenced(reference) => all.add(reference.number.as_ref(), &[]),
+                ArticleUse::Embedded(article) => all.add_article(article),
+                ArticleUse::Referenced(reference) => {
+                    let number = reference.number.iter();
+                    let number = number.map(|one| (one.brand.as_str(), one.number.as_str()));
+                    all.insert(KnownArticle::new(number));
+                }
                 ArticleUse::Lost(_) => {}
             }
         }
@@ -77,11 +84,18 @@ impl KnownArticles {
         self.0.get(&ArticleKey::new(brand, number))
     }
 
-    fn add(&mut self, present: Option<&ArticleNumber>, all: &[ArticleNumber]) {
-        let others = all.iter().filter(|number| Some(*number) != present);
+    fn add_article(&mut self, article: &Arc<Article>) {
+        let present = article.number();
+        let others = article.numbers.iter();
+        let others = others.filter(|number| Some(*number) != present);
         let numbers = present.into_iter().chain(others);
         let numbers = numbers.map(|number| (number.brand.as_str(), number.number.as_str()));
-        self.insert(KnownArticle::new(numbers));
+        let is_foreign = matches!(article.origin, Origin::ThirdParty(_));
+        let known = KnownArticle::new(numbers).map(|known| KnownArticle {
+            article: (!is_foreign).then(|| Arc::clone(article)),
+            ..known
+        });
+        self.insert(known);
     }
 
     fn insert(&mut self, article: Option<KnownArticle>) {

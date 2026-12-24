@@ -76,10 +76,10 @@ impl Property {
     /// The width compared with the other columns.
     const fn share(self) -> f32 {
         match self {
-            Self::Name => 3.5,
-            Self::Quantity | Self::Brand | Self::Length => 1.0,
-            Self::Number => 1.2,
-            Self::Price | Self::Cost => 1.4,
+            Self::Name => 2.4,
+            Self::Quantity => 0.9,
+            Self::Number | Self::Brand | Self::Length => 1.2,
+            Self::Price | Self::Cost => 1.5,
         }
     }
 }

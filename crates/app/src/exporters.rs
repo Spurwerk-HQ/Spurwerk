@@ -7,6 +7,8 @@ use spwk_catalogue::api::Catalogue;
 use spwk_document::api::DataFile;
 use spwk_document::api::Document;
 use spwk_export_image::api::PngExporter;
+use spwk_export_lists::api::ComparisonCsv;
+use spwk_export_lists::api::ListedCsv;
 use spwk_export_lists::api::PartsCsv;
 use spwk_export_lists::api::PartsJson;
 use spwk_export_print::api::PdfExporter;
@@ -40,7 +42,12 @@ impl Exporters {
                 Box::new(SvgExporter::new(languages.clone())),
                 Box::new(PngExporter::new(languages.clone())),
             ],
-            projects: vec![Box::new(PartsCsv), Box::new(PartsJson)],
+            projects: vec![
+                Box::new(PartsCsv),
+                Box::new(PartsJson),
+                Box::new(ListedCsv),
+                Box::new(ComparisonCsv),
+            ],
         }
     }
 
@@ -61,20 +68,27 @@ impl Exporters {
         project: &Project,
         (catalogue, prices): (&Catalogue, &PriceList),
     ) -> Result<Vec<u8>, FileProblem> {
-        let source = |language| ExportSource {
+        let source = |language, listed| ExportSource {
             project,
             catalogue,
             prices,
+            listed,
             language,
         };
         let content = match job {
-            ExportJob::Project { exporter, language } => {
-                self.project_exporter(*exporter)?.export(source(language))
+            ExportJob::Project {
+                exporter,
+                language,
+                listed,
+            } => {
+                let source = source(language, listed);
+                self.project_exporter(*exporter)?.export(source)
             }
             ExportJob::Document {
                 exporter,
                 document,
                 data,
+                listed,
             } => {
                 let mut all = self.documents.iter();
                 let found = all.find(|one| one.descriptor().component.id == *exporter);
@@ -84,7 +98,7 @@ impl Exporters {
                     Some(data) => {
                         let mut document = Document::clone(document);
                         let language = document.language.as_deref().unwrap_or_default();
-                        let source = source(language);
+                        let source = source(language, listed);
                         document.data = Some(data_file(self.project_exporter(*data)?, source)?);
                         found.export(&document)
                     }
@@ -112,6 +126,8 @@ fn data_file(exporter: &dyn Exporter, source: ExportSource<'_>) -> Result<DataFi
     let name = match descriptor.content {
         ExportedContent::TrackPlan => "track-plan",
         ExportedContent::PartsList => "parts-list",
+        ExportedContent::ListedParts => "listed-parts",
+        ExportedContent::PartsComparison => "parts-comparison",
     };
     Ok(DataFile {
         name: format!("{name}.{}", descriptor.file.extension),

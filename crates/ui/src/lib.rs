@@ -61,6 +61,8 @@ mod page_preview;
 mod parallel_dialog;
 mod part_filter;
 mod part_list;
+mod parts_file;
+mod parts_import_dialog;
 mod paste_dialog;
 mod path_dialog;
 mod plan_command;

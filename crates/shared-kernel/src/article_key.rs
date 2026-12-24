@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! What tells the articles of a price list apart.
+//! What tells the articles of a list apart.
 
 /// The brand and number of an article in a form that can be compared.
 ///

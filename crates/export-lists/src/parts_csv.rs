@@ -12,7 +12,6 @@ use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::Exporter;
 use spwk_ports_interchange::api::ExporterDescriptor;
-use spwk_ports_interchange::api::FileType;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::csv;
@@ -48,11 +47,7 @@ impl Exporter for PartsCsv {
                 origin: Origin::BuiltIn,
             },
             content: ExportedContent::PartsList,
-            file: FileType {
-                name: MessageId::new("file-type-csv"),
-                extension: "csv",
-                media_type: "text/csv",
-            },
+            file: csv::FILE_TYPE,
         }
     }
 

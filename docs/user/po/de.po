@@ -1843,6 +1843,42 @@ msgstr "Drücke den Knopf, der die Anzahl der Preise nennt."
 msgid "Nothing changes before the last step. A price finds its article under its present number and under each of its former ones. Rows with an article that the Catalogue does not know are left out unless you mark _Also keep unknown articles_. If the file names an article twice, the later row counts."
 msgstr "Vor dem letzten Schritt ändert sich nichts. Ein Preis findet seinen Artikel unter dessen heutiger Nummer und unter jeder früheren. Zeilen mit einem Artikel, den der Katalog nicht kennt, werden ausgelassen, wenn du nicht _Auch unbekannte Artikel behalten_ ankreuzt. Nennt die Datei einen Artikel zweimal, zählt die spätere Zeile."
 
+#: src/parts.md
+msgid "A parts list from a file"
+msgstr "Eine Teileliste aus einer Datei"
+
+#: src/parts.md
+msgid "You can open a parts list that you have as a CSV file, such as a list of the track that you own or the basket of a shop. You see it beside the parts of the plan and can compare both. Neither the plan nor the Project changes."
+msgstr "Du kannst eine Teileliste öffnen, die du als CSV-Datei hast, zum Beispiel eine Liste der Gleise, die du besitzt, oder den Warenkorb eines Shops. Du siehst sie neben den Teilen des Plans und kannst beides vergleichen. Weder der Plan noch das Projekt ändert sich."
+
+#: src/parts.md
+msgid "Choose _File > Import parts list…_ and then the file."
+msgstr "Wähle _Datei > Teileliste importieren …_ und dann die Datei."
+
+#: src/parts.md
+msgid "Check what Spurwerk recognised: the sign between the columns and the columns with brand, number, quantity and name. If the file has no column for the brand, choose _The same for all_ and enter the brand."
+msgstr "Prüfe, was Spurwerk erkannt hat: das Zeichen zwischen den Spalten und die Spalten mit Marke, Nummer, Menge und Name. Hat die Datei keine Spalte für die Marke, wähle _Für alle dieselbe_ und gib die Marke ein."
+
+#: src/parts.md
+msgid "Look at the preview. Rows that cannot be read come first, with the reason."
+msgstr "Sieh dir die Vorschau an. Zeilen, die nicht lesbar sind, stehen mit dem Grund oben."
+
+#: src/parts.md
+msgid "Press the button that names the number of articles."
+msgstr "Drücke die Schaltfläche, die die Zahl der Artikel nennt."
+
+#: src/parts.md
+msgid "The list opens in the panel _Parts from a file_ in the workspace _Build_. An article that Spurwerk does not know stays in it with the text of the file. If the file names an article more than once, the quantities are added. Where the file gives no quantity, it is _Unknown_."
+msgstr "Die Liste öffnet sich im Panel _Teile aus Datei_ im Arbeitsbereich _Bauen_. Ein Artikel, den Spurwerk nicht kennt, bleibt mit dem Text der Datei darin stehen. Nennt die Datei einen Artikel mehrmals, werden die Mengen addiert. Wo die Datei keine Menge angibt, ist sie _Unbekannt_."
+
+#: src/parts.md
+msgid "_Show > Comparison with the plan_ says for each article how many the plan needs, how many the file holds and what is missing or left over. An article counts under each of its former numbers. Parts without an article number cannot be compared."
+msgstr "_Anzeigen > Vergleich mit dem Plan_ sagt zu jedem Artikel, wie viele der Plan benötigt, wie viele die Datei enthält und was fehlt oder übrig ist. Ein Artikel zählt auch unter jeder seiner früheren Nummern. Teile ohne Artikelnummer lassen sich nicht vergleichen."
+
+#: src/parts.md
+msgid "You can print and export the list and the comparison while the list is open. _Close list_ puts it away; it also closes when you quit Spurwerk."
+msgstr "Solange die Liste geöffnet ist, kannst du sie und den Vergleich drucken und exportieren. _Liste schließen_ legt sie weg; sie schließt sich auch, wenn du Spurwerk beendest."
+
 #: src/export.md
 msgid "_File_ › _Export…_ writes the track plan or the parts list as a file for paper, for other people or for other programs. The Project itself stays as it is. A Project that is open as read-only cannot be exported, because parts of it may be missing."
 msgstr "_Datei_ › _Exportieren …_ schreibt den Gleisplan oder die Stückliste als Datei für Papier, für andere Menschen oder für andere Programme. Das Projekt selbst bleibt, wie es ist. Ein schreibgeschützt geöffnetes Projekt lässt sich nicht exportieren, weil Teile davon fehlen können."

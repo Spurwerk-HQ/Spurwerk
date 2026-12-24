@@ -5,6 +5,8 @@
 
 print-title = { $first } – { $second }
 print-parts-list = Stückliste
+print-listed-parts = Teile aus { $file }
+print-parts-comparison = Plan verglichen mit { $file }
 print-track-plan = Gleisplan
 print-plan-empty = Der Plan zeigt kein Gleis.
 print-plan-alternative = { $count ->

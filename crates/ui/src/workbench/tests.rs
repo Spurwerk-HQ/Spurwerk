@@ -54,6 +54,7 @@ mod joining;
 mod layers;
 mod layouts;
 mod parts;
+mod parts_file;
 mod paths;
 mod plan;
 mod prices;

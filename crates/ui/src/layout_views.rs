@@ -17,6 +17,7 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
@@ -49,6 +50,8 @@ use crate::inspector::Inspector;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
+use crate::parts_file::PartsFile;
+use crate::parts_file::PartsFileRequest;
 use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
@@ -64,6 +67,7 @@ pub(crate) struct LayoutViews {
     layers: LayerPanel,
     catalogue: CataloguePanel,
     parts: PartList,
+    parts_file: PartsFile,
     inspector: Inspector,
     selection: Selection,
     way: WayBetween,
@@ -104,6 +108,8 @@ pub(crate) enum ViewRequest {
     ShowDataSets,
     /// Asks for the price of a part.
     Price(PriceForm),
+    /// Asks for a list of parts, or puts the opened one away.
+    PartsFile(PartsFileRequest),
     /// Asks whether to cut an article.
     Cut(CutDialog),
     /// Fits a turnout, which is held at this place, into the line of this piece.
@@ -118,6 +124,8 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) state: &'a ProjectState,
     pub(crate) wheel: Wheel,
     pub(crate) lengths: LengthUnit,
+    /// The list that the user has opened from a file.
+    pub(crate) listed: Option<&'a Arc<ListedParts>>,
 }
 
 impl LayoutViews {
@@ -257,6 +265,11 @@ impl LayoutViews {
             self.requests.extend(form.map(ViewRequest::Price));
             return;
         }
+        if panel == Panel::PartsFile {
+            let request = self.parts_file.show(ui, context);
+            self.requests.extend(request.map(ViewRequest::PartsFile));
+            return;
+        }
         if let Some(description) = description(panel) {
             ScrollArea::vertical().show(ui, |ui| {
                 let text = context.translator.text(description);
@@ -382,7 +395,8 @@ const fn description(panel: Panel) -> Option<MessageId> {
         | Panel::Layers
         | Panel::Inspector
         | Panel::Catalogue
-        | Panel::Parts => {
+        | Panel::Parts
+        | Panel::PartsFile => {
             return None;
         }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),

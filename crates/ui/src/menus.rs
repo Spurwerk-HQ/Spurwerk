@@ -31,7 +31,7 @@ use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 18] = [
+const FILE_MENU: [Option<Command>; 19] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -43,6 +43,7 @@ const FILE_MENU: [Option<Command>; 18] = [
     Some(Command::File(FileCommand::Export)),
     None,
     Some(Command::File(FileCommand::ImportLayout)),
+    Some(Command::File(FileCommand::ImportParts)),
     Some(Command::File(FileCommand::DataSets)),
     Some(Command::File(FileCommand::Prices)),
     Some(Command::UpdateArticles),
@@ -234,6 +235,7 @@ mod tests {
                 abilities: Abilities {
                     export: Ability::Given,
                     layout_import: Ability::Given,
+                    list_import: Ability::Given,
                 },
             };
             let menus = describe(&translator, platform, &key_map, state);

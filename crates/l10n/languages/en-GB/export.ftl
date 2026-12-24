@@ -74,6 +74,10 @@ export-choose-file = Choose file…
 export-track-plan = Track plan
 # The list of the parts that the layout needs.
 export-parts-list = Parts list
+# The parts of the list that the user has opened from a file.
+export-listed-parts = Parts from the file
+# What the plan needs beside what that list holds.
+export-parts-comparison = Comparison of plan and file
 
 ## The formats
 

@@ -28,6 +28,8 @@ pub enum Panel {
     Throttles,
     /// The parts that a layout needs.
     Parts,
+    /// The parts of a list from a file.
+    PartsFile,
     /// The documents for building a layout.
     Documents,
     /// The vehicles.
@@ -37,7 +39,7 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::TrackPlan,
         Self::Objects,
         Self::Findings,
@@ -47,6 +49,7 @@ impl Panel {
         Self::ControlPanel,
         Self::Throttles,
         Self::Parts,
+        Self::PartsFile,
         Self::Documents,
         Self::RollingStock,
         Self::Decoders,
@@ -71,6 +74,7 @@ impl Panel {
             Self::ControlPanel => "control-panel",
             Self::Throttles => "throttles",
             Self::Parts => "parts",
+            Self::PartsFile => "parts-file",
             Self::Documents => "documents",
             Self::RollingStock => "rolling-stock",
             Self::Decoders => "decoders",
@@ -89,6 +93,7 @@ impl Panel {
             Self::ControlPanel => MessageId::new("panel-control-panel"),
             Self::Throttles => MessageId::new("panel-throttles"),
             Self::Parts => MessageId::new("panel-parts"),
+            Self::PartsFile => MessageId::new("panel-parts-file"),
             Self::Documents => MessageId::new("panel-documents"),
             Self::RollingStock => MessageId::new("panel-rolling-stock"),
             Self::Decoders => MessageId::new("panel-decoders"),
@@ -100,13 +105,14 @@ impl Panel {
         match self {
             Self::Findings | Self::Layers => Some(Self::Objects),
             Self::Catalogue => Some(Self::Inspector),
+            Self::Documents => Some(Self::PartsFile),
             Self::TrackPlan
             | Self::Objects
             | Self::Inspector
             | Self::ControlPanel
             | Self::Throttles
             | Self::Parts
-            | Self::Documents
+            | Self::PartsFile
             | Self::RollingStock
             | Self::Decoders => None,
         }
@@ -124,7 +130,7 @@ impl Panel {
                 Self::Catalogue,
             ],
             Workspace::Simulate | Workspace::Operate => &[Self::ControlPanel, Self::Throttles],
-            Workspace::Build => &[Self::Parts, Self::Documents],
+            Workspace::Build => &[Self::Parts, Self::PartsFile, Self::Documents],
             Workspace::Manage => &[Self::RollingStock, Self::Decoders],
         }
     }

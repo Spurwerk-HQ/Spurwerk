@@ -27,6 +27,7 @@ use super::*;
 use crate::browser::GuideTopic;
 use crate::catalogue_desk::ImportFailure;
 use crate::list_desk::ListPreview;
+use crate::list_desk::ListPurpose;
 use crate::list_desk::ListRequest;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
@@ -80,7 +81,11 @@ fn state() -> ProjectState {
     }
 }
 
-fn preview(separator: Separator, lines: &[&[&str]]) -> ProjectMessage {
+pub(super) fn preview(
+    purpose: ListPurpose,
+    separator: Separator,
+    lines: &[&[&str]],
+) -> ProjectMessage {
     let records = lines.iter().enumerate().map(|(line, fields)| {
         let fields = fields.iter().map(|field| (*field).to_owned());
         ImportedRecord {
@@ -90,6 +95,7 @@ fn preview(separator: Separator, lines: &[&[&str]]) -> ProjectMessage {
     });
     ProjectMessage::List(Arc::new(ListPreview {
         request: ListRequest {
+            purpose,
             importer: IMPORTER.component.id,
             file: FileLocation::new("/shop/prices.csv".into()),
             separator: None,
@@ -111,7 +117,7 @@ fn whole_list() -> ProjectMessage {
         &["Example", "X9", "7.00"],
         &["Example", "", "1.00"],
     ];
-    preview(Separator::Semicolon, &lines)
+    preview(ListPurpose::Prices, Separator::Semicolon, &lines)
 }
 
 fn open(language: &str, project: ProjectState, size: Vec2) -> Window {
@@ -151,7 +157,7 @@ impl Window {
 fn the_keyboard_alone_imports_prices_after_a_preview() {
     let mut window = open("en-GB", state(), smallest(1.0));
     window.choose_list();
-    let read = "read list prices.csv with None";
+    let read = "read Prices in prices.csv with None";
     assert_eq!(window.files.requests(), [read]);
     window.tell(whole_list());
     assert!(window.shows("Say which columns hold the number"));
@@ -185,15 +191,19 @@ fn the_keyboard_alone_imports_prices_after_a_preview() {
 fn what_was_recognised_can_be_corrected() {
     let mut window = open("en-GB", state(), Vec2::new(1100.0, 700.0));
     window.choose_list();
-    window.tell(preview(Separator::Comma, &[&["S1;2,50"], &["S2;3,00"]]));
+    window.tell(preview(
+        ListPurpose::Prices,
+        Separator::Comma,
+        &[&["S1;2,50"], &["S2;3,00"]],
+    ));
     window.pick_text("Columns are separated by", "Semicolon");
-    let read = "read list prices.csv with Some(Semicolon)";
+    let read = "read Prices in prices.csv with Some(Semicolon)";
     assert_eq!(
         window.files.requests().last().map(String::as_str),
         Some(read)
     );
     let lines: [&[&str]; 2] = [&["S1", "x", "1.234"], &["S2", "y", "3.000"]];
-    window.tell(preview(Separator::Semicolon, &lines));
+    window.tell(preview(ListPurpose::Prices, Separator::Semicolon, &lines));
     window.pick_text("Brand", "The same for all");
     window.enter("Brand of all articles", "Example");
     window.pick_text("Number", "1: S1");
@@ -285,7 +295,11 @@ fn a_part_gets_its_price_in_the_list_of_the_parts() {
 fn problems_with_prices_are_told_with_help() {
     let notices = [
         (
-            ProjectNotice::ListNotImported("a.csv".to_owned(), ImportFailure::OtherKind),
+            ProjectNotice::ListNotImported(
+                ListPurpose::Prices,
+                "a.csv".to_owned(),
+                ImportFailure::OtherKind,
+            ),
             "a.csv is no table that Spurwerk can read.",
             GuideTopic::Prices,
         ),

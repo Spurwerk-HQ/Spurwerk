@@ -54,6 +54,7 @@ copy-js = false
 "help-missing-articles.html" = "articles.html#missing"
 "help-article-updates.html" = "articles.html#update"
 "help-parts.html" = "parts.html"
+"help-parts-file.html" = "parts.html#file"
 "help-prices.html" = "parts.html#prices"
 "help-export.html" = "export.html"
 "help-settings.html" = "languages.html#choose"

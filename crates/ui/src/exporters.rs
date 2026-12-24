@@ -3,11 +3,14 @@
 
 //! What the exporters of this build offer.
 
+use std::sync::Arc;
+
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::PageCount;
+use spwk_project::api::ListedParts;
 use spwk_shared_kernel::api::MessageId;
 
 /// The exporters of this build, each kind in the order in which the user sees them.
@@ -50,9 +53,11 @@ impl Format {
 }
 
 impl Exporters {
-    /// What at least one exporter writes.
-    pub(crate) fn contents(&self) -> Vec<ExportedContent> {
+    /// What at least one exporter writes, with that of the list from a file only while one is
+    /// `listed`.
+    pub(crate) fn contents(&self, listed: Option<&Arc<ListedParts>>) -> Vec<ExportedContent> {
         let all = ExportedContent::ALL.into_iter();
+        let all = all.filter(|content| listed.is_some() || !content.needs_listed_parts());
         all.filter(|content| !self.formats(*content).is_empty())
             .collect()
     }

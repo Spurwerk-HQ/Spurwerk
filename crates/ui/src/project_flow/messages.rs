@@ -13,6 +13,7 @@ use spwk_project::api::CommandError;
 use crate::catalogue_text;
 use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
+use crate::list_desk::ListPurpose;
 use crate::project_desk::ProjectMessage;
 use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
@@ -61,7 +62,10 @@ impl ProjectFlow {
                 ProjectMessage::Layout(preview) => {
                     self.step = Step::PreviewingLayout(LayoutDialog::new(preview));
                 }
-                ProjectMessage::List(preview) => self.receive_list(preview),
+                ProjectMessage::List(preview) => match preview.request.purpose {
+                    ListPurpose::Prices => self.receive_prices(preview),
+                    ListPurpose::Parts => self.receive_parts(preview),
+                },
                 ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
             }
         }

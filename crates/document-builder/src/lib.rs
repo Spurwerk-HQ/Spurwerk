@@ -11,6 +11,7 @@ pub mod api;
 mod annotation_drawing;
 mod layer_tag;
 mod legend;
+mod listed_documents;
 mod note_picture;
 mod part_costs;
 mod part_text;

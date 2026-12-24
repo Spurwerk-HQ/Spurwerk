@@ -36,6 +36,8 @@ use spwk_document_builder::api::DocumentRequest;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
 use spwk_document_builder::api::PlanStyle;
+use spwk_document_builder::api::listed_parts;
+use spwk_document_builder::api::parts_comparison;
 use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
@@ -47,7 +49,10 @@ use spwk_prices::api::Amount;
 use spwk_prices::api::Price;
 use spwk_prices::api::PriceEntry;
 use spwk_prices::api::PriceList;
+use spwk_project::api::ListedPart;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ArticleKey;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
@@ -182,7 +187,7 @@ fn prices(project: &Project) -> PriceList {
     PriceList::default().with(entries).unwrap()
 }
 
-fn documents() -> [(&'static str, Document); 9] {
+fn documents() -> [(&'static str, Document); 11] {
     let project = sample_project();
     let german = request("de-DE", Paper::A3);
     [
@@ -211,6 +216,14 @@ fn documents() -> [(&'static str, Document); 9] {
             ),
         ),
         (
+            "listed-parts",
+            listed_parts(&project, &listed(), &request("en-GB", Paper::A4)),
+        ),
+        (
+            "parts-comparison",
+            parts_comparison(&project, (&Catalogue::default(), &listed()), &german),
+        ),
+        (
             "track-plan",
             plan(&request("en-GB", Paper::A4), PlanNotes::Listed),
         ),
@@ -220,6 +233,23 @@ fn documents() -> [(&'static str, Document); 9] {
         ("photos", photos()),
         ("drawings", drawings()),
     ]
+}
+
+/// A list from a file with an article of the sample Project and another one.
+fn listed() -> ListedParts {
+    let parts = [("G1", "", Some(3)), ("X7", "Station", None)];
+    let parts = parts.map(|(number, name, quantity)| ListedPart {
+        brand: "Example".to_owned(),
+        number: number.to_owned(),
+        name: name.to_owned(),
+        quantity,
+        keys: vec![ArticleKey::new("Example", number)],
+        article: None,
+    });
+    ListedParts {
+        file: "own.csv".to_owned(),
+        parts: parts.into(),
+    }
 }
 
 #[test]

@@ -52,6 +52,7 @@ impl ProjectFlow {
             project: &project,
             catalogue: &catalogue,
             prices: &prices,
+            listed: self.listed.as_ref(),
             exporters: &self.components.exporters,
             today: (self.today)(),
             languages,

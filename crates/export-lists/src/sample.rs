@@ -27,8 +27,11 @@ use spwk_prices::api::PriceEntry;
 use spwk_prices::api::PriceList;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
+use spwk_project::api::ListedPart;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::ArticleKey;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
@@ -155,4 +158,27 @@ pub(crate) fn prices() -> PriceList {
         PriceEntry::new("Example", number, price).unwrap()
     });
     PriceList::default().with(entries).unwrap()
+}
+
+/// A list from a file with too many, too few and other articles than the layout needs.
+pub(crate) fn listed() -> ListedParts {
+    let parts = [
+        ("G1", "", Some(1)),
+        ("F9", "Flex", Some(3)),
+        ("G230", "Straight track", Some(2)),
+        ("X7", "Station \"Example\"", Some(1)),
+        ("X8", "", None),
+    ];
+    let parts = parts.map(|(number, name, quantity)| ListedPart {
+        brand: "Example".to_owned(),
+        number: number.to_owned(),
+        name: name.to_owned(),
+        quantity,
+        keys: vec![ArticleKey::new("Example", number)],
+        article: None,
+    });
+    ListedParts {
+        file: "own.csv".to_owned(),
+        parts: parts.into(),
+    }
 }

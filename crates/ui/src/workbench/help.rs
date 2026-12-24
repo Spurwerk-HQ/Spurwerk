@@ -40,6 +40,7 @@ const fn panel_topic(panel: Panel) -> GuideTopic {
         Panel::Inspector => GuideTopic::Values,
         Panel::Catalogue => GuideTopic::Placing,
         Panel::Parts => GuideTopic::Parts,
+        Panel::PartsFile => GuideTopic::PartsFile,
         Panel::ControlPanel
         | Panel::Throttles
         | Panel::Documents

@@ -6,7 +6,6 @@
 pub mod api;
 
 mod amount;
-mod article_key;
 mod costs;
 mod currency;
 mod price;

@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::angle::Angle;
+pub use crate::article_key::ArticleKey;
 pub use crate::content_hash::ContentHash;
 pub use crate::crc32::crc32;
 pub use crate::length::Length;

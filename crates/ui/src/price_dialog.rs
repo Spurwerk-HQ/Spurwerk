@@ -7,9 +7,9 @@ use std::borrow::Cow;
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
-use spwk_prices::api::ArticleKey;
 use spwk_prices::api::PriceCommand;
 use spwk_prices::api::PriceEntry;
+use spwk_shared_kernel::api::ArticleKey;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::ColumnKind;

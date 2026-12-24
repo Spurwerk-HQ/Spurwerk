@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use crate::article_key::ArticleKey;
+use spwk_shared_kernel::api::ArticleKey;
+
 use crate::price::PriceEntry;
 use crate::price_list::PriceList;
 use crate::price_list::TooManyPrices;

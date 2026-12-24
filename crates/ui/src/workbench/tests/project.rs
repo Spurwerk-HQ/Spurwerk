@@ -146,7 +146,12 @@ impl ProjectDesk for FakeDesk {
         let text = match request {
             ProjectRequest::Open(file) => format!("open {}", file.name()),
             ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
-            ProjectRequest::Export(file, ExportJob::Project { exporter, language }) => {
+            ProjectRequest::Export(
+                file,
+                ExportJob::Project {
+                    exporter, language, ..
+                },
+            ) => {
                 let exporter = exporter.as_str();
                 format!("{exporter} into {} in {language}", file.name())
             }
@@ -156,6 +161,7 @@ impl ProjectDesk for FakeDesk {
                     exporter,
                     document,
                     data,
+                    ..
                 },
             ) => {
                 let (exporter, title) = (exporter.as_str(), &document.title);
@@ -211,8 +217,11 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::UndoCatalogue => "undo in the Catalogue".to_owned(),
             ProjectRequest::RedoCatalogue => "redo in the Catalogue".to_owned(),
             ProjectRequest::ReadList(ListRequest {
-                file, separator, ..
-            }) => format!("read list {} with {separator:?}", file.name()),
+                purpose,
+                file,
+                separator,
+                ..
+            }) => format!("read {purpose:?} in {} with {separator:?}", file.name()),
             ProjectRequest::ChangePrices(command) => prices::change(&command),
             ProjectRequest::UndoPrices => "undo in the prices".to_owned(),
             ProjectRequest::RedoPrices => "redo in the prices".to_owned(),

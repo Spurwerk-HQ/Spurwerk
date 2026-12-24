@@ -83,7 +83,9 @@ impl Model {
             }
             FileResult::ListRead(request, Err(problem)) => {
                 let name = request.file.name();
-                Some(Notice::ListNotImported(name, import_failure(&problem)).into())
+                Some(
+                    Notice::ListNotImported(request.purpose, name, import_failure(&problem)).into(),
+                )
             }
             FileResult::PricesChanged(Ok(ChangedPrices { prices, history })) => {
                 (self.prices, self.price_history) = (prices, history);

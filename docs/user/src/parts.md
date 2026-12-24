@@ -55,3 +55,27 @@ Spurwerk reads price lists as CSV files. Many shops offer them, and every spread
 Nothing changes before the last step. A price finds its article under its present number and under each of
 its former ones. Rows with an article that the Catalogue does not know are left out unless you mark
 *Also keep unknown articles*. If the file names an article twice, the later row counts.
+
+## A parts list from a file {#file}
+
+You can open a parts list that you have as a CSV file, such as a list of the track that you own or the
+basket of a shop. You see it beside the parts of the plan and can compare both. Neither the plan nor the
+Project changes.
+
+1. Choose *File > Import parts list…* and then the file.
+2. Check what Spurwerk recognised: the sign between the columns and the columns with brand, number,
+   quantity and name. If the file has no column for the brand, choose *The same for all* and enter the
+   brand.
+3. Look at the preview. Rows that cannot be read come first, with the reason.
+4. Press the button that names the number of articles.
+
+The list opens in the panel *Parts from a file* in the workspace *Build*. An article that Spurwerk does
+not know stays in it with the text of the file. If the file names an article more than once, the quantities
+are added. Where the file gives no quantity, it is *Unknown*.
+
+*Show > Comparison with the plan* says for each article how many the plan needs, how many the file holds and
+what is missing or left over. An article counts under each of its former numbers. Parts without an article
+number cannot be compared.
+
+You can print and export the list and the comparison while the list is open. *Close list* puts it away; it
+also closes when you quit Spurwerk.

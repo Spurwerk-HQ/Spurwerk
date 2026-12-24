@@ -13,6 +13,7 @@ use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_interchange::api::Separator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::TextField;
 
 use crate::choice::Choice;
 
@@ -67,13 +68,38 @@ impl ListColumns {
         field.show(ui, look, columns, chosen).flatten()
     }
 
-    /// Adds the field for the brand to `ui`; returns another choice once the user makes it.
-    pub(crate) fn brand_field(
+    /// Adds the field `label` for a column that the file need not have to `ui`; `without` says so.
+    pub(crate) fn optional_field(
         &self,
         ui: &mut Ui,
         look: (&Kit, &Translator),
-        chosen: &Brand,
-    ) -> Option<Brand> {
+        (label, without): (MessageId, MessageId),
+        column: &mut Option<usize>,
+    ) {
+        let without = look.1.text(without).into_owned();
+        let columns = self.names(look.1);
+        let columns = columns.map(|(name, column)| (name, Some(column)));
+        let options = [(without, None)].into_iter().chain(columns);
+        if let Some(chosen) = Choice::new(label).show(ui, look, options, *column) {
+            *column = chosen;
+        }
+    }
+
+    /// Adds the fields for the column with the brands, or for the brand of all articles, to `ui`.
+    pub(crate) fn brand_fields(&self, ui: &mut Ui, look: (&Kit, &Translator), brand: &mut Brand) {
+        if let Some(chosen) = self.brand_field(ui, look, brand) {
+            *brand = chosen;
+        }
+        if let Brand::Same(name) = brand {
+            let label = look.1.text(MessageId::new("list-brand-name"));
+            if let Some(entered) = TextField::new("brand-name", &label).show(ui, look.0, name) {
+                *name = entered;
+            }
+        }
+    }
+
+    /// Adds the field for the brand to `ui`; returns another choice once the user makes it.
+    fn brand_field(&self, ui: &mut Ui, look: (&Kit, &Translator), chosen: &Brand) -> Option<Brand> {
         let same = look.1.text(MessageId::new("list-one-brand")).into_owned();
         let columns = self
             .names(look.1)
@@ -101,4 +127,21 @@ impl ListColumns {
             (name, column)
         })
     }
+}
+
+/// How a row names its article, as far as it does.
+pub(crate) fn article_name(brand: &str, number: &str) -> String {
+    [brand, number].join(" ").trim().to_owned()
+}
+
+/// The message about how many rows share a fate, for each fate that some have.
+pub(crate) fn counted_rows(
+    counts: impl IntoIterator<Item = (MessageId, usize)>,
+    translator: &Translator,
+) -> impl Iterator<Item = String> {
+    let counts = counts.into_iter().filter(|(_, count)| *count > 0);
+    counts.map(|(id, count)| {
+        let count = Arguments::new().number("count", Number::whole(count));
+        translator.text_with(id, &count)
+    })
 }

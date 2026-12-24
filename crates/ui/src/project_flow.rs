@@ -9,10 +9,12 @@ mod dialogs;
 mod help;
 mod imports;
 mod messages;
+mod parts;
 mod prices;
 
 use std::collections::BTreeSet;
 use std::mem;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Context;
@@ -25,6 +27,7 @@ use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_interchange::api::ListImporterDescriptor;
+use spwk_project::api::ListedParts;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Kit;
@@ -40,6 +43,7 @@ use crate::exporters::Exporters;
 use crate::file_request::FileRequest;
 use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
+use crate::parts_import_dialog::PartsImportDialog;
 use crate::price_dialog::PriceDialog;
 use crate::price_form::PriceForm;
 use crate::price_import_dialog::PriceImportDialog;
@@ -73,6 +77,8 @@ pub(crate) enum FileCommand {
     ImportLayout,
     /// Lists what was imported into the Catalogue.
     DataSets,
+    /// Opens the parts of a list beside those of the plan.
+    ImportParts,
     /// Lists the prices of the user.
     Prices,
     /// Lists the open Projects.
@@ -101,6 +107,8 @@ enum Goal {
     ImportLayout,
     /// Reading a price list.
     ImportPrices(ListImporterDescriptor),
+    /// Reading a list of parts.
+    ImportParts(ListImporterDescriptor),
     /// Adding a file to this note.
     Attach(ObjectId),
     /// Writing a file of a note.
@@ -135,6 +143,8 @@ enum Step {
     Pricing(PriceForm, Option<PriceDialog>),
     /// Shows what a price list would change.
     ImportingPrices(Box<PriceImportDialog>),
+    /// Shows what a list of parts holds.
+    ImportingParts(Box<PartsImportDialog>),
     /// Shows the files of a note.
     ShowingAttachments(AttachmentDialog),
     /// Asks what a file of a note is.
@@ -191,6 +201,10 @@ pub(crate) struct ProjectFlow {
     today: fn() -> Option<Date>,
     step: Step,
     notice: Option<Notice>,
+    /// The list that the user has opened from a file, for every Project.
+    listed: Option<Arc<ListedParts>>,
+    /// Whether that list is still to be shown.
+    is_list_new: bool,
     /// What is done in the background, until the user is told.
     done: Vec<Done>,
     /// Whether the window may close without another question.
@@ -213,6 +227,8 @@ impl ProjectFlow {
             today,
             step: Step::Idle,
             notice: None,
+            listed: None,
+            is_list_new: false,
             done: Vec::new(),
             is_leaving: false,
             is_recovery_offered: false,
@@ -229,11 +245,13 @@ impl ProjectFlow {
         let Components {
             exporters,
             layout_importers,
+            list_importers,
             ..
         } = &self.components;
         Abilities {
-            export: Ability::given(!exporters.contents().is_empty()),
+            export: Ability::given(!exporters.contents(None).is_empty()),
             layout_import: Ability::given(!layout_importers.is_empty()),
+            list_import: Ability::given(!list_importers.is_empty()),
         }
     }
 
@@ -283,6 +301,7 @@ impl ProjectFlow {
             FileCommand::ImportLayout => {
                 self.step = self.choose(Goal::ImportLayout, translator);
             }
+            FileCommand::ImportParts => self.step = self.choose_parts(translator),
             FileCommand::DataSets => {
                 self.step = Step::ShowingDataSets(DataSetDialog::default());
             }
@@ -342,6 +361,7 @@ impl ProjectFlow {
             Step::ListingPrices(dialog) => self.price_dialog(ui, kit, translator, dialog),
             Step::Pricing(form, list) => self.price_form(ui, kit, translator, (form, list)),
             Step::ImportingPrices(dialog) => self.price_import_dialog(ui, kit, translator, dialog),
+            Step::ImportingParts(dialog) => self.parts_import_dialog(ui, kit, translator, dialog),
             Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
             Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
             step @ (Step::Idle
@@ -392,6 +412,7 @@ impl ProjectFlow {
             | Step::ListingPrices(_)
             | Step::Pricing(..)
             | Step::ImportingPrices(_)
+            | Step::ImportingParts(_)
             | Step::ShowingAttachments(_)
             | Step::Describing(_)
             | Step::Attaching(_)

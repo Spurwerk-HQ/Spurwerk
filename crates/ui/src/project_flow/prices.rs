@@ -29,7 +29,7 @@ impl ProjectFlow {
     }
 
     /// Shows what a list holds, unless the user has opened another dialog since.
-    pub(super) fn receive_list(&mut self, preview: Arc<ListPreview>) {
+    pub(super) fn receive_prices(&mut self, preview: Arc<ListPreview>) {
         if matches!(
             self.step,
             Step::Idle | Step::Opening | Step::ImportingPrices(_)

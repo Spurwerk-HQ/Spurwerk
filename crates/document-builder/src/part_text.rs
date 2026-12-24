@@ -7,6 +7,9 @@ use spwk_catalogue::api::ThirdPartySource;
 use spwk_document::api::Argument;
 use spwk_document::api::Text;
 use spwk_project::api::ArticleUse;
+use spwk_project::api::Balance;
+use spwk_project::api::ComparedPart;
+use spwk_project::api::ListedPart;
 use spwk_project::api::Part;
 use spwk_project::api::PartKind;
 use spwk_shared_kernel::api::MessageId;
@@ -51,14 +54,51 @@ fn joiner(kind: MessageId, system: &str) -> Text {
 /// How many are needed, in words where that cannot be told; track without an article has no number.
 #[must_use]
 pub fn part_quantity(part: &Part) -> Text {
-    match part.quantity {
-        Some(quantity) => {
-            let count = vec![("count", Argument::Count(quantity))];
-            Text::Message(MessageId::new("part-quantity"), count)
-        }
-        None if part.kind == PartKind::FreeTrack => Text::EMPTY,
+    if part.quantity.is_none() && part.kind == PartKind::FreeTrack {
+        return Text::EMPTY;
+    }
+    quantity_text(part.quantity)
+}
+
+/// How many there are, in words where nobody knows.
+#[must_use]
+pub fn quantity_text(quantity: Option<usize>) -> Text {
+    match quantity {
+        Some(quantity) => counted(MessageId::new("part-quantity"), quantity),
         None => MessageId::new("part-quantity-unknown").into(),
     }
+}
+
+/// What the plan or else the file with the list calls a part, with articles named in `language`
+/// where they can be.
+#[must_use]
+pub fn compared_name(part: &ComparedPart, language: &str) -> Text {
+    let needed = part.kind.as_ref().map(|kind| part_name(kind, language));
+    needed
+        .or_else(|| Some(listed_name(part.listed.as_ref()?, language)))
+        .unwrap_or(Text::EMPTY)
+}
+
+/// What a file calls a part, or else what its article is called; empty where nobody knows.
+#[must_use]
+pub fn listed_name(part: &ListedPart, language: &str) -> Text {
+    let name = part.name_in(language);
+    Text::Plain(name.unwrap_or_default().to_owned())
+}
+
+/// How what a file holds differs from what the plan needs.
+#[must_use]
+pub fn balance_text(balance: Balance) -> Text {
+    match balance {
+        Balance::Missing(count) => counted(MessageId::new("balance-missing"), count),
+        Balance::Exact => MessageId::new("balance-exact").into(),
+        Balance::Spare(count) => counted(MessageId::new("balance-spare"), count),
+        Balance::Unknown => MessageId::new("part-quantity-unknown").into(),
+    }
+}
+
+fn counted(id: MessageId, count: usize) -> Text {
+    Text::Message(id, vec![("count", Argument::Count(count))])
 }
 
 /// The name of `article`, where its data comes from, or else what `kind` says.

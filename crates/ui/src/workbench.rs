@@ -284,6 +284,7 @@ impl Workbench {
         let (kit, translator) = (&self.kit, &self.translator);
         self.project
             .show(ui, kit, translator, lengths, &self.languages);
+        self.follow_new_list(ui);
         for text in self.project.take_done(&self.translator) {
             self.toasts.push(text);
         }

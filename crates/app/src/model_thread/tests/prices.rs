@@ -7,15 +7,16 @@ use spwk_catalogue::api::PublishedSet;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::Separator;
 use spwk_prices::api::Amount;
-use spwk_prices::api::ArticleKey;
 use spwk_prices::api::Price;
 use spwk_prices::api::PriceCommand;
 use spwk_prices::api::PriceEntry;
 use spwk_prices::api::PriceHistory;
+use spwk_shared_kernel::api::ArticleKey;
 use spwk_store_catalogue::api::write_published;
 use spwk_testkit::api::sample_published_parts;
 use spwk_ui::api::ExportJob;
 use spwk_ui::api::ImportFailure;
+use spwk_ui::api::ListPurpose;
 use spwk_ui::api::ListRequest;
 
 use super::catalogue::save_with_piece;
@@ -50,6 +51,7 @@ fn amount(state: &ProjectState) -> Option<String> {
 
 fn request(file: FileLocation, separator: Option<Separator>) -> ListRequest {
     ListRequest {
+        purpose: ListPurpose::Prices,
         importer: ComponentId::new("import-csv"),
         file,
         separator,
@@ -74,8 +76,11 @@ fn a_list_is_read_as_the_user_wants_and_changes_nothing() {
         }
         let missing = request(folder.location("missing.csv"), None);
         ask(desk, ProjectRequest::ReadList(missing));
-        let notice =
-            ProjectNotice::ListNotImported("missing.csv".to_owned(), ImportFailure::Missing);
+        let notice = ProjectNotice::ListNotImported(
+            ListPurpose::Prices,
+            "missing.csv".to_owned(),
+            ImportFailure::Missing,
+        );
         assert_eq!(desk.take_message(), Some(notice.into()));
     });
 }
@@ -181,6 +186,7 @@ fn an_exported_parts_list_carries_the_prices() {
         let job = ExportJob::Project {
             exporter: ComponentId::new("export-parts-csv"),
             language: "en-GB".to_owned(),
+            listed: Arc::default(),
         };
         ask(desk, ProjectRequest::Export(file.clone(), job));
     });

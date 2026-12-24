@@ -7,6 +7,10 @@
 print-title = { $first } – { $second }
 # What the document with the parts list is, in its title and in the title block.
 print-parts-list = Parts list
+# What the document with the parts of a list from a file is, in its title and in the title block. $file is the name of the file.
+print-listed-parts = Parts from { $file }
+# What the document is that shows what the plan needs beside what the list from the file $file holds, in its title and in the title block.
+print-parts-comparison = Plan compared with { $file }
 # What the document with the plan of the track is, in its title and in the title block.
 print-track-plan = Track plan
 # In place of the plan, where all layers with track are hidden or there is no track.

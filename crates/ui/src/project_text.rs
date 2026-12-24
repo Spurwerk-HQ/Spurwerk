@@ -249,7 +249,7 @@ pub(crate) fn notice(
             MessageId::new("catalogue-unread-title"),
             catalogue_text::unread(*sets, translator),
         ),
-        ProjectNotice::ListNotImported(file, failure) => (
+        ProjectNotice::ListNotImported(_, file, failure) => (
             MessageId::new("import-failed-title"),
             vec![price_text::not_imported(file, failure, translator)],
         ),

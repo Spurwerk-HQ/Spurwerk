@@ -621,6 +621,7 @@ dependencies = [
  "spwk-ports-interchange",
  "spwk-prices",
  "spwk-project",
+ "spwk-shared-kernel",
 ]
 
 [[package]]
@@ -664,6 +665,7 @@ dependencies = [
 name = "spwk-prices"
 version = "0.0.0"
 dependencies = [
+ "spwk-shared-kernel",
  "thiserror",
 ]
 

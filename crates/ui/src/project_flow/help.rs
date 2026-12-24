@@ -8,6 +8,7 @@ use super::Notice;
 use super::ProjectFlow;
 use super::Step;
 use crate::browser::GuideTopic;
+use crate::list_desk::ListPurpose;
 use crate::project_desk::ProjectNotice;
 
 impl ProjectFlow {
@@ -27,9 +28,9 @@ impl Notice {
                     GuideTopic::Imports
                 }
                 ProjectNotice::LayoutNotImported(..) => GuideTopic::ImportedLayouts,
-                ProjectNotice::ListNotImported(..) | ProjectNotice::PricesNotSaved(_) => {
-                    GuideTopic::Prices
-                }
+                ProjectNotice::ListNotImported(ListPurpose::Prices, ..)
+                | ProjectNotice::PricesNotSaved(_) => GuideTopic::Prices,
+                ProjectNotice::ListNotImported(ListPurpose::Parts, ..) => GuideTopic::PartsFile,
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
                 ProjectNotice::NotKept(_) => GuideTopic::Versions,
@@ -55,6 +56,7 @@ impl Step {
             Self::ListingPrices(_) | Self::Pricing(..) | Self::ImportingPrices(_) => {
                 GuideTopic::Prices
             }
+            Self::ImportingParts(_) => GuideTopic::PartsFile,
             Self::ShowingDataSets(_) | Self::Importing(_) => GuideTopic::Imports,
             Self::ShowingAttachments(_) | Self::Describing(_) | Self::Attaching(_) => {
                 GuideTopic::ProjectFiles
@@ -76,6 +78,7 @@ impl Goal {
             Self::Import(_) => GuideTopic::Imports,
             Self::ImportLayout => GuideTopic::ImportedLayouts,
             Self::ImportPrices(_) => GuideTopic::Prices,
+            Self::ImportParts(_) => GuideTopic::PartsFile,
             Self::Attach(_) | Self::ExportAttachment(_) => GuideTopic::ProjectFiles,
         }
     }

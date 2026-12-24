@@ -34,6 +34,7 @@ use spwk_ports_interchange::api::PageCount;
 use spwk_ports_platform::api::Marked;
 use spwk_prices::api::PriceList;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::LengthUnit;
@@ -65,6 +66,8 @@ pub(crate) struct ExportContext<'a> {
     pub(crate) project: &'a Arc<Project>,
     pub(crate) catalogue: &'a Catalogue,
     pub(crate) prices: &'a Arc<PriceList>,
+    /// The list that the user has opened from a file.
+    pub(crate) listed: Option<&'a Arc<ListedParts>>,
     pub(crate) exporters: &'a Exporters,
     pub(crate) today: Option<Date>,
     pub(crate) languages: &'a Languages,
@@ -111,7 +114,7 @@ pub(crate) struct ExportDialog {
 
 impl ExportDialog {
     pub(crate) fn new(exporters: &Exporters) -> Self {
-        let first = exporters.contents().first().copied();
+        let first = exporters.contents(None).first().copied();
         Self {
             content: first.unwrap_or(ExportedContent::TrackPlan),
             format: 0,
@@ -162,7 +165,7 @@ impl ExportDialog {
         let text = |id| translator.text(id).into_owned();
         self.title_field(ui, context);
         self.descriptions(ui, context);
-        let contents = context.exporters.contents();
+        let contents = context.exporters.contents(context.listed);
         let contents = contents
             .into_iter()
             .map(|one| (text(content_name(one)), one));
@@ -304,6 +307,7 @@ impl ExportDialog {
         let job = PrintJob {
             project: Arc::clone(context.project),
             prices: Arc::clone(context.prices),
+            listed: context.listed.map(Arc::clone),
             content: self.content,
             language: self.language(context).to_owned(),
             page: self.page,
@@ -327,11 +331,13 @@ impl ExportDialog {
     /// What is exported, unless something is missing that the format demands.
     fn export(&mut self, context: ExportContext<'_>) -> Option<Export> {
         let data = self.data;
+        let listed = context.listed.map_or_default(Arc::clone);
         let format = self.format(context.exporters)?;
         let job = match format {
             Format::Project(exporter) => ExportJob::Project {
                 exporter: exporter.component.id,
                 language: self.language(context).to_owned(),
+                listed,
             },
             Format::Document(exporter) => {
                 let printed = self.printed(context)?;
@@ -344,6 +350,7 @@ impl ExportDialog {
                     exporter: exporter.component.id,
                     document: Arc::clone(&printed.document),
                     data: data.filter(|_| exporter.data == DataPolicy::Embed),
+                    listed,
                 }
             }
         };
@@ -374,5 +381,7 @@ const fn content_name(content: ExportedContent) -> MessageId {
     match content {
         ExportedContent::TrackPlan => MessageId::new("export-track-plan"),
         ExportedContent::PartsList => MessageId::new("export-parts-list"),
+        ExportedContent::ListedParts => MessageId::new("export-listed-parts"),
+        ExportedContent::PartsComparison => MessageId::new("export-parts-comparison"),
     }
 }

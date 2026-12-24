@@ -89,11 +89,8 @@ impl PriceReading {
     /// Whether everything is told that the prices need.
     #[must_use]
     pub fn is_complete(&self) -> bool {
-        let has_brand = match &self.brand {
-            Brand::Column(_) => true,
-            Brand::Same(brand) => !brand.trim().is_empty(),
-        };
-        has_brand && self.number.is_some() && self.price.is_some() && self.currency.is_some()
+        let has_columns = self.number.is_some() && self.price.is_some();
+        self.brand.is_told() && has_columns && self.currency.is_some()
     }
 }
 

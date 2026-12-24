@@ -93,6 +93,7 @@ impl Command {
             Self::File(FileCommand::Export),
             Self::File(FileCommand::ImportLayout),
             Self::File(FileCommand::DataSets),
+            Self::File(FileCommand::ImportParts),
             Self::File(FileCommand::Prices),
             Self::File(FileCommand::Projects),
             Self::File(FileCommand::Close),
@@ -132,6 +133,7 @@ impl Command {
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::ImportLayout) => "import-layout",
             Self::File(FileCommand::DataSets) => "data-sets",
+            Self::File(FileCommand::ImportParts) => "import-parts",
             Self::File(FileCommand::Prices) => "prices",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
@@ -167,6 +169,7 @@ impl Command {
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
+            Self::File(FileCommand::ImportParts) => MessageId::new("command-import-parts"),
             Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
@@ -213,6 +216,9 @@ impl Command {
             }
             Self::File(FileCommand::ImportLayout) => {
                 situation.abilities.layout_import == Ability::Given
+            }
+            Self::File(FileCommand::ImportParts) => {
+                situation.abilities.list_import == Ability::Given
             }
             Self::File(
                 FileCommand::New
@@ -261,6 +267,7 @@ impl Command {
                     | FileCommand::Export
                     | FileCommand::ImportLayout
                     | FileCommand::DataSets
+                    | FileCommand::ImportParts
                     | FileCommand::Prices,
                 )
                 | Self::UpdateArticles

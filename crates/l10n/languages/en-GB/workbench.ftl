@@ -105,6 +105,8 @@ panel-throttles-description = Trains are driven here
 
 # Title of the panel with the parts that the layout needs.
 panel-parts = Parts
+# Title of the panel with the parts that a list from a file names. The panel "Parts" beside it holds those of the plan.
+panel-parts-file = Parts from a file
 
 # Title of the panel with the documents for building the layout.
 panel-documents = Documents

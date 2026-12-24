@@ -49,6 +49,8 @@ pub(crate) struct Abilities {
     pub(crate) export: Ability,
     /// Opening the layouts in them.
     pub(crate) layout_import: Ability,
+    /// Reading lists of articles.
+    pub(crate) list_import: Ability,
 }
 
 /// Whether this build holds a component for something.

@@ -19,7 +19,14 @@ const PARTS_CSV: ComponentId = ComponentId::new("export-parts-csv");
 
 fn export(exporter: ComponentId, file: &FileLocation) -> ProjectRequest {
     let language = "en-GB".to_owned();
-    ProjectRequest::Export(file.clone(), ExportJob::Project { exporter, language })
+    ProjectRequest::Export(
+        file.clone(),
+        ExportJob::Project {
+            exporter,
+            language,
+            listed: Arc::default(),
+        },
+    )
 }
 
 #[test]
@@ -57,6 +64,7 @@ fn a_document_is_written_as_the_user_saw_it() {
         exporter: ComponentId::new("export-pdf"),
         document: Arc::new(document),
         data: Some(PARTS_CSV),
+        listed: Arc::default(),
     };
     with_desk(|desk| {
         ask(desk, ProjectRequest::Export(file.clone(), job));

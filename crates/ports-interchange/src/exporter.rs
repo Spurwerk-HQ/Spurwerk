@@ -9,6 +9,7 @@ use spwk_catalogue::api::Catalogue;
 use spwk_document::api::ExportFinding;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_prices::api::PriceList;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 
@@ -30,11 +31,29 @@ pub enum ExportedContent {
     TrackPlan,
     /// The parts that the layout needs.
     PartsList,
+    /// The parts of a list that the user has opened from a file.
+    ListedParts,
+    /// What the layout needs beside what that list holds.
+    PartsComparison,
 }
 
 impl ExportedContent {
     /// Everything that can be taken out, in the order in which the user sees it.
-    pub const ALL: [Self; 2] = [Self::TrackPlan, Self::PartsList];
+    pub const ALL: [Self; 4] = [
+        Self::TrackPlan,
+        Self::PartsList,
+        Self::ListedParts,
+        Self::PartsComparison,
+    ];
+
+    /// Whether it needs a list that the user has opened from a file.
+    #[must_use]
+    pub const fn needs_listed_parts(self) -> bool {
+        match self {
+            Self::TrackPlan | Self::PartsList => false,
+            Self::ListedParts | Self::PartsComparison => true,
+        }
+    }
 }
 
 /// What an exporter says about itself.
@@ -60,6 +79,8 @@ pub struct ExportSource<'a> {
     pub catalogue: &'a Catalogue,
     /// The prices that the user keeps.
     pub prices: &'a PriceList,
+    /// The parts of the list that the user has opened from a file; none without such a list.
+    pub listed: &'a ListedParts,
     /// The tag of the language in which articles are named.
     pub language: &'a str,
 }

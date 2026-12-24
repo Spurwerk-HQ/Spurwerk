@@ -6,14 +6,17 @@
 use eframe::egui::Ui;
 use spwk_attachment::api::MediaType;
 use spwk_l10n::api::Translator;
+use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileKind;
+use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 
 use crate::attachment_dialog::AttachmentDialog;
+use crate::list_desk::ListPurpose;
 use crate::list_desk::ListRequest;
 use crate::price_dialog::PriceDialog;
 use crate::project_desk::ExportJob;
@@ -33,9 +36,12 @@ impl Goal {
     /// Where the user goes on without a file.
     fn given_up(self) -> Step {
         match self {
-            Self::Open | Self::Save(_) | Self::Export(_) | Self::Import(_) | Self::ImportLayout => {
-                Step::Idle
-            }
+            Self::Open
+            | Self::Save(_)
+            | Self::Export(_)
+            | Self::Import(_)
+            | Self::ImportLayout
+            | Self::ImportParts(_) => Step::Idle,
             Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
             Self::Attach(note) => Step::ShowingAttachments(AttachmentDialog::new(note)),
             Self::ExportAttachment(copy) => Step::ShowingAttachments(copy.list),
@@ -72,6 +78,11 @@ impl ProjectFlow {
                 let kind = (file.name, vec![file.extension]);
                 (MessageId::new("price-list-title"), kind)
             }
+            Goal::ImportParts(importer) => {
+                let file = importer.file;
+                let kind = (file.name, vec![file.extension]);
+                (MessageId::new("parts-list-title"), kind)
+            }
             Goal::Attach(_) => (MessageId::new("attach-title"), (ANY_FILE, Vec::new())),
             Goal::ExportAttachment(copy) => {
                 let kind = copy.attachment.media_type();
@@ -85,6 +96,7 @@ impl ProjectFlow {
             | Goal::Import(_)
             | Goal::ImportLayout
             | Goal::ImportPrices(_)
+            | Goal::ImportParts(_)
             | Goal::Attach(_) => FilePurpose::Open,
             Goal::ExportAttachment(copy) => FilePurpose::Save {
                 suggested_name: copy.title.clone(),
@@ -135,14 +147,8 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::ReadLayout(file));
                 Step::Opening
             }
-            Goal::ImportPrices(importer) => {
-                self.desk.ask(ProjectRequest::ReadList(ListRequest {
-                    importer: importer.component.id,
-                    file,
-                    separator: None,
-                }));
-                Step::Opening
-            }
+            Goal::ImportPrices(importer) => self.read_list(ListPurpose::Prices, importer, file),
+            Goal::ImportParts(importer) => self.read_list(ListPurpose::Parts, importer, file),
             Goal::Export(export) => {
                 self.desk.ask(ProjectRequest::Export(file, export.job));
                 Step::Idle
@@ -157,5 +163,20 @@ impl ProjectFlow {
                 Step::ShowingAttachments(copy.list)
             }
         }
+    }
+
+    fn read_list(
+        &mut self,
+        purpose: ListPurpose,
+        importer: ListImporterDescriptor,
+        file: FileLocation,
+    ) -> Step {
+        self.desk.ask(ProjectRequest::ReadList(ListRequest {
+            purpose,
+            importer: importer.component.id,
+            file,
+            separator: None,
+        }));
+        Step::Opening
     }
 }

@@ -14,6 +14,11 @@ use crate::docking::monitor::ChosenMonitor;
 use crate::docking::panel::Panel;
 use crate::workspace::Workspace;
 
+/// The width of a main view compared with that of its tools.
+const VIEW_SHARE: f32 = 3.0;
+/// The same for a main view that is a list and has another list beside it.
+const LIST_SHARE: f32 = 1.5;
+
 /// The arrangements that the user made, by workspace.
 pub type Arrangements = BTreeMap<Workspace, Arrangement>;
 
@@ -85,7 +90,12 @@ impl Arrangement {
             })
         });
         let tools = Area::split(Direction::Column, tools.collect());
-        let parts = [(3.0, Area::group(views.to_vec(), 0)), (1.0, tools)];
+        let views_share = if workspace == Workspace::Build {
+            LIST_SHARE
+        } else {
+            VIEW_SHARE
+        };
+        let parts = [(views_share, Area::group(views.to_vec(), 0)), (1.0, tools)];
         let parts = parts
             .into_iter()
             .filter_map(|(share, area)| Some(Part { share, area: area? }));

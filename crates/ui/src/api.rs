@@ -49,6 +49,7 @@ pub use crate::docking::panel::Panel;
 pub use crate::exporters::Exporters;
 pub use crate::layout_preview::LayoutPreview;
 pub use crate::list_desk::ListPreview;
+pub use crate::list_desk::ListPurpose;
 pub use crate::list_desk::ListRequest;
 pub use crate::list_desk::UnreadPrices;
 pub use crate::path_dialog::Places;

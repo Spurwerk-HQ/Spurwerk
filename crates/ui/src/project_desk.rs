@@ -23,6 +23,7 @@ use spwk_prices::api::PriceList;
 use spwk_project::api::Command;
 use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
+use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
@@ -35,6 +36,7 @@ use crate::catalogue_desk::MissingCollection;
 use crate::catalogue_desk::UnreadSets;
 use crate::layout_preview::LayoutPreview;
 use crate::list_desk::ListPreview;
+use crate::list_desk::ListPurpose;
 use crate::list_desk::ListRequest;
 
 /// Holds the open Projects outside the window's thread. No call waits.
@@ -116,6 +118,8 @@ pub enum ExportJob {
         exporter: ComponentId,
         /// The tag of the language in which articles are named.
         language: String,
+        /// The list that the user has opened from a file; empty without one.
+        listed: Arc<ListedParts>,
     },
     /// A document as the user saw it.
     Document {
@@ -125,6 +129,8 @@ pub enum ExportJob {
         document: Arc<Document>,
         /// The exporter of the Project whose file goes into the document.
         data: Option<ComponentId>,
+        /// The list that the user has opened from a file; empty without one.
+        listed: Arc<ListedParts>,
     },
     /// A file that belongs to a note, as the Project holds it.
     Attachment(Box<Attachment>),
@@ -353,7 +359,7 @@ pub enum ProjectNotice {
     /// Some files of the Catalogue cannot be used.
     CatalogueUnread(UnreadSets),
     /// The list in the file with this name cannot be read.
-    ListNotImported(String, ImportFailure),
+    ListNotImported(ListPurpose, String, ImportFailure),
     /// The prices of the user could not be changed.
     PricesNotSaved(SaveProblem),
     /// The file with the prices of the user cannot be used.

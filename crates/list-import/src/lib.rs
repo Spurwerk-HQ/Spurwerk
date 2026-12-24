@@ -7,6 +7,8 @@ pub mod api;
 
 mod column;
 mod known_articles;
+mod parts_import;
+mod parts_reading;
 mod price_import;
 mod price_reading;
 

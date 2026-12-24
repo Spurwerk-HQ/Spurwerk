@@ -11,7 +11,6 @@ use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
-use spwk_list_import::api::Brand;
 use spwk_list_import::api::KnownArticles;
 use spwk_list_import::api::PriceImport;
 use spwk_list_import::api::PriceOutcome;
@@ -32,7 +31,6 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::TableRows;
-use spwk_ui_kit::api::TextField;
 
 use crate::choice::Choice;
 use crate::dialog_columns;
@@ -40,6 +38,7 @@ use crate::dialog_columns::DialogSide;
 use crate::dialog_table::DialogColumn;
 use crate::dialog_table::DialogTable;
 use crate::dialog_table::RowRequest;
+use crate::list_columns;
 use crate::list_columns::ListColumns;
 use crate::list_desk::ListPreview;
 use crate::list_desk::ListRequest;
@@ -93,11 +92,8 @@ impl TableRows for Rows<'_> {
             return Cow::default();
         };
         match (column, &row.price) {
-            (0, _) => [&*row.brand, &*row.number]
-                .join(" ")
-                .trim()
-                .to_owned()
-                .into(),
+            (0, _) => list_columns::article_name(&row.brand, &row.number).into(),
+
             (1, Ok(price)) => price_text::price(*price, self.translator).into(),
             (1, Err(text)) => text.into(),
             _ => price_text::outcome(row, self.translator).into(),
@@ -182,7 +178,7 @@ impl PriceImportDialog {
                 ..self.preview.request.clone()
             });
         }
-        self.brand_fields(ui, look);
+        self.columns.brand_fields(ui, look, &mut self.reading.brand);
         let label = MessageId::new("parts-number");
         if let Some(column) = self.columns.field(ui, look, label, self.reading.number) {
             self.reading.number = Some(column);
@@ -222,20 +218,6 @@ impl PriceImportDialog {
                 Marked::No => UnknownArticles::LeftOut,
                 Marked::Yes => UnknownArticles::Kept,
             };
-        }
-    }
-
-    /// The column with the brands, or the brand of all articles.
-    fn brand_fields(&mut self, ui: &mut Ui, look: (&Kit, &Translator)) {
-        let (kit, translator) = look;
-        if let Some(brand) = self.columns.brand_field(ui, look, &self.reading.brand) {
-            self.reading.brand = brand;
-        }
-        if let Brand::Same(brand) = &mut self.reading.brand {
-            let label = translator.text(MessageId::new("list-brand-name"));
-            if let Some(name) = TextField::new("brand-name", &label).show(ui, kit, brand) {
-                *brand = name;
-            }
         }
     }
 
@@ -291,11 +273,7 @@ impl PriceImportDialog {
         let nothing = MessageId::new("price-list-nothing");
         let is_nothing = self.import.command().keep.is_empty();
         let nothing = is_nothing.then(|| translator.text(nothing).into_owned());
-        let counts = counts.into_iter().filter(|(_, count)| *count > 0);
-        let counts = counts.map(|(id, count)| {
-            let count = Arguments::new().number("count", Number::whole(count));
-            translator.text_with(id, &count)
-        });
+        let counts = list_columns::counted_rows(counts, translator);
         nothing.into_iter().chain(counts).collect()
     }
 }

@@ -101,6 +101,7 @@ thiserror.workspace = true
 spwk-ui = { workspace = true, optional = true }
 
 [dev-dependencies]
+spwk-list-import.workspace = true
 glam.workspace = true
 spwk-geometry.workspace = true
 spwk-testkit.workspace = true

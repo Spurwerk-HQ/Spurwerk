@@ -20,6 +20,7 @@ spwk-catalogue.workspace = true
 spwk-ports-interchange.workspace = true
 spwk-prices.workspace = true
 spwk-project.workspace = true
+spwk-shared-kernel.workspace = true
 
 [dev-dependencies]
 spwk-testkit.workspace = true
