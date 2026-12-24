@@ -24,8 +24,8 @@ use super::imports::set;
 use super::*;
 
 /// The data set of two articles that are a left and a right turnout.
-fn turnouts() -> ImportedSet {
-    let known = set("Example turnouts", "a");
+fn turnouts(version: &str) -> ImportedSet {
+    let known = set("Example turnouts", version);
     let articles = known.articles().zip([Side::Left, Side::Right]);
     let articles = articles.map(|(article, side)| {
         let mm = |value| Value::plain(Length::from_millimetres(value));
@@ -45,8 +45,8 @@ fn turnouts() -> ImportedSet {
 }
 
 /// A Project with one left turnout, beside a Catalogue with the first `count` articles of the set.
-fn with_left_turnout(count: usize) -> (Editor, Arc<Catalogue>) {
-    let set = turnouts();
+pub(super) fn with_left_turnout(version: &str, count: usize) -> (Editor, Arc<Catalogue>) {
+    let set = turnouts(version);
     let left = Arc::clone(set.articles().next().unwrap());
     let known = set.articles().take(count).map(|one| Article::clone(one));
     let known = ImportedSet::new(set.source().clone(), known);
@@ -61,7 +61,7 @@ fn with_left_turnout(count: usize) -> (Editor, Arc<Catalogue>) {
 }
 
 fn mirror(count: usize) -> Window {
-    let (editor, catalogue) = with_left_turnout(count);
+    let (editor, catalogue) = with_left_turnout("a", count);
     let project = ProjectState {
         project: Arc::new(editor.project().clone()),
         catalogue,

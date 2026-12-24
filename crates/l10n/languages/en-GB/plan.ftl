@@ -55,6 +55,12 @@ command-select-run = Select up to the turnouts
 command-select-way = Select shortest way
 # Command that selects every piece of the articles that the selected pieces belong to.
 command-select-same = Select same articles
+# Command that copies the selected pieces and takes them away.
+command-cut = Cut
+# Command that copies the selected pieces, so that they can be pasted into any Project.
+command-copy = Copy
+# Command that places copies of the pieces that were copied or cut last.
+command-paste = Paste
 # Command that takes the selected pieces of the plan away.
 command-delete = Delete
 # Command that locks the selected pieces against changes.

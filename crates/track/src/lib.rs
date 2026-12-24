@@ -9,6 +9,7 @@
 
 pub mod api;
 
+mod clipping;
 mod connecting;
 mod connection;
 mod cutting;

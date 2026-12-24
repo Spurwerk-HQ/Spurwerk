@@ -236,6 +236,15 @@ impl Editor {
                 self.use_articles(&articles)?;
                 edit
             }
+            Command::Paste {
+                copied,
+                movement,
+                layer,
+            } => {
+                let edit = plan.paste(&copied.track, movement, layer, new_id?, tolerance)?;
+                self.use_articles(&copied.articles)?;
+                edit
+            }
             Command::Remove(pieces) => plan.remove(&pieces)?,
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
             Command::Arrange(groups) => plan.move_groups(&groups, tolerance)?,
@@ -276,19 +285,15 @@ impl Editor {
 
     /// Keeps what the Project needs of `articles`, all of them or none.
     fn use_articles(&mut self, articles: &[Arc<Article>]) -> Result<(), CommandError> {
-        let known = &mut self.project.articles;
-        let uses = articles.iter().map(ArticleUse::of);
-        let new: Vec<_> = uses
-            .filter(|article| known.get(&article.id()) != Some(article))
-            .collect();
-        let is_other = |article: &ArticleUse| {
-            let known = known.get(&article.id());
-            known.is_some_and(|known| !matches!(known, ArticleUse::Lost(_)))
-        };
-        if new.iter().any(is_other) {
+        if !articles.iter().all(|article| self.project.takes(article)) {
             return Err(CommandError::OtherVersion);
         }
-        known.extend(new.into_iter().map(|article| (article.id(), article)));
+        let known = &mut self.project.articles;
+        known.extend(
+            articles
+                .iter()
+                .map(|article| (article.id, ArticleUse::of(article))),
+        );
         Ok(())
     }
 }

@@ -4,11 +4,13 @@
 //! The commands for the plan of the layout.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use spwk_ports_platform::api::Key;
 use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Piece;
 use spwk_ui_canvas::api::Zoom;
 
 use crate::project_desk::ProjectAccess;
@@ -27,6 +29,9 @@ pub(crate) enum PlanCommand {
     SelectWay,
     /// Selects every piece of the articles in the selection.
     SelectSame,
+    Cut,
+    Copy,
+    Paste,
     Delete,
     Lock,
     Unlock,
@@ -44,8 +49,15 @@ impl PlanCommand {
         Self::SelectWay,
         Self::SelectSame,
     ];
-    /// The commands that change the selected pieces.
-    pub(crate) const EDITS: [Self; 3] = [Self::Delete, Self::Lock, Self::Unlock];
+    /// The commands that change or copy the selected pieces.
+    pub(crate) const EDITS: [Self; 6] = [
+        Self::Cut,
+        Self::Copy,
+        Self::Paste,
+        Self::Delete,
+        Self::Lock,
+        Self::Unlock,
+    ];
     /// The commands that change what is seen.
     pub(crate) const VIEWS: [Self; 4] = [
         Self::Zoom(Zoom::In),
@@ -62,6 +74,9 @@ impl PlanCommand {
             Self::SelectRun => "select-run",
             Self::SelectWay => "select-way",
             Self::SelectSame => "select-same",
+            Self::Cut => "cut",
+            Self::Copy => "copy",
+            Self::Paste => "paste",
             Self::Delete => "delete",
             Self::Lock => "lock",
             Self::Unlock => "unlock",
@@ -80,6 +95,9 @@ impl PlanCommand {
             Self::SelectRun => MessageId::new("command-select-run"),
             Self::SelectWay => MessageId::new("command-select-way"),
             Self::SelectSame => MessageId::new("command-select-same"),
+            Self::Cut => MessageId::new("command-cut"),
+            Self::Copy => MessageId::new("command-copy"),
+            Self::Paste => MessageId::new("command-paste"),
             Self::Delete => MessageId::new("command-delete"),
             Self::Lock => MessageId::new("command-lock"),
             Self::Unlock => MessageId::new("command-unlock"),
@@ -95,6 +113,9 @@ impl PlanCommand {
     pub(crate) const fn default_key(self) -> Option<Key> {
         match self {
             Self::SelectAll => Some(Key::A),
+            Self::Cut => Some(Key::X),
+            Self::Copy => Some(Key::C),
+            Self::Paste => Some(Key::V),
             Self::Zoom(Zoom::In) => Some(Key::Plus),
             Self::Zoom(Zoom::Out) => Some(Key::Minus),
             Self::Zoom(Zoom::FullSize) => Some(Key::Digit0),
@@ -115,6 +136,7 @@ impl PlanCommand {
         let track = situation.project.project.track();
         let selected = situation.selection.objects().iter();
         let mut pieces = selected.filter_map(|id| track.piece(*id));
+        let has_shape = |piece: &Arc<Piece>| piece.geometry.is_some();
         let can_edit = situation.project.access == ProjectAccess::Editable;
         situation.shown == Workspace::Plan
             && match self {
@@ -123,6 +145,13 @@ impl PlanCommand {
                 Self::SelectConnected | Self::SelectRun => pieces.next().is_some(),
                 Self::SelectWay => situation.way.is_some(),
                 Self::SelectSame => pieces.any(|piece| piece.source.article().is_some()),
+                Self::Copy => !situation.selection.objects().is_empty() && pieces.all(has_shape),
+                Self::Cut => {
+                    can_edit && situation.selection.is_editable(track) && pieces.all(has_shape)
+                }
+                Self::Paste => {
+                    can_edit && situation.layer.is_some() && !situation.clipboard.is_empty()
+                }
                 Self::Delete => can_edit && situation.selection.is_editable(track),
                 Self::Lock => can_edit && pieces.any(|piece| !piece.is_locked),
                 Self::Unlock => can_edit && pieces.any(|piece| piece.is_locked),
@@ -144,11 +173,18 @@ impl PlanCommand {
                     pieces.filter_map(|piece| piece.source.article()).collect();
                 Some(track.pieces_of(&articles))
             }
-            Self::Delete | Self::Lock | Self::Unlock | Self::SnapToGrid | Self::Zoom(_) => None,
+            Self::Cut
+            | Self::Copy
+            | Self::Paste
+            | Self::Delete
+            | Self::Lock
+            | Self::Unlock
+            | Self::SnapToGrid
+            | Self::Zoom(_) => None,
         }
     }
 
-    /// What the command does to the Project.
+    /// What the command does to the Project, apart from those that need the clipboard.
     pub(crate) fn edit(self, situation: &Situation<'_>) -> Option<Edit> {
         let pieces = situation.selection.objects().clone();
         match self {
@@ -157,6 +193,9 @@ impl PlanCommand {
             | Self::SelectRun
             | Self::SelectWay
             | Self::SelectSame
+            | Self::Cut
+            | Self::Copy
+            | Self::Paste
             | Self::SnapToGrid
             | Self::Zoom(_) => None,
             Self::Delete => Some(Edit::Remove(pieces)),

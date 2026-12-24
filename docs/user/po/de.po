@@ -852,6 +852,10 @@ msgid "While _View > Snap to grid_ is on, pieces that join nothing go to the nea
 msgstr "Solange _Ansicht > Am Raster fangen_ eingeschaltet ist, gehen Stücke, die nichts verbinden, zum nächsten Punkt des Rasters, ob du sie verschiebst, einfügst oder zeichnest. Den Abstand der Punkte stellst du in den Projekteinstellungen ein."
 
 #: src/plan.md
+msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places copies of them on the active layer: beside the originals, or in the same place if you have opened another Project since. That Project gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and Spurwerk tells you which."
+msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale oder an dieselbe Stelle, wenn du inzwischen ein anderes Projekt geöffnet hast. Dieses Projekt erhält auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist."
+
+#: src/plan.md
 msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
 msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
 

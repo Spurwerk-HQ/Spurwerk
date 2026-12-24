@@ -159,6 +159,20 @@ project-file-kind = Spurwerk Projects
 file-chooser-title = No dialog for files
 # Text of that dialog.
 file-chooser-failed = This computer does not show its dialog for choosing files. Nothing was opened or saved.
+# Title of a dialog, shown when copied track could not be placed in the Project.
+paste-failed-title = Track not pasted
+# Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. A Project uses each article in one version only.
+paste-failed = { $count ->
+    [one] This Project uses another version of article { $articles }. Nothing was changed.
+   *[other] This Project uses other versions of the articles { $articles }. Nothing was changed.
+}
+# Title of a dialog, shown when selected track could not be copied.
+copy-failed-title = Track not copied
+# Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. The user can import the data set of these articles again.
+copy-failed = { $count ->
+    [one] The Catalogue no longer holds article { $articles }. Import its data set again, and then copy the track.
+   *[other] The Catalogue no longer holds the articles { $articles }. Import their data sets again, and then copy the track.
+}
 # Title of a dialog, shown when selected track could not be mirrored.
 mirror-failed-title = Track not mirrored
 # Text of that dialog. $articles lists the numbers of the articles concerned, such as "24611, 24612", and $count says how many they are. Mirrored, a left turnout becomes the right turnout of the same brand.

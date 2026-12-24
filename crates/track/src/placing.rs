@@ -88,8 +88,20 @@ impl TrackPlan {
         first_id: ObjectId,
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
+        let (mut edit, placed) = self.add(pieces, first_id)?;
+        let placed = placed.into_iter().collect();
+        self.join_after(&mut edit, &placed, Partners::Any, tolerance);
+        Ok(edit)
+    }
+
+    /// Adds pieces, numbered from `first_id` on, without joining them; returns their IDs too.
+    pub(crate) fn add(
+        &self,
+        pieces: impl IntoIterator<Item = NewPiece>,
+        first_id: ObjectId,
+    ) -> Result<(Edit, Vec<ObjectId>), Refusal> {
         let mut next = Some(first_id);
-        let mut placed = BTreeSet::new();
+        let mut placed = Vec::new();
         let mut edit = Edit::default();
         for piece in pieces {
             let layer = self.layer(piece.layer).ok_or(Refusal::UnknownLayer)?;
@@ -101,16 +113,16 @@ impl TrackPlan {
             }
             let id = next.ok_or(Refusal::Full)?;
             next = id.next();
-            placed.insert(id);
+            placed.push(id);
             edit.push(Change::Piece {
                 id,
                 before: None,
                 after: Some(Arc::new(piece.with_id(id))),
             });
         }
-        self.join_after(&mut edit, &placed, Partners::Any, tolerance);
-        Ok(edit)
+        Ok((edit, placed))
     }
+
     /// Takes pieces away, together with their connections.
     ///
     /// # Errors

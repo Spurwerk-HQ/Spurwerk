@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::clipping::Clipping;
 pub use crate::connecting::Tolerance;
 pub use crate::connection::Connection;
 pub use crate::connection::Insulation;

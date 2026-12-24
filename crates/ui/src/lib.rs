@@ -11,6 +11,7 @@ mod catalogue_desk;
 mod catalogue_filter;
 mod catalogue_panel;
 mod catalogue_text;
+mod clipboard;
 mod command;
 mod data_set_dialog;
 mod dialog_table;

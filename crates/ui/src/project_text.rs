@@ -27,6 +27,7 @@ use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectState;
 use crate::project_desk::SaveProblem;
+use crate::project_flow::ArticleObstacle;
 
 /// The content of a dialog that only tells something.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,8 +129,9 @@ pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
     }
 }
 
-/// Says that `articles` of `project` have no mirrored counterpart.
-pub(crate) fn no_counterpart(
+/// Says how `articles` of `project` kept a command from being carried out.
+pub(crate) fn obstacle(
+    obstacle: ArticleObstacle,
     articles: &BTreeSet<ArticleId>,
     project: &Project,
     translator: &Translator,
@@ -141,11 +143,23 @@ pub(crate) fn no_counterpart(
     let values = Arguments::new()
         .text("articles", &numbers)
         .number("count", Number::whole(articles.len()));
+    let (title, text) = match obstacle {
+        ArticleObstacle::NoCounterpart => (
+            MessageId::new("mirror-failed-title"),
+            MessageId::new("mirror-failed"),
+        ),
+        ArticleObstacle::OtherVersion => (
+            MessageId::new("paste-failed-title"),
+            MessageId::new("paste-failed"),
+        ),
+        ArticleObstacle::NotCopied => (
+            MessageId::new("copy-failed-title"),
+            MessageId::new("copy-failed"),
+        ),
+    };
     NoticeText {
-        title: translator
-            .text(MessageId::new("mirror-failed-title"))
-            .into_owned(),
-        paragraphs: vec![translator.text_with(MessageId::new("mirror-failed"), &values)],
+        title: translator.text(title).into_owned(),
+        paragraphs: vec![translator.text_with(text, &values)],
     }
 }
 

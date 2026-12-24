@@ -7,6 +7,8 @@ pub use crate::article_use::ArticleReference;
 pub use crate::article_use::ArticleUse;
 pub use crate::command::Command;
 pub use crate::command::CommandError;
+pub use crate::copied::Copied;
+pub use crate::copied::CopyError;
 pub use crate::edit_summary::EditKind;
 pub use crate::edit_summary::EditSummary;
 pub use crate::editor::Editor;

@@ -98,6 +98,15 @@ impl Project {
         }
     }
 
+    /// Whether `article` can be placed as it is, because the Project uses no other version of it.
+    #[must_use]
+    pub fn takes(&self, article: &Arc<Article>) -> bool {
+        match self.article(article.id) {
+            None | Some(ArticleUse::Lost(_)) => true,
+            Some(known) => *known == ArticleUse::of(article),
+        }
+    }
+
     /// The version of `article` that can be placed: the one that the Project uses already, or
     /// `article` itself if it uses none. `None` if `catalogue` lacks the version in use.
     #[must_use]

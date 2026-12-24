@@ -24,6 +24,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 
+use crate::clipboard::Clipboard;
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
@@ -84,6 +85,7 @@ pub(crate) struct Workbench {
     title: String,
     docks: Docks,
     views: LayoutViews,
+    clipboard: Clipboard,
     /// Follows the place of the main window.
     place: PlaceWatch,
     screen: FullScreen,
@@ -137,6 +139,7 @@ impl Workbench {
             title: TITLE.to_owned(),
             docks,
             views: LayoutViews::default(),
+            clipboard: Clipboard::default(),
             place: PlaceWatch::new(0.0),
             screen,
             floating_notice: NoticeState::Closed,

@@ -9,6 +9,7 @@ use std::sync::Arc;
 use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
@@ -164,6 +165,11 @@ impl LayoutViews {
 
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
         self.canvas.zoom(zoom);
+    }
+
+    /// Brings `place` into view.
+    pub(crate) const fn reveal(&mut self, place: DVec2) {
+        self.canvas.reveal(place);
     }
 
     /// The layer that takes new track, or `None` while none can.

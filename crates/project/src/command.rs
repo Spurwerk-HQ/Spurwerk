@@ -18,6 +18,7 @@ use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
 use spwk_track::api::Refusal;
 
+use crate::copied::Copied;
 use crate::settings::ProjectSettings;
 
 /// One edit of a Project, which is undone as one.
@@ -48,6 +49,15 @@ pub enum Command {
         articles: Vec<Arc<Article>>,
         /// The pieces.
         pieces: Vec<NewPiece>,
+    },
+    /// Places copies of pieces, joined as they were.
+    Paste {
+        /// The copies.
+        copied: Copied,
+        /// The movement that they follow from where they were copied.
+        movement: Placement,
+        /// The layer they go on.
+        layer: ObjectId,
     },
     /// Takes pieces away.
     Remove(BTreeSet<ObjectId>),

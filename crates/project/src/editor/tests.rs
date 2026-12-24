@@ -22,6 +22,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
 use super::*;
+use crate::copied::CopyError;
 use crate::edit_summary::EditKind;
 
 fn mm(value: f64) -> Length {
@@ -85,6 +86,42 @@ fn the_history_names_its_next_steps() {
     editor.undo().unwrap();
     assert_eq!(editor.next_undo(), summary(EditKind::Place, 1));
     assert_eq!(editor.next_redo(), summary(EditKind::Remove, 2));
+}
+
+#[test]
+fn track_is_copied_into_another_project_with_its_articles() {
+    let source = |version| {
+        let mut editor = Editor::new(Project::default());
+        let place = Command::PlaceArticle {
+            article: article(third_party(version)),
+            placement: Placement::IDENTITY,
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+        editor
+    };
+    let first = source("a");
+    let origin = third_party("a");
+    let Origin::ThirdParty(data) = origin.clone() else {
+        panic!("the article is third-party data");
+    };
+    let set = ImportedSet::new(data, [Article::clone(&article(origin))]);
+    let catalogue = Catalogue::of(vec![Arc::new(set)]);
+    let pieces = [first.project().track().last_id()].into();
+    let unknown = first.project().copy(&pieces, &Catalogue::default());
+    assert!(matches!(unknown, Err(CopyError::UnknownArticles(ids)) if ids.len() == 1));
+    let copied = first.project().copy(&pieces, &catalogue).unwrap();
+    let paste = Command::Paste {
+        copied,
+        movement: Placement::new(DVec2::new(0.0, 50.0), Angle::ZERO),
+        layer: ObjectId::FIRST,
+    };
+
+    let mut other = Editor::new(Project::default());
+    other.execute(paste.clone()).unwrap();
+    assert_eq!(other.project().used_articles().count(), 1);
+    let refused = source("b").execute(paste);
+    assert_eq!(refused, Err(CommandError::OtherVersion));
 }
 
 #[test]

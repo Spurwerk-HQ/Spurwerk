@@ -130,6 +130,16 @@ project-save-title = Projekt speichern unter
 project-file-kind = Spurwerk-Projekte
 file-chooser-title = Kein Dateidialog
 file-chooser-failed = Dieser Rechner zeigt seinen Dialog zum Auswählen von Dateien nicht. Es wurde nichts geöffnet oder gespeichert.
+paste-failed-title = Gleise nicht eingefügt
+paste-failed = { $count ->
+    [one] Dieses Projekt verwendet eine andere Version des Artikels { $articles }. Nichts wurde geändert.
+   *[other] Dieses Projekt verwendet andere Versionen der Artikel { $articles }. Nichts wurde geändert.
+}
+copy-failed-title = Gleise nicht kopiert
+copy-failed = { $count ->
+    [one] Der Katalog enthält den Artikel { $articles } nicht mehr. Importiere seinen Datensatz erneut und kopiere die Gleise dann.
+   *[other] Der Katalog enthält die Artikel { $articles } nicht mehr. Importiere ihre Datensätze erneut und kopiere die Gleise dann.
+}
 mirror-failed-title = Gleise nicht gespiegelt
 mirror-failed = { $count ->
     [one] Der Katalog enthält kein gespiegeltes Gegenstück zum Artikel { $articles }. Nichts wurde geändert.

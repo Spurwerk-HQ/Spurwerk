@@ -104,6 +104,11 @@ not the last one can be deleted, so no track disappears with its layer.
   While "Snap to grid" is on in the menu "View", what joins nothing goes to the nearest dot of the
   grid: the endpoint next to the pointer of moved pieces, the leading endpoint of the piece in hand,
   and both ends of drawn track.
+- **Copying:** pasted pieces go on the active layer and are selected. Each paste into the Project they
+  were copied from lies one step of the grid further to the right and below; the first paste into
+  another Project keeps their place. The view moves until it shows them. Where an article stands in
+  the way, a dialog names it and nothing changes. The clipboard of the platform gets the names of the
+  pieces as text.
 - **Mirroring and lining up** are commands of the menu "Track". Selected pieces are mirrored about
   their middle, and an article that is not its own mirror image becomes its counterpart of the same
   brand; where the Catalogue holds none, a dialog names the articles and nothing changes. Groups of

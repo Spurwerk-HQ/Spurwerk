@@ -65,6 +65,7 @@ impl EditSummary {
             Command::PlaceArticle { .. } => (EditKind::Place, 1),
             Command::PlaceFree { curves, .. } => (EditKind::Place, curves.len()),
             Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
+            Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
             Command::Arrange(groups) => {

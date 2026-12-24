@@ -9,6 +9,7 @@ use spwk_ui_canvas::api::GridSnap;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::Tool;
 
+use crate::clipboard::Clipboard;
 use crate::docking::full_screen::ScreenState;
 use crate::project_desk::ProjectState;
 use crate::workspace::Workspace;
@@ -27,6 +28,7 @@ pub(crate) struct Situation<'a> {
     /// The tool of the plan in use.
     pub(crate) tool: Tool,
     pub(crate) hand: HandState,
+    pub(crate) clipboard: &'a Clipboard,
     /// Whether the dots of the grid draw pieces to them.
     pub(crate) grid_snap: GridSnap,
     /// The layer that takes new track, if one does.

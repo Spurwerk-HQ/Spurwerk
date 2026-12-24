@@ -104,6 +104,17 @@ enum Step {
     Saving(Next),
 }
 
+/// How articles keep a command from being carried out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ArticleObstacle {
+    /// The Catalogue knows no mirrored counterpart.
+    NoCounterpart,
+    /// The Project uses them in another version than the copied pieces.
+    OtherVersion,
+    /// The Catalogue no longer holds them, so their pieces cannot be copied.
+    NotCopied,
+}
+
 /// Something that the user has to read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Notice {
@@ -112,8 +123,8 @@ enum Notice {
     LeftUnsaved(KeptVersion),
     /// The platform shows no dialog for files.
     NoChooser,
-    /// The Catalogue knows no mirrored counterpart of these articles.
-    NoCounterpart(BTreeSet<ArticleId>),
+    /// These articles keep a command from being carried out.
+    Articles(ArticleObstacle, BTreeSet<ArticleId>),
 }
 
 /// Work that went well in the background.
@@ -189,9 +200,14 @@ impl ProjectFlow {
         context.request_repaint();
     }
 
-    /// Tells the user that `articles` have no mirrored counterpart in the Catalogue.
-    pub(crate) fn tell_no_counterpart(&mut self, context: &Context, articles: BTreeSet<ArticleId>) {
-        self.notice = Some(Notice::NoCounterpart(articles));
+    /// Tells the user how `articles` kept a command from being carried out.
+    pub(crate) fn tell_obstacle(
+        &mut self,
+        context: &Context,
+        obstacle: ArticleObstacle,
+        articles: BTreeSet<ArticleId>,
+    ) {
+        self.notice = Some(Notice::Articles(obstacle, articles));
         context.request_repaint();
     }
 

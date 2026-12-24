@@ -36,6 +36,7 @@ use crate::project_desk::ProjectState;
 
 mod arrange;
 mod catalogue;
+mod clipboard;
 mod desktop;
 mod docking;
 mod exports;

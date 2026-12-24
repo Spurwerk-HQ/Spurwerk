@@ -174,6 +174,7 @@ mod tests {
     use spwk_ui_canvas::api::Tool;
 
     use super::*;
+    use crate::clipboard::Clipboard;
     use crate::docking::full_screen::ScreenState;
     use crate::preferences::ShortcutChanges;
     use crate::project_desk::ProjectState;
@@ -199,6 +200,7 @@ mod tests {
                 hand: HandState::Empty,
                 layer: None,
                 grid_snap: GridSnap::Off,
+                clipboard: &Clipboard::default(),
                 export: ExportState::Possible,
             };
             let menus = describe(&translator, platform, &key_map, state);

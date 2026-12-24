@@ -104,6 +104,11 @@ To line up several pieces with the piece you chose last, choose *Align in a row*
 While *View > Snap to grid* is on, pieces that join nothing go to the nearest dot of the grid, whether
 you move, place or draw them. You set the distance of the dots in the settings of the Project.
 
+*Edit > Copy* and *Cut* remember the selected pieces, and *Paste* places copies of them on the active
+layer: beside the originals, or in the same place if you have opened another Project since. That Project
+gets the articles of the pieces too. If it uses another version of one of them, nothing is pasted, and
+Spurwerk tells you which.
+
 *Edit > Lock* keeps the selected pieces from being moved or deleted, and *Unlock* frees them again.
 *Edit > Undo* takes back every change.
 

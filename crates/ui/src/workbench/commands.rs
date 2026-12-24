@@ -3,16 +3,22 @@
 
 //! How commands start and what they do.
 
+use std::collections::BTreeSet;
+
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::MenuBar;
 
 use super::OpenDialog;
 use super::Workbench;
 use crate::arrange_command::Arranged;
+use crate::clipboard::Clipboard;
+use crate::clipboard::Pasting;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
@@ -20,6 +26,7 @@ use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
+use crate::project_flow::ArticleObstacle;
 use crate::project_flow::ProjectFlow;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
@@ -34,7 +41,12 @@ impl Workbench {
 
     /// Shows the menus; returns the command that the user chose.
     pub(super) fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
-        let situation = situation(ui, self.shown, &mut self.project, &self.views);
+        let situation = situation(
+            ui,
+            self.shown,
+            &mut self.project,
+            (&self.views, &self.clipboard),
+        );
 
         let platform = self.kit.platform();
         let menus = menus::describe(&self.translator, platform, &self.key_map, situation);
@@ -45,7 +57,12 @@ impl Workbench {
     }
 
     pub(super) fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
-        let situation = situation(ui, self.shown, &mut self.project, &self.views);
+        let situation = situation(
+            ui,
+            self.shown,
+            &mut self.project,
+            (&self.views, &self.clipboard),
+        );
         if !command.is_available(&situation) {
             return;
         }
@@ -55,19 +72,7 @@ impl Workbench {
             Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
             Command::Plan(command) => {
                 let (edit, pieces) = (command.edit(&situation), command.selects(&situation));
-                if let Some(pieces) = pieces {
-                    self.views.select(self.project.state(), &pieces);
-                }
-                if let PlanCommand::Zoom(zoom) = command {
-                    self.views.zoom(zoom);
-                }
-                if command == PlanCommand::SnapToGrid {
-                    self.views.toggle_grid_snap();
-                }
-                if let Some(edit) = edit {
-                    self.project.ask(ui, ProjectRequest::Edit(edit));
-                }
-                ui.request_repaint();
+                self.run_on_plan(ui, command, edit, pieces);
             }
             Command::Track(command) => {
                 let edit = command.edit(&situation);
@@ -76,7 +81,8 @@ impl Workbench {
             Command::Arrange(command) => match command.arranged(&situation) {
                 Arranged::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
                 Arranged::NoCounterpart(articles) => {
-                    self.project.tell_no_counterpart(ui, articles);
+                    let obstacle = ArticleObstacle::NoCounterpart;
+                    self.project.tell_obstacle(ui, obstacle, articles);
                 }
                 Arranged::Nothing => {}
             },
@@ -94,6 +100,87 @@ impl Workbench {
             Command::ProjectSettings => self.dialog = Some(OpenDialog::ProjectSettings),
             Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
+        }
+    }
+
+    /// Starts `command`, whose change of the Project is `edit` and which selects `pieces`.
+    fn run_on_plan(
+        &mut self,
+        context: &Context,
+        command: PlanCommand,
+        edit: Option<Edit>,
+        pieces: Option<BTreeSet<ObjectId>>,
+    ) {
+        match command {
+            PlanCommand::Zoom(zoom) => self.views.zoom(zoom),
+            PlanCommand::SnapToGrid => self.views.toggle_grid_snap(),
+            PlanCommand::Copy => {
+                self.copy(context);
+            }
+            PlanCommand::Cut => self.cut(context),
+            PlanCommand::Paste => self.paste(context),
+            PlanCommand::SelectAll
+            | PlanCommand::SelectConnected
+            | PlanCommand::SelectRun
+            | PlanCommand::SelectWay
+            | PlanCommand::SelectSame
+            | PlanCommand::Delete
+            | PlanCommand::Lock
+            | PlanCommand::Unlock => {}
+        }
+        if let Some(pieces) = pieces {
+            self.views.select(self.project.state(), &pieces);
+        }
+        if let Some(edit) = edit {
+            self.project.ask(context, ProjectRequest::Edit(edit));
+        }
+        context.request_repaint();
+    }
+
+    /// Copies the selected pieces, or tells the user why not; returns whether they were copied.
+    fn copy(&mut self, context: &Context) -> bool {
+        let pieces = self.views.selection().objects();
+        let state = self.project.state();
+        match self.clipboard.copy(state, pieces, &self.translator) {
+            Ok(names) => {
+                context.copy_text(names);
+                true
+            }
+            Err(CopyError::UnknownArticles(articles)) => {
+                let obstacle = ArticleObstacle::NotCopied;
+                self.project.tell_obstacle(context, obstacle, articles);
+                false
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// Takes the selected pieces away once they are copied.
+    fn cut(&mut self, context: &Context) {
+        if self.copy(context) {
+            let pieces = self.views.selection().objects().clone();
+            let edit = Edit::Remove(pieces);
+            self.project.ask(context, ProjectRequest::Edit(edit));
+        }
+    }
+
+    /// Places copies of what was copied last, shows them and selects them.
+    fn paste(&mut self, context: &Context) {
+        let state = self.project.state();
+        let Some(layer) = self.views.layer_of_new_track(&state.project) else {
+            return;
+        };
+        match self.clipboard.paste(state, layer) {
+            Pasting::Edit { edit, middle } => {
+                self.views.await_new(state);
+                self.views.reveal(middle);
+                self.project.ask(context, ProjectRequest::Edit(edit));
+            }
+            Pasting::OtherVersion(articles) => {
+                let obstacle = ArticleObstacle::OtherVersion;
+                self.project.tell_obstacle(context, obstacle, articles);
+            }
+            Pasting::Nothing => {}
         }
     }
 
@@ -119,12 +206,13 @@ impl Workbench {
     }
 }
 
-/// What the commands depend on, in a window with these views of `project`.
+/// What the commands depend on, in a window with these views of `project` and with what the user
+/// copied.
 fn situation<'a>(
     context: &Context,
     shown: Workspace,
     project: &'a mut ProjectFlow,
-    views: &'a LayoutViews,
+    (views, clipboard): (&'a LayoutViews, &'a Clipboard),
 ) -> Situation<'a> {
     let export = project.export_state();
     let project = project.state();
@@ -138,6 +226,7 @@ fn situation<'a>(
         tool: views.tool(),
         hand: views.hand(),
         grid_snap: views.grid_snap(),
+        clipboard,
         layer: views.layer_of_new_track(&project.project),
     }
 }
