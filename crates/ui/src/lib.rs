@@ -24,6 +24,7 @@ mod plan_command;
 mod preferences;
 mod project_desk;
 mod project_flow;
+mod project_settings_dialog;
 mod project_text;
 mod reserved_keys;
 mod settings_dialog;

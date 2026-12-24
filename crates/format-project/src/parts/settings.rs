@@ -28,6 +28,9 @@ pub(crate) struct ProjectPart {
     /// The smallest radius allowed, in millimetres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     minimum_radius: Option<Number>,
+    /// The distance of the dots of the grid in millimetres, 50 if it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grid_spacing: Option<Number>,
 }
 
 impl From<&ProjectSettings> for ProjectPart {
@@ -37,6 +40,7 @@ impl From<&ProjectSettings> for ProjectPart {
             scale: settings.scale().map(|scale| Number(scale.ratio())),
             gauge: settings.gauge().map(Number::from),
             minimum_radius: settings.minimum_radius().map(Number::from),
+            grid_spacing: Some(settings.grid_spacing().into()),
         }
     }
 }
@@ -46,13 +50,19 @@ impl TryFrom<ProjectPart> for ProjectSettings {
 
     fn try_from(part: ProjectPart) -> Result<Self, Invalid> {
         let scale = part.scale.map(|ratio| Scale::new(ratio.0).ok_or(Invalid));
-        Self::default()
+        let settings = Self::default()
             .with_scale(scale.transpose()?)
             .with_title(part.title.0)
             .and_then(|settings| settings.with_gauge(part.gauge.map(Number::length)))
             .and_then(|settings| {
                 settings.with_minimum_radius(part.minimum_radius.map(Number::length))
             })
-            .or(Err(Invalid))
+            .or(Err(Invalid))?;
+        match part.grid_spacing {
+            Some(spacing) => settings
+                .with_grid_spacing(spacing.length())
+                .or(Err(Invalid)),
+            None => Ok(settings),
+        }
     }
 }

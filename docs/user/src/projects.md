@@ -23,6 +23,19 @@ You can also open a Project from a terminal: `spurwerk Harbour.spwk`.
 This version cannot show the dialog for choosing a file yet. *Open…* and *Save as…* say so, and a new
 Project cannot be saved.
 
+## Set scale, gauge and limits {#settings}
+
+*File > Project settings…* holds what applies to the whole layout:
+
+- **Name of the layout** stands on printed plans and lists.
+- **Size** is the usual name of the scale, such as *H0*. It sets the scale and the gauge. *Line* offers
+  the narrow gauges of that size, such as *H0m*. The names and values follow the standard NEM 010.
+- **Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm.
+- **Limit the radius of curves** marks every curve below the smallest radius as an error on the plan.
+- **Grid spacing** is the distance between the dots behind the plan.
+
+Each change takes effect at once, and you can undo it.
+
 ## Undo {#undo}
 
 *Edit > Undo* takes the last change back, and *Redo* does it again. The menu names the change. You can

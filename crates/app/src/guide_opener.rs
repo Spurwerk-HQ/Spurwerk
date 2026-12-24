@@ -112,6 +112,7 @@ fn pages(folder: Option<&FileLocation>, topic: GuideTopic, language: &str) -> Ve
 const fn page(topic: GuideTopic) -> &'static str {
     match topic {
         GuideTopic::Project => "help-project.html",
+        GuideTopic::ProjectSettings => "help-project-settings.html",
         GuideTopic::Plan => "help-plan.html",
         GuideTopic::Settings => "help-settings.html",
         GuideTopic::Data => "help-data.html",
@@ -205,6 +206,7 @@ mod tests {
         for topic in [
             GuideTopic::Workbench,
             GuideTopic::Project,
+            GuideTopic::ProjectSettings,
             GuideTopic::Plan,
             GuideTopic::Settings,
             GuideTopic::Data,

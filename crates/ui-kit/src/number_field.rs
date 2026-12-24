@@ -30,7 +30,7 @@ pub trait NumberText: Debug {
     fn write(&self, value: f64) -> String;
     /// Reads what the user typed, which may name another unit.
     fn read(&self, typed: &str) -> Option<f64>;
-    /// The unit that stands behind the value.
+    /// The unit that stands behind the value, or an empty text.
     fn unit(&self) -> &str;
 }
 
@@ -152,7 +152,7 @@ impl<'a> NumberField<'a> {
                 access: self.access,
                 error: draft.problem.map(|problem| self.message(problem)),
                 font: TextToken::Number,
-                unit: Some(self.text.unit()),
+                unit: Some(self.text.unit()).filter(|unit| !unit.is_empty()),
                 placeholder: self.messages.no_value,
             };
             let response = match self.access {
@@ -247,7 +247,8 @@ impl<'a> NumberField<'a> {
             match value {
                 Some(value) => {
                     node.set_numeric_value(value);
-                    node.set_value(format!("{} {}", self.text.write(value), self.text.unit()));
+                    let text = format!("{} {}", self.text.write(value), self.text.unit());
+                    node.set_value(text.trim_end());
                 }
                 None => node.set_value(self.messages.no_value),
             }

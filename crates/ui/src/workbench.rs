@@ -54,6 +54,15 @@ pub(crate) const TITLE: &str = "Spurwerk";
 /// How long nothing changes before the arrangement of the windows is saved.
 const SAVE_PAUSE: Duration = Duration::from_millis(500);
 
+/// A dialog that stays open until the user closes it.
+#[derive(Debug)]
+enum OpenDialog {
+    /// The settings of the program.
+    Settings(SettingsDialog),
+    /// The settings of the Project.
+    ProjectSettings,
+}
+
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
     languages: Languages,
@@ -66,7 +75,8 @@ pub(crate) struct Workbench {
     key_map: KeyMap,
     shown: Workspace,
     notices: Vec<String>,
-    settings: Option<SettingsDialog>,
+    /// The dialog that the user opened from the menus.
+    dialog: Option<OpenDialog>,
     help: Help,
     project: ProjectFlow,
     /// The title that the main window has.
@@ -114,7 +124,7 @@ impl Workbench {
             key_map,
             shown,
             notices: setup.notices,
-            settings: None,
+            dialog: None,
             help: Help::new(setup.guide),
             project: ProjectFlow::new(setup.desk, setup.chooser),
             title: TITLE.to_owned(),
@@ -188,8 +198,8 @@ impl Workbench {
 
         if !self.notices.is_empty() {
             self.notice_dialog(ui);
-        } else if let Some(dialog) = self.settings.take() {
-            self.settings = self.settings_dialog(ui, dialog);
+        } else if let Some(dialog) = self.dialog.take() {
+            self.dialog = self.show_dialog(ui, dialog);
         }
 
         if is_modal {
@@ -220,7 +230,7 @@ impl Workbench {
 
     /// Whether a dialog of the workbench itself is open.
     fn has_dialog(&self) -> bool {
-        self.settings.is_some()
+        self.dialog.is_some()
             || !self.notices.is_empty()
             || self.screen.has_dialog()
             || self.help.has_dialog()
@@ -242,8 +252,11 @@ impl Workbench {
             GuideTopic::Data
         } else if self.project.is_modal() {
             GuideTopic::Project
-        } else if self.settings.is_some() {
-            GuideTopic::Settings
+        } else if let Some(dialog) = &self.dialog {
+            match dialog {
+                OpenDialog::Settings(_) => GuideTopic::Settings,
+                OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
+            }
         } else if self.views.has_plan_focus(context) {
             GuideTopic::Plan
         } else {

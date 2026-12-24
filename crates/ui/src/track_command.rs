@@ -26,7 +26,7 @@ use crate::workspace::Workspace;
 
 /// The measures of added track, which the user changes in the inspector.
 const ADDED_LENGTH: Length = Length::from_millimetres(100.0);
-const ADDED_RADIUS: Length = Length::from_millimetres(400.0);
+pub(crate) const ADDED_RADIUS: Length = Length::from_millimetres(400.0);
 const ADDED_TURN: Angle = Angle::from_degrees(30.0);
 
 /// Something the user can do with track.

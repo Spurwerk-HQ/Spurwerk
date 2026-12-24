@@ -68,7 +68,7 @@ impl TextLine<'_> {
         } else {
             [ColourToken::TextDisabled; 2]
         };
-        let align = if unit.is_some() {
+        let align = if self.font == TextToken::Number {
             Align2::RIGHT_CENTER
         } else {
             Align2::LEFT_CENTER

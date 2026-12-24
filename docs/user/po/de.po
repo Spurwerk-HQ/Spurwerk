@@ -472,6 +472,38 @@ msgid "This version cannot show the dialog for choosing a file yet. _Open…_ an
 msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen. _Öffnen …_ und _Speichern unter …_ weisen darauf hin, und ein neues Projekt lässt sich nicht speichern."
 
 #: src/projects.md
+msgid "Set scale, gauge and limits"
+msgstr "Maßstab, Spurweite und Grenzen festlegen"
+
+#: src/projects.md
+msgid "_File > Project settings…_ holds what applies to the whole layout:"
+msgstr "_Datei > Projekteinstellungen …_ enthält, was für die ganze Anlage gilt:"
+
+#: src/projects.md
+msgid "**Name of the layout** stands on printed plans and lists."
+msgstr "**Name der Anlage** steht auf gedruckten Plänen und Listen."
+
+#: src/projects.md
+msgid "**Size** is the usual name of the scale, such as _H0_. It sets the scale and the gauge. _Line_ offers the narrow gauges of that size, such as _H0m_. The names and values follow the standard NEM 010."
+msgstr "**Nenngröße** ist der übliche Name des Maßstabs, zum Beispiel _H0_. Sie legt Maßstab und Spurweite fest. _Strecke_ bietet die Schmalspurweiten dieser Nenngröße an, zum Beispiel _H0m_. Namen und Werte folgen der Norm NEM 010."
+
+#: src/projects.md
+msgid "**Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm."
+msgstr "**Maßstab** und **Spurweite** nehmen auch jeden anderen Wert an, zum Beispiel 1:76 mit 16,5 mm."
+
+#: src/projects.md
+msgid "**Limit the radius of curves** marks every curve below the smallest radius as an error on the plan."
+msgstr "**Bogenradius begrenzen** markiert jeden Bogen unter dem Mindestradius im Plan als Fehler."
+
+#: src/projects.md
+msgid "**Grid spacing** is the distance between the dots behind the plan."
+msgstr "**Rasterabstand** ist der Abstand der Punkte hinter dem Plan."
+
+#: src/projects.md
+msgid "Each change takes effect at once, and you can undo it."
+msgstr "Jede Änderung wirkt sofort, und du kannst sie rückgängig machen."
+
+#: src/projects.md
 msgid "Undo"
 msgstr "Rückgängig machen"
 

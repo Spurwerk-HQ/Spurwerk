@@ -28,6 +28,17 @@
       ],
       "description": "The gauge of new track in millimetres."
     },
+    "gridSpacing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The distance of the dots of the grid in millimetres, 50 if it is left out."
+    },
     "minimumRadius": {
       "anyOf": [
         {

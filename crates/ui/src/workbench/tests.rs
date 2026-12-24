@@ -40,6 +40,7 @@ mod full_screen;
 mod help;
 mod plan;
 mod project;
+mod project_settings;
 mod track;
 mod versions;
 
@@ -454,7 +455,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
             ..Start::default()
         }
         .open();
-        window.harness.state_mut().settings = Some(SettingsDialog::default());
+        window.harness.state_mut().dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
         window.harness.run();
         let field = window
             .harness

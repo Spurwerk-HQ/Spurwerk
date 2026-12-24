@@ -91,6 +91,7 @@ impl<'a> Inspected<'a> {
             } else {
                 FieldAccess::ReadOnly
             },
+            no_value: MessageId::new("value-mixed"),
         };
         Self {
             context,

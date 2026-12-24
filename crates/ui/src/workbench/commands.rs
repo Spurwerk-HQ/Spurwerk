@@ -10,6 +10,7 @@ use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::MenuBar;
 
+use super::OpenDialog;
 use super::Workbench;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
@@ -68,7 +69,10 @@ impl Workbench {
                 self.shown = workspace;
                 ui.request_repaint();
             }
-            Command::Settings => self.settings = Some(SettingsDialog::default()),
+            Command::Settings => {
+                self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
+            }
+            Command::ProjectSettings => self.dialog = Some(OpenDialog::ProjectSettings),
             Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
         }

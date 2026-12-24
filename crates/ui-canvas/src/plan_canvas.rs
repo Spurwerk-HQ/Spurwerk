@@ -25,7 +25,6 @@ use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
-use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -59,9 +58,6 @@ use crate::tool::Tool;
 mod feedback;
 #[cfg(test)]
 mod tests;
-
-/// The distance of the dots.
-const GRID_SPACING: Length = Length::from_millimetres(50.0);
 
 /// What the canvas shows and how.
 #[derive(Clone, Copy, Debug)]
@@ -444,7 +440,11 @@ impl PlanCanvas {
             minor_dots: colour(ColourToken::CanvasGridMinor),
             major_dots: colour(ColourToken::CanvasGridMajor),
         };
-        let grid = Grid::new(GRID_SPACING, camera.centre, camera.scale);
+        let grid = Grid::new(
+            view.project.settings().grid_spacing(),
+            camera.centre,
+            camera.scale,
+        );
         let view = View {
             rect,
             camera,

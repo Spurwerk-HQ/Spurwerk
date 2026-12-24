@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! How lengths and angles stand in fields.
+//! How lengths, angles and scales stand in fields.
 
 use std::borrow::Cow;
 use std::ops::RangeInclusive;
@@ -14,6 +14,7 @@ use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::Scale;
 use spwk_ui_kit::api::FieldAccess;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::LabelPlace;
@@ -25,7 +26,9 @@ use spwk_ui_kit::api::NumberText;
 const INCH_STEP: Length = Length::from_inches(0.062_5);
 const MILLIMETRE_STEP: Length = Length::from_millimetres(1.0);
 const DEGREE_STEP: f64 = 1.0;
-const DEGREE_DECIMALS: usize = 3;
+const RATIO_STEP: f64 = 1.0;
+/// The decimals of degrees and of ratios.
+const DECIMALS: usize = 3;
 
 /// A quantity whose fields show it with a unit.
 pub(crate) trait Quantity: Copy {
@@ -33,8 +36,8 @@ pub(crate) trait Quantity: Copy {
     fn text(translator: &Translator, unit: LengthUnit) -> MeasureText<'_>;
     /// Its number in fields.
     fn to_number(self) -> f64;
-    /// The quantity of a number in a field.
-    fn from_number(number: f64) -> Self;
+    /// The quantity of a number in a field, if it is one.
+    fn from_number(number: f64) -> Option<Self>;
 }
 
 impl Quantity for Length {
@@ -50,8 +53,8 @@ impl Quantity for Length {
         self.millimetres()
     }
 
-    fn from_number(number: f64) -> Self {
-        Self::from_millimetres(number)
+    fn from_number(number: f64) -> Option<Self> {
+        Some(Self::from_millimetres(number))
     }
 }
 
@@ -68,12 +71,29 @@ impl Quantity for Angle {
         self.degrees()
     }
 
-    fn from_number(number: f64) -> Self {
-        Self::from_degrees(number)
+    fn from_number(number: f64) -> Option<Self> {
+        Some(Self::from_degrees(number))
     }
 }
 
-/// A length in millimetres or an angle in degrees, as the user reads and types it.
+impl Quantity for Scale {
+    fn text(translator: &Translator, _unit: LengthUnit) -> MeasureText<'_> {
+        MeasureText {
+            translator,
+            symbol: Cow::Borrowed(""),
+            unit: MeasureUnit::Ratio,
+        }
+    }
+
+    fn to_number(self) -> f64 {
+        self.ratio()
+    }
+
+    fn from_number(number: f64) -> Option<Self> {
+        Self::new(number)
+    }
+}
+/// A length in millimetres, an angle in degrees or a scale, as the user reads and types it.
 #[derive(Debug)]
 pub(crate) struct MeasureText<'a> {
     translator: &'a Translator,
@@ -85,6 +105,8 @@ pub(crate) struct MeasureText<'a> {
 enum MeasureUnit {
     Length(LengthUnit),
     Degree,
+    /// The number behind the colon of a scale.
+    Ratio,
 }
 
 impl MeasureText<'_> {
@@ -95,6 +117,7 @@ impl MeasureText<'_> {
                 INCH_STEP.millimetres()
             }
             MeasureUnit::Degree => DEGREE_STEP,
+            MeasureUnit::Ratio => RATIO_STEP,
         }
     }
 }
@@ -106,10 +129,10 @@ impl NumberText for MeasureText<'_> {
                 let length = Length::from_millimetres(value);
                 self.translator.length(length, unit)
             }
-            MeasureUnit::Degree => {
+            MeasureUnit::Degree | MeasureUnit::Ratio => {
                 let number = Number {
                     value,
-                    decimals: DEGREE_DECIMALS,
+                    decimals: DECIMALS,
                 };
                 self.translator.conventions().format_shortest(number)
             }
@@ -122,7 +145,7 @@ impl NumberText for MeasureText<'_> {
                 let length = self.translator.read_length(typed, unit)?;
                 Some(length.millimetres())
             }
-            MeasureUnit::Degree => {
+            MeasureUnit::Degree | MeasureUnit::Ratio => {
                 let typed = typed.trim();
                 let number = typed.strip_suffix(self.symbol.as_ref()).unwrap_or(typed);
                 self.translator.conventions().read_number(number)
@@ -142,11 +165,13 @@ pub(crate) struct MeasureForm<'a> {
     pub(crate) translator: &'a Translator,
     pub(crate) unit: LengthUnit,
     pub(crate) access: FieldAccess,
+    /// Stands in a field without a value.
+    pub(crate) no_value: MessageId,
 }
 
 impl MeasureForm<'_> {
-    /// Adds a field for a quantity in `range` with its label beside it, `None` where the objects
-    /// of the form differ. Returns the quantity that the user sets.
+    /// Adds a field for a quantity in `range` with its label beside it, `None` where there
+    /// is none to show. Returns the quantity that the user sets.
     ///
     /// The label is also the key among the fields beside it.
     pub(crate) fn show<Q: Quantity>(
@@ -159,12 +184,16 @@ impl MeasureForm<'_> {
         let translator = self.translator;
         let text = Q::text(translator, self.unit);
         let range = range.start().to_number()..=range.end().to_number();
-        let with_unit = |value| format!("{} {}", text.write(value), text.unit());
+        let with_unit = |value| {
+            format!("{} {}", text.write(value), text.unit())
+                .trim_end()
+                .to_owned()
+        };
         let (least, most) = (with_unit(*range.start()), with_unit(*range.end()));
         let limits = Arguments::new().text("least", &least).text("most", &most);
         let out_of_range = translator.text_with(MessageId::new("number-out-of-range"), &limits);
         let messages = NumberMessages {
-            no_value: &translator.text(MessageId::new("value-mixed")),
+            no_value: &translator.text(self.no_value),
             unreadable: &translator.text(MessageId::new("number-unreadable")),
             out_of_range: &out_of_range,
         };
@@ -175,7 +204,7 @@ impl MeasureForm<'_> {
             .step(text.step())
             .access(self.access);
         let number = field.show(ui, self.kit, value.map(Q::to_number))?;
-        Some(Q::from_number(number))
+        Q::from_number(number)
     }
 }
 

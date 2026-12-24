@@ -35,4 +35,5 @@ copy-js = false
 "help-settings.html" = "languages.html#choose"
 "help-data.html" = "data.html#where"
 "help-project.html" = "projects.html#files"
+"help-project-settings.html" = "projects.html#settings"
 "help-plan.html" = "plan.html#move"

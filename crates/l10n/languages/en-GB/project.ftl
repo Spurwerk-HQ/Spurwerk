@@ -34,6 +34,9 @@ command-save = Save
 # Command in the menu "File" that writes the Project to another file. It asks for the file.
 command-save-as = Save as…
 
+# Command in the menu "File" that opens the dialog with the settings of the open Project, such as its scale.
+command-project-settings = Project settings…
+
 # Command in the menu "Edit". $edit says what it undoes, and is "none" where the command is only named, as in the list of shortcuts. $count is the number of pieces, where the edit is about some. Pieces are pieces of track; endpoints are their ends.
 command-undo = { $edit ->
     [settings] Undo change of the Project’s settings
@@ -249,3 +252,44 @@ autosave-no-space = There is no space left to keep versions of your Project. If 
 autosave-too-large = The Project is too large to keep versions of it. If the program ends now, unsaved changes are lost.
 # Another reason, such as a folder without the right to write.
 autosave-not-written = Spurwerk cannot write its versions of your Project. If the program ends now, unsaved changes are lost. Save the Project.
+
+## The dialog with the settings of the Project
+
+# Title of the dialog.
+project-settings-title = Project settings
+# Label of the field for the name of the layout.
+project-settings-name = Name of the layout
+# Explains the field for the name of the layout.
+project-settings-name-hint = Stands on printed plans and lists.
+# Heading of the fields for scale and gauge.
+project-settings-track = Track
+# Label of the choice of a usual size of models, such as H0 or N. It sets scale and gauge.
+project-settings-size = Size
+# Label of the choice between standard gauge and narrow gauges of the chosen size.
+project-settings-line = Line
+# A line in the choice of standard and narrow gauges. $name is its name by the standard NEM 010, such as H0m. $kind is standard, metre (from 850 mm in the original), narrow (from 650 mm), industrial (from 400 mm) or park (from 300 mm).
+project-settings-line-name = { $kind ->
+    [metre] { $name }, metre gauge
+    [narrow] { $name }, narrow gauge
+    [industrial] { $name }, industrial railway
+    [park] { $name }, park railway
+   *[standard] { $name }, standard gauge
+}
+# Stands in the choices of size and line while the numbers below are none of the usual ones.
+project-settings-own-value = Own value
+# Label of the field for the number behind the colon of the scale, 87 for 1:87.
+project-settings-scale = Scale 1:
+# Label of the field for the distance between the rails.
+project-settings-gauge = Gauge
+# Label of the box that switches the smallest allowed radius of curves on.
+project-settings-limit-radius = Limit the radius of curves
+# Explains the box that switches the smallest allowed radius on.
+project-settings-limit-radius-hint = Curves below the smallest radius are marked as errors on the plan.
+# Label of the field for the smallest allowed radius of curves.
+project-settings-minimum-radius = Smallest radius
+# Heading of the fields for what helps to draw the plan.
+project-settings-plan = Plan
+# Label of the field for the distance between the dots behind the plan.
+project-settings-grid = Grid spacing
+# Stands in a field or a choice without a value.
+value-not-set = Not set

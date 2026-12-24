@@ -9,13 +9,29 @@ use spwk_shared_kernel::api::Scale;
 /// The longest title in characters.
 const LONGEST_TITLE: usize = 200;
 
+/// The distance of the dots of the grid until the user sets another one.
+const GRID_SPACING: Length = Length::from_millimetres(50.0);
+
 /// The decisions that hold for a whole Project.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProjectSettings {
     title: String,
     scale: Option<Scale>,
     gauge: Option<Length>,
     minimum_radius: Option<Length>,
+    grid_spacing: Length,
+}
+
+impl Default for ProjectSettings {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            scale: None,
+            gauge: None,
+            minimum_radius: None,
+            grid_spacing: GRID_SPACING,
+        }
+    }
 }
 
 /// Why a setting is not taken.
@@ -55,6 +71,12 @@ impl ProjectSettings {
         self.minimum_radius
     }
 
+    /// The distance of the dots that the plan shows as a grid.
+    #[must_use]
+    pub const fn grid_spacing(&self) -> Length {
+        self.grid_spacing
+    }
+
     /// These settings with another title.
     ///
     /// # Errors
@@ -79,7 +101,7 @@ impl ProjectSettings {
     ///
     /// Returns an error if the gauge is not above zero.
     pub fn with_gauge(self, gauge: Option<Length>) -> Result<Self, ProjectSettingsError> {
-        let gauge = positive(gauge)?;
+        let gauge = gauge.map(positive).transpose()?;
         Ok(Self { gauge, ..self })
     }
 
@@ -92,17 +114,29 @@ impl ProjectSettings {
         self,
         minimum_radius: Option<Length>,
     ) -> Result<Self, ProjectSettingsError> {
-        let minimum_radius = positive(minimum_radius)?;
+        let minimum_radius = minimum_radius.map(positive).transpose()?;
         Ok(Self {
             minimum_radius,
             ..self
         })
     }
+
+    /// These settings with another distance of the dots of the grid.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the distance is not above zero.
+    pub fn with_grid_spacing(self, spacing: Length) -> Result<Self, ProjectSettingsError> {
+        let grid_spacing = positive(spacing)?;
+        Ok(Self {
+            grid_spacing,
+            ..self
+        })
+    }
 }
 
-fn positive(length: Option<Length>) -> Result<Option<Length>, ProjectSettingsError> {
-    let is_positive = |length: Length| length.millimetres().is_finite() && length > Length::ZERO;
-    if length.is_none_or(is_positive) {
+fn positive(length: Length) -> Result<Length, ProjectSettingsError> {
+    if length.millimetres().is_finite() && length > Length::ZERO {
         Ok(length)
     } else {
         Err(ProjectSettingsError::Length)
@@ -121,6 +155,8 @@ mod tests {
             let refused = settings.clone().with_title(title);
             assert_eq!(refused, Err(ProjectSettingsError::Title));
         }
+        let refused = settings.clone().with_grid_spacing(Length::ZERO);
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
         let refused = settings.with_minimum_radius(Some(Length::ZERO));
         assert_eq!(refused, Err(ProjectSettingsError::Length));
     }

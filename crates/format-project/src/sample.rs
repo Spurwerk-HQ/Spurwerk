@@ -253,6 +253,8 @@ fn small_layout() -> Project {
         .with_gauge(Some(mm(16.5)))
         .unwrap()
         .with_minimum_radius(Some(mm(437.5)))
+        .unwrap()
+        .with_grid_spacing(mm(100.0))
         .unwrap();
     Project::from_parts(settings, articles, track).unwrap()
 }

@@ -50,6 +50,7 @@ pub(crate) fn describe(
                 }),
                 Command::Show(_) => ItemMark::Radio(Marked::No),
                 Command::File(_)
+                | Command::ProjectSettings
                 | Command::Undo
                 | Command::Redo
                 | Command::Plan(_)
@@ -83,6 +84,7 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::Save)),
                 item(Command::File(FileCommand::SaveAs)),
                 MenuEntry::Separator,
+                item(Command::ProjectSettings),
                 item(Command::Settings),
                 MenuEntry::Separator,
                 item(Command::Quit),
@@ -136,6 +138,7 @@ fn label(
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
+        | Command::ProjectSettings
         | Command::Plan(_)
         | Command::Track(_)
         | Command::Show(_)
@@ -144,6 +147,7 @@ fn label(
         | Command::Quit => command.label(translator, platform),
     }
 }
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;

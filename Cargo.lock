@@ -3626,6 +3626,7 @@ dependencies = [
  "egui_tiles",
  "glam",
  "proptest",
+ "spwk-catalogue",
  "spwk-geometry",
  "spwk-l10n",
  "spwk-plan-check",

@@ -19,6 +19,7 @@ workspace = true
 eframe.workspace = true
 egui_tiles.workspace = true
 glam.workspace = true
+spwk-catalogue.workspace = true
 spwk-geometry.workspace = true
 spwk-l10n.workspace = true
 spwk-plan-check.workspace = true

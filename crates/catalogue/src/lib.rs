@@ -12,6 +12,7 @@ mod article;
 mod article_id;
 mod catalogue;
 mod measures;
+mod nominal_size;
 mod origin;
 mod sha1;
 mod track_geometry;

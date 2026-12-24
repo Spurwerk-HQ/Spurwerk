@@ -26,6 +26,8 @@ use crate::workspace::Workspace;
 pub(crate) enum Command {
     /// Begins, opens or saves a Project.
     File(FileCommand),
+    /// Opens the settings of the Project.
+    ProjectSettings,
     /// Undoes the last edit of the Project.
     Undo,
     /// Does the last undone edit again.
@@ -72,6 +74,7 @@ impl Command {
             Self::File(FileCommand::Versions),
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
+            Self::ProjectSettings,
             Self::Undo,
             Self::Redo,
         ];
@@ -96,6 +99,7 @@ impl Command {
             Self::File(FileCommand::Versions) => "versions",
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
+            Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
             Self::Redo => "redo",
             Self::Plan(command) => command.id(),
@@ -120,6 +124,7 @@ impl Command {
             Self::File(FileCommand::Versions) => MessageId::new("command-versions"),
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
+            Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
             Self::Plan(command) => command.label(),
@@ -147,6 +152,7 @@ impl Command {
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
             Self::File(FileCommand::New | FileCommand::Open | FileCommand::Versions)
+            | Self::ProjectSettings
             | Self::Show(_)
             | Self::FullScreen
             | Self::Settings
@@ -171,7 +177,7 @@ impl Command {
                 (Modifiers::default(), Key::F11)
             }
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
-            (Self::Track(_) | Self::File(FileCommand::Versions), _)
+            (Self::Track(_) | Self::File(FileCommand::Versions) | Self::ProjectSettings, _)
             | (Self::FullScreen | Self::Guide, Platform::MacOs)
             | (Self::Settings, Platform::Windows) => {
                 return None;

@@ -23,6 +23,7 @@ command-open = Öffnen …
 command-versions = Frühere Versionen …
 command-save = Speichern
 command-save-as = Speichern unter …
+command-project-settings = Projekteinstellungen …
 
 command-undo = { $edit ->
     [settings] Änderung der Projekteinstellungen rückgängig machen
@@ -178,3 +179,28 @@ autosave-failed-title = Keine Version gesichert
 autosave-no-space = Für Versionen deines Projekts ist kein Platz mehr frei. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.
 autosave-too-large = Das Projekt ist zu groß, um Versionen davon zu sichern. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren.
 autosave-not-written = Spurwerk kann seine Versionen deines Projekts nicht schreiben. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.
+
+## The dialog with the settings of the Project
+
+project-settings-title = Projekteinstellungen
+project-settings-name = Name der Anlage
+project-settings-name-hint = Steht auf gedruckten Plänen und Listen.
+project-settings-track = Gleis
+project-settings-size = Nenngröße
+project-settings-line = Strecke
+project-settings-line-name = { $kind ->
+    [metre] { $name }, Meterspur
+    [narrow] { $name }, Schmalspur
+    [industrial] { $name }, Feldbahn
+    [park] { $name }, Parkbahn
+   *[standard] { $name }, Normalspur
+}
+project-settings-own-value = Eigener Wert
+project-settings-scale = Maßstab 1:
+project-settings-gauge = Spurweite
+project-settings-limit-radius = Bogenradius begrenzen
+project-settings-limit-radius-hint = Engere Bögen werden im Plan als Fehler markiert.
+project-settings-minimum-radius = Mindestradius
+project-settings-plan = Plan
+project-settings-grid = Rasterabstand
+value-not-set = Nicht festgelegt

@@ -12,6 +12,8 @@ pub use crate::article_id::ArticleIdError;
 pub use crate::catalogue::Catalogue;
 pub use crate::measures::Measures;
 pub use crate::measures::MeasuresError;
+pub use crate::nominal_size::LineKind;
+pub use crate::nominal_size::NominalSize;
 pub use crate::origin::Origin;
 pub use crate::origin::ThirdPartySource;
 pub use crate::track_geometry::EndpointIndex;
