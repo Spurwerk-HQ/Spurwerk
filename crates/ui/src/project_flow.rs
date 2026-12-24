@@ -20,6 +20,7 @@ use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Date;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
+use spwk_project::api::CommandError;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::Kit;
 
@@ -40,6 +41,7 @@ use crate::project_desk::ProjectState;
 use crate::project_desk::VersionKey;
 use crate::project_desk::Work;
 use crate::project_text;
+use crate::refusal_text;
 use crate::situation::ExportState;
 use crate::version_dialog::VersionDialog;
 
@@ -131,6 +133,8 @@ enum Done {
     /// The export into the file with this name.
     Export(String),
     Import(Arc<ImportedSet>),
+    /// An edit that the Project did not take.
+    Refused(CommandError),
 }
 
 /// What the user answers to unsaved changes.
@@ -296,6 +300,7 @@ impl ProjectFlow {
         done.map(|done| match done {
             Done::Export(file) => project_text::exported(&file, translator),
             Done::Import(set) => catalogue_text::imported(&set, translator),
+            Done::Refused(reason) => refusal_text::refused(reason, translator),
         })
         .collect()
     }
@@ -305,6 +310,7 @@ impl ProjectFlow {
             match message {
                 ProjectMessage::Exported(file) => self.done.push(Done::Export(file)),
                 ProjectMessage::Imported(set) => self.done.push(Done::Import(set)),
+                ProjectMessage::Refused(reason) => self.done.push(Done::Refused(reason)),
                 ProjectMessage::Preview(preview) => {
                     self.step = Step::Importing(ImportDialog::new(preview));
                 }

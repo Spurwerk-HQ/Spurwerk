@@ -1004,8 +1004,8 @@ msgid "_Edit > Copy_ and _Cut_ remember the selected pieces, and _Paste_ places 
 msgstr "_Bearbeiten > Kopieren_ und _Ausschneiden_ merken sich die ausgewählten Stücke, und _Einfügen_ setzt Kopien davon auf die aktive Ebene: neben die Originale oder an dieselbe Stelle, wenn du inzwischen ein anderes Projekt geöffnet hast. Dieses Projekt erhält auch die Artikel der Stücke. Verwendet es eine andere Version eines Artikels, wird nichts eingefügt, und Spurwerk sagt dir, welcher es ist."
 
 #: src/plan.md
-msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
-msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
+msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change. If Spurwerk cannot make a change, a message at the corner of the window says why."
+msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück. Kann Spurwerk etwas nicht ändern, sagt eine Meldung in der Ecke des Fensters, warum."
 
 #: src/plan.md
 msgid "Set exact values"

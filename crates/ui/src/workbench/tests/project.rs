@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use spwk_geometry::api::GeometryError;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileError;
@@ -15,9 +16,11 @@ use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_ports_platform::api::Place;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::CommandError;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Editor;
+use spwk_track::api::Refusal;
 
 use super::*;
 use crate::path_dialog::Places;
@@ -34,6 +37,7 @@ use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
+use crate::refusal_text;
 
 /// The folder of the user.
 pub(super) const HOME: &str = if cfg!(windows) { r"C:\Home" } else { "/home" };
@@ -493,4 +497,45 @@ fn every_message_names_the_file_in_both_languages() {
         }
     }
     assert_eq!(texts.len(), messages.len() * LANGUAGES.len());
+}
+
+#[test]
+fn a_refused_edit_says_why_in_every_language() {
+    let curve = Refusal::Curve(GeometryError::NoLength);
+    let reasons = [
+        Refusal::UnknownPiece,
+        Refusal::UnknownLayer,
+        Refusal::UnknownEndpoint,
+        Refusal::UnknownShape,
+        Refusal::Locked,
+        Refusal::Connected,
+        Refusal::Apart,
+        Refusal::FixedShape,
+        Refusal::NoCounterpart,
+        Refusal::LayerInUse,
+        Refusal::OutOfRange,
+        Refusal::Full,
+        curve,
+    ];
+    let reasons = reasons.map(CommandError::Track);
+    let reasons = reasons.into_iter().chain([CommandError::OtherVersion]);
+    let bundled = Languages::bundled().unwrap();
+    for tag in LANGUAGES {
+        let translator = Translator::new(&bundled, tag).unwrap();
+        for reason in reasons.clone() {
+            let text = refusal_text::refused(reason, &translator);
+            assert!(text.ends_with('.') && !text.contains('{'), "{text}");
+        }
+    }
+    let mut window = Start::default().open();
+    let locked = CommandError::Track(Refusal::Locked);
+    window.files.change(|content| {
+        let message = ProjectMessage::Refused(locked);
+        content.messages.push_back(message);
+    });
+    window.harness.run_steps(3);
+    assert!(!window.has_dialog());
+    window.harness.get_by_value(
+        "Nothing was changed: something in the selection or its layer is locked. Unlock it first.",
+    );
 }

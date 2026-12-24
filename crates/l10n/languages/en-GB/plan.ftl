@@ -489,3 +489,32 @@ drawing-text-missing = Enter the text that the plan shows.
 drawing-text-too-long = The text is too long.
 # Error in the dialog: both ends of a line lie at the same place, for example.
 drawing-impossible = These measures show nothing.
+
+## Why the Project did not take an edit. Each appears in a toast at the corner of the window.
+
+# Toast for a reason that has no words of its own.
+refused = Nothing was changed: the plan does not allow this.
+# Toast: an object, a layer or an end of track that the edit is about is no longer there.
+refused-gone = Nothing was changed: what this is about is no longer on the plan.
+# Toast: the article of a piece is missing, so the program does not know its shape.
+refused-shape-missing = Nothing was changed: the article of a piece is missing. Import it first.
+# Toast: at least one of the objects, or the layer it lies on, is locked.
+refused-locked = Nothing was changed: something in the selection or its layer is locked. Unlock it first.
+# Toast: an end of track that was to be joined is joined to another one.
+refused-connected = Nothing was changed: the end is already joined to other track. Separate it first.
+# Toast: two ends of track do not meet closely enough to be joined.
+refused-apart = Nothing was changed: the ends do not meet. Move them together or close the gap with track.
+# Toast: a piece of track with a fixed shape cannot be cut, joined into one piece or bent.
+refused-fixed-shape = Nothing was changed: only free and flexible track can be cut, bent or made one piece.
+# Toast: no known article is the mirror image of the one that was to be mirrored.
+refused-no-counterpart = Nothing was changed: the Catalogue has no mirrored article for a piece.
+# Toast: a layer that still holds objects, or the only one, was to be deleted.
+refused-layer-in-use = Nothing was changed: the layer still holds objects, or it is the only one.
+# Toast: a curve with these values does not exist.
+refused-curve = Nothing was changed: no track has this shape.
+# Toast: a value is larger or smaller than the plan can hold.
+refused-out-of-range = Nothing was changed: a value is out of range.
+# Toast: the plan cannot hold more objects.
+refused-full = Nothing was changed: the plan can hold no more objects.
+# Toast: the Project already has another version of the same article.
+refused-other-version = Nothing was changed: the Project uses the article in another version.

@@ -214,3 +214,16 @@ fn a_damaged_file_is_only_copied() {
         assert_eq!(state.file, Some(copy));
     });
 }
+
+#[test]
+fn an_edit_that_the_project_refuses_is_told_with_its_reason() {
+    with_desk(|desk| {
+        let last_layer = settled(desk).project.track().layers()[0].id;
+        let state = ask(desk, ProjectRequest::Edit(Command::RemoveLayer(last_layer)));
+        assert_eq!((layers(&state), state.changes), (1, Changes::None));
+        let Some(ProjectMessage::Refused(reason)) = desk.take_message() else {
+            panic!("no reason is told");
+        };
+        assert_eq!(reason.to_string(), "the layer is in use");
+    });
+}

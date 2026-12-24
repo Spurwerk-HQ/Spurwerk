@@ -177,6 +177,7 @@ impl Model {
     /// Does what the window asks for.
     pub(crate) fn request(&mut self, request: ProjectRequest) -> Reaction {
         let is_editable = self.access == ProjectAccess::Editable;
+        let mut messages = Vec::new();
         let job = match request {
             ProjectRequest::New => {
                 self.replace(Editor::new(Project::default()), None);
@@ -197,8 +198,8 @@ impl Model {
                 project: Arc::clone(&self.snapshot.project),
             }),
             ProjectRequest::Edit(command) if is_editable => {
-                // The plan stays as it is when it refuses the command.
-                let _refused = self.editor.execute(command);
+                let refused = self.editor.execute(command).err();
+                messages.extend(refused.map(ProjectMessage::Refused));
                 None
             }
             ProjectRequest::Undo => {
@@ -229,10 +230,7 @@ impl Model {
             | _ => None,
         };
         self.jobs += usize::from(job.is_some());
-        Reaction {
-            job,
-            messages: Vec::new(),
-        }
+        Reaction { job, messages }
     }
 
     /// The time between two versions, or `None` while the user wants none.

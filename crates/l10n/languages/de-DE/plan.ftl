@@ -275,3 +275,19 @@ drawing-place-y = Ort Y
 drawing-text-missing = Gib den Text ein, den der Plan zeigt.
 drawing-text-too-long = Der Text ist zu lang.
 drawing-impossible = Diese Maße ergeben nichts Sichtbares.
+
+## Why the Project did not take an edit. Each appears in a toast at the corner of the window.
+
+refused = Nichts wurde geändert: Der Plan lässt das nicht zu.
+refused-gone = Nichts wurde geändert: Das, worum es geht, liegt nicht mehr auf dem Plan.
+refused-shape-missing = Nichts wurde geändert: Der Artikel eines Gleisstücks fehlt. Importiere ihn zuerst.
+refused-locked = Nichts wurde geändert: Etwas in der Auswahl oder seine Ebene ist gesperrt. Entsperre es zuerst.
+refused-connected = Nichts wurde geändert: Das Ende ist schon mit anderem Gleis verbunden. Trenne es zuerst.
+refused-apart = Nichts wurde geändert: Die Enden treffen sich nicht. Schiebe sie zusammen oder schließe die Lücke mit Gleis.
+refused-fixed-shape = Nichts wurde geändert: Nur freies und flexibles Gleis lässt sich schneiden, biegen oder zu einem Stück machen.
+refused-no-counterpart = Nichts wurde geändert: Der Katalog hat für ein Gleisstück keinen gespiegelten Artikel.
+refused-layer-in-use = Nichts wurde geändert: Die Ebene enthält noch Objekte, oder sie ist die einzige.
+refused-curve = Nichts wurde geändert: Kein Gleis hat diese Form.
+refused-out-of-range = Nichts wurde geändert: Ein Wert liegt außerhalb des Bereichs.
+refused-full = Nichts wurde geändert: Der Plan fasst keine weiteren Objekte.
+refused-other-version = Nichts wurde geändert: Das Projekt nutzt den Artikel in einer anderen Version.

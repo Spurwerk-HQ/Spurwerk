@@ -15,6 +15,7 @@ use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
+use spwk_project::api::CommandError;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Project;
 
@@ -219,13 +220,15 @@ pub enum MissingReason {
     Newer,
 }
 
-/// What the user learns about the work with files.
+/// What the user learns about what was asked for.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ProjectMessage {
     /// The export into the file with this name is done.
     Exported(String),
     /// This is what an import would bring.
     Preview(Arc<ImportPreview>),
+    /// The Project did not take the last edit.
+    Refused(CommandError),
     /// These articles are in the Catalogue now.
     Imported(Arc<ImportedSet>),
     /// Something that the user has to read.

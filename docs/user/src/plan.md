@@ -177,7 +177,8 @@ gets the articles of the pieces too. If it uses another version of one of them, 
 Spurwerk tells you which.
 
 *Edit > Lock* keeps the selected pieces from being moved or deleted, and *Unlock* frees them again.
-*Edit > Undo* takes back every change.
+*Edit > Undo* takes back every change. If Spurwerk cannot make a change, a message at the corner of the
+window says why.
 
 ## Set exact values {#values}
 

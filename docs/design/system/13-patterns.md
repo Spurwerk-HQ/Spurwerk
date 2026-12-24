@@ -138,6 +138,7 @@ the rest of the app stays operable.
 | A wrong value | Below its field, with the error symbol, on leaving the field or on commit, never while typing | "The radius must be at least 360 mm." |
 | A safety event | The notice band ([16](16-safety-controls.md) §6) | Emergency stop, lost connection |
 | A lasting state | The status bar | "Virtual layout", no external stop input |
+| An edit that the Project does not take | A toast with the reason and, where there is one, the way out | "Nothing was changed: something in the selection or its layer is locked. Unlock it first." |
 | Finished background work | A toast ([12](12-components-containers.md) §10) | "Parts list exported." |
 | A decision the user must take | A dialog ([12](12-components-containers.md) §3) | "Delete project?" |
 | Results of checks | The findings list and markers ([14](14-plan-canvas.md) §5) | Polarity conflict |
