@@ -13,6 +13,7 @@ mod help;
 mod key_map;
 mod layout_views;
 mod menus;
+mod object_list;
 mod plan_command;
 mod preferences;
 mod project_desk;

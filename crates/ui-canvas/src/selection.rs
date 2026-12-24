@@ -34,6 +34,12 @@ impl Selection {
         self.objects.contains(&object)
     }
 
+    /// Whether something is selected and `plan` lets all of it be changed.
+    #[must_use]
+    pub fn is_editable(&self, plan: &TrackPlan) -> bool {
+        !self.objects.is_empty() && self.objects.iter().all(|object| plan.is_editable(*object))
+    }
+
     /// Moves the focus, but selects nothing.
     pub const fn focus(&mut self, object: ObjectId) {
         self.focused = Some(object);
@@ -51,6 +57,12 @@ impl Selection {
             self.objects.insert(object);
         }
         self.focused = Some(object);
+    }
+
+    /// Selects `objects` and nothing else, and focuses `focused`.
+    pub fn replace(&mut self, objects: impl IntoIterator<Item = ObjectId>, focused: ObjectId) {
+        self.objects = objects.into_iter().collect();
+        self.focused = Some(focused);
     }
 
     /// Selects `objects` too.

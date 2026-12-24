@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-18.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -133,7 +133,8 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 | Layer, overlay | `Group` | `Group` | "Overlay polarity" | None |
 
 - The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
-  with kind, name and state, filtered by the view; it shares the selection with the canvas.
+  with its name, which begins with its kind, its layer and its state, filtered by the view; it
+  shares the selection with the canvas.
 - Names come from Fluent messages with the object's data as variables; a state change of the
   focused object is announced politely.
 

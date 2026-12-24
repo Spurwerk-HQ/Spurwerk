@@ -3,6 +3,8 @@
 
 //! What the user calls a piece of track.
 
+use std::collections::BTreeMap;
+
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Measures;
 use spwk_geometry::api::Curve;
@@ -12,6 +14,7 @@ use spwk_l10n::api::Translator;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 
@@ -32,6 +35,36 @@ pub fn piece_name(project: &Project, piece: &Piece, translator: &Translator) -> 
     }
 }
 
+/// Sorts pieces as a reader expects of their names: by kind and then by number.
+#[derive(Clone, Debug)]
+pub struct PieceOrder {
+    /// A name of each kind with the same number.
+    names: BTreeMap<&'static str, String>,
+}
+
+impl PieceOrder {
+    /// The order of the names in the language of `translator`.
+    #[must_use]
+    pub fn new(translator: &Translator) -> Self {
+        let names = KINDS.map(|kind| {
+            let arguments = Arguments::new().text("kind", kind).text("number", "");
+            let name = translator.text_with(MessageId::new("piece-name"), &arguments);
+            (kind, name)
+        });
+        Self {
+            names: names.into(),
+        }
+    }
+
+    /// A key that sorts `piece`.
+    #[must_use]
+    pub fn key(&self, project: &Project, piece: &Piece) -> (Option<&str>, ObjectId) {
+        let article = piece.source.article().and_then(|id| project.article(id));
+        let name = self.names.get(kind(piece, article));
+        (name.map(String::as_str), piece.id)
+    }
+}
+
 /// What is special about `piece`, or `None` if nothing is.
 #[must_use]
 pub fn piece_state(piece: &Piece, is_selected: bool, translator: &Translator) -> Option<String> {
@@ -43,6 +76,11 @@ pub fn piece_state(piece: &Piece, is_selected: bool, translator: &Translator) ->
     };
     Some(translator.text(state).into_owned())
 }
+
+/// Every kind that a name tells apart.
+const KINDS: [&str; 7] = [
+    "straight", "curve", "turnout", "flex", "easement", "bent", "other",
+];
 
 fn article_number(article: &ArticleUse) -> Option<&str> {
     let number = match article {

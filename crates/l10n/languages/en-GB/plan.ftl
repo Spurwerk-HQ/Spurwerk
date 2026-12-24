@@ -49,3 +49,20 @@ command-zoom-out = Zoom out
 command-zoom-full-size = Zoom to 100 %
 # Command that shows the whole plan.
 command-zoom-fit = Zoom to fit
+
+## The panel "Objects", a table of everything in the plan
+
+# Shown instead of the table while the plan has nothing in it.
+objects-empty = The plan is empty.
+# Title of the column with the names of the objects, such as "Straight 2".
+objects-name = Name
+# Title of the column with the layer of the plan that each object lies on.
+objects-layer = Layer
+# Name of a layer of the plan that the user gave no name. $number is a number that the program gave it.
+layer-without-name = Layer { $number }
+# Title of the column that says what is special about an object, such as "Locked".
+objects-state = State
+# State of a piece of track whose article this computer does not have, so that its shape is unknown.
+objects-missing = Article missing
+# State of a piece of track that is locked against changes and whose article this computer does not have.
+objects-missing-and-locked = Article missing, locked

@@ -19,6 +19,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
 use crate::docking::panel::Panel;
+use crate::object_list::ObjectList;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 
@@ -26,6 +27,7 @@ use crate::project_desk::ProjectState;
 #[derive(Debug, Default)]
 pub(crate) struct LayoutViews {
     canvas: PlanCanvas,
+    objects: ObjectList,
     selection: Selection,
     /// The Project that the views were last shown for.
     opening: u64,
@@ -71,6 +73,11 @@ impl LayoutViews {
 
     /// Fills `ui` with the content of `panel`.
     pub(crate) fn show(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
+        if panel == Panel::Objects {
+            let request = self.objects.show(ui, context, &mut self.selection);
+            self.requests.extend(request);
+            return;
+        }
         if let Some(description) = description(panel) {
             ScrollArea::vertical().show(ui, |ui| {
                 let text = context.translator.text(description);
@@ -102,8 +109,7 @@ impl LayoutViews {
 /// What belongs into a panel that has no content yet.
 const fn description(panel: Panel) -> Option<MessageId> {
     let id = match panel {
-        Panel::TrackPlan => return None,
-        Panel::Objects => MessageId::new("panel-objects-description"),
+        Panel::TrackPlan | Panel::Objects => return None,
         Panel::Inspector => MessageId::new("panel-inspector-description"),
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),

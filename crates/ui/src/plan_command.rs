@@ -81,11 +81,7 @@ impl PlanCommand {
             && match self {
                 Self::Zoom(_) => true,
                 Self::SelectAll => track.pieces().next().is_some(),
-                Self::Delete => {
-                    can_edit
-                        && pieces.clone().next().is_some()
-                        && pieces.all(|piece| track.is_editable(piece.id))
-                }
+                Self::Delete => can_edit && situation.selection.is_editable(track),
                 Self::Lock => can_edit && pieces.any(|piece| !piece.is_locked),
                 Self::Unlock => can_edit && pieces.any(|piece| piece.is_locked),
             }

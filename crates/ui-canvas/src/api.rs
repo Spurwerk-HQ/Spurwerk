@@ -11,6 +11,7 @@ use crate::gpu::PlanGpu;
 
 pub use crate::camera::Zoom;
 pub use crate::navigation::Wheel;
+pub use crate::piece_name::PieceOrder;
 pub use crate::piece_name::piece_name;
 pub use crate::piece_name::piece_state;
 pub use crate::plan_canvas::PlanAccess;

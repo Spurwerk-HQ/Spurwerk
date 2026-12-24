@@ -99,7 +99,10 @@ fn the_plan_commands_belong_to_the_workspace_with_the_plan() {
 #[test]
 fn enter_on_a_piece_leads_to_the_inspector() {
     let mut window = open(two_straights());
-    window.harness.get_by_label("Straight 2").focus();
+    window
+        .harness
+        .get_by_role_and_label(Role::GraphicsObject, "Straight 2")
+        .focus();
     window.harness.run();
     window.press(Modifiers::NONE, Key::Enter);
     let inspector = window.text("panel-inspector");
@@ -124,9 +127,63 @@ fn the_wheel_is_set_in_the_settings() {
 #[test]
 fn f1_on_the_plan_opens_its_chapter() {
     let mut window = open(two_straights());
-    window.harness.get_by_label("Straight 2").focus();
+    window
+        .harness
+        .get_by_role_and_label(Role::GraphicsObject, "Straight 2")
+        .focus();
     window.harness.run();
     window.press(Modifiers::NONE, Key::F1);
     let topics = window.opened.borrow().clone();
     assert_eq!(topics, [(GuideTopic::Plan, "en-GB".to_owned())]);
+}
+
+#[test]
+fn the_list_shares_the_selection_with_the_plan() {
+    let mut window = open(two_straights());
+    let cell = |window: &Window| {
+        let cells = window
+            .harness
+            .get_all_by_role_and_label(Role::GridCell, "Straight 2");
+        cells.count()
+    };
+    assert_eq!(cell(&window), 1);
+    window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Straight 2")
+        .click();
+    window.harness.run();
+    assert_eq!(window.selected_pieces(), 1);
+    window.press(Modifiers::SHIFT, Key::ArrowDown);
+    assert_eq!(window.selected_pieces(), 2);
+    window.press(Modifiers::NONE, Key::Delete);
+    let requests = window.files.requests();
+    assert!(requests.last().unwrap().starts_with("Edit Remove"));
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.focused(), Some(window.text("panel-inspector")));
+}
+
+#[test]
+fn a_click_on_a_title_turns_the_order_round() {
+    let mut window = open(two_straights());
+    let top = |window: &Window, name: &str| {
+        let cell = window.harness.get_by_role_and_label(Role::GridCell, name);
+        cell.rect().top()
+    };
+    assert!(top(&window, "Straight 2") < top(&window, "Straight 3"));
+    let title = |window: &Window, label: &str| {
+        let cell = window
+            .harness
+            .get_by_role_and_label(Role::ColumnHeader, label);
+        cell.click();
+    };
+    title(&window, "Name, sorted ascending");
+    window.harness.run();
+    assert!(top(&window, "Straight 2") > top(&window, "Straight 3"));
+    title(&window, "Name, sorted descending");
+}
+#[test]
+fn an_empty_plan_says_so_in_the_list() {
+    let window = open(ProjectState::default());
+    let text = window.text("objects-empty");
+    window.harness.get_by_label(&text);
 }

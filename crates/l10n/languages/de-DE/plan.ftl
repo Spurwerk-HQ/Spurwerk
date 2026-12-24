@@ -33,3 +33,13 @@ command-zoom-in = Vergrößern
 command-zoom-out = Verkleinern
 command-zoom-full-size = Auf 100 % zoomen
 command-zoom-fit = Ganzen Plan zeigen
+
+## The panel "Objects", a table of everything in the plan
+
+objects-empty = Der Plan ist leer.
+objects-name = Name
+objects-layer = Ebene
+layer-without-name = Ebene { $number }
+objects-state = Zustand
+objects-missing = Artikel fehlt
+objects-missing-and-locked = Artikel fehlt, gesperrt

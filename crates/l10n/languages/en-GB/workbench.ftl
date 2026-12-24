@@ -77,8 +77,6 @@ panel-track-plan = Track plan
 
 # Title of the panel with the objects of the plan as a table.
 panel-objects = Objects
-# What belongs in the panel "Objects". Shown in the panel while it is empty.
-panel-objects-description = Lists everything in the plan
 
 # Title of the panel with the values of what is selected.
 panel-inspector = Inspector
@@ -208,3 +206,10 @@ monitor-name = Monitor { $number } ({ $width } × { $height })
 
 # The monitor in the list of the dialog "Full screen" that shows the window now. $number counts from 1, $width and $height are its size in pixels.
 monitor-name-here = Monitor { $number } ({ $width } × { $height }), here
+
+## Tables in panels
+
+# Said by screen readers about the title of a column by which a table is sorted from the least value to the greatest. $title is that title.
+column-sorted-ascending = { $title }, sorted ascending
+# Said by screen readers about the title of a column by which a table is sorted from the greatest value to the least. $title is that title.
+column-sorted-descending = { $title }, sorted descending

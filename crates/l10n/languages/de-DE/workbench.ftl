@@ -43,7 +43,6 @@ command-quit = Beenden
 panel-track-plan = Gleisplan
 
 panel-objects = Objekte
-panel-objects-description = Listet alles im Plan auf
 
 panel-inspector = Eigenschaften
 panel-inspector-description = Zeigt die Werte der Auswahl
@@ -121,3 +120,8 @@ full-screen-monitor = Monitor
 full-screen-order = Die Monitore sind von links nach rechts gezählt.
 monitor-name = Monitor { $number } ({ $width } × { $height })
 monitor-name-here = Monitor { $number } ({ $width } × { $height }), hier
+
+## Tables in panels
+
+column-sorted-ascending = { $title }, aufsteigend sortiert
+column-sorted-descending = { $title }, absteigend sortiert

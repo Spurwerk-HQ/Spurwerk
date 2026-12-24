@@ -576,6 +576,10 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
+msgid "The panel _Objects_ lists every piece of track in a table and shares the selection with the plan. Click the title of a column to sort by it, and click it again to turn the order round. To jump to a piece, type the beginning of its name."
+msgstr "Das Panel _Objekte_ listet jedes Gleis in einer Tabelle auf und hat dieselbe Auswahl wie der Plan. Klicke auf den Titel einer Spalte, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Gleis zu springen, tippe den Anfang seines Namens."
+
+#: src/plan.md
 msgid "Move and delete"
 msgstr "Verschieben und löschen"
 

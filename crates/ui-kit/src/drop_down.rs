@@ -3,8 +3,9 @@
 
 //! The drop-down list (design system 11 §5).
 
+use std::borrow::Cow;
+
 use eframe::egui::AsIdSalt;
-use eframe::egui::Event;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Key;
@@ -34,11 +35,9 @@ use crate::mark::Mark;
 use crate::platform::Platform;
 use crate::state;
 use crate::text;
+use crate::type_ahead::TypeAhead;
 
 const MAX_ROWS: u8 = 12;
-
-/// The seconds after which typing starts a new search.
-const TYPING_PAUSE: f64 = 1.0;
 
 /// One choice among many under a label.
 #[derive(Clone, Copy, Debug)]
@@ -54,8 +53,7 @@ pub struct DropDown<'a> {
 #[derive(Clone)]
 struct OpenList {
     focused: usize,
-    typed: String,
-    typed_at: f64,
+    typed: TypeAhead,
 }
 
 /// What became of an open list in this pass.
@@ -213,8 +211,7 @@ impl OpenList {
     fn new(focused: usize) -> Self {
         Self {
             focused,
-            typed: String::new(),
-            typed_at: 0.0,
+            typed: TypeAhead::default(),
         }
     }
 
@@ -235,40 +232,9 @@ impl OpenList {
         }
         keys::take(ui, Key::Space);
 
-        let (now, typed) = ui.input_mut(|input| {
-            let mut typed = String::new();
-            input.events.retain(|event| {
-                if let Event::Text(text) = event {
-                    typed.push_str(text);
-                }
-                !matches!(event, Event::Text(_))
-            });
-            (input.time, typed)
-        });
-        if !typed.is_empty() {
-            self.search(&typed, now, options);
-        }
-    }
-
-    /// Moves to the next option that starts with what the user has typed without a pause.
-    fn search(&mut self, typed: &str, now: f64, options: &[&str]) {
-        if now - self.typed_at > TYPING_PAUSE {
-            self.typed.clear();
-        }
-        self.typed_at = now;
-        self.typed.push_str(&typed.to_lowercase());
-
-        let skipped = usize::from(self.typed.chars().count() == 1);
-        let found = options
-            .iter()
-            .enumerate()
-            .cycle()
-            .skip(self.focused + skipped)
-            .take(options.len())
-            .find(|(_, option)| option.to_lowercase().starts_with(&self.typed));
-        if let Some((index, _)) = found {
-            self.focused = index;
-        }
+        let label = |index: usize| Cow::from(options.get(index).copied().unwrap_or_default());
+        let found = self.typed.follow(ui, self.focused, options.len(), label);
+        self.focused = found.unwrap_or(self.focused);
     }
 }
 

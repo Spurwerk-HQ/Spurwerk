@@ -437,11 +437,7 @@ fn held(
 }
 
 fn can_edit(view: PlanView<'_>, selection: &Selection) -> bool {
-    let track = view.project.track();
-    let mut objects = selection.objects().iter();
-    view.access == PlanAccess::Editable
-        && !selection.objects().is_empty()
-        && objects.all(|object| track.is_editable(*object))
+    view.access == PlanAccess::Editable && selection.is_editable(view.project.track())
 }
 
 fn moving(selection: &Selection, movement: Placement) -> PlanRequest {

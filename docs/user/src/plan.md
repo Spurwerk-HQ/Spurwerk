@@ -26,6 +26,10 @@ A closer look shows more: first the middle of the track, then its rails, then th
 
 A coloured outline shows what is selected.
 
+The panel *Objects* lists every piece of track in a table and shares the selection with the plan. Click
+the title of a column to sort by it, and click it again to turn the order round. To jump to a piece,
+type the beginning of its name.
+
 ## Move and delete {#edit}
 
 Drag a selected piece to move everything that is selected. Near a free end of other track, the pieces

@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The table (design system 12 §5).
+//!
+//! The table is one element with one focus. Assistive technology reads the current cell as its
+//! active descendant, because egui drops the focus of an element that it does not draw.
+
+use std::borrow::Cow;
+use std::ops::RangeInclusive;
+
+use eframe::egui::AsIdSalt;
+use eframe::egui::EventFilter;
+use eframe::egui::Id;
+use eframe::egui::IdSalt;
+use eframe::egui::Rect;
+use eframe::egui::Response;
+use eframe::egui::ScrollArea;
+use eframe::egui::Sense;
+use eframe::egui::Ui;
+use eframe::egui::UiBuilder;
+use spwk_theme::api::LengthToken;
+
+use crate::focus;
+use crate::kit::Kit;
+use crate::state;
+use crate::type_ahead::TypeAhead;
+
+mod body;
+mod columns;
+mod header;
+mod keyboard;
+mod nodes;
+mod pointer;
+#[cfg(test)]
+mod tests;
+
+use columns::Columns;
+
+/// The keys that the table keeps for itself.
+const HELD_KEYS: EventFilter = EventFilter {
+    tab: false,
+    horizontal_arrows: true,
+    vertical_arrows: true,
+    escape: false,
+};
+
+/// What a table shows, asked only for the rows in view.
+pub trait TableRows {
+    /// How many rows there are.
+    fn count(&self) -> usize;
+
+    /// An ID of the object in the row at `row`, which stays the same when the rows are sorted.
+    fn id(&self, row: usize) -> u64;
+
+    /// The text at `row` and `column`.
+    fn text(&self, row: usize, column: usize) -> Cow<'_, str>;
+
+    /// Whether the row at `row` is selected.
+    fn is_selected(&self, row: usize) -> bool;
+}
+
+/// What the cells of a column hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColumnKind {
+    /// Words, aligned at the start.
+    Text,
+    /// Numbers, aligned at the end.
+    Number,
+}
+
+/// A column of a table.
+#[derive(Clone, Copy, Debug)]
+pub struct Column<'a> {
+    /// The title in the header.
+    pub title: &'a str,
+    /// What its cells hold.
+    pub kind: ColumnKind,
+    /// How much of the width it gets, compared with the other columns.
+    pub share: f32,
+}
+
+/// The order of the rows by a column.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SortDirection {
+    /// The least value comes first.
+    Ascending,
+    /// The greatest value comes first.
+    Descending,
+}
+
+/// By what the rows are sorted.
+#[derive(Clone, Copy, Debug)]
+pub struct Sorting<'a> {
+    /// The index of the column.
+    pub column: usize,
+    /// The order of its values.
+    pub direction: SortDirection,
+    /// The title of the column and the order in words, for assistive technology.
+    pub label: &'a str,
+}
+
+/// What the user wants to do with the rows of a table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TableRequest {
+    /// Makes a row the current one and leaves the selection as it is.
+    Focus(usize),
+    /// Makes a row the current one and the only selected one.
+    Choose(usize),
+    /// Makes a row the current one and adds it to the selection or takes it out.
+    Toggle(usize),
+    /// Selects these rows and nothing else.
+    Extend {
+        /// The rows from the first to the last.
+        rows: RangeInclusive<usize>,
+        /// The row that becomes the current one.
+        focused: usize,
+    },
+    /// Opens a row.
+    Open(usize),
+    /// Removes the selected rows.
+    Remove,
+    /// Sorts by a column, the other way round if the rows are sorted by it already.
+    Sort(usize),
+}
+
+/// Rows of objects with their properties.
+#[derive(Clone, Copy, Debug)]
+#[must_use = "a table does nothing until it is shown"]
+pub struct Table<'a> {
+    key: IdSalt,
+    label: &'a str,
+    columns: &'a [Column<'a>],
+    selected: &'a str,
+    sorting: Option<Sorting<'a>>,
+}
+
+/// Where the current cell is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Line {
+    Header,
+    Row(usize),
+}
+
+/// What the table keeps while it is on the screen.
+#[derive(Clone, Debug, Default)]
+struct Kept {
+    column: usize,
+    is_in_header: bool,
+    /// The row where a range of rows starts, with the ID that tells whether it still stands there.
+    anchor: Option<(usize, u64)>,
+    /// The current row that was brought into view.
+    revealed: Option<u64>,
+    typed: TypeAhead,
+}
+
+/// The table in one pass.
+struct Shown<'a> {
+    table: Table<'a>,
+    kit: &'a Kit,
+    rows: &'a dyn TableRows,
+    columns: Columns,
+    response: Response,
+    line: Line,
+    column: usize,
+}
+
+impl<'a> Table<'a> {
+    /// A table called `label` with a key that is unique among the elements beside it.
+    ///
+    /// `selected` is the word that assistive technology says of a selected row.
+    pub fn new(
+        key: impl AsIdSalt,
+        label: &'a str,
+        columns: &'a [Column<'a>],
+        selected: &'a str,
+    ) -> Self {
+        Self {
+            key: IdSalt::new(key),
+            label,
+            columns,
+            selected,
+            sorting: None,
+        }
+    }
+
+    /// Says by what the rows are sorted.
+    pub const fn sorting(mut self, sorting: Sorting<'a>) -> Self {
+        self.sorting = Some(sorting);
+        self
+    }
+
+    /// Fills the rest of `ui` with the table, whose current row is `focused`.
+    pub fn show(
+        self,
+        ui: &mut Ui,
+        kit: &Kit,
+        rows: &dyn TableRows,
+        focused: Option<usize>,
+    ) -> Option<TableRequest> {
+        let id = ui.make_persistent_id(self.key);
+        let (_, rect) = ui.allocate_space(ui.available_size());
+        let mut kept: Kept = state::take(ui, id).unwrap_or_default();
+        let response = ui.interact(rect, id, Sense::click());
+        let row_height = kit.length(LengthToken::SizeRowDense);
+        let (header, body) = rect.split_top_bottom_at_y(rect.top() + row_height);
+        let current = focused.unwrap_or_default();
+        let is_in_header = kept.is_in_header || rows.count() == 0;
+        let shown = Shown {
+            table: self,
+            kit,
+            rows,
+            columns: Columns::share(self.columns, header.x_range(), kit),
+            response,
+            line: if is_in_header {
+                Line::Header
+            } else {
+                Line::Row(current.min(rows.count().saturating_sub(1)))
+            },
+            column: kept.column.min(self.columns.len().saturating_sub(1)),
+        };
+        let mut request = None;
+        if shown.response.has_focus() {
+            focus::hold(ui, id, HELD_KEYS);
+            request = shown.follow_keys(ui, &mut kept, body.height() / row_height);
+        }
+        shown.show_grid(ui);
+        request = request.or(shown.show_header(ui, header, &mut kept));
+        let builder = UiBuilder::new().id_salt("rows").max_rect(body);
+        let mut ui = ui.new_child(builder);
+        let area = ScrollArea::vertical().auto_shrink(false);
+        let asked = area.show_viewport(&mut ui, |ui, viewport| {
+            shown.show_rows(ui, body, viewport, &mut kept)
+        });
+        request = request.or(asked.inner);
+        state::keep(&ui, id, kept);
+        request
+    }
+}
+
+impl Shown<'_> {
+    /// The ID of a row, which stays with its object.
+    fn row_id(&self, row: usize) -> Id {
+        self.response.id.with(("row", self.rows.id(row)))
+    }
+
+    /// Whether the cell in `line` and `column` shows the focus indicator.
+    fn shows_focus(&self, ui: &Ui, line: Line, column: usize) -> bool {
+        let is_current = self.line == line && self.column == column;
+        is_current && self.response.has_focus() && focus::is_visible(ui)
+    }
+
+    /// The cell of a row or of the header in `rect`.
+    fn cell(&self, rect: Rect, column: usize) -> Rect {
+        Rect::from_x_y_ranges(self.columns.range(column), rect.y_range())
+    }
+}

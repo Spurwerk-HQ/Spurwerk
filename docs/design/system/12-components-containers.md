@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -117,7 +117,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Sizes | Rows `size.control` when cells hold fields, `size.row-dense` when read-mostly; headers in `type.caption-strong` |
 | States | Row rest, hover (`surface.hover`), selected (`selection.fill`, `selection.on-fill` and the indicator bar), focused; column sorted ascending or descending, with the `chevron-down` symbol turned to match |
 | Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
-| Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row |
+| Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row; Delete removes the selected rows where the table allows it; Up from the first row leads to the titles, where Enter or Space sorts |
 | Pointer and touch | A click selects; a click on a header sorts |
 | Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. The full row count even when rows are drawn on demand: as row count and row index, and as size of the set and position in it, which is all that Windows and Linux pass on today; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
 | Announcements | None |

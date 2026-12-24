@@ -32,9 +32,11 @@ mod shortcut_input;
 mod state;
 mod style;
 mod tab_strip;
+mod table;
 mod tabs;
 #[cfg(test)]
 mod test_kit;
 mod text;
 mod text_field;
+mod type_ahead;
 mod window;

@@ -12,6 +12,7 @@ use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use eframe::egui::Vec2;
+use eframe::egui::emath::Rot2;
 use eframe::egui::pos2;
 use spwk_theme::api::LengthToken;
 
@@ -36,10 +37,22 @@ pub(crate) enum Mark {
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
 pub(crate) fn paint(painter: &Painter, kit: &Kit, rect: Rect, mark: Mark, colour: Color32) {
-    let size = kit.length(LengthToken::SizeIconSmall);
-    let scale = size / GRID;
-    let origin = rect.center() - Vec2::splat(size / 2.0);
-    let at = |x: f32, y: f32| origin + pos2(x, y).to_vec2() * scale;
+    paint_turned(painter, kit, rect, mark, colour, 0.0);
+}
+
+/// Draws `mark` as [`paint`] does, turned clockwise by `turn` in radians.
+pub(crate) fn paint_turned(
+    painter: &Painter,
+    kit: &Kit,
+    rect: Rect,
+    mark: Mark,
+    colour: Color32,
+    turn: f32,
+) {
+    let scale = kit.length(LengthToken::SizeIconSmall) / GRID;
+    let turn = Rot2::from_angle(turn);
+    let middle = Vec2::splat(GRID / 2.0);
+    let at = |x: f32, y: f32| rect.center() + turn * (pos2(x, y).to_vec2() - middle) * scale;
     let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon), colour);
     let line = |points: Vec<Pos2>| {
         painter.add(Shape::line(points, stroke));

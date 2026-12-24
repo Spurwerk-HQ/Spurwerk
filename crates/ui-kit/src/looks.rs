@@ -6,6 +6,8 @@
 //! They run on Windows, whose software renderer is part of the system, with the bundled fonts and a
 //! fixed scale. `UPDATE_SNAPSHOTS=1` writes new references, each of which a person looks at.
 
+use std::borrow::Cow;
+
 use eframe::egui::Key;
 use egui_kittest::kittest::Queryable;
 use spwk_ports_platform::api::Availability;
@@ -25,6 +27,12 @@ use crate::dialog::Dialog;
 use crate::drop_down::DropDown;
 use crate::menu_bar::MenuBar;
 use crate::platform::Platform;
+use crate::table::Column;
+use crate::table::ColumnKind;
+use crate::table::SortDirection;
+use crate::table::Sorting;
+use crate::table::Table;
+use crate::table::TableRows;
 use crate::tabs::Tabs;
 use crate::test_kit::harness;
 use crate::text_field::FieldAccess;
@@ -126,4 +134,45 @@ fn dialog() {
         .click();
     harness.run();
     harness.snapshot("dialog");
+}
+
+#[test]
+fn table() {
+    struct Rows;
+    impl TableRows for Rows {
+        fn count(&self) -> usize {
+            40
+        }
+        fn id(&self, row: usize) -> u64 {
+            u64::try_from(row).unwrap()
+        }
+        fn text(&self, row: usize, column: usize) -> Cow<'_, str> {
+            match column {
+                0 => format!("Turnout {row} at the far end of the harbour siding").into(),
+                _ => format!("{},5 mm", row * 17).into(),
+            }
+        }
+        fn is_selected(&self, row: usize) -> bool {
+            row == 2 || row == 3
+        }
+    }
+    let column = |title, kind, share| Column { title, kind, share };
+    let columns = [
+        column("Name", ColumnKind::Text, 2.0),
+        column("Length", ColumnKind::Number, 1.0),
+    ];
+    let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
+        let sorting = Sorting {
+            column: 0,
+            direction: SortDirection::Ascending,
+            label: "Name, sorted",
+        };
+        let table = Table::new("table", "Objects", &columns, "Selected").sorting(sorting);
+        let _request = table.show(ui, kit, &Rows, Some(3));
+    });
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness.hover_at(harness.get_by_label("85,5 mm").rect().center());
+    harness.run();
+    harness.snapshot("table");
 }

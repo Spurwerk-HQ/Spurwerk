@@ -516,7 +516,7 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
         ),
         (
             "[selection]\non-fill = \"#808080\"\n",
-            "1 combination of colours in this theme has too little contrast.",
+            "2 combinations of colours in this theme have too little contrast.",
         ),
     ] {
         let mut window = Start {
