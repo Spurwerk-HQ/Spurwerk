@@ -4,6 +4,8 @@
 //! The workbench: the main window of Spurwerk and what it shows.
 
 pub mod api;
+mod autosave;
+mod autosave_page;
 mod command;
 #[cfg(any(target_os = "linux", test))]
 mod display;
@@ -29,5 +31,7 @@ mod shortcut_page;
 mod shortcut_text;
 mod situation;
 mod track_command;
+mod version_dialog;
+mod version_text;
 mod workbench;
 mod workspace;

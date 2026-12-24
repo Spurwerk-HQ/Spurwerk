@@ -27,6 +27,8 @@ use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
 
+use crate::autosave::Autosave;
+use crate::autosave_page;
 use crate::command;
 use crate::command::Command;
 use crate::key_map::KeyMap;
@@ -51,7 +53,20 @@ pub(crate) struct SettingsDialog {
 enum Page {
     #[default]
     General,
+    Saving,
     Shortcuts,
+}
+
+impl Page {
+    const ALL: [Self; 3] = [Self::General, Self::Saving, Self::Shortcuts];
+
+    const fn title(self) -> MessageId {
+        match self {
+            Self::General => MessageId::new("settings-general"),
+            Self::Saving => MessageId::new("settings-saving"),
+            Self::Shortcuts => MessageId::new("settings-shortcuts"),
+        }
+    }
 }
 
 /// What the settings dialog shows.
@@ -67,6 +82,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) display: DisplayPath,
     pub(crate) wheel: Wheel,
     pub(crate) lengths: LengthUnit,
+    pub(crate) autosave: Autosave,
     pub(crate) key_map: &'a KeyMap,
     pub(crate) save: SaveState,
 }
@@ -86,6 +102,8 @@ pub(crate) enum Change {
     Wheel(Wheel),
     /// Another unit for lengths.
     Lengths(LengthUnit),
+    /// Another way to keep earlier versions.
+    Autosave(Autosave),
     /// Other keys for a command, or none.
     Shortcut(Command, Option<Shortcut>),
     /// The default keys for every command.
@@ -109,25 +127,22 @@ impl SettingsDialog {
         let outcome = dialog.show(ui, view.kit, |ui| {
             show_save_state(ui, view);
             let label = translator.text(MessageId::new("settings-pages"));
-            let general = translator.text(MessageId::new("settings-general"));
-            let shortcuts = translator.text(MessageId::new("settings-shortcuts"));
-            let names = [general.as_ref(), shortcuts.as_ref()];
-            let selected = match self.page {
-                Page::General => 0,
-                Page::Shortcuts => 1,
-            };
+            let names = Page::ALL.map(|page| translator.text(page.title()));
+            let names = names.each_ref().map(AsRef::as_ref);
+            let mut pages = Page::ALL.iter();
+            let selected = pages.position(|page| *page == self.page);
             let tabs = Tabs::new("pages", &label, &names);
-            let chosen = tabs.show(ui, view.kit, selected, |ui, index| {
-                change = if index == 0 {
-                    general_page(ui, view)
-                } else {
-                    self.shortcuts.show(ui, view)
+            let page = self.page;
+            let chosen = tabs.show(ui, view.kit, selected.unwrap_or_default(), |ui, _| {
+                change = match page {
+                    Page::General => general_page(ui, view),
+                    Page::Saving => autosave_page::show(ui, view.kit, translator, view.autosave)
+                        .map(Change::Autosave),
+                    Page::Shortcuts => self.shortcuts.show(ui, view),
                 };
             });
-            match chosen {
-                Some(0) => self.page = Page::General,
-                Some(_) => self.page = Page::Shortcuts,
-                None => {}
+            if let Some(page) = chosen.and_then(|index| Page::ALL.get(index)) {
+                self.page = *page;
             }
         });
         (outcome, change)

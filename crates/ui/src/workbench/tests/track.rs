@@ -15,7 +15,7 @@ use crate::project_desk::ProjectAccess;
 /// A window whose edits are carried out.
 fn editing() -> Window {
     let window = Start::default().open();
-    let editor = Editor::unsaved(Project::default());
+    let editor = Editor::new(Project::default());
     window.files.change(|content| content.editor = Some(editor));
     window
 }

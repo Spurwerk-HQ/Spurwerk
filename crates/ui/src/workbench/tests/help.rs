@@ -63,12 +63,12 @@ fn the_help_menu_opens_the_guide() {
 
 #[test]
 fn a_field_that_waits_for_keys_gets_f1_first() {
-    let mut window = Start::default().open();
-    window.harness.state_mut().settings = Some(SettingsDialog::default());
-    window.harness.run();
-    let general = window.text("settings-general");
-    window.tab_to(&general);
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.open_settings("settings-shortcuts");
     let plan = window
         .harness
         .get_all_by_label_contains("Plan")

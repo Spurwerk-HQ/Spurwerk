@@ -28,6 +28,8 @@ mod settings_writer;
 mod start_error;
 mod user_packs;
 #[cfg(feature = "desktop")]
+mod version_keeper;
+#[cfg(feature = "desktop")]
 mod workspaces;
 #[cfg(all(feature = "desktop", target_os = "linux"))]
 mod x11_check;

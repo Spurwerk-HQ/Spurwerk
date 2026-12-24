@@ -23,6 +23,7 @@ spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-ports-storage = { path = "crates/ports-storage" }
 spwk-project = { path = "crates/project" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
+spwk-store-autosave = { path = "crates/store-autosave" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }

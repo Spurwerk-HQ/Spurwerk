@@ -3424,6 +3424,7 @@ dependencies = [
  "spwk-ports-storage",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-store-autosave",
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
@@ -3544,6 +3545,16 @@ dependencies = [
 [[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+
+[[package]]
+name = "spwk-store-autosave"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "toml",
+]
 
 [[package]]
 name = "spwk-store-settings"

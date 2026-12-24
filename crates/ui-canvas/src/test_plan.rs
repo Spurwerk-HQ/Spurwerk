@@ -29,7 +29,7 @@ pub(crate) fn piece_id(project: &Project, place: usize) -> ObjectId {
 pub(crate) fn editor_with(curves: Vec<Curve>) -> Editor {
     let settings = Project::default().settings().clone();
     let settings = settings.with_gauge(Some(GAUGE)).unwrap();
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     editor.execute(Command::ChangeSettings(settings)).unwrap();
     let layer = editor.project().track().layers()[0].id;
     editor

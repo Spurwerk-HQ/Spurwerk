@@ -17,7 +17,7 @@ use crate::project_desk::ProjectAccess;
 
 /// A Project with two straights.
 fn two_straights() -> ProjectState {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     let layer = editor.project().track().layers()[0].id;
     let straight = |y: f64| Curve::between((0.0, y).into(), (100.0, y).into()).unwrap();
     let curves = vec![straight(0.0), straight(100.0)];
@@ -247,7 +247,7 @@ fn the_inspector_turns_a_piece_about_its_start() {
 #[test]
 fn a_locked_piece_can_only_be_unlocked() {
     let mut project = two_straights();
-    let mut editor = Editor::unsaved(Project::clone(&project.project));
+    let mut editor = Editor::new(Project::clone(&project.project));
     let pieces = editor.project().track().pieces().map(|piece| piece.id);
     let pieces = pieces.take(1).collect();
     let is_locked = true;

@@ -480,6 +480,38 @@ msgid "_Edit > Undo_ takes the last change back, and _Redo_ does it again. The m
 msgstr "_Bearbeiten > Rückgängig_ nimmt die letzte Änderung zurück, und _Wiederholen_ führt sie noch einmal aus. Das Menü nennt die Änderung. Du kannst jede Änderung seit dem Öffnen des Projekts zurücknehmen, auch nach dem Speichern."
 
 #: src/projects.md
+msgid "Earlier versions"
+msgstr "Frühere Versionen"
+
+#: src/projects.md
+msgid "Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When you save, it also keeps what the file held before. These versions are in the data folder; your file changes only when you save."
+msgstr "Alle 10 Minuten sichert Spurwerk eine Version des offenen Projekts, wenn darin etwas nicht gespeichert ist. Beim Speichern sichert es auch, was vorher in der Datei stand. Diese Versionen liegen im Datenordner; deine Datei ändert sich nur, wenn du speicherst."
+
+#: src/projects.md
+msgid "If the program ends without saving, for example after a power cut, the next start offers the last version:"
+msgstr "Endet das Programm ohne zu speichern, zum Beispiel nach einem Stromausfall, bietet der nächste Start die letzte Version an:"
+
+#: src/projects.md
+msgid "_Restore_ opens it as a Project without a file. Save it to keep it."
+msgstr "_Wiederherstellen_ öffnet sie als Projekt ohne Datei. Speichere es, um es zu behalten."
+
+#: src/projects.md
+msgid "_Discard changes_ gives the changes up."
+msgstr "_Änderungen verwerfen_ gibt die Änderungen auf."
+
+#: src/projects.md
+msgid "_Not now_ leaves the version where it is. Spurwerk asks again after the next start."
+msgstr "_Nicht jetzt_ lässt die Version, wo sie ist. Spurwerk fragt nach dem nächsten Start noch einmal."
+
+#: src/projects.md
+msgid "_File > Earlier versions…_ lists the versions of all your Projects, the newest first. The one you open becomes a Project without a file, so nothing is replaced."
+msgstr "_Datei > Frühere Versionen…_ listet die Versionen aller deiner Projekte auf, die neuesten zuerst. Die Version, die du öffnest, wird ein Projekt ohne Datei. So wird nichts ersetzt."
+
+#: src/projects.md
+msgid "The page _Saving_ of the settings sets how often Spurwerk keeps a version and how many it keeps of each Project; the oldest ones go first. If you turn _Keep versions automatically_ off, a crash loses everything since you last saved."
+msgstr "Auf der Seite _Sichern_ der Einstellungen legst du fest, wie oft Spurwerk eine Version sichert und wie viele es je Projekt behält; die ältesten fallen zuerst weg. Schaltest du _Versionen automatisch sichern_ aus, verliert ein Absturz alles seit dem letzten Speichern."
+
+#: src/projects.md
 msgid "If a file does not open"
 msgstr "Wenn sich eine Datei nicht öffnen lässt"
 
@@ -894,6 +926,14 @@ msgstr "`themes`"
 #: src/data.md
 msgid "Themes that you added"
 msgstr "Themes, die du hinzugefügt hast"
+
+#: src/data.md
+msgid "`autosave`"
+msgstr "`autosave`"
+
+#: src/data.md
+msgid "Earlier versions of your Projects"
+msgstr "Frühere Versionen deiner Projekte"
 
 #: src/data.md
 msgid "`logs`"

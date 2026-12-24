@@ -72,7 +72,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
 | Variants | Modal; confirmation ([13](13-patterns.md) §6) |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; content higher than the window scrolls between the title and the buttons |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip where the window has room; content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |

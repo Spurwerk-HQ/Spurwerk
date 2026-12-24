@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn numbers_in_names_sort_by_value() {
-        let mut editor = Editor::unsaved(Project::default());
+        let mut editor = Editor::new(Project::default());
         let layer = editor.project().track().layers()[0].id;
         let straight = Curve::between((0.0, 0.0).into(), (100.0, 0.0).into()).unwrap();
         let curves = vec![straight; 12];

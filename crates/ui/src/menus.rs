@@ -78,6 +78,7 @@ pub(crate) fn describe(
             vec![
                 item(Command::File(FileCommand::New)),
                 item(Command::File(FileCommand::Open)),
+                item(Command::File(FileCommand::Versions)),
                 MenuEntry::Separator,
                 item(Command::File(FileCommand::Save)),
                 item(Command::File(FileCommand::SaveAs)),

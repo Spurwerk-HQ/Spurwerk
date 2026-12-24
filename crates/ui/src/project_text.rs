@@ -35,13 +35,11 @@ pub(crate) fn name(state: &ProjectState, translator: &Translator) -> String {
         .file
         .as_ref()
         .and_then(|file| file.as_path().file_stem());
-    stem.map_or_else(
-        || {
-            let untitled = MessageId::new("project-untitled");
-            translator.text(untitled).into_owned()
-        },
-        |stem| stem.to_string_lossy().into_owned(),
-    )
+    let stem = stem.map(|stem| stem.to_string_lossy().into_owned());
+    stem.or_else(|| state.name.clone()).unwrap_or_else(|| {
+        let untitled = MessageId::new("project-untitled");
+        translator.text(untitled).into_owned()
+    })
 }
 
 /// The title of the main window.
@@ -140,6 +138,18 @@ pub(crate) fn message(
             let arguments = Arguments::new().text("file", file);
             let text = translator.text_with(not_saved_id(*problem), &arguments);
             (MessageId::new("project-not-saved-title"), vec![text])
+        }
+        ProjectMessage::NotKept(problem) => {
+            let id = match problem {
+                SaveProblem::NoSpace => MessageId::new("autosave-no-space"),
+                SaveProblem::TooLarge => MessageId::new("autosave-too-large"),
+                SaveProblem::NoFolder
+                | SaveProblem::Denied
+                | SaveProblem::DamagedOriginal
+                | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
+            };
+            let text = translator.text(id).into_owned();
+            (MessageId::new("autosave-failed-title"), vec![text])
         }
     };
     NoticeText {

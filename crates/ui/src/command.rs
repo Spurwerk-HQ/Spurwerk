@@ -69,6 +69,7 @@ impl Command {
         let project = [
             Self::File(FileCommand::New),
             Self::File(FileCommand::Open),
+            Self::File(FileCommand::Versions),
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
             Self::Undo,
@@ -92,6 +93,7 @@ impl Command {
         CommandId::new(match self {
             Self::File(FileCommand::New) => "new",
             Self::File(FileCommand::Open) => "open",
+            Self::File(FileCommand::Versions) => "versions",
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::Undo => "undo",
@@ -115,6 +117,7 @@ impl Command {
         let id = match self {
             Self::File(FileCommand::New) => MessageId::new("command-new"),
             Self::File(FileCommand::Open) => MessageId::new("command-open"),
+            Self::File(FileCommand::Versions) => MessageId::new("command-versions"),
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::Undo => return project_text::undo_label(None, translator),
@@ -143,7 +146,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
-            Self::File(FileCommand::New | FileCommand::Open)
+            Self::File(FileCommand::New | FileCommand::Open | FileCommand::Versions)
             | Self::Show(_)
             | Self::FullScreen
             | Self::Settings
@@ -168,7 +171,7 @@ impl Command {
                 (Modifiers::default(), Key::F11)
             }
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
-            (Self::Track(_), _)
+            (Self::Track(_) | Self::File(FileCommand::Versions), _)
             | (Self::FullScreen | Self::Guide, Platform::MacOs)
             | (Self::Settings, Platform::Windows) => {
                 return None;

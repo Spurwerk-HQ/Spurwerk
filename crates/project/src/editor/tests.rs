@@ -68,7 +68,7 @@ fn third_party(version: &str) -> Origin {
 
 #[test]
 fn the_history_names_its_next_steps() {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     editor.execute(place(0.0)).unwrap();
     editor.execute(place(500.0)).unwrap();
     let pieces: BTreeSet<_> = editor
@@ -88,7 +88,7 @@ fn the_history_names_its_next_steps() {
 
 #[test]
 fn a_change_undone_is_no_change() {
-    let mut editor = Editor::opened(Project::default());
+    let mut editor = Editor::new(Project::default());
     editor.execute(place(0.0)).unwrap();
     assert!(editor.is_changed());
     editor.undo().unwrap();
@@ -104,7 +104,7 @@ fn a_change_undone_is_no_change() {
 
 #[test]
 fn a_command_without_an_effect_is_no_step() {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     let same = Command::ChangeSettings(ProjectSettings::default());
     editor.execute(same).unwrap();
     assert!(!editor.is_changed());
@@ -113,7 +113,7 @@ fn a_command_without_an_effect_is_no_step() {
 
 #[test]
 fn an_id_is_never_given_again() {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     let first: Vec<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
     editor.undo().unwrap();
     let second: Vec<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
@@ -122,7 +122,7 @@ fn an_id_is_never_given_again() {
 
 #[test]
 fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     let known = article(third_party("one"));
     let command = Command::PlaceArticle {
         article: Arc::clone(&known),
@@ -194,7 +194,7 @@ proptest! {
     fn undoing_everything_and_doing_it_again_returns_to_the_same_state(
         commands in prop::collection::vec(any_command(), 1..30),
     ) {
-        let mut editor = Editor::unsaved(Project::default());
+        let mut editor = Editor::new(Project::default());
         let mut states = vec![editor.project().track().clone()];
         for command in commands {
             let before = editor.state();
@@ -218,7 +218,7 @@ proptest! {
 
 #[test]
 fn a_locked_piece_is_not_removed() {
-    let mut editor = Editor::unsaved(Project::default());
+    let mut editor = Editor::new(Project::default());
     let pieces: BTreeSet<_> = editor.execute(place(0.0)).unwrap().new_pieces().collect();
     let lock = Command::SetLocked {
         pieces: pieces.clone(),
@@ -227,4 +227,15 @@ fn a_locked_piece_is_not_removed() {
     editor.execute(lock).unwrap();
     let refused = editor.execute(Command::Remove(pieces));
     assert_eq!(refused, Err(CommandError::Track(Refusal::Locked)));
+}
+
+#[test]
+fn a_recovered_project_is_changed_until_it_is_saved() {
+    let mut editor = Editor::recovered(Project::default());
+    assert!(editor.is_changed());
+    editor.execute(Command::AddLayer("a".to_owned())).unwrap();
+    editor.undo();
+    assert!(editor.is_changed());
+    editor.mark_saved(editor.state());
+    assert!(!editor.is_changed());
 }

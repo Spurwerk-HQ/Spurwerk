@@ -10,6 +10,8 @@ settings-pages = Seiten
 
 settings-general = Allgemein
 
+settings-saving = Sichern
+
 settings-shortcuts = Tastenkürzel
 
 settings-language = Sprache
@@ -40,3 +42,17 @@ display-no-x11 = XWayland ist hier nicht nutzbar, deshalb läuft Spurwerk über 
 settings-not-saved = Die Einstellungen konnten nicht gespeichert werden. Sie gelten bis zum Beenden. Prüfe, ob der Datenordner beschreibbar ist.
 
 settings-protected = Diese Version kann die Einstellungsdatei nicht lesen und ersetzt sie nicht. Änderungen gelten bis zum Beenden.
+
+settings-autosave = Versionen automatisch sichern
+settings-autosave-on = Nach einem Absturz bietet Spurwerk die letzte Version an. Die Datei des Projekts ändert sich nur, wenn du speicherst.
+settings-autosave-off = Nach einem Absturz sind alle Änderungen seit dem letzten Speichern verloren.
+settings-autosave-interval = Eine Version sichern alle
+settings-autosave-minutes = { $count ->
+    [one] { $count } Minute
+   *[other] { $count } Minuten
+}
+settings-autosave-versions = Versionen je Projekt
+settings-autosave-count = { $count ->
+    [one] { $count } Version
+   *[other] { $count } Versionen
+}

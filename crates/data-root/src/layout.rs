@@ -37,6 +37,8 @@ pub enum Section {
     Languages,
     /// The themes of the user, each in a folder of its own.
     Themes,
+    /// The versions of Projects that autosave keeps.
+    Autosave,
 }
 
 impl Section {
@@ -46,6 +48,7 @@ impl Section {
             Self::Logs => "logs",
             Self::Languages => "languages",
             Self::Themes => "themes",
+            Self::Autosave => "autosave",
         }
     }
 }

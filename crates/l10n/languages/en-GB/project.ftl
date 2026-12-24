@@ -27,6 +27,8 @@ menu-edit = Edit
 command-new = New
 # Command in the menu "File" that opens the file of a Project. It asks for the file.
 command-open = Open…
+# Command in the menu "File" that lists the versions of Projects that the program kept by itself.
+command-versions = Earlier versions…
 # Command in the menu "File" that writes the Project to its file.
 command-save = Save
 # Command in the menu "File" that writes the Project to another file. It asks for the file.
@@ -194,3 +196,56 @@ project-save-too-large = The Project is too large for a file. { $file } was not 
 project-save-damaged-original = { $file } is the damaged file itself and is not replaced. Save the copy under another name.
 # Another reason, such as a drive that was removed.
 project-save-not-written = { $file } cannot be written. Save the Project in another folder.
+
+## Earlier versions, which the program keeps by itself, and what is left after a crash
+
+# How long ago a version was kept. $unit is now, minutes, hours or days, $count how many of them.
+version-age = { $unit ->
+    [now] less than a minute ago
+    [minutes] { $count ->
+        [one] { $count } minute ago
+       *[other] { $count } minutes ago
+    }
+    [hours] { $count ->
+        [one] { $count } hour ago
+       *[other] { $count } hours ago
+    }
+   *[days] { $count ->
+        [one] { $count } day ago
+       *[other] { $count } days ago
+    }
+}
+# Title of the dialog that comes after a start if the program ended without saving.
+recovery-title = Restore unsaved changes?
+# Text of that dialog. $name is the name of the Project, $age is the text of "version-age", such as "5 minutes ago".
+recovery-text = Spurwerk ended before the changes of { $name } were saved. It kept a version { $age }. The file of the Project has not been changed.
+# Button of that dialog: opens the version that was kept.
+recovery-open = Restore
+# Button of that dialog: closes it, and the program asks again after the next start.
+recovery-later = Not now
+# Title of the dialog with all versions that the program kept.
+versions-title = Earlier versions
+# Text above the list in that dialog.
+versions-hint = A version opens as a new Project without a file. The file it comes from stays as it is.
+# Shown instead of the list while there are none.
+versions-empty = There are no earlier versions yet. Spurwerk keeps some while you work and whenever you save.
+# Name of the list, for screen readers.
+versions-list = Versions
+# Title of the column with the name of the Project.
+versions-project = Project
+# Title of the column that says how long ago the version was kept.
+versions-kept = Kept
+# Title of the column that says whether the version holds changes that were never saved.
+versions-changes = Changes
+# In that column: the version holds changes that were never saved.
+versions-unsaved = Not saved
+# Button that opens the selected version.
+versions-open = Open
+# Title of the dialog that says that the program could not keep a version.
+autosave-failed-title = No version kept
+# The disk is full.
+autosave-no-space = There is no space left to keep versions of your Project. If the program ends now, unsaved changes are lost. Save the Project.
+# The Project is larger than the format allows.
+autosave-too-large = The Project is too large to keep versions of it. If the program ends now, unsaved changes are lost.
+# Another reason, such as a folder without the right to write.
+autosave-not-written = Spurwerk cannot write its versions of your Project. If the program ends now, unsaved changes are lost. Save the Project.

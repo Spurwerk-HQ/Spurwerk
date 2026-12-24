@@ -66,7 +66,7 @@ pub struct Editor {
     undone: Vec<Step>,
     /// The number of the last step made, which no other step gets.
     last_number: u64,
-    /// The state that the file holds, or `None` if no file holds any.
+    /// The state that needs no saving, or `None` if every one does.
     saved: Option<u64>,
     last_id: ObjectId,
 }
@@ -75,16 +75,16 @@ pub struct Editor {
 const START: u64 = 0;
 
 impl Editor {
-    /// A Project that no file holds yet.
+    /// A Project as its file holds it, or an empty one, which needs no file yet.
     #[must_use]
-    pub fn unsaved(project: Project) -> Self {
-        Self::with(project, None)
+    pub fn new(project: Project) -> Self {
+        Self::with(project, Some(START))
     }
 
-    /// A Project as its file holds it.
+    /// A Project that holds something that no file does.
     #[must_use]
-    pub fn opened(project: Project) -> Self {
-        Self::with(project, Some(START))
+    pub fn recovered(project: Project) -> Self {
+        Self::with(project, None)
     }
 
     fn with(project: Project, saved: Option<u64>) -> Self {
@@ -111,10 +111,10 @@ impl Editor {
         self.done.last().map_or(START, |step| step.number)
     }
 
-    /// Whether the Project differs from its file. A new Project without an edit does not.
+    /// Whether the Project holds something that no file does.
     #[must_use]
     pub fn is_changed(&self) -> bool {
-        self.saved.unwrap_or(START) != self.state()
+        self.saved != Some(self.state())
     }
 
     /// Notes that a file holds the state with this number.

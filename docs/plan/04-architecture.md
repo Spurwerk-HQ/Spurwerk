@@ -592,7 +592,7 @@ connections of ADR-0058 rule 5.
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
-| Project file thread | Reading and writing Project files through `format-project` and the file service, one job after another | Jobs of the model thread, with an immutable snapshot to write | What was read or written, to the model thread |
+| Project file thread | Reading and writing Project files through `format-project` and the file service, and their earlier versions through `store-autosave`, one job after another; the model thread says when a version is due | Jobs of the model thread, with an immutable snapshot to write | What was read or written and which versions there are, to the model thread |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
@@ -609,7 +609,7 @@ connections of ADR-0058 rule 5.
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
 | Log thread | Writes the log of `app` (R-NF-22) | Events over a bounded channel; one that finds no room is dropped and counted, and the count is logged | Lines in the log files |
-| Background tasks | Autosave, automatic backups, recording writes | Snapshots, events | Files through the file service |
+| Background tasks | Autosave of the Collection, automatic backups, recording writes | Snapshots, events | Files through the file service |
 
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full

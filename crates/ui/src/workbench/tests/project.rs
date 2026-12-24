@@ -107,6 +107,9 @@ impl ProjectDesk for FakeDesk {
             }
             ProjectRequest::Undo => "Undo".to_owned(),
             ProjectRequest::Redo => "Redo".to_owned(),
+            ProjectRequest::Autosave(autosave) => format!("{autosave:?}"),
+            ProjectRequest::OpenVersion(key) => format!("open version {}", key.number),
+            ProjectRequest::GiveUp(key) => format!("give up version {}", key.number),
         };
         self.files.change(|content| content.requests.push(text));
     }

@@ -24,12 +24,17 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
 use crate::project_desk::Changes;
+use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::ProjectState;
+use crate::project_desk::VersionKey;
 use crate::project_desk::Work;
 use crate::project_text;
+use crate::version_dialog;
+use crate::version_dialog::Recovery;
+use crate::version_dialog::VersionDialog;
 
 /// The extension of a Project's file.
 const EXTENSION: &str = "spwk";
@@ -42,6 +47,8 @@ const POLL: Duration = Duration::from_millis(50);
 pub(crate) enum FileCommand {
     New,
     Open,
+    /// Lists the earlier versions.
+    Versions,
     Save,
     SaveAs,
 }
@@ -51,6 +58,7 @@ pub(crate) enum FileCommand {
 enum Next {
     New,
     Open,
+    Version(VersionKey),
     Quit,
 }
 
@@ -72,6 +80,8 @@ enum Step {
     /// Asks what happens with unsaved changes.
     Asking(Next),
     Choosing(Goal),
+    /// Lets the user choose an earlier version.
+    Listing(VersionDialog),
     Opening,
     Saving(Next),
 }
@@ -80,6 +90,8 @@ enum Step {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Notice {
     Project(ProjectMessage),
+    /// Unsaved changes are left from the time before this start.
+    LeftUnsaved(KeptVersion),
     /// The platform shows no dialog for files.
     NoChooser,
 }
@@ -100,6 +112,8 @@ pub(crate) struct ProjectFlow {
     notice: Option<Notice>,
     /// Whether the window may close without another question.
     is_leaving: bool,
+    /// Whether the user has seen what is left from the time before this start.
+    is_recovery_offered: bool,
 }
 
 impl ProjectFlow {
@@ -110,6 +124,7 @@ impl ProjectFlow {
             step: Step::Idle,
             notice: None,
             is_leaving: false,
+            is_recovery_offered: false,
         }
     }
 
@@ -134,6 +149,7 @@ impl ProjectFlow {
         match command {
             FileCommand::New => self.step = Step::Settling(Next::New),
             FileCommand::Open => self.step = Step::Settling(Next::Open),
+            FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -163,19 +179,37 @@ impl ProjectFlow {
     /// Goes on as far as possible and shows what the user has to answer or read.
     pub(crate) fn show(&mut self, ui: &Ui, kit: &Kit, translator: &Translator) {
         self.step = self.advance(ui, translator);
-        if let Step::Asking(next) = self.step {
-            self.step = self.unsaved_dialog(ui, kit, translator, next);
+        match self.step {
+            Step::Asking(next) => self.step = self.unsaved_dialog(ui, kit, translator, next),
+            Step::Listing(dialog) => self.step = self.version_dialog(ui, kit, translator, dialog),
+            Step::Idle
+            | Step::Settling(_)
+            | Step::Choosing(_)
+            | Step::Opening
+            | Step::Saving(_) => {}
         }
         if self.notice.is_none() {
-            self.notice = self.desk.take_message().map(Notice::Project);
+            self.notice = self.next_notice();
         }
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
         }
-        let is_waiting = !matches!(self.step, Step::Idle | Step::Asking(_));
+        let is_waiting = !matches!(self.step, Step::Idle | Step::Asking(_) | Step::Listing(_));
         if is_waiting || self.desk.state().work == Work::Busy {
             ui.request_repaint_after(POLL);
         }
+    }
+
+    fn next_notice(&mut self) -> Option<Notice> {
+        if let Some(message) = self.desk.take_message() {
+            return Some(Notice::Project(message));
+        }
+        if self.is_recovery_offered {
+            return None;
+        }
+        let version = self.desk.state().left_unsaved.clone()?;
+        self.is_recovery_offered = true;
+        Some(Notice::LeftUnsaved(version))
     }
 
     fn advance(&mut self, context: &Context, translator: &Translator) -> Step {
@@ -191,6 +225,7 @@ impl ProjectFlow {
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
+            | Step::Listing(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         }
@@ -201,7 +236,13 @@ impl ProjectFlow {
         match next {
             Next::New => self.desk.ask(ProjectRequest::New),
             Next::Open => return self.choose(Goal::Open, translator),
+            Next::Version(version) => {
+                self.desk.ask(ProjectRequest::OpenVersion(version));
+                return Step::Opening;
+            }
             Next::Quit => {
+                // Tells an end that the user wanted from a crash.
+                self.desk.ask(ProjectRequest::New);
                 self.is_leaving = true;
                 context.send_viewport_cmd(ViewportCommand::Close);
             }
@@ -283,6 +324,46 @@ impl ProjectFlow {
         }
     }
 
+    fn version_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        mut dialog: VersionDialog,
+    ) -> Step {
+        let versions = &self.desk.state().versions;
+        match dialog.show(ui, kit, translator, versions) {
+            DialogOutcome::Open => Step::Listing(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(version) => {
+                ui.request_repaint();
+                Step::Settling(Next::Version(version))
+            }
+        }
+    }
+
+    /// Offers changes that the program kept before it ended; returns whether the offer still stands.
+    fn recovery_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        translator: &Translator,
+        version: &KeptVersion,
+    ) -> bool {
+        match version_dialog::offer(ui, kit, translator, version) {
+            DialogOutcome::Open => return true,
+            DialogOutcome::Cancelled => {}
+            DialogOutcome::Chosen(Recovery::Open) => {
+                self.step = Step::Settling(Next::Version(version.key));
+            }
+            DialogOutcome::Chosen(Recovery::GiveUp) => {
+                self.desk.ask(ProjectRequest::GiveUp(version.key));
+            }
+        }
+        ui.request_repaint();
+        false
+    }
+
     /// Tells the user what happened; returns the notice as long as its dialog is open.
     fn notice_dialog(
         &mut self,
@@ -296,6 +377,11 @@ impl ProjectFlow {
                 project_text::message(message, self.desk.state(), translator)
             }
             Notice::NoChooser => project_text::no_chooser(translator),
+            Notice::LeftUnsaved(version) => {
+                return self
+                    .recovery_dialog(ui, kit, translator, version)
+                    .then_some(notice);
+            }
         };
         let close = translator.text(MessageId::new("dialog-close"));
         let copy = translator.text(MessageId::new("project-save-copy"));

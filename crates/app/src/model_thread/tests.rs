@@ -8,6 +8,7 @@ use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
 use spwk_testkit::api::TestFolder;
+use spwk_ui::api::Autosave;
 use spwk_ui::api::Changes;
 use spwk_ui::api::OpenFailure;
 use spwk_ui::api::ProjectAccess;
@@ -15,14 +16,25 @@ use spwk_ui::api::SaveProblem;
 
 use super::*;
 
+mod versions;
+
 const VERSION: &str = "1.0.0";
 
 /// Runs `test` with a desk, and ends once its threads have.
 fn with_desk(test: impl FnOnce(&mut ModelThread)) {
+    with_versions(None, |desk| {
+        test(desk);
+    });
+}
+
+/// Runs `test` with a desk that keeps earlier versions in `folder`.
+fn with_versions(folder: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
     let log = Logger::silent();
     thread::scope(|scope| {
         let storage = Box::new(ProjectFile::new(VERSION));
-        let mut desk = ModelThread::start(scope, &NativeFileService, storage, &log).unwrap();
+        let files = &NativeFileService;
+        let mut desk = ModelThread::start(scope, files, storage, &log, folder).unwrap();
+        ask(&mut desk, ProjectRequest::Autosave(Autosave::default()));
         test(&mut desk);
     });
 }

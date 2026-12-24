@@ -40,6 +40,7 @@ mod help;
 mod plan;
 mod project;
 mod track;
+mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -243,12 +244,13 @@ impl Window {
         panic!("{label} is not reached, only {:?}", self.focused());
     }
 
-    /// Opens the page with the shortcuts, with the keyboard alone.
-    fn open_shortcuts(&mut self) {
+    /// Opens the page of the settings that `title` names, with the keyboard alone.
+    fn open_settings(&mut self, title: &'static str) {
         self.press(Modifiers::COMMAND, Key::Comma);
         let general = self.text("settings-general");
         self.tab_to(&general);
-        self.press(Modifiers::NONE, Key::ArrowRight);
+        let page = self.text(title);
+        self.press_until(Key::ArrowRight, &page);
     }
 }
 
@@ -584,7 +586,7 @@ fn a_shortcut_can_be_changed_and_works_at_once() {
         ..Start::default()
     }
     .open();
-    window.open_shortcuts();
+    window.open_settings("settings-shortcuts");
     window.tab_to("Build");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::B);
@@ -630,7 +632,7 @@ fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
             ..Start::default()
         }
         .open();
-        window.open_shortcuts();
+        window.open_settings("settings-shortcuts");
         window.tab_to("Build");
         window.press(Modifiers::NONE, Key::Enter);
         window.press(modifiers, key);
@@ -651,7 +653,7 @@ fn all_shortcuts_can_be_restored() {
         ..Start::default()
     };
     let mut window = window.open();
-    window.open_shortcuts();
+    window.open_settings("settings-shortcuts");
     window.tab_to("Restore all shortcuts");
     window.press(Modifiers::NONE, Key::Enter);
     let saved = window.saved.borrow();
@@ -714,6 +716,8 @@ fn everything_fits_the_smallest_window_at_every_scale() {
             let general = window.text("settings-general");
             window.tab_to(&general);
             window.press(Modifiers::NONE, Key::ArrowRight);
+            assert_fits(&window, &case);
+            window.press(Modifiers::NONE, Key::ArrowRight);
             for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
                 assert_fits(&window, &case);
                 window.press(Modifiers::NONE, Key::Tab);
@@ -756,6 +760,8 @@ fn settings_look() {
     window.press(Modifiers::COMMAND, Key::Comma);
     window.harness.snapshot("settings-general");
     window.tab_to("Allgemein");
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.harness.snapshot("settings-saving");
     window.press(Modifiers::NONE, Key::ArrowRight);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);

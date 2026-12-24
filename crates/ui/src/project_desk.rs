@@ -5,11 +5,14 @@
 
 use std::fmt::Debug;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
 use spwk_project::api::EditSummary;
 use spwk_project::api::Project;
+
+use crate::autosave::Autosave;
 
 /// Holds the open Project outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -27,7 +30,7 @@ pub trait ProjectDesk: Debug {
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum ProjectRequest {
-    /// Puts a new, empty Project in place of the open one.
+    /// Puts the open Project away, whose changes are saved or not wanted, and begins an empty one.
     New,
     /// Puts the Project of a file in place of the open one.
     Open(FileLocation),
@@ -41,6 +44,34 @@ pub enum ProjectRequest {
     Undo,
     /// Does the last undone edit again.
     Redo,
+    /// Changes how the program keeps earlier versions.
+    Autosave(Autosave),
+    /// Puts an earlier version, as a Project without a file, in place of the open one.
+    OpenVersion(VersionKey),
+    /// Notes that the unsaved changes of an earlier version are not wanted.
+    GiveUp(VersionKey),
+}
+
+/// Tells an earlier version from all others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct VersionKey {
+    /// The number of its Project among those with earlier versions.
+    pub project: u64,
+    /// Its number among the versions of the Project.
+    pub number: u64,
+}
+
+/// An earlier version of a Project.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeptVersion {
+    /// Tells it from the others.
+    pub key: VersionKey,
+    /// The name of its Project, if that had a file.
+    pub name: Option<String>,
+    /// When it was kept.
+    pub time: SystemTime,
+    /// Whether it holds changes that were neither saved nor given up.
+    pub is_unsaved: bool,
 }
 
 /// The open Project at one moment.
@@ -52,6 +83,8 @@ pub struct ProjectState {
     pub opening: u64,
     /// Its file, if there is one.
     pub file: Option<FileLocation>,
+    /// What a Project without a file is called, if it had a name before.
+    pub name: Option<String>,
     /// What the user can do with it.
     pub access: ProjectAccess,
     /// Whether it differs from its file.
@@ -62,6 +95,10 @@ pub struct ProjectState {
     pub redo: Option<EditSummary>,
     /// Whether something that was asked for is still going on.
     pub work: Work,
+    /// The earlier versions of all Projects, the newest first.
+    pub versions: Arc<[KeptVersion]>,
+    /// The newest changes that the program kept before it ended without saving them.
+    pub left_unsaved: Option<KeptVersion>,
 }
 
 /// Whether a Project differs from its file.
@@ -150,6 +187,8 @@ pub enum ProjectMessage {
     NotOpened(String, OpenFailure),
     /// The file with this name was not written.
     NotSaved(String, SaveProblem),
+    /// The program could not keep a version of the open Project.
+    NotKept(SaveProblem),
 }
 
 /// Why a file was not opened.

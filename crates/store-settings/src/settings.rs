@@ -26,6 +26,9 @@ const FLOATING_NOTICE: &str = "floating-notice";
 const XWAYLAND: &str = "xwayland";
 const WHEEL_ZOOMS: &str = "wheel-zooms";
 const LENGTHS: &str = "lengths";
+const AUTOSAVE: &str = "autosave";
+const AUTOSAVE_MINUTES: &str = "autosave-minutes";
+const AUTOSAVE_VERSIONS: &str = "autosave-versions";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
@@ -55,6 +58,12 @@ pub struct Settings {
     pub wheel_zooms: Option<bool>,
     /// The ID of the unit in which the user reads lengths.
     pub lengths: Option<String>,
+    /// Whether the program keeps earlier versions of Projects by itself.
+    pub autosave: Option<bool>,
+    /// The minutes between two of these versions.
+    pub autosave_minutes: Option<u16>,
+    /// How many of these versions each Project has.
+    pub autosave_versions: Option<u16>,
 }
 
 impl Settings {
@@ -64,7 +73,7 @@ impl Settings {
         Self {
             language: reader.value(LANGUAGE, text),
             theme: reader.value(THEME, text),
-            scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
+            scale: reader.value(SCALE, number),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
             full_screen: reader.value(FULL_SCREEN, StoredMonitor::read),
@@ -73,6 +82,9 @@ impl Settings {
             xwayland: reader.value(XWAYLAND, Value::as_bool),
             wheel_zooms: reader.value(WHEEL_ZOOMS, Value::as_bool),
             lengths: reader.value(LENGTHS, text),
+            autosave: reader.value(AUTOSAVE, Value::as_bool),
+            autosave_minutes: reader.value(AUTOSAVE_MINUTES, number),
+            autosave_versions: reader.value(AUTOSAVE_VERSIONS, number),
         }
     }
 
@@ -94,7 +106,7 @@ impl Settings {
         let values = [
             (LANGUAGE, self.language.clone().map(Value::String)),
             (THEME, self.theme.clone().map(Value::String)),
-            (SCALE, self.scale.map(|scale| Value::Integer(scale.into()))),
+            (SCALE, whole(self.scale)),
             (SHORTCUTS, unless_empty(shortcuts)),
             (WINDOW, self.window.map(|place| Value::Table(place.write()))),
             (FULL_SCREEN, self.full_screen.map(StoredMonitor::write)),
@@ -103,6 +115,9 @@ impl Settings {
             (XWAYLAND, self.xwayland.map(Value::Boolean)),
             (WHEEL_ZOOMS, self.wheel_zooms.map(Value::Boolean)),
             (LENGTHS, self.lengths.clone().map(Value::String)),
+            (AUTOSAVE, self.autosave.map(Value::Boolean)),
+            (AUTOSAVE_MINUTES, whole(self.autosave_minutes)),
+            (AUTOSAVE_VERSIONS, whole(self.autosave_versions)),
         ];
         for (name, value) in values {
             match value {
@@ -152,6 +167,14 @@ impl Reader<'_> {
         }
         usable
     }
+}
+
+fn number(value: &Value) -> Option<u16> {
+    u16::try_from(value.as_integer()?).ok()
+}
+
+fn whole(number: Option<u16>) -> Option<Value> {
+    number.map(|number| Value::Integer(number.into()))
 }
 
 fn text(value: &Value) -> Option<String> {

@@ -28,6 +28,26 @@ Project cannot be saved.
 *Edit > Undo* takes the last change back, and *Redo* does it again. The menu names the change. You can
 undo every change since you opened the Project, also after saving.
 
+## Earlier versions {#versions}
+
+Every 10 minutes Spurwerk keeps a version of the open Project if something in it is not saved. When
+you save, it also keeps what the file held before. These versions are in the data folder; your file
+changes only when you save.
+
+If the program ends without saving, for example after a power cut, the next start offers the last
+version:
+
+- *Restore* opens it as a Project without a file. Save it to keep it.
+- *Discard changes* gives the changes up.
+- *Not now* leaves the version where it is. Spurwerk asks again after the next start.
+
+*File > Earlier versions…* lists the versions of all your Projects, the newest first. The one you
+open becomes a Project without a file, so nothing is replaced.
+
+The page *Saving* of the settings sets how often Spurwerk keeps a version and how many it keeps of each
+Project; the oldest ones go first. If you turn *Keep versions automatically* off, a crash loses
+everything since you last saved.
+
 ## If a file does not open {#problems}
 
 - **The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not

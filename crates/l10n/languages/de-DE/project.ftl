@@ -20,6 +20,7 @@ menu-edit = Bearbeiten
 
 command-new = Neu
 command-open = Öffnen …
+command-versions = Frühere Versionen …
 command-save = Speichern
 command-save-as = Speichern unter …
 
@@ -142,3 +143,38 @@ project-save-no-space = Für { $file } ist kein Platz mehr. Schaffe Platz oder s
 project-save-too-large = Das Projekt ist zu groß für eine Datei. { $file } wurde nicht verändert.
 project-save-damaged-original = { $file } ist die beschädigte Datei selbst und wird nicht ersetzt. Speichere die Kopie unter einem anderen Namen.
 project-save-not-written = { $file } kann nicht geschrieben werden. Speichere das Projekt in einem anderen Ordner.
+
+## Earlier versions, which the program keeps by itself, and what is left after a crash
+
+version-age = { $unit ->
+    [now] vor weniger als einer Minute
+    [minutes] { $count ->
+        [one] vor { $count } Minute
+       *[other] vor { $count } Minuten
+    }
+    [hours] { $count ->
+        [one] vor { $count } Stunde
+       *[other] vor { $count } Stunden
+    }
+   *[days] { $count ->
+        [one] vor { $count } Tag
+       *[other] vor { $count } Tagen
+    }
+}
+recovery-title = Ungespeicherte Änderungen wiederherstellen?
+recovery-text = Spurwerk wurde beendet, bevor die Änderungen an { $name } gespeichert waren. Eine Version wurde { $age } gesichert. Die Datei des Projekts ist unverändert.
+recovery-open = Wiederherstellen
+recovery-later = Nicht jetzt
+versions-title = Frühere Versionen
+versions-hint = Eine Version öffnet sich als neues Projekt ohne Datei. Die Datei, aus der sie stammt, bleibt, wie sie ist.
+versions-empty = Es gibt noch keine früheren Versionen. Spurwerk sichert welche, während du arbeitest und immer, wenn du speicherst.
+versions-list = Versionen
+versions-project = Projekt
+versions-kept = Gesichert
+versions-changes = Änderungen
+versions-unsaved = Nicht gespeichert
+versions-open = Öffnen
+autosave-failed-title = Keine Version gesichert
+autosave-no-space = Für Versionen deines Projekts ist kein Platz mehr frei. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.
+autosave-too-large = Das Projekt ist zu groß, um Versionen davon zu sichern. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren.
+autosave-not-written = Spurwerk kann seine Versionen deines Projekts nicht schreiben. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.

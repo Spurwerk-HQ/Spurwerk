@@ -3,7 +3,9 @@
 
 //! The open Project with its file, as the model thread owns it (04 §5.1).
 
+use std::mem;
 use std::sync::Arc;
+use std::time::Duration;
 
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
@@ -15,7 +17,10 @@ use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::WriteError;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
+use spwk_ui::api::Autosave;
+use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::Changes;
+use spwk_ui::api::KeptVersion;
 use spwk_ui::api::MissingPart;
 use spwk_ui::api::MissingReason;
 use spwk_ui::api::OpenFailure;
@@ -30,14 +35,15 @@ use spwk_ui::api::Work;
 use crate::project_files::FileJob;
 use crate::project_files::FileProblem;
 use crate::project_files::FileResult;
+use crate::project_files::VersionNote;
 
 /// What the model thread is told.
 #[derive(Debug)]
 pub(crate) enum Message {
     /// The window asks for something.
     Request(ProjectRequest),
-    /// A file is read or written.
-    File(FileResult),
+    /// A file is read or written, after which there are these earlier versions.
+    File(FileResult, Arc<[KeptVersion]>),
     /// The window is gone.
     End,
 }
@@ -59,18 +65,34 @@ pub(crate) struct Model {
     opening: u64,
     file: Option<FileLocation>,
     access: ProjectAccess,
-    /// How many jobs the file thread still has.
+    /// What a Project without a file is called, if it had a name before.
+    name: Option<String>,
+    /// How many jobs the file thread still has that the user waits for.
     jobs: usize,
+    autosave: Autosave,
+    /// The newest state that is kept as an earlier version, or was tried to be.
+    kept: Option<u64>,
+    /// Whether the user knows that no versions are kept.
+    has_told_failure: bool,
+    versions: Arc<[KeptVersion]>,
+    left_unsaved: Option<KeptVersion>,
 }
 
 impl Default for Model {
     fn default() -> Self {
         Self {
-            editor: Editor::unsaved(Project::default()),
+            editor: Editor::new(Project::default()),
             opening: 0,
             file: None,
             access: ProjectAccess::Editable,
-            jobs: 0,
+            name: None,
+            // The file thread tells first which versions there are.
+            jobs: 1,
+            autosave: Autosave::default(),
+            kept: None,
+            has_told_failure: false,
+            versions: Arc::default(),
+            left_unsaved: None,
         }
     }
 }
@@ -82,6 +104,7 @@ impl Model {
             project: Arc::new(self.editor.project().clone()),
             opening: self.opening,
             file: self.file.clone(),
+            name: self.name.clone(),
             access: self.access.clone(),
             changes: if self.editor.is_changed() {
                 Changes::Unsaved
@@ -95,6 +118,8 @@ impl Model {
             } else {
                 Work::Busy
             },
+            versions: Arc::clone(&self.versions),
+            left_unsaved: self.left_unsaved.clone(),
         }
     }
 
@@ -103,12 +128,8 @@ impl Model {
         let is_editable = self.access == ProjectAccess::Editable;
         let job = match request {
             ProjectRequest::New => {
-                *self = Self {
-                    jobs: self.jobs,
-                    opening: self.opening + 1,
-                    ..Self::default()
-                };
-                None
+                self.replace(Editor::new(Project::default()), None);
+                Some(FileJob::Note(VersionNote::Left))
             }
             ProjectRequest::Open(file) => Some(FileJob::Read(file)),
             ProjectRequest::Save if is_editable => {
@@ -131,14 +152,68 @@ impl Model {
                 self.editor.redo();
                 None
             }
+            ProjectRequest::Autosave(autosave) => {
+                self.autosave = autosave;
+                Some(FileJob::Note(VersionNote::Autosave(autosave)))
+            }
+            ProjectRequest::OpenVersion(key) => {
+                let mut versions = self.versions.iter();
+                let version = versions.find(|version| version.key == key);
+                version.cloned().map(FileJob::ReadVersion)
+            }
+            ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::Save | ProjectRequest::SaveAs(_) | ProjectRequest::Edit(_) | _ => None,
         };
         self.jobs += usize::from(job.is_some());
         Reaction { job, message: None }
     }
 
+    /// The time between two versions, or `None` while the user wants none.
+    pub(crate) fn autosave_interval(&self) -> Option<Duration> {
+        let minutes = self.autosave.interval.minutes().into();
+        (self.autosave.switch == AutosaveSwitch::On).then(|| Duration::from_mins(minutes))
+    }
+
+    /// Keeps the unsaved changes that no version holds yet.
+    pub(crate) fn autosave(&mut self) -> Option<FileJob> {
+        if !self.editor.is_changed() {
+            // The user took back what the last version holds.
+            let kept = self.kept.take();
+            return kept.map(|_| FileJob::Note(VersionNote::Undone));
+        }
+        let state = self.editor.state();
+        if self.autosave.switch == AutosaveSwitch::Off || self.kept == Some(state) {
+            return None;
+        }
+        self.kept = Some(state);
+        Some(FileJob::Keep {
+            file: self.file.clone(),
+            name: self.project_name(),
+            project: Box::new(self.editor.project().clone()),
+            state,
+        })
+    }
+
+    fn project_name(&self) -> Option<String> {
+        self.file
+            .as_ref()
+            .map(file_stem)
+            .or_else(|| self.name.clone())
+    }
+
+    /// Puts another Project in place of the open one.
+    fn replace(&mut self, editor: Editor, file: Option<FileLocation>) {
+        self.editor = editor;
+        self.opening += 1;
+        self.file = file;
+        self.name = None;
+        self.access = ProjectAccess::Editable;
+        self.kept = None;
+    }
+
     fn write(&self, file: FileLocation, protected: Option<FileLocation>) -> FileJob {
         FileJob::Write {
+            name: file_stem(&file),
             file,
             protected,
             project: Box::new(self.editor.project().clone()),
@@ -147,9 +222,36 @@ impl Model {
     }
 
     /// Takes over what the file thread did; returns what the user has to know.
-    pub(crate) fn file_done(&mut self, result: FileResult) -> Reaction {
-        self.jobs = self.jobs.saturating_sub(1);
+    pub(crate) fn file_done(
+        &mut self,
+        result: FileResult,
+        versions: Arc<[KeptVersion]>,
+    ) -> Reaction {
+        self.versions = versions;
+        let is_awaited = !matches!(result, FileResult::Kept(..));
+        self.jobs = self.jobs.saturating_sub(is_awaited.into());
         let message = match result {
+            FileResult::Started => {
+                let mut versions = self.versions.iter();
+                self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
+                None
+            }
+            FileResult::Noted => None,
+            FileResult::Kept(_, Ok(())) => {
+                self.has_told_failure = false;
+                None
+            }
+            FileResult::Kept(state, Err(problem)) => {
+                // The next attempt may succeed with the same state.
+                self.kept = self.kept.filter(|kept| *kept != state);
+                let is_told = mem::replace(&mut self.has_told_failure, true);
+                (!is_told).then(|| ProjectMessage::NotKept(save_problem(&problem)))
+            }
+            FileResult::ReadVersion(version, Ok(opened)) => self.open_version(version, opened),
+            FileResult::ReadVersion(version, Err(problem)) => Some(ProjectMessage::NotOpened(
+                version.name.unwrap_or_default(),
+                open_failure(problem),
+            )),
             FileResult::Read(file, Ok(opened)) => self.open(file, opened),
             FileResult::Read(file, Err(problem)) => Some(ProjectMessage::NotOpened(
                 file.name(),
@@ -159,6 +261,7 @@ impl Model {
                 self.file = Some(file);
                 self.access = ProjectAccess::Editable;
                 self.editor.mark_saved(state);
+                self.kept = None;
                 None
             }
             FileResult::Written(file, _, Err(problem)) => Some(ProjectMessage::NotSaved(
@@ -170,17 +273,37 @@ impl Model {
     }
 
     fn open(&mut self, file: FileLocation, opened: Opened<Project>) -> Option<ProjectMessage> {
-        self.editor = Editor::opened(opened.scope);
-        self.opening += 1;
-        self.file = Some(file);
-        self.access = match opened.access {
-            Access::Editable => ProjectAccess::Editable,
+        self.replace(Editor::new(opened.scope), Some(file));
+        self.limit(opened.access)
+    }
+
+    fn open_version(
+        &mut self,
+        version: KeptVersion,
+        opened: Opened<Project>,
+    ) -> Option<ProjectMessage> {
+        self.replace(Editor::recovered(opened.scope), None);
+        self.name = version.name;
+        self.kept = version.is_unsaved.then(|| self.editor.state());
+        self.limit(opened.access)
+    }
+
+    /// Limits what the user can do with the Project just opened; returns what there is to say.
+    fn limit(&mut self, access: Access) -> Option<ProjectMessage> {
+        self.access = match access {
+            Access::Editable => return None,
             Access::ReadOnly(parts) => {
                 ProjectAccess::ReadOnly(parts.into_iter().filter_map(missing_part).collect())
             }
         };
-        (self.access != ProjectAccess::Editable).then_some(ProjectMessage::OpenedReadOnly)
+        Some(ProjectMessage::OpenedReadOnly)
     }
+}
+
+/// The name of the Project in `file`.
+fn file_stem(file: &FileLocation) -> String {
+    let stem = file.as_path().file_stem().unwrap_or_default();
+    stem.to_string_lossy().into_owned()
 }
 
 fn missing_part(report: PartReport) -> Option<MissingPart> {
@@ -213,6 +336,7 @@ fn open_failure(problem: FileProblem) -> OpenFailure {
         FileProblem::File(_)
         | FileProblem::Read(_)
         | FileProblem::Write(_)
+        | FileProblem::Versions(_)
         | FileProblem::Protected => OpenFailure::Unreadable,
     }
 }
@@ -224,8 +348,9 @@ fn save_problem(problem: &FileProblem) -> SaveProblem {
         FileProblem::File(FileError::NoSpace) => SaveProblem::NoSpace,
         FileProblem::Write(WriteError::TooLarge) => SaveProblem::TooLarge,
         FileProblem::Protected => SaveProblem::DamagedOriginal,
-        FileProblem::File(_) | FileProblem::Read(_) | FileProblem::Write(_) => {
-            SaveProblem::NotWritten
-        }
+        FileProblem::File(_)
+        | FileProblem::Read(_)
+        | FileProblem::Write(_)
+        | FileProblem::Versions(_) => SaveProblem::NotWritten,
     }
 }

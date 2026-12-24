@@ -21,6 +21,7 @@ use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
+use spwk_theme::api::TABLE_DIALOG_WIDTH;
 use spwk_theme::api::TextToken;
 
 use crate::button::Button;
@@ -39,6 +40,8 @@ pub enum DialogKind {
     /// Input or a decision; the focus starts on the first field.
     #[default]
     Input,
+    /// A choice from a table, which has more width; the focus starts on the table.
+    List,
     /// Consent to something that undo cannot reverse; the focus starts on Cancel.
     Confirmation,
 }
@@ -205,7 +208,7 @@ impl<'a, A> Dialog<'a, A> {
         content: impl FnOnce(&mut Ui),
     ) -> Option<Answer> {
         let role = match self.kind {
-            DialogKind::Input => Role::Dialog,
+            DialogKind::Input | DialogKind::List => Role::Dialog,
             DialogKind::Confirmation => Role::AlertDialog,
         };
         let place = Container {
@@ -235,13 +238,18 @@ impl<'a, A> Dialog<'a, A> {
         })
     }
 
-    /// The width that shows all buttons in one row, where the window is wide enough.
+    /// The width that shows all buttons in one row, and a table well, where the window is wide enough.
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
         let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
+        let content = match self.kind {
+            DialogKind::List => TABLE_DIALOG_WIDTH.get(),
+            DialogKind::Input | DialogKind::Confirmation => 0.0,
+        };
         buttons
+            .max(content)
             .min(ui.content_rect().width())
             .max(MIN_DIALOG_WIDTH.get())
     }
@@ -258,7 +266,7 @@ impl<'a, A> Dialog<'a, A> {
         if gives_focus {
             opened.focus = InitialFocus::Given;
         }
-        if gives_focus && self.kind == DialogKind::Input {
+        if gives_focus && self.kind != DialogKind::Confirmation {
             ui.memory_mut(|memory| memory.move_focus(FocusDirection::Next));
         }
 

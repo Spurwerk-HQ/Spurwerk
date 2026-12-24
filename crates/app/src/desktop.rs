@@ -5,6 +5,7 @@
 
 use std::thread;
 
+use spwk_data_root::api::Section;
 use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
@@ -41,6 +42,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
     let mut themes = std::iter::once(&theme).chain(&user_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
+    let versions = session.data_root.section(Section::Autosave);
+    let versions = versions.map_err(|error| problems.push(StartError::DataRoot(error)));
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
@@ -48,7 +51,9 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
-        let mut desk = ModelThread::start(scope, &NativeFileService, storage, &session.log)?;
+        let files = &NativeFileService;
+        let mut desk = ModelThread::start(scope, files, storage, &session.log, versions.ok())?;
+        desk.ask(ProjectRequest::Autosave(preferences.autosave));
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
@@ -88,7 +93,6 @@ mod tests {
 
     use spwk_data_root::api::DataRoot;
     use spwk_data_root::api::ProgramVersion;
-    use spwk_data_root::api::Section;
     use spwk_testkit::api::TestFolder;
 
     use super::*;

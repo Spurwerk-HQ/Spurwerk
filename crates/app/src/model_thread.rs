@@ -7,10 +7,15 @@ use std::collections::VecDeque;
 use std::io;
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
+use std::sync::mpsc::RecvError;
+use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::Sender;
 use std::thread;
 use std::thread::Scope;
+use std::time::Duration;
+use std::time::Instant;
 
+use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_ports_storage::api::Storage;
 use spwk_project::api::Project;
@@ -24,8 +29,9 @@ use crate::log::logger::Logger;
 use crate::model::Message;
 use crate::model::Model;
 use crate::model::Reaction;
-use crate::project_files;
 use crate::project_files::FileJob;
+use crate::project_files::FileWorker;
+use crate::version_keeper::VersionKeeper;
 
 /// What the model thread tells the window after a message.
 #[derive(Debug)]
@@ -48,13 +54,14 @@ pub(crate) struct ModelThread {
 }
 
 impl ModelThread {
-    /// Starts the model thread and the file thread; `scope` ends only after the last file is
-    /// written.
+    /// Starts the model thread and the file thread, which keeps earlier versions in the folder
+    /// `versions`; `scope` ends only after the last file is written.
     pub(crate) fn start<'scope>(
         scope: &'scope Scope<'scope, '_>,
         files: &'scope dyn FileService,
-        mut storage: Box<dyn Storage<Scope = Project>>,
+        storage: Box<dyn Storage<Scope = Project>>,
         log: &'scope Logger,
+        versions: Option<FileLocation>,
     ) -> io::Result<Self> {
         let (requests, waiting) = mpsc::channel();
         let (window, published) = mpsc::channel();
@@ -63,7 +70,13 @@ impl ModelThread {
         thread::Builder::new()
             .name("project files".to_owned())
             .spawn_scoped(scope, move || {
-                project_files::work(files, storage.as_mut(), log, &waiting_jobs, &done);
+                let worker = FileWorker {
+                    files,
+                    storage,
+                    log,
+                    versions: VersionKeeper::open(files, log, versions),
+                };
+                worker.work(&waiting_jobs, &done);
             })?;
         thread::Builder::new()
             .name("model".to_owned())
@@ -115,19 +128,64 @@ impl Drop for ModelThread {
     }
 }
 
-/// Handles messages in their order and publishes the state after each.
+/// When the next version of the Project is due.
+#[derive(Debug, Default)]
+struct Schedule {
+    interval: Option<Duration>,
+    due: Option<Instant>,
+}
+
+impl Schedule {
+    /// Takes over the interval of the user; a new one starts over.
+    fn follow(&mut self, interval: Option<Duration>) {
+        if interval != self.interval {
+            self.interval = interval;
+            self.due = interval.map(|interval| Instant::now() + interval);
+        }
+    }
+
+    /// The next message, or `None` once a version is due.
+    fn next(&mut self, waiting: &Receiver<Message>) -> Result<Option<Message>, RecvError> {
+        let Some((due, interval)) = self.due.zip(self.interval) else {
+            return waiting.recv().map(Some);
+        };
+        let now = Instant::now();
+        if now < due {
+            match waiting.recv_timeout(due - now) {
+                Ok(message) => return Ok(Some(message)),
+                Err(RecvTimeoutError::Disconnected) => return Err(RecvError),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+        }
+        self.due = Some(Instant::now() + interval);
+        Ok(None)
+    }
+}
+
+/// Handles messages in their order and publishes the state after each. In between, it hands over a
+/// version of the Project whenever one is due.
 fn run(waiting: &Receiver<Message>, jobs: &Sender<FileJob>, window: &Sender<Published>) {
     let mut model = Model::default();
+    let mut schedule = Schedule::default();
     let mut handled = 0;
-    for message in waiting {
+    while let Ok(message) = schedule.next(waiting) {
         let Reaction { job, message } = match message {
-            Message::Request(request) => {
+            None => Reaction {
+                job: model.autosave(),
+                message: None,
+            },
+            Some(Message::Request(request)) => {
                 handled += 1;
                 model.request(request)
             }
-            Message::File(result) => model.file_done(result),
-            Message::End => return,
+            Some(Message::File(result, versions)) => model.file_done(result, versions),
+            Some(Message::End) => {
+                // Changes are left only if the window ended without asking the user.
+                let _received = model.autosave().map(|job| jobs.send(job));
+                return;
+            }
         };
+        schedule.follow(model.autosave_interval());
         if let Some(job) = job {
             // The file thread ends only after this one.
             let _received = jobs.send(job);
@@ -141,6 +199,5 @@ fn run(waiting: &Receiver<Message>, jobs: &Sender<FileJob>, window: &Sender<Publ
         let _received = window.send(published);
     }
 }
-
 #[cfg(test)]
 mod tests;

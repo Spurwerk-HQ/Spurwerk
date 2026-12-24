@@ -46,6 +46,10 @@ pub const MIN_WINDOW_HEIGHT: Dip = Dip::new(600.0);
 /// Smallest width of a dialog (design system 12 §3), which no theme changes.
 pub const MIN_DIALOG_WIDTH: Dip = Dip::new(320.0);
 
+/// Width of a dialog with a table (design system 12 §3) where the window has room for it, which no
+/// theme changes.
+pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
+
 /// Smallest width and height that the user can give a docked panel (design system 12 §1), which no
 /// theme changes.
 pub const MIN_PANEL_LENGTH: Dip = Dip::new(96.0);
