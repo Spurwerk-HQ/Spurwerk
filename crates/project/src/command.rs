@@ -42,6 +42,15 @@ pub enum Command {
         /// The layer it goes on.
         layer: ObjectId,
     },
+    /// Lays flex track.
+    PlaceFlex {
+        /// Its article.
+        article: Arc<Article>,
+        /// The way that it is bent to.
+        curve: Curve,
+        /// The layer it goes on.
+        layer: ObjectId,
+    },
     /// Places track of no article, one piece per curve.
     PlaceFree {
         /// The curves.

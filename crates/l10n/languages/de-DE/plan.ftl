@@ -42,8 +42,9 @@ plan-hand-joining = { $article } an { $piece }: gedreht um { $angle }°, Lücke 
 plan-hand-in-line = { $article } passt in { $piece }: gedreht um { $angle }°
 plan-hand-beside = { $article } neben { $piece }: gedreht um { $angle }°, Abstand { $distance }
 plan-free-end = Freies Ende von { $piece }, { $angle }°
-plan-drawn-straight = Gerade: { $length }
-plan-drawn-curve = Bogen: { $length }, Radius { $radius }
+plan-drawn-line = Gerade: { $length }, { $angle }°
+plan-drawn-bend = Bogen: { $length }, Radius { $radius }, { $angle }°
+plan-drawn-no-way = Dorthin führt kein Bogen ohne Knick
 plan-drawn-too-tight = Zu eng: Der Mindestradius beträgt { $radius }
 
 ## The ruler and the protractor

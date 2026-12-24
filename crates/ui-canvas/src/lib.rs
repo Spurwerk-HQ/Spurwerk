@@ -19,6 +19,7 @@ mod gpu;
 mod grid;
 mod hand;
 mod keyboard;
+mod laying;
 mod line_mesh;
 mod look;
 #[cfg(test)]

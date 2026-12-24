@@ -58,10 +58,12 @@ plan-hand-in-line = { $article } fits into { $piece }: turned { $angle }°
 plan-hand-beside = { $article } beside { $piece }: turned { $angle }°, distance { $distance }
 # Name of a free end of track for screen readers. $piece is the name of the piece, such as "Straight 3", $angle the direction in which the end points, against the clock from the right.
 plan-free-end = Free end of { $piece }, { $angle }°
-# Label beside the pointer while a straight is drawn. $length is its length with the unit.
-plan-drawn-straight = Straight: { $length }
-# Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit.
-plan-drawn-curve = Curve: { $length }, radius { $radius }
+# Label beside the pointer while a straight is drawn. $length is its length with the unit, $angle its direction, against the clock from the right.
+plan-drawn-line = Straight: { $length }, { $angle }°
+# Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit, $angle how far it turns against the clock.
+plan-drawn-bend = Curve: { $length }, radius { $radius }, { $angle }°
+# Label beside the pointer while no track leads there, because it would have to turn back.
+plan-drawn-no-way = No curve leads there without a kink
 # Label beside the pointer while no track can be drawn between two free ends. $radius is the minimum radius of the Project with the unit.
 plan-drawn-too-tight = Too tight: the minimum radius is { $radius }
 

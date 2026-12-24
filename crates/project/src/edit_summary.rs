@@ -74,7 +74,7 @@ impl EditSummary {
     pub(crate) fn of(command: &Command) -> Self {
         let (kind, pieces) = match command {
             Command::ChangeSettings(_) => (EditKind::Settings, 0),
-            Command::PlaceArticle { .. } => (EditKind::Place, 1),
+            Command::PlaceArticle { .. } | Command::PlaceFlex { .. } => (EditKind::Place, 1),
             Command::PlaceFree { curves, .. } => (EditKind::Place, curves.len()),
             Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),

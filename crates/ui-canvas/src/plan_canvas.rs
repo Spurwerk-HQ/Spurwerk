@@ -53,6 +53,7 @@ use crate::selection::Selection;
 use crate::tool::Tool;
 
 mod feedback;
+mod flex_in_hand;
 mod in_hand;
 mod keys;
 mod measuring;

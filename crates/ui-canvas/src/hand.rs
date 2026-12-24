@@ -9,6 +9,7 @@ use eframe::egui::Pos2;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
@@ -16,12 +17,14 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawnTrack;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
 
 use crate::gesture::Snapping;
 use crate::keyboard::Direction;
+use crate::laying::Laying;
 
 /// How far one command turns what joins nothing.
 const TURN_STEP: Angle = Angle::from_degrees(15.0);
@@ -36,6 +39,8 @@ pub(crate) struct Hand {
     placement: Placement,
     /// Whether the user moved the piece in small steps, which snapping would undo.
     is_nudged: bool,
+    /// Flex track whose start lies fast and whose end the user moves.
+    laying: Option<Laying>,
     /// Where the pointer was last seen, since only its movement takes the piece along.
     pub(crate) pointer: Option<Pos2>,
 }
@@ -78,6 +83,7 @@ impl Hand {
             own: EndpointIndex(0),
             placement: Placement::new(centre, Angle::ZERO),
             is_nudged: false,
+            laying: None,
             pointer: None,
         };
         let beside = beside.and_then(|piece| plan.open_ends_of(piece).last());
@@ -164,14 +170,50 @@ impl Hand {
         self.geometry().endpoint(index).unwrap_or(ORIGIN)
     }
 
-    /// Holds the leading endpoint at `point`.
+    pub(crate) const fn laying(&self) -> Option<Laying> {
+        self.laying
+    }
+
+    pub(crate) fn is_flex(&self) -> bool {
+        matches!(self.article.track.measures, Measures::Flex { .. })
+    }
+
+    /// Lets flex track begin where it is held; from now on its end follows the user.
+    pub(crate) fn begin(&mut self, plan: &TrackPlan, snapping: Snapping) {
+        let start = self.held(plan, snapping).end.reversed();
+        self.laying = Some(Laying::new(start, self.geometry().length()));
+    }
+
+    /// Takes the end of flex track back; returns whether there was one.
+    pub(crate) fn stop_laying(&mut self) -> bool {
+        self.laying.take().is_some()
+    }
+
+    /// Goes on behind flex track that was laid as `drawn` says.
+    pub(crate) fn go_on_behind(&mut self, drawn: &DrawnTrack) {
+        let end = drawn.curve.end();
+        self.placement = Placement::aligning(self.drawn(self.own), end.reversed());
+        self.is_nudged = false;
+        let length = self.geometry().length();
+        self.laying = drawn.end.is_none().then(|| Laying::new(end, length));
+    }
+
+    /// Holds the leading endpoint, or the end of flex track, at `point`.
     pub(crate) fn follow(&mut self, point: DVec2) {
+        if let Some(laying) = &mut self.laying {
+            laying.follow(point);
+            return;
+        }
         self.shift(point - self.end(self.own).position);
         self.is_nudged = false;
     }
 
     /// Moves the piece by `distance` in millimetres and keeps it there.
     pub(crate) fn nudge(&mut self, distance: DVec2, plan: &TrackPlan, snapping: Snapping) {
+        if let Some(laying) = &mut self.laying {
+            laying.nudge(distance, plan, snapping);
+            return;
+        }
         self.placement = self.held(plan, snapping).placement;
         self.shift(distance);
         self.is_nudged = true;
@@ -183,6 +225,10 @@ impl Hand {
 
     /// Joins the leading endpoint to `target`.
     pub(crate) fn join(&mut self, plan: &TrackPlan, target: EndpointRef) {
+        if let Some((laying, end)) = self.laying.as_mut().zip(plan.endpoint(target)) {
+            laying.follow(end.position);
+            return;
+        }
         if let Some(placement) = plan.placement_at(self.geometry(), self.own, target, false) {
             self.placement = placement;
             self.is_nudged = false;
@@ -192,6 +238,10 @@ impl Hand {
     /// Joins the nearest free end in the quarter around `direction`. A turnout also goes to the
     /// joints of straight lines, into which it fits.
     pub(crate) fn go(&mut self, direction: Direction, plan: &TrackPlan, snapping: Snapping) {
+        if let Some(laying) = &mut self.laying {
+            laying.go(direction, plan);
+            return;
+        }
         let held = self.held(plan, snapping);
         let target = match held.hold {
             Hold::Joint(target, _) => Some(target),
@@ -214,8 +264,11 @@ impl Hand {
     }
 
     /// Lets the next endpoint lead where the piece joins the plan, and turns it by a step to
-    /// `side` elsewhere.
+    /// `side` elsewhere. Flex track whose start lies fast does not turn.
     pub(crate) fn turn(&mut self, side: Side, plan: &TrackPlan, snapping: Snapping) {
+        if self.laying.is_some() {
+            return;
+        }
         let held = self.held(plan, snapping);
         if held.hold == Hold::Nothing {
             self.placement = self.placement.then(turn_step(held.end.position, side));

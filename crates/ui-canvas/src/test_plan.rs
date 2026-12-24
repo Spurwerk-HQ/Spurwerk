@@ -76,6 +76,12 @@ pub(crate) fn straight_article() -> Arc<Article> {
     article(9, "G100", Measures::Straight { length })
 }
 
+/// Flex track of 300 mm.
+pub(crate) fn flex_article() -> Arc<Article> {
+    let length = Value::plain(Length::from_millimetres(300.0));
+    article(10, "F300", Measures::Flex { length })
+}
+
 /// A turnout of 50 mm to the left.
 pub(crate) fn turnout_article() -> Arc<Article> {
     let measures = Measures::Turnout {

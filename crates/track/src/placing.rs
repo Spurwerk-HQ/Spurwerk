@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
@@ -62,6 +63,15 @@ impl NewPiece {
             geometry: Arc::new(TrackGeometry::of_curve(curve)),
             placement: Placement::IDENTITY,
             layer,
+        }
+    }
+
+    /// A piece of the flex track `article` along `curve`.
+    #[must_use]
+    pub fn flex(article: ArticleId, curve: Curve, layer: ObjectId) -> Self {
+        Self {
+            source: Source::Flex(article),
+            ..Self::free(curve, layer)
         }
     }
 

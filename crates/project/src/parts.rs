@@ -341,6 +341,28 @@ mod tests {
     }
 
     #[test]
+    fn one_run_of_flex_track_may_take_several_pieces() {
+        let mut editor = Editor::new(Project::default());
+        let length = Value::plain(mm(250.0));
+        let article = article(1, "F", Measures::Flex { length });
+        let curve = Curve::between(DVec2::ZERO, DVec2::new(600.0, 0.0)).unwrap();
+        let layer = editor.project().track().layers()[0].id;
+        let command = Command::PlaceFlex {
+            article,
+            curve,
+            layer,
+        };
+        editor.execute(command).unwrap();
+        let parts = editor.project().parts();
+        assert_eq!(
+            (parts[0].quantity, parts[0].length),
+            (Some(3), Some(mm(600.0)))
+        );
+        editor.undo().unwrap();
+        assert_eq!(editor.project().parts(), []);
+    }
+
+    #[test]
     fn parts_of_a_cut_article_count_as_one() {
         let mut editor = Editor::new(Project::default());
         let article = straight(1, "A1");

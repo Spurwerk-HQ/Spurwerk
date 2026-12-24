@@ -692,6 +692,10 @@ msgid "Click on the plan to place it. Near a free end of other track the piece j
 msgstr "Klicke auf den Plan, um es zu platzieren. In der Nähe eines freien Endes anderer Gleise verbindet es sich damit, und ein Ring markiert dieses Ende. Halte Alt, um es ohne Verbindung abzulegen."
 
 #: src/plan.md
+msgid "**Flexible track:** the first click fixes where it begins, and the second lays it to where the pointer is. In between, it bends with the pointer and joins free ends without a kink. It keeps the smallest radius that you set for the Project; where that is impossible, the text beside it says so and nothing is laid. A piece may be longer than the one you buy: the parts list counts how many pieces it takes. Press Esc to choose another beginning. You change its shape later with _Track > Change shape…_."
+msgstr "**Flexgleis:** Der erste Klick legt fest, wo es beginnt, der zweite verlegt es bis zum Zeiger. Dazwischen biegt es sich mit dem Zeiger und schließt ohne Knick an freie Enden an. Es hält den kleinsten Radius ein, den du für das Projekt festgelegt hast; wo das unmöglich ist, sagt es der Text daneben, und nichts wird verlegt. Ein Stück darf länger sein als das, das du kaufst: Die Stückliste zählt, wie viele Stücke es braucht. Mit Esc wählst du einen anderen Anfang. Seine Form änderst du später mit _Gleis > Form ändern …_."
+
+#: src/plan.md
 msgid "**Track side by side:** a straight that you hold near a straight goes to the distance its track system has between two tracks. If the system names none, that is the distance of the standard NEM 112 for the scale. A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the system. The text beside the piece says how far the two lie apart. With the keyboard, use _Track > Parallel track…_."
 msgstr "**Gleis nebeneinander:** Eine Gerade, die du neben eine Gerade hältst, rückt auf den Abstand, den ihr Gleissystem zwischen zwei Gleisen hat. Nennt das System keinen, gilt der Abstand der Norm NEM 112 für den Maßstab. Ein Bogen, den du neben einen Bogen hältst, geht um denselben Mittelpunkt, wenn die beiden benachbarte Radien des Systems haben. Der Text neben dem Stück sagt, wie weit die beiden auseinanderliegen. Mit der Tastatur nimmst du _Gleis > Parallelgleis …_."
 
@@ -772,8 +776,8 @@ msgid "The new track keeps the smallest radius that you set for the Project. If 
 msgstr "Das neue Gleis hält den kleinsten Radius ein, den du für das Projekt festgelegt hast. Ziehst du weiter zur Seite, bekommt der Bogen diesen Radius und endet so nah am Zeiger wie möglich."
 
 #: src/plan.md
-msgid "A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
-msgstr "Neben dem Mauszeiger stehen Länge und Radius. Halte Alt, um freie Enden in der Nähe nicht zu beachten. Mit Esc wählst du wieder aus."
+msgid "A label beside the pointer shows the length, the radius and the angle. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
+msgstr "Eine Beschriftung neben dem Zeiger zeigt Länge, Radius und Winkel. Halte Alt gedrückt, um freie Enden in der Nähe zu ignorieren. Mit Esc gehst du zurück zum Auswählen."
 
 #: src/plan.md
 msgid "You can also build piece by piece: _Add straight_ and _Add curve_ in the menu _Track_ add to the free end of the selected piece and select the new one. Set its exact length, radius and angle in the panel _Inspector_. If nothing is selected, the new piece lies below the rest of the plan."

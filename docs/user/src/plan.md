@@ -27,6 +27,12 @@ The panel *Catalogue* lists the articles you can lay. How they get there is desc
 3. Click on the plan to place it. Near a free end of other track the piece joins it, and a ring marks
    that end. Hold Alt to place it without joining.
 
+**Flexible track:** the first click fixes where it begins, and the second lays it to where the pointer is.
+In between, it bends with the pointer and joins free ends without a kink. It keeps the smallest radius that
+you set for the Project; where that is impossible, the text beside it says so and nothing is laid. A piece
+may be longer than the one you buy: the parts list counts how many pieces it takes. Press Esc to choose
+another beginning. You change its shape later with *Track > Change shape…*.
+
 **Track side by side:** a straight that you hold near a straight goes to the distance its track system has
 between two tracks. If the system names none, that is the distance of the standard NEM 112 for the scale.
 A curve that you hold near a curve goes around the same centre, if the two have neighbouring radii of the
@@ -57,7 +63,7 @@ Choose *Track > Draw track* and drag from one point to another.
 - The new track keeps the smallest radius that you set for the Project. If you drag further aside, the
   curve takes that radius and ends as near to the pointer as it can.
 
-A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press
+A label beside the pointer shows the length, the radius and the angle. Hold Alt to ignore free ends nearby. Press
 Esc to go back to selecting.
 
 You can also build piece by piece: *Add straight* and *Add curve* in the menu *Track* add to the free end

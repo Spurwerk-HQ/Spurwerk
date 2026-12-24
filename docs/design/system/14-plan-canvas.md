@@ -110,6 +110,10 @@ not the last one can be deleted, so no object disappears with its layer.
   A straight beside a straight goes to the track spacing of its track system, or else to that of the
   standard for its scale, and a curve beside a curve of the next radius of the system goes around the
   same centre. Ends that are close lie side by side, and the label names the piece and the distance.
+  Flexible track takes two steps: the first click or Enter fixes its start, then its end follows the
+  pointer and the arrow keys, and the second lays it. It joins free endpoints without a kink, and its
+  label gives length, radius and turn, or says why it cannot be laid there; it stays in hand then.
+  Escape frees the start first.
 - With the keyboard, a piece in hand starts at a free end of the focused piece (part 04 §6 item 9):
 
   | Key | Action |

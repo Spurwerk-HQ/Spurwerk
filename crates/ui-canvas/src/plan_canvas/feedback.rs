@@ -11,6 +11,7 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
@@ -191,13 +192,9 @@ impl PlanCanvas {
         let minimum = view.project.settings().minimum_radius();
         let drawn = match track.draw(from, to, reach, minimum) {
             Ok(drawn) => drawn,
-            Err(Undrawn::NoWay) => return,
-            Err(Undrawn::TooTight) => {
-                if let Some((pointer, minimum)) = ui.pointer_latest_pos().zip(minimum) {
-                    let radius = view.translator.length_with_unit(minimum, view.lengths);
-                    let values = Arguments::new().text("radius", &radius);
-                    let id = MessageId::new("plan-drawn-too-tight");
-                    marks.label(pointer, view.translator.text_with(id, &values));
+            Err(reason) => {
+                if let Some(pointer) = ui.pointer_latest_pos() {
+                    marks.label(pointer, undrawn_text(reason, view));
                 }
                 return;
             }
@@ -282,18 +279,43 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
     }
 }
 
+/// Why no track is drawn.
+pub(super) fn undrawn_text(reason: Undrawn, view: PlanView<'_>) -> String {
+    let translator = view.translator;
+    let minimum = view.project.settings().minimum_radius();
+    match (reason, minimum) {
+        (Undrawn::TooTight, Some(minimum)) => {
+            let radius = translator.length_with_unit(minimum, view.lengths);
+            let values = Arguments::new().text("radius", &radius);
+            translator.text_with(MessageId::new("plan-drawn-too-tight"), &values)
+        }
+        (Undrawn::NoWay, _) | (Undrawn::TooTight, None) => {
+            let id = MessageId::new("plan-drawn-no-way");
+            translator.text(id).into_owned()
+        }
+    }
+}
+
 /// The measures of the track that is drawn.
-fn drawn_text(drawn: &DrawnTrack, view: PlanView<'_>) -> String {
+pub(super) fn drawn_text(drawn: &DrawnTrack, view: PlanView<'_>) -> String {
     let translator = view.translator;
     let measure = |length| translator.length_with_unit(length, view.lengths);
     let length = measure(drawn.curve.length());
+    let degrees = |angle: Angle| Number {
+        value: angle.normalised().degrees(),
+        decimals: 1,
+    };
+    let (start, end) = (drawn.curve.start(), drawn.curve.end());
     if drawn.curve.shape() == Shape::Straight {
-        let values = Arguments::new().text("length", &length);
-        return translator.text_with(MessageId::new("plan-drawn-straight"), &values);
+        let values = Arguments::new()
+            .text("length", &length)
+            .number("angle", degrees(start.direction));
+        return translator.text_with(MessageId::new("plan-drawn-line"), &values);
     }
     let radius = measure(drawn.curve.tightest().radius().unwrap_or(Length::ZERO));
     let values = Arguments::new()
         .text("length", &length)
-        .text("radius", &radius);
-    translator.text_with(MessageId::new("plan-drawn-curve"), &values)
+        .text("radius", &radius)
+        .number("angle", degrees(end.direction - start.direction));
+    translator.text_with(MessageId::new("plan-drawn-bend"), &values)
 }

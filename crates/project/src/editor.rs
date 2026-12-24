@@ -191,6 +191,19 @@ impl Editor {
         Some(Outcome { track })
     }
 
+    /// Places pieces of `articles`, numbered from `first_id` on.
+    fn place(
+        &mut self,
+        pieces: Vec<NewPiece>,
+        articles: &[Arc<Article>],
+        first_id: ObjectId,
+    ) -> Result<Edit, CommandError> {
+        let tolerance = self.project.settings.tolerance();
+        let edit = self.project.track.place(pieces, first_id, tolerance)?;
+        self.use_articles(articles)?;
+        Ok(edit)
+    }
+
     fn changes(&mut self, command: Command) -> Result<Changes, CommandError> {
         let plan = &self.project.track;
         let tolerance = self.project.settings.tolerance();
@@ -205,19 +218,21 @@ impl Editor {
                 layer,
             } => {
                 let piece = NewPiece::of_article(&article, placement, layer);
-                let edit = plan.place([piece], new_id?, tolerance)?;
-                self.use_articles(&[article])?;
-                edit
+                self.place(vec![piece], &[article], new_id?)?
+            }
+            Command::PlaceFlex {
+                article,
+                curve,
+                layer,
+            } => {
+                let piece = NewPiece::flex(article.id, curve, layer);
+                self.place(vec![piece], &[article], new_id?)?
             }
             Command::PlaceFree { curves, layer } => {
                 let pieces = curves.into_iter().map(|curve| NewPiece::free(curve, layer));
-                plan.place(pieces, new_id?, tolerance)?
+                self.place(pieces.collect(), &[], new_id?)?
             }
-            Command::PlaceMany { articles, pieces } => {
-                let edit = plan.place(pieces, new_id?, tolerance)?;
-                self.use_articles(&articles)?;
-                edit
-            }
+            Command::PlaceMany { articles, pieces } => self.place(pieces, &articles, new_id?)?,
             Command::Paste {
                 copied,
                 movement,
