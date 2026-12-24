@@ -1,6 +1,6 @@
 # Runbook
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 Operational procedures: how the project's machines are set up for a measurement or a check, and
 how a release, a security review or a hardware test is carried out. Each procedure says what it
@@ -9,11 +9,10 @@ needs, its steps, and how its result is checked.
 | Procedure | What it covers |
 |---|---|
 | [Reference profile](reference-profile.md) | Applying and checking the reference profile of [03](../plan/03-requirements.md) §4.17 on the reference hardware before a performance target is measured |
-
-M0 adds the release checklist and the security-review checklist (O-70), the checklist for the
-screen-reader pass through the user guide (ADR-0019), the checklist for @greluc's screen-reader
-check of the app before 1.0 (O-73), the checklist for the check of exported PDFs that needs a
-person, with a layout book of every document kind (ADR-0013 rule 7), the hardware-test procedure
-with the
-equipment @greluc provides for it, and the test machines of the platform table in 03 §4.17
-([05](../plan/05-roadmap.md) M0a).
+| [Release checklist](release.md) | Making and checking a pre-release and a release, with every point that the acceptance of M9 names (O-70, R-SEC-6, R-SEC-12) |
+| [Security-review checklist](security-review.md) | Reviewing a new parser or network service, and the record in `docs/security-reviews/` (O-70) |
+| [Screen-reader pass through the user guide](user-guide-screen-reader.md) | Reading the guide with a screen reader per milestone (ADR-0019) |
+| [Screen-reader check of the app](app-screen-reader.md) | Planning, wiring, driving and the emergency stop with NVDA, Narrator and Orca before 1.0 (O-73) |
+| [Check of exported PDFs](pdf-check.md) | A layout book of every document kind, checked by a person (ADR-0013 rule 7) |
+| [Hardware-test procedure](hardware-test.md) | Asking for, running and recording an opt-in test on real hardware, and capturing its traffic (O-69) |
+| [Test machines](test-machines.md) | The machine, runner or container behind each minimum version of the platform table, and the gaps (O-40, O-68) |
