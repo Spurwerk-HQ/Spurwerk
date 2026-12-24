@@ -282,11 +282,15 @@ impl Editor {
             Command::Disconnect(end) => plan.disconnect(end)?,
             Command::Insulate(end, insulation) => plan.insulate(end, insulation)?,
             Command::Separate(pieces) => plan.separate(&pieces)?,
-            Command::Bridge(one, other) => {
+            Command::Bridge { ends, kind } => {
                 let minimum = self.project.settings().minimum_radius();
-                plan.bridge(one, other, new_id?, minimum, tolerance)?
+                plan.bridge(ends, kind, new_id?, minimum, tolerance)?
             }
-            Command::Split { piece, point } => plan.split(piece, DVec2::from(point), new_id?)?,
+            Command::Split {
+                piece,
+                point,
+                cutting,
+            } => plan.split(piece, DVec2::from(point), new_id?, cutting)?,
             Command::Merge(end) => plan.merge(end)?,
             Command::Reshape { piece, curves } => plan.reshape(piece, curves, tolerance)?,
             Command::Ease { pieces, length } => {

@@ -5,9 +5,13 @@
 
 pub use crate::beside::Beside;
 pub use crate::clipping::Clipping;
+pub use crate::closing::Bridge;
+pub use crate::closing::BridgeKind;
+pub use crate::closing::ClosingMove;
 pub use crate::connecting::Tolerance;
 pub use crate::connection::Connection;
 pub use crate::connection::Insulation;
+pub use crate::cutting::Cutting;
 pub use crate::drawing::DrawnTrack;
 pub use crate::drawing::Undrawn;
 pub use crate::drawing_object::Dimension;

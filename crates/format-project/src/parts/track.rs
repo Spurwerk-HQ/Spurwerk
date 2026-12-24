@@ -94,7 +94,7 @@ struct LayerValue {
     colour: Option<[u8; 3]>,
 }
 
-/// A track piece. It has an article, a geometry or, as flex track, both.
+/// A track piece. It has an article, a geometry or, as flex track or as a part of an article, both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -106,9 +106,12 @@ struct PieceValue {
     /// The article, listed in the part `articles`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     article: Option<Uuid>,
-    /// The shape of free track, or of flex track as it was bent and cut.
+    /// The shape of free track, of flex track as it was bent and cut, or of a part of an article.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     geometry: Option<GeometryValue>,
+    /// Whether the piece was cut from an article that is no flex track; `false` if it is left out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    cut: bool,
     /// Where the piece lies.
     placement: PlacementValue,
     /// Whether the piece is locked.
@@ -176,6 +179,7 @@ impl From<&Piece> for PieceValue {
             layer: piece.layer.into(),
             article: piece.source.article().map(Uuid::from),
             geometry: shape.map(GeometryValue::from),
+            cut: matches!(piece.source, Source::Cut(_)),
             placement: PlacementValue {
                 at_mm: point(placement.offset()),
                 rotation_deg: placement.rotation().into(),
@@ -297,6 +301,8 @@ impl PieceValue {
         let article = self.article.map(ArticleId::try_from).transpose()?;
         let own = self.geometry.map(TrackGeometry::try_from).transpose()?;
         let (source, geometry) = match (article, own) {
+            (Some(article), Some(own)) if self.cut => (Source::Cut(article), Some(Arc::new(own))),
+            _ if self.cut => return Err(Invalid),
             (Some(article), Some(own)) => (Source::Flex(article), Some(Arc::new(own))),
             (Some(article), None) => {
                 let shape = shapes.get(&article).map(Arc::clone);

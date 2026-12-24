@@ -48,6 +48,7 @@ mod findings;
 mod full_screen;
 mod help;
 mod imports;
+mod joining;
 mod layers;
 mod parts;
 mod paths;

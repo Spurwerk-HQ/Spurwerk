@@ -12,6 +12,8 @@ use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
 use spwk_project::api::Command;
 use spwk_theme::api::LengthToken;
+use spwk_track::api::Cutting;
+use spwk_track::api::Source;
 
 use super::PlanAccess;
 use super::PlanCanvas;
@@ -123,13 +125,19 @@ impl PlanCanvas {
 
     /// Cuts the piece at `place`.
     fn cut(&self, view: PlanView<'_>, place: DVec2, reach: f64) -> Option<PlanRequest> {
-        let piece = self.plan.piece_at(place, reach)?;
-        let can_cut =
-            view.access == PlanAccess::Editable && view.project.track().is_editable(piece);
-        can_cut.then(|| {
+        let track = view.project.track();
+        let piece = track.piece(self.plan.piece_at(place, reach)?)?;
+        if view.access != PlanAccess::Editable || !track.is_editable(piece.id) {
+            return None;
+        }
+        let is_whole = matches!(piece.source, Source::Article(_));
+        Some(if is_whole && piece.only_way().is_some() {
+            PlanRequest::CutArticle(piece.id, place)
+        } else {
             PlanRequest::Edit(Command::Split {
-                piece,
+                piece: piece.id,
                 point: place.into(),
+                cutting: Cutting::LooseTrack,
             })
         })
     }

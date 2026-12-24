@@ -9,11 +9,11 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_project::api::Command as Edit;
-use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Cutting;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
@@ -21,6 +21,8 @@ use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::turn_step;
 
+use crate::cut_dialog::CutDialog;
+use crate::joining::Joining;
 use crate::project_desk::ProjectAccess;
 use crate::shape_dialog::ShapeDialog;
 use crate::shape_dialog::ShapeUse;
@@ -164,7 +166,9 @@ impl TrackCommand {
                 Self::Ease => track
                     .eased_joint(objects)
                     .is_some_and(|joint| joint.pieces().all(|piece| track.is_editable(piece))),
-                Self::Join | Self::Halve | Self::Merge => self.edit(situation).is_some(),
+                Self::Join => free_pair(situation).is_some(),
+                Self::Halve => middle(situation).is_some(),
+                Self::Merge => self.edit(situation).is_some(),
             }
     }
 
@@ -197,12 +201,25 @@ impl TrackCommand {
         }
     }
 
-    /// What the command does to the Project.
+    /// The question that the command asks before it cuts an article.
+    pub(crate) fn cut_dialog(self, situation: &Situation<'_>) -> Option<CutDialog> {
+        let (piece, point) = (self == Self::Halve).then(|| middle(situation))??;
+        let piece = matches!(piece.source, Source::Article(_)).then_some(piece.id)?;
+        Some(CutDialog { piece, point })
+    }
+
+    /// How the command joins the two selected pieces.
+    pub(crate) fn joining(self, situation: &Situation<'_>) -> Option<Joining> {
+        let ends = (self == Self::Join).then(|| free_pair(situation))??;
+        Joining::of(&situation.project.project, ends)
+    }
+
+    /// What the command does to the Project without asking.
     pub(crate) fn edit(self, situation: &Situation<'_>) -> Option<Edit> {
         let track = situation.project.project.track();
         let selection = situation.selection;
         match self {
-            Self::Parallel | Self::Ease | Self::NewShape | Self::ChangeShape => None,
+            Self::Parallel | Self::Join | Self::Ease | Self::NewShape | Self::ChangeShape => None,
             Self::Turn(_) if situation.hand == HandState::Holding => None,
             Self::Turn(side) => {
                 let pieces = selection.objects();
@@ -223,21 +240,14 @@ impl TrackCommand {
                     Curve::arc(start, radius, side, ADDED_TURN).ok()
                 })
             }
-            Self::Join => {
-                let [one, other] = editable_pair(situation)?;
-                join(
-                    &situation.project.project,
-                    track.nearest_open_ends(one, other)?,
-                )
-            }
             Self::Separate => Some(Edit::Separate(selection.objects().clone())),
             Self::Halve => {
-                let piece = chosen_piece(situation).filter(|piece| has_free_shape(piece))?;
-                let [curve] = piece.curves().try_into().ok()?;
-                let middle = curve.pose_at(curve.length() * 0.5);
-                Some(Edit::Split {
+                let (piece, point) = middle(situation)?;
+                let is_loose = !matches!(piece.source, Source::Article(_));
+                is_loose.then(|| Edit::Split {
                     piece: piece.id,
-                    point: middle.position.into(),
+                    point: point.into(),
+                    cutting: Cutting::LooseTrack,
                 })
             }
             Self::Merge => {
@@ -318,20 +328,28 @@ fn editable_pair(situation: &Situation<'_>) -> Option<[ObjectId; 2]> {
         .then_some([*one, *other])
 }
 
+/// The nearest free ends of the two selected pieces.
+fn free_pair(situation: &Situation<'_>) -> Option<[EndpointRef; 2]> {
+    let [one, other] = editable_pair(situation)?;
+    situation
+        .project
+        .project
+        .track()
+        .nearest_open_ends(one, other)
+}
+
+/// The selected piece and its middle, if it has one way that can be cut.
+fn middle<'a>(situation: &Situation<'a>) -> Option<(&'a Piece, DVec2)> {
+    let piece = chosen_piece(situation)?;
+    piece.only_way()?;
+    let [curve] = piece.curves().try_into().ok()?;
+    let middle: Pose = Curve::pose_at(&curve, curve.length() * 0.5);
+    Some((piece, middle.position))
+}
+
 const fn has_free_shape(piece: &Piece) -> bool {
     match piece.source {
         Source::Free | Source::Flex(_) => true,
-        Source::Article(_) => false,
+        Source::Article(_) | Source::Cut(_) => false,
     }
-}
-
-/// Joins two free ends that meet and closes the gap between others.
-fn join(project: &Project, [one, other]: [EndpointRef; 2]) -> Option<Edit> {
-    let (track, tolerance) = (project.track(), project.settings().tolerance());
-    let meet = tolerance.joins(track.endpoint(one)?, track.endpoint(other)?);
-    Some(if meet {
-        Edit::Connect(one, other)
-    } else {
-        Edit::Bridge(one, other)
-    })
 }

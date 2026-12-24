@@ -375,6 +375,10 @@ project-settings-joints = Joints
 project-settings-joint-gap = Largest gap
 # Label of the field for the greatest angle between two ends of track that are joined.
 project-settings-joint-kink = Largest kink
+# Label of a field: up to which distance the command "Join" moves track to close the gap between two ends.
+project-settings-closing-gap = Gap that moving closes
+# Label of a field: up to which angle the command "Join" turns track to bring two ends together.
+project-settings-closing-kink = Kink that turning closes
 # Heading of the fields for what helps to draw the plan.
 project-settings-plan = Plan
 # Label of the field for the distance between the dots behind the plan.

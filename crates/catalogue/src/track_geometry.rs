@@ -150,6 +150,13 @@ impl TrackGeometry {
         &self.positions
     }
 
+    /// The length of the longest way.
+    #[must_use]
+    pub fn length(&self) -> Length {
+        let lengths = self.routes().map(Route::length);
+        lengths.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
+    }
+
     /// Every way in every position.
     pub fn routes(&self) -> impl Iterator<Item = &Route> {
         self.positions.iter().flat_map(|position| &position.routes)

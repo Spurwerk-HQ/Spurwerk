@@ -30,9 +30,12 @@ pub enum Refusal {
     /// The endpoints do not meet within the tolerance.
     #[error("the endpoints do not meet")]
     Apart,
-    /// Only free and flex track can be cut or joined.
+    /// The piece has a fixed shape, or several ways.
     #[error("an article cannot be cut or joined")]
     FixedShape,
+    /// All track that could close the gap is tighter than the minimum radius.
+    #[error("the track would be tighter than the minimum radius")]
+    TooTight,
     /// No article is known that looks like the mirror image of this one.
     #[error("the article has no mirrored counterpart")]
     NoCounterpart,

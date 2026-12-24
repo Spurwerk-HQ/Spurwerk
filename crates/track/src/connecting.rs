@@ -208,6 +208,7 @@ mod tests {
     use spwk_geometry::api::Placement;
 
     use super::*;
+    use crate::cutting::Cutting;
     use crate::test_track::id;
     use crate::test_track::line_of;
 
@@ -262,7 +263,10 @@ mod tests {
             index: EndpointIndex(1),
         };
         for (edit, expected) in [
-            (before.split(id(2), middle, id(9)), Insulation::Left),
+            (
+                before.split(id(2), middle, id(9), Cutting::LooseTrack),
+                Insulation::Left,
+            ),
             (before.merge(behind), Insulation::Left),
             (mirrored, Insulation::Right),
         ] {

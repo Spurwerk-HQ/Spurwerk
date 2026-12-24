@@ -144,8 +144,17 @@ not the last one can be deleted, so no object disappears with its layer.
   brand; where the Catalogue holds none, a dialog names the articles and nothing changes. Groups of
   joined pieces line up with the group that holds the focused piece by the place or the direction in
   which they begin.
+- **Preview:** while a dialog for new track is open, the canvas shows that track as an outline in
+  `selection.indicator`, as while the user draws.
+- **Joining** closes the gap between the nearest free ends of two selected pieces. Ends within the limit
+  of the Project settings meet by moving the smaller group of joined pieces, and a toast says how far
+  it moved and turned. Otherwise new track fills the gap, no tighter than the minimum radius. Where
+  several kinds of track fit, an input dialog lets the user choose and names the smallest radius and
+  the length. Where none fits, a toast says why.
+- **Cutting** free and flexible track needs no question. For an article, a confirmation dialog asks first,
+  because its parts cannot be joined into one piece again.
 - **Parallel track and easements** open an input dialog from the menu "Track". Its first choice is that
-  of the standard for the scale or gauge of the Project, its text names the resulting measures, and
+  of the track system of the pieces, or else of the standard for the scale or gauge of the Project, its text names the resulting measures, and
   what does not fit is said as an error in the dialog while its fields stay open. The easement of two
   pieces is found again by selecting the same two, the easement itself or all three.
 - **Track by its measures** opens an input dialog from the menu "Track", for a new piece at the free end
@@ -230,6 +239,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 | Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |
 | Layer, overlay | `Group` | `Group` | "Overlay polarity" | None |
 
+- While a joint of the plan is insulated, the object list has a column that says which rails.
 - The object list is a table ([12](12-components-containers.md) §5) of every object of the canvas
   with its name, which begins with its kind, its layer and its state, filtered by the view; it
   shares the selection with the canvas.

@@ -53,12 +53,14 @@ pub(crate) enum ShapeUse {
 }
 
 /// What the user has entered so far.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct ShapeDialog {
     purpose: ShapeUse,
     /// The way of the piece now, or where new track would begin.
     before: Curve,
     shape: TrackShape,
+    /// The track that the measures make.
+    curves: Vec<Curve>,
 }
 
 impl ShapeDialog {
@@ -67,7 +69,13 @@ impl ShapeDialog {
             purpose,
             before,
             shape: TrackShape::of(&before),
+            curves: Vec::new(),
         }
+    }
+
+    /// The track that the user would get now.
+    pub(crate) fn curves(&self) -> &[Curve] {
+        &self.curves
     }
 
     /// Shows the dialog until the user decides.
@@ -85,23 +93,24 @@ impl ShapeDialog {
         };
         let (title, action) = (translator.text(title), translator.text(action));
         let cancel = translator.text(MessageId::new("dialog-cancel"));
-        let mut curves = None;
         let outcome = Dialog::new("shape", &title, &cancel)
             .action(ActionKind::Default, &action, ())
             .show(ui, form.kit, |ui| {
                 self.choice(ui, form);
                 fields(ui, form, &mut self.shape);
-                curves = self.result(ui, form);
+                self.curves = self.result(ui, form).unwrap_or_default();
             });
         match outcome {
             DialogOutcome::Open => DialogOutcome::Open,
             DialogOutcome::Cancelled => DialogOutcome::Cancelled,
-            DialogOutcome::Chosen(()) => curves.map_or(DialogOutcome::Open, |curves| {
+            DialogOutcome::Chosen(()) if self.curves.is_empty() => DialogOutcome::Open,
+            DialogOutcome::Chosen(()) => {
+                let curves = self.curves.clone();
                 DialogOutcome::Chosen(match self.purpose {
                     ShapeUse::New(layer) => Edit::PlaceFree { curves, layer },
                     ShapeUse::Change(piece) => Edit::Reshape { piece, curves },
                 })
-            }),
+            }
         }
     }
 

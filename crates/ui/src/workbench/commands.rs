@@ -9,6 +9,7 @@ use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::CommandError;
 use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
@@ -25,6 +26,8 @@ use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::drawing_command::DrawingAction;
 use crate::easement_dialog::EasementDialog;
+use crate::joining;
+use crate::joining::Joining;
 use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::parallel_dialog::ParallelDialog;
@@ -32,6 +35,7 @@ use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ArticleObstacle;
 use crate::project_flow::ProjectFlow;
+use crate::refusal_text;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
 use crate::track_command::TrackCommand;
@@ -80,10 +84,15 @@ impl Workbench {
             }
             Command::Track(command) => {
                 let edit = command.edit(&situation);
-                let shape = command.shape_dialog(&situation);
+                let shape = command.shape_dialog(&situation).map(OpenDialog::Shape);
+                let cut = command.cut_dialog(&situation).map(OpenDialog::Cut);
+                let joining = command.joining(&situation);
                 self.run_on_track(ui, command, edit);
-                if let Some(dialog) = shape {
-                    self.dialog = Some(OpenDialog::Shape(dialog));
+                if let Some(dialog) = shape.or(cut) {
+                    self.dialog = Some(dialog);
+                }
+                if let Some(joining) = joining {
+                    self.join(ui, joining);
                 }
             }
             Command::Use(tool) => {
@@ -211,8 +220,9 @@ impl Workbench {
         match command {
             TrackCommand::Turn(side) => self.views.turn_in_hand(side),
             TrackCommand::Parallel => {
-                let settings = self.project.state().project.settings();
-                self.dialog = Some(OpenDialog::Parallel(ParallelDialog::new(settings)));
+                let pieces = self.views.selection().objects();
+                let dialog = ParallelDialog::new(self.project.state(), pieces, &self.translator);
+                self.dialog = Some(OpenDialog::Parallel(dialog));
             }
             TrackCommand::Ease => {
                 let project = &self.project.state().project;
@@ -236,6 +246,32 @@ impl Workbench {
                 self.views.await_new(self.project.state());
             }
             self.project.ask(context, ProjectRequest::Edit(edit));
+        }
+        context.request_repaint();
+    }
+}
+
+impl Workbench {
+    /// Brings two free ends together, asks how, or tells the user why they stay apart.
+    fn join(&mut self, context: &Context, joining: Joining) {
+        match joining {
+            Joining::Edit(edit) => self.project.ask(context, ProjectRequest::Edit(edit)),
+            Joining::Move(closing) => {
+                let unit = self.preferences.lengths;
+                self.toasts
+                    .push(joining::moved(&closing, unit, &self.translator));
+                let edit = Edit::Move {
+                    pieces: closing.pieces,
+                    movement: closing.movement,
+                };
+                self.project.ask(context, ProjectRequest::Edit(edit));
+            }
+            Joining::Choose(dialog) => self.dialog = Some(OpenDialog::Join(dialog)),
+            Joining::Refused(refusal) => {
+                let reason = CommandError::Track(refusal);
+                self.toasts
+                    .push(refusal_text::refused(reason, &self.translator));
+            }
         }
         context.request_repaint();
     }

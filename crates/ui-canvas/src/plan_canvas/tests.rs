@@ -104,6 +104,7 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     project = Arc::new(desk.editor.project().clone());
                 }
                 let view = PlanView {
+                    preview: &[],
                     kit: &kit,
                     translator: &translator,
                     project: &project,

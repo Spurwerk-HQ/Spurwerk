@@ -87,7 +87,7 @@ impl EditSummary {
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
             Command::Insulate(..) => (EditKind::Insulate, 0),
-            Command::Bridge(..) => (EditKind::Bridge, 0),
+            Command::Bridge { .. } => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
             Command::Reshape { .. } => (EditKind::Reshape, 0),

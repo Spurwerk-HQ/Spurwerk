@@ -13,6 +13,7 @@ use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use glam::DVec2;
+use spwk_geometry::api::Curve;
 use spwk_l10n::api::Translator;
 use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
@@ -78,6 +79,8 @@ pub struct PlanView<'a> {
     pub grid_snap: GridSnap,
     /// What the checks found, the worst first.
     pub findings: &'a [Finding],
+    /// Track that the user is about to lay in a dialog.
+    pub preview: &'a [Curve],
 }
 
 /// Whether the user can change the plan.
@@ -101,6 +104,8 @@ pub enum PlanRequest {
     OpenFinding(usize),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
+    /// Asks whether to cut this article at this place.
+    CutArticle(ObjectId, DVec2),
 }
 
 /// The plan of the layout as the user sees it, kept from frame to frame.

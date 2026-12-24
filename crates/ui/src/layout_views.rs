@@ -11,6 +11,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
+use spwk_geometry::api::Curve;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
@@ -36,6 +37,7 @@ use spwk_ui_kit::api::Paragraph;
 
 use crate::catalogue_panel::CataloguePanel;
 use crate::catalogue_panel::CatalogueRequest;
+use crate::cut_dialog::CutDialog;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
@@ -66,6 +68,8 @@ pub(crate) struct LayoutViews {
     requests: Vec<ViewRequest>,
     /// The last ID before pieces were asked for that are to be selected.
     awaited: Option<ObjectId>,
+    /// Track that a dialog would lay.
+    preview: Vec<Curve>,
 }
 
 /// What the user wants beyond the views.
@@ -83,6 +87,8 @@ pub(crate) enum ViewRequest {
     Describe(Arc<Article>),
     /// Goes to the imported data sets.
     ShowDataSets,
+    /// Asks whether to cut an article.
+    Cut(CutDialog),
 }
 
 /// What the views are shown with.
@@ -174,6 +180,16 @@ impl LayoutViews {
         self.canvas.zoom(zoom);
     }
 
+    /// Shows track in the plan that a dialog would lay; returns whether it is other track than
+    /// before.
+    pub(crate) fn preview(&mut self, curves: &[Curve]) -> bool {
+        let is_new = self.preview != curves;
+        if is_new {
+            self.preview = curves.to_vec();
+        }
+        is_new
+    }
+
     /// Brings `place` into view.
     pub(crate) const fn reveal(&mut self, place: DVec2) {
         self.canvas.reveal(place);
@@ -239,6 +255,7 @@ impl LayoutViews {
             layer: self.layer_of_new_track(&context.state.project),
             grid_snap: self.grid_snap,
             findings: &context.state.findings,
+            preview: &self.preview,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
         self.follow_request(request, context.state);
@@ -257,6 +274,10 @@ impl LayoutViews {
             }
             Some(PlanRequest::Annotate(figure, place)) => {
                 self.requests.push(ViewRequest::Annotate(figure, place));
+            }
+            Some(PlanRequest::CutArticle(piece, point)) => {
+                self.requests
+                    .push(ViewRequest::Cut(CutDialog { piece, point }));
             }
             Some(_) | None => {}
         }

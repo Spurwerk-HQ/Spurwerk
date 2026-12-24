@@ -59,7 +59,7 @@ fn kind(piece: &Piece, article: Option<&ArticleUse>) -> &'static str {
                 None => "other",
             }
         }
-        Source::Article(_) => match article {
+        Source::Article(_) | Source::Cut(_) => match article {
             Some(ArticleUse::Embedded(article)) => kind_of_article(article),
             Some(ArticleUse::Referenced(_) | ArticleUse::Lost(_)) | None => "other",
         },

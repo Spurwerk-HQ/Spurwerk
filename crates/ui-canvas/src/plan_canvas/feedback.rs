@@ -56,6 +56,9 @@ impl PlanCanvas {
         let seen = camera.seen(response.rect.size());
         self.paint_insulation(view, &marks, seen);
         self.paint_annotations(view, &marks, seen);
+        for curve in view.preview {
+            marks.outline_of_curve(curve, self.plan.new_half_width());
+        }
         let chosen = selection.objects().iter();
         let chosen: Vec<_> = chosen
             .filter_map(|id| self.plan.piece(*id))

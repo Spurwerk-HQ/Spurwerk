@@ -71,7 +71,8 @@ If you choose another shape, the track keeps its way as far as that shape allows
 the piece will lead another way.
 
 To lay track beside other track, select it and choose *Parallel track…* in the menu *Track*. Set the
-side, the number of tracks and the distance. For the usual scales the dialog offers the distances of
+side, the number of tracks and the distance. It starts with the distance for which the track system of
+the pieces is made, if the Catalogue knows it. For the usual scales the dialog offers the distances of
 the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has
 the focus. Turnouts among the selected pieces get no parallel.
 
@@ -132,10 +133,23 @@ takes the points away, and pressed again puts the instrument away.
 | Command in the menu *Track* | What it does |
 |---|---|
 | Cut track | Cuts the piece that you click in two |
-| Join | Joins the free ends of two selected pieces. If they are apart, a new curve closes the gap |
+| Join | Joins the free ends of two selected pieces that are nearest to each other |
 | Separate | Parts the selected pieces from all other track |
 | Cut in the middle | Cuts the selected piece into two halves |
 | Make one piece | Makes one piece of two that are joined |
+
+What *Join* does depends on how far the ends are apart:
+
+- **A small gap:** Spurwerk moves the smaller group of joined pieces until the ends meet, and tells you
+  how far it moved. You set the limit with *File > Project settings…*, in the section *Joints*.
+- **A larger gap:** new track closes it. If several kinds of track fit, you choose one, and the plan shows
+  it while the dialog is open. The track never gets tighter than the smallest radius of the Project.
+  If nothing fits, Spurwerk says so and changes nothing.
+
+Before Spurwerk cuts an article, it asks you. The two parts cannot be made one piece again, and the
+panel *Parts* goes on counting the whole article. Turnouts and crossings cannot be cut.
+
+While a dialog for new track is open, the plan shows the track that you would get.
 
 ## Select {#select}
 
@@ -153,7 +167,8 @@ Pieces on hidden or locked layers stay out.
 
 A coloured outline shows what is selected.
 
-The panel *Objects* lists every piece of track and every drawing object in a table and shares the selection with the plan. Click
+The panel *Objects* lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails
+are insulated, the column *Insulation* says which. Click
 the title of a column to sort by it, and click it again to turn the order round. To jump to an object,
 type the beginning of its name.
 

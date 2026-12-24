@@ -199,7 +199,7 @@ impl Project {
         }
         move |source| match source {
             Source::Article(article) => shapes.get(&article).map(Arc::clone),
-            Source::Flex(_) | Source::Free => None,
+            Source::Flex(_) | Source::Cut(_) | Source::Free => None,
         }
     }
 

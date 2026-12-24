@@ -11,6 +11,7 @@ use eframe::egui::CentralPanel;
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_geometry::api::Curve;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
@@ -30,6 +31,7 @@ use crate::browser::Page;
 use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
+use crate::cut_dialog::CutDialog;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
 use crate::docking::docks::Docks;
@@ -41,6 +43,7 @@ use crate::drawing_dialog::DrawingDialog;
 use crate::easement_dialog::EasementDialog;
 use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
+use crate::join_dialog::JoinDialog;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
 use crate::parallel_dialog::ParallelDialog;
@@ -80,6 +83,27 @@ enum OpenDialog {
     Drawing(DrawingDialog),
     /// The details of an article.
     Article(ArticleDialog),
+    /// The track between two ends.
+    Join(JoinDialog),
+    /// The question before an article is cut.
+    Cut(CutDialog),
+}
+
+impl OpenDialog {
+    /// The track that the dialog would lay now.
+    fn preview(&self) -> &[Curve] {
+        match self {
+            Self::Parallel(dialog) => dialog.curves(),
+            Self::Shape(dialog) => dialog.curves(),
+            Self::Join(dialog) => dialog.curves(),
+            Self::Settings(_)
+            | Self::ProjectSettings
+            | Self::Easement(_)
+            | Self::Drawing(_)
+            | Self::Article(_)
+            | Self::Cut(_) => &[],
+        }
+    }
 }
 
 /// The workspaces with their menus and the dialogs over them.
@@ -229,6 +253,10 @@ impl Workbench {
         } else if let Some(dialog) = self.dialog.take() {
             self.dialog = self.show_dialog(ui, dialog);
         }
+        let preview = self.dialog.as_ref().map_or(&[][..], OpenDialog::preview);
+        if self.views.preview(preview) {
+            ui.request_repaint();
+        }
 
         if is_modal {
             self.help_in_dialog(ui);
@@ -292,6 +320,8 @@ impl Workbench {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
                 OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
                 OpenDialog::Article(_)
+                | OpenDialog::Join(_)
+                | OpenDialog::Cut(_)
                 | OpenDialog::Parallel(_)
                 | OpenDialog::Easement(_)
                 | OpenDialog::Shape(_)

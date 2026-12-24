@@ -242,6 +242,19 @@ fn drawings(ground: ObjectId, hidden: ObjectId) -> Vec<DrawingObject> {
     drawings
 }
 
+/// What is left of an article after a cut.
+fn part_of_article(layer: ObjectId) -> Piece {
+    let shape = Curve::straight(Pose::default(), mm(80.0)).unwrap();
+    Piece {
+        id: ObjectId::new(40).unwrap(),
+        source: Source::Cut(id(1)),
+        geometry: Some(free(shape)),
+        placement: Placement::new(DVec2::new(0.0, -100.0), Angle::ZERO),
+        layer,
+        is_locked: false,
+    }
+}
+
 fn small_layout() -> Project {
     let articles = articles();
     let [
@@ -313,6 +326,7 @@ fn small_layout() -> Project {
             Some(free(circle.unwrap())),
             at(-500.0, 0.0),
         ),
+        part_of_article(ground),
     ];
     let end = |piece, index| EndpointRef {
         piece,

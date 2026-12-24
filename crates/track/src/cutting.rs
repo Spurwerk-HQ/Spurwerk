@@ -17,15 +17,12 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Parting;
-use crate::connecting::Tolerance;
 use crate::connection::Connection;
-use crate::drawing::curve_between;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::piece::Source;
-use crate::placing::NewPiece;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
 
@@ -36,22 +33,38 @@ pub(crate) const END: EndpointIndex = EndpointIndex(1);
 /// A cut closer than this to the end of a curve goes to the end itself.
 const SHORTEST_PART: Length = Length::from_millimetres(1.0);
 
+/// Which track a cut may go through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cutting {
+    /// Only track that has no fixed shape.
+    LooseTrack,
+    /// Articles too, which cannot be used whole afterwards.
+    AnyTrack,
+}
+
 impl TrackPlan {
-    /// Cuts free or flex track at the place nearest to `point`. The part behind the cut gets the ID
+    /// Cuts track with one way at the place nearest to `point`. The part behind the cut gets the ID
     /// `new_id`, and the two parts are joined.
     ///
     /// # Errors
     ///
     /// The refusal says why the piece stays whole.
-    pub fn split(&self, id: ObjectId, point: DVec2, new_id: ObjectId) -> Result<Edit, Refusal> {
-        let piece = self.editable(id)?;
+    pub fn split(
+        &self,
+        id: ObjectId,
+        point: DVec2,
+        new_id: ObjectId,
+        cutting: Cutting,
+    ) -> Result<Edit, Refusal> {
+        let whole = self.editable(id)?;
+        let piece = &cuttable(whole, cutting)?;
         let (front, back) = cut(way(piece)?, point)?;
         let (front, back) = (of_way(front)?, of_way(back)?);
         let mut edit = Edit::default();
         self.part(&mut edit, &BTreeSet::from([id]), Parting::All);
         edit.push(Change::Piece {
             id,
-            before: Some(Arc::clone(piece)),
+            before: Some(Arc::clone(whole)),
             after: Some(Arc::new(with_shape(piece, id, front))),
         });
         edit.push(Change::Piece {
@@ -87,7 +100,8 @@ impl TrackPlan {
     pub fn merge(&self, end: EndpointRef) -> Result<Edit, Refusal> {
         let other = self.connected(end).ok_or(Refusal::UnknownEndpoint)?;
         let (first, second) = (self.editable(end.piece)?, self.editable(other.piece)?);
-        if first.source != second.source || first.id == second.id {
+        let is_cut = matches!(first.source, Source::Cut(_));
+        if first.source != second.source || is_cut || first.id == second.id {
             return Err(Refusal::FixedShape);
         }
         let mut curves = way(first)?;
@@ -132,31 +146,17 @@ impl TrackPlan {
         }
         Ok(edit)
     }
+}
 
-    /// Closes the gap between two open endpoints with free track along a smooth curve: one no
-    /// tighter than `minimum`, or the gentlest if there is none.
-    ///
-    /// # Errors
-    ///
-    /// The refusal says why the endpoints stay apart.
-    pub fn bridge(
-        &self,
-        one: EndpointRef,
-        other: EndpointRef,
-        new_id: ObjectId,
-        minimum: Option<Length>,
-        tolerance: Tolerance,
-    ) -> Result<Edit, Refusal> {
-        let place = |end| {
-            if self.is_connected(end) {
-                return Err(Refusal::Connected);
-            }
-            self.endpoint(end).ok_or(Refusal::UnknownEndpoint)
-        };
-        let (from, to) = (place(one)?, place(other)?);
-        let layer = self.piece(one.piece).ok_or(Refusal::UnknownPiece)?.layer;
-        let curve = curve_between(from, to, minimum)?;
-        self.place([NewPiece::free(curve, layer)], new_id, tolerance)
+/// `piece` as it goes under the saw.
+fn cuttable(piece: &Piece, cutting: Cutting) -> Result<Piece, Refusal> {
+    match (piece.source, cutting) {
+        (Source::Article(_), Cutting::LooseTrack) => Err(Refusal::FixedShape),
+        (Source::Article(article), Cutting::AnyTrack) => Ok(Piece {
+            source: Source::Cut(article),
+            ..piece.clone()
+        }),
+        (Source::Flex(_) | Source::Cut(_) | Source::Free, _) => Ok(piece.clone()),
     }
 }
 
@@ -165,7 +165,7 @@ pub(crate) fn way(piece: &Piece) -> Result<Vec<Curve>, Refusal> {
     let geometry = piece.geometry.as_deref().ok_or(Refusal::UnknownShape)?;
     let mut routes = geometry.routes();
     match (piece.source, routes.next(), routes.next()) {
-        (Source::Free | Source::Flex(_), Some(route), None) => Ok(route
+        (Source::Free | Source::Flex(_) | Source::Cut(_), Some(route), None) => Ok(route
             .curves()
             .iter()
             .map(|curve| curve.placed(piece.placement))
@@ -224,6 +224,8 @@ pub(crate) fn with_shape(piece: &Piece, id: ObjectId, geometry: TrackGeometry) -
 
 #[cfg(test)]
 mod tests {
+    use spwk_catalogue::api::ArticleId;
+
     use super::*;
     use crate::test_track::fork;
     use crate::test_track::id;
@@ -245,7 +247,9 @@ mod tests {
     fn a_cut_piece_stays_joined_to_its_neighbours() {
         let mut plan = line_of(3);
         let whole = plan.clone();
-        let edit = plan.split(id(2), DVec2::new(130.0, 20.0), id(4)).unwrap();
+        let edit = plan
+            .split(id(2), DVec2::new(130.0, 20.0), id(4), Cutting::LooseTrack)
+            .unwrap();
         plan.apply(&edit);
         assert_eq!(plan.connections().count(), 3);
         let measured = lengths(&plan);
@@ -270,31 +274,35 @@ mod tests {
     #[test]
     fn a_turnout_and_an_end_cannot_be_cut() {
         let plan = fork();
-        let turnout = plan.split(id(2), DVec2::new(50.0, 0.0), id(9));
+        let turnout = plan.split(id(2), DVec2::new(50.0, 0.0), id(9), Cutting::AnyTrack);
         assert_eq!(turnout, Err(Refusal::FixedShape));
-        let end = plan.split(id(1), DVec2::new(-500.0, 0.0), id(9));
+        let end = plan.split(id(1), DVec2::new(-500.0, 0.0), id(9), Cutting::LooseTrack);
         assert_eq!(end, Err(Refusal::Curve(GeometryError::NoLength)));
     }
 
     #[test]
-    fn a_bridge_closes_a_gap() {
+    fn an_article_is_cut_only_when_that_is_wanted() {
         let mut plan = line_of(3);
-        plan.apply(&plan.remove(&BTreeSet::from([id(2)])).unwrap());
-        let end = |piece, index| EndpointRef {
-            piece: id(piece),
-            index,
-        };
-        let edit = plan
-            .bridge(
-                end(1, END),
-                end(3, START),
-                id(4),
-                None,
-                Tolerance::default(),
-            )
-            .unwrap();
+        let before = Arc::clone(plan.piece(id(2)).unwrap());
+        let source = Source::Article(ArticleId::from_random([7; 16]));
+        let sold = Arc::new(Piece {
+            source,
+            ..Piece::clone(&before)
+        });
+        let mut edit = Edit::default();
+        edit.push(Change::Piece {
+            id: id(2),
+            before: Some(before),
+            after: Some(sold),
+        });
         plan.apply(&edit);
-        assert_eq!(plan.connections().count(), 2);
-        assert!((lengths(&plan)[2] - 100.0).abs() < 1e-6);
+        let split = |cutting| plan.split(id(2), DVec2::new(130.0, 0.0), id(4), cutting);
+        assert_eq!(split(Cutting::LooseTrack), Err(Refusal::FixedShape));
+        let mut cut = plan.clone();
+        cut.apply(&split(Cutting::AnyTrack).unwrap());
+        let sources = [2, 4].map(|piece| cut.piece(id(piece)).unwrap().source);
+        assert_eq!(sources.map(Source::article), [source.article(); 2]);
+        assert!(sources.iter().all(|one| matches!(one, Source::Cut(_))));
+        assert_eq!(cut.connections().count(), 3);
     }
 }

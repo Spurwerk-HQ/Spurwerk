@@ -38,6 +38,12 @@ pub(crate) struct ProjectPart {
     /// The greatest kink between two endpoints that are joined, 1 if it is left out, at most 45.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     joint_kink_deg: Option<Degrees>,
+    /// The greatest gap that moving track closes, 5 if it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    closing_gap_mm: Option<Number>,
+    /// The greatest kink that moving track straightens, 5 if it is left out, at most 45.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    closing_kink_deg: Option<Degrees>,
 }
 
 impl From<&ProjectSettings> for ProjectPart {
@@ -50,6 +56,8 @@ impl From<&ProjectSettings> for ProjectPart {
             grid_spacing_mm: Some(settings.grid_spacing().into()),
             joint_gap_mm: Some(settings.tolerance().gap.into()),
             joint_kink_deg: Some(settings.tolerance().kink.into()),
+            closing_gap_mm: Some(settings.closing().gap.into()),
+            closing_kink_deg: Some(settings.closing().kink.into()),
         }
     }
 }
@@ -67,12 +75,20 @@ impl TryFrom<ProjectPart> for ProjectSettings {
                 settings.with_minimum_radius(part.minimum_radius_mm.map(Number::length))
             })
             .or(Err(Invalid))?;
-        let usual = settings.tolerance();
-        let tolerance = Tolerance {
-            gap: part.joint_gap_mm.map_or(usual.gap, Number::length),
-            kink: part.joint_kink_deg.map_or(usual.kink, Degrees::angle),
+        let read = |usual: Tolerance, gap: Option<Number>, kink: Option<Degrees>| Tolerance {
+            gap: gap.map_or(usual.gap, Number::length),
+            kink: kink.map_or(usual.kink, Degrees::angle),
         };
-        let settings = settings.with_tolerance(tolerance).or(Err(Invalid))?;
+        let joint = read(settings.tolerance(), part.joint_gap_mm, part.joint_kink_deg);
+        let closing = read(
+            settings.closing(),
+            part.closing_gap_mm,
+            part.closing_kink_deg,
+        );
+        let settings = settings
+            .with_tolerance(joint)
+            .and_then(|settings| settings.with_closing(closing))
+            .or(Err(Invalid))?;
         match part.grid_spacing_mm {
             Some(spacing) => settings
                 .with_grid_spacing(spacing.length())

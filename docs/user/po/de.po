@@ -508,8 +508,8 @@ msgid "**Limit the radius of curves** marks every curve below the smallest radiu
 msgstr "**Bogenradius begrenzen** markiert jeden Bogen unter dem Mindestradius im Plan als Fehler."
 
 #: src/projects.md
-msgid "**Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined. Joints that exist stay when you change them."
-msgstr "**Größte Lücke** und **Größter Knick** sagen, wie weit zwei Gleisenden voneinander abweichen dürfen, um als verbunden zu gelten. Vorhandene Verbindungen bleiben, wenn du sie änderst."
+msgid "**Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined. Joints that exist stay when you change them. **Gap that moving closes** and **Kink that turning closes** say up to where _Track > Join_ moves track instead of laying new track between the ends."
+msgstr "**Größte Lücke** und **Größter Knick** sagen, wie weit zwei Gleisenden voneinander abweichen dürfen, um als verbunden zu gelten. Bestehende Verbindungen bleiben, wenn du sie änderst. **Lücke, die Verschieben schließt** und **Knick, den Drehen schließt** sagen, bis wohin _Gleis > Verbinden_ Gleis verschiebt, statt neues Gleis zwischen die Enden zu legen."
 
 #: src/projects.md
 msgid "**Grid spacing** is the distance between the dots behind the plan."
@@ -804,8 +804,8 @@ msgid "If you choose another shape, the track keeps its way as far as that shape
 msgstr "Wählst du eine andere Form, behält das Gleis seinen Verlauf, soweit diese Form es erlaubt. Der Dialog sagt dir, wenn das Stück danach anders verläuft."
 
 #: src/plan.md
-msgid "To lay track beside other track, select it and choose _Parallel track…_ in the menu _Track_. Set the side, the number of tracks and the distance. For the usual scales the dialog offers the distances of the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has the focus. Turnouts among the selected pieces get no parallel."
-msgstr "Um Gleis neben anderes Gleis zu legen, wähle es aus und nimm _Parallelgleis …_ im Menü _Gleis_. Stelle die Seite, die Anzahl der Gleise und den Abstand ein. Für die üblichen Maßstäbe bietet der Dialog die Abstände der Norm NEM 112 für freie Strecke und Bahnhof an. Links und rechts gelten entlang des Stücks, das den Fokus hat. Weichen unter den ausgewählten Stücken bekommen kein Parallelgleis."
+msgid "To lay track beside other track, select it and choose _Parallel track…_ in the menu _Track_. Set the side, the number of tracks and the distance. It starts with the distance for which the track system of the pieces is made, if the Catalogue knows it. For the usual scales the dialog offers the distances of the standard NEM 112 for open line and for stations. Left and right are seen along the piece that has the focus. Turnouts among the selected pieces get no parallel."
+msgstr "Um Gleis neben anderes Gleis zu legen, wähle es aus und nimm _Parallelgleis …_ im Menü _Gleis_. Stelle die Seite, die Anzahl der Gleise und den Abstand ein. Er beginnt mit dem Abstand, für den das Gleissystem der Stücke gemacht ist, wenn der Katalog ihn kennt. Für die üblichen Maßstäbe bietet der Dialog die Abstände der Norm NEM 112 für freie Strecke und Bahnhof an. Links und rechts gelten entlang des Stücks, das den Fokus hat. Weichen unter den ausgewählten Stücken bekommen kein Parallelgleis."
 
 #: src/plan.md
 msgid "Ease the way into a curve"
@@ -948,8 +948,8 @@ msgid "Join"
 msgstr "Verbinden"
 
 #: src/plan.md
-msgid "Joins the free ends of two selected pieces. If they are apart, a new curve closes the gap"
-msgstr "Verbindet die freien Enden zweier ausgewählter Stücke. Liegen sie auseinander, schließt ein neuer Bogen die Lücke"
+msgid "Joins the free ends of two selected pieces that are nearest to each other"
+msgstr "Verbindet die freien Enden zweier ausgewählter Stücke, die einander am nächsten sind"
 
 #: src/plan.md
 msgid "Separate"
@@ -974,6 +974,26 @@ msgstr "Zu einem Stück machen"
 #: src/plan.md
 msgid "Makes one piece of two that are joined"
 msgstr "Macht aus zwei verbundenen Stücken eines"
+
+#: src/plan.md
+msgid "What _Join_ does depends on how far the ends are apart:"
+msgstr "Was _Verbinden_ tut, hängt davon ab, wie weit die Enden auseinander sind:"
+
+#: src/plan.md
+msgid "**A small gap:** Spurwerk moves the smaller group of joined pieces until the ends meet, and tells you how far it moved. You set the limit with _File > Project settings…_, in the section _Joints_."
+msgstr "**Eine kleine Lücke:** Spurwerk verschiebt die kleinere Gruppe verbundener Stücke, bis sich die Enden treffen, und sagt dir, wie weit. Die Grenze stellst du unter _Datei > Projekteinstellungen …_ im Abschnitt _Verbindungen_ ein."
+
+#: src/plan.md
+msgid "**A larger gap:** new track closes it. If several kinds of track fit, you choose one, and the plan shows it while the dialog is open. The track never gets tighter than the smallest radius of the Project. If nothing fits, Spurwerk says so and changes nothing."
+msgstr "**Eine größere Lücke:** Neues Gleis schließt sie. Passen mehrere Arten von Gleis, wählst du eine aus, und der Plan zeigt sie, solange der Dialog offen ist. Das Gleis wird nie enger als der kleinste Radius des Projekts. Passt nichts, sagt Spurwerk das und ändert nichts."
+
+#: src/plan.md
+msgid "Before Spurwerk cuts an article, it asks you. The two parts cannot be made one piece again, and the panel _Parts_ goes on counting the whole article. Turnouts and crossings cannot be cut."
+msgstr "Bevor Spurwerk einen Artikel schneidet, fragt es dich. Die beiden Teile lassen sich nicht wieder zu einem Stück machen, und der Bereich _Teile_ zählt weiter den ganzen Artikel. Weichen und Kreuzungen lassen sich nicht schneiden."
+
+#: src/plan.md
+msgid "While a dialog for new track is open, the plan shows the track that you would get."
+msgstr "Solange ein Dialog für neues Gleis offen ist, zeigt der Plan das Gleis, das du bekämst."
 
 #: src/plan.md
 msgid "Select"
@@ -1012,8 +1032,8 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
-msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name."
-msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt die Auswahl mit dem Plan. Klicke auf den Titel einer Spalte, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Objekt zu springen, tippe den Anfang seines Namens."
+msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name."
+msgstr "Der Bereich _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Um zu einem Objekt zu springen, tippe den Anfang seines Namens."
 
 #: src/plan.md
 msgid "Move and delete"

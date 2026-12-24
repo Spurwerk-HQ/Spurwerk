@@ -23,7 +23,7 @@ const MICROMETRES_PER_MILLIMETRE: f64 = 1000.0;
 /// What a part is.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PartKind {
-    /// Track that is laid as it is sold.
+    /// Track that is laid as it is sold, or as parts cut from it.
     Article(ArticleUse),
     /// Track that is bent and cut on the layout.
     Flex(ArticleUse),
@@ -58,10 +58,11 @@ pub struct Part {
 }
 
 /// The pieces of one article.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct Laid<'a> {
-    source: Source,
-    pieces: Vec<&'a Piece>,
+    whole: usize,
+    flex: Vec<&'a Piece>,
+    cut: Vec<&'a Piece>,
 }
 
 impl Project {
@@ -76,11 +77,12 @@ impl Project {
                 free.push(piece.as_ref());
                 continue;
             };
-            let laid = by_article.entry(article).or_insert_with(|| Laid {
-                source: piece.source,
-                pieces: Vec::new(),
-            });
-            laid.pieces.push(piece);
+            let laid = by_article.entry(article).or_default();
+            match piece.source {
+                Source::Flex(_) => laid.flex.push(piece),
+                Source::Cut(_) => laid.cut.push(piece),
+                Source::Article(_) | Source::Free => laid.whole += 1,
+            }
         }
         let articles = by_article.into_iter();
         let articles = articles.map(|(id, laid)| {
@@ -123,22 +125,31 @@ impl Project {
 }
 
 fn article_part(article: ArticleUse, laid: &Laid<'_>) -> Part {
-    if !matches!(laid.source, Source::Flex(_)) {
+    let sold = sold_length(&article);
+    if laid.flex.is_empty() {
+        let quantity = pieces_to_buy(&laid.cut, sold).map(|cut| laid.whole + cut);
         return Part {
             kind: PartKind::Article(article),
-            quantity: Some(laid.pieces.len()),
+            quantity,
             length: None,
         };
     }
-    let length = total_length(&laid.pieces);
-    let quantity = sold_length(&article)
-        .filter(|_| length.is_some())
-        .and_then(|sold| stock_count(laid.pieces.iter().map(|piece| piece.length()), sold));
+    let length = total_length(&laid.flex);
+    let quantity = pieces_to_buy(&laid.flex, sold);
     Part {
         kind: PartKind::Flex(article),
         quantity,
         length,
     }
+}
+
+/// How many pieces of the length `sold` the `cuts` are made of, or `None` if that cannot be told.
+fn pieces_to_buy(cuts: &[&Piece], sold: Option<Length>) -> Option<usize> {
+    if cuts.is_empty() {
+        return Some(0);
+    }
+    total_length(cuts)?;
+    stock_count(cuts.iter().map(|piece| piece.length()), sold?)
 }
 
 /// The length of all `pieces`, or `None` if the shape of one is missing.
@@ -153,7 +164,7 @@ fn sold_length(article: &ArticleUse) -> Option<Length> {
     };
     match &article.track.measures {
         Measures::Flex { length } => length.known().copied(),
-        Measures::Other | _ => None,
+        Measures::Straight { .. } | _ => Some(article.track.geometry.length()),
     }
 }
 
@@ -237,6 +248,7 @@ mod tests {
     use spwk_shared_kernel::api::Angle;
     use spwk_shared_kernel::api::ObjectId;
     use spwk_shared_kernel::api::Scale;
+    use spwk_track::api::Cutting;
     use spwk_track::api::EndpointRef;
     use spwk_track::api::Insulation;
 
@@ -326,6 +338,22 @@ mod tests {
         };
         assert_eq!((part.quantity, part.length), (Some(3), Some(mm(500.0))));
         assert!(matches!(part.kind, PartKind::Flex(_)));
+    }
+
+    #[test]
+    fn parts_of_a_cut_article_count_as_one() {
+        let mut editor = Editor::new(Project::default());
+        let article = straight(1, "A1");
+        place(&mut editor, &article, 0.0);
+        place(&mut editor, &article, 50.0);
+        let split = Command::Split {
+            piece: editor.project().last_id(),
+            point: (30.0, 50.0),
+            cutting: Cutting::AnyTrack,
+        };
+        editor.execute(split).unwrap();
+        let expected = [("A1".to_owned(), Some(2))];
+        assert_eq!(articles(editor.project()), expected);
     }
 
     #[test]

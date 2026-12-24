@@ -169,7 +169,7 @@ pub(crate) fn curve_between(
 }
 
 /// Whether `curve` is nowhere tighter than `minimum`.
-fn keeps(curve: &Curve, minimum: Option<Length>) -> bool {
+pub(crate) fn keeps(curve: &Curve, minimum: Option<Length>) -> bool {
     let radius = curve.tightest().radius();
     minimum.is_none_or(|minimum| radius.is_none_or(|radius| radius >= minimum - ROUNDING))
 }
@@ -207,6 +207,7 @@ fn curve_towards(
     };
     Curve::arc(start, radius, side, Angle::from_radians(turn)).ok()
 }
+
 #[cfg(test)]
 mod tests {
     use spwk_geometry::api::Shape;

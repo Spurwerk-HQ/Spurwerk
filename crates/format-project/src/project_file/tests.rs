@@ -126,7 +126,7 @@ fn a_damaged_part_leaves_the_others() {
         let kept = &opened.scope;
         let has_settings = kept.settings() == project.settings();
         assert_eq!(has_settings, name != PROJECT);
-        let count = if name == TRACK { 0 } else { 8 };
+        let count = if name == TRACK { 0 } else { 9 };
         assert_eq!(kept.track().pieces().len(), count);
 
         let copy = storage().write(kept).unwrap();
@@ -144,7 +144,7 @@ fn articles_of_a_damaged_part_are_lost_but_their_pieces_stay() {
     let with_shape = opened.scope.track().pieces();
     assert_eq!(
         with_shape.filter(|piece| piece.geometry.is_some()).count(),
-        3
+        4
     );
 }
 
@@ -155,7 +155,7 @@ fn a_newer_part_is_read_as_far_as_it_is_known() {
     };
     let known = read(&changed(newer)).unwrap();
     assert_eq!(known.access, Access::ReadOnly(Vec::new()));
-    assert_eq!(known.scope.track().pieces().len(), 8);
+    assert_eq!(known.scope.track().pieces().len(), 9);
 
     let unknown = read(&changed(|entries| {
         newer(entries);
@@ -215,7 +215,7 @@ fn a_part_that_cannot_be_carried_over_is_reported_and_the_file_not_replaced() {
         problem: PartProblem::NotMigrated,
     };
     assert_eq!(opened.access, Access::ReadOnly(vec![report]));
-    assert_eq!(opened.scope.track().pieces().len(), 8);
+    assert_eq!(opened.scope.track().pieces().len(), 9);
 }
 
 #[test]

@@ -197,20 +197,40 @@ impl Page<'_> {
         self.settings.clone().with_minimum_radius(radius).ok()
     }
 
-    /// How far two ends may differ to be joined.
+    /// How far two ends may differ to be joined as they are, or by moving track.
     fn joints(&self, ui: &mut Ui) -> Option<ProjectSettings> {
-        let tolerance = self.settings.tolerance();
-        let label = MessageId::new("project-settings-joint-gap");
-        let gap = self.form.show(ui, label, Some(tolerance.gap), JOINT_GAPS);
-        let label = MessageId::new("project-settings-joint-kink");
-        let kink = Some(tolerance.kink);
-        let kink = self.form.show(ui, label, kink, LEAST_KINK..=GREATEST_KINK);
-        let changed = match (gap, kink) {
-            (Some(gap), _) => Tolerance { gap, ..tolerance },
-            (None, Some(kink)) => Tolerance { kink, ..tolerance },
-            (None, None) => return None,
-        };
-        self.settings.clone().with_tolerance(changed).ok()
+        let labels = [
+            MessageId::new("project-settings-joint-gap"),
+            MessageId::new("project-settings-joint-kink"),
+        ];
+        let joined = self.tolerance(ui, labels, self.settings.tolerance());
+        let labels = [
+            MessageId::new("project-settings-closing-gap"),
+            MessageId::new("project-settings-closing-kink"),
+        ];
+        let closed = self.tolerance(ui, labels, self.settings.closing());
+        let settings = self.settings.clone();
+        if let Some(joined) = joined {
+            return settings.with_tolerance(joined).ok();
+        }
+        settings.with_closing(closed?).ok()
+    }
+
+    /// The fields for a gap and a kink.
+    fn tolerance(
+        &self,
+        ui: &mut Ui,
+        [gap_label, kink_label]: [MessageId; 2],
+        shown: Tolerance,
+    ) -> Option<Tolerance> {
+        let gap = self.form.show(ui, gap_label, Some(shown.gap), JOINT_GAPS);
+        let kinks = LEAST_KINK..=GREATEST_KINK;
+        let kink = self.form.show(ui, kink_label, Some(shown.kink), kinks);
+        match (gap, kink) {
+            (Some(gap), _) => Some(Tolerance { gap, ..shown }),
+            (None, Some(kink)) => Some(Tolerance { kink, ..shown }),
+            (None, None) => None,
+        }
     }
 
     /// What helps to draw.

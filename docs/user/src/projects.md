@@ -34,7 +34,8 @@ says when the folder does not exist and asks before it replaces a file.
 - **Scale** and **Gauge** take any other value, for example 1:76 with 16.5 mm.
 - **Limit the radius of curves** marks every curve below the smallest radius as an error on the plan.
 - **Largest gap** and **Largest kink** say how far two ends of track may differ to count as joined.
-  Joints that exist stay when you change them.
+  Joints that exist stay when you change them. **Gap that moving closes** and **Kink that turning
+  closes** say up to where *Track > Join* moves track instead of laying new track between the ends.
 - **Grid spacing** is the distance between the dots behind the plan.
 
 Each change takes effect at once, and you can undo it.

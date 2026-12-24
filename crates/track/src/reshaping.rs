@@ -35,7 +35,7 @@ impl TrackPlan {
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
         let before = self.editable(id)?;
-        if matches!(before.source, Source::Article(_)) {
+        if matches!(before.source, Source::Article(_) | Source::Cut(_)) {
             return Err(Refusal::FixedShape);
         }
         let after = Piece {

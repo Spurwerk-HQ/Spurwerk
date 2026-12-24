@@ -120,6 +120,10 @@ objects-layer = Layer
 layer-without-name = Layer { $number }
 # Title of the column that says what is special about an object, such as "Locked".
 objects-state = State
+# Title of the column of the object list that tells which rails the joints of a piece interrupt.
+objects-insulation = Insulation
+# Stands in the column "Insulation" when the joints of a piece differ in the rails that they interrupt.
+objects-insulated-several = Several joints insulated
 # State of a piece of track whose article this computer does not have, so that its shape is unknown.
 objects-missing = Article missing
 # State of a piece of track that is locked against changes and whose article this computer does not have.
@@ -337,6 +341,8 @@ parallel-place = Standard distance
 parallel-open-line = Open line (NEM 112)
 # Choice in the field "Standard distance": the distance inside stations. NEM 112 is the number of a standard.
 parallel-station = Station (NEM 112)
+# Choice in the field "Standard distance": the distance for which a track system is made. $name is the name of the system, such as "C Track".
+parallel-system = { $name } (track system)
 # Stands in the field "Standard distance" while the distance is another one.
 parallel-own-distance = Other distance
 # Label of the field for the distance between the centres of neighbouring tracks.
@@ -345,6 +351,34 @@ parallel-distance = Distance
 parallel-distance-hint = From the centre of one track to the centre of the next. In curves, long vehicles need a larger distance than on straight track.
 # Error in the dialog: a curve is so tight that the track on its inner side would have no radius left.
 parallel-too-far = On this side, a curve is too tight for this distance. Choose a smaller one, fewer tracks or the other side.
+
+## Joining two free ends and cutting track
+
+# Title of the dialog that chooses the track between two free ends.
+join-title = Join track
+# Button that lays the track and closes the dialog.
+join-apply = Join
+# Label of the field that chooses the kind of track.
+join-kind = Track between the ends
+# Choice in the field "Track between the ends": a single straight or a single arc.
+join-plain = One straight or arc
+# Choice in the field "Track between the ends": a straight piece and an arc that touches it.
+join-straight-and-arc = Straight and arc
+# Choice in the field "Track between the ends": a curve whose radius changes all the time.
+join-bent = Smooth curve
+# Tells what the chosen track is like. $radius is its smallest radius and $length its length, each with its unit.
+join-result = Smallest radius { $radius }, length { $length }.
+# Message after two free ends were joined by moving track. $count is the number of pieces that moved, $gap the distance with its unit and $angle the angle in degrees by which they turned.
+join-moved = { $count ->
+    [one] Joined: one piece moved by { $gap } and turned by { $angle }°.
+   *[other] Joined: { $count } pieces moved by { $gap } and turned by { $angle }°.
+}
+# Title of the question before an article is cut.
+cut-title = Cut this article?
+# Text of the question. $name is the name of the piece, such as "Straight 12, 24188".
+cut-text = { $name } becomes two parts that cannot be made one piece again. The parts list goes on counting the whole article. You can undo the cut.
+# Button that cuts the article.
+cut-apply = Cut
 
 ## The dialog "Easement", which eases the way from one piece of track into a tighter one
 
@@ -524,7 +558,9 @@ refused-connected = Nothing was changed: the end is already joined to other trac
 # Toast: two ends of track do not meet closely enough to be joined.
 refused-apart = Nothing was changed: the ends do not meet. Move them together or close the gap with track.
 # Toast: a piece of track with a fixed shape cannot be cut, joined into one piece or bent.
-refused-fixed-shape = Nothing was changed: only free and flexible track can be cut, bent or made one piece.
+refused-fixed-article = Nothing was changed: an article keeps its shape. It cannot be bent or made one piece with other track, and track with several ways cannot be cut.
+# Track between the two ends would have a smaller radius than the Project allows.
+refused-too-tight = Nothing was changed: track between these ends would be tighter than the smallest radius of the Project. Move the ends further apart.
 # Toast: no known article is the mirror image of the one that was to be mirrored.
 refused-no-counterpart = Nothing was changed: the Catalogue has no mirrored article for a piece.
 # Toast: a layer that still holds objects, or the only one, was to be deleted.

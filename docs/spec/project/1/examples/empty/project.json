@@ -1,4 +1,6 @@
 {
+  "closingGapMm": 5.0,
+  "closingKinkDeg": 5.0,
   "gridSpacingMm": 50.0,
   "jointGapMm": 0.5,
   "jointKinkDeg": 1.0,

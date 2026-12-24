@@ -318,7 +318,7 @@
     },
     "PieceValue": {
       "additionalProperties": false,
-      "description": "A track piece. It has an article, a geometry or, as flex track, both.",
+      "description": "A track piece. It has an article, a geometry or, as flex track or as a part of an article, both.",
       "properties": {
         "article": {
           "anyOf": [
@@ -331,6 +331,10 @@
           ],
           "description": "The article, listed in the part `articles`."
         },
+        "cut": {
+          "description": "Whether the piece was cut from an article that is no flex track; `false` if it is left out.",
+          "type": "boolean"
+        },
         "geometry": {
           "anyOf": [
             {
@@ -340,7 +344,7 @@
               "type": "null"
             }
           ],
-          "description": "The shape of free track, or of flex track as it was bent and cut."
+          "description": "The shape of free track, of flex track as it was bent and cut, or of a part of an article."
         },
         "id": {
           "$ref": "#/$defs/Id",

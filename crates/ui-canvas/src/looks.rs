@@ -68,6 +68,7 @@ fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2])
         .with_context_setup(move |context| installed.install(context))
         .build_ui(move |ui| {
             let view = PlanView {
+                preview: &[],
                 kit: &kit,
                 translator: &translator,
                 project: &project,

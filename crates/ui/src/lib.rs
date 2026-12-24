@@ -21,6 +21,7 @@ mod catalogue_text;
 mod choice;
 mod clipboard;
 mod command;
+mod cut_dialog;
 mod data_set_dialog;
 mod dialog_table;
 #[cfg(any(target_os = "linux", test))]
@@ -37,6 +38,9 @@ mod finding_list;
 mod floating_notice;
 mod import_dialog;
 mod inspector;
+mod insulation_text;
+mod join_dialog;
+mod joining;
 mod key_map;
 mod layer_name;
 mod layer_panel;

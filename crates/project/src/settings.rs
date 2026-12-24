@@ -14,6 +14,12 @@ const LONGEST_TITLE: usize = 200;
 /// The distance of the dots of the grid until the user sets another one.
 const GRID_SPACING: Length = Length::from_millimetres(50.0);
 
+/// What can be closed by moving track until the user sets it.
+const CLOSING: Tolerance = Tolerance {
+    gap: Length::from_millimetres(5.0),
+    kink: Angle::from_degrees(5.0),
+};
+
 /// The greatest kink that a tolerance can allow; beyond it any two ends would seem to meet.
 pub const GREATEST_KINK: Angle = Angle::from_degrees(45.0);
 
@@ -26,6 +32,7 @@ pub struct ProjectSettings {
     minimum_radius: Option<Length>,
     grid_spacing: Length,
     tolerance: Tolerance,
+    closing: Tolerance,
 }
 
 impl Default for ProjectSettings {
@@ -37,6 +44,7 @@ impl Default for ProjectSettings {
             minimum_radius: None,
             grid_spacing: GRID_SPACING,
             tolerance: Tolerance::default(),
+            closing: CLOSING,
         }
     }
 }
@@ -91,6 +99,12 @@ impl ProjectSettings {
     #[must_use]
     pub const fn tolerance(&self) -> Tolerance {
         self.tolerance
+    }
+
+    /// How far two endpoints may differ to be brought together by moving track.
+    #[must_use]
+    pub const fn closing(&self) -> Tolerance {
+        self.closing
     }
 
     /// These settings with another title.
@@ -157,11 +171,27 @@ impl ProjectSettings {
     /// Returns an error if the gap is not above zero or the kink is not between 0° and
     /// [`GREATEST_KINK`].
     pub fn with_tolerance(self, tolerance: Tolerance) -> Result<Self, ProjectSettingsError> {
-        positive(tolerance.gap)?;
-        if !(tolerance.kink > Angle::ZERO && tolerance.kink <= GREATEST_KINK) {
-            return Err(ProjectSettingsError::Angle);
-        }
+        let tolerance = usable(tolerance)?;
         Ok(Self { tolerance, ..self })
+    }
+
+    /// These settings with another limit for gaps that close by moving track.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`with_tolerance`](Self::with_tolerance).
+    pub fn with_closing(self, closing: Tolerance) -> Result<Self, ProjectSettingsError> {
+        let closing = usable(closing)?;
+        Ok(Self { closing, ..self })
+    }
+}
+
+fn usable(tolerance: Tolerance) -> Result<Tolerance, ProjectSettingsError> {
+    positive(tolerance.gap)?;
+    if tolerance.kink > Angle::ZERO && tolerance.kink <= GREATEST_KINK {
+        Ok(tolerance)
+    } else {
+        Err(ProjectSettingsError::Angle)
     }
 }
 

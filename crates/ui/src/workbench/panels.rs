@@ -132,6 +132,7 @@ impl Workbench {
                 ViewRequest::Describe(article) => {
                     self.dialog = Some(OpenDialog::Article(ArticleDialog::new(article)));
                 }
+                ViewRequest::Cut(dialog) => self.dialog = Some(OpenDialog::Cut(dialog)),
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;
                     self.project.run(ui, command, &self.translator);

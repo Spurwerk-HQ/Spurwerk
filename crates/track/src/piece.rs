@@ -22,6 +22,8 @@ pub enum Source {
     Article(ArticleId),
     /// Flex track of this article, bent and cut on the layout.
     Flex(ArticleId),
+    /// A part of this article, which was cut from it and else keeps its shape.
+    Cut(ArticleId),
     /// Track of no article.
     Free,
 }
@@ -31,7 +33,7 @@ impl Source {
     #[must_use]
     pub const fn article(self) -> Option<ArticleId> {
         match self {
-            Self::Article(article) | Self::Flex(article) => Some(article),
+            Self::Article(article) | Self::Flex(article) | Self::Cut(article) => Some(article),
             Self::Free => None,
         }
     }
@@ -89,9 +91,7 @@ impl Piece {
     #[must_use]
     pub fn length(&self) -> Length {
         let geometry = self.geometry.as_deref();
-        let ways = geometry.into_iter().flat_map(TrackGeometry::routes);
-        let lengths = ways.map(|way| way.curves().iter().map(Curve::length).sum());
-        lengths.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
+        geometry.map_or(Length::ZERO, TrackGeometry::length)
     }
 
     /// The way through the piece, unless it has several.

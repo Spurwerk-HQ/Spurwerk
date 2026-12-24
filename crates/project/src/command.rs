@@ -14,6 +14,8 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::BridgeKind;
+use spwk_track::api::Cutting;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
@@ -111,14 +113,21 @@ pub enum Command {
     Insulate(EndpointRef, Insulation),
     /// Parts pieces from each other and from all others.
     Separate(BTreeSet<ObjectId>),
-    /// Closes the gap between two endpoints with free track.
-    Bridge(EndpointRef, EndpointRef),
+    /// Closes the gap between two endpoints with free track, no tighter than the settings allow.
+    Bridge {
+        /// The endpoints.
+        ends: [EndpointRef; 2],
+        /// How the track leads from one to the other.
+        kind: BridgeKind,
+    },
     /// Cuts a piece at the place nearest to a point in millimetres.
     Split {
         /// The piece.
         piece: ObjectId,
         /// The point.
         point: (f64, f64),
+        /// Which track the cut may go through.
+        cutting: Cutting,
     },
     /// Makes one piece of the two that are joined here.
     Merge(EndpointRef),

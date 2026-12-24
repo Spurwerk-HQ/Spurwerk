@@ -78,6 +78,8 @@ objects-name = Name
 objects-layer = Ebene
 layer-without-name = Ebene { $number }
 objects-state = Zustand
+objects-insulation = Isolierung
+objects-insulated-several = Mehrere Stöße isoliert
 objects-missing = Artikel fehlt
 objects-missing-and-locked = Artikel fehlt, gesperrt
 
@@ -197,10 +199,28 @@ parallel-count = Anzahl der Gleise
 parallel-place = Normabstand
 parallel-open-line = Freie Strecke (NEM 112)
 parallel-station = Bahnhof (NEM 112)
+parallel-system = { $name } (Gleissystem)
 parallel-own-distance = Anderer Abstand
 parallel-distance = Abstand
 parallel-distance-hint = Von Gleismitte zu Gleismitte. In Bögen brauchen lange Fahrzeuge mehr Abstand als auf geradem Gleis.
 parallel-too-far = Auf dieser Seite ist ein Bogen für diesen Abstand zu eng. Wähle einen kleineren Abstand, weniger Gleise oder die andere Seite.
+
+## Joining two free ends and cutting track
+
+join-title = Gleis verbinden
+join-apply = Verbinden
+join-kind = Gleis zwischen den Enden
+join-plain = Eine Gerade oder ein Bogen
+join-straight-and-arc = Gerade und Bogen
+join-bent = Gleitende Kurve
+join-result = Kleinster Radius { $radius }, Länge { $length }.
+join-moved = { $count ->
+    [one] Verbunden: Ein Stück um { $gap } verschoben und um { $angle }° gedreht.
+   *[other] Verbunden: { $count } Stücke um { $gap } verschoben und um { $angle }° gedreht.
+}
+cut-title = Diesen Artikel schneiden?
+cut-text = { $name } wird zu zwei Teilen, die sich nicht wieder zu einem Stück machen lassen. Die Teileliste zählt weiter den ganzen Artikel. Du kannst den Schnitt rückgängig machen.
+cut-apply = Schneiden
 
 ## The dialog "Easement", which eases the way from one piece of track into a tighter one
 
@@ -296,7 +316,8 @@ refused-shape-missing = Nichts wurde geändert: Der Artikel eines Gleisstücks f
 refused-locked = Nichts wurde geändert: Etwas in der Auswahl oder seine Ebene ist gesperrt. Entsperre es zuerst.
 refused-connected = Nichts wurde geändert: Das Ende ist schon mit anderem Gleis verbunden. Trenne es zuerst.
 refused-apart = Nichts wurde geändert: Die Enden treffen sich nicht. Schiebe sie zusammen oder schließe die Lücke mit Gleis.
-refused-fixed-shape = Nichts wurde geändert: Nur freies und flexibles Gleis lässt sich schneiden, biegen oder zu einem Stück machen.
+refused-fixed-article = Nichts wurde geändert: Ein Artikel behält seine Form. Er lässt sich nicht biegen oder mit anderem Gleis zu einem Stück machen, und Gleis mit mehreren Wegen lässt sich nicht schneiden.
+refused-too-tight = Nichts wurde geändert: Gleis zwischen diesen Enden wäre enger als der kleinste Radius des Projekts. Rücke die Enden weiter auseinander.
 refused-no-counterpart = Nichts wurde geändert: Der Katalog hat für ein Gleisstück keinen gespiegelten Artikel.
 refused-layer-in-use = Nichts wurde geändert: Die Ebene enthält noch Objekte, oder sie ist die einzige.
 refused-curve = Nichts wurde geändert: Kein Gleis hat diese Form.

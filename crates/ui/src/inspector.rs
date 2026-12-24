@@ -38,6 +38,7 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Section;
 
 use crate::drawing_form::DrawingForm;
+use crate::insulation_text;
 use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::measure_fields::FARTHEST;
@@ -319,7 +320,8 @@ impl<'a> Inspected<'a> {
         let translator = self.context.translator;
         let number = Arguments::new().number("number", Number::whole(end.index.0 + 1));
         let label = translator.text_with(MessageId::new("inspector-joint"), &number);
-        let names = Insulation::ALL.map(|insulation| translator.text(insulation_name(insulation)));
+        let names =
+            Insulation::ALL.map(|insulation| translator.text(insulation_text::name(insulation)));
         let names = names.each_ref().map(AsRef::as_ref);
         let current = self.context.state.project.track().insulation(end);
         let shown = Insulation::ALL.iter().position(|one| *one == current);
@@ -381,15 +383,6 @@ impl<'a> Inspected<'a> {
 
     fn ids(&self) -> BTreeSet<ObjectId> {
         self.objects.iter().map(|object| object.id()).collect()
-    }
-}
-
-const fn insulation_name(insulation: Insulation) -> MessageId {
-    match insulation {
-        Insulation::None => MessageId::new("joint-conducting"),
-        Insulation::Left => MessageId::new("joint-insulated-left"),
-        Insulation::Right => MessageId::new("joint-insulated-right"),
-        Insulation::Both => MessageId::new("joint-insulated-both"),
     }
 }
 

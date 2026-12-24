@@ -66,6 +66,18 @@ impl Workbench {
                 let is_open = dialog.show(ui, context) == DialogOutcome::Open;
                 is_open.then_some(OpenDialog::Article(dialog))
             }
+            OpenDialog::Join(mut dialog) => {
+                let (project, access) = self.open_project();
+                let outcome = dialog.show(ui, self.form(access), &project);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Join(dialog))
+            }
+            OpenDialog::Cut(dialog) => {
+                let (project, _) = self.open_project();
+                let outcome = dialog.show(ui, &self.kit, &self.translator, &project);
+                let is_open = self.is_undecided(ui, outcome);
+                is_open.then_some(OpenDialog::Cut(dialog))
+            }
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
                 let pieces = self.views.selection().objects();

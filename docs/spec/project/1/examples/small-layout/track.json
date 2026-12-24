@@ -392,6 +392,63 @@
         "mirrored": false,
         "rotationDeg": 0.0
       }
+    },
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "cut": true,
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              80.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 80.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 40,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -100.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
+      }
     }
   ]
 }
