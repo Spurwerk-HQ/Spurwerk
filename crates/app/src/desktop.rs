@@ -3,6 +3,7 @@
 
 //! The program with a window.
 
+use std::collections::BTreeSet;
 use std::thread;
 use std::time::SystemTime;
 
@@ -10,6 +11,7 @@ use spwk_data_root::api::Section;
 use spwk_document::api::Date;
 use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::NativeFileService;
+use spwk_platform_native::api::NativeLook;
 use spwk_platform_native::api::NativeOpener;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::ProjectDesk;
@@ -23,6 +25,7 @@ use crate::model_thread::Folders;
 use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
+use crate::platform_looks::LookFollower;
 use crate::preference_map;
 use crate::session::Session;
 use crate::session::Started;
@@ -44,14 +47,17 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         mut notices,
         project,
     } = started;
+    let mut looks = LookFollower::start(&NativeLook)?;
     let theme = spwk_theme::api::default_theme()?;
     let mut other_themes = spwk_theme::api::bundled_themes(&theme)?;
     let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
     let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
     let user_themes = user_packs::themes(&session.data_root, &theme, &other_themes, &mut problems);
     other_themes.extend(user_themes);
-    let mut themes = std::iter::once(&theme).chain(&other_themes);
-    problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
+    let themes = std::iter::once(&theme).chain(&other_themes);
+    let look = &preferences.look;
+    let chosen = [&look.theme, &look.light_theme, &look.dark_theme];
+    problems.extend(unknown_themes(chosen, &themes));
     let mut folder = |section| {
         let folder = session.data_root.section(section);
         let folder = folder.map_err(|error| problems.push(StartError::DataRoot(error)));
@@ -66,6 +72,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let guide = spwk_platform_native::api::locate_guide();
     let browser = SystemBrowser::new(guide, &NativeOpener);
     let documents = spwk_platform_native::api::locate_documents();
+    looks.wait_for_first();
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let formats = Formats {
@@ -95,6 +102,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             importers,
             today,
             browser: Box::new(browser),
+            looks: Box::new(looks),
             has_x11,
         })?)
     })
@@ -110,14 +118,15 @@ const fn has_x11() -> bool {
     false
 }
 
-/// Whether the theme of the settings is missing, so that the default one takes its place.
-fn unknown_theme<'a>(
-    id: Option<&str>,
-    themes: &mut impl Iterator<Item = &'a InstalledTheme>,
-) -> Option<StartError> {
-    let id = id?;
-    let is_there = themes.any(|theme| theme.id() == id);
-    (!is_there).then(|| StartError::UnknownTheme(id.to_owned()))
+/// The themes of the settings that are missing, so that others take their place.
+fn unknown_themes<'a>(
+    chosen: [&Option<String>; 3],
+    themes: &(impl Iterator<Item = &'a InstalledTheme> + Clone),
+) -> Vec<StartError> {
+    let is_missing = |id: &&String| !themes.clone().any(|theme| theme.id() == *id);
+    let missing: BTreeSet<_> = chosen.into_iter().flatten().filter(is_missing).collect();
+    let missing = missing.into_iter().cloned();
+    missing.map(StartError::UnknownTheme).collect()
 }
 
 #[cfg(test)]
@@ -135,11 +144,11 @@ mod tests {
     #[test]
     fn a_theme_that_is_not_there_is_reported() {
         let dark = spwk_theme::api::default_theme().unwrap();
-        let unknown = |id| unknown_theme(id, &mut [&dark].into_iter());
-        assert_eq!(unknown(None), None);
-        assert_eq!(unknown(Some("dark")), None);
-        let neon = StartError::UnknownTheme("neon".to_owned());
-        assert_eq!(unknown(Some("neon")), Some(neon));
+        let [known, neon] = ["dark", "neon"].map(|id| Some(id.to_owned()));
+        let unknown = |chosen| unknown_themes(chosen, &[&dark].into_iter());
+        assert_eq!(unknown([&None, &known, &None]), []);
+        let expected = [StartError::UnknownTheme("neon".to_owned())];
+        assert_eq!(unknown([&neon, &known, &neon]), expected);
     }
 
     #[test]

@@ -22,6 +22,7 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
@@ -111,6 +112,7 @@ impl Row<'_> {
         if available && (response.hovered() || response.has_focus()) {
             let fill = kit.colour(ColourToken::MenuItemFillHover);
             ui.painter().rect_filled(rect, 0.0, fill);
+            hover::paint_outline(ui, kit, rect);
         }
         let (content, secondary) = match self.availability {
             Availability::Available => (ColourToken::TextPrimary, ColourToken::MenuShortcut),

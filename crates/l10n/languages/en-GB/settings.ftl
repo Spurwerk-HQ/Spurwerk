@@ -27,6 +27,23 @@ settings-language = Language
 # One language in the list of languages. $name is its name in itself, $percent a whole number from 0 to 100: how many of the texts it has; the others show in English.
 settings-language-choice = { $name }, { $percent } %
 
+# Check box: the program takes light or dark and high contrast from the settings of the operating system.
+settings-follow-system = Follow the look of the system
+# Below the check box "Follow the look of the system", while the system says whether it is light or dark.
+settings-follow-system-hint = Light or dark and high contrast change with the system.
+# Below the check box "Follow the look of the system", while the system is set to high contrast.
+settings-follow-system-contrast = The system asks for high contrast, so a theme with high contrast takes the place of the ones below.
+# Below the check box "Follow the look of the system", where the system does not say whether it is light or dark.
+settings-follow-system-unknown = This system has no preference for light or dark, so the theme below is used.
+# Label of the list of themes for a system that is set to light.
+settings-light-theme = Light theme
+# Label of the list of themes for a system that is set to dark.
+settings-dark-theme = Dark theme
+# Check box: nothing in the program moves; panels, messages and views appear at once.
+settings-reduce-motion = Reduce motion
+# Below the check box "Reduce motion", while the settings of the operating system already ask for it.
+settings-reduce-motion-system = The system asks for it already.
+
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
 

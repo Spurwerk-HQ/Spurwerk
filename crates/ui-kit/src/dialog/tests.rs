@@ -15,6 +15,7 @@ use crate::tabs::Tabs;
 use crate::test_kit::PLATFORMS;
 use crate::test_kit::focused;
 use crate::test_kit::harness;
+use crate::test_kit::harness_with;
 use crate::test_kit::kit;
 use crate::text_field::TextField;
 
@@ -128,6 +129,22 @@ fn is_no_wider_than_it_needs_to_be() {
     let harness = window(Platform::Windows, export);
     let dialog = harness.get_by_role(Role::Dialog).rect();
     assert_eq!(dialog.width(), MIN_DIALOG_WIDTH.get());
+}
+
+#[test]
+fn grows_with_the_text_as_far_as_the_window_allows() {
+    for (factor, expected) in [
+        (0.5, MIN_DIALOG_WIDTH.get()),
+        (1.25, 1.25 * MIN_DIALOG_WIDTH.get()),
+        (3.0, 480.0),
+    ] {
+        let kit = kit(Platform::Windows).with_text_scale(factor);
+        let harness = harness_with(kit, (), |ui, kit, ()| {
+            let _open = Dialog::<()>::new("small", "Note", "OK").show(ui, kit, |_ui| {});
+        });
+        let width = harness.get_by_role(Role::Dialog).rect().width();
+        assert!((width - expected).abs() < 1.0, "{width} at {factor}");
+    }
 }
 
 fn is_focused(node: &AccessKitNode<'_>) -> bool {

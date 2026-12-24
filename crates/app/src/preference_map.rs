@@ -11,6 +11,9 @@ use spwk_ui::api::AutosaveInterval;
 use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
+use spwk_ui::api::Following;
+use spwk_ui::api::LookPreferences;
+use spwk_ui::api::Motion;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
 use spwk_ui::api::VersionCount;
@@ -57,7 +60,19 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
     });
     let preferences = Preferences {
         language: settings.language.clone(),
-        theme: settings.theme.clone(),
+        look: LookPreferences {
+            following: match settings.follows_system {
+                Some(false) => Following::Off,
+                Some(true) | None => Following::On,
+            },
+            theme: settings.theme.clone(),
+            light_theme: settings.light_theme.clone(),
+            dark_theme: settings.dark_theme.clone(),
+            motion: match settings.reduced_motion {
+                Some(true) => Motion::Reduced,
+                Some(false) | None => Motion::AsPlatform,
+            },
+        },
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
         window: settings.window.map(arrangement_map::to_place),
@@ -91,6 +106,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
 /// The settings that keep `preferences`; the normal size is left to the program.
 pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     let scale = Some(preferences.scale).filter(|scale| *scale != UiScale::default());
+    let look = &preferences.look;
     let autosave = preferences.autosave;
     let interval = Some(autosave.interval).filter(|one| *one != AutosaveInterval::default());
     let versions = Some(autosave.versions).filter(|one| *one != VersionCount::default());
@@ -101,7 +117,17 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     });
     Settings {
         language: preferences.language.clone(),
-        theme: preferences.theme.clone(),
+        follows_system: match look.following {
+            Following::On => None,
+            Following::Off => Some(false),
+        },
+        theme: look.theme.clone(),
+        light_theme: look.light_theme.clone(),
+        dark_theme: look.dark_theme.clone(),
+        reduced_motion: match look.motion {
+            Motion::AsPlatform => None,
+            Motion::Reduced => Some(true),
+        },
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
         window: preferences.window.map(arrangement_map::from_place),
@@ -152,7 +178,11 @@ mod tests {
         ];
         let settings = Settings {
             language: Some("de-DE".to_owned()),
+            follows_system: Some(false),
             theme: Some("dark".to_owned()),
+            light_theme: Some("light".to_owned()),
+            dark_theme: Some("dimmed".to_owned()),
+            reduced_motion: Some(true),
             scale: Some(125),
             shortcuts: shortcuts.into(),
             window: Some(StoredPlace {

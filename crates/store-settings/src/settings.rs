@@ -18,6 +18,10 @@ use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
+const FOLLOWS_SYSTEM: &str = "follows-system";
+const LIGHT_THEME: &str = "light-theme";
+const DARK_THEME: &str = "dark-theme";
+const REDUCED_MOTION: &str = "reduced-motion";
 const SCALE: &str = "scale";
 const SHORTCUTS: &str = "shortcuts";
 const WINDOW: &str = "window";
@@ -37,8 +41,16 @@ const NO_SHORTCUT: &str = "";
 pub struct Settings {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
-    /// The ID of the theme.
+    /// Whether light or dark and high contrast are those of the platform.
+    pub follows_system: Option<bool>,
+    /// The ID of the theme where the program does not follow the platform.
     pub theme: Option<String>,
+    /// The ID of the theme for a platform that prefers light programs.
+    pub light_theme: Option<String>,
+    /// The ID of the theme for a platform that prefers dark programs.
+    pub dark_theme: Option<String>,
+    /// Whether nothing moves.
+    pub reduced_motion: Option<bool>,
     /// The size of the user interface in per cent.
     pub scale: Option<u16>,
     /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
@@ -72,7 +84,11 @@ impl Settings {
         let mut reader = Reader { table, problems };
         Self {
             language: reader.value(LANGUAGE, text),
+            follows_system: reader.value(FOLLOWS_SYSTEM, Value::as_bool),
             theme: reader.value(THEME, text),
+            light_theme: reader.value(LIGHT_THEME, text),
+            dark_theme: reader.value(DARK_THEME, text),
+            reduced_motion: reader.value(REDUCED_MOTION, Value::as_bool),
             scale: reader.value(SCALE, number),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
@@ -105,7 +121,11 @@ impl Settings {
         let unless_empty = |table: Table| (!table.is_empty()).then_some(Value::Table(table));
         let values = [
             (LANGUAGE, self.language.clone().map(Value::String)),
+            (FOLLOWS_SYSTEM, self.follows_system.map(Value::Boolean)),
             (THEME, self.theme.clone().map(Value::String)),
+            (LIGHT_THEME, self.light_theme.clone().map(Value::String)),
+            (DARK_THEME, self.dark_theme.clone().map(Value::String)),
+            (REDUCED_MOTION, self.reduced_motion.map(Value::Boolean)),
             (SCALE, whole(self.scale)),
             (SHORTCUTS, unless_empty(shortcuts)),
             (WINDOW, self.window.map(|place| Value::Table(place.write()))),

@@ -116,6 +116,11 @@ impl InstalledTheme {
             .map_or(self.id(), String::as_str)
     }
 
+    /// What the theme and its base themes set.
+    pub(crate) const fn settings(&self) -> &TokenSettings {
+        &self.settings
+    }
+
     /// The values of every token.
     #[must_use]
     pub const fn theme(&self) -> &Theme {

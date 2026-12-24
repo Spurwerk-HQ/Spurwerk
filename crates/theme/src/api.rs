@@ -3,6 +3,9 @@
 
 //! The interface of this crate.
 
+pub use crate::bundled::HIGH_CONTRAST_DARK;
+pub use crate::bundled::HIGH_CONTRAST_LIGHT;
+pub use crate::bundled::LIGHT;
 pub use crate::bundled::bundled_themes;
 pub use crate::colour::Colour;
 pub use crate::contrast::ContrastProblem;
@@ -27,6 +30,8 @@ pub use crate::print::PRINT_DASH;
 pub use crate::print::PrintColour;
 pub use crate::print::PrintLine;
 pub use crate::print::PrintText;
+pub use crate::system_contrast::SystemColours;
+pub use crate::system_contrast::system_contrast;
 pub use crate::theme::Theme;
 pub use crate::token::ColourToken;
 pub use crate::token::DurationToken;

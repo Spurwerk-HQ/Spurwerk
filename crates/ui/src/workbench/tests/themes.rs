@@ -3,13 +3,15 @@
 
 //! The window in each bundled theme.
 
+#[cfg(windows)]
 use super::findings::open_with_gap;
 use super::*;
 
 /// The plan with a finding in the theme `id`.
+#[cfg(windows)]
 fn open_in_theme(id: &str) -> Window {
     let mut window = open_with_gap(Preferences {
-        theme: Some(id.to_owned()),
+        look: always(id),
         ..in_language("en-GB")
     });
     window.click_on(Role::Tab, "Findings");
@@ -33,7 +35,7 @@ fn every_bundled_theme_can_be_chosen() {
     ];
     assert_eq!(window.options("settings-theme"), names);
     window.pick_text("Theme", "High contrast light");
-    let theme = window.saved.borrow().last().unwrap().theme.clone();
+    let theme = window.saved.borrow().last().unwrap().look.theme.clone();
     assert_eq!(theme.as_deref(), Some("high-contrast-light"));
     assert!(window.harness.state().kit.theme().is_light());
 }

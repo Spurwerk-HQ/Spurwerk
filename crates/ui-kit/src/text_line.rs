@@ -21,6 +21,7 @@ use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
@@ -112,6 +113,9 @@ impl TextLine<'_> {
             .show(ui)
             .response
             .response;
+        if self.access == FieldAccess::Editable && ui.is_enabled() && response.hovered() {
+            hover::paint_outline(ui, kit, response.rect);
+        }
         if let Some(mark) = self.mark {
             let mut place = response.rect;
             place.min.x += border.width + padding;

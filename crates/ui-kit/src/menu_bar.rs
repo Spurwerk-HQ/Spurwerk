@@ -26,6 +26,7 @@ use crate::container::Container;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::menu_list;
@@ -302,6 +303,7 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
     if is_open || response.hovered() || response.has_focus() {
         let fill = kit.colour(ColourToken::MenuItemFillHover);
         ui.painter().rect_filled(rect, 0.0, fill);
+        hover::paint_outline(ui, kit, rect);
     }
     let place = rect.shrink2(vec2(padding, 0.0));
     text::paint_line(ui, place, label, kit.colour(ColourToken::TextPrimary));

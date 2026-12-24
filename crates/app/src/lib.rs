@@ -27,6 +27,8 @@ mod no_file_chooser;
 #[cfg(feature = "desktop")]
 mod plan_checker;
 #[cfg(feature = "desktop")]
+mod platform_looks;
+#[cfg(feature = "desktop")]
 mod preference_map;
 #[cfg(feature = "desktop")]
 mod project_files;

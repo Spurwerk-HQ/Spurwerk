@@ -26,13 +26,51 @@ use crate::style;
 pub struct Kit {
     theme: Theme,
     platform: Platform,
+    /// The smallest width of the text cursor in points.
+    cursor_width: f32,
+    /// How much larger than in the theme the text is; at least 1.
+    text_growth: f32,
 }
 
 impl Kit {
     /// Draws with the values of `theme` and the conventions of `platform`.
     #[must_use]
     pub const fn new(theme: Theme, platform: Platform) -> Self {
-        Self { theme, platform }
+        Self {
+            theme,
+            platform,
+            cursor_width: 0.0,
+            text_growth: 1.0,
+        }
+    }
+
+    /// The kit with a text cursor of at least `width` points.
+    #[must_use]
+    pub const fn with_cursor_width(self, width: f32) -> Self {
+        Self {
+            cursor_width: width,
+            ..self
+        }
+    }
+
+    /// The kit with the text of the theme scaled by `factor`; what holds text grows with it.
+    #[must_use]
+    pub fn with_text_scale(self, factor: f32) -> Self {
+        Self {
+            theme: self.theme.with_text_scale(factor),
+            text_growth: factor.max(1.0),
+            ..self
+        }
+    }
+
+    /// How much larger than in the theme the text is; at least 1.
+    pub(crate) const fn text_growth(&self) -> f32 {
+        self.text_growth
+    }
+
+    /// The smallest width of the text cursor in points.
+    pub(crate) const fn cursor_width(&self) -> f32 {
+        self.cursor_width
     }
 
     /// Prepares `context` for the components: the bundled fonts, the theme and the focus indicator.

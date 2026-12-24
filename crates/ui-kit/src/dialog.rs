@@ -240,7 +240,7 @@ impl<'a, A> Dialog<'a, A> {
     }
 
     /// The width that shows all buttons in one row, and a table or a preview well, where the
-    /// window is wide enough.
+    /// window is wide enough; all but the smallest width grow with the text.
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
@@ -249,10 +249,10 @@ impl<'a, A> Dialog<'a, A> {
         let content = match self.kind {
             DialogKind::List => TABLE_DIALOG_WIDTH.get(),
             DialogKind::Preview => PREVIEW_DIALOG_WIDTH.get(),
-            DialogKind::Input | DialogKind::Confirmation => 0.0,
+            DialogKind::Input | DialogKind::Confirmation => MIN_DIALOG_WIDTH.get(),
         };
         buttons
-            .max(content)
+            .max(content * kit.text_growth())
             .min(ui.content_rect().width())
             .max(MIN_DIALOG_WIDTH.get())
     }

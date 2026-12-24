@@ -14,6 +14,7 @@ use crate::autosave::Autosave;
 use crate::docking::arrangement::Arrangements;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::monitor::ChosenMonitor;
+use crate::look::LookPreferences;
 
 /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
 /// command.
@@ -24,8 +25,8 @@ pub type ShortcutChanges = BTreeMap<String, Option<Shortcut>>;
 pub struct Preferences {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
-    /// The ID of the theme.
-    pub theme: Option<String>,
+    /// Themes and motion.
+    pub look: LookPreferences,
     /// The size of the user interface.
     pub scale: UiScale,
     /// The changed shortcuts.

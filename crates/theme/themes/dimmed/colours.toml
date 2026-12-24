@@ -14,6 +14,7 @@ pressed = "#232528"
 [border]
 hairline = "#24262A"
 control = "#62666C"
+hover = "#7E58C8"
 
 [text]
 primary = "#B9BCC1"

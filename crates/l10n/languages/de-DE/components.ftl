@@ -5,6 +5,8 @@ platform-files = Dateien
 platform-files-description = Öffnet Dateien und speichert sie, ohne die alte Fassung zu beschädigen
 platform-open-elsewhere = Dateien und Webseiten öffnen
 platform-open-elsewhere-description = Zeigt Dateien und Webseiten in dem Programm, das der Benutzer dafür hat
+platform-look = Darstellungseinstellungen des Systems
+platform-look-description = Liest Hell oder Dunkel, hohen Kontrast, Textgröße und reduzierte Bewegung aus dem Betriebssystem
 
 ## Units of measurement
 

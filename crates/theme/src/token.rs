@@ -95,6 +95,8 @@ tokens! {
         BorderHairline border_hairline = "border.hairline",
         /// The outline of a control.
         BorderControl border_control = "border.control",
+        /// The outline of what is under the pointer or pressed, where fills do not show it.
+        BorderHover border_hover = "border.hover",
         /// Content and labels.
         TextPrimary text_primary = "text.primary",
         /// Supporting text.
@@ -299,6 +301,8 @@ tokens! {
         StrokeHairline stroke_hairline = "stroke.hairline",
         /// The outline of a control.
         StrokeControl stroke_control = "stroke.control",
+        /// The outline of what is under the pointer or pressed; none where fills show it.
+        StrokeHover stroke_hover = "stroke.hover",
         /// The focus ring.
         StrokeFocus stroke_focus = "stroke.focus",
         /// The bar beside a selected row.

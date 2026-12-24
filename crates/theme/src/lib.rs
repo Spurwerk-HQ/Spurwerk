@@ -18,6 +18,7 @@ mod manifest;
 mod pack;
 mod print;
 mod setting;
+mod system_contrast;
 #[cfg(test)]
 mod test_pack;
 mod theme;

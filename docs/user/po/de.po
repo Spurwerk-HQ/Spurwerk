@@ -1440,12 +1440,20 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
+msgid "**Follow the look of the system:** light or dark and high contrast change with the settings of Windows or of your Linux desktop. You choose which theme stands for light and which for dark. With a contrast theme of Windows, Spurwerk uses its colours. On macOS, choose the theme yourself for now."
+msgstr "**Dem Aussehen des Systems folgen:** Hell oder Dunkel und hoher Kontrast wechseln mit den Einstellungen von Windows oder deines Linux-Desktops. Du wählst, welches Theme für Hell steht und welches für Dunkel. Mit einem Kontrastdesign von Windows verwendet Spurwerk dessen Farben. Unter macOS wählst du das Theme vorerst selbst."
+
+#: src/languages.md
 msgid "**Theme:** the colours of the program. _Dark_ and _Light_ suit most rooms, _Dimmed_ a dark layout room. The two themes with high contrast make text and symbols as easy to see as they can be."
 msgstr "**Theme:** die Farben des Programms. _Dunkel_ und _Hell_ passen zu den meisten Räumen, _Gedimmt_ zu einem dunklen Anlagenraum. Die beiden Themes mit hohem Kontrast machen Text und Symbole so gut erkennbar wie möglich."
 
 #: src/languages.md
-msgid "**Scale:** the size of everything in the window, from 80 % to 200 %."
-msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %."
+msgid "**Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks for it."
+msgstr "**Bewegung reduzieren:** Nichts im Programm bewegt sich. Spurwerk macht das von selbst, wenn das System es verlangt."
+
+#: src/languages.md
+msgid "**Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in the system, the text in Spurwerk grows with it."
+msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %. Hast du im System größeren Text eingestellt, wächst der Text in Spurwerk mit."
 
 #: src/languages.md
 msgid "Add a language"

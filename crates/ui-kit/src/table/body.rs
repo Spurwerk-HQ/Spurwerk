@@ -21,6 +21,7 @@ use super::Line;
 use super::Shown;
 use super::TableRequest;
 use crate::focus;
+use crate::hover;
 use crate::text;
 
 impl Shown<'_> {
@@ -79,6 +80,9 @@ impl Shown<'_> {
         };
         if let Some(fill) = fill {
             ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
+        }
+        if hovered.is_some() && !is_selected {
+            hover::paint_outline(ui, kit, rect);
         }
         let colour = if is_selected {
             let mut bar = rect;

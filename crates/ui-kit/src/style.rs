@@ -10,12 +10,14 @@ use eframe::egui::Context;
 use eframe::egui::FontId;
 use eframe::egui::Margin;
 use eframe::egui::Shadow;
+use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Vec2;
 use eframe::egui::Visuals;
 use eframe::egui::style::Interaction;
 use eframe::egui::style::Selection;
 use eframe::egui::style::Spacing;
+use eframe::egui::style::TextCursorStyle;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
 use spwk_theme::api::ColourToken;
@@ -92,6 +94,7 @@ fn visuals(kit: &Kit) -> Visuals {
         Visuals::dark()
     };
     let square = kit.radius(LengthToken::RadiusNone);
+    let cursor_width = base.text_cursor.stroke.width.max(kit.cursor_width());
     Visuals {
         weak_text_color: Some(kit.colour(ColourToken::TextSecondary)),
         widgets: widgets(kit),
@@ -112,6 +115,10 @@ fn visuals(kit: &Kit) -> Visuals {
         panel_fill: kit.colour(ColourToken::SurfacePanel),
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
+        text_cursor: TextCursorStyle {
+            stroke: Stroke::new(cursor_width, kit.colour(ColourToken::TextPrimary)),
+            ..base.text_cursor
+        },
         ..base
     }
 }

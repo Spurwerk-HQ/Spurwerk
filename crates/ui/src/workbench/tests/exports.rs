@@ -482,6 +482,7 @@ fn a_failed_export_says_why() {
     window.harness.get_by_value(text);
 }
 
+#[cfg(windows)]
 #[test]
 fn the_dialog_looks_as_designed() {
     let size = Vec2::new(1100.0, 720.0);

@@ -12,7 +12,6 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::FieldAccess;
-use spwk_ui_kit::api::Kit;
 
 use super::OpenDialog;
 use super::Workbench;
@@ -140,7 +139,8 @@ impl Workbench {
             translator: &self.translator,
             languages: &self.languages,
             themes: &self.themes,
-            theme: self.preferences.theme.as_deref(),
+            look: &self.preferences.look,
+            platform_look: self.look.platform(),
             scale: self.preferences.scale,
             display: self.preferences.display,
             wheel: self.preferences.wheel,
@@ -165,16 +165,13 @@ impl Workbench {
                 self.translator = translator;
                 self.preferences.language = Some(tag);
             }
-            Change::Theme(id) => {
-                self.preferences.theme = Some(id);
-                if let Some(theme) = self.chosen_theme() {
-                    self.kit = Kit::new(theme.clone(), self.kit.platform());
-                    self.kit.install(ui);
-                }
+            Change::Look(look) => {
+                self.preferences.look = look;
+                self.apply_look(ui);
             }
             Change::Scale(scale) => {
                 self.preferences.scale = scale;
-                ui.set_zoom_factor(scale.factor());
+                ui.set_zoom_factor(self.zoom());
             }
             Change::Display(path) => self.preferences.display = path,
             Change::Wheel(wheel) => self.preferences.wheel = wheel,

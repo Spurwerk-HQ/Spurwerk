@@ -22,9 +22,11 @@ use crate::preferences::DisplayPath;
 /// What the program does with the choice of the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Display {
-    /// The platform decides.
-    Native,
-    /// The event loop is built for X11.
+    /// The program is a client of the Wayland session.
+    Wayland,
+    /// The session has no Wayland.
+    X11Session,
+    /// The event loop is built for X11 in a Wayland session.
     X11,
     /// The user chose X11, but it does not work.
     NoX11,
@@ -54,7 +56,8 @@ impl Display {
     /// `has_x11` takes time and is asked only when needed.
     fn choose(wish: DisplayPath, session: Session, has_x11: impl FnOnce() -> bool) -> Self {
         match (wish, session) {
-            (DisplayPath::Native, _) | (DisplayPath::XWayland, Session::Other) => Self::Native,
+            (_, Session::Other) => Self::X11Session,
+            (DisplayPath::Native, Session::Wayland) => Self::Wayland,
             (DisplayPath::XWayland, Session::Wayland) if has_x11() => Self::X11,
             (DisplayPath::XWayland, Session::Wayland) => Self::NoX11,
         }
@@ -91,8 +94,18 @@ mod tests {
                 false,
                 Display::NoX11,
             ),
-            (DisplayPath::XWayland, Session::Other, true, Display::Native),
-            (DisplayPath::Native, Session::Wayland, true, Display::Native),
+            (
+                DisplayPath::XWayland,
+                Session::Other,
+                true,
+                Display::X11Session,
+            ),
+            (
+                DisplayPath::Native,
+                Session::Wayland,
+                true,
+                Display::Wayland,
+            ),
         ] {
             let display = Display::choose(wish, session, || has_x11);
             assert_eq!(display, expected, "{wish:?} {session:?} {has_x11}");

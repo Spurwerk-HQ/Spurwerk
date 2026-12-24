@@ -17,7 +17,6 @@ use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
@@ -42,6 +41,7 @@ use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
+use crate::look::Look;
 use crate::parallel_dialog::ParallelDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
@@ -87,6 +87,7 @@ pub(crate) struct Workbench {
     preferences: Preferences,
     store: Box<dyn PreferenceStore>,
     translator: Translator,
+    look: Look,
     kit: Kit,
     key_map: KeyMap,
     shown: Workspace,
@@ -116,9 +117,10 @@ impl Workbench {
         let (shown, others) = setup.workspaces;
         let workspaces: Vec<_> = [shown].into_iter().chain(others).collect();
         let (default, others) = setup.themes;
-        let theme = default.theme().clone();
-        let themes = [default].into_iter().chain(others).collect();
         let preferences = setup.preferences;
+        let look = Look::new(setup.looks);
+        let kit = look.kit(&default, &others, &preferences.look, platform);
+        let themes = [default].into_iter().chain(others).collect();
         let translator = preferences
             .language
             .as_deref()
@@ -131,14 +133,15 @@ impl Workbench {
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let screen = FullScreen::new(preferences.full_screen);
-        let mut workbench = Self {
+        Ok(Self {
             languages: setup.languages,
             themes,
             workspaces,
             preferences,
             store: setup.store,
             translator,
-            kit: Kit::new(theme, platform),
+            look,
+            kit,
             key_map,
             shown,
             notices: setup.notices,
@@ -159,17 +162,24 @@ impl Workbench {
             floating_notice: NoticeState::Closed,
             toasts: ToastQueue::default(),
             changed_at: None,
-        };
-        if let Some(theme) = workbench.chosen_theme() {
-            workbench.kit = Kit::new(theme.clone(), platform);
-        }
-        Ok(workbench)
+        })
     }
 
     /// Gives `context` the look and the scale that the user chose.
-    pub(crate) fn install(&self, context: &Context) {
-        self.kit.install(context);
+    pub(crate) fn install(&mut self, context: &Context) {
+        self.look.wake(context);
         context.options_mut(|options| options.zoom_with_keyboard = false);
+        self.apply_look(context);
+    }
+
+    /// Draws everything with the present look and scale from the next frame on.
+    fn apply_look(&mut self, context: &Context) {
+        if let [default, others @ ..] = self.themes.as_slice() {
+            let platform = self.kit.platform();
+            let preferences = &self.preferences.look;
+            self.kit = self.look.kit(default, others, preferences, platform);
+        }
+        self.kit.install(context);
         context.set_zoom_factor(self.zoom());
     }
 
@@ -191,15 +201,25 @@ impl Workbench {
         self.notices.push(text.into_owned());
     }
 
-    /// The factor by which everything in the windows is larger than normal.
+    /// Keeps the text scale of the platform, which X11 puts into the scale of the display, to the
+    /// text alone.
+    #[cfg(any(target_os = "linux", test))]
+    pub(crate) fn take_text_out_of_display(&mut self) {
+        self.look.take_text_out_of_display();
+    }
+
+    /// The factor by which everything in the windows is larger than the display makes it.
     pub(crate) fn zoom(&self) -> f32 {
-        self.preferences.scale.factor()
+        self.preferences.scale.factor() * self.look.zoom()
     }
 
     /// Draws the window's content and follows what the user does with it.
     ///
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
+        if self.look.follow(ui) {
+            self.apply_look(ui);
+        }
         self.update_title(ui);
         self.project.guard_closing(ui);
         self.views.follow(self.project.state());
@@ -305,12 +325,6 @@ impl Workbench {
             self.preferences.full_screen = change.monitor();
             self.note_change(context);
         }
-    }
-
-    fn chosen_theme(&self) -> Option<&Theme> {
-        let id = self.preferences.theme.as_deref()?;
-        let theme = self.themes.iter().find(|theme| theme.id() == id)?;
-        Some(theme.theme())
     }
 
     fn note_change(&mut self, context: &Context) {

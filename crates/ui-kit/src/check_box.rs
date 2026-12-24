@@ -21,6 +21,7 @@ use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::mark;
@@ -83,7 +84,7 @@ impl<'a> CheckBox<'a> {
             let gap = kit.length(LengthToken::Space2);
             let widest = ui.available_width() - side - gap;
             let label = text::line(ui, self.label, kit.font(TextToken::Body), widest);
-            let height = kit.length(LengthToken::SizeTargetMin);
+            let height = kit.length(LengthToken::SizeTargetMin).max(label.size().y);
             let (_, rect) = ui.allocate_space(vec2(side + gap + label.size().x, height));
             let response = ui.interact(rect, id, Sense::click());
             if response.clicked() {
@@ -116,6 +117,9 @@ impl<'a> CheckBox<'a> {
             let outline = kit.stroke(LengthToken::StrokeControl, border);
             ui.painter()
                 .rect_stroke(place, radius, outline, StrokeKind::Inside);
+            if response.enabled() && response.hovered() {
+                hover::paint_outline(ui, kit, place);
+            }
             match state {
                 CheckState::Checked => {
                     let colour = if response.enabled() {

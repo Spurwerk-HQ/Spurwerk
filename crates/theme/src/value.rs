@@ -34,6 +34,24 @@ pub struct TextStyle {
     pub line_height: Dip,
 }
 
+impl TextStyle {
+    /// The smallest size of text (design system 04 §5).
+    pub(crate) const FLOOR: Dip = Dip::new(12.0);
+
+    /// The style with its size and line height `factor` times as large. No size gets below the
+    /// floor, unless the style itself is below it.
+    pub(crate) fn scaled(self, factor: f32) -> Self {
+        let size = self.size.get();
+        let floor = size.min(Self::FLOOR.get());
+        let scaled = (size * factor).max(floor);
+        Self {
+            size: Dip::new(scaled),
+            line_height: Dip::new(self.line_height.get() * scaled / size),
+            ..self
+        }
+    }
+}
+
 /// A bundled face by its use (design system 04 §1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Typeface {

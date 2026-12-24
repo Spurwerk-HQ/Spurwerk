@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -36,7 +36,8 @@ itself (O-34, O-83).
 | Reduce transparency (macOS) | Nothing to switch: version 1 has no translucent token |
 | Accent colour | Not taken: the accent has a fixed meaning here (§5); a user theme may change its value |
 
-The user can turn off following the platform and pick a theme by hand. Reduced motion and text
+The user can turn off following the platform and pick a theme by hand. Where the platform reports no
+preference for light or dark, the app shows the theme that the user picked, Dark on the first start. Reduced motion and text
 scaling are covered in [06](06-motion.md) §4 and [04](04-typography.md) §6.
 
 ## 3. System contrast
@@ -48,12 +49,12 @@ them:
 | Role tokens | System colour |
 |---|---|
 | `surface.*`, `canvas.background`, `scene.background`, `scene.ground` | Window |
-| `text.primary`, `text.secondary`, `border.*`, `canvas.grid-*`, `scene.grid`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
+| `text.primary`, `text.secondary`, `border.*` except `border.hover`, `canvas.grid-*`, `scene.grid`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
 | `text.disabled` | Grey text |
 | `text.link` | Hot light |
-| `accent.fill`, `selection.fill` | Highlight |
+| `accent.fill`, `selection.fill`, `border.hover` | Highlight |
 | `accent.on-fill`, `selection.on-fill`, `focus.inner` | Highlight text |
-| Component tokens of buttons ([10](10-components-actions.md) §1) | Button face, button text |
+| Component tokens of buttons ([10](10-components-actions.md) §1) | Button face, button text; label and border of a disabled button: grey text |
 
 - `status.*`, `safety.*`, `control-panel.*` and `canvas.polarity-*` take the values of High
   contrast dark when the window colour is darker than mid grey, and of High contrast light
@@ -61,7 +62,9 @@ them:
   the other high-contrast theme is used.
 - The app does not check or change the user's other colours.
 - Transient surfaces (menus, popovers, tooltips) get a border of 2 dip in Window text.
-- Hover and pressed show a border of 2 dip in Highlight, because every surface is Window.
+- Hover and pressed show a border of 2 dip in Highlight, because every surface is Window: the tokens
+  `border.hover` and `stroke.hover` carry it, and the other themes set its width to 0.
+- A button that destroys something shows Button text like the others; its label says what it does.
 
 ## 4. Surfaces, borders and text
 
@@ -195,6 +198,7 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `surface.pressed` | `#373A40` | `#E2E5E8` | `#232528` | `#1F1F1F` | `#DCDCDC` |
 | `border.hairline` | `#2F3237` | `#D9DCE0` | `#24262A` | `#FFFFFF` | `#000000` |
 | `border.control` | `#767B83` | `#7A7F87` | `#62666C` | `#FFFFFF` | `#000000` |
+| `border.hover` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#3C1F66` |
 | `text.primary` | `#E8E9EB` | `#1A1C1F` | `#B9BCC1` | `#FFFFFF` | `#000000` |
 | `text.secondary` | `#A8ACB2` | `#53585F` | `#8A8E94` | `#FFFFFF` | `#000000` |
 | `text.disabled` | `#6A6F76` | `#9A9EA5` | `#55595F` | `#A0A0A0` | `#6E6E6E` |

@@ -45,6 +45,10 @@ pub use crate::docking::arrangement::WindowPlace;
 pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
 pub use crate::exporters::Exporters;
+pub use crate::look::Following;
+pub use crate::look::LookPreferences;
+pub use crate::look::Motion;
+pub use crate::look::PlatformLooks;
 pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
@@ -149,8 +153,10 @@ fn event_loop_builder(
     has_x11: fn() -> bool,
 ) -> Option<EventLoopBuilderHook> {
     let display = Display::for_process(workbench.display_path(), has_x11);
-    if display == Display::NoX11 {
-        workbench.note_missing_x11();
+    match display {
+        Display::Wayland => {}
+        Display::NoX11 => workbench.note_missing_x11(),
+        Display::X11 | Display::X11Session => workbench.take_text_out_of_display(),
     }
     display.event_loop_builder()
 }

@@ -9,6 +9,15 @@ use crate::pack::Pack;
 use crate::pack::PackSource;
 use crate::pack::TokenFile;
 
+/// The ID of the bundled theme Light.
+pub const LIGHT: &str = "light";
+
+/// The ID of the bundled theme High contrast dark.
+pub const HIGH_CONTRAST_DARK: &str = "high-contrast-dark";
+
+/// The ID of the bundled theme High contrast light.
+pub const HIGH_CONTRAST_LIGHT: &str = "high-contrast-light";
+
 macro_rules! source {
     ($folder:literal) => {
         PackSource {

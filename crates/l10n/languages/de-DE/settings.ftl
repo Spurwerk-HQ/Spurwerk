@@ -17,6 +17,15 @@ settings-shortcuts = Tastenkürzel
 settings-language = Sprache
 settings-language-choice = { $name }, { $percent } %
 
+settings-follow-system = Dem Aussehen des Systems folgen
+settings-follow-system-hint = Hell oder Dunkel und hoher Kontrast wechseln mit dem System.
+settings-follow-system-contrast = Das System verlangt hohen Kontrast, deshalb gilt statt der Themes unten eines mit hohem Kontrast.
+settings-follow-system-unknown = Dieses System bevorzugt weder Hell noch Dunkel, deshalb gilt das Theme unten.
+settings-light-theme = Helles Theme
+settings-dark-theme = Dunkles Theme
+settings-reduce-motion = Bewegung reduzieren
+settings-reduce-motion-system = Das System verlangt das schon.
+
 settings-theme = Theme
 settings-theme-safety-colours = Einige Sicherheitsfarben dieses Themes sind zu schlecht zu sehen. Spurwerk verwendet stattdessen die seines Basis-Themes: { $tokens }
 settings-theme-low-contrast = { $count ->

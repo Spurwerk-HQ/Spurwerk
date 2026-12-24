@@ -11,6 +11,7 @@ use spwk_theme::api::InstalledTheme;
 
 use crate::browser::Browser;
 use crate::exporters::Exporters;
+use crate::look::PlatformLooks;
 use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
@@ -46,6 +47,8 @@ pub struct Setup {
     pub today: fn() -> Option<Date>,
     /// Opens the user guide and pages of the web.
     pub browser: Box<dyn Browser>,
+    /// Tells how the platform wants programs to look.
+    pub looks: Box<dyn PlatformLooks>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
     pub has_x11: fn() -> bool,
 }

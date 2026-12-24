@@ -12,6 +12,7 @@ use spwk_l10n::api::Languages;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
+use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
@@ -32,6 +33,8 @@ use crate::autosave_page;
 use crate::command;
 use crate::command::Command;
 use crate::key_map::KeyMap;
+use crate::look::LookPreferences;
+use crate::look_fields;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
@@ -76,8 +79,8 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) languages: &'a Languages,
     /// The default theme comes first.
     pub(crate) themes: &'a [InstalledTheme],
-    /// The ID of the theme that the user chose.
-    pub(crate) theme: Option<&'a str>,
+    pub(crate) look: &'a LookPreferences,
+    pub(crate) platform_look: PlatformLook,
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
     pub(crate) wheel: Wheel,
@@ -92,8 +95,8 @@ pub(crate) struct SettingsView<'a> {
 pub(crate) enum Change {
     /// The BCP 47 tag of another language.
     Language(String),
-    /// The ID of another theme.
-    Theme(String),
+    /// Another look.
+    Look(LookPreferences),
     /// Another size.
     Scale(UiScale),
     /// Another way to the desktop from the next start.
@@ -180,19 +183,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let language = field.show(ui, view.kit, current.unwrap_or_default());
     let language = language.and_then(|index| languages.clone().nth(index));
 
-    let label = translator.text(MessageId::new("settings-theme"));
-    let themes = view.themes.iter();
-    let names: Vec<_> = themes.map(|theme| theme.name(translator.tag())).collect();
-    let mut themes = view.themes.iter();
-    let current = themes.position(|theme| Some(theme.id()) == view.theme);
-    let shown = current.and_then(|index| view.themes.get(index));
-    let warning = shown.and_then(|theme| theme_warning(theme, translator));
-    let mut field = DropDown::new("theme", &label, &names);
-    if let Some(warning) = &warning {
-        field = field.hint(warning);
-    }
-    let theme = field.show(ui, view.kit, current.unwrap_or_default());
-    let theme = theme.and_then(|index| view.themes.get(index));
+    let look = look_fields::show(ui, view);
 
     let label = translator.text(MessageId::new("settings-scale"));
     let scales = scales(view.scale);
@@ -215,7 +206,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
 
     language
         .map(|one| Change::Language(one.tag().to_owned()))
-        .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
+        .or_else(|| look.map(Change::Look))
         .or_else(|| scale.map(|one| Change::Scale(*one)))
         .or(lengths)
         .or(wheel)
@@ -301,25 +292,6 @@ fn language_text(language: &Language, translator: &Translator) -> String {
         .text("name", language.native_name())
         .number("percent", percent(language.completeness().into()));
     translator.text_with(MessageId::new("settings-language-choice"), &arguments)
-}
-
-/// Says which colours of a theme are hard to see, once some are.
-fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
-    let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
-    if !replaced.is_empty() {
-        let tokens = replaced.join(", ");
-        let arguments = Arguments::new().text("tokens", &tokens);
-        let id = MessageId::new("settings-theme-safety-colours");
-        return Some(translator.text_with(id, &arguments));
-    }
-    let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);
-    let number = Number {
-        value: count.into(),
-        decimals: 0,
-    };
-    let arguments = Arguments::new().number("count", number);
-    let id = MessageId::new("settings-theme-low-contrast");
-    (count > 0).then(|| translator.text_with(id, &arguments))
 }
 
 const fn percent(value: f64) -> Number {

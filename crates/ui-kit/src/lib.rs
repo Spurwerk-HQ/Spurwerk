@@ -13,6 +13,7 @@ mod field;
 mod floating_list;
 mod focus;
 mod font;
+mod hover;
 mod keys;
 mod kit;
 #[cfg(test)]

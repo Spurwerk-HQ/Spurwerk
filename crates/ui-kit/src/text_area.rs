@@ -17,6 +17,7 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::text_field::FieldAccess;
 use crate::text_line;
@@ -76,6 +77,9 @@ impl TextArea<'_> {
                 .show(ui, |ui| text.show(ui).response.response)
                 .inner
         });
+        if self.access == FieldAccess::Editable && ui.is_enabled() && shown.inner.hovered() {
+            hover::paint_outline(ui, kit, shown.response.rect);
+        }
         if shown.inner.has_focus() {
             focus::paint_ring(ui, kit, shown.response.rect);
         }

@@ -3700,6 +3700,7 @@ dependencies = [
  "spwk-shared-kernel",
  "spwk-testkit",
  "windows",
+ "zbus",
 ]
 
 [[package]]

@@ -35,6 +35,8 @@ mod key_map;
 mod layer_name;
 mod layer_panel;
 mod layout_views;
+mod look;
+mod look_fields;
 mod measure_fields;
 mod measure_text;
 mod menus;

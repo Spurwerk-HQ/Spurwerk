@@ -21,6 +21,7 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
@@ -156,6 +157,9 @@ pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> 
         kit.stroke(LengthToken::StrokeControl, border),
         StrokeKind::Inside,
     );
+    if response.enabled() && response.hovered() {
+        hover::paint_outline(ui, kit, rect);
+    }
     if response.has_focus() && focus::is_visible(ui) {
         focus::paint_ring(ui, kit, rect);
     }

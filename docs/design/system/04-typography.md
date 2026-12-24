@@ -1,6 +1,6 @@
 # Typography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 Typefaces, text styles and how text scales. Sources: the [synthesis](../research/05-synthesis.md)
 §2.5 and part 03 §6 of the research.
@@ -87,6 +87,10 @@ floor set as an x-height angle at a stated viewing distance; the viewing distanc
 - Controls grow with their text: a control's height is its line height plus its padding, never a
   fixed number. A label that does not fit wraps; where it cannot wrap it is cut with an ellipsis
   and shows its full text in a tooltip and in its accessible name.
+- The heights of controls and dense rows grow by as much as a line of body text, and the widths of
+  dialogs by the platform's factor as far as the window has room. Symbols and distances keep their
+  size; the UI scale changes them.
+- The text cursor has the colour of `text.primary` and is at least as wide as the platform reports.
 
 ## 7. Setting text
 

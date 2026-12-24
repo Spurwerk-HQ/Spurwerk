@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -20,6 +21,7 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_ports_platform::api::PlatformLook;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
@@ -28,6 +30,9 @@ use super::*;
 use crate::browser::Browser;
 use crate::browser::PageState;
 use crate::exporters::Exporters;
+use crate::look::Following;
+use crate::look::LookPreferences;
+use crate::look::PlatformLooks;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
@@ -46,6 +51,7 @@ mod full_screen;
 mod help;
 mod imports;
 mod layers;
+mod looks;
 mod parts;
 mod paths;
 mod plan;
@@ -74,6 +80,25 @@ impl PreferenceStore for FakeStore {
     }
 }
 
+/// What the platform reports, and how often the window asked for it.
+#[derive(Clone, Debug, Default)]
+struct FakeLooks {
+    look: Rc<Cell<Option<PlatformLook>>>,
+    asks: Rc<Cell<usize>>,
+}
+
+impl PlatformLooks for FakeLooks {
+    fn on_change(&mut self, _notify: Box<dyn Fn() + Send + Sync>) {}
+
+    fn latest(&mut self) -> Option<PlatformLook> {
+        self.look.get()
+    }
+
+    fn ask(&mut self) {
+        self.asks.set(self.asks.get() + 1);
+    }
+}
+
 type Opened = Rc<RefCell<Vec<Page>>>;
 
 #[derive(Debug)]
@@ -96,11 +121,13 @@ struct Window {
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
     files: project::Files,
+    looks: FakeLooks,
 }
 
 /// What a test starts the window with.
 struct Start {
     platform: Platform,
+    look: Option<PlatformLook>,
     preferences: Preferences,
     user_packs: Vec<Pack>,
     user_themes: Vec<InstalledTheme>,
@@ -117,6 +144,7 @@ impl Default for Start {
     fn default() -> Self {
         Self {
             platform: Platform::Windows,
+            look: None,
             preferences: Preferences::default(),
             user_packs: Vec::new(),
             user_themes: Vec::new(),
@@ -147,11 +175,22 @@ fn in_language(tag: &str) -> Preferences {
     }
 }
 
+/// The theme `id`, whatever the platform reports.
+fn always(id: &str) -> LookPreferences {
+    LookPreferences {
+        following: Following::Off,
+        theme: Some(id.to_owned()),
+        ..LookPreferences::default()
+    }
+}
+
 impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
         let files = project::Files::new(self.project);
+        let looks = FakeLooks::default();
+        looks.look.set(self.look);
         let [first, others @ ..] = Workspace::ALL;
         let dark = spwk_theme::api::default_theme().unwrap();
         let mut themes = spwk_theme::api::bundled_themes(&dark).unwrap();
@@ -176,6 +215,7 @@ impl Start {
                 opened: Rc::clone(&opened),
                 state: self.page,
             }),
+            looks: Box::new(looks.clone()),
             has_x11: || false,
         };
         let os = match self.platform {
@@ -206,6 +246,7 @@ impl Start {
             saved,
             opened,
             files,
+            looks,
         }
     }
 }
@@ -532,7 +573,7 @@ fn a_theme_of_the_user_changes_the_look_at_once() {
     assert_ne!(after, before);
     assert_eq!([after.r(), after.g(), after.b()], [1, 2, 3]);
     let saved = window.saved.borrow();
-    let theme = saved.last().and_then(|saved| saved.theme.as_deref());
+    let theme = saved.last().and_then(|saved| saved.look.theme.as_deref());
     assert_eq!(theme, Some("own"));
 }
 
@@ -553,7 +594,7 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
             platform: Platform::Linux,
             user_themes: vec![user_theme(tokens)],
             preferences: Preferences {
-                theme: Some("own".to_owned()),
+                look: always("own"),
                 ..Preferences::default()
             },
             ..Start::default()

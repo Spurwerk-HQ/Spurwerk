@@ -18,6 +18,7 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::text;
@@ -111,7 +112,8 @@ impl<'a> Button<'a> {
         }
         self.expose(ui, &response);
 
-        let (fill, border, content) = self.colours(Condition::of(&response));
+        let condition = Condition::of(&response);
+        let (fill, border, content) = self.colours(condition);
         ui.painter().rect(
             rect,
             kit.radius(LengthToken::RadiusControl),
@@ -119,6 +121,9 @@ impl<'a> Button<'a> {
             kit.stroke(LengthToken::StrokeControl, border),
             StrokeKind::Inside,
         );
+        if matches!(condition, Condition::Hover | Condition::Pressed) {
+            hover::paint_outline(ui, kit, rect);
+        }
         text::paint_line(
             ui,
             rect.shrink2(vec2(padding, 0.0)),

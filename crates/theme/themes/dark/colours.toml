@@ -49,6 +49,8 @@ pressed = "palette.grey-9"
 hairline = "palette.grey-8"
 # The outline of a control and of a menu or popover.
 control = "palette.grey-12"
+# The outline of what is under the pointer or pressed, drawn with the width `stroke.hover`.
+hover = "accent.edge"
 
 [text]
 # Content and labels.
