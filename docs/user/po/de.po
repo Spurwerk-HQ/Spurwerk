@@ -1448,8 +1448,8 @@ msgid "The pieces stay where they are. Join track that came apart as described i
 msgstr "Die Stücke bleiben an ihrem Platz. Verbinde Gleis, das sich gelöst hat, wie in [Gleise verbinden und schneiden](plan.md#join) beschrieben. Ist ein Stück eines gewählten Artikels gesperrt, wird nichts aktualisiert; entsperre es zuerst. Ein Artikel, den der Katalog nicht enthält, bleibt im Projekt, wie er ist."
 
 #: src/parts.md
-msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."
-msgstr "Das Panel _Teile_ im Arbeitsbereich _Bauen_ listet auf, was der Gleisplan braucht, auf allen Ebenen. Es passt immer zum Plan."
+msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs. It always matches the plan. _Parts for_ limits the list to one layer or to the track that is selected in the plan; joints with other track do not count then."
+msgstr "Der Bereich _Teile_ im Arbeitsbereich _Bauen_ führt auf, was der Gleisplan braucht. Er passt immer zum Plan. _Teile für_ beschränkt die Liste auf eine Ebene oder auf das Gleis, das im Plan ausgewählt ist; Verbindungen mit anderem Gleis zählen dann nicht."
 
 #: src/parts.md
 msgid "Row"
@@ -1488,20 +1488,24 @@ msgid "Rail joiner"
 msgstr "Schienenverbinder"
 
 #: src/parts.md
-msgid "One for each rail at a joint"
-msgstr "Einer für jede Schiene an einer Verbindung"
+msgid "One for each rail at a joint, for each track system"
+msgstr "Einer je Schiene an einer Verbindung, für jedes Gleissystem"
 
 #: src/parts.md
 msgid "Insulated rail joiner"
 msgstr "Isolierschienenverbinder"
 
 #: src/parts.md
-msgid "One for each rail that an insulated joint interrupts"
-msgstr "Einer für jede Schiene, die ein Isolierstoß unterbricht"
+msgid "One for each rail that an insulated joint interrupts, for each track system"
+msgstr "Einer je Schiene, die eine isolierte Verbindung unterbricht, für jedes Gleissystem"
 
 #: src/parts.md
 msgid "_Track laid_ says how much of a flex track lies on the plan. The quantity is _Unknown_ if the length in which the track is sold is not known. Buy a little more than the list says, because a cut may go wrong."
 msgstr "_Verlegt_ sagt, wie viel eines Flexgleises auf dem Plan liegt. Die Menge ist _Unbekannt_, wenn nicht bekannt ist, in welcher Länge das Gleis verkauft wird. Kaufe etwas mehr, als die Liste sagt, denn ein Schnitt kann misslingen."
+
+#: src/parts.md
+msgid "The number of a rail joiner is _Unknown_ if the Catalogue does not know which one the maker sells. _System unknown_ stands for joints of track from different systems, of imported track and of track without an article."
+msgstr "Die Nummer eines Schienenverbinders ist _Unbekannt_, wenn der Katalog nicht weiß, welchen der Hersteller verkauft. _System unbekannt_ steht für Verbindungen von Gleis verschiedener Systeme, von importiertem Gleis und von Gleis ohne Artikel."
 
 #: src/parts.md
 msgid "Many makers already fit rail joiners to their track. Then you need fewer than the list says."

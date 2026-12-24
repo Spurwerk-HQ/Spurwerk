@@ -30,5 +30,6 @@ spwk-theme.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+spwk-catalogue.workspace = true
 spwk-document-builder.workspace = true
 spwk-testkit.workspace = true

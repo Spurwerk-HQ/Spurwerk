@@ -10,6 +10,7 @@
 
 use std::fmt::Write as _;
 
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::PageFormat;
 use spwk_document_builder::api::DocumentRequest;
@@ -37,7 +38,7 @@ fn pages(language: &str) -> String {
         }),
         page: PageFormat::default(),
     };
-    let list = parts_list(&sample_articles(ARTICLES), &request);
+    let list = parts_list(&sample_articles(ARTICLES), &Catalogue::default(), &request);
     let layout = lay_out_in_own_language(&list, &Languages::bundled().unwrap()).unwrap();
     let mut text = String::new();
     for (page, number) in layout.pages.iter().zip(1..) {

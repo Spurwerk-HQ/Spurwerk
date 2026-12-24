@@ -61,6 +61,9 @@ pub(crate) struct Row {
     /// The name of the article in the language of the file, or in another where that is missing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) name: Option<String>,
+    /// The track system that a joiner belongs to, named like an article.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) track_system: Option<String>,
     /// How much track is laid, in millimetres, for track that is cut to length.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) track_laid_mm: Option<f64>,
@@ -81,7 +84,7 @@ pub(crate) struct RowSource {
 
 /// The parts that the Project of `source` needs.
 pub(crate) fn rows(source: ExportSource<'_>) -> Vec<Row> {
-    let parts = source.project.parts().into_iter();
+    let parts = source.project.parts(source.catalogue, |_| true).into_iter();
     parts.map(|part| row(&part, source.language)).collect()
 }
 
@@ -91,11 +94,10 @@ fn row(part: &Part, language: &str) -> Row {
         PartKind::Article(_) => RowKind::Track,
         PartKind::Flex(_) => RowKind::FlexTrack,
         PartKind::FreeTrack => RowKind::TrackWithoutArticle,
-        PartKind::RailJoiner => RowKind::RailJoiner,
-        PartKind::InsulatedRailJoiner => RowKind::InsulatedRailJoiner,
+        PartKind::RailJoiner(_) => RowKind::RailJoiner,
+        PartKind::InsulatedRailJoiner(_) => RowKind::InsulatedRailJoiner,
     };
     let article = part.kind.article();
-    let number = article.and_then(ArticleUse::number);
     let (name, source) = match article {
         Some(ArticleUse::Embedded(article)) => (article.name(language), None),
         Some(ArticleUse::Referenced(reference)) => {
@@ -111,12 +113,14 @@ fn row(part: &Part, language: &str) -> Row {
         let steps = (length.millimetres() * STEPS_PER_MILLIMETRE).round();
         steps / STEPS_PER_MILLIMETRE
     });
+    let system = part.kind.system().and_then(|system| system.name(language));
     Row {
         kind,
         quantity: part.quantity,
-        brand: number.map(|number| number.brand.clone()),
-        number: number.map(|number| number.number.clone()),
+        brand: part.kind.brand().map(str::to_owned),
+        number: part.kind.number().map(str::to_owned),
         name: name.map(str::to_owned),
+        track_system: system.map(str::to_owned),
         track_laid_mm: length,
         source,
     }

@@ -59,8 +59,9 @@ In a data set of the database every known value has its evidence; elsewhere it m
 ## Track systems
 
 `trackSystems` lists the systems of the data set: brand, names, scale, gauge, rail height, length and
-spacing of the sleepers, the conductors and the distance between parallel tracks, each value in the
-form of a measure. An article names the systems it belongs to by their IDs, all of which are in the
+spacing of the sleepers, the conductors, the distance between parallel tracks and the numbers under
+which the brand sells its rail joiners, plain and insulated, each value in the form of a measure. A
+number is `inapplicable` where the track needs no such part, because it is built into the track. An article names the systems it belongs to by their IDs, all of which are in the
 list. An import has no track systems.
 
 ## Measures and geometry

@@ -10,10 +10,12 @@ use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::PublishedSet;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
@@ -26,6 +28,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
+use spwk_testkit::api::sample_published_parts;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 
@@ -73,10 +76,10 @@ pub(crate) fn mixed() -> Project {
         version: "0".to_owned(),
     });
     let articles = [
-        article(1, "G1", straight(200.0), Origin::Own),
-        article(1, "G1", straight(200.0), Origin::Own),
-        article(2, "F9", flex, Origin::Own),
-        article(3, "S5", straight(100.0), third_party),
+        article(101, "G1", straight(200.0), Origin::Own),
+        article(101, "G1", straight(200.0), Origin::Own),
+        article(102, "F9", flex, Origin::Own),
+        article(103, "S5", straight(100.0), third_party),
     ];
     let mut editor = Editor::new(Project::default());
     let layer = ObjectId::FIRST;
@@ -105,7 +108,32 @@ pub(crate) fn mixed() -> Project {
     };
     let insulate = Command::Insulate(joint, Insulation::Left);
     editor.execute(insulate).unwrap();
+    add_joined_straights(&mut editor, row + ROW);
     editor.project().clone()
+}
+
+/// The Catalogue that knows the track system of the layout.
+pub(crate) fn catalogue() -> Catalogue {
+    let published = PublishedSet::new(sample_published_parts()).unwrap();
+    Catalogue::default().with_published(vec![Arc::new(published)])
+}
+
+/// Lays two joined straights of the track system at `row`.
+fn add_joined_straights(editor: &mut Editor, row: f64) {
+    let articles = sample_published_parts().articles;
+    let straight = articles
+        .into_iter()
+        .find(|article| matches!(article.track.measures, Measures::Straight { .. }));
+    let straight = Arc::new(straight.unwrap());
+    let length = straight.track.geometry.length().millimetres();
+    for x in [0.0, length] {
+        let place = Command::PlaceArticle {
+            article: Arc::clone(&straight),
+            placement: Placement::new(DVec2::new(x, row), Angle::ZERO),
+            layer: ObjectId::FIRST,
+        };
+        editor.execute(place).unwrap();
+    }
 }
 
 /// An empty Project and one with every kind of part.

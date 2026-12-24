@@ -36,6 +36,10 @@ pub struct TrackSystem {
     pub conductors: Value<Conductors>,
     /// The distance between the centre lines of parallel tracks for which its articles are made.
     pub track_spacing: Value<Length>,
+    /// The number under which the brand sells the joiner that connects two rails.
+    pub rail_joiner: Value<String>,
+    /// The number under which it sells the joiner that keeps two rails apart electrically.
+    pub insulated_rail_joiner: Value<String>,
 }
 
 /// What carries the current to the vehicles.
@@ -65,7 +69,9 @@ impl TrackSystem {
             &self.track_spacing,
         ];
         let lengths = lengths.into_iter().filter_map(Value::evidence);
-        lengths.chain(self.conductors.evidence())
+        let joiners = [&self.rail_joiner, &self.insulated_rail_joiner];
+        let joiners = joiners.into_iter().filter_map(Value::evidence);
+        lengths.chain(self.conductors.evidence()).chain(joiners)
     }
 
     /// Whether every known value says what it rests on.
@@ -77,6 +83,9 @@ impl TrackSystem {
             &self.sleeper_spacing,
             &self.track_spacing,
         ];
-        lengths.into_iter().all(Value::is_evident) && self.conductors.is_evident()
+        let joiners = [&self.rail_joiner, &self.insulated_rail_joiner];
+        lengths.into_iter().all(Value::is_evident)
+            && self.conductors.is_evident()
+            && joiners.into_iter().all(Value::is_evident)
     }
 }

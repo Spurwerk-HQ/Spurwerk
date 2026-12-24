@@ -18,6 +18,7 @@ workspace = true
 [dependencies]
 glam.workspace = true
 spwk-attachment.workspace = true
+spwk-catalogue.workspace = true
 spwk-document.workspace = true
 spwk-geometry.workspace = true
 spwk-project.workspace = true

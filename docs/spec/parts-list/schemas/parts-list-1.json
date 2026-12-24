@@ -56,6 +56,13 @@
             "number",
             "null"
           ]
+        },
+        "trackSystem": {
+          "description": "The track system that a joiner belongs to, named like an article.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

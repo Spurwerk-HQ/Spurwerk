@@ -256,7 +256,7 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Parts {
-            self.parts.show(ui, context);
+            self.parts.show(ui, context, &self.selection);
             return;
         }
         if let Some(description) = description(panel) {

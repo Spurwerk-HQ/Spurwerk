@@ -20,6 +20,7 @@ fn written(exporter: &dyn Exporter, language: &str) -> String {
     let project = sample::mixed();
     let source = ExportSource {
         project: &project,
+        catalogue: &sample::catalogue(),
         language,
     };
     String::from_utf8(exporter.export(source).unwrap()).unwrap()

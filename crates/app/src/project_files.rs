@@ -405,7 +405,9 @@ impl FileWorker<'_> {
         project: &Project,
     ) -> Result<(), FileProblem> {
         self.refuse_protected(file, protected)?;
-        let content = self.exporters.export(job, project)?;
+        let content = self
+            .exporters
+            .export(job, (project, &self.catalogue.catalogue()))?;
         Ok(self.files.save(file, &mut |out| out.write_all(&content))?)
     }
 

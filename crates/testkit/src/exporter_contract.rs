@@ -3,6 +3,7 @@
 
 //! The rules that every exporter keeps.
 
+use spwk_catalogue::api::Catalogue;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::Exporter;
@@ -27,9 +28,14 @@ pub fn check_exporter(exporter: &dyn Exporter, projects: &[Project]) -> Result<(
         &ExtensionPoint::Exporter,
     )?;
     check_extension(descriptor.file)?;
+    let catalogue = &Catalogue::default();
     for project in projects {
         for language in LANGUAGES {
-            let source = ExportSource { project, language };
+            let source = ExportSource {
+                project,
+                catalogue,
+                language,
+            };
             let file = exporter.export(source);
             let is_written = file.as_ref().is_ok_and(|content| !content.is_empty());
             expect("every Project is written", &is_written, &true)?;

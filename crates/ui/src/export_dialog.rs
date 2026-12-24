@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use eframe::egui::Ui;
 use spwk_attachment::api::Attachment;
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::PageFormat;
 use spwk_document_builder::api::PlanColours;
@@ -63,6 +64,7 @@ pub(crate) struct ExportContext<'a> {
     pub(crate) translator: &'a Translator,
     pub(crate) lengths: LengthUnit,
     pub(crate) project: &'a Arc<Project>,
+    pub(crate) catalogue: &'a Catalogue,
     pub(crate) exporters: &'a Exporters,
     pub(crate) today: Option<Date>,
     pub(crate) languages: &'a Languages,

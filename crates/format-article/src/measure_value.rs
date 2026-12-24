@@ -61,7 +61,7 @@ pub(crate) enum EvidenceStatusValue {
     Confirmed,
 }
 
-impl<T: Copy + Into<N>, N> From<&Value<T>> for MeasureValue<N> {
+impl<T: Clone + Into<N>, N> From<&Value<T>> for MeasureValue<N> {
     fn from(value: &Value<T>) -> Self {
         match value {
             Value::Known {
@@ -69,8 +69,8 @@ impl<T: Copy + Into<N>, N> From<&Value<T>> for MeasureValue<N> {
                 tolerance,
                 evidence,
             } => Self::Known {
-                value: (*value).into(),
-                tolerance: tolerance.map(T::into),
+                value: value.clone().into(),
+                tolerance: tolerance.clone().map(T::into),
                 evidence: evidence.as_ref().map(EvidenceValue::from),
             },
             Value::Unknown => Self::Unknown,

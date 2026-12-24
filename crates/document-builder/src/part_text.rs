@@ -13,15 +13,38 @@ use spwk_shared_kernel::api::MessageId;
 /// What the user calls a part, with articles named in `language` where they can be.
 #[must_use]
 pub fn part_name(kind: &PartKind, language: &str) -> Text {
+    let system = kind.system().and_then(|system| system.name(language));
     match kind {
         PartKind::Article(article) => {
             article_name(article, MessageId::new("part-article"), language)
         }
         PartKind::Flex(article) => article_name(article, MessageId::new("part-flex"), language),
         PartKind::FreeTrack => MessageId::new("part-free-track").into(),
-        PartKind::RailJoiner => MessageId::new("part-rail-joiner").into(),
-        PartKind::InsulatedRailJoiner => MessageId::new("part-insulated-rail-joiner").into(),
+        PartKind::RailJoiner(_) => match system {
+            Some(system) => joiner(MessageId::new("part-rail-joiner-of"), system),
+            None => MessageId::new("part-rail-joiner-any").into(),
+        },
+        PartKind::InsulatedRailJoiner(_) => match system {
+            Some(system) => joiner(MessageId::new("part-insulated-rail-joiner-of"), system),
+            None => MessageId::new("part-insulated-rail-joiner-any").into(),
+        },
     }
+}
+
+/// The number under which the part is sold, in words where a joiner has one that is not known.
+#[must_use]
+pub fn part_number(kind: &PartKind) -> Text {
+    match (kind.number(), kind) {
+        (Some(number), _) => Text::Plain(number.to_owned()),
+        (None, PartKind::RailJoiner(_) | PartKind::InsulatedRailJoiner(_)) => {
+            MessageId::new("part-number-unknown").into()
+        }
+        (None, PartKind::Article(_) | PartKind::Flex(_) | PartKind::FreeTrack) => Text::EMPTY,
+    }
+}
+
+fn joiner(kind: MessageId, system: &str) -> Text {
+    Text::Message(kind, vec![("system", Argument::Text(system.to_owned()))])
 }
 
 /// How many are needed, in words where that cannot be told; track without an article has no number.

@@ -43,11 +43,13 @@ impl ProjectFlow {
         mut dialog: Box<ExportDialog>,
     ) -> Step {
         let project = Arc::clone(&self.desk.state().project);
+        let catalogue = Arc::clone(&self.desk.state().catalogue);
         let context = ExportContext {
             kit,
             translator,
             lengths,
             project: &project,
+            catalogue: &catalogue,
             exporters: &self.exporters,
             today: (self.today)(),
             languages,

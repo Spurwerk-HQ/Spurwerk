@@ -76,7 +76,7 @@ impl Printed {
         };
         let mut scales = Vec::new();
         let mut document = match job.content {
-            ExportedContent::PartsList => parts_list(&job.project, &request),
+            ExportedContent::PartsList => parts_list(&job.project, context.catalogue, &request),
             ExportedContent::TrackPlan => {
                 scales = plan_scales(&job.project, job.page, job.style);
                 let chosen = job.scale.filter(|scale| scales.contains(scale));

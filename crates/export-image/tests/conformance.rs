@@ -12,6 +12,7 @@ use std::io::Cursor;
 
 use png::Decoder;
 use png::Info;
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Orientation;
@@ -111,7 +112,11 @@ fn a_picture_has_the_size_of_its_paper() {
 #[test]
 fn a_png_holds_no_document_of_several_pages() {
     let exporter = PngExporter::new(Languages::bundled().unwrap());
-    let mut list = parts_list(&sample_project(), &request("en-GB", Paper::A4));
+    let mut list = parts_list(
+        &sample_project(),
+        &Catalogue::default(),
+        &request("en-GB", Paper::A4),
+    );
     let blocks = list.blocks.clone();
     list.blocks.extend((0..20).flat_map(|_| blocks.clone()));
     assert!(exporter.export(&list).is_err());

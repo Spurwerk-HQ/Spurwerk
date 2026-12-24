@@ -7,13 +7,15 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_catalogue::api::Catalogue;
 use spwk_document_builder::api::part_name;
+use spwk_document_builder::api::part_number;
 use spwk_document_builder::api::part_quantity;
 use spwk_document_layout::api::Wording;
-use spwk_project::api::ArticleUse;
 use spwk_project::api::Part;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::Selection;
 use spwk_ui_kit::api::Column;
 use spwk_ui_kit::api::ColumnKind;
 use spwk_ui_kit::api::Paragraph;
@@ -22,6 +24,9 @@ use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
 use crate::layout_views::ViewContext;
+use crate::part_filter::PartFilter;
+use crate::part_filter::TakenPieces;
+use crate::project_desk::ProjectState;
 
 /// What a column of the list tells.
 #[derive(Clone, Copy, Debug)]
@@ -62,33 +67,66 @@ impl Property {
     /// The width compared with the other columns.
     const fn share(self) -> f32 {
         match self {
-            Self::Name => 2.5,
+            Self::Name => 3.5,
             Self::Quantity | Self::Number | Self::Brand | Self::Length => 1.0,
         }
+    }
+}
+
+/// The parts with everything that they were counted from.
+#[derive(Debug)]
+struct Counted {
+    project: Arc<Project>,
+    catalogue: Arc<Catalogue>,
+    pieces: TakenPieces,
+    parts: Vec<Part>,
+}
+
+impl Counted {
+    fn of(state: &ProjectState, pieces: TakenPieces) -> Self {
+        let (project, catalogue) = (&state.project, &state.catalogue);
+        let parts = project.parts(catalogue, |piece| pieces.takes(piece));
+        Self {
+            project: Arc::clone(project),
+            catalogue: Arc::clone(catalogue),
+            pieces,
+            parts,
+        }
+    }
+
+    fn is_current(&self, state: &ProjectState, pieces: &TakenPieces) -> bool {
+        Arc::ptr_eq(&self.project, &state.project)
+            && Arc::ptr_eq(&self.catalogue, &state.catalogue)
+            && self.pieces == *pieces
     }
 }
 
 /// The list as the user sees it, kept from frame to frame.
 #[derive(Debug, Default)]
 pub(crate) struct PartList {
-    /// The parts and the Project that needs them.
-    parts: Option<(Arc<Project>, Vec<Part>)>,
+    filter: PartFilter,
+    counted: Option<Counted>,
     /// The current row.
     focused: Option<usize>,
 }
 
 impl PartList {
-    /// Fills `ui` with the list.
-    pub(crate) fn show(&mut self, ui: &mut Ui, context: ViewContext<'_>) {
-        let translator = context.translator;
-        let project = &context.state.project;
-        let parts = self.parts.take();
-        let parts = parts.filter(|(of, _)| Arc::ptr_eq(of, project));
-        let (_, parts) = self
-            .parts
-            .insert(parts.unwrap_or_else(|| (Arc::clone(project), project.parts())));
+    /// Fills `ui` with the list, which can be limited to a layer or to the `selection`.
+    pub(crate) fn show(&mut self, ui: &mut Ui, context: ViewContext<'_>, selection: &Selection) {
+        let ViewContext {
+            translator, state, ..
+        } = context;
+        self.filter = self.filter.within(state.project.track());
+        if let Some(chosen) = self.filter.show(ui, context) {
+            self.filter = chosen;
+        }
+        let pieces = self.filter.pieces(selection);
+        let counted = self.counted.take();
+        let counted = counted.filter(|counted| counted.is_current(state, &pieces));
+        let counted = counted.unwrap_or_else(|| Counted::of(state, pieces));
+        let parts = &self.counted.insert(counted).parts;
         if parts.is_empty() {
-            let text = translator.text(MessageId::new("parts-empty"));
+            let text = translator.text(self.filter.reason_for_none(&state.project));
             Paragraph::new("empty", &text).show(ui, context.kit);
             return;
         }
@@ -143,12 +181,11 @@ impl TableRows for ShownRows<'_> {
             ..
         } = self.context;
         let words = Wording::new(translator, lengths);
-        let number = part.kind.article().and_then(ArticleUse::number);
         match property {
             Property::Quantity => words.words(&part_quantity(part)).into(),
             Property::Name => words.words(&part_name(&part.kind, translator.tag())).into(),
-            Property::Number => number.map_or("", |number| &number.number).into(),
-            Property::Brand => number.map_or("", |number| &number.brand).into(),
+            Property::Number => words.words(&part_number(&part.kind)).into(),
+            Property::Brand => part.kind.brand().unwrap_or_default().into(),
             Property::Length => part.length.map_or(Cow::default(), |length| {
                 translator.length_with_unit(length, lengths).into()
             }),

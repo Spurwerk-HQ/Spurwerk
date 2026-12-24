@@ -18,12 +18,13 @@ use spwk_shared_kernel::api::MessageId;
 use crate::csv;
 use crate::row;
 
-const HEADER: [&str; 8] = [
+const HEADER: [&str; 9] = [
     "kind",
     "quantity",
     "brand",
     "number",
     "name",
+    "track system",
     "track laid (mm)",
     "source tool",
     "source collection",
@@ -63,7 +64,14 @@ impl Exporter for PartsCsv {
                 .map(|source| (source.tool, source.collection))
                 .unzip();
             let texts = [
-                quantity, row.brand, row.number, row.name, length, tool, collection,
+                quantity,
+                row.brand,
+                row.number,
+                row.name,
+                row.track_system,
+                length,
+                tool,
+                collection,
             ];
             let texts = texts.iter().map(|text| text.as_deref().unwrap_or_default());
             csv::add_record(&mut file, [row.kind.as_str()].into_iter().chain(texts));

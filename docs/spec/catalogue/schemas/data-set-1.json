@@ -409,6 +409,80 @@
             "tolerance": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
+            "value": {
+              "$ref": "#/$defs/Text",
+              "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue4": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
                   "$ref": "#/$defs/Degrees"
                 },
                 {
@@ -458,7 +532,7 @@
         }
       ]
     },
-    "MeasureValue4": {
+    "MeasureValue5": {
       "description": "A measure, or the statement that there is none.",
       "oneOf": [
         {
@@ -561,7 +635,7 @@
           "description": "A curve.",
           "properties": {
             "angleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The turn from end to end."
             },
             "kind": {
@@ -585,7 +659,7 @@
           "description": "A turnout with a straight main track.",
           "properties": {
             "angleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The turn of the diverging track."
             },
             "kind": {
@@ -624,7 +698,7 @@
           "description": "A turnout whose tracks both curve to one side.",
           "properties": {
             "innerAngleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The turn of the inner track."
             },
             "innerRadiusMm": {
@@ -640,7 +714,7 @@
               "description": "The straight between the points and the curve of the outer track."
             },
             "outerAngleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The turn of the outer track."
             },
             "outerRadiusMm": {
@@ -668,7 +742,7 @@
           "description": "Two straights that cross at their middles.",
           "properties": {
             "angleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The angle between the tracks."
             },
             "crossingLengthMm": {
@@ -702,7 +776,7 @@
           "description": "Two straights of one length that cross at their middles, with a curve on one side.",
           "properties": {
             "angleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The angle between the straights."
             },
             "kind": {
@@ -731,7 +805,7 @@
           "description": "Two straights of one length that cross at their middles, with a curve on each side.",
           "properties": {
             "angleDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The angle between the straights."
             },
             "kind": {
@@ -764,7 +838,7 @@
               "description": "The distance between two exits that face each other."
             },
             "divisionDeg": {
-              "$ref": "#/$defs/MeasureValue3",
+              "$ref": "#/$defs/MeasureValue4",
               "description": "The smallest angle between two exits."
             },
             "kind": {
@@ -796,7 +870,7 @@
               "description": "The distance between neighbouring tracks."
             },
             "tracks": {
-              "$ref": "#/$defs/MeasureValue4",
+              "$ref": "#/$defs/MeasureValue5",
               "description": "The number of tracks on each side."
             }
           },
@@ -1177,6 +1251,10 @@
           "$ref": "#/$defs/Uuid",
           "description": "The ID of the track system, which never changes."
         },
+        "insulatedRailJoiner": {
+          "$ref": "#/$defs/MeasureValue3",
+          "description": "The number under which it sells the joiner that keeps two rails apart electrically."
+        },
         "names": {
           "$ref": "#/$defs/NamesValue",
           "description": "Its names, one per language."
@@ -1184,6 +1262,10 @@
         "railHeightMm": {
           "$ref": "#/$defs/MeasureValue",
           "description": "The height of the rail."
+        },
+        "railJoiner": {
+          "$ref": "#/$defs/MeasureValue3",
+          "description": "The number under which the brand sells the joiner that connects two rails."
         },
         "scale": {
           "$ref": "#/$defs/Number",
@@ -1212,7 +1294,9 @@
         "sleeperLengthMm",
         "sleeperSpacingMm",
         "conductors",
-        "trackSpacingMm"
+        "trackSpacingMm",
+        "railJoiner",
+        "insulatedRailJoiner"
       ],
       "type": "object"
     },

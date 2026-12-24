@@ -3,6 +3,7 @@
 
 //! The exporters that this build holds.
 
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::DataFile;
 use spwk_document::api::Document;
 use spwk_export_image::api::PngExporter;
@@ -56,12 +57,17 @@ impl Exporters {
     pub(crate) fn export(
         &self,
         job: &ExportJob,
-        project: &Project,
+        (project, catalogue): (&Project, &Catalogue),
     ) -> Result<Vec<u8>, FileProblem> {
+        let source = |language| ExportSource {
+            project,
+            catalogue,
+            language,
+        };
         let content = match job {
-            ExportJob::Project { exporter, language } => self
-                .project_exporter(*exporter)?
-                .export(ExportSource { project, language }),
+            ExportJob::Project { exporter, language } => {
+                self.project_exporter(*exporter)?.export(source(language))
+            }
             ExportJob::Document {
                 exporter,
                 document,
@@ -75,7 +81,7 @@ impl Exporters {
                     Some(data) => {
                         let mut document = Document::clone(document);
                         let language = document.language.as_deref().unwrap_or_default();
-                        let source = ExportSource { project, language };
+                        let source = source(language);
                         document.data = Some(data_file(self.project_exporter(*data)?, source)?);
                         found.export(&document)
                     }

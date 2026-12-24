@@ -5,6 +5,7 @@
 
 use std::fmt::Debug;
 
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::ExportFinding;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_project::api::Project;
@@ -54,6 +55,8 @@ pub struct ExporterDescriptor {
 pub struct ExportSource<'a> {
     /// The Project.
     pub project: &'a Project,
+    /// The Catalogue, which knows the track systems of its articles.
+    pub catalogue: &'a Catalogue,
     /// The tag of the language in which articles are named.
     pub language: &'a str,
 }

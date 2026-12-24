@@ -2173,6 +2173,9 @@
         "value": 16.5
       },
       "id": "7a1c04f6-2f5d-4be0-9b8e-3a4d5c6e7f80",
+      "insulatedRailJoiner": {
+        "state": "unknown"
+      },
       "names": [
         {
           "language": "de",
@@ -2191,6 +2194,15 @@
         },
         "state": "known",
         "value": 2.1
+      },
+      "railJoiner": {
+        "evidence": {
+          "checked": "2026-11-30",
+          "source": "overview",
+          "status": "provisional"
+        },
+        "state": "known",
+        "value": "J1"
       },
       "scale": 87.0,
       "sleeperLengthMm": {

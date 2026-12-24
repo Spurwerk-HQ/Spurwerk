@@ -4,14 +4,17 @@
 //! The parts that the layout needs in their panel.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::PublishedSet;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
@@ -24,6 +27,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
+use spwk_testkit::api::sample_published_parts;
 
 use super::*;
 
@@ -149,7 +153,7 @@ fn the_parts_are_listed_in_both_languages() {
                     "",
                 ],
                 ["", "Track without an article", "", "", "200\u{a0}mm"],
-                ["2", "Rail joiner", "", "", ""],
+                ["2", "Rail joiner, system unknown", "Unknown", "", ""],
             ],
         ),
         (
@@ -165,12 +169,96 @@ fn the_parts_are_listed_in_both_languages() {
                     "",
                 ],
                 ["", "Gleis ohne Artikel", "", "", "200\u{a0}mm"],
-                ["2", "Schienenverbinder", "", "", ""],
+                [
+                    "2",
+                    "Schienenverbinder, System unbekannt",
+                    "Unbekannt",
+                    "",
+                    "",
+                ],
             ],
         ),
     ] {
         let window = open(language, mixed_track());
         assert_eq!(window.cells(), expected.concat(), "{language}");
+    }
+}
+
+#[test]
+fn the_list_counts_a_layer_or_the_selection() {
+    let mut project = mixed_track();
+    let mut editor = Editor::new(Project::clone(&project.project));
+    editor.execute(Edit::AddLayer("Yard".to_owned())).unwrap();
+    let yard = editor.project().track().layers()[1].id;
+    let first = editor.project().track().pieces().next().unwrap().id;
+    let first = BTreeSet::from([first]);
+    let away = Edit::MoveToLayer {
+        pieces: first,
+        layer: yard,
+    };
+    editor.execute(away).unwrap();
+    project.project = Arc::new(editor.project().clone());
+    let mut window = open("en-GB", project);
+    let row = ["1", "Track G1", "G1", "Example", ""];
+    window.pick_text("Parts for", "Yard");
+    assert_eq!(window.cells(), row);
+    window.pick_text("Parts for", "Selection");
+    assert!(window.shows("No track is selected."));
+    window.press(Modifiers::COMMAND, Key::Num1);
+    {
+        let list = window.harness.get_all_by_role(Role::GridCell);
+        let mut cells =
+            list.filter(|cell| cell.accesskit_node().label().as_deref() == Some("Yard"));
+        cells.next_back().unwrap().click();
+    }
+    window.harness.run();
+    assert_eq!(window.selected_pieces(), 1);
+    window.press(Modifiers::COMMAND, Key::Num3);
+    assert_eq!(window.cells(), row);
+}
+
+#[test]
+fn joiners_are_named_for_their_track_system() {
+    for (language, expected) in [
+        (
+            "en-GB",
+            ["2", "Rail joiner for Example track", "J1", "Example", ""],
+        ),
+        (
+            "de-DE",
+            [
+                "2",
+                "Schienenverbinder für Beispielgleis",
+                "J1",
+                "Example",
+                "",
+            ],
+        ),
+    ] {
+        let parts = sample_published_parts();
+        let straight = parts
+            .articles
+            .iter()
+            .find(|article| matches!(article.track.measures, Measures::Straight { .. }));
+        let straight = Arc::new(straight.unwrap().clone());
+        let length = straight.track.geometry.length().millimetres();
+        let mut editor = Editor::new(Project::default());
+        for x in [0.0, length] {
+            let place = Edit::PlaceArticle {
+                article: Arc::clone(&straight),
+                placement: Placement::new((x, 0.0).into(), Angle::ZERO),
+                layer: ObjectId::FIRST,
+            };
+            editor.execute(place).unwrap();
+        }
+        let published = vec![Arc::new(PublishedSet::new(parts).unwrap())];
+        let project = ProjectState {
+            project: Arc::new(editor.project().clone()),
+            catalogue: Arc::new(Catalogue::default().with_published(published)),
+            ..ProjectState::default()
+        };
+        let cells = open(language, project).cells();
+        assert_eq!(cells.get(5..), Some(expected.map(str::to_owned).as_slice()));
     }
 }
 

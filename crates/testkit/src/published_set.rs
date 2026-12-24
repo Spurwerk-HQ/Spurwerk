@@ -120,5 +120,11 @@ fn system() -> TrackSystem {
             evidence: Some(from_overview()),
         },
         track_spacing: length(62.0),
+        rail_joiner: Value::Known {
+            value: "J1".to_owned(),
+            tolerance: None,
+            evidence: Some(from_overview()),
+        },
+        insulated_rail_joiner: Value::Unknown,
     }
 }

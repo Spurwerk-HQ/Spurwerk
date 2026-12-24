@@ -65,7 +65,7 @@ impl LayerFilter {
 }
 
 /// The name of `layer`, which tells when the plan does not show it.
-fn option_name(layer: &Layer, translator: &Translator) -> String {
+pub(crate) fn option_name(layer: &Layer, translator: &Translator) -> String {
     let name = layer_name(layer, translator);
     if layer.is_visible {
         return name.into_owned();

@@ -53,6 +53,7 @@ mod menus;
 mod object_list;
 mod page_preview;
 mod parallel_dialog;
+mod part_filter;
 mod part_list;
 mod paste_dialog;
 mod path_dialog;

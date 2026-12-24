@@ -41,6 +41,10 @@ pub struct TrackSystemValue {
     conductors: MeasureValue<ConductorsValue>,
     /// The distance between the centre lines of parallel tracks for which its articles are made.
     track_spacing_mm: MeasureValue<Number>,
+    /// The number under which the brand sells the joiner that connects two rails.
+    rail_joiner: MeasureValue<Text>,
+    /// The number under which it sells the joiner that keeps two rails apart electrically.
+    insulated_rail_joiner: MeasureValue<Text>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -92,6 +96,8 @@ impl From<&TrackSystem> for TrackSystemValue {
             sleeper_spacing_mm: (&system.sleeper_spacing).into(),
             conductors: (&system.conductors).into(),
             track_spacing_mm: (&system.track_spacing).into(),
+            rail_joiner: (&system.rail_joiner).into(),
+            insulated_rail_joiner: (&system.insulated_rail_joiner).into(),
         }
     }
 }
@@ -111,6 +117,8 @@ impl TryFrom<TrackSystemValue> for TrackSystem {
             sleeper_spacing: value.sleeper_spacing_mm.read(Number::length),
             conductors: value.conductors.read(Conductors::from),
             track_spacing: value.track_spacing_mm.read(Number::length),
+            rail_joiner: value.rail_joiner.read(|number| number.0),
+            insulated_rail_joiner: value.insulated_rail_joiner.read(|number| number.0),
         })
     }
 }

@@ -14,6 +14,7 @@
 use std::path::Path;
 
 use spwk_attachment::api::Attachment;
+use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Alternative;
 use spwk_document::api::Block;
 use spwk_document::api::DataFile;
@@ -114,7 +115,11 @@ fn transparent() -> Attachment {
 /// Every block that a document can hold, over several pages.
 fn long_document() -> Document {
     let plain = |text: &str| Text::Plain(text.to_owned());
-    let mut document = parts_list(&sample_project(), &request("en-GB", Paper::A4));
+    let mut document = parts_list(
+        &sample_project(),
+        &Catalogue::default(),
+        &request("en-GB", Paper::A4),
+    );
     let columns = vec![
         TableColumn::Number(plain("Number")),
         TableColumn::Text(plain("Name")),
@@ -142,9 +147,16 @@ fn documents() -> [(&'static str, Document); 6] {
     [
         (
             "parts-list",
-            parts_list(&project, &request("en-GB", Paper::A4)),
+            parts_list(
+                &project,
+                &Catalogue::default(),
+                &request("en-GB", Paper::A4),
+            ),
         ),
-        ("parts-list-de", parts_list(&project, &german)),
+        (
+            "parts-list-de",
+            parts_list(&project, &Catalogue::default(), &german),
+        ),
         (
             "track-plan",
             plan(&request("en-GB", Paper::A4), PlanNotes::Listed),
@@ -173,7 +185,11 @@ fn every_kind_of_document_becomes_a_pdf() {
 #[test]
 fn a_list_holds_its_data_as_a_file() {
     let exporter = PdfExporter::new(Languages::bundled().unwrap());
-    let mut document = parts_list(&sample_project(), &request("de-DE", Paper::A4));
+    let mut document = parts_list(
+        &sample_project(),
+        &Catalogue::default(),
+        &request("de-DE", Paper::A4),
+    );
     let content = b"kind,quantity\nstraight,1\n".repeat(9);
     document.data = Some(DataFile {
         name: "parts-list.csv".to_owned(),
@@ -209,7 +225,7 @@ fn a_list_holds_its_data_as_a_file() {
 fn a_language_that_nobody_installed_is_refused() {
     let exporter = PdfExporter::new(Languages::bundled().unwrap());
     let project = sample_project();
-    let document = parts_list(&project, &request("tlh", Paper::A4));
+    let document = parts_list(&project, &Catalogue::default(), &request("tlh", Paper::A4));
     assert!(exporter.export(&document).is_err());
 }
 
