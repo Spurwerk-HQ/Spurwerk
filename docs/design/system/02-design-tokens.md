@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -101,11 +101,11 @@ dimmed themes, the theme editor and the gallery that they need:
 7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17).
 
 The theme files under `crates/theme/themes/` are the source of the values, and a change to them
-updates the tables in [03](03-colour-and-themes.md) in the same change; for a theme without files
-yet, those tables are the source.
+updates the tables in [03](03-colour-and-themes.md) in the same change.
 
 *Corrected 2026-12-23: this section placed the tests and the theme files in M1; the files of Dark
-and tests 1, 2 and 4 come with M0b.*
+and tests 1, 2 and 4 come with M0b. Corrected 2026-12-24: every bundled theme has its files, and the
+tests of `theme` compare them with the tables in part 03.*
 
 ## 6. Themes and inheritance
 

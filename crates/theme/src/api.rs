@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::bundled::bundled_themes;
 pub use crate::colour::Colour;
 pub use crate::contrast::ContrastProblem;
 pub use crate::contrast::check_contrast;

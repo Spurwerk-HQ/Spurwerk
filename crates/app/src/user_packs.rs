@@ -78,12 +78,13 @@ pub(crate) fn languages(data_root: &DataRoot, problems: &mut Vec<StartError>) ->
     packs
 }
 
-/// Reads the themes of the user, completes them from their base themes, which end at `default`,
-/// and reports those that cannot be used.
+/// Reads the themes of the user, completes them from their base themes, which end at `default` and
+/// may be among the other `bundled` ones, and reports those that cannot be used.
 #[cfg(feature = "desktop")]
 pub(crate) fn themes(
     data_root: &DataRoot,
     default: &InstalledTheme,
+    bundled: &[InstalledTheme],
     problems: &mut Vec<StartError>,
 ) -> Vec<InstalledTheme> {
     let refused = |name, refusal| StartError::ThemePack { name, refusal };
@@ -95,7 +96,7 @@ pub(crate) fn themes(
         refused,
         problems,
     );
-    let (themes, unusable) = spwk_theme::api::install(default, packs);
+    let (themes, unusable) = spwk_theme::api::install(default, bundled, packs);
     problems.extend(
         unusable
             .into_iter()

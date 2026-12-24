@@ -9,7 +9,8 @@ A change takes effect at once and is kept for the next start.
 
 - **Language:** English and German come with the program. Every language is listed in itself, with
   the share of the texts that it has. A text that is missing appears in English.
-- **Theme:** the colours of the program.
+- **Theme:** the colours of the program. *Dark* and *Light* suit most rooms, *Dimmed* a dark layout
+  room. The two themes with high contrast make text and symbols as easy to see as they can be.
 - **Scale:** the size of everything in the window, from 80 % to 200 %.
 
 ## Add a language {#add}
@@ -23,6 +24,7 @@ written from right to left are not shown in the right order yet.
 ## Add a theme {#themes}
 
 Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again.
+A theme can build on each of the themes that come with the program.
 
 A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or
 for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so

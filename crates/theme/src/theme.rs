@@ -62,6 +62,14 @@ impl Theme {
         self.mode
     }
 
+    /// Whether text is darker than the window behind it.
+    #[must_use]
+    pub fn is_light(&self) -> bool {
+        let [ground, text] = [ColourToken::SurfaceWindow, ColourToken::TextPrimary]
+            .map(|token| self.colour(token).luminance());
+        ground > text
+    }
+
     /// The colour of `token`.
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Colour {

@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# The comments of the theme Dark say what each token is for.
+
+[surface]
+window = "#0D0E0F"
+panel = "#121314"
+raised = "#191A1C"
+sunken = "#0A0B0C"
+hover = "#1D1F22"
+pressed = "#232528"
+
+[border]
+hairline = "#24262A"
+control = "#62666C"
+
+[text]
+primary = "#B9BCC1"
+secondary = "#8A8E94"
+disabled = "#55595F"
+link = "#B9BCC1"
+
+[accent]
+fill = "#3C1F66"
+on-fill = "#C9CCD0"
+edge = "#7E58C8"
+
+[selection]
+fill = "#3C1F66"
+on-fill = "#C9CCD0"
+indicator = "#7E58C8"
+
+[focus]
+ring = "#7E58C8"
+inner = "#C9CCD0"
+
+[status]
+error = "#C8444A"
+error-text = "#E07D7A"
+warning = "#B88A1C"
+warning-text = "#CFAA45"
+success = "#358C51"
+success-text = "#66B878"
+
+[safety]
+stop-fill = "#DA1A32"
+stop-on-fill = "#FFFFFF"
+
+[canvas]
+background = "#0F1011"
+grid-minor = "#24262A"
+grid-major = "#2C2F33"
+polarity-a = "#C46F31"
+polarity-b = "#23949F"
+
+[control-panel]
+track-free = "#5E6268"
+route = "#9EA2A8"
+occupied = "#C9CCD0"
+unknown = "#B88A1C"
+short-circuit = "#C8444A"
+signal-stop = "#C8444A"
+signal-proceed = "#358C51"
+signal-caution = "#B88A1C"
+
+[scene]
+background = "#0F1011"
+ground = "#16171A"
+grid = "#2C2F33"

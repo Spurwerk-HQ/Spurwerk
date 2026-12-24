@@ -153,7 +153,7 @@ impl Window {
     }
 
     /// The names in the open list of the field with this message.
-    fn options(&mut self, field: &'static str) -> Vec<String> {
+    pub(super) fn options(&mut self, field: &'static str) -> Vec<String> {
         let label = self.text(field);
         let field = self.harness.get_by_role_and_label(Role::ComboBox, &label);
         field.focus();

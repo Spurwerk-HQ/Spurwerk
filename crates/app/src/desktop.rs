@@ -45,10 +45,12 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         project,
     } = started;
     let theme = spwk_theme::api::default_theme()?;
+    let mut other_themes = spwk_theme::api::bundled_themes(&theme)?;
     let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
     let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
-    let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
-    let mut themes = std::iter::once(&theme).chain(&user_themes);
+    let user_themes = user_packs::themes(&session.data_root, &theme, &other_themes, &mut problems);
+    other_themes.extend(user_themes);
+    let mut themes = std::iter::once(&theme).chain(&other_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
     let mut folder = |section| {
         let folder = session.data_root.section(section);
@@ -81,7 +83,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         }
         Ok(spwk_ui::api::run(Setup {
             languages,
-            themes: (theme, user_themes),
+            themes: (theme, other_themes),
             workspaces: (workspaces::FIRST, workspaces::others()),
             preferences,
             notices,
@@ -162,7 +164,7 @@ mod tests {
         }
         let dark = spwk_theme::api::default_theme().unwrap();
         let mut problems = Vec::new();
-        let themes = user_packs::themes(&data_root, &dark, &mut problems);
+        let themes = user_packs::themes(&data_root, &dark, &[], &mut problems);
         let ids: Vec<_> = themes.iter().map(InstalledTheme::id).collect();
         assert_eq!(ids, ["night"]);
         let translator = session::default_translator().unwrap();
