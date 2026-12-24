@@ -183,8 +183,8 @@ impl ProjectAccess {
         match self {
             Self::Editable => true,
             Self::ReadOnly(missing) => {
-                let is_damaged = |part: &MissingPart| part.reason == MissingReason::Damaged;
-                !missing.is_empty() && missing.iter().all(is_damaged)
+                let is_from_newer = |part: &MissingPart| part.reason == MissingReason::Newer;
+                !missing.is_empty() && !missing.iter().any(is_from_newer)
             }
         }
     }
@@ -218,6 +218,8 @@ pub enum MissingReason {
     Damaged,
     /// A newer version of the program wrote it.
     Newer,
+    /// An earlier version of the program wrote it, and it cannot be carried over to this one.
+    NotMigrated,
 }
 
 /// What the user learns about what was asked for.
@@ -320,7 +322,7 @@ mod tests {
         };
         let (damaged, newer) = (MissingReason::Damaged, MissingReason::Newer);
         assert!(ProjectAccess::Editable.allows_copy());
-        assert!(missing(&[damaged]).allows_copy());
+        assert!(missing(&[damaged, MissingReason::NotMigrated]).allows_copy());
         assert!(!missing(&[]).allows_copy());
         assert!(!missing(&[damaged, newer]).allows_copy());
     }

@@ -67,6 +67,8 @@ everything since you last saved.
 - **The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not
   let you change the Project. Choose *Save a copy…* to go on without that part. The damaged file is
   never replaced.
+- **An earlier version saved the file:** Spurwerk converts it, and the next time you save, the file has
+  the new form. If a part cannot be converted, it is missing, as in a damaged file.
 - **A newer version saved the file:** you can look at the Project if the file can be read. Update
   Spurwerk to change it.
 - **Articles are missing:** the Project opens, but some pieces show without their track. See

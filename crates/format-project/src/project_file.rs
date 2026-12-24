@@ -29,17 +29,21 @@ use crate::manifest::FORMAT;
 use crate::manifest::Manifest;
 use crate::manifest::Owner;
 use crate::manifest::Part;
+use crate::migration::History;
 use crate::parts;
 use crate::parts::ARTICLES;
 use crate::parts::CORE;
+use crate::parts::HISTORIES;
+use crate::parts::Histories;
 use crate::parts::PROJECT;
-use crate::parts::SCHEMA_VERSION;
+
 use crate::parts::TRACK;
 
 /// One Project file with what its next version can take over from the last one.
 #[derive(Debug)]
 pub struct ProjectFile {
     app_version: &'static str,
+    histories: Histories,
     /// The parts of the core as they were read or written last.
     core: BTreeMap<PartName, StoredPart>,
     /// The parts of extensions, which stay as they are.
@@ -66,8 +70,13 @@ impl ProjectFile {
     /// The file of a new Project, written by the program in `app_version`.
     #[must_use]
     pub const fn new(app_version: &'static str) -> Self {
+        Self::with_histories(app_version, HISTORIES)
+    }
+
+    const fn with_histories(app_version: &'static str, histories: Histories) -> Self {
         Self {
             app_version,
+            histories,
             core: BTreeMap::new(),
             extensions: Vec::new(),
         }
@@ -83,10 +92,22 @@ impl ProjectFile {
         Ok(())
     }
 
+    /// The part of the core that `part` describes, with the history of its schema.
+    fn core_part(&self, part: &Part, age: Age) -> Result<(PartName, History), ReadError> {
+        let mut known = CORE.into_iter().zip(self.histories);
+        known
+            .find(|(name, _)| name.as_str() == part.name)
+            .ok_or(match age {
+                Age::Newer => ReadError::Newer,
+                Age::Known => ReadError::Refused("a part of the core is not known"),
+            })
+    }
+
     fn manifest(&self) -> Manifest {
-        let core = CORE.iter().map(|name| Part {
+        let core = CORE.iter().zip(self.histories);
+        let core = core.map(|(name, history)| Part {
             name: name.as_str().to_owned(),
-            schema_version: SCHEMA_VERSION,
+            schema_version: history.version(),
             owner: Owner::Core,
         });
         let extensions = self
@@ -122,19 +143,24 @@ impl Storage for ProjectFile {
         let parts = matched(&manifest, others)?;
         check_sizes(&parts)?;
 
-        let mut read = Self::new(self.app_version);
+        let mut read = Self::with_histories(self.app_version, self.histories);
         let mut contents = BTreeMap::new();
+        let mut newer = Vec::new();
         for (part, entry) in parts {
             if part.owner == Owner::Core {
-                let name = core_name(part, age)?;
-                contents.insert(name, content(part, entry)?);
-                if let Some(Ok(json)) = contents.get(&name) {
+                let (name, history) = self.core_part(part, age)?;
+                if part.schema_version > history.version() {
+                    newer.push(name);
+                }
+                let content = content(part, entry)?;
+                if let Ok(json) = &content {
                     let stored = StoredPart {
                         json: json.clone(),
                         frame: entry.content.to_vec(),
                     };
                     read.core.insert(name, stored);
                 }
+                contents.insert(name, content.and_then(|json| current(part, json, history)));
             } else {
                 read.extensions.push(ExtensionPart {
                     part: part.clone(),
@@ -145,11 +171,6 @@ impl Storage for ProjectFile {
         if contents.len() != CORE.len() {
             return Err(ReadError::Refused("a part is missing"));
         }
-        let versions = manifest.parts.iter();
-        let newer: Vec<_> = versions
-            .filter(|part| part.owner == Owner::Core && part.schema_version > SCHEMA_VERSION)
-            .filter_map(|part| core_name(part, age).ok())
-            .collect();
         let (scope, reports) = assemble(&contents, &newer);
         let is_editable = reports.is_empty() && newer.is_empty() && age == Age::Known;
         *self = read;
@@ -208,10 +229,10 @@ impl Storage for ProjectFile {
 #[must_use]
 pub fn file_of(manifest: &[u8], parts: [&[u8]; 3]) -> Option<Vec<u8>> {
     let mut contents = vec![(manifest::NAME.to_owned(), manifest.to_vec())];
-    for (name, json) in CORE.into_iter().zip(parts) {
+    for ((name, history), json) in CORE.into_iter().zip(HISTORIES).zip(parts) {
         let part = Part {
             name: name.as_str().to_owned(),
-            schema_version: SCHEMA_VERSION,
+            schema_version: history.version(),
             owner: Owner::Core,
         };
         contents.push((part.entry_name(), frame::compress(json).ok()?));
@@ -262,14 +283,12 @@ fn check_sizes(parts: &[(&Part, &Entry<'_>)]) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn core_name(part: &Part, age: Age) -> Result<PartName, ReadError> {
-    let mut known = CORE.into_iter();
-    known
-        .find(|name| name.as_str() == part.name)
-        .ok_or(match age {
-            Age::Newer => ReadError::Newer,
-            Age::Known => ReadError::Refused("a part of the core is not known"),
-        })
+/// The JSON of `part` in the schema version that the program writes, or as it is if that is newer.
+fn current(part: &Part, json: Vec<u8>, history: History) -> Content {
+    match history.migrate(part.schema_version, &json) {
+        Some(migrated) => migrated.or(Err(PartProblem::NotMigrated)),
+        None => Ok(json),
+    }
 }
 
 fn content(part: &Part, entry: &Entry<'_>) -> Result<Content, ReadError> {

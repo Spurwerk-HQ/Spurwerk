@@ -434,6 +434,7 @@ fn a_damaged_project_is_offered_as_a_copy() {
     for (reason, is_offered) in [
         (MissingReason::Damaged, true),
         (MissingReason::Newer, false),
+        (MissingReason::NotMigrated, true),
     ] {
         let mut window = open(ProjectState {
             file: Some(file("Harbour.spwk")),

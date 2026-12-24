@@ -13,6 +13,7 @@ mod crc32;
 mod frame;
 mod limits;
 mod manifest;
+mod migration;
 mod parts;
 mod project_file;
 #[cfg(test)]

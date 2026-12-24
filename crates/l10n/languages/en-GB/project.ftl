@@ -246,8 +246,15 @@ project-part-newer = { $part ->
     [articles] The articles of the Project were saved by a newer version and are missing.
    *[track] The track plan was saved by a newer version and is missing.
 }
-# Below the damaged parts. The dialog then has the button "Save a copy…".
-project-read-only-damaged = You can save a copy without what is missing and go on with it. The damaged file stays as it is.
+# One part of the file was saved by an earlier version, and this version cannot convert it.
+# $part is settings, articles or track.
+project-part-not-migrated = { $part ->
+    [settings] An earlier version saved the settings of the Project. They could not be converted and are missing.
+    [articles] An earlier version saved the articles of the Project. They could not be converted and are missing.
+   *[track] An earlier version saved the track plan. It could not be converted and is missing.
+}
+# Below the parts that are damaged or could not be converted. The dialog then has the button "Save a copy…".
+project-read-only-damaged = You can save a copy without what is missing and go on with it. The file itself stays as it is.
 # Shown when a newer version of the program saved the file.
 project-read-only-newer = A newer version of Spurwerk saved this file. You can look at the Project here. Update Spurwerk to change it.
 # Button that saves what was read into another file. It asks for the file.

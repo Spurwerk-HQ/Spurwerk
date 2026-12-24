@@ -184,7 +184,12 @@ project-part-newer = { $part ->
     [articles] Die Artikel des Projekts stammen aus einer neueren Version und fehlen.
    *[track] Der Gleisplan stammt aus einer neueren Version und fehlt.
 }
-project-read-only-damaged = Du kannst eine Kopie ohne das Fehlende speichern und mit ihr weiterarbeiten. Die beschädigte Datei bleibt, wie sie ist.
+project-part-not-migrated = { $part ->
+    [settings] Eine frühere Version hat die Einstellungen des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
+    [articles] Eine frühere Version hat die Artikel des Projekts gespeichert. Sie ließen sich nicht umwandeln und fehlen.
+   *[track] Eine frühere Version hat den Gleisplan gespeichert. Er ließ sich nicht umwandeln und fehlt.
+}
+project-read-only-damaged = Du kannst eine Kopie ohne das Fehlende speichern und mit ihr weiterarbeiten. Die Datei selbst bleibt, wie sie ist.
 project-read-only-newer = Eine neuere Version von Spurwerk hat diese Datei gespeichert. Hier kannst du das Projekt ansehen. Aktualisiere Spurwerk, um es zu ändern.
 project-save-copy = Kopie speichern …
 

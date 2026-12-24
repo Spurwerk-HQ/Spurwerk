@@ -5,6 +5,7 @@ use proptest::prelude::*;
 use spwk_testkit::api::check_storage;
 
 use super::*;
+use crate::migration::MigrationFailed;
 use crate::sample;
 
 const VERSION: &str = "0.1.0";
@@ -147,6 +148,56 @@ fn a_newer_part_is_read_as_far_as_it_is_known() {
         problem: PartProblem::Newer,
     };
     assert_eq!(unknown.unwrap().access, Access::ReadOnly(vec![report]));
+}
+
+/// A schema of the settings that called the title otherwise in its first version.
+const RENAMED_TITLE: Histories = [
+    History::new(&[|mut part| {
+        let part_members = part.as_object_mut().ok_or(MigrationFailed)?;
+        let title = part_members.remove("name").ok_or(MigrationFailed)?;
+        part_members.insert("title".to_owned(), title);
+        Ok(part)
+    }]),
+    History::new(&[]),
+    History::new(&[]),
+];
+
+#[test]
+fn an_earlier_part_is_carried_over_and_saved_in_the_present_version() {
+    let sample = sample_file();
+    let expected = read(&sample).unwrap().scope;
+    let earlier = changed(|entries| {
+        let json = frame::decompress(&entries[1].1).unwrap();
+        let json = String::from_utf8(json)
+            .unwrap()
+            .replace("\"title\"", "\"name\"");
+        entries[1].1 = frame::compress(json.as_bytes()).unwrap();
+    });
+    let mut storage = ProjectFile::with_histories(VERSION, RENAMED_TITLE);
+    let opened = storage.read(&earlier).unwrap();
+    assert_eq!(opened.access, Access::Editable);
+    assert_eq!(opened.scope.settings(), expected.settings());
+
+    let mut saved = entries(&storage.write(&opened.scope).unwrap());
+    let manifest: Manifest = serde_json::from_slice(&saved[0].1).unwrap();
+    let versions = manifest.parts.iter().map(|part| part.schema_version);
+    assert_eq!(versions.collect::<Vec<_>>(), [2, 1, 1]);
+    saved.remove(0);
+    let mut unchanged = entries(&sample);
+    unchanged.remove(0);
+    assert_eq!(saved, unchanged);
+}
+
+#[test]
+fn a_part_that_cannot_be_carried_over_is_reported_and_the_file_not_replaced() {
+    let mut storage = ProjectFile::with_histories(VERSION, RENAMED_TITLE);
+    let opened = storage.read(&sample_file()).unwrap();
+    let report = PartReport {
+        part: PROJECT,
+        problem: PartProblem::NotMigrated,
+    };
+    assert_eq!(opened.access, Access::ReadOnly(vec![report]));
+    assert_eq!(opened.scope.track().pieces().len(), 8);
 }
 
 #[test]

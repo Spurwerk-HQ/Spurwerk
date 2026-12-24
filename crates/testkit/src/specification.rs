@@ -51,6 +51,27 @@ impl Specification {
         schema.to_value()
     }
 
+    /// The published `file`, such as `1/examples/empty/project.json`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if there is none.
+    pub fn read(&self, file: &str) -> io::Result<String> {
+        fs::read_to_string(self.folder.join(file))
+    }
+
+    /// The names of what lies in `folder`, in order, without any if there is no such folder.
+    #[must_use]
+    pub fn names(&self, folder: &str) -> Vec<String> {
+        let entries = fs::read_dir(self.folder.join(folder));
+        let entries = entries.into_iter().flatten().filter_map(Result::ok);
+        let mut names: Vec<_> = entries
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
     /// Checks that the published `file` holds `value`.
     ///
     /// # Errors

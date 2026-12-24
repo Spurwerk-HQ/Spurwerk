@@ -120,6 +120,7 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
   readable. A reader must not write over a file with a damaged part.
+- A part in an earlier `schemaVersion` is converted when it is read, and written in the present one.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.
 - A program must keep a part of an extension as it is, frame included, whether it knows the

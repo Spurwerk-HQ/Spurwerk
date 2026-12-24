@@ -242,6 +242,7 @@ fn read_only(access: &ProjectAccess, translator: &Translator) -> Vec<String> {
         let id = match part.reason {
             MissingReason::Damaged => MessageId::new("project-part-damaged"),
             MissingReason::Newer => MessageId::new("project-part-newer"),
+            MissingReason::NotMigrated => MessageId::new("project-part-not-migrated"),
         };
         translator.text_with(id, &arguments)
     });

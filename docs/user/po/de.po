@@ -564,6 +564,10 @@ msgid "**The file is damaged:** Spurwerk opens what it can read, says which part
 msgstr "**Die Datei ist beschädigt:** Spurwerk öffnet, was es lesen kann, sagt, welcher Teil fehlt, und lässt dich das Projekt nicht ändern. Wähle _Kopie speichern …_, um ohne diesen Teil weiterzuarbeiten. Die beschädigte Datei wird nie ersetzt."
 
 #: src/projects.md
+msgid "**An earlier version saved the file:** Spurwerk converts it, and the next time you save, the file has the new form. If a part cannot be converted, it is missing, as in a damaged file."
+msgstr "**Eine frühere Version hat die Datei gespeichert:** Spurwerk wandelt sie um, und nach dem nächsten Speichern hat die Datei die neue Form. Lässt sich ein Teil nicht umwandeln, fehlt er wie bei einer beschädigten Datei."
+
+#: src/projects.md
 msgid "**A newer version saved the file:** you can look at the Project if the file can be read. Update Spurwerk to change it."
 msgstr "**Eine neuere Version hat die Datei gespeichert:** Du kannst das Projekt ansehen, wenn die Datei lesbar ist. Aktualisiere Spurwerk, um es zu ändern."
 

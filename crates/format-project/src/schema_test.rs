@@ -3,15 +3,23 @@
 
 //! The published schemas and examples say what the code does.
 
+use std::collections::BTreeSet;
+
 use jsonschema::Validator;
 use schemars::JsonSchema;
 use serde_json::Value;
+use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::Storage;
 use spwk_testkit::api::Specification;
 
 use crate::archive;
+use crate::archive::Entry;
 use crate::frame;
+use crate::manifest;
+use crate::manifest::CONTAINER_VERSION;
 use crate::manifest::Manifest;
+use crate::parts::CORE;
+use crate::parts::HISTORIES;
 use crate::parts::articles::ArticlesPart;
 use crate::parts::settings::ProjectPart;
 use crate::parts::track::TrackPart;
@@ -20,15 +28,28 @@ use crate::sample;
 
 /// The version of the program that the examples name.
 const WRITER: &str = "1.0.0";
+
 fn specification() -> Specification {
     Specification::new("project")
 }
 
 fn schema<T: JsonSchema>(name: &str) -> (String, Value) {
-    let file = format!("schemas/{name}-1.json");
+    let file = schema_file(name, version(name));
     let schema = specification().schema::<T>(&file);
     (file, schema)
 }
+
+fn schema_file(name: &str, version: u32) -> String {
+    format!("schemas/{name}-{version}.json")
+}
+
+/// The present version of the manifest or of a part of the core.
+fn version(name: &str) -> u32 {
+    let mut parts = CORE.into_iter().zip(HISTORIES);
+    let part = parts.find(|(part, _)| part.as_str() == name);
+    part.map_or(CONTAINER_VERSION, |(_, history)| history.version())
+}
+
 /// The schemas in the order of the entries of a file.
 fn schemas() -> [(String, Value); 4] {
     [
@@ -74,6 +95,59 @@ fn written_files_match_their_schemas_and_the_examples() {
             assert!(errors.is_empty(), "{name}/{entry}: {errors:?}");
             let file = format!("1/examples/{name}/{entry}");
             assert_eq!(specification().check_json(&file, value), Ok(()));
+        }
+    }
+}
+
+/// The file whose entries are published as JSON in `folder`.
+fn published(folder: &str) -> (Manifest, Vec<u8>) {
+    let read = |name: &str| specification().read(&format!("{folder}/{name}.json"));
+    let json = read("manifest").unwrap();
+    let manifest: Manifest = serde_json::from_str(&json).unwrap();
+    let mut contents = vec![(manifest::NAME.to_owned(), json.into_bytes())];
+    for part in &manifest.parts {
+        let part_json = read(&part.name).unwrap();
+        contents.push((
+            part.entry_name(),
+            frame::compress(part_json.as_bytes()).unwrap(),
+        ));
+    }
+    let entries: Vec<_> = contents
+        .iter()
+        .map(|(name, content)| Entry {
+            name,
+            content,
+            is_intact: true,
+        })
+        .collect();
+    let file = archive::write(&entries).unwrap();
+    (manifest, file)
+}
+
+/// Every version that a part ever had stays published with its schema and an example, and each of
+/// these examples opens through the migrations.
+#[test]
+fn every_published_version_still_opens() {
+    let mut seen = BTreeSet::new();
+    let folders = specification().names("");
+    for version in folders.iter().filter(|name| name.parse::<u32>().is_ok()) {
+        for example in specification().names(&format!("{version}/examples")) {
+            let folder = format!("{version}/examples/{example}");
+            let (manifest, file) = published(&folder);
+            let opened = ProjectFile::new(WRITER).read(&file).unwrap();
+            assert_eq!(opened.access, Access::Editable, "{folder}");
+            seen.insert(("manifest".to_owned(), manifest.container_version));
+            let parts = manifest.parts.into_iter();
+            seen.extend(parts.map(|part| (part.name, part.schema_version)));
+        }
+    }
+    let names = CORE.iter().map(|name| name.as_str());
+    for name in names.chain(["manifest"]) {
+        for version in 1..=version(name) {
+            let has_example = seen.contains(&(name.to_owned(), version));
+            assert!(has_example, "no example holds {name} in version {version}");
+            let schema = specification().read(&schema_file(name, version));
+            assert!(schema.is_ok(), "{name} has no schema of version {version}");
         }
     }
 }

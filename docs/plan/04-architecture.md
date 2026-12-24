@@ -716,7 +716,11 @@ connections of ADR-0058 rule 5.
   manifest entry and schema version (§4.6); without the extension the part is kept unchanged. A
   Project never contains code (R-EXT-10, 08 §9.2).
 - **Versioning:** the schema version of each part is an integer; every change adds a forward-only
-  migration with tests from every earlier version; a newer file than the app supports is opened
+  migration with tests from every earlier version. In `format-project` the version of a part is the
+  number of its migrations plus one, so that none can rise alone, and a test fails unless every
+  version since the first keeps its schema and an example in `docs/spec/project/` that opens. A part
+  that cannot be converted is reported like a damaged one, and the file is not written over (R-NF-6);
+  a newer file than the app supports is opened
   read-only with a clear message, never silently downgraded.
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
   Zstandard window size, JSON depth and string lengths are bounded for every untrusted input;

@@ -28,6 +28,7 @@ pub(super) fn missing_part(report: PartReport) -> Option<MissingPart> {
     let reason = match report.problem {
         PartProblem::Damaged => MissingReason::Damaged,
         PartProblem::Newer => MissingReason::Newer,
+        PartProblem::NotMigrated => MissingReason::NotMigrated,
     };
     Some(MissingPart { part, reason })
 }
