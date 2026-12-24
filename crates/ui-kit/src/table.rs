@@ -134,6 +134,14 @@ pub struct Table<'a> {
     columns: &'a [Column<'a>],
     selected: &'a str,
     sorting: Option<Sorting<'a>>,
+    focus: TableFocus,
+}
+
+/// Whether the table takes the focus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TableFocus {
+    Left,
+    Taken,
 }
 
 /// Where the current cell is.
@@ -182,7 +190,14 @@ impl<'a> Table<'a> {
             columns,
             selected,
             sorting: None,
+            focus: TableFocus::Left,
         }
+    }
+
+    /// Puts the focus into the table.
+    pub const fn focused(mut self) -> Self {
+        self.focus = TableFocus::Taken;
+        self
     }
 
     /// Says by what the rows are sorted.
@@ -202,6 +217,9 @@ impl<'a> Table<'a> {
         let id = ui.make_persistent_id(self.key);
         let (_, rect) = ui.allocate_space(ui.available_size());
         let mut kept: Kept = state::take(ui, id).unwrap_or_default();
+        if self.focus == TableFocus::Taken {
+            focus::move_to(ui, id);
+        }
         let response = ui.interact(rect, id, Sense::click());
         let row_height = kit.length(LengthToken::SizeRowDense);
         let (header, body) = rect.split_top_bottom_at_y(rect.top() + row_height);

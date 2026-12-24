@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::ThirdPartySource;
@@ -80,6 +81,23 @@ impl Project {
     #[must_use]
     pub fn article(&self, id: ArticleId) -> Option<&ArticleUse> {
         self.articles.get(&id)
+    }
+
+    /// The version of `article` that can be placed: the one that the Project uses already, or
+    /// `article` itself if it uses none. `None` if `catalogue` lacks the version in use.
+    #[must_use]
+    pub fn version_to_place(
+        &self,
+        article: &Arc<Article>,
+        catalogue: &Catalogue,
+    ) -> Option<Arc<Article>> {
+        match self.article(article.id) {
+            None | Some(ArticleUse::Lost(_)) => Some(Arc::clone(article)),
+            Some(ArticleUse::Embedded(used)) => Some(Arc::clone(used)),
+            Some(ArticleUse::Referenced(reference)) => catalogue
+                .article_of(reference.id, &reference.source)
+                .map(Arc::clone),
+        }
     }
 
     /// The articles that a piece uses.

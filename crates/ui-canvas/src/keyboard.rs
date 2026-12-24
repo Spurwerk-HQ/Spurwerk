@@ -70,6 +70,12 @@ impl Direction {
             Self::Down => DVec2::NEG_Y,
         }
     }
+
+    /// Whether `way` lies in the quarter around this direction.
+    pub(crate) fn leads(self, way: DVec2) -> bool {
+        let ahead = way.dot(self.step());
+        ahead > 0.0 && way.perp_dot(self.step()).abs() <= ahead
+    }
 }
 
 /// Takes the key press that the canvas acts on in this frame.

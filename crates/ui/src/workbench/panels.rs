@@ -15,11 +15,13 @@ use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
 use crate::docking::focus_cycle::Stop;
 use crate::docking::monitor::Monitor;
+use crate::docking::panel::Panel;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
 use crate::layout_views::ViewRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
+use crate::project_flow::FileCommand;
 
 impl Workbench {
     /// The workspaces as tabs with the panels of the one that is shown; returns the command that
@@ -111,6 +113,14 @@ impl Workbench {
             match request {
                 ViewRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
                 ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
+                ViewRequest::Place(article) => {
+                    self.docks.enter(ui, Panel::TrackPlan);
+                    self.views.take(article);
+                }
+                ViewRequest::ShowDataSets => {
+                    let command = FileCommand::DataSets;
+                    self.project.run(ui, command, &self.translator);
+                }
             }
         }
     }

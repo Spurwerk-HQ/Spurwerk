@@ -49,6 +49,7 @@ panel-findings = Befunde
 panel-layers = Ebenen
 
 panel-inspector = Eigenschaften
+panel-catalogue = Katalog
 
 panel-control-panel = Stellpult
 panel-control-panel-description = Hier werden Weichen, Fahrstraßen und Signale gestellt

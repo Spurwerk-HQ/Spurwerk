@@ -7,6 +7,8 @@ pub mod api;
 mod autosave;
 mod autosave_page;
 mod catalogue_desk;
+mod catalogue_filter;
+mod catalogue_panel;
 mod catalogue_text;
 mod command;
 mod data_set_dialog;

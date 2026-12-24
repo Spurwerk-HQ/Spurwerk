@@ -28,11 +28,11 @@ fn mm(value: f64) -> Length {
     Length::from_millimetres(value)
 }
 
-fn article(origin: Origin) -> Arc<spwk_catalogue::api::Article> {
+fn article(origin: Origin) -> Arc<Article> {
     let measures = Measures::Straight {
         length: Value::plain(mm(100.0)),
     };
-    Arc::new(spwk_catalogue::api::Article {
+    Arc::new(Article {
         id: ArticleId::from_random([3; 16]),
         numbers: vec![ArticleNumber {
             brand: "Example".to_owned(),
@@ -142,11 +142,11 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     let layers = project.track().layers().to_vec();
     let track = spwk_track::api::TrackPlan::from_parts(layers, [bare], []).unwrap();
     let read = Project::from_parts(ProjectSettings::default(), uses, track).unwrap();
-    let imported = |article: &Arc<spwk_catalogue::api::Article>| {
+    let imported = |article: &Arc<Article>| {
         let Origin::ThirdParty(source) = &article.origin else {
             panic!("{article:?}");
         };
-        let article = spwk_catalogue::api::Article::clone(article);
+        let article = Article::clone(article);
         Arc::new(ImportedSet::new(source.clone(), [article]))
     };
     let other = imported(&article(third_party("two")));
@@ -168,6 +168,36 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     editor.undo().unwrap();
     assert_eq!(editor.project(), project);
     assert_eq!(editor.project().missing_sources().len(), 0);
+}
+
+#[test]
+fn an_article_is_placed_only_in_the_version_that_the_project_uses() {
+    let [first, second] = ["1", "2"].map(|version| article(third_party(version)));
+    let set = |article: &Arc<Article>| {
+        let Origin::ThirdParty(source) = &article.origin else {
+            panic!("the article is imported")
+        };
+        let article = Article::clone(article);
+        Arc::new(ImportedSet::new(source.clone(), [article]))
+    };
+    let mut editor = Editor::new(Project::default());
+    let both = Catalogue::of(vec![set(&first), set(&second)]);
+    let to_place = editor.project().version_to_place(&second, &both);
+    assert_eq!(to_place, Some(Arc::clone(&second)));
+
+    let place = |article: &Arc<_>, x| Command::PlaceArticle {
+        article: Arc::clone(article),
+        placement: Placement::new(DVec2::new(x, 0.0), Angle::ZERO),
+        layer: ObjectId::FIRST,
+    };
+    editor.execute(place(&first, 0.0)).unwrap();
+    let refused = editor.execute(place(&second, 500.0));
+    assert_eq!(refused, Err(CommandError::OtherVersion));
+    assert_eq!(editor.project().track().pieces().count(), 1);
+
+    let to_place = |catalogue| editor.project().version_to_place(&second, catalogue);
+    assert_eq!(to_place(&both), Some(Arc::clone(&first)));
+    assert_eq!(to_place(&Catalogue::of(vec![set(&second)])), None);
 }
 
 fn any_command() -> impl Strategy<Value = Command> {

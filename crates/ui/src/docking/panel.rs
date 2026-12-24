@@ -20,6 +20,8 @@ pub enum Panel {
     Layers,
     /// The values of the selection.
     Inspector,
+    /// The articles that can be placed.
+    Catalogue,
     /// The diagram that turnouts, routes and signals are operated on.
     ControlPanel,
     /// The throttles.
@@ -35,12 +37,13 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::TrackPlan,
         Self::Objects,
         Self::Findings,
         Self::Layers,
         Self::Inspector,
+        Self::Catalogue,
         Self::ControlPanel,
         Self::Throttles,
         Self::Parts,
@@ -64,6 +67,7 @@ impl Panel {
             Self::Findings => "findings",
             Self::Layers => "layers",
             Self::Inspector => "inspector",
+            Self::Catalogue => "catalogue",
             Self::ControlPanel => "control-panel",
             Self::Throttles => "throttles",
             Self::Parts => "parts",
@@ -81,6 +85,7 @@ impl Panel {
             Self::Findings => MessageId::new("panel-findings"),
             Self::Layers => MessageId::new("panel-layers"),
             Self::Inspector => MessageId::new("panel-inspector"),
+            Self::Catalogue => MessageId::new("panel-catalogue"),
             Self::ControlPanel => MessageId::new("panel-control-panel"),
             Self::Throttles => MessageId::new("panel-throttles"),
             Self::Parts => MessageId::new("panel-parts"),
@@ -94,6 +99,7 @@ impl Panel {
     pub(crate) const fn companion(self) -> Option<Self> {
         match self {
             Self::Findings | Self::Layers => Some(Self::Objects),
+            Self::Catalogue => Some(Self::Inspector),
             Self::TrackPlan
             | Self::Objects
             | Self::Inspector
@@ -115,6 +121,7 @@ impl Panel {
                 Self::Findings,
                 Self::Layers,
                 Self::Inspector,
+                Self::Catalogue,
             ],
             Workspace::Simulate | Workspace::Operate => &[Self::ControlPanel, Self::Throttles],
             Workspace::Build => &[Self::Parts, Self::Documents],

@@ -15,6 +15,8 @@ Spurwerk can read them. The files have the ending `.xtp` and are in the folder `
 
 This version cannot show the dialog for choosing a file yet, so *Import…* only says so.
 
+The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
+
 ## Remove imported articles {#remove}
 
 *File > Imported articles…* lists every data set with its program and the number of its articles.
@@ -28,3 +30,6 @@ Projects planned with it still need it.
 A Project only refers to articles from other programs; it does not contain their track. If you open
 it on another computer, the pieces show as placeholders, and Spurwerk names the data sets that are
 missing. Import the same files there, and the track appears.
+
+A Project uses every article in one version only. If it uses a version that this computer does not have,
+the panel *Catalogue* says so and places no more of that article until you import that version.

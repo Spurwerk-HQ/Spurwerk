@@ -576,8 +576,8 @@ msgid "**A version for testing saved the file:** such versions, whose number has
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
 
 #: src/plan.md
-msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. This version draws track that belongs to no manufacturer. The track systems of the manufacturers follow in a later version."
-msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Diese Version zeichnet Gleise, die zu keinem Hersteller gehören. Die Gleissysteme der Hersteller folgen in einer späteren Version."
+msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. You can lay track of the makers from the Catalogue, and draw track that belongs to no maker."
+msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Du kannst Gleise der Hersteller aus dem Katalog verlegen und Gleise zeichnen, die zu keinem Hersteller gehören."
 
 #: src/plan.md
 msgid "Move around"
@@ -636,8 +636,80 @@ msgid "A closer look shows more: first the middle of the track, then its rails, 
 msgstr "Je näher du herangehst, desto mehr siehst du: zuerst die Gleismitte, dann die Schienen, dann die Schwellen."
 
 #: src/plan.md
-msgid "Lay track"
-msgstr "Gleise verlegen"
+msgid "Place articles"
+msgstr "Artikel platzieren"
+
+#: src/plan.md
+msgid "The panel _Catalogue_ lists the articles you can lay. How they get there is described under [Articles of track](articles.md)."
+msgstr "Das Panel _Katalog_ listet die Artikel auf, die du verlegen kannst. Wie sie dorthin kommen, steht unter [Gleisartikel](articles.md)."
+
+#: src/plan.md
+msgid "Type part of a number or a name into the search field. _Size_ and _Brand_ narrow the list further."
+msgstr "Tippe einen Teil einer Nummer oder eines Namens in das Suchfeld. _Größe_ und _Marke_ grenzen die Liste weiter ein."
+
+#: src/plan.md
+msgid "Click the article. A piece of it is now in your hand and follows the pointer."
+msgstr "Klicke den Artikel an. Du hast nun ein Stück davon in der Hand, und es folgt dem Zeiger."
+
+#: src/plan.md
+msgid "Click on the plan to place it. Near a free end of other track the piece joins it, and a ring marks that end. Hold Alt to place it without joining."
+msgstr "Klicke auf den Plan, um es zu platzieren. In der Nähe eines freien Endes anderer Gleise verbindet es sich damit, und ein Ring markiert dieses Ende. Halte Alt, um es ohne Verbindung abzulegen."
+
+#: src/plan.md
+msgid "The next piece of the same article then goes on at the end of the last one. Press Esc when you are done."
+msgstr "Das nächste Stück desselben Artikels geht dann am Ende des letzten weiter. Drücke Esc, wenn du fertig bist."
+
+#: src/plan.md
+msgid "With the keyboard, press the down arrow in the search field to reach the list, and Enter to take an article. On the plan these keys work:"
+msgstr "Mit der Tastatur kommst du mit Pfeil nach unten aus dem Suchfeld in die Liste, und die Eingabetaste nimmt einen Artikel. Auf dem Plan gelten diese Tasten:"
+
+#: src/plan.md
+msgid "What they do with the piece in your hand"
+msgstr "Was sie mit dem Stück in deiner Hand tun"
+
+#: src/plan.md
+msgid "Arrow keys"
+msgstr "Pfeiltasten"
+
+#: src/plan.md
+msgid "Go to the next free end in that direction"
+msgstr "Zum nächsten freien Ende in dieser Richtung gehen"
+
+#: src/plan.md
+msgid "Ctrl+R, Ctrl+Shift+R"
+msgstr "Strg+R, Strg+Umschalt+R"
+
+#: src/plan.md
+msgid "Turn the piece. At a free end, its next end goes there"
+msgstr "Das Stück drehen. An einem freien Ende kommt sein nächstes Ende dorthin"
+
+#: src/plan.md
+msgid "Alt+arrow keys"
+msgstr "Alt+Pfeiltasten"
+
+#: src/plan.md
+msgid "Move the piece by 1 mm, with Shift by 10 mm"
+msgstr "Das Stück um 1 mm verschieben, mit Umschalt um 10 mm"
+
+#: src/plan.md
+msgid "Enter"
+msgstr "Eingabe"
+
+#: src/plan.md
+msgid "Place the piece"
+msgstr "Das Stück platzieren"
+
+#: src/plan.md
+msgid "Esc"
+msgstr "Esc"
+
+#: src/plan.md
+msgid "Put the piece away"
+msgstr "Das Stück weglegen"
+
+#: src/plan.md
+msgid "Draw track"
+msgstr "Gleis zeichnen"
 
 #: src/plan.md
 msgid "Choose _Track > Draw track_ and drag from one point to another."
@@ -746,6 +818,10 @@ msgstr "Verschieben und löschen"
 #: src/plan.md
 msgid "Drag a selected piece to move everything that is selected. Near a free end of other track, the pieces turn and join it when you let go. A ring marks that end, and a label says how far the pieces turn and which gap closes. Hold Alt to place them without joining."
 msgstr "Ziehe ein ausgewähltes Gleis, um alles Ausgewählte zu verschieben. In der Nähe eines freien Endes anderer Gleise drehen sich die Gleise und verbinden sich damit, wenn du loslässt. Ein Ring markiert dieses Ende, und eine Beschriftung sagt, wie weit sich die Gleise drehen und welche Lücke sich schließt. Halte Alt, um sie ohne Verbindung abzulegen."
+
+#: src/plan.md
+msgid "_Track > Turn left_ and _Turn right_ turn the selected pieces by 15° about their middle."
+msgstr "_Gleis > Nach links drehen_ und _Nach rechts drehen_ drehen die ausgewählten Stücke um 15° um ihre Mitte."
 
 #: src/plan.md
 msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
@@ -864,10 +940,6 @@ msgid "What they do"
 msgstr "Was sie tun"
 
 #: src/plan.md
-msgid "Arrow keys"
-msgstr "Pfeiltasten"
-
-#: src/plan.md
 msgid "Go to the next piece in that direction"
 msgstr "Zum nächsten Gleis in dieser Richtung gehen"
 
@@ -888,10 +960,6 @@ msgid "Select the piece, or take it out of the selection"
 msgstr "Das Gleis auswählen oder aus der Auswahl nehmen"
 
 #: src/plan.md
-msgid "Alt+arrow keys"
-msgstr "Alt+Pfeiltasten"
-
-#: src/plan.md
 msgid "Move the selection by 1 mm, with Shift by 10 mm"
 msgstr "Die Auswahl um 1 mm verschieben, mit Umschalt um 10 mm"
 
@@ -904,16 +972,8 @@ msgid "Delete the selection"
 msgstr "Die Auswahl löschen"
 
 #: src/plan.md
-msgid "Enter"
-msgstr "Eingabe"
-
-#: src/plan.md
 msgid "Go to the panel _Inspector_"
 msgstr "Zum Panel _Eigenschaften_ gehen"
-
-#: src/plan.md
-msgid "Esc"
-msgstr "Esc"
 
 #: src/plan.md
 msgid "Select nothing"
@@ -952,6 +1012,10 @@ msgid "This version cannot show the dialog for choosing a file yet, so _Import�
 msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen; _Importieren…_ sagt das nur."
 
 #: src/articles.md
+msgid "The panel _Catalogue_ then lists the articles. [Place articles](plan.md#place) says how to lay them."
+msgstr "Danach listet das Panel _Katalog_ die Artikel auf. [Artikel platzieren](plan.md#place) sagt, wie du sie verlegst."
+
+#: src/articles.md
 msgid "Remove imported articles"
 msgstr "Importierte Artikel entfernen"
 
@@ -970,6 +1034,10 @@ msgstr "Artikel fehlen"
 #: src/articles.md
 msgid "A Project only refers to articles from other programs; it does not contain their track. If you open it on another computer, the pieces show as placeholders, and Spurwerk names the data sets that are missing. Import the same files there, and the track appears."
 msgstr "Ein Projekt verweist nur auf Artikel aus anderen Programmen; es enthält ihr Gleis nicht. Öffnest du es auf einem anderen Computer, erscheinen die Stücke als Platzhalter, und Spurwerk nennt die Datensätze, die fehlen. Importiere dort dieselben Dateien, und das Gleis erscheint."
+
+#: src/articles.md
+msgid "A Project uses every article in one version only. If it uses a version that this computer does not have, the panel _Catalogue_ says so and places no more of that article until you import that version."
+msgstr "Ein Projekt nutzt jeden Artikel nur in einer Version. Nutzt es eine Version, die dieser Computer nicht hat, sagt das Panel _Katalog_ das und platziert keine weiteren Stücke dieses Artikels, bis du jene Version importierst."
 
 #: src/parts.md
 msgid "The panel _Parts_ in the workspace _Build_ lists what the track plan needs, on all its layers. It always matches the plan."

@@ -37,6 +37,10 @@ pub(crate) enum Mark {
     Information,
     /// A menu with more actions opens.
     More,
+    /// Text filters a list.
+    Search,
+    /// Something is taken away.
+    Close,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
@@ -84,6 +88,14 @@ pub(crate) fn paint_turned(
             painter.circle_stroke(at(12.0, 12.0), radius * scale, stroke);
             painter.circle_filled(at(12.0, 8.0), stroke.width / 2.0, colour);
             line(vec![at(12.0, 11.5), at(12.0, 16.5)]);
+        }
+        Mark::Search => {
+            painter.circle_stroke(at(10.5, 10.5), GRID / 4.0 * scale, stroke);
+            line(vec![at(15.0, 15.0), at(20.0, 20.0)]);
+        }
+        Mark::Close => {
+            line(vec![at(7.0, 7.0), at(17.0, 17.0)]);
+            line(vec![at(17.0, 7.0), at(7.0, 17.0)]);
         }
         Mark::More => {
             for y in [5.0, 12.0, 19.0] {

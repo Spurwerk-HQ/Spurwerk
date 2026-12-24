@@ -23,6 +23,9 @@ piece-selected-and-locked = Ausgewählt, gesperrt
 
 plan-moved = Rechts { $right }, oben { $up }
 plan-joining = Verbindet: Drehung { $angle }°, Lücke { $gap }
+plan-hand-free = { $article }: gedreht um { $angle }°
+plan-hand-joining = { $article } an { $piece }: gedreht um { $angle }°, Lücke { $gap }
+plan-free-end = Freies Ende von { $piece }, { $angle }°
 plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }
 
@@ -103,6 +106,8 @@ command-tool-cut = Gleis schneiden
 command-add-straight = Gerade anfügen
 command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen
+command-turn-left = Nach links drehen
+command-turn-right = Nach rechts drehen
 command-join-track = Verbinden
 command-separate-track = Trennen
 command-halve-track = In der Mitte schneiden

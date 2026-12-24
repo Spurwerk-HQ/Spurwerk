@@ -3,31 +3,23 @@
 
 //! The view of the plan and what the user does in it (design system 14).
 
-use std::mem;
 use std::sync::Arc;
 
 use eframe::egui::Context;
-use eframe::egui::CursorIcon;
 use eframe::egui::Id;
-use eframe::egui::Key;
 use eframe::egui::Memory;
-use eframe::egui::PointerButton;
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use glam::DVec2;
-use spwk_geometry::api::Bounds;
-use spwk_geometry::api::Placement;
 use spwk_l10n::api::Translator;
 use spwk_plan_check::api::Finding;
 use spwk_project::api::Command;
 use spwk_project::api::Project;
-use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::hold_keys;
 
@@ -38,10 +30,8 @@ use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
 use crate::glide::Glide;
 use crate::grid::Grid;
-use crate::keyboard;
+use crate::hand::Hand;
 use crate::keyboard::HELD_KEYS;
-use crate::keyboard::KeyAction;
-use crate::keyboard::Reach;
 use crate::look::Look;
 use crate::markers;
 use crate::navigation;
@@ -52,10 +42,14 @@ use crate::nodes::Nodes;
 use crate::painting;
 use crate::painting::Ground;
 use crate::painting::View;
+use crate::plan_canvas::in_hand::HandOrder;
 use crate::selection::Selection;
 use crate::tool::Tool;
 
 mod feedback;
+mod in_hand;
+mod keys;
+mod pointer;
 #[cfg(test)]
 mod tests;
 
@@ -113,6 +107,9 @@ pub struct PlanCanvas {
     revealed: Option<DVec2>,
     gesture: Option<Gesture>,
     tool: Tool,
+    /// The piece that the user is about to place.
+    hand: Option<Hand>,
+    hand_order: Option<HandOrder>,
     /// Whether Space, while held, pushed the plan, so that its release selects nothing.
     has_panned: bool,
     /// The widget of the last frame.
@@ -134,9 +131,10 @@ impl PlanCanvas {
     }
 
     /// Takes up another tool and drops what the last one was doing.
-    pub const fn set_tool(&mut self, tool: Tool) {
+    pub fn set_tool(&mut self, tool: Tool) {
         self.tool = tool;
         self.gesture = None;
+        self.hand = None;
     }
 
     /// Starts a zoom command, which the next frame carries out.
@@ -155,6 +153,8 @@ impl PlanCanvas {
         self.revealed = None;
         self.glide = None;
         self.gesture = None;
+        self.hand = None;
+        self.hand_order = None;
     }
 
     /// Fills the rest of `ui` with the plan and follows what the user does in it.
@@ -176,10 +176,15 @@ impl PlanCanvas {
             .update(view.project, Look::of(view.project, view.kit));
 
         let mut camera = self.navigate(ui, view, &response).panned(scrolled);
-        let mut request = self.follow_pointer(ui, view, &response, camera, selection);
+        camera = self.follow_hand_order(ui, view, selection, &response, camera);
+        let mut request = if self.hand.is_some() {
+            self.point_hand(ui, view, &response, camera)
+        } else {
+            self.follow_pointer(ui, view, &response, camera, selection)
+        };
         if response.has_focus() {
             hold_keys(ui, response.id, HELD_KEYS);
-            let (after, asked) = self.follow_keys(ui, view, rect, camera, selection);
+            let (after, asked) = self.follow_keys(ui, view, &response, camera, selection);
             camera = after;
             request = request.or(asked);
         }
@@ -206,6 +211,14 @@ impl PlanCanvas {
                 response.request_focus();
             }
             Some(NodeAction::Choose(piece)) => selection.choose(piece),
+            Some(NodeAction::Join(end)) => {
+                if self.hand.is_some() {
+                    self.hand_order = Some(HandOrder::Join(end));
+                    ui.request_repaint();
+                } else {
+                    selection.add([end.piece]);
+                }
+            }
             Some(NodeAction::Open(finding)) => request = Some(PlanRequest::OpenFinding(finding)),
             None => {}
         }
@@ -256,183 +269,6 @@ impl PlanCanvas {
         after
     }
 
-    fn follow_pointer(
-        &mut self,
-        ui: &Ui,
-        view: PlanView<'_>,
-        response: &Response,
-        camera: Camera,
-        selection: &mut Selection,
-    ) -> Option<PlanRequest> {
-        let is_panning = navigation::is_panning(ui, response);
-        if is_panning {
-            self.has_panned = true;
-            ui.set_cursor_icon(CursorIcon::Grabbing);
-            return None;
-        }
-        let reach = camera.reach(view.kit.length(LengthToken::SizeTargetMin) / 2.0);
-        let is_adding = ui.input(|input| input.modifiers.command || input.modifiers.shift);
-        let place = response.interact_pointer_pos();
-        let place = place.map(|at| camera.to_plan(at, response.rect));
-        if response.is_pointer_button_down_on() || response.clicked_by(PointerButton::Primary) {
-            response.request_focus();
-        }
-        if response.hovered() && self.tool != Tool::Select {
-            ui.set_cursor_icon(self.tool.pointer());
-        }
-        if response.clicked_by(PointerButton::Primary) {
-            if self.tool == Tool::Cut {
-                return self.cut(view, place?, reach);
-            }
-            let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
-            let pointer = response.interact_pointer_pos().filter(|_| !is_adding);
-            if let Some(finding) = pointer.and_then(|at| markers::finding_at(&markers, at)) {
-                return Some(PlanRequest::OpenFinding(finding));
-            }
-            match place.and_then(|at| self.plan.piece_at(at, reach)) {
-                Some(piece) if is_adding => selection.toggle(piece),
-                Some(piece) => selection.choose(piece),
-                None if is_adding => {}
-                None => selection.clear(),
-            }
-            return None;
-        }
-        if response.drag_started_by(PointerButton::Primary) {
-            let pressed = ui.input(|input| input.pointer.press_origin());
-            let from = camera.to_plan(pressed?, response.rect);
-            self.gesture = self.begin(view, selection, from, reach);
-        }
-        let gesture = self.gesture?.follow(place?);
-        if !response.drag_stopped() {
-            self.gesture = Some(gesture);
-            return None;
-        }
-        self.gesture = None;
-        match gesture {
-            Gesture::Band { from, to } => {
-                if !is_adding {
-                    selection.clear();
-                }
-                let band = Bounds::around([from, to]);
-                selection.add(band.into_iter().flat_map(|band| self.plan.pieces_in(band)));
-                None
-            }
-            Gesture::Draw { from, to } => {
-                let reach = feedback::snapping(ui, view, camera).reach();
-                let drawn = view.project.track().draw(from, to, reach)?;
-                Some(PlanRequest::Edit(Command::PlaceFree {
-                    curves: vec![drawn.curve],
-                    layer: view.layer?,
-                }))
-            }
-            Gesture::Move { .. } => {
-                let held = feedback::held(ui, view, gesture, camera, selection)?;
-                (held.movement != Placement::IDENTITY).then(|| moving(selection, held.movement))
-            }
-        }
-    }
-
-    /// Cuts the piece at `place`.
-    fn cut(&self, view: PlanView<'_>, place: DVec2, reach: f64) -> Option<PlanRequest> {
-        let piece = self.plan.piece_at(place, reach)?;
-        let can_cut =
-            view.access == PlanAccess::Editable && view.project.track().is_editable(piece);
-        can_cut.then(|| {
-            PlanRequest::Edit(Command::Split {
-                piece,
-                point: place.into(),
-            })
-        })
-    }
-
-    /// What a drag that starts at `from` does; a piece there becomes the selection.
-    fn begin(
-        &self,
-        view: PlanView<'_>,
-        selection: &mut Selection,
-        from: DVec2,
-        reach: f64,
-    ) -> Option<Gesture> {
-        match self.tool {
-            Tool::Select => {}
-            Tool::Draw => {
-                let can_draw = view.access == PlanAccess::Editable && view.layer.is_some();
-                return can_draw.then_some(Gesture::Draw { from, to: from });
-            }
-            Tool::Cut => return None,
-        }
-        let Some(piece) = self.plan.piece_at(from, reach) else {
-            return Some(Gesture::Band { from, to: from });
-        };
-        if !selection.contains(piece) {
-            selection.choose(piece);
-        }
-        can_edit(view, selection).then_some(Gesture::Move { from, to: from })
-    }
-
-    fn follow_keys(
-        &mut self,
-        ui: &Ui,
-        view: PlanView<'_>,
-        rect: Rect,
-        camera: Camera,
-        selection: &mut Selection,
-    ) -> (Camera, Option<PlanRequest>) {
-        if selection.focused().is_none()
-            && let Some(first) = self.plan.first()
-        {
-            selection.focus(first);
-        }
-        if ui.input(|input| input.key_released(Key::Space)) && !mem::take(&mut self.has_panned) {
-            if let Some(focused) = selection.focused() {
-                selection.toggle(focused);
-            }
-            return (camera, None);
-        }
-        match keyboard::read(ui) {
-            Some(KeyAction::Go(direction, reach)) => {
-                let focused = selection.focused();
-                let next = focused.and_then(|from| self.plan.next(from, direction));
-                let Some(next) = next else {
-                    return (camera, None);
-                };
-                if reach == Reach::Selection {
-                    selection.add(focused.into_iter().chain([next]));
-                }
-                selection.focus(next);
-                let bounds = self.plan.piece(next).map(|placed| placed.bounds);
-                let camera = bounds.map(|bounds| camera.revealing(bounds, rect.size()));
-                (camera.unwrap_or(self.camera.unwrap_or_default()), None)
-            }
-            Some(KeyAction::Nudge(distance)) => {
-                let movement = Placement::new(distance, Angle::ZERO);
-                let request = can_edit(view, selection).then(|| moving(selection, movement));
-                (camera, request)
-            }
-            Some(KeyAction::Remove) => {
-                let removal = || Command::Remove(selection.objects().clone());
-                let request = can_edit(view, selection).then(|| PlanRequest::Edit(removal()));
-                (camera, request)
-            }
-            Some(KeyAction::Inspect) => {
-                if let Some(focused) = selection
-                    .focused()
-                    .filter(|_| selection.objects().is_empty())
-                {
-                    selection.choose(focused);
-                }
-                (camera, Some(PlanRequest::Inspect))
-            }
-            Some(KeyAction::Cancel) => {
-                if self.gesture.take().is_none() && mem::take(&mut self.tool) == Tool::Select {
-                    selection.clear();
-                }
-                (camera, None)
-            }
-            None => (camera, None),
-        }
-    }
-
     fn paint(&self, ui: &Ui, view: PlanView<'_>, rect: Rect, camera: Camera) {
         let colour = |token: ColourToken| view.kit.colour(token).to_array();
         let ground = Ground {
@@ -453,15 +289,4 @@ impl PlanCanvas {
         let shape = painting::shape(&self.plan, ground, grid, view);
         ui.painter_at(rect).add(shape);
     }
-}
-
-fn can_edit(view: PlanView<'_>, selection: &Selection) -> bool {
-    view.access == PlanAccess::Editable && selection.is_editable(view.project.track())
-}
-
-fn moving(selection: &Selection, movement: Placement) -> PlanRequest {
-    PlanRequest::Edit(Command::Move {
-        pieces: selection.objects().clone(),
-        movement,
-    })
 }

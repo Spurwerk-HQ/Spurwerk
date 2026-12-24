@@ -13,6 +13,7 @@ pub use crate::camera::Zoom;
 pub use crate::finding_text::finding_pieces;
 pub use crate::finding_text::finding_text;
 pub use crate::finding_text::severity_name;
+pub use crate::hand::turn_step;
 pub use crate::navigation::Wheel;
 pub use crate::piece_name::PieceOrder;
 pub use crate::piece_name::piece_name;

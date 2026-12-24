@@ -62,7 +62,7 @@ fn source(collection: &str, version: &str) -> ThirdPartySource {
     }
 }
 
-fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
+pub(super) fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
     let source = source(collection, version);
     let straight = |number: &str, length| {
         let length = Value::plain(Length::from_millimetres(length));
@@ -103,7 +103,7 @@ fn preview(skipped: usize) -> Arc<ImportPreview> {
 }
 
 /// A Catalogue with these data sets, the latest last.
-fn having(sets: &[Arc<ImportedSet>]) -> ProjectState {
+pub(super) fn having(sets: &[Arc<ImportedSet>]) -> ProjectState {
     ProjectState {
         catalogue: Arc::new(Catalogue::of(sets.to_vec())),
         ..ProjectState::default()
@@ -135,7 +135,7 @@ impl Window {
         self.harness.run();
     }
 
-    fn shows(&self, text: &str) -> bool {
+    pub(super) fn shows(&self, text: &str) -> bool {
         self.harness.query_all_by_label_contains(text).count() > 0
     }
 

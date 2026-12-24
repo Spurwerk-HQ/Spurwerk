@@ -174,7 +174,7 @@ impl Window {
         self.harness.root().accesskit_node().label()
     }
 
-    fn click(&mut self, label: &str) {
+    pub(super) fn click(&mut self, label: &str) {
         let buttons = [Role::Button, Role::DefaultButton].into_iter();
         let mut buttons =
             buttons.filter_map(|role| self.harness.query_by_role_and_label(role, label));

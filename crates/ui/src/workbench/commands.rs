@@ -79,8 +79,15 @@ impl Workbench {
 
     /// Starts `command`, whose change of the Project is `edit`.
     fn run_on_track(&mut self, context: &Context, command: TrackCommand, edit: Option<Edit>) {
-        if let TrackCommand::Use(tool) = command {
-            self.views.set_tool(tool);
+        match command {
+            TrackCommand::Use(tool) => self.views.set_tool(tool),
+            TrackCommand::Turn(side) => self.views.turn_in_hand(side),
+            TrackCommand::AddStraight
+            | TrackCommand::AddCurve(_)
+            | TrackCommand::Join
+            | TrackCommand::Separate
+            | TrackCommand::Halve
+            | TrackCommand::Merge => {}
         }
         if let Some(edit) = edit {
             if command.makes_pieces() {
@@ -121,6 +128,7 @@ fn situation<'a>(
         project,
         selection: views.selection(),
         tool: views.tool(),
+        hand: views.hand(),
         layer: views.layer_of_new_track(&project.project),
     }
 }

@@ -72,10 +72,11 @@ impl PlanCanvas {
                 marks.label(pointer, held_text(held, view));
             }
         }
+        self.paint_hand(ui, view, response, &marks);
         if self.tool == Tool::Draw {
             self.paint_drawn(ui, view, response, &marks);
         }
-        if response.has_focus() && is_focus_visible(ui) {
+        if response.has_focus() && is_focus_visible(ui) && self.hand.is_none() {
             let focused = selection.focused().and_then(|id| self.plan.piece(id));
             let place = focused.map_or(response.rect, |placed| {
                 let corners = [placed.bounds.least(), placed.bounds.greatest()];

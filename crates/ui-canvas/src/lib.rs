@@ -14,6 +14,7 @@ mod gesture;
 mod glide;
 mod gpu;
 mod grid;
+mod hand;
 mod keyboard;
 mod line_mesh;
 mod look;

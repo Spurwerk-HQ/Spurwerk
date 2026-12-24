@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The piece of track that the user is about to place (R-TRK-1, design system 14 §3).
+
+use std::sync::Arc;
+
+use eframe::egui::Pos2;
+use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::TrackPlan;
+
+use crate::gesture::Snapping;
+use crate::keyboard::Direction;
+
+/// How far one command turns what joins nothing.
+const TURN_STEP: Angle = Angle::from_degrees(15.0);
+
+/// A piece of an article that is not on the plan yet.
+#[derive(Clone, Debug)]
+pub(crate) struct Hand {
+    article: Arc<Article>,
+    /// The endpoint that leads: it follows the pointer and joins the plan.
+    own: EndpointIndex,
+    placement: Placement,
+    /// Whether the user moved the piece in small steps, which snapping would undo.
+    is_nudged: bool,
+    /// Where the pointer was last seen, since only its movement takes the piece along.
+    pub(crate) pointer: Option<Pos2>,
+}
+
+/// Where a piece in hand would be placed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct HeldPiece {
+    pub(crate) placement: Placement,
+    /// The endpoint that leads.
+    pub(crate) own: EndpointIndex,
+    /// Where its leading endpoint lies.
+    pub(crate) end: Pose,
+    /// The endpoint of the plan that it joins, and the gap that snapping closes.
+    pub(crate) joint: Option<(EndpointRef, Length)>,
+}
+
+impl Hand {
+    /// Takes up `article` at the last free end of `beside` or else of the plan, or at `centre`
+    /// where no end is free.
+    pub(crate) fn new(
+        article: Arc<Article>,
+        plan: &TrackPlan,
+        beside: Option<ObjectId>,
+        centre: DVec2,
+    ) -> Self {
+        let mut hand = Self {
+            article,
+            own: EndpointIndex(0),
+            placement: Placement::new(centre, Angle::ZERO),
+            is_nudged: false,
+            pointer: None,
+        };
+        let beside = beside.and_then(|piece| plan.open_ends_of(piece).last());
+        if let Some((end, _)) = beside.or_else(|| plan.open_endpoints().last()) {
+            hand.join(plan, end);
+        }
+        hand
+    }
+
+    pub(crate) const fn article(&self) -> &Arc<Article> {
+        &self.article
+    }
+
+    pub(crate) fn geometry(&self) -> &TrackGeometry {
+        &self.article.track.geometry
+    }
+
+    /// Where the piece would be placed.
+    pub(crate) fn held(&self, plan: &TrackPlan, snapping: Snapping) -> HeldPiece {
+        let snap = match snapping {
+            Snapping::Within(reach) if !self.is_nudged => {
+                plan.snap(self.geometry(), self.placement, reach)
+            }
+            Snapping::Within(_) | Snapping::Off => None,
+        };
+        let Some(snap) = snap else {
+            return HeldPiece {
+                placement: self.placement,
+                own: self.own,
+                end: self.end(self.own),
+                joint: None,
+            };
+        };
+        let from = self.end(snap.own).position;
+        let end = self.geometry().endpoint(snap.own);
+        let end = end.map_or(self.end(snap.own), |end| snap.placement.pose(end));
+        let gap = Length::from_millimetres(from.distance(end.position));
+        HeldPiece {
+            placement: snap.placement,
+            own: snap.own,
+            end,
+            joint: Some((snap.target, gap)),
+        }
+    }
+
+    /// Where the endpoint `index` lies without snapping.
+    fn end(&self, index: EndpointIndex) -> Pose {
+        let drawn = self.geometry().endpoint(index);
+        self.placement.pose(drawn.unwrap_or(ORIGIN))
+    }
+
+    /// Holds the leading endpoint at `point`.
+    pub(crate) fn follow(&mut self, point: DVec2) {
+        self.shift(point - self.end(self.own).position);
+        self.is_nudged = false;
+    }
+
+    /// Moves the piece by `distance` in millimetres and keeps it there.
+    pub(crate) fn nudge(&mut self, distance: DVec2, plan: &TrackPlan, snapping: Snapping) {
+        self.placement = self.held(plan, snapping).placement;
+        self.shift(distance);
+        self.is_nudged = true;
+    }
+
+    fn shift(&mut self, distance: DVec2) {
+        self.placement = self.placement.then(Placement::new(distance, Angle::ZERO));
+    }
+
+    /// Joins the leading endpoint to `target`.
+    pub(crate) fn join(&mut self, plan: &TrackPlan, target: EndpointRef) {
+        if let Some(placement) = plan.placement_at(self.geometry(), self.own, target, false) {
+            self.placement = placement;
+            self.is_nudged = false;
+        }
+    }
+
+    /// Joins the nearest free end in the quarter around `direction`.
+    pub(crate) fn go(&mut self, direction: Direction, plan: &TrackPlan, snapping: Snapping) {
+        let held = self.held(plan, snapping);
+        let target = held.joint.map(|(target, _)| target);
+        let others = plan
+            .open_endpoints()
+            .filter(|(end, _)| Some(*end) != target);
+        let distances = others.filter_map(|(end, at)| {
+            let way = at.position - held.end.position;
+            direction.leads(way).then_some((end, way.length()))
+        });
+        let nearest = distances.min_by(|(_, one), (_, other)| one.total_cmp(other));
+        if let Some((end, _)) = nearest {
+            self.join(plan, end);
+        }
+    }
+
+    /// Lets the next endpoint lead where the piece joins the plan, and turns it by a step to
+    /// `side` elsewhere.
+    pub(crate) fn turn(&mut self, side: Side, plan: &TrackPlan, snapping: Snapping) {
+        let held = self.held(plan, snapping);
+        if let Some((target, _)) = held.joint {
+            let count = self.geometry().endpoints().len();
+            let step = match side {
+                Side::Left => 1,
+                Side::Right => count - 1,
+            };
+            self.own = EndpointIndex((held.own.0 + step) % count);
+            self.join(plan, target);
+        } else {
+            self.placement = self.placement.then(turn_step(held.end.position, side));
+        }
+    }
+
+    /// Goes on at the next endpoint of the piece that was placed as `held` says.
+    pub(crate) fn go_on(&mut self, held: HeldPiece) {
+        let ends = self.geometry().endpoints();
+        let mut others = ends.iter().enumerate();
+        let exit = others.find(|(index, _)| *index != held.own.0);
+        if let Some((_, exit)) = exit
+            && let Some(lead) = ends.get(held.own.0)
+        {
+            let exit = held.placement.pose(*exit);
+            self.placement = Placement::aligning(*lead, exit.reversed());
+            self.own = held.own;
+            self.is_nudged = false;
+        }
+    }
+}
+const ORIGIN: Pose = Pose::new(DVec2::ZERO, Angle::ZERO);
+
+/// The turn about `point` by one step to `side`.
+#[must_use]
+pub fn turn_step(point: DVec2, side: Side) -> Placement {
+    let angle = match side {
+        Side::Left => TURN_STEP,
+        Side::Right => -TURN_STEP,
+    };
+    Placement::turning(point, angle)
+}

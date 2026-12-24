@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the pointer does on the canvas (design system 14 §3 and §4).
+
+use eframe::egui::CursorIcon;
+use eframe::egui::PointerButton;
+use eframe::egui::Response;
+use eframe::egui::Ui;
+use glam::DVec2;
+use spwk_geometry::api::Bounds;
+use spwk_geometry::api::Placement;
+use spwk_project::api::Command;
+use spwk_theme::api::LengthToken;
+
+use super::PlanAccess;
+use super::PlanCanvas;
+use super::PlanRequest;
+use super::PlanView;
+use super::feedback;
+use crate::camera::Camera;
+use crate::gesture::Gesture;
+use crate::markers;
+use crate::navigation;
+use crate::selection::Selection;
+use crate::tool::Tool;
+
+impl PlanCanvas {
+    /// Selects, draws, cuts or moves with the pointer.
+    pub(super) fn follow_pointer(
+        &mut self,
+        ui: &Ui,
+        view: PlanView<'_>,
+        response: &Response,
+        camera: Camera,
+        selection: &mut Selection,
+    ) -> Option<PlanRequest> {
+        let is_panning = navigation::is_panning(ui, response);
+        if is_panning {
+            self.has_panned = true;
+            ui.set_cursor_icon(CursorIcon::Grabbing);
+            return None;
+        }
+        let reach = camera.reach(view.kit.length(LengthToken::SizeTargetMin) / 2.0);
+        let is_adding = ui.input(|input| input.modifiers.command || input.modifiers.shift);
+        let place = response.interact_pointer_pos();
+        let place = place.map(|at| camera.to_plan(at, response.rect));
+        if response.is_pointer_button_down_on() || response.clicked_by(PointerButton::Primary) {
+            response.request_focus();
+        }
+        if response.hovered() && self.tool != Tool::Select {
+            ui.set_cursor_icon(self.tool.pointer());
+        }
+        if response.clicked_by(PointerButton::Primary) {
+            if self.tool == Tool::Cut {
+                return self.cut(view, place?, reach);
+            }
+            let markers = markers::in_view(view.findings, view.kit, camera, response.rect);
+            let pointer = response.interact_pointer_pos().filter(|_| !is_adding);
+            if let Some(finding) = pointer.and_then(|at| markers::finding_at(&markers, at)) {
+                return Some(PlanRequest::OpenFinding(finding));
+            }
+            match place.and_then(|at| self.plan.piece_at(at, reach)) {
+                Some(piece) if is_adding => selection.toggle(piece),
+                Some(piece) => selection.choose(piece),
+                None if is_adding => {}
+                None => selection.clear(),
+            }
+            return None;
+        }
+        if response.drag_started_by(PointerButton::Primary) {
+            let pressed = ui.input(|input| input.pointer.press_origin());
+            let from = camera.to_plan(pressed?, response.rect);
+            self.gesture = self.begin(view, selection, from, reach);
+        }
+        let gesture = self.gesture?.follow(place?);
+        if !response.drag_stopped() {
+            self.gesture = Some(gesture);
+            return None;
+        }
+        self.gesture = None;
+        match gesture {
+            Gesture::Band { from, to } => {
+                if !is_adding {
+                    selection.clear();
+                }
+                let band = Bounds::around([from, to]);
+                selection.add(band.into_iter().flat_map(|band| self.plan.pieces_in(band)));
+                None
+            }
+            Gesture::Draw { from, to } => {
+                let reach = feedback::snapping(ui, view, camera).reach();
+                let drawn = view.project.track().draw(from, to, reach)?;
+                Some(PlanRequest::Edit(Command::PlaceFree {
+                    curves: vec![drawn.curve],
+                    layer: view.layer?,
+                }))
+            }
+            Gesture::Move { .. } => {
+                let held = feedback::held(ui, view, gesture, camera, selection)?;
+                (held.movement != Placement::IDENTITY).then(|| moving(selection, held.movement))
+            }
+        }
+    }
+
+    /// Cuts the piece at `place`.
+    fn cut(&self, view: PlanView<'_>, place: DVec2, reach: f64) -> Option<PlanRequest> {
+        let piece = self.plan.piece_at(place, reach)?;
+        let can_cut =
+            view.access == PlanAccess::Editable && view.project.track().is_editable(piece);
+        can_cut.then(|| {
+            PlanRequest::Edit(Command::Split {
+                piece,
+                point: place.into(),
+            })
+        })
+    }
+
+    /// What a drag that starts at `from` does; a piece there becomes the selection.
+    fn begin(
+        &self,
+        view: PlanView<'_>,
+        selection: &mut Selection,
+        from: DVec2,
+        reach: f64,
+    ) -> Option<Gesture> {
+        match self.tool {
+            Tool::Select => {}
+            Tool::Draw => {
+                let can_draw = view.access == PlanAccess::Editable && view.layer.is_some();
+                return can_draw.then_some(Gesture::Draw { from, to: from });
+            }
+            Tool::Cut => return None,
+        }
+        let Some(piece) = self.plan.piece_at(from, reach) else {
+            return Some(Gesture::Band { from, to: from });
+        };
+        if !selection.contains(piece) {
+            selection.choose(piece);
+        }
+        can_edit(view, selection).then_some(Gesture::Move { from, to: from })
+    }
+}
+
+/// Whether the user can change everything that is selected.
+pub(super) fn can_edit(view: PlanView<'_>, selection: &Selection) -> bool {
+    view.access == PlanAccess::Editable && selection.is_editable(view.project.track())
+}
+
+/// The movement of the selection.
+pub(super) fn moving(selection: &Selection, movement: Placement) -> PlanRequest {
+    PlanRequest::Edit(Command::Move {
+        pieces: selection.objects().clone(),
+        movement,
+    })
+}

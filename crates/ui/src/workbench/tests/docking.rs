@@ -132,7 +132,7 @@ fn a_title_dropped_on_another_group_joins_it() {
     let expected = [
         vec![Panel::TrackPlan],
         vec![Panel::Findings, Panel::Layers],
-        vec![Panel::Inspector, Panel::Objects],
+        vec![Panel::Inspector, Panel::Catalogue, Panel::Objects],
     ];
     assert_eq!(window.groups(), expected);
     let saved = window.saved.borrow();
@@ -171,7 +171,11 @@ fn a_title_released_over_another_window_goes_into_it() {
     assert_eq!(window.floating(), [[Panel::Objects, Panel::Inspector]]);
     assert_eq!(
         window.groups(),
-        [vec![Panel::TrackPlan], vec![Panel::Findings, Panel::Layers]]
+        [
+            vec![Panel::TrackPlan],
+            vec![Panel::Findings, Panel::Layers],
+            vec![Panel::Catalogue]
+        ]
     );
 }
 
@@ -227,7 +231,7 @@ fn closing_a_floating_window_brings_its_panel_back() {
         [
             vec![Panel::TrackPlan, Panel::Objects],
             vec![Panel::Findings, Panel::Layers],
-            vec![Panel::Inspector]
+            vec![Panel::Inspector, Panel::Catalogue]
         ]
     );
 }
@@ -284,7 +288,7 @@ fn a_panel_moves_with_the_keyboard_and_keeps_the_focus() {
             vec![Panel::Objects],
             vec![Panel::TrackPlan],
             vec![Panel::Findings, Panel::Layers],
-            vec![Panel::Inspector]
+            vec![Panel::Inspector, Panel::Catalogue]
         ]
     );
     assert_eq!(window.focused().as_deref(), Some("Objects"));

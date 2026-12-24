@@ -69,8 +69,25 @@ not the last one can be deleted, so no track disappears with its layer.
   and can be remapped like every shortcut.
 - The context menu depends on the tool and the selection; each of its items is also in the menu
   bar or the inspector (part 02 §8 item 14).
-- While a track piece is in hand, keys fix it, rotate it and join it to the next free endpoint
-  (part 04 §6 item 9); their bindings are in the key map.
+- The panel "Catalogue" lists the articles as a table of number, name and brand under the search field
+  ([11](11-components-input.md) §7) and the lists "Size" and "Brand". "Size" starts at the scale and
+  gauge of the Project where the Catalogue has articles in it. Enter or a click on a row takes the article
+  **in hand** and moves the focus to the canvas. Above the table, a sentence says why nothing can be
+  placed. An empty Catalogue shows one sentence and the way to the import.
+- A **piece in hand** shows the outline of §4 and follows the pointer with its leading endpoint. It snaps
+  to a free endpoint nearby; a click places it, and the next piece of the same article goes on at its
+  end. Its label is a `Status` node, announced politely while the user works with the keyboard.
+- With the keyboard, a piece in hand starts at a free end of the focused piece (part 04 §6 item 9):
+
+  | Key | Action |
+  |---|---|
+  | Arrow keys | Go to the next free endpoint in that direction |
+  | Alt+arrow keys (Option on macOS) | Move the piece by the nudge step without snapping; with Shift by ten steps |
+  | Ctrl+R, Ctrl+Shift+R (⌘ on macOS) | Let the next endpoint of a joined piece lead; turn any other piece right or left by 15° |
+  | Enter | Places the piece |
+  | Escape | Puts the piece away |
+
+  Without a piece in hand, "Turn left" and "Turn right" turn the selection by 15° about its middle.
 
 ## 4. Selection, focus and snapping
 
@@ -150,7 +167,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 |---|---|---|---|---|
 | Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
 | Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
-| Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` starts a join |
+| Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand there; without one it adds the piece to the selection, so that "Join" can follow |
 | Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |
 | Block on the control panel | `GraphicsObject` | `Group` | "Block B4, occupied, ICE 512" | `ShowContextMenu` |
 | Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |

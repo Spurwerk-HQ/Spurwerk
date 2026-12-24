@@ -51,6 +51,12 @@ impl Placement {
         Self::new(onto.position - turned, rotation)
     }
 
+    /// The turn by `angle` about `point`.
+    #[must_use]
+    pub fn turning(point: DVec2, angle: Angle) -> Self {
+        Self::aligning(Pose::new(point, Angle::ZERO), Pose::new(point, angle))
+    }
+
     /// The way from the origin.
     #[must_use]
     pub const fn offset(self) -> DVec2 {
@@ -157,6 +163,15 @@ mod tests {
         fn aligning_lays_one_pose_onto_the_other(from in poses(), onto in poses()) {
             assert_same(Placement::aligning(from, onto).pose(from), onto);
         }
+    }
+
+    #[test]
+    fn a_turn_keeps_its_centre() {
+        let centre = DVec2::new(100.0, 50.0);
+        let turn = Placement::turning(centre, Angle::from_degrees(90.0));
+        assert!(turn.point(centre).abs_diff_eq(centre, 1e-9));
+        let right = turn.point(centre + DVec2::X);
+        assert!(right.abs_diff_eq(centre + DVec2::Y, 1e-9));
     }
 
     #[test]

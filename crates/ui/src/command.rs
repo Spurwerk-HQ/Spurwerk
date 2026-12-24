@@ -3,6 +3,7 @@
 
 //! The commands of the workbench.
 
+use spwk_geometry::api::Side;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::CommandId;
@@ -88,6 +89,7 @@ impl Command {
         let track = TrackCommand::TOOLS
             .into_iter()
             .chain(TrackCommand::ADDITIONS)
+            .chain(TrackCommand::TURNS)
             .chain(TrackCommand::JOINTS);
         let commands = project.into_iter().chain(plan.map(Self::Plan));
         let commands = commands.chain(track.map(Self::Track));
@@ -184,6 +186,8 @@ impl Command {
             (Self::File(FileCommand::Open), _) => (PRIMARY, Key::O),
             (Self::File(FileCommand::Save), _) => (PRIMARY, Key::S),
             (Self::File(FileCommand::SaveAs), _) => (PRIMARY_SHIFT, Key::S),
+            (Self::Track(TrackCommand::Turn(Side::Right)), _) => (PRIMARY, Key::R),
+            (Self::Track(TrackCommand::Turn(Side::Left)), _) => (PRIMARY_SHIFT, Key::R),
             (Self::Undo, _) => (PRIMARY, Key::Z),
             (Self::Redo, Platform::Windows) => (PRIMARY, Key::Y),
             (Self::Redo, Platform::MacOs | Platform::Linux) => (PRIMARY_SHIFT, Key::Z),

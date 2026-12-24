@@ -1,7 +1,7 @@
 # The track plan
 
-The panel *Track plan* in the workspace *Plan* shows your layout from above. This version draws track
-that belongs to no manufacturer. The track systems of the manufacturers follow in a later version.
+The panel *Track plan* in the workspace *Plan* shows your layout from above. You can lay track of the
+makers from the Catalogue, and draw track that belongs to no maker.
 
 ## Move around {#move}
 
@@ -17,7 +17,30 @@ zooms* in the settings.
 
 A closer look shows more: first the middle of the track, then its rails, then the sleepers.
 
-## Lay track {#lay}
+## Place articles {#place}
+
+The panel *Catalogue* lists the articles you can lay. How they get there is described under
+[Articles of track](articles.md).
+
+1. Type part of a number or a name into the search field. *Size* and *Brand* narrow the list further.
+2. Click the article. A piece of it is now in your hand and follows the pointer.
+3. Click on the plan to place it. Near a free end of other track the piece joins it, and a ring marks
+   that end. Hold Alt to place it without joining.
+
+The next piece of the same article then goes on at the end of the last one. Press Esc when you are done.
+
+With the keyboard, press the down arrow in the search field to reach the list, and Enter to take an
+article. On the plan these keys work:
+
+| Keys | What they do with the piece in your hand |
+|---|---|
+| Arrow keys | Go to the next free end in that direction |
+| Ctrl+R, Ctrl+Shift+R | Turn the piece. At a free end, its next end goes there |
+| Alt+arrow keys | Move the piece by 1 mm, with Shift by 10 mm |
+| Enter | Place the piece |
+| Esc | Put the piece away |
+
+## Draw track {#lay}
 
 Choose *Track > Draw track* and drag from one point to another.
 
@@ -61,6 +84,8 @@ type the beginning of its name.
 Drag a selected piece to move everything that is selected. Near a free end of other track, the pieces
 turn and join it when you let go. A ring marks that end, and a label says how far the pieces turn and
 which gap closes. Hold Alt to place them without joining.
+
+*Track > Turn left* and *Turn right* turn the selected pieces by 15° about their middle.
 
 *Edit > Lock* keeps the selected pieces from being moved or deleted, and *Unlock* frees them again.
 *Edit > Undo* takes back every change.

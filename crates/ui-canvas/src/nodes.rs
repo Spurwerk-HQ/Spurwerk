@@ -16,8 +16,11 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
 use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_theme::api::LengthToken;
+use spwk_track::api::EndpointRef;
 use spwk_ui_kit::api::has_assistive_technology;
 
 use crate::camera::Camera;
@@ -55,6 +58,8 @@ pub(crate) struct Nodes<'a> {
 pub(crate) enum NodeAction {
     Focus(ObjectId),
     Choose(ObjectId),
+    /// Joins the free end.
+    Join(EndpointRef),
     /// Opens the finding at this place in the list.
     Open(usize),
 }
@@ -76,6 +81,7 @@ impl Nodes<'_> {
         let mut asked = None;
         for placed in self.plan.near(self.camera.seen(canvas.rect.size())) {
             asked = asked.or(self.show_piece(&child, canvas, placed));
+            asked = asked.or(self.show_ends(&child, canvas, placed));
         }
         for marker in self.markers {
             asked = asked.or(self.show_marker(&child, canvas, marker));
@@ -141,6 +147,37 @@ impl Nodes<'_> {
         } else {
             is_asked(ui, id, Action::Focus).then_some(NodeAction::Focus(piece.id))
         }
+    }
+
+    /// Describes the free ends of a piece.
+    fn show_ends(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
+        let PlanView {
+            kit,
+            project,
+            translator,
+            ..
+        } = self.view;
+        let piece = &placed.drawn.piece;
+        let size = Vec2::splat(kit.length(LengthToken::SizeTargetMin));
+        let mut asked = None;
+        for (end, pose) in project.track().open_ends_of(piece.id) {
+            let at = self.camera.to_screen(pose.position, canvas.rect);
+            let id = canvas.id.with(("end", end.piece.number(), end.index.0));
+            let response = ui.interact(Rect::from_center_size(at, size), id, Sense::hover());
+            let angle = Number {
+                value: pose.direction.normalised().degrees(),
+                decimals: 1,
+            };
+            let name = piece_name(project, piece, translator);
+            let values = Arguments::new().text("piece", &name).number("angle", angle);
+            let name = translator.text_with(MessageId::new("plan-free-end"), &values);
+            response.widget_info(|| WidgetInfo::labeled(Role::GraphicsSymbol, true, &name));
+            ui.accesskit_node_builder(id, |node| node.add_action(Action::Click));
+            if is_asked(ui, id, Action::Click) {
+                asked = Some(NodeAction::Join(end));
+            }
+        }
+        asked
     }
 
     fn show_marker(&self, ui: &Ui, canvas: &Response, marker: &Marker) -> Option<NodeAction> {

@@ -3,10 +3,19 @@
 
 //! Projects for the tests of the canvas.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::Measures;
+use spwk_catalogue::api::NumberStatus;
+use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::TrackArticle;
+use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
@@ -21,6 +30,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::Scale;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
@@ -44,6 +54,30 @@ pub(crate) fn editor_with(curves: Vec<Curve>) -> Editor {
         .execute(Command::PlaceFree { curves, layer })
         .unwrap();
     editor
+}
+
+/// An article of a curve to the left with a radius of 200 mm and an angle of 30 degrees.
+pub(crate) fn curve_article() -> Arc<Article> {
+    let measures = Measures::Curve {
+        radius: Value::plain(Length::from_millimetres(200.0)),
+        angle: Value::plain(Angle::from_degrees(30.0)),
+    };
+    Arc::new(Article {
+        id: ArticleId::from_random([7; 16]),
+        numbers: vec![ArticleNumber {
+            brand: "Example".to_owned(),
+            number: "B200".to_owned(),
+            status: NumberStatus::Current,
+        }],
+        names: BTreeMap::new(),
+        origin: Origin::Own,
+        track: TrackArticle {
+            scale: Scale::new(87.0).unwrap(),
+            gauge: GAUGE,
+            geometry: measures.geometry().unwrap(),
+            measures,
+        },
+    })
 }
 
 /// What the checks of loose ends and of the smallest radius find.

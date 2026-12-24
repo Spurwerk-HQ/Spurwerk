@@ -28,6 +28,7 @@ mod number_field;
 mod panel_group;
 mod paragraph;
 mod platform;
+mod search_field;
 mod section;
 mod separator;
 mod shortcut_field;

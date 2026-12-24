@@ -112,6 +112,8 @@ pub(crate) fn describe(
                 .chain([MenuEntry::Separator])
                 .chain(TrackCommand::ADDITIONS.map(Command::Track).map(item))
                 .chain([MenuEntry::Separator])
+                .chain(TrackCommand::TURNS.map(Command::Track).map(item))
+                .chain([MenuEntry::Separator])
                 .chain(TrackCommand::JOINTS.map(Command::Track).map(item))
                 .collect(),
         ),
@@ -162,6 +164,7 @@ mod tests {
     use crate::preferences::ShortcutChanges;
     use crate::project_desk::ProjectState;
     use crate::situation::ExportState;
+    use crate::situation::HandState;
     use crate::workspace::Workspace;
 
     #[test]
@@ -178,6 +181,7 @@ mod tests {
                 project: &ProjectState::default(),
                 selection: &Selection::default(),
                 tool: Tool::Select,
+                hand: HandState::Empty,
                 layer: None,
                 export: ExportState::Possible,
             };

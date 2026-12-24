@@ -111,4 +111,7 @@ pub enum CommandError {
     /// The track plan refuses it.
     #[error(transparent)]
     Track(#[from] Refusal),
+    /// The Project uses the article in another version.
+    #[error("the Project uses the article in another version")]
+    OtherVersion,
 }

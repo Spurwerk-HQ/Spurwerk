@@ -35,6 +35,8 @@ pub use crate::panel_group::focus_panel;
 pub use crate::paragraph::Paragraph;
 pub use crate::paragraph::ParagraphKind;
 pub use crate::platform::Platform;
+pub use crate::search_field::SearchField;
+pub use crate::search_field::SearchRequest;
 pub use crate::section::Section;
 pub use crate::separator::Separator;
 pub use crate::separator::SeparatorLine;

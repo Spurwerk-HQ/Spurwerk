@@ -4,10 +4,13 @@
 //! What the panels show of the layout.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use spwk_catalogue::api::Article;
+use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
 use spwk_project::api::Project;
@@ -26,6 +29,8 @@ use spwk_ui_canvas::api::Zoom;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
+use crate::catalogue_panel::CataloguePanel;
+use crate::catalogue_panel::CatalogueRequest;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
@@ -35,6 +40,7 @@ use crate::object_list::ObjectList;
 use crate::part_list::PartList;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
+use crate::situation::HandState;
 
 /// The views of the open Project, which share one selection.
 #[derive(Debug, Default)]
@@ -43,6 +49,7 @@ pub(crate) struct LayoutViews {
     objects: ObjectList,
     findings: FindingList,
     layers: LayerPanel,
+    catalogue: CataloguePanel,
     parts: PartList,
     selection: Selection,
     /// The Project that the views were last shown for.
@@ -59,6 +66,10 @@ pub(crate) enum ViewRequest {
     Edit(Command),
     /// Goes on in another panel.
     Enter(Panel),
+    /// Goes on in the plan with a piece of this article in hand.
+    Place(Arc<Article>),
+    /// Goes to the imported data sets.
+    ShowDataSets,
 }
 
 /// What the views are shown with.
@@ -119,7 +130,7 @@ impl LayoutViews {
         self.canvas.tool()
     }
 
-    pub(crate) const fn set_tool(&mut self, tool: Tool) {
+    pub(crate) fn set_tool(&mut self, tool: Tool) {
         self.canvas.set_tool(tool);
     }
 
@@ -156,6 +167,12 @@ impl LayoutViews {
         if panel == Panel::Inspector {
             let edit = inspector::show(ui, context, &self.selection);
             self.requests.extend(edit.map(ViewRequest::Edit));
+            return;
+        }
+        if panel == Panel::Catalogue {
+            let layer = self.layer_of_new_track(&context.state.project);
+            let request = self.catalogue.show(ui, context, layer);
+            self.follow_catalogue(request);
             return;
         }
         if panel == Panel::Parts {
@@ -213,6 +230,35 @@ impl LayoutViews {
         }
     }
 
+    fn follow_catalogue(&mut self, request: Option<CatalogueRequest>) {
+        match request {
+            Some(CatalogueRequest::Take(article)) => {
+                self.requests.push(ViewRequest::Place(article));
+            }
+            Some(CatalogueRequest::ShowDataSets) => self.requests.push(ViewRequest::ShowDataSets),
+            None => {}
+        }
+    }
+
+    /// Lets the user place a piece of `article`.
+    pub(crate) fn take(&mut self, article: Arc<Article>) {
+        self.canvas.take(article);
+    }
+
+    /// Whether the user is about to place a piece.
+    pub(crate) fn hand(&self) -> HandState {
+        if self.canvas.in_hand().is_some() {
+            HandState::Holding
+        } else {
+            HandState::Empty
+        }
+    }
+
+    /// Turns the piece that the user is about to place.
+    pub(crate) fn turn_in_hand(&mut self, side: Side) {
+        self.canvas.turn_in_hand(side);
+    }
+
     /// Selects the pieces of a finding and brings its place into view.
     fn choose_finding(&mut self, row: usize, state: &ProjectState) {
         let Some(finding) = self.findings.choose(row) else {
@@ -238,6 +284,7 @@ const fn description(panel: Panel) -> Option<MessageId> {
         | Panel::Findings
         | Panel::Layers
         | Panel::Inspector
+        | Panel::Catalogue
         | Panel::Parts => {
             return None;
         }

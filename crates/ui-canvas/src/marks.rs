@@ -132,8 +132,8 @@ impl Marks<'_> {
         self.painter.circle_stroke(at, radius, stroke);
     }
 
-    /// A line of text beside the pointer.
-    pub(crate) fn label(&self, pointer: Pos2, text: String) {
+    /// A line of text beside `pointer`; returns its place.
+    pub(crate) fn label(&self, pointer: Pos2, text: String) -> Rect {
         let gap = self.kit.length(LengthToken::Space4);
         let padding = Vec2::splat(self.kit.length(LengthToken::Space1));
         let font = self.kit.font(TextToken::NumberCaption);
@@ -148,6 +148,7 @@ impl Marks<'_> {
         self.painter
             .rect(ground, 0.0, fill, border, StrokeKind::Outside);
         self.painter.galley(place.min, text, colour);
+        ground
     }
 
     /// The rectangle that is drawn around objects to select them.

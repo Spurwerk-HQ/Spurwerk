@@ -22,9 +22,17 @@ pub(crate) struct Situation<'a> {
     pub(crate) selection: &'a Selection,
     /// The tool of the plan in use.
     pub(crate) tool: Tool,
+    pub(crate) hand: HandState,
     /// The layer that takes new track, if one does.
     pub(crate) layer: Option<ObjectId>,
     pub(crate) export: ExportState,
+}
+
+/// Whether the user is about to place a piece of track.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HandState {
+    Empty,
+    Holding,
 }
 
 /// Whether this build writes files for other programs.

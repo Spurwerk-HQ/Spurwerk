@@ -154,6 +154,8 @@ impl<'a> NumberField<'a> {
                 font: TextToken::Number,
                 unit: Some(self.text.unit()).filter(|unit| !unit.is_empty()),
                 placeholder: self.messages.no_value,
+                mark: None,
+                space_at_end: 0.0,
             };
             let response = match self.access {
                 FieldAccess::Editable => line.show(ui, kit, id, &mut draft.typed),

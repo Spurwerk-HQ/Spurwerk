@@ -32,6 +32,12 @@ piece-selected-and-locked = Selected, locked
 plan-moved = Right { $right }, up { $up }
 # Label beside the pointer while dragged pieces are about to join the end of another. $angle is how far they turn for it, $gap the distance that closes, with the unit.
 plan-joining = Joins: turn { $angle }°, gap { $gap }
+# Label at the piece of an article that is about to be placed, while it joins nothing. $article is its number, $angle how far it is turned against the clock.
+plan-hand-free = { $article }: turned { $angle }°
+# Label at the piece of an article that is about to be placed, while it joins the end of another. $article is its number, $piece the name of the other piece, such as "Straight 3", $angle how far it is turned against the clock and $gap the distance that closes, with the unit.
+plan-hand-joining = { $article } at { $piece }: turned { $angle }°, gap { $gap }
+# Name of a free end of track for screen readers. $piece is the name of the piece, such as "Straight 3", $angle the direction in which the end points, against the clock from the right.
+plan-free-end = Free end of { $piece }, { $angle }°
 # Label beside the pointer while a straight is drawn. $length is its length with the unit.
 plan-drawn-straight = Straight: { $length }
 # Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit.
@@ -174,6 +180,10 @@ command-add-straight = Add straight
 command-add-curve-left = Add curve to the left
 # Command that adds a curve to the right at the free end of the selected piece.
 command-add-curve-right = Add curve to the right
+# Command that turns the piece of track that is about to be placed, or else the selected pieces, against the clock.
+command-turn-left = Turn left
+# Command that turns the piece of track that is about to be placed, or else the selected pieces, with the clock.
+command-turn-right = Turn right
 # Command that joins the free ends of the two selected pieces, with new track between them if they are apart.
 command-join-track = Join
 # Command that parts the selected pieces from all track that they are joined to.

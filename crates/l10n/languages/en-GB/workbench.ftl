@@ -87,6 +87,8 @@ panel-layers = Layers
 
 # Title of the panel with the values of what is selected.
 panel-inspector = Inspector
+# Title of the panel that lists the articles of track that can be placed on the plan.
+panel-catalogue = Catalogue
 
 # Title of the panel with the diagram on which turnouts, routes and signals are operated.
 panel-control-panel = Control panel

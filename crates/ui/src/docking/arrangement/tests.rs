@@ -51,7 +51,7 @@ fn a_panel_that_a_new_version_brings_joins_its_companion() {
     let expected = [
         vec![Panel::TrackPlan],
         shared.clone(),
-        vec![Panel::Inspector],
+        vec![Panel::Inspector, Panel::Catalogue],
     ];
     assert_eq!(main_groups(&initial), expected);
     assert_eq!(main_groups(&three_panels().complete(plan)), expected);

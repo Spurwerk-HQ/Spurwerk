@@ -138,3 +138,41 @@ catalogue-unread = { $count ->
     [one] { $count } imported data set is damaged or comes from a newer version of Spurwerk. It is left as it is and not used. If articles are missing, import their file again.
    *[other] { $count } imported data sets are damaged or come from a newer version of Spurwerk. They are left as they are and not used. If articles are missing, import their files again.
 }
+
+## The panel "Catalogue"
+
+# Text of the panel while it holds no article. A button below it opens the imported data sets.
+catalogue-empty = The Catalogue holds no articles yet. Import a file that another program brings, such as a parameter file of XTrackCAD.
+# Name of the field that searches the articles; it shows while the field is empty.
+catalogue-search = Search articles
+# Name of the button in the search field that takes the typed text away.
+catalogue-clear-search = Clear search
+# Below the search field: how many articles match the search and the filters.
+catalogue-results = { $count ->
+    [one] { $count } article
+   *[other] { $count } articles
+}
+# Label of the list that chooses for which scale and gauge articles are shown.
+catalogue-size = Size
+# First option of the list of sizes: articles of every scale and gauge.
+catalogue-size-all = All sizes
+# A size of track in the list. $scale is its usual name or ratio, such as "H0" or "1:64", $gauge its gauge with the unit.
+catalogue-size-name = { $scale }, { $gauge }
+# A scale without a usual name.
+catalogue-scale = 1:{ $ratio }
+# Label of the list that chooses the brand whose articles are shown, and title of the column with the brand.
+catalogue-brand = Brand
+# First option of the list of brands: articles of every brand.
+catalogue-brand-all = All brands
+# Name of the table of articles for screen readers.
+catalogue-articles = Articles
+# Title of the column with the article number.
+catalogue-number = Number
+# Title of the column with the name of the article.
+catalogue-name = Name
+# Above the table, while the open Project can only be looked at.
+catalogue-read-only = This Project is read-only, so nothing can be placed.
+# Above the table, while the active layer is hidden or locked.
+catalogue-no-layer = The active layer is hidden or locked. Choose another one in the panel “Layers” to place track.
+# Above the table, after the user chose an article that the Project already uses in another version, which this computer does not have.
+catalogue-other-version = The Project uses another version of this article, which is missing here. Import that version to place more of them.

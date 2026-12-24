@@ -4,8 +4,10 @@
 //! Editing a Project with undo and redo.
 
 use std::mem;
+use std::sync::Arc;
 
 use glam::DVec2;
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Catalogue;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
@@ -221,7 +223,7 @@ impl Editor {
             } => {
                 let piece = NewPiece::of_article(&article, placement, layer);
                 let edit = plan.place([piece], new_id?, tolerance)?;
-                self.use_articles([ArticleUse::of(&article)]);
+                self.use_articles(&[article])?;
                 edit
             }
             Command::PlaceFree { curves, layer } => {
@@ -230,7 +232,7 @@ impl Editor {
             }
             Command::PlaceMany { articles, pieces } => {
                 let edit = plan.place(pieces, new_id?, tolerance)?;
-                self.use_articles(articles.iter().map(ArticleUse::of));
+                self.use_articles(&articles)?;
                 edit
             }
             Command::Remove(pieces) => plan.remove(&pieces)?,
@@ -255,11 +257,22 @@ impl Editor {
         Ok((None, edit))
     }
 
-    /// Keeps what the Project needs of articles; an article that it has stays as it is.
-    fn use_articles(&mut self, articles: impl IntoIterator<Item = ArticleUse>) {
-        for article in articles {
-            self.project.articles.entry(article.id()).or_insert(article);
+    /// Keeps what the Project needs of `articles`, all of them or none.
+    fn use_articles(&mut self, articles: &[Arc<Article>]) -> Result<(), CommandError> {
+        let known = &mut self.project.articles;
+        let uses = articles.iter().map(ArticleUse::of);
+        let new: Vec<_> = uses
+            .filter(|article| known.get(&article.id()) != Some(article))
+            .collect();
+        let is_other = |article: &ArticleUse| {
+            let known = known.get(&article.id());
+            known.is_some_and(|known| !matches!(known, ArticleUse::Lost(_)))
+        };
+        if new.iter().any(is_other) {
+            return Err(CommandError::OtherVersion);
         }
+        known.extend(new.into_iter().map(|article| (article.id(), article)));
+        Ok(())
     }
 }
 

@@ -75,7 +75,8 @@ impl Placed {
     }
 }
 
-fn half_width(gauge: Option<Length>) -> f64 {
+/// Half the width of track with its sleepers, in millimetres.
+pub(crate) fn half_width(gauge: Option<Length>) -> f64 {
     gauge.map_or(HALF_WIDTH, |gauge| gauge.millimetres() * SLEEPERS)
 }
 
@@ -233,15 +234,12 @@ impl DrawnPlan {
     /// The piece that takes input and lies nearest to `from` in the quarter around `direction`.
     pub(crate) fn next(&self, from: ObjectId, direction: Direction) -> Option<ObjectId> {
         let start = self.pieces.get(&from)?.bounds.centre();
-        let step = direction.step();
         let others = self.pieces.iter().filter(|(id, _)| **id != from);
         let distances = others
             .filter(|(_, placed)| placed.takes_input())
             .filter_map(|(id, placed)| {
                 let way = placed.bounds.centre() - start;
-                let ahead = way.dot(step);
-                let aside = way.perp_dot(step).abs();
-                (ahead > 0.0 && aside <= ahead).then_some((*id, way.length()))
+                direction.leads(way).then_some((*id, way.length()))
             });
         distances
             .min_by(|(_, one), (_, other)| one.total_cmp(other))

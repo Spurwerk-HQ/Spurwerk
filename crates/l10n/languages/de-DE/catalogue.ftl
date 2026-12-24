@@ -86,3 +86,22 @@ catalogue-unread = { $count ->
     [one] { $count } importierter Datensatz ist beschädigt oder stammt aus einer neueren Version von Spurwerk. Er bleibt, wie er ist, und wird nicht verwendet. Fehlen Artikel, importiere ihre Datei erneut.
    *[other] { $count } importierte Datensätze sind beschädigt oder stammen aus einer neueren Version von Spurwerk. Sie bleiben, wie sie sind, und werden nicht verwendet. Fehlen Artikel, importiere ihre Dateien erneut.
 }
+
+## The panel "Catalogue"
+
+catalogue-empty = Der Katalog enthält noch keine Artikel. Importiere eine Datei, die ein anderes Programm mitbringt, etwa eine Parameterdatei von XTrackCAD.
+catalogue-search = Artikel suchen
+catalogue-clear-search = Suche leeren
+catalogue-results = { $count } Artikel
+catalogue-size = Größe
+catalogue-size-all = Alle Größen
+catalogue-size-name = { $scale }, { $gauge }
+catalogue-scale = 1:{ $ratio }
+catalogue-brand = Marke
+catalogue-brand-all = Alle Marken
+catalogue-articles = Artikel
+catalogue-number = Nummer
+catalogue-name = Name
+catalogue-read-only = Dieses Projekt ist schreibgeschützt, daher lässt sich nichts platzieren.
+catalogue-no-layer = Die aktive Ebene ist ausgeblendet oder gesperrt. Wähle im Panel „Ebenen“ eine andere, um Gleise zu platzieren.
+catalogue-other-version = Das Projekt nutzt eine andere Version dieses Artikels, die hier fehlt. Importiere jene Version, um weitere zu platzieren.

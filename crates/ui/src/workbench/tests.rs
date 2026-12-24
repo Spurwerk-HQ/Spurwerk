@@ -34,6 +34,7 @@ use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+mod catalogue;
 mod desktop;
 mod docking;
 mod exports;

@@ -19,8 +19,10 @@ use spwk_track::api::Source;
 use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
 use spwk_ui_canvas::api::Tool;
+use spwk_ui_canvas::api::turn_step;
 
 use crate::project_desk::ProjectAccess;
+use crate::situation::HandState;
 use crate::situation::Situation;
 use crate::workspace::Workspace;
 
@@ -38,6 +40,8 @@ pub(crate) enum TrackCommand {
     AddStraight,
     /// Adds a curve at the free end of the selection.
     AddCurve(Side),
+    /// Turns the piece in hand or else the selection.
+    Turn(Side),
     /// Joins the free ends of two pieces, with new track where they are apart.
     Join,
     /// Parts the selection from all other track.
@@ -60,6 +64,7 @@ impl TrackCommand {
         Self::AddCurve(Side::Left),
         Self::AddCurve(Side::Right),
     ];
+    pub(crate) const TURNS: [Self; 2] = [Self::Turn(Side::Left), Self::Turn(Side::Right)];
     /// The commands for the track that is selected.
     pub(crate) const JOINTS: [Self; 4] = [Self::Join, Self::Separate, Self::Halve, Self::Merge];
 
@@ -72,6 +77,8 @@ impl TrackCommand {
             Self::AddStraight => "add-straight",
             Self::AddCurve(Side::Left) => "add-curve-left",
             Self::AddCurve(Side::Right) => "add-curve-right",
+            Self::Turn(Side::Left) => "turn-left",
+            Self::Turn(Side::Right) => "turn-right",
             Self::Join => "join-track",
             Self::Separate => "separate-track",
             Self::Halve => "halve-track",
@@ -87,6 +94,8 @@ impl TrackCommand {
             Self::AddStraight => MessageId::new("command-add-straight"),
             Self::AddCurve(Side::Left) => MessageId::new("command-add-curve-left"),
             Self::AddCurve(Side::Right) => MessageId::new("command-add-curve-right"),
+            Self::Turn(Side::Left) => MessageId::new("command-turn-left"),
+            Self::Turn(Side::Right) => MessageId::new("command-turn-right"),
             Self::Join => MessageId::new("command-join-track"),
             Self::Separate => MessageId::new("command-separate-track"),
             Self::Halve => MessageId::new("command-halve-track"),
@@ -98,7 +107,12 @@ impl TrackCommand {
     pub(crate) const fn makes_pieces(self) -> bool {
         match self {
             Self::AddStraight | Self::AddCurve(_) => true,
-            Self::Use(_) | Self::Join | Self::Separate | Self::Halve | Self::Merge => false,
+            Self::Use(_)
+            | Self::Turn(_)
+            | Self::Join
+            | Self::Separate
+            | Self::Halve
+            | Self::Merge => false,
         }
     }
 
@@ -119,6 +133,9 @@ impl TrackCommand {
                     situation.layer.is_some()
                 }
                 Self::AddStraight | Self::AddCurve(_) => free_end(situation).is_some(),
+                Self::Turn(_) => {
+                    situation.hand == HandState::Holding || situation.selection.is_editable(track)
+                }
                 Self::Separate => {
                     situation.selection.is_editable(track)
                         && objects
@@ -135,6 +152,17 @@ impl TrackCommand {
         let selection = situation.selection;
         match self {
             Self::Use(_) => None,
+            Self::Turn(_) if situation.hand == HandState::Holding => None,
+            Self::Turn(side) => {
+                let pieces = selection.objects();
+                let shown = pieces.iter().filter_map(|id| track.piece(*id));
+                let curves = shown.flat_map(|piece| piece.curves());
+                let bounds = curves.map(|curve| curve.bounds()).reduce(Bounds::union)?;
+                Some(Edit::Move {
+                    pieces: pieces.clone(),
+                    movement: turn_step(bounds.centre(), side),
+                })
+            }
             Self::AddStraight => {
                 addition(situation, |start| Curve::straight(start, ADDED_LENGTH).ok())
             }

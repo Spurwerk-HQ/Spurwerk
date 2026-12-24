@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use eframe::egui::Event;
+use eframe::egui::Key;
 use eframe::egui::Modifiers;
 use eframe::egui::MouseWheelSource;
 use eframe::egui::MouseWheelUnit;
+use eframe::egui::PointerButton;
 use eframe::egui::Pos2;
 use eframe::egui::TouchPhase;
 use eframe::egui::UiBuilder;
@@ -24,6 +26,8 @@ use crate::test_plan::editor_with;
 use crate::test_plan::found_in;
 use crate::test_plan::piece_id;
 use crate::test_plan::straight;
+
+mod hand;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
 
@@ -482,7 +486,9 @@ fn markers_that_would_cover_each_other_become_one() {
         harness.state_mut().canvas.zoom(Zoom::Out);
         harness.run();
     }
-    let markers = harness.query_all_by_role(Role::GraphicsSymbol).count();
+    let ends = harness.query_all_by_label_contains("Free end of").count();
+    let symbols = harness.query_all_by_role(Role::GraphicsSymbol).count();
+    let markers = symbols - ends;
     assert!((1..6).contains(&markers), "{markers}");
 }
 
