@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Builds the documents that a user prints from a Project (R-IO-12).
+//!
+//! Texts are message IDs or the user's own words, so that a document is built once and set in any
+//! language.
+
+pub mod api;
+
+mod legend;
+mod part_text;
+mod parts_document;
+mod plan_document;
+mod plan_drawing;
+mod plan_scale;
+mod request;
+#[cfg(test)]
+mod test_project;

@@ -6,11 +6,11 @@
 use std::borrow::Cow;
 
 use spwk_l10n::api::Arguments;
-use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
 use spwk_plan_check::api::Finding;
 use spwk_plan_check::api::Severity;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::piece_name::piece_name;

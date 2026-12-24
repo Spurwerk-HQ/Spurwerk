@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::translator::Translator;
@@ -17,31 +18,10 @@ const LONGEST_INPUT: usize = 64;
 const PARTS_PER_INCH: u32 = 64;
 const INCHES_PER_FOOT: f64 = 12.0;
 
-/// How the user reads lengths on the layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum LengthUnit {
-    /// Millimetres.
-    #[default]
-    Millimetres,
-    /// Inches with decimals.
-    Inches,
-    /// Inches with fractions of up to 1/64.
-    InchFractions,
-}
-
-impl LengthUnit {
-    const fn symbol(self) -> MessageId {
-        match self {
-            Self::Millimetres => MessageId::new("unit-millimetre"),
-            Self::Inches | Self::InchFractions => MessageId::new("unit-inch"),
-        }
-    }
-
-    const fn as_typed(self) -> TypedUnit {
-        match self {
-            Self::Millimetres => TypedUnit::Millimetre,
-            Self::Inches | Self::InchFractions => TypedUnit::Inch,
-        }
+const fn symbol(unit: LengthUnit) -> MessageId {
+    match unit {
+        LengthUnit::Millimetres => MessageId::new("unit-millimetre"),
+        LengthUnit::Inches | LengthUnit::InchFractions => MessageId::new("unit-inch"),
     }
 }
 
@@ -53,6 +33,15 @@ enum TypedUnit {
     Metre,
     Inch,
     Foot,
+}
+
+impl From<LengthUnit> for TypedUnit {
+    fn from(unit: LengthUnit) -> Self {
+        match unit {
+            LengthUnit::Millimetres => Self::Millimetre,
+            LengthUnit::Inches | LengthUnit::InchFractions => Self::Inch,
+        }
+    }
 }
 
 impl TypedUnit {
@@ -83,7 +72,7 @@ impl Translator {
     /// The symbol of `unit`.
     #[must_use]
     pub fn length_symbol(&self, unit: LengthUnit) -> Cow<'_, str> {
-        self.text(unit.symbol())
+        self.text(symbol(unit))
     }
 
     /// Writes `length` in `unit` with its symbol, for use inside a sentence.
@@ -141,12 +130,12 @@ impl Translator {
             if name.is_empty() {
                 Some(default)
             } else if name == own {
-                Some(unit.as_typed())
+                Some(TypedUnit::from(unit))
             } else {
                 TypedUnit::of(name)
             }
         };
-        let first = unit_of(name, unit.as_typed())?;
+        let first = unit_of(name, TypedUnit::from(unit))?;
         let mut length = first.length(value);
         if !rest.is_empty() {
             let (value, name, rest) = self.read_part(rest)?;

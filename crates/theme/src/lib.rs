@@ -15,6 +15,7 @@ mod installed;
 mod limit;
 mod manifest;
 mod pack;
+mod print;
 mod setting;
 #[cfg(test)]
 mod test_pack;

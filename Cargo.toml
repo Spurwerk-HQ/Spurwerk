@@ -14,6 +14,9 @@ publish = false
 [workspace.dependencies]
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
+spwk-document = { path = "crates/document" }
+spwk-document-builder = { path = "crates/document-builder" }
+spwk-document-layout = { path = "crates/document-layout" }
 spwk-export-lists = { path = "crates/export-lists" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
@@ -58,6 +61,7 @@ rstar = "0.14.0"
 serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
 thiserror = "2.0.21"
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [

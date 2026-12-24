@@ -82,20 +82,17 @@ pub(crate) struct RowSource {
 /// The parts that the Project of `source` needs.
 pub(crate) fn rows(source: ExportSource<'_>) -> Vec<Row> {
     let parts = source.project.parts().into_iter();
-    parts
-        .filter_map(|part| row(&part, source.language))
-        .collect()
+    parts.map(|part| row(&part, source.language)).collect()
 }
 
-/// The line for `part`, or `None` for a kind that the formats do not know.
-fn row(part: &Part, language: &str) -> Option<Row> {
+/// The line for `part`.
+fn row(part: &Part, language: &str) -> Row {
     let kind = match part.kind {
         PartKind::Article(_) => RowKind::Track,
         PartKind::Flex(_) => RowKind::FlexTrack,
         PartKind::FreeTrack => RowKind::TrackWithoutArticle,
         PartKind::RailJoiner => RowKind::RailJoiner,
         PartKind::InsulatedRailJoiner => RowKind::InsulatedRailJoiner,
-        _ => return None,
     };
     let article = part.kind.article();
     let number = article.and_then(ArticleUse::number);
@@ -114,7 +111,7 @@ fn row(part: &Part, language: &str) -> Option<Row> {
         let steps = (length.millimetres() * STEPS_PER_MILLIMETRE).round();
         steps / STEPS_PER_MILLIMETRE
     });
-    Some(Row {
+    Row {
         kind,
         quantity: part.quantity,
         brand: number.map(|number| number.brand.clone()),
@@ -122,5 +119,5 @@ fn row(part: &Part, language: &str) -> Option<Row> {
         name: name.map(str::to_owned),
         track_laid_mm: length,
         source,
-    })
+    }
 }

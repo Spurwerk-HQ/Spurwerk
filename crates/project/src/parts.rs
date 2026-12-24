@@ -22,7 +22,6 @@ const MICROMETRES_PER_MILLIMETRE: f64 = 1000.0;
 
 /// What a part is.
 #[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
 pub enum PartKind {
     /// Track that is laid as it is sold.
     Article(ArticleUse),

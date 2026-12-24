@@ -7,12 +7,11 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use eframe::egui::Ui;
-use spwk_l10n::api::Arguments;
-use spwk_l10n::api::Number;
-use spwk_l10n::api::Translator;
+use spwk_document_builder::api::part_name;
+use spwk_document_builder::api::part_quantity;
+use spwk_document_layout::api::Wording;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Part;
-use spwk_project::api::PartKind;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Column;
@@ -143,10 +142,11 @@ impl TableRows for ShownRows<'_> {
             lengths,
             ..
         } = self.context;
+        let words = Wording::new(translator, lengths);
         let number = part.kind.article().and_then(ArticleUse::number);
         match property {
-            Property::Quantity => quantity(part, translator),
-            Property::Name => part_name(&part.kind, translator),
+            Property::Quantity => words.words(&part_quantity(part)).into(),
+            Property::Name => words.words(&part_name(&part.kind, translator.tag())).into(),
             Property::Number => number.map_or("", |number| &number.number).into(),
             Property::Brand => number.map_or("", |number| &number.brand).into(),
             Property::Length => part.length.map_or(Cow::default(), |length| {
@@ -157,58 +157,5 @@ impl TableRows for ShownRows<'_> {
 
     fn is_selected(&self, _row: usize) -> bool {
         false
-    }
-}
-
-/// How many are needed, in words where that cannot be told; track without an article has no number.
-fn quantity<'a>(part: &Part, translator: &'a Translator) -> Cow<'a, str> {
-    match part.quantity {
-        Some(quantity) => {
-            let count = Arguments::new().number("count", Number::whole(quantity));
-            translator
-                .text_with(MessageId::new("part-quantity"), &count)
-                .into()
-        }
-        None if part.kind == PartKind::FreeTrack => Cow::default(),
-        None => translator.text(MessageId::new("part-quantity-unknown")),
-    }
-}
-
-/// What the user calls the part.
-fn part_name<'a>(kind: &'a PartKind, translator: &'a Translator) -> Cow<'a, str> {
-    let id = match kind {
-        PartKind::Article(article) => {
-            return article_name(article, MessageId::new("part-article"), translator);
-        }
-        PartKind::Flex(article) => {
-            return article_name(article, MessageId::new("part-flex"), translator);
-        }
-        PartKind::FreeTrack => MessageId::new("part-free-track"),
-        PartKind::RailJoiner => MessageId::new("part-rail-joiner"),
-        PartKind::InsulatedRailJoiner => MessageId::new("part-insulated-rail-joiner"),
-        _ => return Cow::default(),
-    };
-    translator.text(id)
-}
-
-/// The name of `article`, where its data comes from, or else what `kind` says.
-fn article_name<'a>(
-    article: &'a ArticleUse,
-    kind: MessageId,
-    translator: &'a Translator,
-) -> Cow<'a, str> {
-    match article {
-        ArticleUse::Embedded(article) => article
-            .name(translator.tag())
-            .map_or_else(|| translator.text(kind), Cow::Borrowed),
-        ArticleUse::Referenced(reference) => {
-            let source = Arguments::new()
-                .text("tool", &reference.source.tool)
-                .text("collection", &reference.source.collection);
-            translator
-                .text_with(MessageId::new("part-of-third-party"), &source)
-                .into()
-        }
-        ArticleUse::Lost(_) => translator.text(MessageId::new("part-lost")),
     }
 }

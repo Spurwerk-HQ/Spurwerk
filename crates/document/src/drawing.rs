@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Vector drawings.
+//!
+//! Coordinates are millimetres on the paper from the top left corner of the drawing, with y
+//! pointing down.
+
+use glam::DVec2;
+
+use crate::text::Text;
+
+/// Lines and labels on an area of paper.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Drawing {
+    /// Width and height.
+    pub size: DVec2,
+    /// What is drawn, the lowest first.
+    pub shapes: Vec<Shape>,
+}
+
+impl Drawing {
+    /// An empty drawing with this width and height.
+    #[must_use]
+    pub const fn new(size: DVec2) -> Self {
+        Self {
+            size,
+            shapes: Vec::new(),
+        }
+    }
+}
+
+/// Something in a drawing.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Shape {
+    /// A line.
+    Stroke(Stroke),
+    /// A text on one line.
+    Label(Label),
+}
+
+/// A line along a path.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stroke {
+    /// Its course.
+    pub path: Path,
+    /// Its colour.
+    pub ink: Ink,
+    /// Its width.
+    pub weight: LineWeight,
+    /// Its pattern.
+    pub kind: LineKind,
+}
+
+/// A course of straight and curved pieces without a gap.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Path {
+    /// Where it begins.
+    pub start: DVec2,
+    /// Its pieces, each from the end of the one before.
+    pub segments: Vec<Segment>,
+}
+
+/// A piece of a path.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Segment {
+    /// A straight line to this point.
+    Line(DVec2),
+    /// A cubic Bézier curve with two control points and its end.
+    Cubic([DVec2; 3]),
+}
+
+/// A text in a drawing in the size of labels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Label {
+    /// Where its baseline is held.
+    pub at: DVec2,
+    /// Which end of the baseline is held there.
+    pub anchor: Anchor,
+    /// The words.
+    pub text: Text,
+    /// Its colour.
+    pub ink: Ink,
+}
+
+/// The point of a text that stands at a place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Anchor {
+    /// The left end.
+    Left,
+    /// The middle.
+    Middle,
+    /// The right end.
+    Right,
+}
+
+/// The colours of the print style (design system 17 §2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ink {
+    /// Text, track, outlines and symbols.
+    Primary,
+    /// Supporting text, dimension lines and benchwork.
+    Secondary,
+    /// The grid and cutting aids.
+    Grid,
+    /// The colour that the user gave a layer, as red, green and blue in sRGB.
+    Layer([u8; 3]),
+}
+
+/// The widths of lines in the print style (design system 17 §3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineWeight {
+    /// The thinnest line that every printer shows.
+    Fine,
+    /// Track.
+    Track,
+}
+
+/// The patterns of lines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineKind {
+    /// Without a gap.
+    Solid,
+    /// In dashes.
+    Dashed,
+}

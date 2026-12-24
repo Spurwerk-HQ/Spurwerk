@@ -15,9 +15,9 @@ use egui_kittest::wgpu::WgpuTestRenderer;
 use egui_kittest::wgpu::create_render_state;
 use egui_kittest::wgpu::default_wgpu_setup;
 use spwk_l10n::api::Languages;
-use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 

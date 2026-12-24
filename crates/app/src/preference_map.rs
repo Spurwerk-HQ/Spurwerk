@@ -3,6 +3,7 @@
 
 //! Translates between the settings file and what the window lets the user choose.
 
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
 use spwk_ui::api::Autosave;
@@ -10,7 +11,6 @@ use spwk_ui::api::AutosaveInterval;
 use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
-use spwk_ui::api::LengthUnit;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
 use spwk_ui::api::VersionCount;

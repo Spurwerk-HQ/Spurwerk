@@ -8,11 +8,11 @@ use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
-use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 use spwk_ui_kit::api::FieldAccess;

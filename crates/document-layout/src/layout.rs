@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Pages with what is drawn on them.
+
+use glam::DVec2;
+use spwk_document::api::Document;
+use spwk_document::api::Ink;
+use spwk_document::api::LineKind;
+use spwk_document::api::LineWeight;
+use spwk_document::api::Path;
+use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::Colour;
+use spwk_theme::api::PrintColour;
+use spwk_theme::api::PrintLine;
+use spwk_theme::api::PrintText;
+
+use crate::element::Element;
+use crate::element::ElementId;
+use crate::flow::Flow;
+use crate::font::Fonts;
+use crate::furniture;
+use crate::wording::Wording;
+
+/// A document on its pages. Every position is in millimetres from the top left corner of a page,
+/// with y pointing down.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Layout {
+    /// What the document is called as a whole, such as "Harbour – Parts list".
+    pub title: String,
+    /// The width and height of every page.
+    pub page_size: DVec2,
+    /// The pages, at least one.
+    pub pages: Vec<Page>,
+    /// The structure, beginning with the document itself.
+    pub elements: Vec<Element>,
+}
+
+/// A page with its marks, the lowest first and those of the structure in reading order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Page {
+    /// The marks.
+    pub items: Vec<Item>,
+}
+
+/// A mark with what it belongs to.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    /// What it belongs to.
+    pub owner: Owner,
+    /// What is drawn.
+    pub mark: Mark,
+}
+
+/// What a mark belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Owner {
+    /// An element of the structure.
+    Element(ElementId),
+    /// Nothing that a screen reader reads.
+    Artifact(Artifact),
+}
+
+/// Why a mark is not part of the content.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Artifact {
+    /// It repeats on pages, such as the title block.
+    Pagination,
+    /// It only guides the eye, such as a line below a header row.
+    Layout,
+}
+
+/// Something drawn.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Mark {
+    /// Words on one line.
+    Text(TextRun),
+    /// A line.
+    Line(Line),
+}
+
+/// Words on one line in one font, which has a glyph for each character.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextRun {
+    /// The left end of the baseline.
+    pub at: DVec2,
+    /// The words.
+    pub text: String,
+    /// Font and size.
+    pub style: PrintText,
+    /// The colour.
+    pub colour: Colour,
+}
+
+/// A line along a path.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    /// Its course on the page.
+    pub path: Path,
+    /// Its width.
+    pub weight: PrintLine,
+    /// Its colour.
+    pub colour: Colour,
+    /// Its pattern.
+    pub kind: LineKind,
+}
+
+/// Why a document is not set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum LayoutError {
+    /// A figure is larger than the area between the margins of its page.
+    #[error("a figure is larger than its page")]
+    FigureTooLarge,
+    /// A bundled font cannot be read.
+    #[error("a bundled font cannot be read")]
+    Font,
+}
+
+/// Sets `document` in the words of `translator`.
+///
+/// # Errors
+///
+/// Returns an error if a figure is larger than its page.
+pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, LayoutError> {
+    let fonts = Fonts::bundled()?;
+    let wording = Wording::new(translator, document.lengths);
+    let kind = wording.words(&document.kind);
+    let title = if document.title.trim().is_empty() {
+        kind
+    } else {
+        wording.pair(MessageId::new("print-title"), &document.title, &kind)
+    };
+    let mut flow = Flow::new(document.page, &fonts, &wording);
+    flow.title(&title);
+    flow.blocks(&document.blocks)?;
+    let (mut pages, elements) = flow.finish();
+    furniture::add(&mut pages, document, &title, &fonts, &wording);
+    Ok(Layout {
+        title,
+        page_size: document.page.size(),
+        pages,
+        elements,
+    })
+}
+
+/// The colour of `ink` on paper.
+pub(crate) const fn colour(ink: Ink) -> Colour {
+    match ink {
+        Ink::Primary => PrintColour::Ink.colour(),
+        Ink::Secondary => PrintColour::InkSecondary.colour(),
+        Ink::Grid => PrintColour::Grid.colour(),
+        Ink::Layer([red, green, blue]) => Colour::opaque(red, green, blue),
+    }
+}
+
+/// The width of a line on paper.
+pub(crate) const fn weight(weight: LineWeight) -> PrintLine {
+    match weight {
+        LineWeight::Track => PrintLine::Track,
+        LineWeight::Fine => PrintLine::Fine,
+    }
+}

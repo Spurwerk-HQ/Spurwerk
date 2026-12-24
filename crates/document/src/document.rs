@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The structure of a document.
+
+use spwk_shared_kernel::api::LengthUnit;
+use spwk_shared_kernel::api::Scale;
+
+use crate::drawing::Drawing;
+use crate::page::PageFormat;
+use crate::table::Table;
+use crate::text::Date;
+use crate::text::Text;
+
+/// Something to print or to export.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Document {
+    /// The name of what it is about, such as the name of the Project; empty if there is none.
+    pub title: String,
+    /// What it is, such as "Parts list".
+    pub kind: Text,
+    /// The BCP 47 tag of its language.
+    pub language: Option<String>,
+    /// The day that it names.
+    pub date: Option<Date>,
+    /// The scale of its plans.
+    pub scale: Option<Scale>,
+    /// The unit in which it names lengths.
+    pub lengths: LengthUnit,
+    /// The paper.
+    pub page: PageFormat,
+    /// Its content in reading order.
+    pub blocks: Vec<Block>,
+}
+
+/// A part of the content.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Block {
+    /// A part with a heading of its own.
+    Section(Section),
+    /// Running text.
+    Paragraph(Text),
+    /// Items below one another.
+    List(List),
+    /// Rows and columns.
+    Table(Table),
+    /// A drawing.
+    Figure(Figure),
+    /// What the lines of a drawing mean.
+    Legend(Vec<LegendEntry>),
+}
+
+/// A part of a document with a heading, whose level follows from its place.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Section {
+    /// The heading.
+    pub heading: Text,
+    /// The content below it.
+    pub blocks: Vec<Block>,
+}
+
+/// Items below one another.
+#[derive(Clone, Debug, PartialEq)]
+pub struct List {
+    /// Whether the order matters.
+    pub kind: ListKind,
+    /// The items.
+    pub items: Vec<Text>,
+}
+
+/// Whether the order of a list matters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListKind {
+    /// Each item has its number.
+    Numbered,
+    /// Each item has the same mark.
+    Marked,
+}
+
+/// A drawing in the text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Figure {
+    /// What is drawn.
+    pub drawing: Drawing,
+    /// What someone hears who does not see it.
+    pub alternative: Alternative,
+}
+
+/// What a line or a mark in a drawing means.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LegendEntry {
+    /// The line or the mark, in an area of [`LEGEND_SAMPLE`](crate::page::LEGEND_SAMPLE).
+    pub sample: Drawing,
+    /// What it means.
+    pub meaning: Text,
+}
+
+/// What stands for a figure for someone who does not see it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Alternative {
+    /// These words.
+    Text(Text),
+    /// Nothing, because the figure only decorates.
+    Decorative,
+    /// Nobody has said it yet.
+    Missing,
+}
+
+impl Document {
+    /// The figures in reading order.
+    pub fn figures(&self) -> impl Iterator<Item = &Figure> {
+        let mut figures = Vec::new();
+        collect_figures(&self.blocks, &mut figures);
+        figures.into_iter()
+    }
+}
+
+fn collect_figures<'a>(blocks: &'a [Block], figures: &mut Vec<&'a Figure>) {
+    for block in blocks {
+        match block {
+            Block::Section(section) => collect_figures(&section.blocks, figures),
+            Block::Figure(figure) => figures.push(figure),
+            Block::Paragraph(_) | Block::List(_) | Block::Table(_) | Block::Legend(_) => {}
+        }
+    }
+}

@@ -6,8 +6,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
-use spwk_l10n::api::LengthUnit;
 use spwk_ports_platform::api::Shortcut;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_canvas::api::Wheel;
 
 use crate::autosave::Autosave;

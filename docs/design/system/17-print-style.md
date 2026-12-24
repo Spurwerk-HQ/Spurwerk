@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-24.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -41,8 +41,9 @@ lines and symbols only and meet 3:1.
 - Patterns are the screen's `pattern.dash` and `pattern.dot`; on paper, dash and gap keep their
   proportion to the line width.
 - Text is Noto Sans, numbers Noto Sans Mono ([04](04-typography.md)): body 10 pt, captions and
-  labels on plans 8 pt at least, titles 14 pt. On 1:1 templates the geometry is at true scale and
-  only the labels follow these sizes.
+  labels on plans 8 pt at least, headings of sections 12 pt, titles 14 pt; titles, headings and
+  header rows of tables in SemiBold; the distance between baselines is 1.4 times the size. On 1:1
+  templates the geometry is at true scale and only the labels follow these sizes.
 
 ## 4. Without colour
 
@@ -62,6 +63,10 @@ The print preview shows the output as it will print (R-UI-7).
 - Scaled plans carry a scale bar; 1:1 templates carry the test ruler, alignment marks and glue
   overlaps of R-BLD-5.
 - A legend on every page that uses a pattern, symbol or colour addition.
+- The free edge is 15 mm on every side.
+- On a track plan a joint is a thin mark across the track, and an insulated one adds a thick mark
+  beside it over each rail that is interrupted. The grid is the Project's, in steps of 2, 5, 10 and
+  so on where its lines would stand closer than 5 mm.
 - No user names, host names or absolute local paths on the page or in the metadata (privacy gate);
   the PDF names Spurwerk and its version as the producer in its metadata only.
 
