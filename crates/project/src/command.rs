@@ -59,6 +59,8 @@ pub enum Command {
     Connect(EndpointRef, EndpointRef),
     /// Parts the two endpoints that are joined here.
     Disconnect(EndpointRef),
+    /// Parts pieces from each other and from all others.
+    Separate(BTreeSet<ObjectId>),
     /// Closes the gap between two endpoints with free track.
     Bridge(EndpointRef, EndpointRef),
     /// Cuts a piece at the place nearest to a point in millimetres.

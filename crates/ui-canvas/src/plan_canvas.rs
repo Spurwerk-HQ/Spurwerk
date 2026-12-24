@@ -16,29 +16,25 @@ use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
+use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
-use spwk_l10n::api::Arguments;
-use spwk_l10n::api::Number;
+use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Command;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
-use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::hold_keys;
-use spwk_ui_kit::api::is_focus_visible;
-use spwk_ui_kit::api::paint_focus_ring;
 
 use crate::camera::Camera;
 use crate::camera::Zoom;
 use crate::drawn_plan::DrawnPlan;
 use crate::gesture::Gesture;
-use crate::gesture::Held;
-use crate::gesture::Snapping;
 use crate::glide::Glide;
 use crate::grid::Grid;
 use crate::keyboard;
@@ -46,7 +42,6 @@ use crate::keyboard::HELD_KEYS;
 use crate::keyboard::KeyAction;
 use crate::keyboard::Reach;
 use crate::look::Look;
-use crate::marks::Marks;
 use crate::navigation;
 use crate::navigation::Wheel;
 use crate::nodes;
@@ -56,7 +51,9 @@ use crate::painting;
 use crate::painting::Ground;
 use crate::painting::View;
 use crate::selection::Selection;
+use crate::tool::Tool;
 
+mod feedback;
 #[cfg(test)]
 mod tests;
 
@@ -76,6 +73,10 @@ pub struct PlanView<'a> {
     pub wheel: Wheel,
     /// Whether the user can change the plan.
     pub access: PlanAccess,
+    /// The unit in which labels give lengths.
+    pub lengths: LengthUnit,
+    /// The layer that takes new track, or `None` if every layer is locked or hidden.
+    pub layer: Option<ObjectId>,
 }
 
 /// Whether the user can change the plan.
@@ -106,6 +107,7 @@ pub struct PlanCanvas {
     zoom: Option<Zoom>,
     glide: Option<Glide>,
     gesture: Option<Gesture>,
+    tool: Tool,
     /// Whether Space, while held, pushed the plan, so that its release selects nothing.
     has_panned: bool,
     /// The widget of the last frame.
@@ -119,6 +121,19 @@ impl PlanCanvas {
         let focused = context.memory(Memory::focused);
         focused.is_some() && focused == self.id
     }
+
+    /// The tool in use.
+    #[must_use]
+    pub const fn tool(&self) -> Tool {
+        self.tool
+    }
+
+    /// Takes up another tool and drops what the last one was doing.
+    pub const fn set_tool(&mut self, tool: Tool) {
+        self.tool = tool;
+        self.gesture = None;
+    }
+
     /// Starts a zoom command, which the next frame carries out.
     pub const fn zoom(&mut self, zoom: Zoom) {
         self.zoom = Some(zoom);
@@ -233,7 +248,13 @@ impl PlanCanvas {
         if response.is_pointer_button_down_on() || response.clicked_by(PointerButton::Primary) {
             response.request_focus();
         }
+        if response.hovered() && self.tool != Tool::Select {
+            ui.set_cursor_icon(self.tool.pointer());
+        }
         if response.clicked_by(PointerButton::Primary) {
+            if self.tool == Tool::Cut {
+                return self.cut(view, place?, reach);
+            }
             match place.and_then(|at| self.plan.piece_at(at, reach)) {
                 Some(piece) if is_adding => selection.toggle(piece),
                 Some(piece) => selection.choose(piece),
@@ -262,11 +283,32 @@ impl PlanCanvas {
                 selection.add(band.into_iter().flat_map(|band| self.plan.pieces_in(band)));
                 None
             }
+            Gesture::Draw { from, to } => {
+                let reach = feedback::snapping(ui, view, camera).reach();
+                let drawn = view.project.track().draw(from, to, reach)?;
+                Some(PlanRequest::Edit(Command::PlaceFree {
+                    curves: vec![drawn.curve],
+                    layer: view.layer?,
+                }))
+            }
             Gesture::Move { .. } => {
-                let held = held(ui, view, gesture, camera, selection)?;
+                let held = feedback::held(ui, view, gesture, camera, selection)?;
                 (held.movement != Placement::IDENTITY).then(|| moving(selection, held.movement))
             }
         }
+    }
+
+    /// Cuts the piece at `place`.
+    fn cut(&self, view: PlanView<'_>, place: DVec2, reach: f64) -> Option<PlanRequest> {
+        let piece = self.plan.piece_at(place, reach)?;
+        let can_cut =
+            view.access == PlanAccess::Editable && view.project.track().is_editable(piece);
+        can_cut.then(|| {
+            PlanRequest::Edit(Command::Split {
+                piece,
+                point: place.into(),
+            })
+        })
     }
 
     /// What a drag that starts at `from` does; a piece there becomes the selection.
@@ -274,9 +316,17 @@ impl PlanCanvas {
         &self,
         view: PlanView<'_>,
         selection: &mut Selection,
-        from: glam::DVec2,
+        from: DVec2,
         reach: f64,
     ) -> Option<Gesture> {
+        match self.tool {
+            Tool::Select => {}
+            Tool::Draw => {
+                let can_draw = view.access == PlanAccess::Editable && view.layer.is_some();
+                return can_draw.then_some(Gesture::Draw { from, to: from });
+            }
+            Tool::Cut => return None,
+        }
         let Some(piece) = self.plan.piece_at(from, reach) else {
             return Some(Gesture::Band { from, to: from });
         };
@@ -340,7 +390,7 @@ impl PlanCanvas {
                 (camera, Some(PlanRequest::Inspect))
             }
             Some(KeyAction::Cancel) => {
-                if self.gesture.take().is_none() {
+                if self.gesture.take().is_none() && mem::take(&mut self.tool) == Tool::Select {
                     selection.clear();
                 }
                 (camera, None)
@@ -365,75 +415,6 @@ impl PlanCanvas {
         let shape = painting::shape(&self.plan, ground, grid, view);
         ui.painter_at(rect).add(shape);
     }
-
-    fn paint_marks(
-        &self,
-        ui: &Ui,
-        view: PlanView<'_>,
-        response: &Response,
-        camera: Camera,
-        selection: &Selection,
-    ) {
-        let marks = Marks {
-            painter: ui.painter_at(response.rect),
-            kit: view.kit,
-            camera,
-            view: response.rect,
-        };
-        let held = self
-            .gesture
-            .and_then(|gesture| held(ui, view, gesture, camera, selection));
-        let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
-        let seen = camera.seen(response.rect.size());
-        let chosen = selection.objects().iter();
-        let chosen: Vec<_> = chosen
-            .filter_map(|id| self.plan.piece(*id))
-            .filter(|placed| held.is_some() || placed.bounds.meets(seen))
-            .collect();
-        for placed in &chosen {
-            marks.outline(&placed.drawn.piece, placed.half_width(), movement);
-        }
-        for placed in &chosen {
-            marks.handles(&placed.drawn.piece, movement);
-        }
-        if let Some(Gesture::Band { from, to }) = self.gesture {
-            marks.band(from, to);
-        }
-        if let Some(held) = held {
-            if let Some(joint) = held.joint {
-                marks.snap_ring(joint.at);
-            }
-            if let Some(pointer) = ui.pointer_latest_pos() {
-                marks.label(pointer, held_text(held, view.translator));
-            }
-        }
-        if response.has_focus() && is_focus_visible(ui) {
-            let focused = selection.focused().and_then(|id| self.plan.piece(id));
-            let place = focused.map_or(response.rect, |placed| {
-                let corners = [placed.bounds.least(), placed.bounds.greatest()];
-                let corners = corners.map(|corner| camera.to_screen(corner, response.rect));
-                Rect::from_two_pos(corners[0], corners[1])
-            });
-            paint_focus_ring(ui, view.kit, place);
-        }
-    }
-}
-
-/// Where a gesture holds the selection.
-fn held(
-    ui: &Ui,
-    view: PlanView<'_>,
-    gesture: Gesture,
-    camera: Camera,
-    selection: &Selection,
-) -> Option<Held> {
-    let snapping = if ui.input(|input| input.modifiers.alt) {
-        Snapping::Off
-    } else {
-        let reach = view.kit.length(LengthToken::SizeTargetMin) / 2.0;
-        Snapping::Within(Length::from_millimetres(camera.reach(reach)))
-    };
-    gesture.held(view.project.track(), selection.objects(), snapping)
 }
 
 fn can_edit(view: PlanView<'_>, selection: &Selection) -> bool {
@@ -445,21 +426,4 @@ fn moving(selection: &Selection, movement: Placement) -> PlanRequest {
         pieces: selection.objects().clone(),
         movement,
     })
-}
-
-/// How far held pieces have moved, or by which angle they turn and which gap closes where they
-/// join.
-fn held_text(held: Held, translator: &Translator) -> String {
-    let number = |value: f64| Number { value, decimals: 1 };
-    let Held { movement, joint } = held;
-    let Some(joint) = joint else {
-        let values = Arguments::new()
-            .number("right", number(movement.offset().x))
-            .number("up", number(movement.offset().y));
-        return translator.text_with(MessageId::new("plan-movement"), &values);
-    };
-    let values = Arguments::new()
-        .number("angle", number(movement.rotation().normalised().degrees()))
-        .number("gap", number(joint.gap.millimetres()));
-    translator.text_with(MessageId::new("plan-joint"), &values)
 }

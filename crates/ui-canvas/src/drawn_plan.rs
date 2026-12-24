@@ -74,6 +74,11 @@ fn half_width(gauge: Option<Length>) -> f64 {
 }
 
 impl DrawnPlan {
+    /// Half the width of new track with its sleepers, in millimetres.
+    pub(crate) fn new_half_width(&self) -> f64 {
+        half_width(self.look.new_gauge())
+    }
+
     /// Follows `project` with the least work: only tiles with changed pieces are made again.
     pub(crate) fn update(&mut self, project: &Arc<Project>, look: Look) {
         let is_shown = self.shown.as_ref();

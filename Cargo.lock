@@ -3592,6 +3592,7 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "egui_tiles",
+ "glam",
  "proptest",
  "spwk-geometry",
  "spwk-l10n",

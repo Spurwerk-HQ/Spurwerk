@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::connecting::Tolerance;
+pub use crate::drawing::DrawnTrack;
 pub use crate::edit::Change;
 pub use crate::edit::Edit;
 pub use crate::layer::Colour;

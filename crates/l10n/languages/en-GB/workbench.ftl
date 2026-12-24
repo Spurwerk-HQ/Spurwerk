@@ -36,6 +36,9 @@ menu-bar = Menu bar
 # Title of the first menu, with the commands for files and for the program itself.
 menu-file = File
 
+# Title of the menu with the tools and commands for track on the plan.
+menu-track = Track
+
 # Title of the menu that chooses what the window shows.
 menu-view = View
 

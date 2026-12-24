@@ -10,7 +10,6 @@ use glam::DVec2;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_catalogue::api::TrackGeometryError;
-use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::GeometryError;
 use spwk_geometry::api::Placement;
@@ -19,6 +18,7 @@ use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Parting;
 use crate::connecting::Tolerance;
+use crate::drawing::curve_between;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::piece::Connection;
@@ -139,8 +139,6 @@ impl TrackPlan {
         new_id: ObjectId,
         tolerance: Tolerance,
     ) -> Result<Edit, Refusal> {
-        /// The share of the gap at which a Bézier with equal handles comes closest to an arc.
-        const HANDLE: f64 = 0.4;
         let place = |end| {
             if self.is_connected(end) {
                 return Err(Refusal::Connected);
@@ -148,15 +146,8 @@ impl TrackPlan {
             self.endpoint(end).ok_or(Refusal::UnknownEndpoint)
         };
         let (from, to) = (place(one)?, place(other)?);
-        let handle = from.position.distance(to.position) * HANDLE;
-        let bezier = Bezier([
-            from.position,
-            from.position + from.tangent() * handle,
-            to.position + to.tangent() * handle,
-            to.position,
-        ]);
         let layer = self.piece(one.piece).ok_or(Refusal::UnknownPiece)?.layer;
-        let curve = Curve::bezier(bezier)?;
+        let curve = curve_between(from, to)?;
         self.place([NewPiece::free(curve, layer)], new_id, tolerance)
     }
 }

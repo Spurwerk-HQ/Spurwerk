@@ -15,6 +15,7 @@ use egui_kittest::wgpu::WgpuTestRenderer;
 use egui_kittest::wgpu::create_render_state;
 use egui_kittest::wgpu::default_wgpu_setup;
 use spwk_l10n::api::Languages;
+use spwk_l10n::api::LengthUnit;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Project;
 use spwk_ui_kit::api::Kit;
@@ -53,6 +54,8 @@ fn compare(project: Arc<Project>, name: &str) {
                 project: &project,
                 wheel: Wheel::Scrolls,
                 access: PlanAccess::Editable,
+                lengths: LengthUnit::Millimetres,
+                layer: None,
             };
             assert!(canvas.show(ui, view, &mut selection).is_none());
         });

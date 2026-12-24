@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the canvas draws over the plan while the user works on it.
+
+use eframe::egui::Rect;
+use eframe::egui::Response;
+use eframe::egui::Ui;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Shape;
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::LengthToken;
+use spwk_track::api::DrawnTrack;
+use spwk_ui_kit::api::is_focus_visible;
+use spwk_ui_kit::api::paint_focus_ring;
+
+use super::PlanCanvas;
+use super::PlanView;
+use crate::camera::Camera;
+use crate::gesture::Gesture;
+use crate::gesture::Held;
+use crate::gesture::Snapping;
+use crate::marks::Marks;
+use crate::selection::Selection;
+use crate::tool::Tool;
+
+impl PlanCanvas {
+    pub(super) fn paint_marks(
+        &self,
+        ui: &Ui,
+        view: PlanView<'_>,
+        response: &Response,
+        camera: Camera,
+        selection: &Selection,
+    ) {
+        let marks = Marks {
+            painter: ui.painter_at(response.rect),
+            kit: view.kit,
+            camera,
+            view: response.rect,
+        };
+        let held = self
+            .gesture
+            .and_then(|gesture| held(ui, view, gesture, camera, selection));
+        let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
+        let seen = camera.seen(response.rect.size());
+        let chosen = selection.objects().iter();
+        let chosen: Vec<_> = chosen
+            .filter_map(|id| self.plan.piece(*id))
+            .filter(|placed| held.is_some() || placed.bounds.meets(seen))
+            .collect();
+        for placed in &chosen {
+            marks.outline(&placed.drawn.piece, placed.half_width(), movement);
+        }
+        for placed in &chosen {
+            marks.handles(&placed.drawn.piece, movement);
+        }
+        if let Some(Gesture::Band { from, to }) = self.gesture {
+            marks.band(from, to);
+        }
+        if let Some(held) = held {
+            if let Some(joint) = held.joint {
+                marks.snap_ring(joint.at);
+            }
+            if let Some(pointer) = ui.pointer_latest_pos() {
+                marks.label(pointer, held_text(held, view));
+            }
+        }
+        if self.tool == Tool::Draw {
+            self.paint_drawn(ui, view, response, &marks);
+        }
+        if response.has_focus() && is_focus_visible(ui) {
+            let focused = selection.focused().and_then(|id| self.plan.piece(id));
+            let place = focused.map_or(response.rect, |placed| {
+                let corners = [placed.bounds.least(), placed.bounds.greatest()];
+                let corners = corners.map(|corner| camera.to_screen(corner, response.rect));
+                Rect::from_two_pos(corners[0], corners[1])
+            });
+            paint_focus_ring(ui, view.kit, place);
+        }
+    }
+
+    /// The track that the drag draws, or the open endpoint where a drag would begin.
+    fn paint_drawn(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
+        let track = view.project.track();
+        let reach = snapping(ui, view, marks.camera).reach();
+        let Some(Gesture::Draw { from, to }) = self.gesture else {
+            let pointer = response.hover_pos();
+            let place = pointer.map(|at| marks.camera.to_plan(at, response.rect));
+            if let Some((_, end)) = place.and_then(|at| track.open_end_near(at, reach)) {
+                marks.snap_ring(end.position);
+            }
+            return;
+        };
+        let Some(drawn) = track.draw(from, to, reach) else {
+            return;
+        };
+        marks.outline_of_curve(&drawn.curve, self.plan.new_half_width());
+        for end in [drawn.start, drawn.end].into_iter().flatten() {
+            if let Some(end) = track.endpoint(end) {
+                marks.snap_ring(end.position);
+            }
+        }
+        if let Some(pointer) = ui.pointer_latest_pos() {
+            marks.label(pointer, drawn_text(&drawn, view));
+        }
+    }
+}
+
+/// Where a gesture holds the selection.
+pub(super) fn held(
+    ui: &Ui,
+    view: PlanView<'_>,
+    gesture: Gesture,
+    camera: Camera,
+    selection: &Selection,
+) -> Option<Held> {
+    let snapping = snapping(ui, view, camera);
+    gesture.held(view.project.track(), selection.objects(), snapping)
+}
+
+/// How near an endpoint has to be to draw track to it; Alt switches that off.
+pub(super) fn snapping(ui: &Ui, view: PlanView<'_>, camera: Camera) -> Snapping {
+    if ui.input(|input| input.modifiers.alt) {
+        return Snapping::Off;
+    }
+    let reach = view.kit.length(LengthToken::SizeTargetMin) / 2.0;
+    Snapping::Within(Length::from_millimetres(camera.reach(reach)))
+}
+
+/// How far held pieces have moved, or by which angle they turn and which gap closes where they
+/// join.
+fn held_text(held: Held, view: PlanView<'_>) -> String {
+    let translator = view.translator;
+    let length = |length| translator.length_with_unit(length, view.lengths);
+    let Held { movement, joint } = held;
+    let Some(joint) = joint else {
+        let [right, up] = movement.offset().to_array();
+        let [right, up] = [right, up].map(|way| length(Length::from_millimetres(way)));
+        let values = Arguments::new().text("right", &right).text("up", &up);
+        return translator.text_with(MessageId::new("plan-moved"), &values);
+    };
+    let angle = Number {
+        value: movement.rotation().normalised().degrees(),
+        decimals: 1,
+    };
+    let gap = length(joint.gap);
+    let values = Arguments::new().number("angle", angle).text("gap", &gap);
+    translator.text_with(MessageId::new("plan-joining"), &values)
+}
+
+/// The measures of the track that is drawn.
+fn drawn_text(drawn: &DrawnTrack, view: PlanView<'_>) -> String {
+    let translator = view.translator;
+    let measure = |length| translator.length_with_unit(length, view.lengths);
+    let length = measure(drawn.curve.length());
+    if drawn.curve.shape() == Shape::Straight {
+        let values = Arguments::new().text("length", &length);
+        return translator.text_with(MessageId::new("plan-drawn-straight"), &values);
+    }
+    let radius = measure(drawn.curve.tightest().radius().unwrap_or(Length::ZERO));
+    let values = Arguments::new()
+        .text("length", &length)
+        .text("radius", &radius);
+    translator.text_with(MessageId::new("plan-drawn-curve"), &values)
+}

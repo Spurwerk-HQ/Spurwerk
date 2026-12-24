@@ -1,7 +1,7 @@
 # The track plan
 
-The panel *Track plan* in the workspace *Plan* shows your layout from above. This version shows and
-changes the track of a Project but cannot place new track yet.
+The panel *Track plan* in the workspace *Plan* shows your layout from above. This version draws track
+that belongs to no manufacturer. The track systems of the manufacturers follow in a later version.
 
 ## Move around {#move}
 
@@ -16,6 +16,32 @@ On macOS, hold ⌘ instead of Ctrl. If you would rather zoom with the wheel alon
 zooms* in the settings.
 
 A closer look shows more: first the middle of the track, then its rails, then the sleepers.
+
+## Lay track {#lay}
+
+Choose *Track > Draw track* and drag from one point to another.
+
+- In an empty place you get a straight.
+- From the free end of other track, the new track goes on without a kink: straight on if you drag
+  straight ahead, otherwise as a curve. A ring marks the free end.
+- To the free end of other track, the new track arrives without a kink.
+
+A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press
+Esc to go back to selecting.
+
+You can also build piece by piece: *Add straight* and *Add curve* in the menu *Track* add to the free end
+of the selected piece and select the new one. Set its exact length, radius and angle in the panel
+*Inspector*. If nothing is selected, the new piece lies below the rest of the plan.
+
+## Join and cut track {#join}
+
+| Command in the menu *Track* | What it does |
+|---|---|
+| Cut track | Cuts the piece that you click in two |
+| Join | Joins the free ends of two selected pieces. If they are apart, a new curve closes the gap |
+| Separate | Parts the selected pieces from all other track |
+| Cut in the middle | Cuts the selected piece into two halves |
+| Make one piece | Makes one piece of two that are joined |
 
 ## Select {#select}
 

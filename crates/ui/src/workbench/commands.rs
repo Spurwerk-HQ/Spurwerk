@@ -14,6 +14,7 @@ use super::Workbench;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
+use crate::layout_views;
 use crate::layout_views::LayoutViews;
 use crate::menus;
 use crate::plan_command::PlanCommand;
@@ -21,6 +22,7 @@ use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::settings_dialog::SettingsDialog;
 use crate::situation::Situation;
+use crate::track_command::TrackCommand;
 use crate::workspace::Workspace;
 
 impl Workbench {
@@ -54,6 +56,10 @@ impl Workbench {
                 let edit = command.edit(&situation);
                 self.run_on_plan(ui, command, edit);
             }
+            Command::Track(command) => {
+                let edit = command.edit(&situation);
+                self.run_on_track(ui, command, edit);
+            }
             Command::FullScreen => {
                 let change = self.screen.toggle(ui, &monitors());
                 self.note_screen(ui, change);
@@ -66,6 +72,20 @@ impl Workbench {
             Command::Guide => self.open_guide(ui),
             Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
         }
+    }
+
+    /// Starts `command`, whose change of the Project is `edit`.
+    fn run_on_track(&mut self, context: &Context, command: TrackCommand, edit: Option<Edit>) {
+        if let TrackCommand::Use(tool) = command {
+            self.views.set_tool(tool);
+        }
+        if let Some(edit) = edit {
+            if command.makes_pieces() {
+                self.views.await_new(self.project.state());
+            }
+            self.project.ask(context, ProjectRequest::Edit(edit));
+        }
+        context.request_repaint();
     }
 
     /// Starts `command`, whose change of the Project is `edit`.
@@ -89,10 +109,13 @@ fn situation<'a>(
     project: &'a mut ProjectFlow,
     views: &'a LayoutViews,
 ) -> Situation<'a> {
+    let project = project.state();
     Situation {
         shown,
         screen: ScreenState::of(context),
-        project: project.state(),
+        project,
         selection: views.selection(),
+        tool: views.tool(),
+        layer: layout_views::layer_of_new_track(project.project.track()),
     }
 }

@@ -3,7 +3,9 @@
 
 //! What the commands depend on.
 
+use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_canvas::api::Selection;
+use spwk_ui_canvas::api::Tool;
 
 use crate::docking::full_screen::ScreenState;
 use crate::project_desk::ProjectState;
@@ -18,4 +20,8 @@ pub(crate) struct Situation<'a> {
     pub(crate) screen: ScreenState,
     pub(crate) project: &'a ProjectState,
     pub(crate) selection: &'a Selection,
+    /// The tool of the plan in use.
+    pub(crate) tool: Tool,
+    /// The layer that takes new track, if one does.
+    pub(crate) layer: Option<ObjectId>,
 }

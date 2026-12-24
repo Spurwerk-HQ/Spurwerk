@@ -18,6 +18,7 @@ use crate::project_desk::ProjectAccess;
 use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::situation::Situation;
+use crate::track_command::TrackCommand;
 use crate::workspace::Workspace;
 
 /// Something the user can tell the workbench to do.
@@ -31,6 +32,8 @@ pub(crate) enum Command {
     Redo,
     /// Changes the plan, or what is seen of it.
     Plan(PlanCommand),
+    /// Takes up a tool, makes track or changes how it is joined.
+    Track(TrackCommand),
     /// Shows a workspace.
     Show(Workspace),
     /// Lets the window fill a monitor, or ends that.
@@ -75,7 +78,12 @@ impl Command {
             .into_iter()
             .flatten();
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
+        let track = TrackCommand::TOOLS
+            .into_iter()
+            .chain(TrackCommand::ADDITIONS)
+            .chain(TrackCommand::JOINTS);
         let commands = project.into_iter().chain(plan.map(Self::Plan));
+        let commands = commands.chain(track.map(Self::Track));
         commands.chain(shown).chain(program).collect()
     }
 
@@ -89,6 +97,7 @@ impl Command {
             Self::Undo => "undo",
             Self::Redo => "redo",
             Self::Plan(command) => command.id(),
+            Self::Track(command) => command.id(),
             Self::Show(Workspace::Plan) => "workspace-plan",
             Self::Show(Workspace::Simulate) => "workspace-simulate",
             Self::Show(Workspace::Build) => "workspace-build",
@@ -111,6 +120,7 @@ impl Command {
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
             Self::Plan(command) => command.label(),
+            Self::Track(command) => command.label(),
             Self::Show(workspace) => workspace.descriptor().name,
             Self::FullScreen => return ScreenState::Normal.command_label(translator),
             Self::Settings => {
@@ -128,6 +138,7 @@ impl Command {
         let state = situation.project;
         match self {
             Self::Plan(command) => command.is_available(situation),
+            Self::Track(command) => command.is_available(situation),
             Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
@@ -157,7 +168,8 @@ impl Command {
                 (Modifiers::default(), Key::F11)
             }
             (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
-            (Self::FullScreen | Self::Guide, Platform::MacOs)
+            (Self::Track(_), _)
+            | (Self::FullScreen | Self::Guide, Platform::MacOs)
             | (Self::Settings, Platform::Windows) => {
                 return None;
             }

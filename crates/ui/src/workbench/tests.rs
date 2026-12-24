@@ -39,6 +39,7 @@ mod full_screen;
 mod help;
 mod plan;
 mod project;
+mod track;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -257,13 +258,13 @@ fn the_tree_names_everything_in_both_languages() {
         (
             "en-GB",
             "Untitled – Spurwerk",
-            ["File", "Edit", "View", "Help"],
+            ["File", "Edit", "Track", "View", "Help"],
             ["Plan", "Simulate", "Build", "Manage", "Operate"],
         ),
         (
             "de-DE",
             "Unbenannt – Spurwerk",
-            ["Datei", "Bearbeiten", "Ansicht", "Hilfe"],
+            ["Datei", "Bearbeiten", "Gleis", "Ansicht", "Hilfe"],
             ["Planen", "Simulieren", "Bauen", "Verwalten", "Betreiben"],
         ),
     ] {

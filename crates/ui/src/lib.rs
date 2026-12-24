@@ -28,5 +28,6 @@ mod setup;
 mod shortcut_page;
 mod shortcut_text;
 mod situation;
+mod track_command;
 mod workbench;
 mod workspace;

@@ -91,6 +91,23 @@ impl TrackPlan {
         Ok(edit)
     }
 
+    /// Parts every connection of `pieces`, to each other and to the rest.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says that a piece is unknown, or that it or a piece beside it is locked.
+    pub fn separate(&self, pieces: &BTreeSet<ObjectId>) -> Result<Edit, Refusal> {
+        for piece in pieces {
+            self.editable(*piece)?;
+            for (_, other) in self.connections_of(*piece) {
+                self.editable(other.piece)?;
+            }
+        }
+        let mut edit = Edit::default();
+        self.part(&mut edit, pieces, Parting::All);
+        Ok(edit)
+    }
+
     /// Completes `edit` with the connections that `pieces` gain by it: each of their open endpoints
     /// joins the nearest open one that it meets.
     pub(crate) fn join_after(
@@ -126,6 +143,7 @@ impl TrackPlan {
             }
         }
     }
+
     /// Parts every connection of `pieces`, or only those that lead to other pieces.
     pub(crate) fn part(&self, edit: &mut Edit, pieces: &BTreeSet<ObjectId>, extent: Parting) {
         let mut parted = BTreeSet::new();
@@ -154,4 +172,28 @@ pub(crate) enum Parting {
 pub(crate) enum Partners {
     Any,
     OutsideGroup,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_track::id;
+    use crate::test_track::line_of;
+
+    #[test]
+    fn a_separated_piece_has_no_connections_left() {
+        let mut plan = line_of(4);
+        let edit = plan.separate(&[id(2)].into()).unwrap();
+        plan.apply(&edit);
+        assert_eq!(plan.connections_of(id(2)).count(), 0);
+        assert_eq!(plan.connections().count(), 1);
+    }
+
+    #[test]
+    fn a_locked_neighbour_keeps_its_connections() {
+        let mut plan = line_of(2);
+        let edit = plan.set_locked(&[id(1)].into(), true).unwrap();
+        plan.apply(&edit);
+        assert_eq!(plan.separate(&[id(2)].into()), Err(Refusal::Locked));
+    }
 }

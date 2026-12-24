@@ -97,6 +97,8 @@ fn shown(editor: Editor) -> Harness<'static, Desk> {
                     project: &project,
                     wheel: desk.wheel,
                     access: desk.access,
+                    lengths: LengthUnit::Millimetres,
+                    layer: Some(project.track().layers()[0].id),
                 };
                 let mut content =
                     ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(Pos2::ZERO, SIZE)));
@@ -370,5 +372,64 @@ fn space_and_a_drag_push_the_plan_and_select_nothing() {
     let after = harness.state().camera();
     let pushed = (before.centre.x - after.centre.x) * after.scale;
     assert!((pushed - 40.0).abs() < 7.0, "{pushed}");
+    assert_eq!(selected(&harness), []);
+}
+
+#[test]
+fn a_drag_with_the_drawing_tool_goes_on_from_a_free_end() {
+    let mut harness = shown(three());
+    harness.state_mut().canvas.set_tool(Tool::Draw);
+    let desk = harness.state();
+    let way = [desk.at(101.0, 99.0), desk.at(150.0, 149.0)];
+    drag(&mut harness, way, Modifiers::NONE, |harness| {
+        assert!(harness.state().requests.is_empty());
+    });
+    let track = harness.state().editor.project().track();
+    assert_eq!(track.pieces().len(), 4);
+    assert_eq!(track.connections().count(), 1);
+    let curve = track.pieces().last().unwrap().curves()[0];
+    assert!(curve.start().position.distance(DVec2::new(100.0, 100.0)) < 1e-9);
+    assert!(curve.start().tangent().distance(DVec2::X) < 1e-9);
+    assert_eq!(selected(&harness), []);
+}
+
+#[test]
+fn a_click_with_the_cutting_tool_makes_two_pieces() {
+    let mut harness = shown(three());
+    harness.state_mut().canvas.set_tool(Tool::Cut);
+    let at = harness.state().middle(1);
+    click(&mut harness, at, Modifiers::NONE);
+    let track = harness.state().editor.project().track();
+    assert_eq!(track.pieces().len(), 4);
+    assert_eq!(track.connections().count(), 1);
+}
+
+#[test]
+fn tools_change_nothing_on_a_plan_that_can_only_be_looked_at() {
+    let mut harness = shown(three());
+    harness.state_mut().access = PlanAccess::ReadOnly;
+    let desk = harness.state();
+    let way = [desk.at(100.0, 50.0), desk.at(150.0, 50.0)];
+    let on_a_piece = desk.middle(0);
+    for tool in [Tool::Draw, Tool::Cut] {
+        harness.state_mut().canvas.set_tool(tool);
+        drag(&mut harness, way, Modifiers::NONE, |_| ());
+        click(&mut harness, on_a_piece, Modifiers::NONE);
+    }
+    assert!(harness.state().requests.is_empty());
+}
+
+#[test]
+fn escape_puts_the_tool_away_before_the_selection() {
+    let mut harness = shown(three());
+    let at = harness.state().middle(1);
+    click(&mut harness, at, Modifiers::NONE);
+    harness.state_mut().canvas.set_tool(Tool::Draw);
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert_eq!(harness.state().canvas.tool(), Tool::Select);
+    assert_eq!(selected(&harness), [1]);
+    harness.key_press(Key::Escape);
+    harness.run();
     assert_eq!(selected(&harness), []);
 }

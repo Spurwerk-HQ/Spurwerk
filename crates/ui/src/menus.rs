@@ -21,6 +21,7 @@ use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::shortcut_text;
 use crate::situation::Situation;
+use crate::track_command::TrackCommand;
 
 /// Describes the menus in the language of `translator`.
 pub(crate) fn describe(
@@ -42,11 +43,17 @@ pub(crate) fn describe(
                 Command::Show(workspace) if workspace == state.shown => {
                     ItemMark::Radio(Marked::Yes)
                 }
+                Command::Track(TrackCommand::Use(tool)) => ItemMark::Radio(if tool == state.tool {
+                    Marked::Yes
+                } else {
+                    Marked::No
+                }),
                 Command::Show(_) => ItemMark::Radio(Marked::No),
                 Command::File(_)
                 | Command::Undo
                 | Command::Redo
                 | Command::Plan(_)
+                | Command::Track(_)
                 | Command::FullScreen
                 | Command::Settings
                 | Command::Guide
@@ -92,6 +99,18 @@ pub(crate) fn describe(
             .collect(),
         ),
         menu(
+            MessageId::new("menu-track"),
+            TrackCommand::TOOLS
+                .map(Command::Track)
+                .into_iter()
+                .map(item)
+                .chain([MenuEntry::Separator])
+                .chain(TrackCommand::ADDITIONS.map(Command::Track).map(item))
+                .chain([MenuEntry::Separator])
+                .chain(TrackCommand::JOINTS.map(Command::Track).map(item))
+                .collect(),
+        ),
+        menu(
             MessageId::new("menu-view"),
             workspaces
                 .map(item)
@@ -117,6 +136,7 @@ fn label(
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
         | Command::Plan(_)
+        | Command::Track(_)
         | Command::Show(_)
         | Command::Settings
         | Command::Guide
@@ -128,6 +148,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use spwk_ui_canvas::api::Selection;
+    use spwk_ui_canvas::api::Tool;
 
     use super::*;
     use crate::docking::full_screen::ScreenState;
@@ -148,6 +169,8 @@ mod tests {
                 screen: ScreenState::Normal,
                 project: &ProjectState::default(),
                 selection: &Selection::default(),
+                tool: Tool::Select,
+                layer: None,
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);

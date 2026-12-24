@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The commands that make track and change how it is joined.
+
+use glam::DVec2;
+use spwk_geometry::api::Bounds;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_project::api::Command as Edit;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_track::api::Tolerance;
+use spwk_track::api::TrackPlan;
+use spwk_ui_canvas::api::Tool;
+
+use crate::project_desk::ProjectAccess;
+use crate::situation::Situation;
+use crate::workspace::Workspace;
+
+/// The measures of added track, which the user changes in the inspector.
+const ADDED_LENGTH: Length = Length::from_millimetres(100.0);
+const ADDED_RADIUS: Length = Length::from_millimetres(400.0);
+const ADDED_TURN: Angle = Angle::from_degrees(30.0);
+
+/// Something the user can do with track.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum TrackCommand {
+    /// Takes up a tool of the plan.
+    Use(Tool),
+    /// Adds a straight at the free end of the selection.
+    AddStraight,
+    /// Adds a curve at the free end of the selection.
+    AddCurve(Side),
+    /// Joins the free ends of two pieces, with new track where they are apart.
+    Join,
+    /// Parts the selection from all other track.
+    Separate,
+    /// Cuts a piece in its middle.
+    Halve,
+    /// Makes one piece of two.
+    Merge,
+}
+
+impl TrackCommand {
+    pub(crate) const TOOLS: [Self; 3] = [
+        Self::Use(Tool::Select),
+        Self::Use(Tool::Draw),
+        Self::Use(Tool::Cut),
+    ];
+    /// The commands that make new track.
+    pub(crate) const ADDITIONS: [Self; 3] = [
+        Self::AddStraight,
+        Self::AddCurve(Side::Left),
+        Self::AddCurve(Side::Right),
+    ];
+    /// The commands for the track that is selected.
+    pub(crate) const JOINTS: [Self; 4] = [Self::Join, Self::Separate, Self::Halve, Self::Merge];
+
+    /// The name in the settings, which stays the same in every version.
+    pub(crate) const fn id(self) -> &'static str {
+        match self {
+            Self::Use(Tool::Select) => "tool-select",
+            Self::Use(Tool::Draw) => "tool-draw",
+            Self::Use(Tool::Cut) => "tool-cut",
+            Self::AddStraight => "add-straight",
+            Self::AddCurve(Side::Left) => "add-curve-left",
+            Self::AddCurve(Side::Right) => "add-curve-right",
+            Self::Join => "join-track",
+            Self::Separate => "separate-track",
+            Self::Halve => "halve-track",
+            Self::Merge => "merge-track",
+        }
+    }
+
+    pub(crate) const fn label(self) -> MessageId {
+        match self {
+            Self::Use(Tool::Select) => MessageId::new("command-tool-select"),
+            Self::Use(Tool::Draw) => MessageId::new("command-tool-draw"),
+            Self::Use(Tool::Cut) => MessageId::new("command-tool-cut"),
+            Self::AddStraight => MessageId::new("command-add-straight"),
+            Self::AddCurve(Side::Left) => MessageId::new("command-add-curve-left"),
+            Self::AddCurve(Side::Right) => MessageId::new("command-add-curve-right"),
+            Self::Join => MessageId::new("command-join-track"),
+            Self::Separate => MessageId::new("command-separate-track"),
+            Self::Halve => MessageId::new("command-halve-track"),
+            Self::Merge => MessageId::new("command-merge-track"),
+        }
+    }
+
+    /// Whether the command makes pieces that the user goes on with.
+    pub(crate) const fn makes_pieces(self) -> bool {
+        match self {
+            Self::AddStraight | Self::AddCurve(_) => true,
+            Self::Use(_) | Self::Join | Self::Separate | Self::Halve | Self::Merge => false,
+        }
+    }
+
+    /// Whether the command does anything now.
+    pub(crate) fn is_available(self, situation: &Situation<'_>) -> bool {
+        if situation.shown != Workspace::Plan {
+            return false;
+        }
+        if self == Self::Use(Tool::Select) {
+            return true;
+        }
+        let track = situation.project.project.track();
+        let objects = situation.selection.objects();
+        situation.project.access == ProjectAccess::Editable
+            && match self {
+                Self::Use(_) => true,
+                Self::AddStraight | Self::AddCurve(_) if objects.is_empty() => {
+                    situation.layer.is_some()
+                }
+                Self::AddStraight | Self::AddCurve(_) => free_end(situation).is_some(),
+                Self::Separate => {
+                    situation.selection.is_editable(track)
+                        && objects
+                            .iter()
+                            .any(|piece| track.connections_of(*piece).next().is_some())
+                }
+                Self::Join | Self::Halve | Self::Merge => self.edit(situation).is_some(),
+            }
+    }
+
+    /// What the command does to the Project.
+    pub(crate) fn edit(self, situation: &Situation<'_>) -> Option<Edit> {
+        let track = situation.project.project.track();
+        let selection = situation.selection;
+        match self {
+            Self::Use(_) => None,
+            Self::AddStraight => {
+                addition(situation, |start| Curve::straight(start, ADDED_LENGTH).ok())
+            }
+            Self::AddCurve(side) => {
+                let radius = situation.project.project.settings().minimum_radius();
+                let radius = radius.unwrap_or(ADDED_RADIUS);
+                addition(situation, |start| {
+                    Curve::arc(start, radius, side, ADDED_TURN).ok()
+                })
+            }
+            Self::Join => {
+                let [one, other] = editable_pair(situation)?;
+                join(track, track.nearest_open_ends(one, other)?)
+            }
+            Self::Separate => Some(Edit::Separate(selection.objects().clone())),
+            Self::Halve => {
+                let piece = chosen_piece(situation).filter(|piece| has_free_shape(piece))?;
+                let [curve] = piece.curves().try_into().ok()?;
+                let middle = curve.pose_at(curve.length() * 0.5);
+                Some(Edit::Split {
+                    piece: piece.id,
+                    point: middle.position.into(),
+                })
+            }
+            Self::Merge => {
+                let [one, other] = editable_pair(situation)?;
+                let [first, second] = [track.piece(one)?, track.piece(other)?];
+                let can_merge = first.source == second.source && has_free_shape(first);
+                let mut joints = track.connections_of(one);
+                let joint = joints.find(|(_, end)| end.piece == other);
+                joint.filter(|_| can_merge).map(|(end, _)| Edit::Merge(end))
+            }
+        }
+    }
+}
+
+/// New track along the curve that begins at the free end of the selection, or below the plan while
+/// nothing is selected.
+fn addition(situation: &Situation<'_>, curve: impl FnOnce(Pose) -> Option<Curve>) -> Option<Edit> {
+    let (start, layer) = if situation.selection.objects().is_empty() {
+        (
+            clear_place(situation.project.project.track()),
+            situation.layer?,
+        )
+    } else {
+        free_end(situation)?
+    };
+    Some(Edit::PlaceFree {
+        curves: vec![curve(start)?],
+        layer,
+    })
+}
+
+/// The last free end of the one selected piece, with its layer.
+fn free_end(situation: &Situation<'_>) -> Option<(Pose, ObjectId)> {
+    let piece = chosen_piece(situation)?;
+    let track = situation.project.project.track();
+    let (_, end) = track.open_ends_of(piece.id).last()?;
+    Some((end, piece.layer))
+}
+
+/// A place below all track where new track meets nothing.
+fn clear_place(track: &TrackPlan) -> Pose {
+    let curves = track.pieces().flat_map(|piece| piece.curves());
+    let bounds = curves.map(|curve| curve.bounds()).reduce(Bounds::union);
+    let place = bounds.map_or(DVec2::ZERO, |bounds| {
+        bounds.least() - DVec2::Y * ADDED_LENGTH.millimetres()
+    });
+    Pose::new(place, Angle::ZERO)
+}
+
+/// The selected piece, if it is the only one and can be changed.
+fn chosen_piece<'a>(situation: &Situation<'a>) -> Option<&'a Piece> {
+    let mut objects = situation.selection.objects().iter();
+    let (Some(piece), None) = (objects.next(), objects.next()) else {
+        return None;
+    };
+    let track = situation.project.project.track();
+    let piece = track.piece(*piece)?;
+    track.is_editable(piece.id).then_some(&**piece)
+}
+
+/// The two selected pieces, if they are the only ones and can be changed.
+fn editable_pair(situation: &Situation<'_>) -> Option<[ObjectId; 2]> {
+    let mut objects = situation.selection.objects().iter();
+    let (Some(one), Some(other), None) = (objects.next(), objects.next(), objects.next()) else {
+        return None;
+    };
+    let track = situation.project.project.track();
+    situation
+        .selection
+        .is_editable(track)
+        .then_some([*one, *other])
+}
+
+const fn has_free_shape(piece: &Piece) -> bool {
+    match piece.source {
+        Source::Free | Source::Flex(_) => true,
+        Source::Article(_) => false,
+    }
+}
+
+/// Joins two free ends that meet and closes the gap between others.
+fn join(track: &TrackPlan, [one, other]: [EndpointRef; 2]) -> Option<Edit> {
+    let meet = Tolerance::default().joins(track.endpoint(one)?, track.endpoint(other)?);
+    Some(if meet {
+        Edit::Connect(one, other)
+    } else {
+        Edit::Bridge(one, other)
+    })
+}

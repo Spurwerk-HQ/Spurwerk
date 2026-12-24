@@ -19,6 +19,8 @@ pub(crate) enum Gesture {
     Band { from: DVec2, to: DVec2 },
     /// Moves the selected objects.
     Move { from: DVec2, to: DVec2 },
+    /// Draws track.
+    Draw { from: DVec2, to: DVec2 },
 }
 
 /// Whether moved objects are drawn to free endpoints.
@@ -27,6 +29,16 @@ pub(crate) enum Snapping {
     /// Within this distance in millimetres.
     Within(Length),
     Off,
+}
+
+impl Snapping {
+    /// The distance within which objects are drawn to an endpoint.
+    pub(crate) const fn reach(self) -> Length {
+        match self {
+            Self::Within(reach) => reach,
+            Self::Off => Length::ZERO,
+        }
+    }
 }
 
 /// Where moved objects are held.
@@ -52,6 +64,7 @@ impl Gesture {
         match self {
             Self::Band { from, .. } => Self::Band { from, to: point },
             Self::Move { from, .. } => Self::Move { from, to: point },
+            Self::Draw { from, .. } => Self::Draw { from, to: point },
         }
     }
 

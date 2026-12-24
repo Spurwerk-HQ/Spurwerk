@@ -49,6 +49,16 @@ Drawn from back to front:
 - "Mouse wheel zooms" in the settings swaps the wheel and Ctrl+wheel for users of CAD programs.
 - **Tools are modes** with two indicators: the tool's button in `accent.fill` and the pointer
   shape (part 03 §3.2). Escape drops the tool back to Select, then clears the selection.
+- The tools and their pointers: *Select and move* (arrow), *Draw track* (crosshair), *Cut track*
+  (cell). They are radio items of the menu "Track"; their buttons follow with the toolbar of the
+  panel ([10](10-components-actions.md) §3), which needs the icons of
+  [09](09-iconography.md).
+- *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
+  it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
+  endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
+  length and radius show the result before release.
+- The commands of the menu "Track" add a straight or a curve at the free end of the selected piece
+  and select it, so a layout grows by keyboard alone; the inspector then takes exact values.
 - Single-key tool shortcuts act only while the canvas has focus, which WCAG 2.2 SC 2.1.4 allows,
   and can be remapped like every shortcut.
 - The context menu depends on the tool and the selection; each of its items is also in the menu

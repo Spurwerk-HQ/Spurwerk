@@ -11,6 +11,7 @@ pub mod api;
 
 mod connecting;
 mod cutting;
+mod drawing;
 mod edit;
 mod layer;
 mod moving;

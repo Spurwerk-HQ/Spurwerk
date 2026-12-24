@@ -26,10 +26,14 @@ piece-locked = Locked
 # Said by screen readers about a piece of track that is selected and locked against changes.
 piece-selected-and-locked = Selected, locked
 
-# Label beside the pointer while pieces are dragged. $right and $up are how far they have moved, negative to the left and down.
-plan-movement = Right { $right } mm, up { $up } mm
-# Label beside the pointer while dragged pieces are about to join the end of another. $angle is how far they turn for it, $gap the distance that closes.
-plan-joint = Joins: turn { $angle }°, gap { $gap } mm
+# Label beside the pointer while pieces are dragged. $right and $up are how far they have moved, with the unit, negative to the left and down.
+plan-moved = Right { $right }, up { $up }
+# Label beside the pointer while dragged pieces are about to join the end of another. $angle is how far they turn for it, $gap the distance that closes, with the unit.
+plan-joining = Joins: turn { $angle }°, gap { $gap }
+# Label beside the pointer while a straight is drawn. $length is its length with the unit.
+plan-drawn-straight = Straight: { $length }
+# Label beside the pointer while a curve is drawn. $length is its length and $radius its smallest radius, both with the unit.
+plan-drawn-curve = Curve: { $length }, radius { $radius }
 
 ## Commands for the plan, in the menus "Edit" and "View"
 
@@ -102,3 +106,26 @@ inspector-arrangement = Arrangement
 inspector-layer = Layer
 # Check box: the object cannot be moved, changed or deleted.
 inspector-locked = Locked
+
+## The menu "Track"
+
+# Tool in the menu "Track": the mouse selects and moves pieces.
+command-tool-select = Select and move
+# Tool in the menu "Track": the mouse draws new track.
+command-tool-draw = Draw track
+# Tool in the menu "Track": a click cuts a piece of track in two.
+command-tool-cut = Cut track
+# Command that adds a straight at the free end of the selected piece.
+command-add-straight = Add straight
+# Command that adds a curve to the left at the free end of the selected piece.
+command-add-curve-left = Add curve to the left
+# Command that adds a curve to the right at the free end of the selected piece.
+command-add-curve-right = Add curve to the right
+# Command that joins the free ends of the two selected pieces, with new track between them if they are apart.
+command-join-track = Join
+# Command that parts the selected pieces from all track that they are joined to.
+command-separate-track = Separate
+# Command that cuts the selected piece in its middle.
+command-halve-track = Cut in the middle
+# Command that makes one piece of track of the two that are selected.
+command-merge-track = Make one piece

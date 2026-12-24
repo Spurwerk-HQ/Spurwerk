@@ -20,6 +20,8 @@ menu-bar = Menüleiste
 
 menu-file = Datei
 
+menu-track = Gleis
+
 menu-view = Ansicht
 
 workspaces = Arbeitsbereiche

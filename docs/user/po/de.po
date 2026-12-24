@@ -496,8 +496,8 @@ msgid "**A version for testing saved the file:** such versions, whose number has
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
 
 #: src/plan.md
-msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. This version shows and changes the track of a Project but cannot place new track yet."
-msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Diese Version zeigt und ändert die Gleise eines Projekts, kann aber noch keine neuen verlegen."
+msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. This version draws track that belongs to no manufacturer. The track systems of the manufacturers follow in a later version."
+msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Diese Version zeichnet Gleise, die zu keinem Hersteller gehören. Die Gleissysteme der Hersteller folgen in einer späteren Version."
 
 #: src/plan.md
 msgid "Move around"
@@ -554,6 +554,86 @@ msgstr "Unter macOS hältst du ⌘ statt Strg. Wenn du lieber mit dem Rad allein
 #: src/plan.md
 msgid "A closer look shows more: first the middle of the track, then its rails, then the sleepers."
 msgstr "Je näher du herangehst, desto mehr siehst du: zuerst die Gleismitte, dann die Schienen, dann die Schwellen."
+
+#: src/plan.md
+msgid "Lay track"
+msgstr "Gleise verlegen"
+
+#: src/plan.md
+msgid "Choose _Track > Draw track_ and drag from one point to another."
+msgstr "Wähle _Gleis > Gleis zeichnen_ und ziehe von einem Punkt zu einem anderen."
+
+#: src/plan.md
+msgid "In an empty place you get a straight."
+msgstr "Auf einer leeren Stelle entsteht eine Gerade."
+
+#: src/plan.md
+msgid "From the free end of other track, the new track goes on without a kink: straight on if you drag straight ahead, otherwise as a curve. A ring marks the free end."
+msgstr "Am freien Ende eines anderen Gleises geht das neue ohne Knick weiter: gerade, wenn du geradeaus ziehst, sonst als Bogen. Ein Ring markiert das freie Ende."
+
+#: src/plan.md
+msgid "To the free end of other track, the new track arrives without a kink."
+msgstr "Am freien Ende eines anderen Gleises kommt das neue ohne Knick an."
+
+#: src/plan.md
+msgid "A label beside the pointer shows the length and the radius. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
+msgstr "Neben dem Mauszeiger stehen Länge und Radius. Halte Alt, um freie Enden in der Nähe nicht zu beachten. Mit Esc wählst du wieder aus."
+
+#: src/plan.md
+msgid "You can also build piece by piece: _Add straight_ and _Add curve_ in the menu _Track_ add to the free end of the selected piece and select the new one. Set its exact length, radius and angle in the panel _Inspector_. If nothing is selected, the new piece lies below the rest of the plan."
+msgstr "Du kannst auch Stück für Stück bauen: _Gerade anfügen_ und _Bogen anfügen_ im Menü _Gleis_ setzen am freien Ende des ausgewählten Stücks an und wählen das neue aus. Länge, Radius und Winkel stellst du im Panel _Eigenschaften_ genau ein. Ist nichts ausgewählt, liegt das neue Stück unter dem übrigen Plan."
+
+#: src/plan.md
+msgid "Join and cut track"
+msgstr "Gleise verbinden und schneiden"
+
+#: src/plan.md
+msgid "Command in the menu _Track_"
+msgstr "Befehl im Menü _Gleis_"
+
+#: src/plan.md
+msgid "What it does"
+msgstr "Was er tut"
+
+#: src/plan.md
+msgid "Cut track"
+msgstr "Gleis schneiden"
+
+#: src/plan.md
+msgid "Cuts the piece that you click in two"
+msgstr "Schneidet das Stück, das du anklickst, in zwei"
+
+#: src/plan.md
+msgid "Join"
+msgstr "Verbinden"
+
+#: src/plan.md
+msgid "Joins the free ends of two selected pieces. If they are apart, a new curve closes the gap"
+msgstr "Verbindet die freien Enden zweier ausgewählter Stücke. Liegen sie auseinander, schließt ein neuer Bogen die Lücke"
+
+#: src/plan.md
+msgid "Separate"
+msgstr "Trennen"
+
+#: src/plan.md
+msgid "Parts the selected pieces from all other track"
+msgstr "Löst die ausgewählten Stücke von allen anderen Gleisen"
+
+#: src/plan.md
+msgid "Cut in the middle"
+msgstr "In der Mitte schneiden"
+
+#: src/plan.md
+msgid "Cuts the selected piece into two halves"
+msgstr "Schneidet das ausgewählte Stück in zwei Hälften"
+
+#: src/plan.md
+msgid "Make one piece"
+msgstr "Zu einem Stück machen"
+
+#: src/plan.md
+msgid "Makes one piece of two that are joined"
+msgstr "Macht aus zwei verbundenen Stücken eines"
 
 #: src/plan.md
 msgid "Select"

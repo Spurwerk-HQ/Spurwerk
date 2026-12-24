@@ -5,14 +5,17 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_project::api::Command as Edit;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
+use spwk_project::api::Editor;
 
 use super::*;
 use crate::project_desk::Changes;
@@ -38,6 +41,8 @@ pub(super) struct Content {
     requests: Vec<String>,
     questions: Vec<FileQuestion>,
     answer: FileAnswer,
+    /// Carries edits out, if the test wants that.
+    pub(super) editor: Option<Editor>,
 }
 
 #[derive(Debug)]
@@ -55,6 +60,7 @@ impl Files {
             requests: Vec::new(),
             questions: Vec::new(),
             answer: FileAnswer::Waiting,
+            editor: None,
         })))
     }
 
@@ -78,6 +84,15 @@ impl Files {
     }
 }
 
+impl Content {
+    fn execute(&mut self, edit: Edit) {
+        if let Some(editor) = &mut self.editor {
+            editor.execute(edit).unwrap();
+            self.state.project = Arc::new(editor.project().clone());
+        }
+    }
+}
+
 impl ProjectDesk for FakeDesk {
     fn ask(&mut self, request: ProjectRequest) {
         let text = match request {
@@ -85,7 +100,11 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
-            ProjectRequest::Edit(edit) => format!("Edit {edit:?}"),
+            ProjectRequest::Edit(edit) => {
+                let text = format!("Edit {edit:?}");
+                self.files.change(|content| content.execute(edit));
+                text
+            }
             ProjectRequest::Undo => "Undo".to_owned(),
             ProjectRequest::Redo => "Redo".to_owned(),
         };

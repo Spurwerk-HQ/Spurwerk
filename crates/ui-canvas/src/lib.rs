@@ -30,3 +30,4 @@ mod selection;
 #[cfg(test)]
 mod test_plan;
 mod tile;
+mod tool;

@@ -19,6 +19,7 @@ pub use crate::plan_canvas::PlanCanvas;
 pub use crate::plan_canvas::PlanRequest;
 pub use crate::plan_canvas::PlanView;
 pub use crate::selection::Selection;
+pub use crate::tool::Tool;
 
 /// Prepares the graphics device for the plan. Without it the canvas stays empty.
 pub fn install(state: &RenderState) {

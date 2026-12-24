@@ -86,6 +86,16 @@ impl Translator {
         self.text(unit.symbol())
     }
 
+    /// Writes `length` in `unit` with its symbol, for use inside a sentence.
+    #[must_use]
+    pub fn length_with_unit(&self, length: Length, unit: LengthUnit) -> String {
+        format!(
+            "{}\u{a0}{}",
+            self.length(length, unit),
+            self.length_symbol(unit)
+        )
+    }
+
     /// Writes `length` in `unit` without its symbol.
     #[must_use]
     pub fn length(&self, length: Length, unit: LengthUnit) -> String {

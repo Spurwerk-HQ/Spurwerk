@@ -63,6 +63,11 @@ impl Look {
         self.layers.get(&piece.layer).copied()
     }
 
+    /// The gauge of track of no article, if the Project says it.
+    pub(crate) const fn new_gauge(&self) -> Option<Length> {
+        self.gauge
+    }
+
     /// The gauge of a piece, as far as it is known.
     pub(crate) fn gauge(&self, project: &Project, piece: &Piece) -> Option<Length> {
         let article = piece.source.article().and_then(|id| project.article(id));

@@ -20,8 +20,10 @@ piece-selected = Ausgewählt
 piece-locked = Gesperrt
 piece-selected-and-locked = Ausgewählt, gesperrt
 
-plan-movement = Rechts { $right } mm, oben { $up } mm
-plan-joint = Verbindet: Drehung { $angle }°, Lücke { $gap } mm
+plan-moved = Rechts { $right }, oben { $up }
+plan-joining = Verbindet: Drehung { $angle }°, Lücke { $gap }
+plan-drawn-straight = Gerade: { $length }
+plan-drawn-curve = Bogen: { $length }, Radius { $radius }
 
 ## Commands for the plan, in the menus "Edit" and "View"
 
@@ -64,3 +66,16 @@ inspector-direction = Richtung
 inspector-arrangement = Einordnung
 inspector-layer = Ebene
 inspector-locked = Gesperrt
+
+## The menu "Track"
+
+command-tool-select = Auswählen und verschieben
+command-tool-draw = Gleis zeichnen
+command-tool-cut = Gleis schneiden
+command-add-straight = Gerade anfügen
+command-add-curve-left = Bogen nach links anfügen
+command-add-curve-right = Bogen nach rechts anfügen
+command-join-track = Verbinden
+command-separate-track = Trennen
+command-halve-track = In der Mitte schneiden
+command-merge-track = Zu einem Stück machen

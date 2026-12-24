@@ -224,6 +224,7 @@ impl Editor {
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
             Command::Connect(one, other) => plan.connect(one, other, tolerance)?,
             Command::Disconnect(end) => plan.disconnect(end)?,
+            Command::Separate(pieces) => plan.separate(&pieces)?,
             Command::Bridge(one, other) => plan.bridge(one, other, new_id?, tolerance)?,
             Command::Split { piece, point } => plan.split(piece, DVec2::from(point), new_id?)?,
             Command::Merge(end) => plan.merge(end)?,

@@ -38,15 +38,19 @@ pub(crate) struct Marks<'a> {
 impl Marks<'_> {
     /// The outline of a selected piece, as it lies after `movement`.
     pub(crate) fn outline(&self, piece: &Piece, half_width: f64, movement: Placement) {
+        for curve in piece.curves() {
+            self.outline_of_curve(&curve.placed(movement), half_width);
+        }
+    }
+
+    /// The outline of track along `curve`.
+    pub(crate) fn outline_of_curve(&self, curve: &Curve, half_width: f64) {
         let stroke = self.kit.stroke(
             LengthToken::StrokeSelectionIndicator,
             ColourToken::SelectionIndicator,
         );
-        let distance = half_width + self.camera.reach(stroke.width);
-        for curve in piece.curves() {
-            let outline = self.around(&curve.placed(movement), distance);
-            self.painter.add(Shape::closed_line(outline, stroke));
-        }
+        let outline = self.around(curve, half_width + self.camera.reach(stroke.width));
+        self.painter.add(Shape::closed_line(outline, stroke));
     }
 
     /// The points on both sides of `curve` in the order of a closed line.
