@@ -47,6 +47,7 @@ pub use crate::docking::arrangement::WindowPlace;
 pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
 pub use crate::exporters::Exporters;
+pub use crate::layout_preview::LayoutPreview;
 pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;

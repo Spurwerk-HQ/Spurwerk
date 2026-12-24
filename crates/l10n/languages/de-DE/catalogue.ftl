@@ -69,6 +69,8 @@ import-failed-title = Datei nicht importiert
 import-missing = Es gibt keine Datei { $file }. Vielleicht wurde sie verschoben oder umbenannt.
 import-denied = { $file } ist geschützt und kann nicht gelesen werden.
 import-other-kind = { $file } ist eine Datei anderer Art. Wähle eine Parameterdatei.
+import-unread-version = { $file } hat die Version { $version } ihres Formats, die Spurwerk nicht liest.
+import-damaged = { $file } ist beschädigt und kann nicht importiert werden.
 import-too-large = { $file } ist größer, als eine solche Datei sein kann. Sie wird nicht importiert.
 import-unreadable = { $file } kann nicht gelesen werden.
 

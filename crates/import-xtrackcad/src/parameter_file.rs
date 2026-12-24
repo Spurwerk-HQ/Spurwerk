@@ -97,7 +97,7 @@ mod tests {
         assert_eq!(read.other_entries, 2);
         let entries = read.entries.iter();
         let entries: Vec<_> = entries
-            .map(|entry| (entry.line, entry.description.as_str()))
+            .map(|entry| (entry.line, entry.title.description.as_str()))
             .collect();
         assert_eq!(entries, [(5, "One"), (11, "Two"), (13, "Three")]);
     }

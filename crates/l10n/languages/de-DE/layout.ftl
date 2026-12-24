@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+## Opening a layout of another program as a Project
+
+import-xtrackcad-layout-name = XTrackCAD-Anlagen
+import-xtrackcad-layout-description = Öffnet Anlagen aus XTrackCAD als Projekte.
+file-type-xtc = XTrackCAD-Anlage
+file-type-xtce = XTrackCAD-Anlage mit Anhängen
+
+command-import-layout = Anlage importieren …
+layout-title = Anlage importieren
+layout-file-kind = Anlagen anderer Programme
+
+## What the file holds, before anything becomes a Project
+
+layout-found = { $count ->
+    [one] { $name } enthält { $count } Gleisstück.
+   *[other] { $name } enthält { $count } Gleisstücke.
+}
+layout-nothing = { $name } enthält kein Gleis, das importiert werden kann.
+layout-all-articles = Alle verweisen auf Artikel des Katalogs.
+layout-some-articles = { $count ->
+    [one] { $count } Stück verweist auf einen Artikel des Katalogs. Alle anderen werden freies Gleis derselben Form.
+   *[other] { $count } Stücke verweisen auf Artikel des Katalogs. Alle anderen werden freies Gleis derselben Form.
+}
+layout-no-articles = Keines verweist auf einen Artikel des Katalogs. Sie werden freies Gleis derselben Form.
+layout-advice = Damit mehr Artikel erkannt werden, brich ab, importiere sie mit Datei > Importierte Artikel und importiere die Anlage noch einmal.
+layout-problems = { $count ->
+    [one] { $count } Stelle der Datei braucht deine Aufmerksamkeit. Sie steht am Anfang der Liste.
+   *[other] { $count } Stellen der Datei brauchen deine Aufmerksamkeit. Sie stehen am Anfang der Liste.
+}
+layout-list = Inhalt der Datei
+layout-entry = In der Datei
+layout-count = Anzahl
+layout-result = Ergebnis
+layout-open = Als Projekt öffnen
+
+## The first column of that list
+
+layout-line = Zeile { $line }
+layout-whole-file = Ganze Datei
+layout-piece = { $number } – { $name }
+layout-nameless = Gleis ohne Namen
+layout-heights = Höhen
+layout-buildings = Gebäude
+layout-vehicles = Fahrzeuge
+layout-controls = Signale und Steuerung
+layout-drawings = Zeichnungen und Texte
+layout-notes = Notizen
+layout-track-look = Aussehen von Gleisen
+layout-layer-settings = Einstellungen von Ebenen
+layout-room = Größe des Raums
+layout-view = Ansicht des Plans
+layout-other = Anderer Inhalt
+
+## The last column of that list
+
+layout-recognised = Artikel des Katalogs
+layout-other-shape = Freies Gleis; der Artikel hat eine andere Form
+layout-unknown = Freies Gleis; der Artikel fehlt im Katalog
+layout-free = Freies Gleis
+layout-derived = Freies Gleis, zwischen den Enden gezeichnet
+layout-left-out = Wird ausgelassen
+layout-unshaped = Kein Gleis passt zu den Enden; das Stück wird ausgelassen
+layout-cut-off = Die Datei endet zu früh; der Rest fehlt
+layout-unknown-scale = Der Maßstab { $scale } ist unbekannt; stelle ihn in den Projekteinstellungen ein
+layout-damaged = Nicht lesbar; der Eintrag wird ausgelassen
+layout-unknown-kind = Einträge der Art { $kind } sind unbekannt; er wird ausgelassen
+layout-loose-end = Das Ende ist mit nichts verbunden; es bleibt offen
+layout-gap = Zwei verbundene Enden liegen { $gap } auseinander; sie bleiben verbunden
+layout-broken-ways = Das Gleis verfehlt seine Enden; es wird zwischen ihnen neu gezeichnet
+
+## A layout that cannot be opened
+
+layout-other-kind = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD.

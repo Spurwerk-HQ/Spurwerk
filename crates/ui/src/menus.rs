@@ -74,6 +74,7 @@ pub(crate) fn describe(
                 item(Command::File(FileCommand::SaveAs)),
                 item(Command::File(FileCommand::Export)),
                 MenuEntry::Separator,
+                item(Command::File(FileCommand::ImportLayout)),
                 item(Command::File(FileCommand::DataSets)),
                 item(Command::UpdateArticles),
                 item(Command::ProjectSettings),
@@ -204,7 +205,8 @@ mod tests {
     use crate::docking::full_screen::ScreenState;
     use crate::preferences::ShortcutChanges;
     use crate::project_desk::ProjectState;
-    use crate::situation::ExportState;
+    use crate::situation::Abilities;
+    use crate::situation::Ability;
     use crate::situation::HandState;
     use crate::workspace::Workspace;
 
@@ -227,7 +229,10 @@ mod tests {
                 layer: None,
                 grid: GridView::default(),
                 clipboard: &Clipboard::default(),
-                export: ExportState::Possible,
+                abilities: Abilities {
+                    export: Ability::Given,
+                    layout_import: Ability::Given,
+                },
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);

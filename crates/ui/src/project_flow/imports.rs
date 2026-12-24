@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The dialogs about what other programs bring into the Catalogue.
+//! The dialogs about files of other programs.
 
 use std::sync::Arc;
 
 use eframe::egui::Ui;
 use spwk_catalogue::api::CatalogueCommand;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 
@@ -16,6 +17,7 @@ use crate::data_set_dialog::DataSetDialog;
 use crate::data_set_dialog::DataSets;
 use crate::data_set_dialog::ImportOffer;
 use crate::import_dialog::ImportDialog;
+use crate::layout_dialog::LayoutDialog;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
@@ -24,7 +26,7 @@ use crate::project_flow::Step;
 impl ProjectFlow {
     /// What the user wants with a file of another program, if this build can read one.
     pub(super) fn import_goal(&self) -> Option<Goal> {
-        self.importers.first().copied().map(Goal::Import)
+        self.components.importers.first().copied().map(Goal::Import)
     }
 
     pub(super) fn data_set_dialog(
@@ -61,6 +63,26 @@ impl ProjectFlow {
         ui.request_repaint();
         Step::ShowingDataSets(dialog)
     }
+
+    /// Shows what a layout holds; the user decides whether it becomes a Project.
+    pub(super) fn layout_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        language: (&Translator, LengthUnit),
+        mut dialog: LayoutDialog,
+    ) -> Step {
+        match dialog.show(ui, kit, language) {
+            DialogOutcome::Open => Step::PreviewingLayout(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(preview) => {
+                self.desk.ask(ProjectRequest::OpenLayout(preview));
+                ui.request_repaint();
+                Step::Opening
+            }
+        }
+    }
+
     pub(super) fn import_dialog(
         &mut self,
         ui: &Ui,

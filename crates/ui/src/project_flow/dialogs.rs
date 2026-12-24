@@ -50,7 +50,7 @@ impl ProjectFlow {
             lengths,
             project: &project,
             catalogue: &catalogue,
-            exporters: &self.exporters,
+            exporters: &self.components.exporters,
             today: (self.today)(),
             languages,
         };
@@ -231,7 +231,8 @@ impl ProjectFlow {
             | ProjectNotice::NotImported(..)
             | ProjectNotice::NotAttached(..)
             | ProjectNotice::CatalogueNotSaved(_)
-            | ProjectNotice::CatalogueUnread(_) => None,
+            | ProjectNotice::CatalogueUnread(_)
+            | ProjectNotice::LayoutNotImported(..) => None,
         }
     }
 }

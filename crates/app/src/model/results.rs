@@ -18,6 +18,7 @@ use spwk_project::api::Project;
 use spwk_ui::api::ImportPreview;
 use spwk_ui::api::KeptVersion;
 use spwk_ui::api::KnownImport;
+use spwk_ui::api::LayoutPreview;
 use spwk_ui::api::MissingCollection;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::ProjectMessage;
@@ -27,6 +28,7 @@ use spwk_ui::api::UnreadSets;
 use super::Model;
 use super::Reaction;
 use super::open_project::OpenProject;
+use super::open_project::file_stem;
 use super::problems::attach_failure;
 use super::problems::import_failure;
 use super::problems::missing_part;
@@ -58,23 +60,18 @@ impl Model {
             FileResult::Previewed(file, Err(problem)) => {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
             }
-            FileResult::Changed(change, Ok(changed)) => {
-                let ChangedCatalogue { catalogue, history } = changed;
-                for project in self.projects() {
-                    project.editor.resolve(&catalogue);
-                    project.snapshot.state = None;
-                }
-                self.catalogue = catalogue;
-                self.catalogue_history = history;
-                match change {
-                    CatalogueChange::Execute(CatalogueCommand::Import(set)) => {
-                        Some(ProjectMessage::Imported(set))
-                    }
-                    CatalogueChange::Execute(CatalogueCommand::RemoveImport(_))
-                    | CatalogueChange::Undo
-                    | CatalogueChange::Redo => None,
-                }
+            FileResult::LayoutRead(file, Ok(import)) => {
+                let name = file_stem(&file);
+                let import = *import;
+                Some(ProjectMessage::Layout(Arc::new(LayoutPreview {
+                    name,
+                    import,
+                })))
             }
+            FileResult::LayoutRead(file, Err(problem)) => {
+                Some(Notice::LayoutNotImported(file.name(), import_failure(&problem)).into())
+            }
+            FileResult::Changed(change, Ok(changed)) => self.catalogue_changed(change, changed),
             FileResult::Changed(_, Err(problem)) => {
                 Some(Notice::CatalogueNotSaved(save_problem(&problem)).into())
             }
@@ -145,6 +142,27 @@ impl Model {
         }
     }
 
+    fn catalogue_changed(
+        &mut self,
+        change: CatalogueChange,
+        ChangedCatalogue { catalogue, history }: ChangedCatalogue,
+    ) -> Option<ProjectMessage> {
+        for project in self.projects() {
+            project.editor.resolve(&catalogue);
+            project.snapshot.state = None;
+        }
+        self.catalogue = catalogue;
+        self.catalogue_history = history;
+        match change {
+            CatalogueChange::Execute(CatalogueCommand::Import(set)) => {
+                Some(ProjectMessage::Imported(set))
+            }
+            CatalogueChange::Execute(CatalogueCommand::RemoveImport(_))
+            | CatalogueChange::Undo
+            | CatalogueChange::Redo => None,
+        }
+    }
+
     fn open(&mut self, opening: u64, file: FileLocation, opened: Opened<Project>) -> Reaction {
         let project = opened.scope.resolved(&self.catalogue);
         self.add(OpenProject::new(opening, Editor::new(project), Some(file)));
@@ -164,6 +182,17 @@ impl Model {
         self.add(project);
         self.tell_limits(opened.access)
     }
+
+    /// Opens an imported layout as a Project that no file holds yet.
+    pub(super) fn open_layout(&mut self, layout: &LayoutPreview) {
+        // The Catalogue may have changed since the layout was read.
+        let project = layout.import.project().clone().resolved(&self.catalogue);
+        let opening = self.next_opening();
+        let mut project = OpenProject::new(opening, Editor::recovered(project), None);
+        project.name = Some(layout.name.clone());
+        self.add(project);
+    }
+
     /// Limits what the user can do with the Project just opened, and tells what is missing.
     fn tell_limits(&mut self, access: Access) -> Reaction {
         let mut messages = Vec::new();

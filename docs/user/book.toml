@@ -36,6 +36,7 @@ copy-js = false
 "help-project-settings.html" = "projects.html#settings"
 "help-project-files.html" = "projects.html#files-in-project"
 "help-versions.html" = "projects.html#versions"
+"help-imported-layouts.html" = "projects.html#import"
 "help-plan.html" = "plan.html#move"
 "help-placing.html" = "plan.html#place"
 "help-free-track.html" = "plan.html#lay"

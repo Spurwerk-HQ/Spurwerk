@@ -4,3 +4,4 @@
 //! The interface of this crate.
 
 pub use crate::importer::XtrackcadImporter;
+pub use crate::layout_importer::XtrackcadLayoutImporter;

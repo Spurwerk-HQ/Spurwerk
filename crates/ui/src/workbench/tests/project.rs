@@ -199,6 +199,8 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::PreviewImport(importer, file) => {
                 format!("{} reads {}", importer.as_str(), file.name())
             }
+            ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
+            ProjectRequest::OpenLayout(layout) => format!("open layout {}", layout.name),
             ProjectRequest::ChangeCatalogue(CatalogueCommand::Import(set)) => {
                 format!("import {}", set.source().collection)
             }
@@ -455,7 +457,7 @@ fn an_untitled_project_is_saved_where_the_user_says() {
     let questions = window.files.0.borrow().questions.clone();
     assert_eq!(questions.len(), 1);
     assert_eq!(questions[0].purpose, purpose);
-    assert_eq!(questions[0].kind.extension, Some("spwk"));
+    assert_eq!(questions[0].kind.extensions, ["spwk"]);
 }
 
 #[test]

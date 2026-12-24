@@ -53,12 +53,18 @@ pub struct ImportedArticles {
 }
 
 /// Why nothing of a file can be imported.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ImportError {
     /// The file is of another kind.
     #[error("the file is of another kind")]
     OtherKind,
+    /// The importer does not know this version of the format.
+    #[error("the file has the unknown format version {0}")]
+    OtherVersion(String),
+    /// The file is damaged so that nothing of it can be read.
+    #[error("the file is damaged")]
+    Damaged,
     /// The file exceeds a limit of the importer.
     #[error("the file is larger than the importer allows")]
     TooLarge,

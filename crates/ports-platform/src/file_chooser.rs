@@ -35,8 +35,8 @@ pub enum FilePurpose {
 pub struct FileKind {
     /// What the user calls such files.
     pub name: String,
-    /// The extension without its dot, or `None` where every file fits.
-    pub extension: Option<&'static str>,
+    /// The extensions without their dot, the usual one first; without any, every file fits.
+    pub extensions: Vec<&'static str>,
 }
 
 /// What the user answered.
@@ -46,7 +46,7 @@ pub enum FileAnswer {
     Waiting,
     /// The user chose no file.
     Cancelled,
-    /// The user chose this file, which has the extension of the question, if that names one, when
+    /// The user chose this file, which has the usual extension of the question, if that names one, when
     /// it is written.
     Chosen(FileLocation),
     /// The platform shows no dialog.

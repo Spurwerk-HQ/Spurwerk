@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+## Opening a layout of another program as a Project
+
+# Name of the component that reads the layouts of XTrackCAD, a program for planning track. "XTrackCAD" is its name.
+import-xtrackcad-layout-name = XTrackCAD layouts
+# Hint below the name of that component.
+import-xtrackcad-layout-description = Opens layouts of XTrackCAD as Projects.
+# Type of file: files with the extension "xtc".
+file-type-xtc = XTrackCAD layout
+# Type of file: files with the extension "xtce", which hold a layout with the pictures and documents that belong to it.
+file-type-xtce = XTrackCAD layout with attachments
+
+# Command in the menu "File". It asks for a file of another program and shows the dialog layout-title.
+command-import-layout = Import layout…
+# Title of the platform's dialog for the file and of the dialog that shows what the file holds.
+layout-title = Import layout
+# Type of file in the platform's dialog: every layout of another program that can be opened.
+layout-file-kind = Layouts of other programs
+
+## What the file holds, before anything becomes a Project
+
+# First text of the dialog. $name is the name of the layout, $count the number of its pieces of track.
+layout-found = { $count ->
+    [one] { $name } holds { $count } piece of track.
+   *[other] { $name } holds { $count } pieces of track.
+}
+# The same without any track that can be opened.
+layout-nothing = { $name } holds no track that can be imported.
+# Second text: the Catalogue holds every piece as an article of a maker.
+layout-all-articles = All of it refers to articles of the Catalogue.
+# Second text: the Catalogue holds some pieces as articles. $count is their number.
+layout-some-articles = { $count ->
+    [one] { $count } piece refers to an article of the Catalogue. All others become free track of the same shape.
+   *[other] { $count } pieces refer to articles of the Catalogue. All others become free track of the same shape.
+}
+# Second text: the Catalogue holds none of the pieces.
+layout-no-articles = None of it refers to an article of the Catalogue. It becomes free track of the same shape.
+# Added where the file names articles that the Catalogue does not hold. "Imported articles" is the command command-data-sets.
+layout-advice = To have more articles recognised, cancel, import them with File > Imported articles, and import the layout again.
+# Added where something in the file is wrong or missing. $count is the number of places.
+layout-problems = { $count ->
+    [one] { $count } place in the file needs your attention. It comes first in the list.
+   *[other] { $count } places in the file need your attention. They come first in the list.
+}
+# Name of the list, for screen readers.
+layout-list = Contents of the file
+# Title of the column that names something in the file.
+layout-entry = In the file
+# Title of the column that says how often the file has it.
+layout-count = Count
+# Title of the column that says what becomes of it.
+layout-result = Result
+# Button that opens the layout as a new Project. Nothing is written to the disk.
+layout-open = Open as Project
+
+## The first column of that list
+
+# A place in the file. $line is the number of the line.
+layout-line = Line { $line }
+# In place of layout-line for what concerns the whole file.
+layout-whole-file = Whole file
+# Pieces of track with the maker's $number and the $name in the file.
+layout-piece = { $number } – { $name }
+# Pieces of track that the file does not name.
+layout-nameless = Track without a name
+# Heights of the ends of track, which make grades.
+layout-heights = Heights
+# Buildings and other objects beside the track.
+layout-buildings = Buildings
+# Locomotives and cars that stand on the track.
+layout-vehicles = Vehicles
+# Signals, sensors, switch motors and blocks.
+layout-controls = Signals and control
+# Lines, areas, dimensions and texts.
+layout-drawings = Drawings and texts
+# Notes on the plan.
+layout-notes = Notes
+# How track is drawn: hidden track, bridges, roadbed, its own colour or width.
+layout-track-look = Look of track
+# Settings of a layer beyond name, colour, visibility and lock.
+layout-layer-settings = Settings of layers
+# The size of the room or of the plan.
+layout-room = Size of the room
+# What part of the plan the other program shows.
+layout-view = View of the plan
+# Anything else that has no name here.
+layout-other = Other contents
+
+## The last column of that list
+
+# The pieces refer to an article.
+layout-recognised = Article of the Catalogue
+# The Catalogue has an article with this number, but of another shape.
+layout-other-shape = Free track; the article has another shape
+# The Catalogue has no article with this number.
+layout-unknown = Free track; the article is not in the Catalogue
+# The file names no article.
+layout-free = Free track
+# The file only says where the ends of the piece are, so the program drew the track between them.
+layout-derived = Free track, drawn between its ends
+# This has no place in a Project yet.
+layout-left-out = Is left out
+# No track can join the ends of the piece.
+layout-unshaped = No track fits the ends; the piece is left out
+# The end of the file is missing.
+layout-cut-off = The file ends too early; the rest is missing
+# $scale is the name of the scale in the file.
+layout-unknown-scale = The scale { $scale } is not known; set it in the Project settings
+# An entry that breaks the format.
+layout-damaged = Not readable; the entry is left out
+# $kind is the word with which the entry begins.
+layout-unknown-kind = Entries of the kind { $kind } are not known; it is left out
+# An end of track names a neighbour that is not there.
+layout-loose-end = The end is joined to nothing; it stays open
+# Two joined ends do not lie at the same place. $gap is the distance between them with its unit.
+layout-gap = Two joined ends lie { $gap } apart; they stay joined
+# The ways through a piece do not begin and end at its ends.
+layout-broken-ways = The track misses its ends; it is drawn between them again
+
+## A layout that cannot be opened
+
+# The file is no layout of a program whose layouts can be opened. $file is its name.
+layout-other-kind = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD.

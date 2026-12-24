@@ -165,7 +165,7 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extension, Some("xtp"));
+        assert_eq!(question.kind.extensions, ["xtp"]);
     });
     window.harness.run();
     let read = "import-xtrackcad reads example.xtp";

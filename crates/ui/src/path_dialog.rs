@@ -76,7 +76,7 @@ impl PathDialog {
             FilePurpose::Open => String::new(),
             FilePurpose::Save { suggested_name } => {
                 let name = suggested_name.replace(FORBIDDEN, "-");
-                match question.kind.extension {
+                match question.kind.extensions.first() {
                     Some(extension) => format!("{name}.{extension}"),
                     None => name,
                 }
@@ -214,7 +214,7 @@ fn place(path: &str, question: &FileQuestion) -> Option<FileLocation> {
         return None;
     }
     let is_folder = path.ends_with(['/', MAIN_SEPARATOR_STR.chars().next()?]);
-    if let Some(extension) = question.kind.extension
+    if let Some(extension) = question.kind.extensions.first()
         && matches!(question.purpose, FilePurpose::Save { .. })
         && !is_folder
         && !whole
@@ -262,7 +262,7 @@ mod tests {
             title: "Title".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: Some("spwk"),
+                extensions: vec!["spwk"],
             },
         }
     }
@@ -296,7 +296,7 @@ mod tests {
             expected
         );
         let mut any = save.clone();
-        any.kind.extension = None;
+        any.kind.extensions.clear();
         assert_eq!(named(whole("Plan"), &any), Some(whole("Plan")));
         assert_eq!(named(whole("Plan.v2"), &save), Some(whole("Plan.v2.spwk")));
         assert_eq!(named(whole(""), &save), Some(whole("")));

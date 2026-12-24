@@ -34,6 +34,8 @@ pub enum GuideTopic {
     ProjectFiles,
     /// Versions that the program kept.
     Versions,
+    /// Opening layouts of other programs.
+    ImportedLayouts,
     /// The track plan and how to change it.
     Plan,
     /// Laying articles.

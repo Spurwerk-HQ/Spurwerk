@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The lines that describe the track of an article, in parameter files and in layouts.
+
+use glam::DVec2;
+use spwk_geometry::api::Bezier;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+
+use crate::words::Words;
+
+/// The kinds of lines that draw something beside the track.
+const DRAWING: &str = "ABFGHLMQYZ";
+/// The kinds of lines that only tell something.
+const REMARKS: &str = "DTUX";
+/// The lines around arcs that only approximate the curve before them.
+const APPROXIMATION: [&str; 2] = ["SUBSEGS", "SUBSEND"];
+
+/// A position of the moving parts with the ways that are open in it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Path {
+    pub(crate) name: String,
+    /// The numbers of the parts along each way, from 1; a negative one is passed backwards.
+    pub(crate) ways: Vec<Vec<isize>>,
+}
+
+/// Track in millimetres about its origin.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct TrackBody {
+    /// The endpoints, looking away from the track.
+    pub(crate) endpoints: Vec<Pose>,
+    /// Everything that is drawn, as the paths count it; only track has a curve.
+    pub(crate) parts: Vec<Option<Curve>>,
+    pub(crate) paths: Vec<Path>,
+    is_approximation: bool,
+}
+
+impl TrackBody {
+    /// Adds what a line says; `None` if it cannot be read.
+    pub(crate) fn add(&mut self, line: &str) -> Option<()> {
+        let mut words = Words::new(line);
+        let kind = words.word()?;
+        if APPROXIMATION.contains(&kind) {
+            self.is_approximation = !self.is_approximation;
+            return Some(());
+        }
+        if self.is_approximation {
+            return Some(());
+        }
+        let letter = kind.chars().next()?;
+        // From version 3 on a height follows every point.
+        let has_heights = kind
+            .get(letter.len_utf8()..)
+            .and_then(|version| version.parse::<u32>().ok())
+            .is_some_and(|version| version >= 3);
+        match letter {
+            'E' => self.endpoints.push(endpoint(&mut words)?),
+            'S' => self.parts.push(Some(straight(&mut words, has_heights)?)),
+            'C' => self.parts.push(Some(arc(&mut words, has_heights)?)),
+            'W' => {
+                skip_stroke(&mut words)?;
+                self.parts.push(Some(bezier(&mut words)?));
+            }
+            'P' => self.paths.push(path(&mut words)?),
+            // The points of the polygon in the lines before.
+            letter if letter.is_ascii_digit() || "-.".contains(letter) => {}
+            letter if DRAWING.contains(letter) => self.parts.push(None),
+            letter if REMARKS.contains(letter) => {}
+            _ => return None,
+        }
+        Some(())
+    }
+}
+
+/// The curve with the next four points, which never have heights.
+pub(crate) fn bezier(words: &mut Words<'_>) -> Option<Curve> {
+    let mut points = [DVec2::ZERO; 4];
+    for place in &mut points {
+        *place = point_of(words, false)?;
+    }
+    Curve::bezier(Bezier(points)).ok()
+}
+
+fn skip_stroke(words: &mut Words<'_>) -> Option<()> {
+    let _colour = words.word()?;
+    let _width = words.word()?;
+    Some(())
+}
+/// An endpoint, looking away from the track.
+pub(crate) fn endpoint(words: &mut Words<'_>) -> Option<Pose> {
+    let [x, y, bearing] = words.numbers()?;
+    Some(Pose::new(point(x, y), direction(bearing)))
+}
+
+fn straight(words: &mut Words<'_>, has_heights: bool) -> Option<Curve> {
+    skip_stroke(words)?;
+    let start = point_of(words, has_heights)?;
+    let end = point_of(words, has_heights)?;
+    Curve::between(start, end).ok()
+}
+
+/// The arc about a centre, which begins at a bearing seen from there and turns clockwise. The sign
+/// of the radius only tells XTrackCAD which end comes first.
+fn arc(words: &mut Words<'_>, has_heights: bool) -> Option<Curve> {
+    skip_stroke(words)?;
+    let radius = words.number()?;
+    let centre = point_of(words, has_heights)?;
+    let [bearing, turn] = words.numbers()?;
+    let bearing = if turn < 0.0 { bearing + turn } else { bearing };
+    let radius = Length::from_inches(radius.abs());
+    let outwards = Pose::new(centre, direction(bearing)).tangent();
+    let start = Pose::new(
+        centre + outwards * radius.millimetres(),
+        direction(bearing + 90.0),
+    );
+    Curve::arc(start, radius, Side::Right, Angle::from_degrees(turn.abs())).ok()
+}
+
+/// A name and the numbers of the curves, with zeros between the ways.
+fn path(words: &mut Words<'_>) -> Option<Path> {
+    let name = words.quoted()?.into_owned();
+    let mut ways = vec![Vec::new()];
+    while let Some(word) = words.word() {
+        match (word.parse().ok()?, ways.last_mut()) {
+            (0, _) => ways.push(Vec::new()),
+            (number, Some(way)) => way.push(number),
+            (_, None) => return None,
+        }
+    }
+    ways.retain(|way| !way.is_empty());
+    Some(Path { name, ways })
+}
+
+fn point_of(words: &mut Words<'_>, has_heights: bool) -> Option<DVec2> {
+    let [x, y] = words.numbers()?;
+    if has_heights {
+        words.number()?;
+    }
+    Some(point(x, y))
+}
+
+/// The point at these inches.
+pub(crate) fn point(x: f64, y: f64) -> DVec2 {
+    let millimetres = |inches| Length::from_inches(inches).millimetres();
+    DVec2::from_array([millimetres(x), millimetres(y)])
+}
+
+/// The direction of a bearing, which is counted in degrees clockwise from north.
+pub(crate) fn direction(bearing: f64) -> Angle {
+    Angle::from_degrees(90.0 - bearing)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_curve_of_four_points_hides_its_approximation() {
+        let mut body = TrackBody::default();
+        for line in [
+            "W3 0 0.0 0 0 1 0 2 1 3 1",
+            "SUBSEGS",
+            "C 0 0.0 -72.0 1.0 2.0 229.0 13.0",
+            "SUBSEND",
+            "S 0 0 3 1 4 1",
+        ] {
+            assert_eq!(body.add(line), Some(()), "{line}");
+        }
+        let [Some(curve), Some(_)] = body.parts.as_slice() else {
+            panic!("{body:?}");
+        };
+        let end = curve.end();
+        assert!(end.position.distance(DVec2::new(76.2, 25.4)) < 1e-9);
+        assert!(end.direction.radians().abs() < 1e-9);
+    }
+}

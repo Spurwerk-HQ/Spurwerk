@@ -22,6 +22,7 @@ mod attachments;
 mod catalogue;
 mod checks;
 mod exports;
+mod layouts;
 mod several;
 mod versions;
 

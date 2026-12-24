@@ -52,6 +52,7 @@ mod imported_track;
 mod imports;
 mod joining;
 mod layers;
+mod layouts;
 mod parts;
 mod paths;
 mod plan;
@@ -176,6 +177,7 @@ impl Start {
             places: files.places(),
             exporters: self.exporters,
             importers: vec![imports::IMPORTER],
+            layout_importers: vec![layouts::IMPORTER],
             today: exports::today,
             browser: Box::new(FakeBrowser {
                 opened: Rc::clone(&opened),

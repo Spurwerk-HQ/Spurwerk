@@ -29,6 +29,22 @@ This version cannot show the system's dialog for choosing a file yet. It asks fo
 instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save,
 says when the folder does not exist and asks before it replaces a file.
 
+## Open a layout from XTrackCAD {#import}
+
+Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with
+their attachments. Import the parameter files with the track that you use first; see
+[Import articles from XTrackCAD](articles.md#import).
+
+1. Choose *File > Import layout…* and choose the file.
+2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
+   the pieces of track and at last everything that is left out, such as heights, buildings and vehicles.
+3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The file
+   of XTrackCAD stays as it is.
+
+A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
+piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
+what the other program called it. Joined track stays joined, even across a small gap.
+
 ## Set scale, gauge and limits {#settings}
 
 *File > Project settings…* holds what applies to the whole layout:

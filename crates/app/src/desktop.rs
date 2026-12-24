@@ -73,7 +73,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             importers: Importers::built_in(),
         };
         let exporters = formats.exporters.descriptors();
-        let importers = formats.importers.descriptors();
+        let importers = formats.importers.of_articles();
+        let layout_importers = formats.importers.of_layouts();
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &session.log)?;
         desk.ask(ProjectRequest::Autosave(preferences.autosave));
@@ -92,6 +93,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,
             importers,
+            layout_importers,
             today,
             browser: Box::new(browser),
             has_x11,

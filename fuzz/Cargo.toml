@@ -20,14 +20,17 @@ language = ["crates/l10n/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
 theme = ["crates/theme/"]
 xtrackcad = ["crates/import-xtrackcad/"]
+xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
+spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
 spwk-l10n = { path = "../crates/l10n" }
+spwk-layout-import = { path = "../crates/layout-import" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
@@ -85,6 +88,13 @@ bench = false
 [[bin]]
 name = "xtrackcad"
 path = "fuzz_targets/xtrackcad.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xtrackcad-layout"
+path = "fuzz_targets/xtrackcad_layout.rs"
 test = false
 doc = false
 bench = false

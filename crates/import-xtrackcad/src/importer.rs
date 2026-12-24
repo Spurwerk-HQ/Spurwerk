@@ -34,7 +34,7 @@ use crate::parameter_file::ParameterFile;
 use crate::scales;
 use crate::shape;
 
-const TOOL: &str = "XTrackCAD";
+pub(crate) const TOOL: &str = "XTrackCAD";
 /// The language tag of names whose language the file does not tell (RFC 5646 §4.1).
 const UNDETERMINED: &str = "und";
 
@@ -85,10 +85,14 @@ impl CatalogueImporter for XtrackcadImporter {
             match track(entry) {
                 Ok(track) => articles.push(article(entry, ids.id(entry), track, origin.clone())),
                 Err(reason) => skipped.push(SkippedEntry {
-                    name: [&*entry.brand, &*entry.description, &*entry.number]
-                        .join(" ")
-                        .trim()
-                        .to_owned(),
+                    name: [
+                        &*entry.title.brand,
+                        &*entry.title.description,
+                        &*entry.title.number,
+                    ]
+                    .join(" ")
+                    .trim()
+                    .to_owned(),
                     line: entry.line,
                     reason,
                 }),
@@ -107,7 +111,7 @@ fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
         return Err(SkipReason::Unreadable);
     }
     let (scale, gauge) = scales::scale(&entry.scale).ok_or(SkipReason::Scale)?;
-    let geometry = shape::geometry(entry).map_err(|_unusable| SkipReason::Shape)?;
+    let geometry = shape::geometry(&entry.track).map_err(|_unusable| SkipReason::Shape)?;
     Ok(TrackArticle {
         scale,
         gauge,
@@ -119,15 +123,15 @@ fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
 }
 
 fn article(entry: &Entry, id: ArticleId, track: TrackArticle, origin: ArticleOrigin) -> Article {
-    let number = (!entry.number.is_empty()).then(|| ArticleNumber {
-        brand: entry.brand.clone(),
-        number: entry.number.clone(),
+    let number = (!entry.title.number.is_empty()).then(|| ArticleNumber {
+        brand: entry.title.brand.clone(),
+        number: entry.title.number.clone(),
         status: NumberStatus::Current,
     });
-    let name = if entry.description.is_empty() {
-        &entry.number
+    let name = if entry.title.description.is_empty() {
+        &entry.title.number
     } else {
-        &entry.description
+        &entry.title.description
     };
     Article {
         id,
@@ -150,7 +154,9 @@ impl<'a> Ids<'a> {
     fn of(entries: &'a [Entry]) -> Self {
         let mut counts = BTreeMap::new();
         for entry in entries {
-            *counts.entry((&*entry.brand, &*entry.number)).or_default() += 1;
+            *counts
+                .entry((&*entry.title.brand, &*entry.title.number))
+                .or_default() += 1;
         }
         Self { counts }
     }
@@ -158,16 +164,18 @@ impl<'a> Ids<'a> {
     /// The ID by the maker and the number, or by everything that the entry calls itself if the
     /// file does not tell its articles apart by their numbers.
     fn id(&self, entry: &Entry) -> ArticleId {
-        let count = self.counts.get(&(&*entry.brand, &*entry.number));
-        if !entry.number.is_empty() && count == Some(&1) {
-            return ArticleId::imported(&[TOOL, &entry.brand, &entry.number]);
+        let count = self
+            .counts
+            .get(&(&*entry.title.brand, &*entry.title.number));
+        if !entry.title.number.is_empty() && count == Some(&1) {
+            return ArticleId::imported(&[TOOL, &entry.title.brand, &entry.title.number]);
         }
         ArticleId::imported(&[
             TOOL,
-            &entry.brand,
-            &entry.number,
+            &entry.title.brand,
+            &entry.title.number,
             &entry.scale,
-            &entry.description,
+            &entry.title.description,
         ])
     }
 }

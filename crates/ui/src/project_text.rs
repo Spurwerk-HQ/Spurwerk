@@ -20,6 +20,7 @@ use spwk_ui_kit::api::Platform;
 use crate::attachment_text;
 use crate::catalogue_text;
 use crate::command;
+use crate::layout_text;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
@@ -229,7 +230,11 @@ pub(crate) fn notice(
         ),
         ProjectNotice::NotImported(file, failure) => (
             MessageId::new("import-failed-title"),
-            vec![catalogue_text::not_imported(file, *failure, translator)],
+            vec![catalogue_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::LayoutNotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![layout_text::not_imported(file, failure, translator)],
         ),
         ProjectNotice::NotAttached(file, failure) => (
             MessageId::new("attach-failed-title"),

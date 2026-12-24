@@ -107,6 +107,10 @@ import-missing = There is no file { $file }. It may have been moved or renamed.
 import-denied = { $file } is protected and cannot be read.
 # The content is not what the ending of the name promises. $file as above.
 import-other-kind = { $file } is a file of another kind. Choose a parameter file.
+# Another version of the other program wrote the file. $file as above, $version is the version of the format.
+import-unread-version = { $file } has version { $version } of its format, which Spurwerk does not read.
+# The content contradicts itself. $file as above.
+import-damaged = { $file } is damaged and cannot be imported.
 # The file is over the limit of its kind. $file as above.
 import-too-large = { $file } is larger than such a file can be. It is not imported.
 # The system cannot read the file for another reason. $file as above.

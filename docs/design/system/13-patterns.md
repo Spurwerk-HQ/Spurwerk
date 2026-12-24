@@ -192,6 +192,13 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   joints that come apart first, then every value with its state in the Project and in the Catalogue.
   The default button "Update" is one edit, which undo takes back. Without a difference, the dialog
   says so and has no such button.
+- "Import layout…" in the menu "File" asks for the layout of another program. A dialog with a table,
+  as wide as one with a preview, says how many pieces of track the file holds and how many of them are
+  articles of the Catalogue. The table begins with the entries that need attention, each with its
+  line; the pieces follow by their number and name, those that are no article first, each group with
+  its count and what becomes of it; the kinds of things that are left out come last, with their count.
+  The default button "Open as Project" opens the result beside the other Projects, unsaved and named
+  after the file; without anything to open it is missing.
 
 ## 14. Asking for a file
 

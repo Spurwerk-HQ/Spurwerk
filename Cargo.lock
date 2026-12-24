@@ -3491,6 +3491,7 @@ dependencies = [
  "spwk-image-decoder",
  "spwk-import-xtrackcad",
  "spwk-l10n",
+ "spwk-layout-import",
  "spwk-plan-check",
  "spwk-platform-native",
  "spwk-ports-component",
@@ -3728,10 +3729,13 @@ dependencies = [
  "proptest",
  "spwk-catalogue",
  "spwk-geometry",
+ "spwk-layout-import",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-shared-kernel",
  "spwk-testkit",
+ "spwk-track",
+ "zip",
 ]
 
 [[package]]
@@ -3744,6 +3748,21 @@ dependencies = [
  "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "spwk-layout-import"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3784,9 +3803,11 @@ version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
  "spwk-document",
+ "spwk-geometry",
  "spwk-ports-component",
  "spwk-project",
  "spwk-shared-kernel",
+ "spwk-track",
  "thiserror 2.0.21",
 ]
 
@@ -3922,6 +3943,7 @@ dependencies = [
  "spwk-geometry",
  "spwk-image-decoder",
  "spwk-l10n",
+ "spwk-layout-import",
  "spwk-plan-check",
  "spwk-ports-component",
  "spwk-ports-interchange",

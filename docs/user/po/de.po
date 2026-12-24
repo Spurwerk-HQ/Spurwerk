@@ -760,6 +760,30 @@ msgid "This version cannot show the system's dialog for choosing a file yet. It 
 msgstr "Diese Version kann den Dialog des Systems zum Auswählen einer Datei noch nicht zeigen. Sie fragt stattdessen nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
+msgid "Open a layout from XTrackCAD"
+msgstr "Eine Anlage aus XTrackCAD öffnen"
+
+#: src/projects.md
+msgid "Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD als Projekte. Die Dateien haben die Endung `.xtc` oder, mit ihren Anhängen, `.xtce`. Importiere vorher die Parameterdateien mit den Gleisen, die du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+
+#: src/projects.md
+msgid "Choose _File > Import layout…_ and choose the file."
+msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
+
+#: src/projects.md
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track and at last everything that is left out, such as heights, buildings and vehicles."
+msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die deine Aufmerksamkeit brauchen, mit ihrer Zeile. Dann kommen die Gleisstücke und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
+
+#: src/projects.md
+msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The file of XTrackCAD stays as it is."
+msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die Datei von XTrackCAD bleibt, wie sie ist."
+
+#: src/projects.md
+msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
+msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+
+#: src/projects.md
 msgid "Set scale, gauge and limits"
 msgstr "Maßstab, Spurweite und Grenzen festlegen"
 

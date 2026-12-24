@@ -11,6 +11,8 @@ use spwk_attachment::api::Attachment;
 use spwk_attachment::api::AttachmentError;
 use spwk_catalogue::api::Catalogue;
 use spwk_image_decoder::api::Thumbnail;
+use spwk_layout_import::api::LayoutImport;
+use spwk_layout_import::api::LayoutImportError;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ExportError;
 use spwk_ports_interchange::api::ImportError;
@@ -117,6 +119,8 @@ pub(crate) enum FileJob {
     Note(VersionNote),
     /// Reads what a file of another program would bring into the Catalogue.
     Preview(ComponentId, FileLocation),
+    /// Reads a layout of another program.
+    ReadLayout(FileLocation),
     /// Changes the Catalogue.
     Change(CatalogueChange),
 }
@@ -162,6 +166,8 @@ pub(crate) enum FileResult {
     Noted,
     /// This is what an import would bring.
     Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
+    /// This is the layout in the file.
+    LayoutRead(FileLocation, Result<Box<LayoutImport>, FileProblem>),
     /// The Catalogue after a change, if it was made.
     Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
 }
@@ -184,6 +190,9 @@ pub(crate) enum FileProblem {
     /// The file is not imported.
     #[error(transparent)]
     Import(#[from] ImportError),
+    /// The imported layout contradicts itself.
+    #[error(transparent)]
+    Layout(#[from] LayoutImportError),
     /// The file cannot belong to a note.
     #[error(transparent)]
     Attachment(#[from] AttachmentError),
@@ -342,6 +351,11 @@ impl FileWorker<'_> {
                 let read = self.catalogue.preview(importer, &file);
                 self.note("not imported", read.as_ref().err());
                 FileResult::Previewed(file, read)
+            }
+            FileJob::ReadLayout(file) => {
+                let read = self.catalogue.read_layout(&file);
+                self.note("layout not imported", read.as_ref().err());
+                FileResult::LayoutRead(file, read.map(Box::new))
             }
             FileJob::Change(change) => {
                 let changed = self.catalogue.change(change.clone());

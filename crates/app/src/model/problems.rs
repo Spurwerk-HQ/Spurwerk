@@ -54,6 +54,7 @@ pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Layout(_)
         | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
@@ -77,6 +78,7 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Layout(_)
         | FileProblem::Attachment(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
@@ -84,7 +86,7 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
     }
 }
 
-pub(super) const fn import_failure(problem: &FileProblem) -> ImportFailure {
+pub(super) fn import_failure(problem: &FileProblem) -> ImportFailure {
     match problem {
         FileProblem::File(FileError::NotFound) => ImportFailure::Missing,
         FileProblem::File(FileError::Denied) => ImportFailure::Denied,
@@ -92,6 +94,12 @@ pub(super) const fn import_failure(problem: &FileProblem) -> ImportFailure {
             ImportFailure::TooLarge
         }
         FileProblem::Import(ImportError::OtherKind) => ImportFailure::OtherKind,
+        FileProblem::Import(ImportError::OtherVersion(version)) => {
+            ImportFailure::OtherVersion(version.clone())
+        }
+        FileProblem::Import(ImportError::Damaged) | FileProblem::Layout(_) => {
+            ImportFailure::Damaged
+        }
         FileProblem::File(_)
         | FileProblem::Read(_)
         | FileProblem::Write(_)
@@ -117,6 +125,7 @@ pub(super) fn attach_failure(problem: &FileProblem) -> AttachFailure {
         | FileProblem::Write(_)
         | FileProblem::Export(_)
         | FileProblem::Import(_)
+        | FileProblem::Layout(_)
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Versions(_)

@@ -227,6 +227,11 @@ impl Model {
             }
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
+            ProjectRequest::ReadLayout(file) => Some(FileJob::ReadLayout(file)),
+            ProjectRequest::OpenLayout(layout) => {
+                self.open_layout(&layout);
+                None
+            }
             ProjectRequest::ChangeCatalogue(command) => {
                 Some(FileJob::Change(CatalogueChange::Execute(command)))
             }

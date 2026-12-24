@@ -10,22 +10,26 @@ use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Shape;
 
-use crate::entry::Entry;
+use crate::track_body::TrackBody;
 
-/// The shape of the track of `entry`.
+/// The shape of `track`.
 ///
 /// # Errors
 ///
 /// The error says why no track comes of it.
-pub(crate) fn geometry(entry: &Entry) -> Result<TrackGeometry, TrackGeometryError> {
-    let positions = entry.paths.iter().map(|path| {
-        let ways = path.ways.iter().map(|way| joined(way, &entry.parts));
+pub(crate) fn geometry(track: &TrackBody) -> Result<TrackGeometry, TrackGeometryError> {
+    let positions = ways(track).ok_or(TrackGeometryError::NoRoute)?;
+    TrackGeometry::new(track.endpoints.clone(), positions)
+}
+
+/// The curves of each way in each position; `None` if a path names something that is no track.
+pub(crate) fn ways(track: &TrackBody) -> Option<Vec<(String, Vec<Vec<Curve>>)>> {
+    let positions = track.paths.iter().map(|path| {
+        let ways = path.ways.iter().map(|way| joined(way, &track.parts));
         let ways = ways.collect::<Option<Vec<_>>>()?;
         Some((path.name.clone(), ways))
     });
-    let positions = positions.collect::<Option<Vec<_>>>();
-    let positions = positions.ok_or(TrackGeometryError::NoRoute)?;
-    TrackGeometry::new(entry.endpoints.clone(), positions)
+    positions.collect()
 }
 
 /// The track with these numbers, each turned so that it goes on where the one before ends.

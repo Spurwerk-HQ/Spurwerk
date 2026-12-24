@@ -51,6 +51,7 @@ use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
+use crate::project_flow::Components;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::refit_dialog::RefitDialog;
@@ -184,7 +185,11 @@ impl Workbench {
             project: ProjectFlow::new(
                 setup.desk,
                 FileRequest::new(setup.chooser, setup.places),
-                (setup.exporters, setup.importers),
+                Components {
+                    exporters: setup.exporters,
+                    importers: setup.importers,
+                    layout_importers: setup.layout_importers,
+                },
                 setup.today,
             ),
             title: TITLE.to_owned(),

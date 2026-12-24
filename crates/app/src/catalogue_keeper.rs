@@ -10,6 +10,7 @@ use spwk_catalogue::api::CatalogueCommand;
 use spwk_catalogue::api::CatalogueEditor;
 use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
+use spwk_layout_import::api::LayoutImport;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::ByteLimit;
@@ -115,6 +116,14 @@ impl<'a> CatalogueKeeper<'a> {
         let importer = self.importers.find(importer)?;
         let limit = ByteLimit::new(importer.size_limit());
         Ok(importer.read(&self.files.read(file, limit)?)?)
+    }
+
+    /// Reads the layout in `file` and finds its pieces in the Catalogue.
+    pub(crate) fn read_layout(&self, file: &FileLocation) -> Result<LayoutImport, FileProblem> {
+        let importer = self.importers.for_layout(file)?;
+        let limit = ByteLimit::new(importer.size_limit());
+        let layout = importer.read(&self.files.read(file, limit)?)?;
+        Ok(LayoutImport::new(layout, &self.catalogue())?)
     }
 
     /// Changes the Catalogue on the disk and returns the new one.

@@ -196,7 +196,7 @@ impl Window {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
             };
-            assert_eq!(question.kind.extension, Some(extension));
+            assert_eq!(question.kind.extensions, [extension]);
             assert!(matches!(question.purpose, FilePurpose::Save { .. }));
             content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
         });

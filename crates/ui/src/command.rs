@@ -21,7 +21,7 @@ use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
 use crate::project_flow::FileCommand;
 use crate::project_text;
-use crate::situation::ExportState;
+use crate::situation::Ability;
 use crate::situation::Situation;
 use crate::tool_command;
 use crate::tool_command::DRAWING_TOOLS;
@@ -91,6 +91,7 @@ impl Command {
             Self::File(FileCommand::Save),
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
+            Self::File(FileCommand::ImportLayout),
             Self::File(FileCommand::DataSets),
             Self::File(FileCommand::Projects),
             Self::File(FileCommand::Close),
@@ -128,6 +129,7 @@ impl Command {
             Self::File(FileCommand::Save) => "save",
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
+            Self::File(FileCommand::ImportLayout) => "import-layout",
             Self::File(FileCommand::DataSets) => "data-sets",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
@@ -161,6 +163,7 @@ impl Command {
             Self::File(FileCommand::Save) => MessageId::new("command-save"),
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
+            Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
@@ -202,7 +205,11 @@ impl Command {
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
             Self::File(FileCommand::Export) => {
-                situation.export == ExportState::Possible && state.access == ProjectAccess::Editable
+                situation.abilities.export == Ability::Given
+                    && state.access == ProjectAccess::Editable
+            }
+            Self::File(FileCommand::ImportLayout) => {
+                situation.abilities.layout_import == Ability::Given
             }
             Self::File(
                 FileCommand::New
@@ -245,7 +252,12 @@ impl Command {
                 | Self::Track(_)
                 | Self::Drawing(_)
                 | Self::Arrange(_)
-                | Self::File(FileCommand::Versions | FileCommand::Export | FileCommand::DataSets)
+                | Self::File(
+                    FileCommand::Versions
+                    | FileCommand::Export
+                    | FileCommand::ImportLayout
+                    | FileCommand::DataSets,
+                )
                 | Self::UpdateArticles
                 | Self::ProjectSettings,
                 _,

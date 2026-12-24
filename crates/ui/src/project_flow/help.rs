@@ -26,6 +26,7 @@ impl Notice {
                 ProjectNotice::NotImported(..) | ProjectNotice::CatalogueNotSaved(_) => {
                     GuideTopic::Imports
                 }
+                ProjectNotice::LayoutNotImported(..) => GuideTopic::ImportedLayouts,
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
                 ProjectNotice::NotKept(_) => GuideTopic::Versions,
@@ -47,6 +48,7 @@ impl Step {
             Self::Choosing(goal) => goal.topic(),
             Self::Listing(_) => GuideTopic::Versions,
             Self::Exporting(_) => GuideTopic::Export,
+            Self::PreviewingLayout(_) => GuideTopic::ImportedLayouts,
             Self::ShowingDataSets(_) | Self::Importing(_) => GuideTopic::Imports,
             Self::ShowingAttachments(_) | Self::Describing(_) | Self::Attaching(_) => {
                 GuideTopic::ProjectFiles
@@ -66,6 +68,7 @@ impl Goal {
             Self::Open | Self::Save(_) => GuideTopic::Project,
             Self::Export(_) => GuideTopic::Export,
             Self::Import(_) => GuideTopic::Imports,
+            Self::ImportLayout => GuideTopic::ImportedLayouts,
             Self::Attach(_) | Self::ExportAttachment(_) => GuideTopic::ProjectFiles,
         }
     }

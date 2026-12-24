@@ -107,7 +107,7 @@ fn the_keyboard_alone_attaches_and_describes_a_photo() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extension, None);
+        assert_eq!(question.kind.extensions, Vec::<&str>::new());
     });
     window.harness.run();
     let asked = window.files.requests().pop().unwrap();
@@ -165,7 +165,7 @@ fn a_file_is_exported_with_its_title_and_removed() {
         let question = content.questions.last().unwrap();
         let suggested_name = "Wiring".to_owned();
         assert_eq!(question.purpose, FilePurpose::Save { suggested_name });
-        assert_eq!(question.kind.extension, Some("txt"));
+        assert_eq!(question.kind.extensions, ["txt"]);
     });
     window.harness.run();
     let asked = window.files.requests().pop().unwrap();

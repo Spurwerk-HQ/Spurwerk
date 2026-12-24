@@ -48,15 +48,21 @@ pub(crate) fn missing(missing: &[MissingCollection], translator: &Translator) ->
 }
 
 /// Says why `file` is not imported.
-pub(crate) fn not_imported(file: &str, failure: ImportFailure, translator: &Translator) -> String {
+pub(crate) fn not_imported(file: &str, failure: &ImportFailure, translator: &Translator) -> String {
+    let mut arguments = Arguments::new().text("file", file);
     let id = match failure {
         ImportFailure::Missing => MessageId::new("import-missing"),
         ImportFailure::Denied => MessageId::new("import-denied"),
         ImportFailure::OtherKind => MessageId::new("import-other-kind"),
+        ImportFailure::OtherVersion(version) => {
+            arguments = arguments.text("version", version);
+            MessageId::new("import-unread-version")
+        }
+        ImportFailure::Damaged => MessageId::new("import-damaged"),
         ImportFailure::TooLarge => MessageId::new("import-too-large"),
         ImportFailure::Unreadable => MessageId::new("import-unreadable"),
     };
-    translator.text_with(id, &Arguments::new().text("file", file))
+    translator.text_with(id, &arguments)
 }
 
 /// Says why the Catalogue stays as it was.

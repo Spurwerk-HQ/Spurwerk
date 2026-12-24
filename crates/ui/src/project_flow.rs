@@ -22,6 +22,7 @@ use spwk_document::api::Date;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
+use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_ui_kit::api::Kit;
@@ -36,6 +37,7 @@ use crate::export_dialog::ExportDialog;
 use crate::exporters::Exporters;
 use crate::file_request::FileRequest;
 use crate::import_dialog::ImportDialog;
+use crate::layout_dialog::LayoutDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectDesk;
@@ -44,7 +46,8 @@ use crate::project_desk::ProjectRequest;
 use crate::project_desk::ProjectState;
 use crate::project_desk::Work;
 use crate::project_list_dialog::ProjectListDialog;
-use crate::situation::ExportState;
+use crate::situation::Abilities;
+use crate::situation::Ability;
 use crate::version_dialog::VersionDialog;
 
 /// How often the window asks whether a file is read, written or chosen.
@@ -61,6 +64,8 @@ pub(crate) enum FileCommand {
     SaveAs,
     /// Writes the Project for other programs and people.
     Export,
+    /// Opens a layout of another program.
+    ImportLayout,
     /// Lists what was imported into the Catalogue.
     DataSets,
     /// Lists the open Projects.
@@ -86,6 +91,7 @@ enum Goal {
     Save(Option<Next>),
     Export(Export),
     Import(CatalogueImporterDescriptor),
+    ImportLayout,
     /// Adding a file to this note.
     Attach(ObjectId),
     /// Writing a file of a note.
@@ -112,6 +118,8 @@ enum Step {
     ShowingDataSets(DataSetDialog),
     /// Shows what an import would bring.
     Importing(ImportDialog),
+    /// Shows what a layout of another program holds.
+    PreviewingLayout(LayoutDialog),
     /// Shows the files of a note.
     ShowingAttachments(AttachmentDialog),
     /// Asks what a file of a note is.
@@ -150,13 +158,20 @@ enum Answer {
     Discard,
 }
 
+/// What this build holds to read and write files of other programs.
+#[derive(Debug)]
+pub(crate) struct Components {
+    pub(crate) exporters: Exporters,
+    pub(crate) importers: Vec<CatalogueImporterDescriptor>,
+    pub(crate) layout_importers: Vec<LayoutImporterDescriptor>,
+}
+
 /// The open Project, with what the user is about to do with it.
 #[derive(Debug)]
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
     files: FileRequest,
-    exporters: Exporters,
-    importers: Vec<CatalogueImporterDescriptor>,
+    components: Components,
     today: fn() -> Option<Date>,
     step: Step,
     notice: Option<Notice>,
@@ -172,14 +187,13 @@ impl ProjectFlow {
     pub(crate) fn new(
         desk: Box<dyn ProjectDesk>,
         files: FileRequest,
-        (exporters, importers): (Exporters, Vec<CatalogueImporterDescriptor>),
+        components: Components,
         today: fn() -> Option<Date>,
     ) -> Self {
         Self {
             desk,
             files,
-            exporters,
-            importers,
+            components,
             today,
             step: Step::Idle,
             notice: None,
@@ -194,11 +208,16 @@ impl ProjectFlow {
         self.desk.state()
     }
 
-    pub(crate) fn export_state(&self) -> ExportState {
-        if self.exporters.contents().is_empty() {
-            ExportState::Missing
-        } else {
-            ExportState::Possible
+    /// Whether the user can export something and import layouts.
+    pub(crate) fn abilities(&self) -> Abilities {
+        let Components {
+            exporters,
+            layout_importers,
+            ..
+        } = &self.components;
+        Abilities {
+            export: Ability::given(!exporters.contents().is_empty()),
+            layout_import: Ability::given(!layout_importers.is_empty()),
         }
     }
 
@@ -242,8 +261,11 @@ impl ProjectFlow {
             }
             FileCommand::Versions => self.step = Step::Listing(VersionDialog::default()),
             FileCommand::Export => {
-                let dialog = ExportDialog::new(&self.exporters);
+                let dialog = ExportDialog::new(&self.components.exporters);
                 self.step = Step::Exporting(Box::new(dialog));
+            }
+            FileCommand::ImportLayout => {
+                self.step = self.choose(Goal::ImportLayout, translator);
             }
             FileCommand::DataSets => {
                 self.step = Step::ShowingDataSets(DataSetDialog::default());
@@ -297,6 +319,9 @@ impl ProjectFlow {
             }
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
             Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
+            Step::PreviewingLayout(dialog) => {
+                self.layout_dialog(ui, kit, (translator, lengths), dialog)
+            }
             Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
             Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
             step @ (Step::Idle
@@ -343,6 +368,7 @@ impl ProjectFlow {
             | Step::Exporting(_)
             | Step::ShowingDataSets(_)
             | Step::Importing(_)
+            | Step::PreviewingLayout(_)
             | Step::ShowingAttachments(_)
             | Step::Describing(_)
             | Step::Attaching(_)

@@ -49,6 +49,7 @@ desktop = [
     "dep:spwk-format-project",
     "dep:spwk-image-decoder",
     "dep:spwk-import-xtrackcad",
+    "dep:spwk-layout-import",
     "dep:spwk-plan-check",
     "dep:spwk-ports-component",
     "dep:spwk-ports-interchange",
@@ -77,6 +78,7 @@ spwk-format-project = { workspace = true, optional = true }
 spwk-image-decoder = { workspace = true, optional = true }
 spwk-import-xtrackcad = { workspace = true, optional = true }
 spwk-l10n.workspace = true
+spwk-layout-import = { workspace = true, optional = true }
 spwk-plan-check = { workspace = true, optional = true }
 spwk-platform-native.workspace = true
 spwk-ports-component = { workspace = true, optional = true }

@@ -351,10 +351,10 @@ fn situation<'a>(
     project: &'a mut ProjectFlow,
     (views, clipboard): (&'a LayoutViews, &'a Clipboard),
 ) -> Situation<'a> {
-    let export = project.export_state();
+    let abilities = project.abilities();
     let project = project.state();
     Situation {
-        export,
+        abilities,
         shown,
         screen: ScreenState::of(context),
         project,

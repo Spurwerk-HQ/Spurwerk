@@ -27,6 +27,7 @@ spwk-geometry = { path = "crates/geometry" }
 spwk-image-decoder = { path = "crates/image-decoder" }
 spwk-import-xtrackcad = { path = "crates/import-xtrackcad" }
 spwk-l10n = { path = "crates/l10n" }
+spwk-layout-import = { path = "crates/layout-import" }
 spwk-plan-check = { path = "crates/plan-check" }
 spwk-platform-native = { path = "crates/platform-native" }
 spwk-ports-component = { path = "crates/ports-component" }

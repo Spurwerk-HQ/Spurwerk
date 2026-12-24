@@ -30,6 +30,7 @@ use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
 use crate::catalogue_desk::UnreadSets;
+use crate::layout_preview::LayoutPreview;
 
 /// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -81,6 +82,10 @@ pub enum ProjectRequest {
     GiveUp(VersionKey),
     /// Reads what a file of another program would bring into the Catalogue.
     PreviewImport(ComponentId, FileLocation),
+    /// Reads a layout of another program.
+    ReadLayout(FileLocation),
+    /// Opens the layout that was read as a Project without a file and shows it.
+    OpenLayout(Arc<LayoutPreview>),
     /// Changes the Catalogue.
     ChangeCatalogue(CatalogueCommand),
     /// Takes the last change of the Catalogue back.
@@ -282,6 +287,8 @@ pub enum ProjectMessage {
     Exported(String),
     /// This is what an import would bring.
     Preview(Arc<ImportPreview>),
+    /// This is what a layout of another program holds.
+    Layout(Arc<LayoutPreview>),
     /// A file belongs to this note now, as its last one.
     Attached(ObjectId),
     /// The image with this content is ready for the screen, or cannot be read.
@@ -318,6 +325,8 @@ pub enum ProjectNotice {
     MissingArticles(Vec<MissingCollection>),
     /// The file with this name cannot be imported.
     NotImported(String, ImportFailure),
+    /// The layout in the file with this name cannot be opened.
+    LayoutNotImported(String, ImportFailure),
     /// The file with this name was not attached.
     NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.
