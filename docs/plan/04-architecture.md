@@ -71,7 +71,8 @@ or a download the user starts at the original source. A Project references Colle
 missing item degrades to a placeholder, never to an error. Added 2026-12-24 (@greluc, ADR-0061): a
 track piece of an imported layout that matches no Catalogue article, or only one of another shape, is
 stored in the Project as free track with its own geometry from the layout file and its origin; a
-building without a matching article is stored as a drawing of its outline in the same way.
+building without a matching article is stored as a drawing of its outline in its colours in the same
+way.
 
 **Spurwerk Depot.** Both the desktop and headless builds must support two-way exchange with
 Spurwerk Depot before 1.0 (O-86, R-COL-11 to R-COL-13). The design

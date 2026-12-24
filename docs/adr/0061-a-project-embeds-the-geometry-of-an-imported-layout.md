@@ -31,8 +31,8 @@ Most parameter files state no licence, so the licence of the copied geometry is 
    layout matches no Catalogue article, or only one of another shape, the Project stores the piece's
    own geometry from the layout file as free track: its ends, its paths and their turnout positions.
 2. **The same holds for buildings** and other articles without track: where none matches, the Project
-   stores the outline and the texts from the layout file as a drawing. Rules 1 and 2 supersede
-   ADR-0020 rule 1 in these points only.
+   stores the outline and the texts from the layout file as a drawing, with their colours, areas, line
+   widths and text styles. Rules 1 and 2 supersede ADR-0020 rule 1 in these points only.
 3. **A match stays a reference.** Where an article matches, the Project holds what ADR-0020 rule 1
    and R-LIB-6 say, and no copy of the geometry from the layout file.
 4. **The origin stays with the object.** An embedded object keeps the format it was imported from and
@@ -51,8 +51,8 @@ Most parameter files state no licence, so the licence of the copied geometry is 
 - Free track needs more than one path. The draft of the extension interface (ADR-0059) describes free
   track as one curve, so its `free-track` record needs paths and turnout positions before an
   extension can import such a piece.
-- An embedded building is a flat outline. It has no height and no 3D body, because the layout file
-  holds none.
+- An embedded building is a flat, coloured drawing. It has no height and no 3D body, because the
+  layout file holds none.
 - The importer has to match buildings to articles too. The spike matches track pieces only.
 
 ## Alternatives considered
