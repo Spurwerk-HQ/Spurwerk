@@ -71,9 +71,9 @@ privately and what it covers.
   its source register says which other sources count (ADR-0055).
 - Describe the behaviour of commercial tools only from their public documentation. Do not decompile
   them; an undocumented file format is reverse-engineered only after the legal review (O-21) and an
-  accepted ADR, and not before 1.0 (one exception: ADR-0060). Do not commit, quote or retell a protocol specification whose
-  terms restrict reproduction (Z21, BiDiB, ECoS, Märklin); code cites it by section (ADR-0021
-  rule 1).
+  accepted ADR, and not before 1.0 (one exception: ADR-0060). Do not commit, quote or retell a
+  protocol specification whose terms restrict reproduction (Z21, BiDiB, ECoS, Märklin); code cites
+  it by section (ADR-0021 rule 1).
 - Do not commit layouts, photos or decoder backups of other people without their permission.
 
 ## Translations
