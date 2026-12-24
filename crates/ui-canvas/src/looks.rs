@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Comparisons of the plan with reference images.
+//!
+//! They run on Windows, whose software renderer is part of the system. `UPDATE_SNAPSHOTS=1` writes
+//! new references, each of which a person looks at.
+
+use std::sync::Arc;
+
+use eframe::egui::Vec2;
+use eframe::egui_wgpu::RendererOptions;
+use egui_kittest::Harness;
+use egui_kittest::wgpu::WgpuTestRenderer;
+use egui_kittest::wgpu::create_render_state;
+use egui_kittest::wgpu::default_wgpu_setup;
+use spwk_l10n::api::Languages;
+use spwk_l10n::api::Translator;
+use spwk_project::api::Project;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Platform;
+
+use crate::api::install;
+use crate::navigation::Wheel;
+use crate::plan_canvas::PlanAccess;
+use crate::plan_canvas::PlanCanvas;
+use crate::plan_canvas::PlanView;
+use crate::selection::Selection;
+use crate::test_plan::oval;
+use crate::test_plan::piece_id;
+use crate::test_plan::short_bend;
+
+const SIZE: Vec2 = Vec2::new(480.0, 320.0);
+
+/// The whole of `project` with its second piece selected.
+fn compare(project: Arc<Project>, name: &str) {
+    let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
+    install(&state);
+    let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
+    let installed = kit.clone();
+    let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
+    let mut selection = Selection::default();
+    selection.choose(piece_id(&project, 1));
+    let mut canvas = PlanCanvas::default();
+    let mut harness = Harness::builder()
+        .with_size(SIZE)
+        .renderer(WgpuTestRenderer::from_render_state(state))
+        .with_context_setup(move |context| installed.install(context))
+        .build_ui(move |ui| {
+            let view = PlanView {
+                kit: &kit,
+                translator: &translator,
+                project: &project,
+                wheel: Wheel::Scrolls,
+                access: PlanAccess::Editable,
+            };
+            assert!(canvas.show(ui, view, &mut selection).is_none());
+        });
+    harness.run();
+    harness.snapshot(name);
+}
+
+#[test]
+fn whole_layout() {
+    compare(oval(), "whole-layout");
+}
+
+#[test]
+fn sleepers() {
+    compare(short_bend(), "sleepers");
+}

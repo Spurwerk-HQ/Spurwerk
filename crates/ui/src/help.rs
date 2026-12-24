@@ -27,6 +27,8 @@ pub enum GuideTopic {
     Workbench,
     /// Opening and saving Projects.
     Project,
+    /// The track plan and how to change it.
+    Plan,
     /// Language, theme and scale.
     Settings,
     /// Where the user's data is and what to do about damaged files.

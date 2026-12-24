@@ -41,7 +41,6 @@ guide-not-opened = Kein Programm hat das Handbuch geöffnet. Öffne diese Datei 
 command-quit = Beenden
 
 panel-track-plan = Gleisplan
-panel-track-plan-description = Hier wird der Plan der Anlage gezeichnet
 
 panel-objects = Objekte
 panel-objects-description = Listet alles im Plan auf

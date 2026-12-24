@@ -15,30 +15,19 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
 use crate::command::Command;
-use crate::docking::full_screen::ScreenState;
 use crate::key_map::KeyMap;
-use crate::project_desk::ProjectState;
+use crate::plan_command::PlanCommand;
 use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::shortcut_text;
-use crate::workspace::Workspace;
-
-/// What the menus show besides their commands.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MenuState<'a> {
-    /// The current workspace.
-    pub(crate) shown: Workspace,
-    /// The state of the main window.
-    pub(crate) screen: ScreenState,
-    pub(crate) project: &'a ProjectState,
-}
+use crate::situation::Situation;
 
 /// Describes the menus in the language of `translator`.
 pub(crate) fn describe(
     translator: &Translator,
     platform: Platform,
     key_map: &KeyMap,
-    state: MenuState<'_>,
+    state: Situation<'_>,
 ) -> Vec<Menu> {
     let item = |command: Command| {
         let keys = key_map.shortcut(command);
@@ -57,12 +46,13 @@ pub(crate) fn describe(
                 Command::File(_)
                 | Command::Undo
                 | Command::Redo
+                | Command::Plan(_)
                 | Command::FullScreen
                 | Command::Settings
                 | Command::Guide
                 | Command::Quit => ItemMark::None,
             },
-            availability: if command.is_available(state.project) {
+            availability: if command.is_available(&state) {
                 Availability::Available
             } else {
                 Availability::Unavailable
@@ -92,12 +82,21 @@ pub(crate) fn describe(
         ),
         menu(
             MessageId::new("menu-edit"),
-            vec![item(Command::Undo), item(Command::Redo)],
+            [
+                item(Command::Undo),
+                item(Command::Redo),
+                MenuEntry::Separator,
+            ]
+            .into_iter()
+            .chain(PlanCommand::EDITS.map(Command::Plan).map(item))
+            .collect(),
         ),
         menu(
             MessageId::new("menu-view"),
             workspaces
                 .map(item)
+                .chain([MenuEntry::Separator])
+                .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
         ),
@@ -110,13 +109,14 @@ fn label(
     command: Command,
     translator: &Translator,
     platform: Platform,
-    state: MenuState<'_>,
+    state: Situation<'_>,
 ) -> String {
     match command {
         Command::FullScreen => state.screen.command_label(translator),
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
+        | Command::Plan(_)
         | Command::Show(_)
         | Command::Settings
         | Command::Guide
@@ -127,8 +127,13 @@ fn label(
 mod tests {
     use std::collections::BTreeSet;
 
+    use spwk_ui_canvas::api::Selection;
+
     use super::*;
+    use crate::docking::full_screen::ScreenState;
     use crate::preferences::ShortcutChanges;
+    use crate::project_desk::ProjectState;
+    use crate::workspace::Workspace;
 
     #[test]
     fn every_command_of_the_key_map_is_in_a_menu() {
@@ -138,10 +143,11 @@ mod tests {
             let commands = Command::all(&Workspace::ALL);
             let expected: BTreeSet<_> = commands.iter().map(|command| command.id()).collect();
             let key_map = KeyMap::new(platform, commands, ShortcutChanges::new());
-            let state = MenuState {
+            let state = Situation {
                 shown: Workspace::Plan,
                 screen: ScreenState::Normal,
                 project: &ProjectState::default(),
+                selection: &Selection::default(),
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);

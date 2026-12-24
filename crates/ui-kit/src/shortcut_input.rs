@@ -69,7 +69,8 @@ pub(crate) fn pressed(
     };
     let modifiers = Modifiers {
         primary: held.command,
-        shift: held.shift,
+        // Many keyboards write the plus sign only with Shift.
+        shift: held.shift && key != Key::Plus,
         alt: held.alt,
     };
     Some(Shortcut::new(modifiers, key))
@@ -90,7 +91,13 @@ fn clipboard_key(event: &Event) -> Option<PressedKey> {
 
 /// The key under the name that both sides give it.
 fn known(pressed: PressedKey) -> Option<Key> {
-    let name = pressed.name();
+    // The keys that zoom in are Ctrl and the plus sign, on many keyboards without its Shift.
+    let is_plus = pressed == PressedKey::Equals;
+    let name = if is_plus {
+        Key::Plus.name()
+    } else {
+        pressed.name()
+    };
     Key::ALL.iter().copied().find(|key| key.name() == name)
 }
 
@@ -117,6 +124,27 @@ mod tests {
         for key in Key::ALL {
             let pressed = PressedKey::from_name(key.name());
             assert_eq!(pressed.and_then(known), Some(*key), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn the_plus_sign_needs_no_exact_key() {
+        let shift = HeldModifiers::COMMAND | HeldModifiers::SHIFT;
+        let plus = [
+            (PressedKey::Plus, HeldModifiers::COMMAND),
+            (PressedKey::Plus, shift),
+            (PressedKey::Equals, HeldModifiers::COMMAND),
+        ];
+        for (key, modifiers) in plus {
+            let event = Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            };
+            let expected = Some("Primary+Plus".parse());
+            assert_eq!(pressed(&event, Platform::Windows), expected, "{key:?}");
         }
     }
 

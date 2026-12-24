@@ -4,6 +4,7 @@
 //! The open Project as the window sees it, and what the window asks of it (04 §5.1).
 
 use std::fmt::Debug;
+use std::sync::Arc;
 
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
@@ -45,8 +46,10 @@ pub enum ProjectRequest {
 /// The open Project at one moment.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectState {
-    /// The Project.
-    pub project: Project,
+    /// The Project, a new one after every edit.
+    pub project: Arc<Project>,
+    /// Counts the Projects that took the place of another.
+    pub opening: u64,
     /// Its file, if there is one.
     pub file: Option<FileLocation>,
     /// What the user can do with it.

@@ -42,6 +42,12 @@ settings-scale = Scale
 # One size in the list of scales. $percent is a whole number, such as 125.
 settings-scale-percent = { $percent } %
 
+# Check box in the settings: whether the mouse wheel zooms the plan of the layout instead of scrolling it.
+settings-wheel = Mouse wheel zooms
+
+# Below that check box. $key is the key that swaps the two, such as Ctrl or Command.
+settings-wheel-hint = On plans, the wheel then scrolls while { $key } is held.
+
 # Check box in the settings, on Linux only. XWayland is the X server that runs inside a Wayland session.
 settings-xwayland = Run through XWayland
 

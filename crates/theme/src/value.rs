@@ -80,6 +80,29 @@ pub struct ControlPoint {
     pub progress: f32,
 }
 
+impl Easing {
+    /// The part of the way that is done after the part `time` of the duration.
+    #[must_use]
+    pub fn progress_at(self, time: f32) -> f32 {
+        /// Halvings after which an `f32` no longer changes.
+        const HALVINGS: u32 = 24;
+        let coordinate = |first: f32, second: f32, at: f32| {
+            let rest = 1.0 - at;
+            3.0 * rest * rest * at * first + 3.0 * rest * at * at * second + at * at * at
+        };
+        let (mut before, mut after) = (0.0, 1.0);
+        for _ in 0..HALVINGS {
+            let middle = f32::midpoint(before, after);
+            if coordinate(self.first.time, self.second.time, middle) < time {
+                before = middle;
+            } else {
+                after = middle;
+            }
+        }
+        coordinate(self.first.progress, self.second.progress, after)
+    }
+}
+
 /// A line that alternates between drawn and blank.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DashPattern {
@@ -87,4 +110,22 @@ pub struct DashPattern {
     pub dash: Dip,
     /// Length of a blank part.
     pub gap: Dip,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_easing_runs_from_the_start_to_the_end() {
+        let point = |time, progress| ControlPoint { time, progress };
+        let easing = Easing {
+            first: point(0.42, 0.0),
+            second: point(0.58, 1.0),
+        };
+        assert!(easing.progress_at(0.0).abs() < 1e-5);
+        assert!((easing.progress_at(0.5) - 0.5).abs() < 1e-5);
+        assert!((easing.progress_at(1.0) - 1.0).abs() < 1e-5);
+        assert!(easing.progress_at(0.2) < 0.1);
+    }
 }

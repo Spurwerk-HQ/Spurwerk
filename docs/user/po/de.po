@@ -31,6 +31,10 @@ msgstr "Die Arbeitsumgebung"
 msgid "Projects"
 msgstr "Projekte"
 
+#: src/SUMMARY.md src/plan.md
+msgid "The track plan"
+msgstr "Der Gleisplan"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -371,7 +375,7 @@ msgstr "Ein Projekt enthält alles über eine Anlage. Es ist eine Datei mit der 
 msgid "Begin, open and save a Project"
 msgstr "Ein Projekt beginnen, öffnen und speichern"
 
-#: src/projects.md
+#: src/projects.md src/plan.md
 msgid "What you want"
 msgstr "Was du möchtest"
 
@@ -490,6 +494,170 @@ msgstr "**Eine neuere Version hat die Datei gespeichert:** Du kannst das Projekt
 #: src/projects.md
 msgid "**A version for testing saved the file:** such versions, whose number has an ending such as `-beta.1`, open only files that they saved themselves."
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
+
+#: src/plan.md
+msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. This version shows and changes the track of a Project but cannot place new track yet."
+msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Diese Version zeigt und ändert die Gleise eines Projekts, kann aber noch keine neuen verlegen."
+
+#: src/plan.md
+msgid "Move around"
+msgstr "Bewegen im Plan"
+
+#: src/plan.md
+msgid "Mouse and touchpad"
+msgstr "Maus und Touchpad"
+
+#: src/plan.md
+msgid "Keys"
+msgstr "Tasten"
+
+#: src/plan.md
+msgid "Move the plan"
+msgstr "Plan verschieben"
+
+#: src/plan.md
+msgid "Turn the wheel, with Shift sideways. Or drag with the middle button, or with the left one while you hold Space"
+msgstr "Drehe das Rad, mit Umschalt seitwärts. Oder ziehe mit der mittleren Taste oder mit der linken, während du die Leertaste hältst"
+
+#: src/plan.md
+msgid "Zoom in and out"
+msgstr "Vergrößern und verkleinern"
+
+#: src/plan.md
+msgid "Turn the wheel while you hold Ctrl, or pinch with two fingers"
+msgstr "Drehe das Rad bei gedrückter Strg-Taste oder spreize zwei Finger"
+
+#: src/plan.md
+msgid "Ctrl+Plus, Ctrl+Minus"
+msgstr "Strg+Plus, Strg+Minus"
+
+#: src/plan.md
+msgid "Show the real size"
+msgstr "Wirkliche Größe zeigen"
+
+#: src/plan.md
+msgid "Ctrl+0"
+msgstr "Strg+0"
+
+#: src/plan.md
+msgid "Show the whole layout"
+msgstr "Ganze Anlage zeigen"
+
+#: src/plan.md
+msgid "_View > Zoom to fit_"
+msgstr "_Ansicht > Ganzen Plan zeigen_"
+
+#: src/plan.md
+msgid "On macOS, hold ⌘ instead of Ctrl. If you would rather zoom with the wheel alone, turn on _Mouse wheel zooms_ in the settings."
+msgstr "Unter macOS hältst du ⌘ statt Strg. Wenn du lieber mit dem Rad allein zoomst, schalte in den Einstellungen _Mausrad zoomt_ ein."
+
+#: src/plan.md
+msgid "A closer look shows more: first the middle of the track, then its rails, then the sleepers."
+msgstr "Je näher du herangehst, desto mehr siehst du: zuerst die Gleismitte, dann die Schienen, dann die Schwellen."
+
+#: src/plan.md
+msgid "Select"
+msgstr "Auswählen"
+
+#: src/plan.md
+msgid "**One piece:** click it."
+msgstr "**Ein Gleis:** Klicke es an."
+
+#: src/plan.md
+msgid "**Several pieces:** hold Ctrl or Shift and click, or drag a rectangle around them. The rectangle takes the pieces that lie wholly inside."
+msgstr "**Mehrere Gleise:** Klicke sie bei gedrückter Strg- oder Umschalttaste an oder ziehe ein Rechteck um sie. Das Rechteck nimmt die Gleise, die ganz darin liegen."
+
+#: src/plan.md
+msgid "**Everything:** choose _Edit > Select all_. Pieces on hidden or locked layers stay out."
+msgstr "**Alles:** Wähle _Bearbeiten > Alles auswählen_. Gleise auf ausgeblendeten oder gesperrten Ebenen bleiben außen vor."
+
+#: src/plan.md
+msgid "A coloured outline shows what is selected."
+msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
+
+#: src/plan.md
+msgid "Move and delete"
+msgstr "Verschieben und löschen"
+
+#: src/plan.md
+msgid "Drag a selected piece to move everything that is selected. Near a free end of other track, the pieces turn and join it when you let go. A ring marks that end, and a label says how far the pieces turn and which gap closes. Hold Alt to place them without joining."
+msgstr "Ziehe ein ausgewähltes Gleis, um alles Ausgewählte zu verschieben. In der Nähe eines freien Endes anderer Gleise drehen sich die Gleise und verbinden sich damit, wenn du loslässt. Ein Ring markiert dieses Ende, und eine Beschriftung sagt, wie weit sich die Gleise drehen und welche Lücke sich schließt. Halte Alt, um sie ohne Verbindung abzulegen."
+
+#: src/plan.md
+msgid "_Edit > Lock_ keeps the selected pieces from being moved or deleted, and _Unlock_ frees them again. _Edit > Undo_ takes back every change."
+msgstr "_Bearbeiten > Sperren_ schützt die ausgewählten Gleise davor, verschoben oder gelöscht zu werden, und _Entsperren_ gibt sie wieder frei. _Bearbeiten > Rückgängig_ nimmt jede Änderung zurück."
+
+#: src/plan.md
+msgid "Work with the keyboard or a screen reader"
+msgstr "Mit Tastatur oder Screenreader arbeiten"
+
+#: src/plan.md
+msgid "Press Tab until the plan has the focus."
+msgstr "Drücke Tab, bis der Plan den Fokus hat."
+
+#: src/plan.md
+msgid "What they do"
+msgstr "Was sie tun"
+
+#: src/plan.md
+msgid "Arrow keys"
+msgstr "Pfeiltasten"
+
+#: src/plan.md
+msgid "Go to the next piece in that direction"
+msgstr "Zum nächsten Gleis in dieser Richtung gehen"
+
+#: src/plan.md
+msgid "Shift+arrow keys"
+msgstr "Umschalt+Pfeiltasten"
+
+#: src/plan.md
+msgid "Go there and select it too"
+msgstr "Dorthin gehen und es dazu auswählen"
+
+#: src/plan.md
+msgid "Space"
+msgstr "Leertaste"
+
+#: src/plan.md
+msgid "Select the piece, or take it out of the selection"
+msgstr "Das Gleis auswählen oder aus der Auswahl nehmen"
+
+#: src/plan.md
+msgid "Alt+arrow keys"
+msgstr "Alt+Pfeiltasten"
+
+#: src/plan.md
+msgid "Move the selection by 1 mm, with Shift by 10 mm"
+msgstr "Die Auswahl um 1 mm verschieben, mit Umschalt um 10 mm"
+
+#: src/plan.md
+msgid "Delete"
+msgstr "Entf"
+
+#: src/plan.md
+msgid "Delete the selection"
+msgstr "Die Auswahl löschen"
+
+#: src/plan.md
+msgid "Enter"
+msgstr "Eingabe"
+
+#: src/plan.md
+msgid "Go to the panel _Inspector_"
+msgstr "Zum Panel _Eigenschaften_ gehen"
+
+#: src/plan.md
+msgid "Esc"
+msgstr "Esc"
+
+#: src/plan.md
+msgid "Select nothing"
+msgstr "Nichts auswählen"
+
+#: src/plan.md
+msgid "Screen readers read the kind and the number of each piece, and whether it is selected or locked."
+msgstr "Screenreader lesen Art und Nummer jedes Gleises vor und ob es ausgewählt oder gesperrt ist."
 
 #: src/languages.md
 msgid "Choose language, theme and scale"

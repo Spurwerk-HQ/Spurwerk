@@ -24,6 +24,7 @@ const WINDOW: &str = "window";
 const ARRANGEMENTS: &str = "arrangements";
 const FLOATING_NOTICE: &str = "floating-notice";
 const XWAYLAND: &str = "xwayland";
+const WHEEL_ZOOMS: &str = "wheel-zooms";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
@@ -49,6 +50,8 @@ pub struct Settings {
     pub floating_notice: Option<bool>,
     /// Whether the program runs as an X11 client in a Wayland session.
     pub xwayland: Option<bool>,
+    /// Whether the mouse wheel zooms plans instead of scrolling them.
+    pub wheel_zooms: Option<bool>,
 }
 
 impl Settings {
@@ -65,6 +68,7 @@ impl Settings {
             arrangements: reader.entries(ARRANGEMENTS, StoredArrangement::read),
             floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
             xwayland: reader.value(XWAYLAND, Value::as_bool),
+            wheel_zooms: reader.value(WHEEL_ZOOMS, Value::as_bool),
         }
     }
 
@@ -93,6 +97,7 @@ impl Settings {
             (ARRANGEMENTS, unless_empty(arrangements)),
             (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
             (XWAYLAND, self.xwayland.map(Value::Boolean)),
+            (WHEEL_ZOOMS, self.wheel_zooms.map(Value::Boolean)),
         ];
         for (name, value) in values {
             match value {

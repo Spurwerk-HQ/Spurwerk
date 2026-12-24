@@ -15,6 +15,7 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
+use spwk_ui_canvas::api::Wheel;
 use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
@@ -33,6 +34,7 @@ use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::shortcut_page::ShortcutPage;
+use crate::shortcut_text;
 
 /// How often the dialog asks whether the disk is done.
 const SAVE_POLL: Duration = Duration::from_millis(100);
@@ -62,6 +64,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) theme: Option<&'a str>,
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
+    pub(crate) wheel: Wheel,
     pub(crate) key_map: &'a KeyMap,
     pub(crate) save: SaveState,
 }
@@ -77,6 +80,8 @@ pub(crate) enum Change {
     Scale(UiScale),
     /// Another way to the desktop from the next start.
     Display(DisplayPath),
+    /// Another effect of the mouse wheel.
+    Wheel(Wheel),
     /// Other keys for a command, or none.
     Shortcut(Command, Option<Shortcut>),
     /// The default keys for every command.
@@ -182,6 +187,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
 
+    let wheel = wheel_choice(ui, view);
     let mut display = None;
     if view.kit.platform() == Platform::Linux {
         display = display_choice(ui, view);
@@ -191,7 +197,28 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         .map(|one| Change::Language(one.tag().to_owned()))
         .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
         .or_else(|| scale.map(|one| Change::Scale(*one)))
+        .or(wheel)
         .or(display)
+}
+
+/// Whether the mouse wheel zooms plans instead of scrolling them.
+fn wheel_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let label = view.translator.text(MessageId::new("settings-wheel"));
+    let platform = view.kit.platform();
+    let key = shortcut_text::primary_name(platform, view.translator);
+    let arguments = Arguments::new().text("key", &key);
+    let hint = MessageId::new("settings-wheel-hint");
+    let hint = view.translator.text_with(hint, &arguments);
+    let marked = match view.wheel {
+        Wheel::Scrolls => Marked::No,
+        Wheel::Zooms => Marked::Yes,
+    };
+    let field = CheckBox::new("wheel", &label).hint(&hint);
+    let wheel = match field.show(ui, view.kit, marked)? {
+        Marked::Yes => Wheel::Zooms,
+        Marked::No => Wheel::Scrolls,
+    };
+    Some(Change::Wheel(wheel))
 }
 
 /// Whether the program runs through `XWayland` in a Wayland session.

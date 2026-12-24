@@ -112,6 +112,7 @@ fn pages(folder: Option<&FileLocation>, topic: GuideTopic, language: &str) -> Ve
 const fn page(topic: GuideTopic) -> &'static str {
     match topic {
         GuideTopic::Project => "help-project.html",
+        GuideTopic::Plan => "help-plan.html",
         GuideTopic::Settings => "help-settings.html",
         GuideTopic::Data => "help-data.html",
         GuideTopic::Workbench | _ => "help-workbench.html",
@@ -203,6 +204,8 @@ mod tests {
         let book = include_str!("../../../docs/user/book.toml");
         for topic in [
             GuideTopic::Workbench,
+            GuideTopic::Project,
+            GuideTopic::Plan,
             GuideTopic::Settings,
             GuideTopic::Data,
         ] {

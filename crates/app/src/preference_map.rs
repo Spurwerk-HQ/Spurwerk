@@ -9,6 +9,7 @@ use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
+use spwk_ui::api::Wheel;
 use spwk_ui::api::Workspace;
 
 use crate::arrangement_map;
@@ -41,6 +42,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
             Some(true) => DisplayPath::XWayland,
             Some(false) | None => DisplayPath::Native,
         },
+        wheel: match settings.wheel_zooms {
+            Some(true) => Wheel::Zooms,
+            Some(false) | None => Wheel::Scrolls,
+        },
     };
     (preferences, problem)
 }
@@ -68,6 +73,10 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         xwayland: match preferences.display {
             DisplayPath::Native => None,
             DisplayPath::XWayland => Some(true),
+        },
+        wheel_zooms: match preferences.wheel {
+            Wheel::Scrolls => None,
+            Wheel::Zooms => Some(true),
         },
     }
 }
@@ -104,6 +113,7 @@ mod tests {
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),
             xwayland: Some(true),
+            wheel_zooms: Some(true),
         };
         let (preferences, problem) = to_preferences(&settings);
         assert_eq!(problem, None);

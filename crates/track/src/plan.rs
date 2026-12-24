@@ -213,6 +213,12 @@ impl TrackPlan {
         }
     }
 
+    /// Whether there is such a piece and neither it nor its layer is locked.
+    #[must_use]
+    pub fn is_editable(&self, id: ObjectId) -> bool {
+        self.editable(id).is_ok()
+    }
+
     /// The piece, if neither it nor its layer is locked.
     pub(crate) fn editable(&self, id: ObjectId) -> Result<&Arc<Piece>, Refusal> {
         let piece = self.piece(id).ok_or(Refusal::UnknownPiece)?;

@@ -3,6 +3,8 @@
 
 //! The open Project with its file, as the model thread owns it (04 §5.1).
 
+use std::sync::Arc;
+
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_storage::api::Access;
@@ -53,6 +55,8 @@ pub(crate) struct Reaction {
 #[derive(Debug)]
 pub(crate) struct Model {
     editor: Editor,
+    /// Counts the Projects that took the place of another.
+    opening: u64,
     file: Option<FileLocation>,
     access: ProjectAccess,
     /// How many jobs the file thread still has.
@@ -63,6 +67,7 @@ impl Default for Model {
     fn default() -> Self {
         Self {
             editor: Editor::unsaved(Project::default()),
+            opening: 0,
             file: None,
             access: ProjectAccess::Editable,
             jobs: 0,
@@ -74,7 +79,8 @@ impl Model {
     /// The state as the window shows it.
     pub(crate) fn state(&self) -> ProjectState {
         ProjectState {
-            project: self.editor.project().clone(),
+            project: Arc::new(self.editor.project().clone()),
+            opening: self.opening,
             file: self.file.clone(),
             access: self.access.clone(),
             changes: if self.editor.is_changed() {
@@ -99,6 +105,7 @@ impl Model {
             ProjectRequest::New => {
                 *self = Self {
                     jobs: self.jobs,
+                    opening: self.opening + 1,
                     ..Self::default()
                 };
                 None
@@ -164,6 +171,7 @@ impl Model {
 
     fn open(&mut self, file: FileLocation, opened: Opened<Project>) -> Option<ProjectMessage> {
         self.editor = Editor::opened(opened.scope);
+        self.opening += 1;
         self.file = Some(file);
         self.access = match opened.access {
             Access::Editable => ProjectAccess::Editable,

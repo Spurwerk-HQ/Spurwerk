@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The plan for assistive technology (design system 14 §6).
+
+use eframe::egui::Id;
+use eframe::egui::Rect;
+use eframe::egui::Response;
+use eframe::egui::Sense;
+use eframe::egui::Ui;
+use eframe::egui::UiBuilder;
+use eframe::egui::Vec2;
+use eframe::egui::WidgetInfo;
+use eframe::egui::accesskit::Action;
+use eframe::egui::accesskit::Role;
+use spwk_l10n::api::Translator;
+use spwk_project::api::Project;
+use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_ui_kit::api::has_assistive_technology;
+
+use crate::camera::Camera;
+use crate::drawn_plan::DrawnPlan;
+use crate::drawn_plan::Placed;
+use crate::piece_name::piece_name;
+use crate::piece_name::piece_state;
+use crate::selection::Selection;
+
+/// How far a scroll action pushes the plan, as a share of the view.
+const SCROLL_STEP: f32 = 0.5;
+
+/// The scroll actions and the way each pushes the plan.
+const SCROLLS: [(Action, Vec2); 4] = [
+    (Action::ScrollLeft, Vec2::RIGHT),
+    (Action::ScrollRight, Vec2::LEFT),
+    (Action::ScrollUp, Vec2::DOWN),
+    (Action::ScrollDown, Vec2::UP),
+];
+
+/// What the nodes tell of.
+pub(crate) struct Nodes<'a> {
+    pub(crate) translator: &'a Translator,
+    pub(crate) project: &'a Project,
+    pub(crate) plan: &'a DrawnPlan,
+    pub(crate) camera: Camera,
+    pub(crate) selection: &'a Selection,
+}
+
+/// What assistive technology asks for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum NodeAction {
+    Focus(ObjectId),
+    Choose(ObjectId),
+}
+
+impl Nodes<'_> {
+    /// Describes the canvas and the pieces in view; returns what was asked of them.
+    pub(crate) fn show(&self, ui: &mut Ui, canvas: &Response) -> Option<NodeAction> {
+        let name = self.translator.text(MessageId::new("plan-canvas"));
+        canvas.widget_info(|| WidgetInfo::labeled(Role::GraphicsDocument, true, &*name));
+        if !has_assistive_technology(ui) {
+            return None;
+        }
+        let holder = UiBuilder::new()
+            .id_salt("pieces")
+            .max_rect(canvas.rect)
+            .accessibility_parent(canvas.id);
+        let mut child = ui.new_child(holder);
+        child.set_clip_rect(canvas.rect);
+        let mut asked = None;
+        for placed in self.plan.near(self.camera.seen(canvas.rect.size())) {
+            asked = asked.or(self.show_piece(&child, canvas, placed));
+        }
+        self.show_canvas(ui, canvas);
+        asked
+    }
+
+    fn show_canvas(&self, ui: &Ui, canvas: &Response) {
+        let focused = self.selection.focused().map(|id| node_id(canvas, id));
+        let focused = focused.filter(|id| ui.has_accesskit_node(*id));
+        ui.accesskit_node_builder(canvas.id, |node| {
+            for (action, _) in SCROLLS {
+                node.add_action(action);
+            }
+            if let Some(focused) = focused {
+                node.set_active_descendant(focused.accesskit_id());
+            }
+        });
+    }
+
+    fn show_piece(&self, ui: &Ui, canvas: &Response, placed: &Placed) -> Option<NodeAction> {
+        let piece = &placed.drawn.piece;
+        let id = node_id(canvas, piece.id);
+        let corners = [placed.bounds.least(), placed.bounds.greatest()];
+        let corners = corners.map(|corner| self.camera.to_screen(corner, canvas.rect));
+        let place = Rect::from_two_pos(corners[0], corners[1]);
+        let response = ui.interact(place, id, Sense::hover());
+        let name = piece_name(self.project, piece, self.translator);
+        response.widget_info(|| WidgetInfo::labeled(Role::GraphicsObject, true, &name));
+
+        let is_selected = self.selection.contains(piece.id);
+        let state = piece_state(piece, is_selected, self.translator);
+        ui.accesskit_node_builder(id, |node| {
+            node.set_selected(is_selected);
+            node.add_action(Action::Focus);
+            node.add_action(Action::Click);
+            if let Some(state) = state {
+                node.set_description(state);
+            }
+        });
+        if is_asked(ui, id, Action::Click) {
+            Some(NodeAction::Choose(piece.id))
+        } else {
+            is_asked(ui, id, Action::Focus).then_some(NodeAction::Focus(piece.id))
+        }
+    }
+}
+
+/// How far assistive technology pushes the plan in a view of `size`.
+///
+/// egui keeps these requests to itself once the canvas has a response.
+pub(crate) fn asked_scroll(ui: &Ui, canvas: Id, size: Vec2) -> Vec2 {
+    let asked = SCROLLS
+        .iter()
+        .filter(|(action, _)| is_asked(ui, canvas, *action));
+    asked.fold(Vec2::ZERO, |sum, (_, way)| sum + *way * size * SCROLL_STEP)
+}
+
+fn node_id(canvas: &Response, piece: ObjectId) -> Id {
+    canvas.id.with(("piece", piece.number()))
+}
+
+fn is_asked(ui: &Ui, id: Id, action: Action) -> bool {
+    ui.input(|input| input.has_accesskit_action_request(id, action))
+}

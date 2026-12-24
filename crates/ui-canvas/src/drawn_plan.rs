@@ -1,0 +1,325 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The plan as it is drawn and searched, kept from frame to frame.
+
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use glam::DVec2;
+use rstar::AABB;
+use rstar::RTree;
+use rstar::primitives::GeomWithData;
+use rstar::primitives::Rectangle;
+use spwk_geometry::api::Bounds;
+use spwk_project::api::Project;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Piece;
+
+use crate::keyboard::Direction;
+use crate::look::DrawnPiece;
+use crate::look::Input;
+use crate::look::Look;
+use crate::tile::TileKey;
+use crate::tile::TileMesh;
+
+/// Half the width of track of an unknown gauge, in millimetres.
+const HALF_WIDTH: f64 = 5.0;
+/// Half the width of the sleepers as a share of the gauge.
+const SLEEPERS: f64 = 0.9;
+
+type Entry = GeomWithData<Rectangle<[f64; 2]>, ObjectId>;
+
+/// The seen pieces with their triangles and their places.
+#[derive(Debug, Default)]
+pub(crate) struct DrawnPlan {
+    look: Look,
+    pieces: BTreeMap<ObjectId, Placed>,
+    tiles: BTreeMap<TileKey, Tile>,
+    index: RTree<Entry>,
+    /// The Project that all of this shows.
+    shown: Option<Arc<Project>>,
+}
+
+/// A piece where it is drawn.
+#[derive(Debug)]
+pub(crate) struct Placed {
+    pub(crate) drawn: DrawnPiece,
+    /// The extent with the sleepers.
+    pub(crate) bounds: Bounds,
+    tile: TileKey,
+}
+
+#[derive(Debug, Default)]
+struct Tile {
+    pieces: BTreeSet<ObjectId>,
+    mesh: Option<Arc<TileMesh>>,
+}
+
+impl Placed {
+    /// Half the width with the sleepers, in millimetres.
+    pub(crate) fn half_width(&self) -> f64 {
+        half_width(self.drawn.gauge)
+    }
+
+    fn takes_input(&self) -> bool {
+        self.drawn.input == Input::Taken
+    }
+}
+
+fn half_width(gauge: Option<Length>) -> f64 {
+    gauge.map_or(HALF_WIDTH, |gauge| gauge.millimetres() * SLEEPERS)
+}
+
+impl DrawnPlan {
+    /// Follows `project` with the least work: only tiles with changed pieces are made again.
+    pub(crate) fn update(&mut self, project: &Arc<Project>, look: Look) {
+        let is_shown = self.shown.as_ref();
+        if self.look == look && is_shown.is_some_and(|shown| Arc::ptr_eq(shown, project)) {
+            return;
+        }
+        if self.look != look {
+            *self = Self {
+                look,
+                ..Self::default()
+            };
+        }
+        let mut changed = BTreeSet::new();
+        let track = project.track();
+        let gone: Vec<_> = self
+            .pieces
+            .iter()
+            .filter(|(id, placed)| {
+                let piece = track.piece(**id);
+                !piece.is_some_and(|piece| Arc::ptr_eq(piece, &placed.drawn.piece))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for id in gone {
+            changed.extend(self.take_out(id));
+        }
+        for piece in track.pieces() {
+            if !self.pieces.contains_key(&piece.id) {
+                changed.extend(self.put_in(project, piece));
+            }
+        }
+        for key in changed {
+            self.draw(key);
+        }
+        self.shown = Some(Arc::clone(project));
+    }
+
+    fn take_out(&mut self, id: ObjectId) -> Option<TileKey> {
+        let placed = self.pieces.remove(&id)?;
+        self.index.remove(&entry(id, placed.bounds));
+        let tile = self.tiles.get_mut(&placed.tile)?;
+        tile.pieces.remove(&id);
+        Some(placed.tile)
+    }
+
+    /// Adds a piece, unless its layer is hidden or its shape is missing.
+    fn put_in(&mut self, project: &Project, piece: &Arc<Piece>) -> Option<TileKey> {
+        let (colour, input) = self.look.of_piece(piece)?;
+        let gauge = self.look.gauge(project, piece);
+        let half_width = half_width(gauge);
+        let curves = piece.curves();
+        let bounds = curves.iter().map(spwk_geometry::api::Curve::bounds);
+        let bounds = bounds.reduce(Bounds::union)?.grown(half_width);
+        let tile = TileKey::at(bounds.centre());
+        self.index.insert(entry(piece.id, bounds));
+        self.tiles.entry(tile).or_default().pieces.insert(piece.id);
+        let placed = Placed {
+            drawn: DrawnPiece {
+                piece: Arc::clone(piece),
+                colour,
+                gauge,
+                input,
+            },
+            bounds,
+            tile,
+        };
+        self.pieces.insert(piece.id, placed);
+        Some(tile)
+    }
+
+    fn draw(&mut self, key: TileKey) {
+        let Some(tile) = self.tiles.get_mut(&key) else {
+            return;
+        };
+        let placed: Vec<_> = tile
+            .pieces
+            .iter()
+            .filter_map(|id| self.pieces.get(id))
+            .collect();
+        let bounds = placed
+            .iter()
+            .map(|placed| placed.bounds)
+            .reduce(Bounds::union);
+        if let Some(bounds) = bounds {
+            let drawn = placed.iter().map(|placed| &placed.drawn);
+            tile.mesh = Some(Arc::new(TileMesh::new(key, bounds, drawn, &self.look)));
+        } else {
+            self.tiles.remove(&key);
+        }
+    }
+
+    /// The tiles of which something is seen in `view`.
+    pub(crate) fn tiles_in(&self, view: Bounds) -> impl Iterator<Item = (TileKey, &Arc<TileMesh>)> {
+        self.tiles
+            .iter()
+            .filter_map(|(key, tile)| Some((*key, tile.mesh.as_ref()?)))
+            .filter(move |(_, mesh)| mesh.bounds.meets(view))
+    }
+
+    /// The extent of everything that is seen.
+    pub(crate) fn bounds(&self) -> Option<Bounds> {
+        let tiles = self.tiles.values().filter_map(|tile| tile.mesh.as_ref());
+        tiles.map(|mesh| mesh.bounds).reduce(Bounds::union)
+    }
+
+    /// The piece nearest to `point` whose track lies within `reach` millimetres of it.
+    pub(crate) fn piece_at(&self, point: DVec2, reach: f64) -> Option<ObjectId> {
+        let near = self.near(Bounds::at(point).grown(reach));
+        let near = near.filter(|placed| placed.takes_input());
+        let distances = near.filter_map(|placed| {
+            let curves = placed.drawn.piece.curves();
+            let distances = curves.iter().map(|curve| curve.nearest(point).distance);
+            let distance = distances.min_by(Length::total_cmp)?.millimetres();
+            let half_width = placed
+                .drawn
+                .gauge
+                .map_or(0.0, |gauge| gauge.millimetres() / 2.0);
+            (distance <= reach + half_width).then_some((placed.drawn.piece.id, distance))
+        });
+        distances
+            .min_by(|(_, one), (_, other)| one.total_cmp(other))
+            .map(|(id, _)| id)
+    }
+
+    /// A piece that is drawn.
+    pub(crate) fn piece(&self, id: ObjectId) -> Option<&Placed> {
+        self.pieces.get(&id)
+    }
+
+    /// The pieces that lie wholly in `bounds` and take input.
+    pub(crate) fn pieces_in(&self, bounds: Bounds) -> impl Iterator<Item = ObjectId> {
+        self.near(bounds)
+            .filter(move |placed| {
+                let Placed { bounds: piece, .. } = placed;
+                bounds.contains(piece.least()) && bounds.contains(piece.greatest())
+            })
+            .filter(|placed| placed.takes_input())
+            .map(|placed| placed.drawn.piece.id)
+    }
+
+    /// The first piece that takes input.
+    pub(crate) fn first(&self) -> Option<ObjectId> {
+        let mut taking = self
+            .pieces
+            .iter()
+            .filter(|(_, placed)| placed.takes_input());
+        taking.next().map(|(id, _)| *id)
+    }
+
+    /// The piece that takes input and lies nearest to `from` in the quarter around `direction`.
+    pub(crate) fn next(&self, from: ObjectId, direction: Direction) -> Option<ObjectId> {
+        let start = self.pieces.get(&from)?.bounds.centre();
+        let step = direction.step();
+        let others = self.pieces.iter().filter(|(id, _)| **id != from);
+        let distances = others
+            .filter(|(_, placed)| placed.takes_input())
+            .filter_map(|(id, placed)| {
+                let way = placed.bounds.centre() - start;
+                let ahead = way.dot(step);
+                let aside = way.perp_dot(step).abs();
+                (ahead > 0.0 && aside <= ahead).then_some((*id, way.length()))
+            });
+        distances
+            .min_by(|(_, one), (_, other)| one.total_cmp(other))
+            .map(|(id, _)| id)
+    }
+
+    /// The pieces that `bounds` touches.
+    pub(crate) fn near(&self, bounds: Bounds) -> impl Iterator<Item = &Placed> {
+        let envelope = AABB::from_corners(bounds.least().into(), bounds.greatest().into());
+        let entries = self.index.locate_in_envelope_intersecting(envelope);
+        entries.filter_map(|entry| self.pieces.get(&entry.data))
+    }
+}
+
+fn entry(id: ObjectId, bounds: Bounds) -> Entry {
+    let corners = Rectangle::from_corners(bounds.least().into(), bounds.greatest().into());
+    GeomWithData::new(corners, id)
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_project::api::Command;
+    use spwk_project::api::Editor;
+    use spwk_ui_kit::api::Kit;
+    use spwk_ui_kit::api::Platform;
+
+    use super::*;
+    use crate::test_plan::editor_with;
+    use crate::test_plan::piece_id;
+    use crate::test_plan::straight;
+    use crate::test_plan::three_layers;
+
+    fn show(plan: &mut DrawnPlan, editor: &Editor) {
+        let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
+        let project = Arc::new(editor.project().clone());
+        plan.update(&project, Look::of(&project, &kit));
+    }
+
+    fn meshes(plan: &DrawnPlan) -> Vec<*const TileMesh> {
+        let everything = plan.bounds().unwrap();
+        plan.tiles_in(everything)
+            .map(|(_, mesh)| Arc::as_ptr(mesh))
+            .collect()
+    }
+
+    #[test]
+    fn an_edit_draws_only_its_tile_again() {
+        let mut editor = editor_with(vec![straight(0.0, 0.0), straight(5000.0, 0.0)]);
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let before = meshes(&plan);
+        let first = BTreeSet::from([piece_id(editor.project(), 0)]);
+        editor.execute(Command::Remove(first)).unwrap();
+        show(&mut plan, &editor);
+        let [_, far] = before.as_slice() else {
+            panic!("{before:?}");
+        };
+        assert_eq!(meshes(&plan), [*far]);
+        editor.undo();
+        show(&mut plan, &editor);
+        assert_eq!(meshes(&plan).len(), 2);
+    }
+
+    #[test]
+    fn the_pointer_finds_the_nearest_piece() {
+        let editor = editor_with(vec![straight(0.0, 0.0), straight(0.0, 50.0)]);
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let ids = [0, 1].map(|place| piece_id(editor.project(), place));
+        for (y, expected) in [(20.0, Some(ids[0])), (30.0, Some(ids[1])), (80.0, None)] {
+            assert_eq!(plan.piece_at(DVec2::new(50.0, y), 15.0), expected, "{y}");
+        }
+    }
+
+    #[test]
+    fn hidden_and_locked_layers_take_no_input() {
+        let editor = three_layers();
+        let mut plan = DrawnPlan::default();
+        show(&mut plan, &editor);
+        let [open, hidden, locked] = [0, 1, 2].map(|place| piece_id(editor.project(), place));
+        assert!(plan.piece(hidden).is_none());
+        assert!(plan.piece(locked).is_some());
+        assert_eq!(plan.piece_at(DVec2::new(50.0, 200.0), 15.0), None);
+        let everything = plan.bounds().unwrap();
+        assert_eq!(plan.pieces_in(everything).collect::<Vec<_>>(), [open]);
+        assert_eq!(plan.next(open, Direction::Up), None);
+    }
+}

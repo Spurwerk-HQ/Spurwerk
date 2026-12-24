@@ -37,6 +37,7 @@ mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod plan;
 mod project;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
@@ -213,7 +214,7 @@ impl Window {
     /// Moves the focus with the Tab key until the element called `label` has it.
     fn tab_to(&mut self, label: &str) {
         let mut seen = Vec::new();
-        for _ in 0..20 {
+        for _ in 0..50 {
             if self.focused().as_deref() == Some(label) {
                 return;
             }
@@ -288,7 +289,7 @@ fn the_tree_names_everything_in_both_languages() {
             assert_eq!(selected, Some(index == 0), "{name}");
         }
         assert_eq!(window.shown_panel().as_deref(), names.first().copied());
-        harness.get_by_value(&window.text("panel-track-plan-description"));
+        harness.get_by_role_and_label(Role::GraphicsDocument, &window.text("plan-canvas"));
     }
 }
 
@@ -459,7 +460,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
             continue;
         };
         assert_eq!(platform, Platform::Linux);
-        field.click();
+        field.click_accesskit();
         window.harness.run();
         let saved = window.saved.borrow();
         let path = saved.last().map(|saved| saved.display);

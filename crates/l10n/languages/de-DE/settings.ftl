@@ -26,6 +26,8 @@ settings-scale = Skalierung
 
 settings-scale-percent = { $percent } %
 
+settings-wheel = Mausrad zoomt
+settings-wheel-hint = Auf Plänen verschiebt das Rad dann bei gedrückter Taste { $key }.
 settings-xwayland = Über XWayland ausführen
 settings-xwayland-hint = Gilt ab dem nächsten Start von Spurwerk in einer Wayland-Sitzung. Die Fenster kehren dann an ihre Plätze zurück. Unter GNOME mit gebrochener Skalierung kann Text unscharf wirken.
 

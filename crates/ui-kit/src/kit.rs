@@ -80,7 +80,9 @@ impl Kit {
         font::font_id(self.theme.text_style(token))
     }
 
-    pub(crate) fn stroke(&self, width: LengthToken, colour: ColourToken) -> Stroke {
+    /// A line of this width and colour.
+    #[must_use]
+    pub fn stroke(&self, width: LengthToken, colour: ColourToken) -> Stroke {
         Stroke::new(self.length(width), self.colour(colour))
     }
 
@@ -97,7 +99,9 @@ impl Kit {
         CornerRadius::from(self.length(token))
     }
 
-    pub(crate) fn seconds(&self, token: DurationToken) -> f32 {
+    /// The duration of `token` in seconds.
+    #[must_use]
+    pub fn seconds(&self, token: DurationToken) -> f32 {
         self.theme.duration(token).as_secs_f32()
     }
 }

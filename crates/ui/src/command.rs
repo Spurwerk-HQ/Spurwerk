@@ -13,10 +13,11 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
 use crate::docking::full_screen::ScreenState;
+use crate::plan_command::PlanCommand;
 use crate::project_desk::ProjectAccess;
-use crate::project_desk::ProjectState;
 use crate::project_flow::FileCommand;
 use crate::project_text;
+use crate::situation::Situation;
 use crate::workspace::Workspace;
 
 /// Something the user can tell the workbench to do.
@@ -28,6 +29,8 @@ pub(crate) enum Command {
     Undo,
     /// Does the last undone edit again.
     Redo,
+    /// Changes the plan, or what is seen of it.
+    Plan(PlanCommand),
     /// Shows a workspace.
     Show(Workspace),
     /// Lets the window fill a monitor, or ends that.
@@ -68,8 +71,12 @@ impl Command {
             Self::Undo,
             Self::Redo,
         ];
+        let plan = [PlanCommand::EDITS, PlanCommand::VIEWS]
+            .into_iter()
+            .flatten();
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
-        project.into_iter().chain(shown).chain(program).collect()
+        let commands = project.into_iter().chain(plan.map(Self::Plan));
+        commands.chain(shown).chain(program).collect()
     }
 
     /// The ID under which menus and settings know the command.
@@ -81,6 +88,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::Undo => "undo",
             Self::Redo => "redo",
+            Self::Plan(command) => command.id(),
             Self::Show(Workspace::Plan) => "workspace-plan",
             Self::Show(Workspace::Simulate) => "workspace-simulate",
             Self::Show(Workspace::Build) => "workspace-build",
@@ -102,6 +110,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::Undo => return project_text::undo_label(None, translator),
             Self::Redo => return project_text::redo_label(None, translator),
+            Self::Plan(command) => command.label(),
             Self::Show(workspace) => workspace.descriptor().name,
             Self::FullScreen => return ScreenState::Normal.command_label(translator),
             Self::Settings => {
@@ -114,9 +123,11 @@ impl Command {
         translator.text(id).into_owned()
     }
 
-    /// Whether the command can start while the Project is in `state`.
-    pub(crate) fn is_available(self, state: &ProjectState) -> bool {
+    /// Whether the command can start now.
+    pub(crate) fn is_available(self, situation: &Situation<'_>) -> bool {
+        let state = situation.project;
         match self {
+            Self::Plan(command) => command.is_available(situation),
             Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::Undo => state.undo.is_some(),
@@ -133,6 +144,7 @@ impl Command {
     /// The keys that start the command unless the user changes them (design system 13 §2).
     pub(crate) fn default_shortcut(self, platform: Platform) -> Option<Shortcut> {
         let (modifiers, key) = match (self, platform) {
+            (Self::Plan(command), _) => (PRIMARY, command.default_key()?),
             (Self::File(FileCommand::New), _) => (PRIMARY, Key::N),
             (Self::File(FileCommand::Open), _) => (PRIMARY, Key::O),
             (Self::File(FileCommand::Save), _) => (PRIMARY, Key::S),

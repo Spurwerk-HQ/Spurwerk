@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The interface of this crate.
+//!
+//! The crates of the UI share egui's types, since the canvas draws into an egui `Ui`.
+
+use eframe::egui_wgpu::RenderState;
+
+use crate::gpu::PlanGpu;
+
+pub use crate::camera::Zoom;
+pub use crate::navigation::Wheel;
+pub use crate::piece_name::piece_name;
+pub use crate::piece_name::piece_state;
+pub use crate::plan_canvas::PlanAccess;
+pub use crate::plan_canvas::PlanCanvas;
+pub use crate::plan_canvas::PlanRequest;
+pub use crate::plan_canvas::PlanView;
+pub use crate::selection::Selection;
+
+/// Prepares the graphics device for the plan. Without it the canvas stays empty.
+pub fn install(state: &RenderState) {
+    let gpu = PlanGpu::new(state);
+    state.renderer.write().callback_resources.insert(gpu);
+}

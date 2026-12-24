@@ -80,21 +80,6 @@ impl Panel {
         }
     }
 
-    /// What belongs into the panel, shown while it is empty.
-    pub(crate) const fn description(self) -> MessageId {
-        match self {
-            Self::TrackPlan => MessageId::new("panel-track-plan-description"),
-            Self::Objects => MessageId::new("panel-objects-description"),
-            Self::Inspector => MessageId::new("panel-inspector-description"),
-            Self::ControlPanel => MessageId::new("panel-control-panel-description"),
-            Self::Throttles => MessageId::new("panel-throttles-description"),
-            Self::Parts => MessageId::new("panel-parts-description"),
-            Self::Documents => MessageId::new("panel-documents-description"),
-            Self::RollingStock => MessageId::new("panel-rolling-stock-description"),
-            Self::Decoders => MessageId::new("panel-decoders-description"),
-        }
-    }
-
     /// The panels of `workspace`, its main view first.
     pub(crate) const fn of(workspace: Workspace) -> &'static [Self] {
         match workspace {

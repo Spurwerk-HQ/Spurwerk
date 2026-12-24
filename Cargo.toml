@@ -27,6 +27,7 @@ spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
 spwk-track = { path = "crates/track" }
+spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
 spwk-ui = { path = "crates/ui" }
 
@@ -46,8 +47,10 @@ egui_tiles = { version = "0.19.0", default-features = false }
 fluent-bundle = "0.16.0"
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
+lyon = "1.0.19"
 jsonschema = { version = "0.67.0", default-features = false }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+rstar = "0.14.0"
 serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }

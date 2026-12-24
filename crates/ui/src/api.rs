@@ -57,6 +57,7 @@ pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
+pub use spwk_ui_canvas::api::Wheel;
 
 /// Why the main window could not run.
 #[derive(Debug, thiserror::Error)]
@@ -101,6 +102,9 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
         options,
         Box::new(move |creation| {
             workbench.install(&creation.egui_ctx);
+            if let Some(state) = &creation.wgpu_render_state {
+                spwk_ui_canvas::api::install(state);
+            }
             if let Some((window, place)) = creation.winit_window().zip(workbench.window_place()) {
                 desktop::restore(window, place, workbench.zoom());
             }

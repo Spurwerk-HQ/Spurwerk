@@ -23,6 +23,7 @@ use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectPart;
+use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
 
@@ -31,8 +32,8 @@ use crate::project_desk::Work;
 pub(super) struct Files(Rc<RefCell<Content>>);
 
 #[derive(Debug)]
-struct Content {
-    state: ProjectState,
+pub(super) struct Content {
+    pub(super) state: ProjectState,
     messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
     questions: Vec<FileQuestion>,
@@ -68,11 +69,11 @@ impl Files {
         Box::new(self.clone())
     }
 
-    fn change(&self, change: impl FnOnce(&mut Content)) {
+    pub(super) fn change(&self, change: impl FnOnce(&mut Content)) {
         change(&mut self.0.borrow_mut());
     }
 
-    fn requests(&self) -> Vec<String> {
+    pub(super) fn requests(&self) -> Vec<String> {
         self.0.borrow().requests.clone()
     }
 }
@@ -84,7 +85,7 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
             ProjectRequest::New => "New".to_owned(),
             ProjectRequest::Save => "Save".to_owned(),
-            ProjectRequest::Edit(_) => "Edit".to_owned(),
+            ProjectRequest::Edit(edit) => format!("Edit {edit:?}"),
             ProjectRequest::Undo => "Undo".to_owned(),
             ProjectRequest::Redo => "Redo".to_owned(),
         };

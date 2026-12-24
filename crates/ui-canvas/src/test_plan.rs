@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Projects for the tests of the canvas.
+
+use std::sync::Arc;
+
+use glam::DVec2;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_project::api::Command;
+use spwk_project::api::Editor;
+use spwk_project::api::Project;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::Layer;
+
+/// The gauge of H0.
+const GAUGE: Length = Length::from_millimetres(16.5);
+
+/// The ID of the piece that was placed at this place in the order, from 0.
+pub(crate) fn piece_id(project: &Project, place: usize) -> ObjectId {
+    project.track().pieces().nth(place).unwrap().id
+}
+
+/// An editor of a Project in H0 with these curves as free track.
+pub(crate) fn editor_with(curves: Vec<Curve>) -> Editor {
+    let settings = Project::default().settings().clone();
+    let settings = settings.with_gauge(Some(GAUGE)).unwrap();
+    let mut editor = Editor::unsaved(Project::default());
+    editor.execute(Command::ChangeSettings(settings)).unwrap();
+    let layer = editor.project().track().layers()[0].id;
+    editor
+        .execute(Command::PlaceFree { curves, layer })
+        .unwrap();
+    editor
+}
+
+/// Three straights above each other on an open, a hidden and a locked layer.
+pub(crate) fn three_layers() -> Editor {
+    let mut editor = editor_with(vec![straight(0.0, 0.0)]);
+    for (place, y, name) in [(1, 100.0, "Hidden"), (2, 200.0, "Locked")] {
+        editor.execute(Command::AddLayer(name.to_owned())).unwrap();
+        let layer = editor.project().track().layers()[place].clone();
+        let curves = vec![straight(0.0, y)];
+        let place_free = Command::PlaceFree {
+            curves,
+            layer: layer.id,
+        };
+        editor.execute(place_free).unwrap();
+        let layer = Layer {
+            is_visible: name != "Hidden",
+            is_locked: name == "Locked",
+            ..layer
+        };
+        editor.execute(Command::ChangeLayer(layer)).unwrap();
+    }
+    editor
+}
+
+/// A straight of 100 mm to the right that begins at `start`.
+pub(crate) fn straight(x: f64, y: f64) -> Curve {
+    let start = DVec2::new(x, y);
+    Curve::between(start, start + DVec2::new(100.0, 0.0)).unwrap()
+}
+
+/// A straight of 100 mm and a bend after it.
+pub(crate) fn short_bend() -> Arc<Project> {
+    let start = straight(0.0, 0.0);
+    let radius = Length::from_millimetres(200.0);
+    let bend = Curve::arc(start.end(), radius, Side::Left, Angle::from_degrees(30.0)).unwrap();
+    Arc::new(editor_with(vec![start, bend]).project().clone())
+}
+
+/// An oval of two straights and four quarter circles.
+pub(crate) fn oval() -> Arc<Project> {
+    let straight = |at| Curve::straight(at, Length::from_millimetres(300.0)).unwrap();
+    let quarter = |at| {
+        let radius = Length::from_millimetres(200.0);
+        Curve::arc(at, radius, Side::Left, Angle::from_degrees(90.0)).unwrap()
+    };
+    let mut at = Pose::new(DVec2::ZERO, Angle::ZERO);
+    let mut curves = Vec::new();
+    for _ in 0..2 {
+        for piece in [&straight as &dyn Fn(Pose) -> Curve, &quarter, &quarter] {
+            let curve = piece(at);
+            at = curve.end();
+            curves.push(curve);
+        }
+    }
+    Arc::new(editor_with(curves).project().clone())
+}

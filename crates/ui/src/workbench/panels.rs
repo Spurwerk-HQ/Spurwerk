@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The panels of the workspace that is shown.
+
+use eframe::egui::Ui;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_canvas::api::PlanRequest;
+use spwk_ui_kit::api::Tabs;
+
+use super::Workbench;
+use crate::command::Command;
+use crate::docking::docks::DockContext;
+use crate::docking::docks::DockEvents;
+use crate::docking::docks::DockKeys;
+use crate::docking::docks::Docks;
+use crate::docking::monitor::Monitor;
+use crate::docking::panel::Panel;
+use crate::floating_notice::NoticeState;
+use crate::layout_views::ViewContext;
+use crate::preferences::FloatingNotice;
+use crate::project_desk::ProjectRequest;
+
+impl Workbench {
+    /// The workspaces as tabs with the panels of the one that is shown; returns the command that
+    /// the user started in a floating window.
+    pub(super) fn workspace_tabs(
+        &mut self,
+        ui: &mut Ui,
+        monitors: &dyn Fn() -> Vec<Monitor>,
+    ) -> Option<Command> {
+        if self.docks.workspace() != self.shown {
+            let arranged = self.preferences.arrangements.get(&self.shown);
+            self.docks = Docks::new(self.shown, arranged);
+        }
+        let translator = &self.translator;
+        let names: Vec<_> = self
+            .workspaces
+            .iter()
+            .map(|workspace| translator.text(workspace.descriptor().name))
+            .collect();
+        let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
+        let shown = self.workspaces.iter().position(|one| *one == self.shown);
+        let label = translator.text(MessageId::new("workspaces"));
+        let is_modal = self.has_dialog();
+        let context = DockContext {
+            kit: &self.kit,
+            translator,
+            keys: if is_modal {
+                DockKeys::Held
+            } else {
+                DockKeys::Commands(&self.key_map)
+            },
+            notice: self.floating_notice,
+            monitors,
+        };
+        let view = ViewContext {
+            kit: &self.kit,
+            translator,
+            state: self.project.state(),
+            wheel: self.preferences.wheel,
+        };
+        let (docks, views) = (&mut self.docks, &mut self.views);
+        let mut events = DockEvents::default();
+        let chosen = Tabs::new("workspaces", &label, &names).show(
+            ui,
+            &self.kit,
+            shown.unwrap_or_default(),
+            |ui, _| {
+                events = docks.show(ui, context, &mut |ui, panel| views.show(ui, panel, view));
+            },
+        );
+        if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
+            self.shown = *workspace;
+        }
+        self.follow_docks(ui, events);
+        self.follow_views(ui);
+        events.command
+    }
+
+    fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
+        if events.is_changed {
+            let arrangement = self.docks.arrangement().clone();
+            let arrangements = &mut self.preferences.arrangements;
+            arrangements.insert(self.docks.workspace(), arrangement);
+            self.note_change(ui);
+        }
+        if events.has_floated
+            && self.preferences.floating_notice == FloatingNotice::Wanted
+            && spwk_ui_kit::api::has_assistive_technology(ui)
+        {
+            self.floating_notice = NoticeState::Open;
+            ui.request_repaint();
+        }
+        if events.awaits_notice {
+            self.floating_notice = NoticeState::Awaited;
+            ui.request_repaint();
+        }
+    }
+
+    /// Does what the user wants in the views of the Project.
+    fn follow_views(&mut self, ui: &Ui) {
+        for request in self.views.take_requests() {
+            match request {
+                PlanRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
+                PlanRequest::Inspect => self.docks.enter(ui, Panel::Inspector),
+                _ => {}
+            }
+        }
+    }
+}

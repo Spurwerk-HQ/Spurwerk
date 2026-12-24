@@ -28,6 +28,7 @@ impl Workbench {
             theme: self.preferences.theme.as_deref(),
             scale: self.preferences.scale,
             display: self.preferences.display,
+            wheel: self.preferences.wheel,
             key_map: &self.key_map,
             save: self.store.state(),
         };
@@ -59,6 +60,7 @@ impl Workbench {
                 ui.set_zoom_factor(scale.factor());
             }
             Change::Display(path) => self.preferences.display = path,
+            Change::Wheel(wheel) => self.preferences.wheel = wheel,
             Change::Shortcut(command, keys) => self.key_map.set(command, keys),
             Change::RestoreShortcuts => self.key_map.restore(),
         }

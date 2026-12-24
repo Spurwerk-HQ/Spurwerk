@@ -744,7 +744,8 @@ source before the first writer of its format and before every release; a newer e
 open point, and once @greluc adopts it, this table and the writer follow it (R-IO-14, ADR-0013
 rule 1). Editions were checked at the source on 2026-12-07, those of JSON, ZIP and Fluent on
 2026-12-08 (O-57), those of ZIP and Zstandard again on 2026-12-20 (ADR-0005), and those of PDF,
-JSON, JSON Schema, CSV and PNG again on 2026-12-20 (ADR-0013);
+JSON, JSON Schema, CSV and PNG again on 2026-12-20 (ADR-0013), and those that the Project file uses,
+which are ZIP, Zstandard, JSON and JSON Schema, on 2026-12-24 without a change;
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).

@@ -74,8 +74,6 @@ command-quit = Quit
 
 # Title of the panel with the plan of the layout.
 panel-track-plan = Track plan
-# What belongs in the panel "Track plan". Shown in the panel while it is empty.
-panel-track-plan-description = The plan of the layout is drawn here
 
 # Title of the panel with the objects of the plan as a table.
 panel-objects = Objects

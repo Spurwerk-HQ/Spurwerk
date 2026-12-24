@@ -21,35 +21,27 @@ use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
-use spwk_ui_kit::api::MenuBar;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
-use spwk_ui_kit::api::Tabs;
 
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
-use crate::docking::docks::DockContext;
-use crate::docking::docks::DockEvents;
-use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
 use crate::docking::full_screen::FullScreen;
 use crate::docking::full_screen::ScreenChange;
-use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
 use crate::floating_notice::NoticeState;
 use crate::help::GuideTopic;
 use crate::help::Help;
 use crate::key_map::KeyMap;
-use crate::menus;
-use crate::menus::MenuState;
+use crate::layout_views::LayoutViews;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
-use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::settings_dialog::SettingsDialog;
@@ -80,6 +72,7 @@ pub(crate) struct Workbench {
     /// The title that the main window has.
     title: String,
     docks: Docks,
+    views: LayoutViews,
     /// Follows the place of the main window.
     place: PlaceWatch,
     screen: FullScreen,
@@ -126,6 +119,7 @@ impl Workbench {
             project: ProjectFlow::new(setup.desk, setup.chooser),
             title: TITLE.to_owned(),
             docks,
+            views: LayoutViews::default(),
             place: PlaceWatch::new(0.0),
             screen,
             floating_notice: NoticeState::Closed,
@@ -173,11 +167,11 @@ impl Workbench {
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.update_title(ui);
         self.project.guard_closing(ui);
+        self.views.follow(self.project.state());
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
         if !is_modal {
-            let key_map = &self.key_map;
-            command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys));
+            command = self.pressed_command(ui);
         }
         if self.kit.platform() != Platform::MacOs {
             command = self.menu_bar(ui).or(command);
@@ -250,6 +244,8 @@ impl Workbench {
             GuideTopic::Project
         } else if self.settings.is_some() {
             GuideTopic::Settings
+        } else if self.views.has_plan_focus(context) {
+            GuideTopic::Plan
         } else {
             GuideTopic::Workbench
         };
@@ -267,91 +263,6 @@ impl Workbench {
         let id = self.preferences.theme.as_deref()?;
         let theme = self.themes.iter().find(|theme| theme.id() == id)?;
         Some(theme.theme())
-    }
-
-    fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
-        let platform = self.kit.platform();
-        let menus = menus::describe(
-            &self.translator,
-            platform,
-            &self.key_map,
-            MenuState {
-                shown: self.shown,
-                screen: ScreenState::of(ui),
-                project: self.project.state(),
-            },
-        );
-        let label = self.translator.text(MessageId::new("menu-bar"));
-        let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
-        let mut commands = self.key_map.commands().iter().copied();
-        commands.find(|command| command.id() == chosen)
-    }
-
-    /// The workspaces as tabs with the panels of the one that is shown; returns the command that
-    /// the user started in a floating window.
-    fn workspace_tabs(
-        &mut self,
-        ui: &mut Ui,
-        monitors: &dyn Fn() -> Vec<Monitor>,
-    ) -> Option<Command> {
-        if self.docks.workspace() != self.shown {
-            let arranged = self.preferences.arrangements.get(&self.shown);
-            self.docks = Docks::new(self.shown, arranged);
-        }
-        let translator = &self.translator;
-        let names: Vec<_> = self
-            .workspaces
-            .iter()
-            .map(|workspace| translator.text(workspace.descriptor().name))
-            .collect();
-        let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
-        let shown = self.workspaces.iter().position(|one| *one == self.shown);
-        let label = translator.text(MessageId::new("workspaces"));
-        let is_modal = self.has_dialog();
-        let context = DockContext {
-            kit: &self.kit,
-            translator,
-            keys: if is_modal {
-                DockKeys::Held
-            } else {
-                DockKeys::Commands(&self.key_map)
-            },
-            notice: self.floating_notice,
-            monitors,
-        };
-        let docks = &mut self.docks;
-        let mut events = DockEvents::default();
-        let chosen = Tabs::new("workspaces", &label, &names).show(
-            ui,
-            &self.kit,
-            shown.unwrap_or_default(),
-            |ui, _| events = docks.show(ui, context),
-        );
-        if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
-            self.shown = *workspace;
-        }
-        self.follow_docks(ui, events);
-        events.command
-    }
-
-    fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
-        if events.is_changed {
-            let arrangement = self.docks.arrangement().clone();
-            let arrangements = &mut self.preferences.arrangements;
-            arrangements.insert(self.docks.workspace(), arrangement);
-            self.note_change(ui);
-        }
-        if events.has_floated
-            && self.preferences.floating_notice == FloatingNotice::Wanted
-            && spwk_ui_kit::api::has_assistive_technology(ui)
-        {
-            self.floating_notice = NoticeState::Open;
-            ui.request_repaint();
-        }
-        if events.awaits_notice {
-            self.floating_notice = NoticeState::Awaited;
-            ui.request_repaint();
-        }
     }
 
     fn note_change(&mut self, context: &Context) {
@@ -375,28 +286,6 @@ impl Workbench {
     fn save(&mut self) {
         self.changed_at = None;
         self.store.save(&self.preferences);
-    }
-
-    fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
-        if !command.is_available(self.project.state()) {
-            return;
-        }
-        match command {
-            Command::File(command) => self.project.run(ui, command, &self.translator),
-            Command::Undo => self.project.ask(ui, ProjectRequest::Undo),
-            Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
-            Command::FullScreen => {
-                let change = self.screen.toggle(ui, &monitors());
-                self.note_screen(ui, change);
-            }
-            Command::Show(workspace) => {
-                self.shown = workspace;
-                ui.request_repaint();
-            }
-            Command::Settings => self.settings = Some(SettingsDialog::default()),
-            Command::Guide => self.open_guide(ui),
-            Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
-        }
     }
 
     fn notice_dialog(&mut self, ui: &Ui) {
@@ -428,6 +317,8 @@ impl App for Workbench {
     }
 }
 
+mod commands;
+mod panels;
 mod settings;
 
 #[cfg(test)]
