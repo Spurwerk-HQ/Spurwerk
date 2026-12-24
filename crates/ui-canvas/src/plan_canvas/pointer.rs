@@ -152,7 +152,7 @@ impl PlanCanvas {
                 let to = from;
                 return can_draw.then_some(Gesture::Annotate { figure, from, to });
             }
-            Tool::Cut => return None,
+            Tool::Cut | Tool::Measure(_) => return None,
         }
         let Some(object) = self.plan.object_at(from, reach) else {
             return Some(Gesture::Band { from, to: from });

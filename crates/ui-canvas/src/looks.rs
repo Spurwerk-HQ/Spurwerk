@@ -8,6 +8,10 @@
 
 use std::sync::Arc;
 
+use eframe::egui::Event;
+use eframe::egui::Modifiers;
+use eframe::egui::PointerButton;
+use eframe::egui::Pos2;
 use eframe::egui::Vec2;
 use eframe::egui_wgpu::RendererOptions;
 use egui_kittest::Harness;
@@ -23,6 +27,7 @@ use spwk_ui_kit::api::Platform;
 
 use crate::api::install;
 use crate::gesture::GridSnap;
+use crate::measurement::Instrument;
 use crate::navigation::Wheel;
 use crate::plan_canvas::PlanAccess;
 use crate::plan_canvas::PlanCanvas;
@@ -34,11 +39,17 @@ use crate::test_plan::found_in;
 use crate::test_plan::insulated_line;
 use crate::test_plan::oval;
 use crate::test_plan::short_bend;
+use crate::tool::Tool;
 
 const SIZE: Vec2 = Vec2::new(480.0, 320.0);
 
 /// The whole of `project` with its second object selected.
 fn compare(project: Arc<Project>, name: &str) {
+    compare_after(project, name, Tool::Select, &[]);
+}
+
+/// The same after clicks at these places of the window with `tool`.
+fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
     let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
     install(&state);
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
@@ -49,6 +60,7 @@ fn compare(project: Arc<Project>, name: &str) {
     selection.choose(objects.unwrap().id());
     let findings = found_in(&project);
     let mut canvas = PlanCanvas::default();
+    canvas.set_tool(tool);
     let mut harness = Harness::builder()
         .with_size(SIZE)
         .renderer(WgpuTestRenderer::from_render_state(state))
@@ -68,6 +80,18 @@ fn compare(project: Arc<Project>, name: &str) {
             assert!(canvas.show(ui, view, &mut selection).is_none());
         });
     harness.run();
+    for click in clicks {
+        harness.hover_at(*click);
+        for pressed in [true, false] {
+            harness.event(Event::PointerButton {
+                pos: *click,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            harness.run();
+        }
+    }
     harness.snapshot(name);
 }
 
@@ -94,4 +118,25 @@ fn findings() {
 #[test]
 fn drawing_objects() {
     compare(Arc::new(annotated().project().clone()), "drawing-objects");
+}
+
+#[test]
+fn ruler() {
+    let points = [Pos2::new(100.0, 200.0), Pos2::new(340.0, 120.0)];
+    compare_after(oval(), "ruler", Tool::Measure(Instrument::Ruler), &points);
+}
+
+#[test]
+fn protractor() {
+    let points = [
+        Pos2::new(140.0, 220.0),
+        Pos2::new(340.0, 200.0),
+        Pos2::new(220.0, 100.0),
+    ];
+    compare_after(
+        oval(),
+        "protractor",
+        Tool::Measure(Instrument::Protractor),
+        &points,
+    );
 }

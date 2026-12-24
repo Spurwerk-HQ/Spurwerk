@@ -111,6 +111,18 @@ a page on the web. *Open link* in the menu *Drawing* opens it in your browser.
 Drawing objects lie on layers and take their colour, like track. You select, move, turn, mirror, copy,
 lock and delete them like track too. The checks and the parts list leave them out.
 
+## Measure {#measure}
+
+*Ruler* and *Protractor* in the menu *Drawing* measure on the plan and change nothing.
+
+- **Ruler:** click two points, or drag from one to the other. It shows the distance, the direction and
+  the way to the right and up.
+- **Protractor:** click the point between the two sides, then a point on each side. It shows the angle.
+
+Points go to free ends of track nearby. Hold Alt to prevent that. With the keyboard, the arrow keys go
+from free end to free end, Alt with an arrow key moves the point by 1 mm, and Enter sets it. Esc
+takes the points away, and pressed again puts the instrument away.
+
 ## Join and cut track {#join}
 
 | Command in the menu *Track* | What it does |

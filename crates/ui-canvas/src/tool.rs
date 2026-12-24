@@ -6,6 +6,7 @@
 use eframe::egui::CursorIcon;
 
 use crate::figure::Figure;
+use crate::measurement::Instrument;
 
 /// What the primary button of the mouse does on the plan.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -19,6 +20,8 @@ pub enum Tool {
     Cut,
     /// Adds a drawing object of this kind.
     Annotate(Figure),
+    /// Measures on the plan and changes nothing.
+    Measure(Instrument),
 }
 
 impl Tool {
@@ -30,7 +33,7 @@ impl Tool {
         match self {
             Self::Select => CursorIcon::Default,
             Self::Annotate(Figure::Text) => CursorIcon::Text,
-            Self::Draw | Self::Annotate(_) => CursorIcon::Crosshair,
+            Self::Draw | Self::Annotate(_) | Self::Measure(_) => CursorIcon::Crosshair,
             Self::Cut => CursorIcon::Cell,
         }
     }

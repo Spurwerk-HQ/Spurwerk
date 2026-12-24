@@ -86,9 +86,14 @@ impl PlanCanvas {
         match self.tool {
             Tool::Draw => self.paint_drawn(ui, view, response, &marks),
             Tool::Annotate(_) => self.paint_annotated(ui, view, response, &marks),
+            Tool::Measure(_) => self.paint_measurement(ui, view, response, &marks),
             Tool::Select | Tool::Cut => {}
         }
-        if response.has_focus() && is_focus_visible(ui) && self.hand.is_none() {
+        if response.has_focus()
+            && is_focus_visible(ui)
+            && self.hand.is_none()
+            && self.measurement.is_none()
+        {
             let focused = selection.focused();
             let place = focused.and_then(|id| self.place(id, view, camera, response.rect));
             let place = place.unwrap_or(response.rect);

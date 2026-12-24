@@ -39,6 +39,12 @@ plan-drawn-straight = Gerade: { $length }
 plan-drawn-curve = Bogen: { $length }, Radius { $radius }
 plan-drawn-too-tight = Zu eng: Der Mindestradius beträgt { $radius }
 
+## The ruler and the protractor
+
+plan-measured-point = X { $x }, Y { $y }
+plan-measured-way = { $distance } bei { $angle }°: rechts { $right }, oben { $up }
+plan-measured-angle = Winkel: { $angle }°
+
 plan-drawn-frame = { $width } × { $height }
 
 ## Commands for the plan, in the menus "Edit" and "View"
@@ -124,6 +130,8 @@ inspector-locked = Gesperrt
 command-tool-select = Auswählen und verschieben
 command-tool-draw = Gleis zeichnen
 command-tool-cut = Gleis schneiden
+command-tool-ruler = Lineal
+command-tool-protractor = Winkelmesser
 command-add-straight = Gerade anfügen
 command-add-curve-left = Bogen nach links anfügen
 command-add-curve-right = Bogen nach rechts anfügen

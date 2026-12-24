@@ -25,6 +25,7 @@ use crate::situation::ExportState;
 use crate::situation::Situation;
 use crate::tool_command;
 use crate::tool_command::DRAWING_TOOLS;
+use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 use crate::workspace::Workspace;
 
@@ -100,6 +101,7 @@ impl Command {
             .chain([PlanCommand::SnapToGrid]);
         let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
         let tools = Tool::TRACK.into_iter().chain(DRAWING_TOOLS);
+        let tools = tools.chain(MEASURING_TOOLS);
         let track = TrackCommand::ADDITIONS
             .into_iter()
             .chain(TrackCommand::TURNS)

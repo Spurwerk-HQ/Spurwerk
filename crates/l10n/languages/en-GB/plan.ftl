@@ -56,6 +56,15 @@ plan-drawn-curve = Curve: { $length }, radius { $radius }
 # Label beside the pointer while no track can be drawn between two free ends. $radius is the minimum radius of the Project with the unit.
 plan-drawn-too-tight = Too tight: the minimum radius is { $radius }
 
+## The ruler and the protractor
+
+# Label at the point where a measurement will begin. $x and $y are its coordinates with the unit, $x to the right and $y up.
+plan-measured-point = X { $x }, Y { $y }
+# Label of the ruler. $distance is the distance between its two points and $angle its direction against the clock from the right; $right and $up are the way from the first point to the second, negative to the left and down. Lengths have their unit.
+plan-measured-way = { $distance } at { $angle }°: right { $right }, up { $up }
+# Label of the protractor. $angle is the angle between the ways from its first point to the two others, up to 180.
+plan-measured-angle = Angle: { $angle }°
+
 # Label beside the pointer while a rectangle or an ellipse is drawn. $width and $height are its size with the unit.
 plan-drawn-frame = { $width } × { $height }
 
@@ -208,6 +217,10 @@ command-tool-select = Select and move
 command-tool-draw = Draw track
 # Tool in the menu "Track": a click cuts a piece of track in two.
 command-tool-cut = Cut track
+# Tool in the menu "Drawing": measures the distance between two points of the plan.
+command-tool-ruler = Ruler
+# Tool in the menu "Drawing": measures the angle between two ways from a point of the plan.
+command-tool-protractor = Protractor
 # Command that adds a straight at the free end of the selected piece.
 command-add-straight = Add straight
 # Command that adds a curve to the left at the free end of the selected piece.

@@ -30,6 +30,7 @@ use crate::test_plan::straight;
 
 mod annotating;
 mod hand;
+mod measuring;
 
 const SIZE: Vec2 = Vec2::new(800.0, 600.0);
 

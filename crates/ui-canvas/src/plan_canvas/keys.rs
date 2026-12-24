@@ -42,6 +42,7 @@ impl PlanCanvas {
         if ui.input(|input| input.key_released(Key::Space)) && !mem::take(&mut self.has_panned) {
             if let Some(focused) = selection.focused()
                 && self.hand.is_none()
+                && self.measurement.is_none()
             {
                 selection.toggle(focused);
             }
@@ -53,6 +54,12 @@ impl PlanCanvas {
                 Some(action) => self.move_hand(ui, view, response, camera, action),
                 None => (camera, None),
             };
+        }
+        if self.measurement.is_some() {
+            let camera = action.map_or(camera, |action| {
+                self.key_measurement(view, response, camera, action)
+            });
+            return (camera, None);
         }
         match action {
             Some(KeyAction::Go(direction, reach)) => {

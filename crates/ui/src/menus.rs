@@ -26,6 +26,7 @@ use crate::project_text;
 use crate::shortcut_text;
 use crate::situation::Situation;
 use crate::tool_command::DRAWING_TOOLS;
+use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 
 /// Describes the menus in the language of `translator`.
@@ -112,6 +113,8 @@ pub(crate) fn describe(
                 .map(Command::Use)
                 .into_iter()
                 .map(item)
+                .chain([MenuEntry::Separator])
+                .chain(MEASURING_TOOLS.map(Command::Use).map(item))
                 .chain([MenuEntry::Separator])
                 .chain(DrawingCommand::ALL.map(Command::Drawing).map(item))
                 .collect(),

@@ -5,6 +5,7 @@
 
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_canvas::api::Figure;
+use spwk_ui_canvas::api::Instrument;
 use spwk_ui_canvas::api::Tool;
 
 use crate::drawing_dialog::figure_name;
@@ -25,6 +26,12 @@ pub(crate) const DRAWING_TOOLS: [Tool; 6] = {
     ]
 };
 
+/// The tools that measure on the plan.
+pub(crate) const MEASURING_TOOLS: [Tool; 2] = [
+    Tool::Measure(Instrument::Ruler),
+    Tool::Measure(Instrument::Protractor),
+];
+
 /// The name in the settings, which stays the same in every version.
 pub(crate) const fn id(tool: Tool) -> &'static str {
     match tool {
@@ -37,6 +44,8 @@ pub(crate) const fn id(tool: Tool) -> &'static str {
         Tool::Annotate(Figure::Ellipse) => "tool-ellipse",
         Tool::Annotate(Figure::Text) => "tool-text",
         Tool::Annotate(Figure::Note) => "tool-note",
+        Tool::Measure(Instrument::Ruler) => "tool-ruler",
+        Tool::Measure(Instrument::Protractor) => "tool-protractor",
     }
 }
 
@@ -46,11 +55,18 @@ pub(crate) const fn label(tool: Tool) -> MessageId {
         Tool::Draw => MessageId::new("command-tool-draw"),
         Tool::Cut => MessageId::new("command-tool-cut"),
         Tool::Annotate(figure) => figure_name(figure),
+        Tool::Measure(Instrument::Ruler) => MessageId::new("command-tool-ruler"),
+        Tool::Measure(Instrument::Protractor) => MessageId::new("command-tool-protractor"),
     }
 }
 
 /// Whether the user can take up `tool` now.
 pub(crate) fn is_available(tool: Tool, situation: &Situation<'_>) -> bool {
-    let is_editable = situation.project.access == ProjectAccess::Editable;
-    situation.shown == Workspace::Plan && (tool == Tool::Select || is_editable)
+    let is_usable = match tool {
+        Tool::Select | Tool::Measure(_) => true,
+        Tool::Draw | Tool::Cut | Tool::Annotate(_) => {
+            situation.project.access == ProjectAccess::Editable
+        }
+    };
+    situation.shown == Workspace::Plan && is_usable
 }

@@ -16,6 +16,7 @@ pub use crate::finding_text::finding_text;
 pub use crate::finding_text::severity_name;
 pub use crate::gesture::GridSnap;
 pub use crate::hand::turn_step;
+pub use crate::measurement::Instrument;
 pub use crate::navigation::Wheel;
 pub use crate::object_name::ObjectOrder;
 pub use crate::object_name::object_name;

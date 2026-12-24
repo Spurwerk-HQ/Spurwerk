@@ -864,6 +864,26 @@ msgid "Drawing objects lie on layers and take their colour, like track. You sele
 msgstr "Zeichenobjekte liegen wie Gleise auf Ebenen und übernehmen deren Farbe. Auch auswählen, verschieben, drehen, spiegeln, kopieren, sperren und löschen kannst du sie wie Gleise. Die Prüfungen und die Stückliste lassen sie aus."
 
 #: src/plan.md
+msgid "Measure"
+msgstr "Messen"
+
+#: src/plan.md
+msgid "_Ruler_ and _Protractor_ in the menu _Drawing_ measure on the plan and change nothing."
+msgstr "_Lineal_ und _Winkelmesser_ im Menü _Zeichnung_ messen auf dem Plan und ändern nichts."
+
+#: src/plan.md
+msgid "**Ruler:** click two points, or drag from one to the other. It shows the distance, the direction and the way to the right and up."
+msgstr "**Lineal:** Klicke auf zwei Punkte oder ziehe vom einen zum anderen. Es zeigt den Abstand, die Richtung und den Weg nach rechts und oben."
+
+#: src/plan.md
+msgid "**Protractor:** click the point between the two sides, then a point on each side. It shows the angle."
+msgstr "**Winkelmesser:** Klicke auf den Punkt zwischen den beiden Schenkeln, dann auf je einen Punkt der Schenkel. Er zeigt den Winkel."
+
+#: src/plan.md
+msgid "Points go to free ends of track nearby. Hold Alt to prevent that. With the keyboard, the arrow keys go from free end to free end, Alt with an arrow key moves the point by 1 mm, and Enter sets it. Esc takes the points away, and pressed again puts the instrument away."
+msgstr "Punkte springen zu freien Gleisenden in der Nähe. Halte Alt gedrückt, um das zu verhindern. Mit der Tastatur gehst du mit den Pfeiltasten von freiem Ende zu freiem Ende, Alt mit einer Pfeiltaste verschiebt den Punkt um 1 mm, und mit der Eingabetaste setzt du ihn. Esc nimmt die Punkte weg, noch einmal gedrückt legst du damit das Messwerkzeug weg."
+
+#: src/plan.md
 msgid "Join and cut track"
 msgstr "Gleise verbinden und schneiden"
 

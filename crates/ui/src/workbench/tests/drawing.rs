@@ -7,9 +7,11 @@ use std::sync::Arc;
 
 use spwk_track::api::DrawingShape;
 use spwk_ui_canvas::api::Figure;
+use spwk_ui_canvas::api::Instrument;
 use spwk_ui_canvas::api::Tool;
 
 use super::*;
+use crate::project_desk::ProjectAccess;
 
 /// A window with one drawing object of this kind, which is selected.
 fn with(kind: &str, text: Option<&str>) -> Window {
@@ -186,6 +188,20 @@ fn a_tool_of_the_menu_stays_until_escape() {
     assert_eq!(tool(&mut window), Tool::Annotate(Figure::Rectangle));
     window.press_on_plan(Key::Escape);
     assert_eq!(tool(&mut window), Tool::Select);
+}
+
+#[test]
+fn a_project_that_can_only_be_read_can_be_measured() {
+    let mut window = track::editing();
+    window
+        .files
+        .change(|content| content.state.access = ProjectAccess::ReadOnly(Vec::new()));
+    window.harness.run();
+    assert!(!window.is_item_enabled("Drawing", "New drawing object by measures…"));
+    window.go_to_item("Drawing", "Protractor");
+    window.press(Modifiers::NONE, Key::Enter);
+    let tool = window.harness.state_mut().views.tool();
+    assert_eq!(tool, Tool::Measure(Instrument::Protractor));
 }
 
 #[test]

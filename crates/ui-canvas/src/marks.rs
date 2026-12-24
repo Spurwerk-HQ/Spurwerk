@@ -132,14 +132,22 @@ impl Marks<'_> {
         self.painter.circle_stroke(at, radius, stroke);
     }
 
-    /// A line of text beside `pointer`; returns its place.
+    /// A line of text below `pointer`, or above it where the view ends; returns its place.
     pub(crate) fn label(&self, pointer: Pos2, text: String) -> Rect {
         let gap = self.kit.length(LengthToken::Space4);
         let padding = Vec2::splat(self.kit.length(LengthToken::Space1));
         let font = self.kit.font(TextToken::NumberCaption);
         let colour = self.kit.colour(ColourToken::TextPrimary);
         let text = self.painter.layout_no_wrap(text, font, colour);
-        let place = Align2::LEFT_TOP.anchor_size(pointer + Vec2::splat(gap), text.size());
+        let room = self.view.shrink2(padding);
+        let below = pointer + Vec2::splat(gap);
+        let left = below.x.min(room.right() - text.size().x).max(room.left());
+        let is_below = below.y + text.size().y <= room.bottom();
+        let place = if is_below {
+            Align2::LEFT_TOP.anchor_size(Pos2::new(left, below.y), text.size())
+        } else {
+            Align2::LEFT_BOTTOM.anchor_size(Pos2::new(left, pointer.y - gap), text.size())
+        };
         let fill = self.kit.colour(ColourToken::SurfaceRaised);
         let border = self
             .kit

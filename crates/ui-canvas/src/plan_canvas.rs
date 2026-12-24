@@ -36,6 +36,7 @@ use crate::hand::Hand;
 use crate::keyboard::HELD_KEYS;
 use crate::look::Look;
 use crate::markers;
+use crate::measurement::Measurement;
 use crate::navigation;
 use crate::navigation::Wheel;
 use crate::nodes;
@@ -51,6 +52,7 @@ use crate::tool::Tool;
 mod feedback;
 mod in_hand;
 mod keys;
+mod measuring;
 mod pointer;
 #[cfg(test)]
 mod tests;
@@ -116,6 +118,8 @@ pub struct PlanCanvas {
     /// The piece that the user is about to place.
     hand: Option<Hand>,
     hand_order: Option<HandOrder>,
+    /// What the user measures while a tool for it is in use.
+    measurement: Option<Measurement>,
     /// Whether Space, while held, pushed the plan, so that its release selects nothing.
     has_panned: bool,
     /// The widget of the last frame.
@@ -141,6 +145,7 @@ impl PlanCanvas {
         self.tool = tool;
         self.gesture = None;
         self.hand = None;
+        self.measurement = None;
     }
 
     /// Starts a zoom command, which the next frame carries out.
@@ -161,6 +166,7 @@ impl PlanCanvas {
         self.gesture = None;
         self.hand = None;
         self.hand_order = None;
+        self.measurement = None;
     }
 
     /// Fills the rest of `ui` with the plan and follows what the user does in it.
@@ -183,8 +189,12 @@ impl PlanCanvas {
 
         let mut camera = self.navigate(ui, view, &response).panned(scrolled);
         camera = self.follow_hand_order(ui, view, selection, &response, camera);
+        self.begin_measuring(ui, view, selection, camera);
         let mut request = if self.hand.is_some() {
             self.point_hand(ui, view, &response, camera)
+        } else if self.measurement.is_some() {
+            self.point_measurement(ui, view, &response, camera);
+            None
         } else {
             self.follow_pointer(ui, view, &response, camera, selection)
         };
@@ -220,6 +230,9 @@ impl PlanCanvas {
             Some(NodeAction::Join(end)) => {
                 if self.hand.is_some() {
                     self.hand_order = Some(HandOrder::Join(end));
+                    ui.request_repaint();
+                } else if self.measurement.is_some() {
+                    self.measure_at(view, end);
                     ui.request_repaint();
                 } else {
                     selection.add([end.piece]);

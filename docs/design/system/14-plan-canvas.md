@@ -64,6 +64,22 @@ not the last one can be deleted, so no object disappears with its layer.
   and *Note* are placed with a click (crosshair), which opens the dialog for the words. The tool stays
   until Escape. Text begins with letters of 30 mm on the layout, and a dimension line runs 50 mm beside
   its points.
+- **Ruler and protractor** (R-TRK-12) are radio items of the menu "Drawing" too. They measure and
+  change nothing, so they also work in a read-only Project, and what they show belongs to neither the
+  Project nor an export. The ruler takes two points, the protractor its vertex and a point on
+  each side. A click sets a point, a drag one at each of its ends; the points go to free endpoints and
+  the grid like the ends of a drawing object. The result stays until the next point begins anew. The
+  label at the last point is a `Status` node, announced politely while the user works with the
+  keyboard. By keyboard, measuring starts at a free end of the focused piece, else at the start of
+  the focused object or in the middle of the view:
+
+  | Key | Action |
+  |---|---|
+  | Arrow keys | Go to the next free endpoint in that direction |
+  | Alt+arrow keys (Option on macOS) | Move the point by the nudge step; with Shift by ten steps |
+  | Enter | Sets the point |
+  | Escape | Takes the points away, then puts the instrument away |
+
 - *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
   it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
   endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
@@ -152,6 +168,7 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Blocks and feedback sections | A bracket along the track with the block name | The name |
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
+| Ruler, protractor | Line, marks and arc in `text.secondary` with `stroke.control`, dots of `size.handle` in `selection.indicator` at the points. The marks are at least `space.2` apart, at powers of ten of the unit, or at halves, quarters and so on of an inch | The figures in the label |
 
 - The bars of insulated joints belong to the track and show in every view, also without the polarity
   overlay.
@@ -203,7 +220,7 @@ the description says it ([08](08-component-format.md) §2). VoiceOver is checked
 | Plan canvas, control panel | `GraphicsDocument` | `Group` | "Plan, layer Station" | Scroll actions, `SetScrollOffset` |
 | Track piece, turnout on the plan | `GraphicsObject` | `Group` | "Turnout W3, 24611 left" | Selected; `Focus`, `Click` selects, `ShowContextMenu` |
 | Drawing object on the plan | `GraphicsObject` | `Group` | "Note, Buy a signal" | As a track piece; its value is the length of a dimension line or the whole text |
-| Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand there; without one it adds the piece to the selection, so that "Join" can follow |
+| Free endpoint | `GraphicsSymbol` | `Button` | "Free end of W3, 15°" | `Click` brings the piece in hand or the next point of a measurement there; without either it adds the piece to the selection, so that "Join" can follow |
 | Finding marker | `GraphicsSymbol` | `Button` | "Error: polarity conflict at W3" | `Click` opens the finding |
 | Block on the control panel | `GraphicsObject` | `Group` | "Block B4, occupied, ICE 512" | `ShowContextMenu` |
 | Turnout, signal, button on the control panel | `Button` | `Button` | "Turnout W3, set left, locked" | `Click` operates, `ShowContextMenu` |
