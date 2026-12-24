@@ -46,6 +46,8 @@ fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Art
             name("de-DE", "Gleis für Lücken"),
         ]),
         origin,
+        replaced_by: None,
+        sources: Vec::new(),
         track: TrackArticle::derived(
             Scale::new(87.0).unwrap(),
             Length::from_millimetres(16.5),

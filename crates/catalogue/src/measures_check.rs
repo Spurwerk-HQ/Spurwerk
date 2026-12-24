@@ -3,6 +3,10 @@
 
 //! Whether geometry agrees with the measures it is stored with.
 
+use std::fmt;
+use std::fmt::Display;
+use std::fmt::Formatter;
+
 use spwk_geometry::api::Curvature;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
@@ -74,8 +78,29 @@ pub enum GeometryFault {
     #[error("the geometry does not belong to this kind of article")]
     Kind,
     /// The geometry contradicts a measure beyond its tolerance.
-    #[error("the geometry contradicts a measure")]
+    #[error("the geometry contradicts {0}")]
     Contradiction(MeasureField),
+}
+
+impl Display for MeasureField {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Length => "the length",
+            Self::CrossingLength => "the length of the crossing track",
+            Self::Radius => "the radius",
+            Self::InnerRadius => "the inner radius",
+            Self::OuterRadius => "the outer radius",
+            Self::Angle => "the angle",
+            Self::InnerAngle => "the inner angle",
+            Self::OuterAngle => "the outer angle",
+            Self::Lead => "the lead",
+            Self::Side => "the side",
+            Self::Diameter => "the diameter",
+            Self::Division => "the division",
+            Self::Spacing => "the track spacing",
+            Self::Tracks => "the number of tracks",
+        })
+    }
 }
 
 impl TrackArticle {

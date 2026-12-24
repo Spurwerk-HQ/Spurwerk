@@ -84,7 +84,8 @@ Beyond the schemas these rules hold:
 - **IDs.** Layers, pieces and drawing objects share one range of IDs, and each ID occurs once.
 - **Layers.** Every piece and every drawing object names a layer that exists.
 - **Articles.** An article that a piece uses is listed in `articles`, each article once. An
-  `embedded` article is a copy that no later change of a catalogue reaches. A `referenced` article
+  `embedded` article is a copy that no later change of a catalogue reaches; its `sources` are those
+  that its values name, in the form of a [Catalogue data set](../../catalogue/1/README.md). A `referenced` article
   belongs to third-party data: the file holds what names it and nothing of its data. Of a `lost`
   article a damaged file kept only the ID.
 - **Shapes.** A piece with an `article` alone has the shape of that article; if the file does not

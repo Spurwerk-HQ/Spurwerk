@@ -46,7 +46,7 @@ impl Window {
         cells.collect()
     }
 
-    fn search(&mut self, text: &str) {
+    pub(super) fn search(&mut self, text: &str) {
         let name = self.text("catalogue-search");
         let field = self.harness.get_by_role_and_label(Role::SearchInput, &name);
         field.focus();

@@ -10,11 +10,13 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_format_article::api::ArticleValue;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::NumberValue;
+use spwk_format_article::api::SourceValue;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::Uuid;
 use spwk_project::api::ArticleReference;
@@ -50,6 +52,8 @@ struct EmbeddedValue {
     /// The licence of the data as an SPDX expression; without it the user made the entry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     licence: Option<Text>,
+    /// What the values of the article rest on.
+    sources: Vec<SourceValue>,
     /// The article.
     article: ArticleValue,
 }
@@ -135,6 +139,7 @@ impl From<&Article> for EmbeddedValue {
                 Origin::Bundled { licence } => Some(licence.as_str().into()),
                 Origin::Own | Origin::ThirdParty(_) => None,
             },
+            sources: article.sources.iter().map(SourceValue::from).collect(),
             article: article.into(),
         }
     }
@@ -144,10 +149,18 @@ impl TryFrom<EmbeddedValue> for Article {
     type Error = Invalid;
 
     fn try_from(value: EmbeddedValue) -> Result<Self, Invalid> {
-        value.article.into_article(match value.licence {
+        let origin = match value.licence {
             Some(licence) => Origin::Bundled { licence: licence.0 },
             None => Origin::Own,
-        })
+        };
+        let sources = value.sources.into_iter().map(DataSource::try_from);
+        let sources: Vec<_> = sources.collect::<Result<_, _>>()?;
+        let article = value.article.into_article(origin, &sources)?;
+        if article.knows_its_sources() {
+            Ok(article)
+        } else {
+            Err(Invalid)
+        }
     }
 }
 

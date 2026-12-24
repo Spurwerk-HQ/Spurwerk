@@ -1256,6 +1256,34 @@ msgid "The panel _Catalogue_ then lists the articles. [Place articles](plan.md#p
 msgstr "Danach listet das Panel _Katalog_ die Artikel auf. [Artikel platzieren](plan.md#place) sagt, wie du sie verlegst."
 
 #: src/articles.md
+msgid "Look at an article"
+msgstr "Einen Artikel ansehen"
+
+#: src/articles.md
+msgid "_Details…_ above the list shows everything that is known about the current article: its numbers, its track system and every measure with its source and the day on which it was checked."
+msgstr "_Einzelheiten …_ über der Liste zeigt alles, was über den aktuellen Artikel bekannt ist: seine Nummern, sein Gleissystem und jedes Maß mit seiner Quelle und dem Tag, an dem es geprüft wurde."
+
+#: src/articles.md
+msgid "_Confirmed_ means that a second look confirmed the value."
+msgstr "_Bestätigt_ heißt, dass ein zweiter Blick den Wert bestätigt hat."
+
+#: src/articles.md
+msgid "_Provisional_ means that the confirmation is still to come. Measure the piece before you rely on it."
+msgstr "_Vorläufig_ heißt, dass die Bestätigung noch aussteht. Miss das Stück nach, bevor du dich darauf verlässt."
+
+#: src/articles.md
+msgid "_Not known_ means that no source states the value."
+msgstr "_Nicht bekannt_ heißt, dass keine Quelle den Wert nennt."
+
+#: src/articles.md
+msgid "_Does not apply_ means that such an article cannot have the value."
+msgstr "_Trifft nicht zu_ heißt, dass ein solcher Artikel den Wert nicht haben kann."
+
+#: src/articles.md
+msgid "An article from another program names no sources."
+msgstr "Ein Artikel aus einem anderen Programm nennt keine Quellen."
+
+#: src/articles.md
 msgid "Remove imported articles"
 msgstr "Importierte Artikel entfernen"
 

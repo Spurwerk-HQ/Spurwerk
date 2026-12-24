@@ -5,6 +5,8 @@
 
 pub mod api;
 mod arrange_command;
+mod article_dialog;
+mod article_facts;
 mod attachment_desk;
 mod attachment_dialog;
 mod attachment_form;

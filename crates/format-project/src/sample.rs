@@ -11,12 +11,14 @@ use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Evidence;
 use spwk_catalogue::api::EvidenceStatus;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::SourceKind;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::TrackGeometry;
@@ -79,6 +81,16 @@ fn id(number: u8) -> ArticleId {
 }
 
 fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measures) -> ArticleUse {
+    let sources = match origin {
+        Origin::Bundled { .. } => vec![DataSource {
+            key: OVERVIEW.to_owned(),
+            kind: SourceKind::RangeOverview,
+            title: "Example catalogue 2026, page 12".to_owned(),
+            edition: Some("2026".to_owned()),
+            address: None,
+        }],
+        Origin::Own | Origin::ThirdParty(_) => Vec::new(),
+    };
     let names = [("de", "Beispielgleis"), ("en", "Example track")];
     ArticleUse::Embedded(Arc::new(Article {
         id,
@@ -88,13 +100,18 @@ fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measu
             .into_iter()
             .collect::<BTreeMap<_, _>>(),
         origin,
+        replaced_by: None,
+        sources,
         track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     }))
 }
 
+/// The key of a source.
+const OVERVIEW: &str = "overview";
+
 fn articles() -> Vec<ArticleUse> {
     let evidence = Evidence {
-        source: "Example catalogue 2026, page 12".to_owned(),
+        source: OVERVIEW.to_owned(),
         checked: "2026-12-01".to_owned(),
         status: EvidenceStatus::Provisional,
     };

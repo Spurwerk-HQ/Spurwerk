@@ -589,6 +589,7 @@ dependencies = [
  "spwk-catalogue",
  "spwk-format-article",
  "spwk-ports-platform",
+ "spwk-ports-storage",
  "thiserror",
 ]
 

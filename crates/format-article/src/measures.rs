@@ -4,11 +4,14 @@
 //! The measures of an article.
 
 use serde::Deserialize;
+use serde::Deserializer;
 use serde::Serialize;
 use spwk_catalogue::api::Measures;
+use spwk_catalogue::api::MeasuresError;
 use spwk_catalogue::api::SlipKind;
 use spwk_geometry::api::Side;
 
+use crate::geometry::GeometryValue;
 use crate::measure_value::MeasureValue;
 use crate::values::Degrees;
 use crate::values::Number;
@@ -143,6 +146,19 @@ impl From<SideValue> for Side {
             SideValue::Right => Self::Right,
         }
     }
+}
+
+/// The geometry that the measures of an article fix, or why they fix none.
+///
+/// # Errors
+///
+/// Returns the error of `measures` when it holds none.
+pub fn derived_geometry<'de, D: Deserializer<'de>>(
+    measures: D,
+) -> Result<Result<GeometryValue, MeasuresError>, D::Error> {
+    let measures = Measures::from(MeasuresValue::deserialize(measures)?);
+    let geometry = measures.geometry();
+    Ok(geometry.map(|geometry| GeometryValue::from(&geometry)))
 }
 
 impl From<&Measures> for MeasuresValue {

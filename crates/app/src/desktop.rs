@@ -57,6 +57,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     };
     let folders = Folders {
         catalogue: folder(Section::Catalogue),
+        shipped: spwk_platform_native::api::locate_catalogue(),
         versions: folder(Section::Autosave),
     };
     notices.extend(problems.iter().map(|problem| session.report(problem)));

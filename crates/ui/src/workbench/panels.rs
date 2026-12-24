@@ -9,6 +9,7 @@ use spwk_ui_kit::api::Tabs;
 
 use super::OpenDialog;
 use super::Workbench;
+use crate::article_dialog::ArticleDialog;
 use crate::command::Command;
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
@@ -127,6 +128,9 @@ impl Workbench {
                     let dialog =
                         layer.map(|layer| DrawingDialog::new(DrawingUse::Placed(layer), shape));
                     self.dialog = dialog.map(OpenDialog::Drawing);
+                }
+                ViewRequest::Describe(article) => {
+                    self.dialog = Some(OpenDialog::Article(ArticleDialog::new(article)));
                 }
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;

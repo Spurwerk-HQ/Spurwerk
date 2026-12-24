@@ -79,6 +79,8 @@ pub(crate) enum ViewRequest {
     Place(Arc<Article>),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
+    /// Shows everything that is known about this article.
+    Describe(Arc<Article>),
     /// Goes to the imported data sets.
     ShowDataSets,
 }
@@ -275,6 +277,9 @@ impl LayoutViews {
         match request {
             Some(CatalogueRequest::Take(article)) => {
                 self.requests.push(ViewRequest::Place(article));
+            }
+            Some(CatalogueRequest::Describe(article)) => {
+                self.requests.push(ViewRequest::Describe(article));
             }
             Some(CatalogueRequest::ShowDataSets) => self.requests.push(ViewRequest::ShowDataSets),
             None => {}

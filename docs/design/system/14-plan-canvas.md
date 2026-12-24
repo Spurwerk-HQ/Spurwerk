@@ -96,7 +96,11 @@ not the last one can be deleted, so no object disappears with its layer.
   ([11](11-components-input.md) §7) and the lists "Size" and "Brand". "Size" starts at the scale and
   gauge of the Project where the Catalogue has articles in it. Enter or a click on a row takes the article
   **in hand** and moves the focus to the canvas. Above the table, a sentence says why nothing can be
-  placed. An empty Catalogue shows one sentence and the way to the import.
+  placed. An empty Catalogue shows one sentence and the way to the import. "Details…" above the table
+  opens a dialog of the width for previews ([12](12-components-containers.md) §3) about the current row:
+  a table of property, value, status, source and the day of the last check, first the numbers with
+  their brands, the name, the track system and the size, then the measures. "Not known" and "Does not
+  apply" stand in the column of the values, "Provisional" and "Confirmed" in that of the status.
 - A **piece in hand** shows the outline of §4 and follows the pointer with its leading endpoint. It snaps
   to a free endpoint nearby; a click places it, and the next piece of the same article goes on at its
   end. Its label is a `Status` node, announced politely while the user works with the keyboard.

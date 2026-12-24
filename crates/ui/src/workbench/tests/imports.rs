@@ -35,6 +35,7 @@ use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::KnownImport;
 use crate::catalogue_desk::MissingCollection;
+use crate::catalogue_desk::UnreadSets;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::SaveProblem;
@@ -77,6 +78,8 @@ pub(super) fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
             }],
             names: [("und".to_owned(), format!("Straight {number}"))].into(),
             origin: Origin::ThirdParty(source.clone()),
+            replaced_by: None,
+            sources: Vec::new(),
             track: TrackArticle::derived(
                 Scale::new(87.0).unwrap(),
                 Length::from_millimetres(16.5),
@@ -261,7 +264,10 @@ fn every_problem_is_told_in_both_languages_and_fits() {
             ProjectNotice::CatalogueNotSaved(SaveProblem::NoSpace),
             ProjectNotice::CatalogueNotSaved(SaveProblem::TooLarge),
             ProjectNotice::CatalogueNotSaved(SaveProblem::NotWritten),
-            ProjectNotice::CatalogueUnread(2),
+            ProjectNotice::CatalogueUnread(UnreadSets {
+                imported: 2,
+                shipped: 1,
+            }),
         ] {
             let mut window = open(ProjectState::default(), language, smallest(2.0));
             window.tell(notice);

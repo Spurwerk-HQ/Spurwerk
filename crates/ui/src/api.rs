@@ -33,6 +33,7 @@ pub use crate::catalogue_desk::ImportFailure;
 pub use crate::catalogue_desk::ImportPreview;
 pub use crate::catalogue_desk::KnownImport;
 pub use crate::catalogue_desk::MissingCollection;
+pub use crate::catalogue_desk::UnreadSets;
 pub use crate::docking::area::Area;
 pub use crate::docking::area::Direction;
 pub use crate::docking::area::Group;

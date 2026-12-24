@@ -21,6 +21,7 @@ use spwk_ui::api::MissingCollection;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::ProjectMessage;
 use spwk_ui::api::ProjectNotice as Notice;
+use spwk_ui::api::UnreadSets;
 
 use super::Model;
 use super::Reaction;
@@ -48,7 +49,7 @@ impl Model {
                 let mut versions = self.versions.iter();
                 self.left_unsaved = versions.find(|version| version.is_unsaved).cloned();
                 self.catalogue = catalogue;
-                (unread > 0).then(|| Notice::CatalogueUnread(unread).into())
+                (unread != UnreadSets::default()).then(|| Notice::CatalogueUnread(unread).into())
             }
             FileResult::Previewed(_, Ok(read)) => Some(self.preview(read)),
             FileResult::Previewed(file, Err(problem)) => {

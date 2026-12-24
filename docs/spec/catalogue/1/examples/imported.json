@@ -69,7 +69,8 @@
             "value": 111.0
           }
         },
-        "scale": 160.0
+        "scale": 160.0,
+        "trackSystems": []
       }
     },
     {
@@ -198,7 +199,8 @@
           },
           "side": "left"
         },
-        "scale": 160.0
+        "scale": 160.0,
+        "trackSystems": []
       }
     }
   ],
@@ -211,5 +213,7 @@
     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "tool": "Example tool"
   },
-  "schemaVersion": 1
+  "schemaVersion": 1,
+  "sources": [],
+  "trackSystems": []
 }

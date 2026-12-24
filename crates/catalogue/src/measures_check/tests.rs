@@ -15,6 +15,7 @@ fn article(measures: Measures, geometry: &Measures, origin: GeometryOrigin) -> T
     TrackArticle {
         scale: Scale::new(87.0).unwrap(),
         gauge: Length::from_millimetres(16.5),
+        systems: Vec::new(),
         measures,
         geometry: geometry.geometry().unwrap(),
         geometry_origin: origin,

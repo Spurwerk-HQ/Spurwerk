@@ -46,11 +46,13 @@ pub(crate) struct Formats {
     pub(crate) importers: Importers,
 }
 
-/// The folders of the data root, as far as they can be used.
+/// The folders that the program reads and writes, as far as they can be used.
 #[derive(Debug, Default)]
 pub(crate) struct Folders {
-    /// Holds the Catalogue.
+    /// Holds the user's part of the Catalogue.
     pub(crate) catalogue: Option<FileLocation>,
+    /// Holds the data sets that come with the program, if there are any.
+    pub(crate) shipped: Option<FileLocation>,
     /// Holds earlier versions of Projects.
     pub(crate) versions: Option<FileLocation>,
 }
@@ -95,8 +97,8 @@ impl ModelThread {
             .spawn_scoped(scope, move || {
                 let versions = VersionKeeper::open(files, log, folders.versions);
                 let importers = formats.importers;
-                let (catalogue, unread) =
-                    CatalogueKeeper::open(files, log, importers, folders.catalogue);
+                let places = (folders.catalogue, folders.shipped);
+                let (catalogue, unread) = CatalogueKeeper::open(files, log, importers, places);
                 let worker = FileWorker {
                     files,
                     storage: formats.storage,

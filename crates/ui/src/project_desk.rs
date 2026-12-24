@@ -28,6 +28,7 @@ use crate::autosave::Autosave;
 use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
+use crate::catalogue_desk::UnreadSets;
 
 /// Holds the open Project outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -284,8 +285,8 @@ pub enum ProjectNotice {
     NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.
     CatalogueNotSaved(SaveProblem),
-    /// This number of files of the Catalogue cannot be used.
-    CatalogueUnread(usize),
+    /// Some files of the Catalogue cannot be used.
+    CatalogueUnread(UnreadSets),
 }
 
 /// Why a file was not opened.

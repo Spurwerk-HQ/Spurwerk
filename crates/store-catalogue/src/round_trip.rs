@@ -3,30 +3,35 @@
 
 //! What the fuzz target checks.
 
-use crate::data_set;
+use crate::import;
+use crate::published;
 
 /// Whether the data set in `json` is still the same after writing and reading it again. Content
 /// that is refused passes too.
 #[must_use]
 pub fn survives_writing(json: &[u8]) -> bool {
-    let Ok((import, order)) = data_set::read(json) else {
+    if let Ok((import, order)) = import::read(json) {
+        let written = import::write(&import, order);
+        return written.is_ok_and(|written| import::read(&written) == Ok((import, order)));
+    }
+    let Ok(set) = published::read_published(json) else {
         return true;
     };
-    let Ok(written) = data_set::write(&import, order) else {
-        return false;
-    };
-    data_set::read(&written) == Ok((import, order))
+    let written = published::write_published(&set);
+    written.is_ok_and(|written| published::read_published(&written) == Ok(set))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const SAMPLE: &[u8] = include_bytes!("../../../fuzz/corpus/catalogue/imported.json");
+    const IMPORTED: &[u8] = include_bytes!("../../../fuzz/corpus/catalogue/imported.json");
+    const PUBLISHED: &[u8] = include_bytes!("../../../fuzz/corpus/catalogue/published.json");
 
     #[test]
-    fn the_sample_of_the_fuzz_target_is_a_data_set() {
-        assert!(data_set::read(SAMPLE).is_ok());
-        assert!(survives_writing(SAMPLE));
+    fn the_samples_of_the_fuzz_target_are_data_sets() {
+        assert!(import::read(IMPORTED).is_ok());
+        assert!(published::read_published(PUBLISHED).is_ok());
+        assert!(survives_writing(IMPORTED) && survives_writing(PUBLISHED));
     }
 }

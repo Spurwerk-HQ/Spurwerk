@@ -138,6 +138,11 @@ catalogue-unread = { $count ->
     [one] { $count } imported data set is damaged or comes from a newer version of Spurwerk. It is left as it is and not used. If articles are missing, import their file again.
    *[other] { $count } imported data sets are damaged or come from a newer version of Spurwerk. They are left as they are and not used. If articles are missing, import their files again.
 }
+# The same for data sets that come with Spurwerk. $count as above; it follows the text above where both happen.
+catalogue-shipped-unread = { $count ->
+    [one] { $count } data set that comes with Spurwerk cannot be used, so its articles are missing. The log says why. Install Spurwerk again to repair it.
+   *[other] { $count } data sets that come with Spurwerk cannot be used, so their articles are missing. The log says why. Install Spurwerk again to repair them.
+}
 
 ## The panel "Catalogue"
 
@@ -176,3 +181,73 @@ catalogue-read-only = This Project is read-only, so nothing can be placed.
 catalogue-no-layer = The active layer is hidden or locked. Choose another one in the panel “Layers” to place track.
 # Above the table, after the user chose an article that the Project already uses in another version, which this computer does not have.
 catalogue-other-version = The Project uses another version of this article, which is missing here. Import that version to place more of them.
+
+## The details of an article
+
+# Button above the table of articles. It opens the dialog with everything that is known about the current article.
+article-details = Details…
+# Title of that dialog. $number is the number of the article.
+article-title = Article { $number }
+# Name of the table in the dialog, for screen readers.
+article-values = Properties of the article
+# Title of the column that names the property, such as "Radius".
+article-property = Property
+# Title of the column with the value of the property.
+article-value = Value
+# Title of the column that says whether the value is confirmed.
+article-certainty = Status
+# Title of the column that says where the value comes from.
+article-source = Source
+# Name of a row: the number under which the article is sold, with its brand.
+article-number = Article number
+# Name of a row: a number that the article had earlier, with its brand.
+article-former-number = Former number
+# Name of a row: the name of the article.
+article-name = Name
+# Name of a row: the track system of the maker that the article belongs to.
+article-system = Track system
+# In the column "Value": the value and how far an article may differ from it, both with their unit.
+article-with-tolerance = { $value } ± { $tolerance }
+# In the column "Value": no source states the value.
+article-unknown = Not known
+# In the column "Value": such an article cannot have the value.
+article-inapplicable = Does not apply
+# In the column "Status": the value still waits for its confirmation.
+article-provisional = Provisional
+# In the column "Status": a second look confirmed the value.
+article-confirmed = Confirmed
+# In the column "Source": a printed or published source. $title is its title, $edition its edition or issue.
+article-source-edition = { $title }, { $edition }
+# Title of the column with the day on which the value was last compared with its source.
+article-checked = Checked
+
+## The measures of track, as rows of that dialog
+
+# How long the track is from end to end.
+measure-length = Length
+# The length of the track that crosses.
+measure-crossing-length = Length of the crossing track
+# The radius of the centre line.
+measure-radius = Radius
+# The radius of the inner of two curves.
+measure-inner-radius = Inner radius
+# The radius of the outer of two curves.
+measure-outer-radius = Outer radius
+# How far the track turns, or the angle between two tracks.
+measure-angle = Angle
+# How far the inner of two curves turns.
+measure-inner-angle = Inner angle
+# How far the outer of two curves turns.
+measure-outer-angle = Outer angle
+# The way from the end of a turnout to the place where its curve begins.
+measure-lead = Way to the curve
+# The diameter of the bridge of a turntable.
+measure-diameter = Diameter
+# The angle between two neighbouring tracks at a turntable.
+measure-division = Angle between tracks
+# The distance between two neighbouring tracks at a transfer table.
+measure-spacing = Distance between tracks
+# How many tracks lead to a transfer table.
+measure-tracks = Number of tracks
+# The side to which the track leads away.
+measure-side = Side

@@ -16,6 +16,7 @@ use spwk_ui_kit::api::Kit;
 
 use super::OpenDialog;
 use super::Workbench;
+use crate::article_facts::FactContext;
 use crate::measure_text::MeasureForm;
 use crate::parallel_dialog::Given;
 use crate::parallel_dialog::ParallelDialog;
@@ -54,6 +55,16 @@ impl Workbench {
                 let outcome = dialog.show(ui, self.form(access));
                 let is_open = self.is_undecided(ui, outcome);
                 is_open.then_some(OpenDialog::Drawing(dialog))
+            }
+            OpenDialog::Article(mut dialog) => {
+                let context = FactContext {
+                    kit: &self.kit,
+                    translator: &self.translator,
+                    unit: self.preferences.lengths,
+                    catalogue: &self.project.state().catalogue,
+                };
+                let is_open = dialog.show(ui, context) == DialogOutcome::Open;
+                is_open.then_some(OpenDialog::Article(dialog))
             }
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();

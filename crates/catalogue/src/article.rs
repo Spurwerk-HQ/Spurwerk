@@ -10,8 +10,11 @@ use spwk_shared_kernel::api::Scale;
 
 use crate::computed_geometry::MeasuresError;
 use crate::ids::ArticleId;
+use crate::ids::TrackSystemId;
 use crate::measures::Measures;
+use crate::names;
 use crate::origin::Origin;
+use crate::source::DataSource;
 use crate::track_geometry::TrackGeometry;
 use crate::value::Evidence;
 
@@ -48,6 +51,10 @@ pub struct Article {
     pub origin: Origin,
     /// What makes it track.
     pub track: TrackArticle,
+    /// The article that took its place in the range.
+    pub replaced_by: Option<ArticleId>,
+    /// What its values rest on.
+    pub sources: Vec<DataSource>,
 }
 
 impl Article {
@@ -63,11 +70,39 @@ impl Article {
     /// The name in `language`, in English or in any language, in this order.
     #[must_use]
     pub fn name(&self, language: &str) -> Option<&str> {
-        self.names
-            .get(language)
-            .or_else(|| self.names.get("en"))
-            .or_else(|| self.names.values().next())
-            .map(String::as_str)
+        names::in_language(&self.names, language)
+    }
+
+    /// The source to which `evidence` refers.
+    #[must_use]
+    pub fn source(&self, evidence: &Evidence) -> Option<&DataSource> {
+        let mut sources = self.sources.iter();
+        sources.find(|source| source.key == evidence.source)
+    }
+
+    /// Whether every source that a value refers to is among its sources.
+    #[must_use]
+    pub fn knows_its_sources(&self) -> bool {
+        self.evidence()
+            .all(|evidence| self.source(evidence).is_some())
+    }
+
+    /// The evidence of its values.
+    pub fn evidence(&self) -> impl Iterator<Item = &Evidence> {
+        let measures = self.track.measures.list().into_iter();
+        let geometry = match &self.track.geometry_origin {
+            GeometryOrigin::Derived => None,
+            GeometryOrigin::Stated(evidence) => evidence.as_ref(),
+        };
+        let measures = measures.filter_map(|(_, measure)| measure.evidence());
+        measures.chain(geometry)
+    }
+
+    /// Whether every known value says what it rests on.
+    pub(crate) fn is_evident(&self) -> bool {
+        let measures = self.track.measures.list();
+        let has_measures = measures.iter().all(|(_, measure)| measure.is_evident());
+        has_measures && self.track.geometry_origin != GeometryOrigin::Stated(None)
     }
 }
 
@@ -78,6 +113,8 @@ pub struct TrackArticle {
     pub scale: Scale,
     /// The distance between the rails.
     pub gauge: Length,
+    /// The track systems that it fits; imports name none.
+    pub systems: Vec<TrackSystemId>,
     /// The maker's measures.
     pub measures: Measures,
     /// The shape that the plan shows.
@@ -105,6 +142,7 @@ impl TrackArticle {
         Ok(Self {
             scale,
             gauge,
+            systems: Vec::new(),
             geometry: measures.geometry()?,
             geometry_origin: GeometryOrigin::Derived,
             measures,

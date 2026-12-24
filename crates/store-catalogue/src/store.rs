@@ -14,13 +14,15 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_storage::api::ReadError;
+use spwk_ports_storage::api::Storage;
 
-use crate::data_set;
-use crate::data_set::Refusal;
+use crate::import_file::ImportFile;
+use crate::import_file::SIZE_LIMIT;
+use crate::import_file::Stored;
 
-/// Many times the largest data set that an import of XTrackCAD's own files gives.
-const LIMIT: ByteLimit = ByteLimit::new(64 << 20);
-const EXTENSION: &str = "json";
+pub(crate) const LIMIT: ByteLimit = ByteLimit::new(SIZE_LIMIT);
+pub(crate) const EXTENSION: &str = "json";
 
 /// Why a change of the Catalogue was not kept; the text names no path (R-NF-22).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -50,13 +52,6 @@ pub enum UnreadSet {
     Damaged,
     /// The platform cannot read it.
     Unreadable(FileError),
-}
-
-#[derive(Debug)]
-struct Stored {
-    /// Later imports have greater numbers.
-    order: u32,
-    import: Arc<ImportedSet>,
 }
 
 /// Everything that the user imported into the Catalogue of a data root.
@@ -113,14 +108,13 @@ impl CatalogueStore {
     ) -> Result<(), CatalogueError> {
         let last = self.sets.last().map_or(0, |set| set.order);
         let order = last.saturating_add(1);
-        let json = data_set::write(&import, order).or(Err(CatalogueError::TooLarge))?;
-        if json.len() as u64 > LIMIT.get() {
-            return Err(CatalogueError::TooLarge);
-        }
         let id = import.id();
+        let stored = Stored { order, import };
+        let json = ImportFile.write(&stored);
+        let json = json.or(Err(CatalogueError::TooLarge))?;
         files.save(&self.file(id), &mut |out| out.write_all(&json))?;
         self.sets.retain(|set| set.import.id() != id);
-        self.sets.push(Stored { order, import });
+        self.sets.push(stored);
         Ok(())
     }
 
@@ -142,14 +136,11 @@ impl CatalogueStore {
 
 fn read(files: &dyn FileService, file: &FileLocation) -> Result<Stored, UnreadSet> {
     let json = files.read(file, LIMIT).map_err(UnreadSet::Unreadable)?;
-    let (import, order) = data_set::read(&json).map_err(|refusal| match refusal {
-        Refusal::Newer => UnreadSet::Newer,
-        Refusal::Damaged => UnreadSet::Damaged,
-    })?;
-    Ok(Stored {
-        order,
-        import: Arc::new(import),
-    })
+    match ImportFile.read(&json) {
+        Ok(opened) => Ok(opened.scope),
+        Err(ReadError::Newer) => Err(UnreadSet::Newer),
+        Err(_) => Err(UnreadSet::Damaged),
+    }
 }
 
 #[cfg(test)]
@@ -158,6 +149,7 @@ mod tests {
     use spwk_testkit::api::TestFolder;
 
     use super::*;
+    use crate::import;
     use crate::sample;
 
     fn open(folder: &TestFolder) -> (CatalogueStore, Vec<UnreadSet>) {
@@ -197,7 +189,7 @@ mod tests {
     #[test]
     fn files_that_cannot_be_used_stay_and_are_told() {
         let folder = TestFolder::new();
-        let json = data_set::write(&sample::import('a'), 1).unwrap();
+        let json = import::write(&sample::import('a'), 1).unwrap();
         let json = String::from_utf8(json).unwrap();
         let other_id = json.replace(&"a".repeat(64), &"b".repeat(64));
         for (name, content) in [

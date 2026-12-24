@@ -227,9 +227,9 @@ pub(crate) fn notice(
             MessageId::new("catalogue-not-changed-title"),
             vec![catalogue_text::not_changed(*problem, translator)],
         ),
-        ProjectNotice::CatalogueUnread(count) => (
+        ProjectNotice::CatalogueUnread(sets) => (
             MessageId::new("catalogue-unread-title"),
-            vec![catalogue_text::unread(*count, translator)],
+            catalogue_text::unread(*sets, translator),
         ),
     };
     NoticeText {

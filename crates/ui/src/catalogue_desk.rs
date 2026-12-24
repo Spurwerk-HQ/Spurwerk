@@ -33,6 +33,15 @@ pub enum KnownImport {
     SameVersion,
 }
 
+/// How many files of the Catalogue cannot be used.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct UnreadSets {
+    /// Files with the user's imports.
+    pub imported: usize,
+    /// Files that come with the program.
+    pub shipped: usize,
+}
+
 /// Third-party data that pieces of the Project need and the Catalogue does not have.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MissingCollection {

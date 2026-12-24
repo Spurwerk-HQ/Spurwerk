@@ -111,6 +111,7 @@ fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
     Ok(TrackArticle {
         scale,
         gauge,
+        systems: Vec::new(),
         measures: shape::measures(&geometry),
         geometry,
         geometry_origin: GeometryOrigin::Stated(None),
@@ -133,6 +134,8 @@ fn article(entry: &Entry, id: ArticleId, track: TrackArticle, origin: ArticleOri
         numbers: number.into_iter().collect(),
         names: BTreeMap::from([(UNDETERMINED.to_owned(), name.clone())]),
         origin,
+        replaced_by: None,
+        sources: Vec::new(),
         track,
     }
 }

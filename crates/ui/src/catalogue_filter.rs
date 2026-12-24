@@ -158,6 +158,8 @@ mod tests {
                 }],
                 names: [("und".to_owned(), name.to_owned())].into(),
                 origin: Origin::ThirdParty(source.clone()),
+                replaced_by: None,
+                sources: Vec::new(),
                 track: TrackArticle::derived(size.scale, size.gauge, measures).unwrap(),
             }
         };

@@ -4,13 +4,17 @@
 //! Importing articles and Projects that use them.
 
 use glam::DVec2;
+use spwk_catalogue::api::PublishedSet;
 use spwk_geometry::api::Placement;
 use spwk_ports_component::api::ComponentId;
 use spwk_shared_kernel::api::Angle;
+use spwk_store_catalogue::api::write_published;
+use spwk_testkit::api::sample_published_parts;
 use spwk_ui::api::ImportFailure;
 use spwk_ui::api::ImportPreview;
 use spwk_ui::api::KnownImport;
 use spwk_ui::api::MissingCollection;
+use spwk_ui::api::UnreadSets;
 
 use super::*;
 
@@ -23,18 +27,22 @@ const FILE: &str = "CONTENTS Example track\nTURNOUT N \"Example\tStraight\tS4\"\
 /// A computer with its own Catalogue.
 struct Computer {
     catalogue: TestFolder,
+    /// The data sets that come with the program.
+    shipped: TestFolder,
 }
 
 impl Computer {
     fn new() -> Self {
         Self {
             catalogue: TestFolder::new(),
+            shipped: TestFolder::new(),
         }
     }
 
     fn run(&self, test: impl FnOnce(&mut ModelThread)) {
         let folders = Folders {
             catalogue: Some(self.catalogue.location("")),
+            shipped: Some(self.shipped.location("")),
             versions: None,
         };
         with_folders(folders, test);
@@ -164,10 +172,15 @@ fn files_that_cannot_be_imported_are_told() {
 #[test]
 fn a_catalogue_that_cannot_be_used_is_told() {
     let (folder, computer) = (TestFolder::new(), Computer::new());
-    fs::write(computer.catalogue.location("x.json").as_path(), "{").unwrap();
+    for place in [&computer.catalogue, &computer.shipped] {
+        fs::write(place.location("x.json").as_path(), "{").unwrap();
+    }
     computer.run(|desk| {
         settled(desk);
-        let notice = ProjectNotice::CatalogueUnread(1);
+        let notice = ProjectNotice::CatalogueUnread(UnreadSets {
+            imported: 1,
+            shipped: 1,
+        });
         assert_eq!(desk.take_message(), Some(notice.into()));
     });
     let file = write(&folder, FILE);
@@ -176,5 +189,19 @@ fn a_catalogue_that_cannot_be_used_is_told() {
         ask(desk, ProjectRequest::Import(set));
         let notice = ProjectNotice::CatalogueNotSaved(SaveProblem::NoFolder);
         assert_eq!(desk.take_message(), Some(notice.into()));
+    });
+}
+
+#[test]
+fn the_articles_that_come_with_the_program_can_be_placed() {
+    let (folder, computer) = (TestFolder::new(), Computer::new());
+    let set = PublishedSet::new(sample_published_parts()).unwrap();
+    let file = computer.shipped.location("example.json");
+    fs::write(file.as_path(), write_published(&set).unwrap()).unwrap();
+    computer.run(|desk| {
+        let state = save_with_piece(desk, &folder.location("Layout.spwk"));
+        assert_eq!(desk.take_message(), None);
+        assert_eq!(state.catalogue.articles().count(), set.articles().len());
+        assert_eq!(state.project.track().pieces().count(), 1);
     });
 }

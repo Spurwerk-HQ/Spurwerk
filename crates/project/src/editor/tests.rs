@@ -44,6 +44,8 @@ fn article(origin: Origin) -> Arc<Article> {
         }],
         names: BTreeMap::new(),
         origin,
+        replaced_by: None,
+        sources: Vec::new(),
         track: TrackArticle::derived(Scale::new(87.0).unwrap(), mm(16.5), measures).unwrap(),
     })
 }

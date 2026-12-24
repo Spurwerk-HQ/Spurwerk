@@ -17,6 +17,18 @@ This version asks for the path of the file; see [Projects](projects.md#files).
 
 The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
 
+## Look at an article {#details}
+
+*Details…* above the list shows everything that is known about the current article: its numbers, its
+track system and every measure with its source and the day on which it was checked.
+
+- *Confirmed* means that a second look confirmed the value.
+- *Provisional* means that the confirmation is still to come. Measure the piece before you rely on it.
+- *Not known* means that no source states the value.
+- *Does not apply* means that such an article cannot have the value.
+
+An article from another program names no sources.
+
 ## Remove imported articles {#remove}
 
 *File > Imported articles…* lists every data set with its program and the number of its articles.

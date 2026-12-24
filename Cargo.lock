@@ -3510,6 +3510,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-article-tool"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-store-catalogue",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-attachment"
 version = "0.0.0"
 dependencies = [
@@ -3526,6 +3536,7 @@ dependencies = [
  "proptest",
  "spwk-geometry",
  "spwk-shared-kernel",
+ "spwk-testkit",
  "thiserror 2.0.21",
 ]
 
@@ -3813,6 +3824,7 @@ name = "spwk-store-autosave"
 version = "0.0.0"
 dependencies = [
  "spwk-ports-platform",
+ "spwk-ports-storage",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
@@ -3830,6 +3842,7 @@ dependencies = [
  "spwk-format-article",
  "spwk-geometry",
  "spwk-ports-platform",
+ "spwk-ports-storage",
  "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",

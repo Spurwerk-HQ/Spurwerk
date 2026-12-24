@@ -259,9 +259,12 @@ mod tests {
             }],
             names: BTreeMap::new(),
             origin: Origin::Own,
+            replaced_by: None,
+            sources: Vec::new(),
             track: TrackArticle {
                 scale: Scale::new(87.0).unwrap(),
                 gauge: mm(16.5),
+                systems: Vec::new(),
                 measures,
                 geometry: TrackGeometry::of_curve(geometry),
                 geometry_origin: GeometryOrigin::Stated(None),

@@ -36,6 +36,7 @@ fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThr
     let catalogue = None;
     let folders = Folders {
         catalogue,
+        shipped: None,
         versions,
     };
     with_folders(folders, test);

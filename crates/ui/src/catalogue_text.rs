@@ -4,14 +4,18 @@
 //! What the user reads about the Catalogue and imports into it.
 
 use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::NominalSize;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::KnownImport;
 use crate::catalogue_desk::MissingCollection;
+use crate::catalogue_desk::UnreadSets;
+use crate::catalogue_filter::TrackSize;
 use crate::project_desk::SaveProblem;
 
 /// Says that the import of `set` is done.
@@ -68,7 +72,33 @@ pub(crate) fn not_changed(problem: SaveProblem, translator: &Translator) -> Stri
 }
 
 /// Says how many data sets cannot be used.
-pub(crate) fn unread(count: usize, translator: &Translator) -> String {
-    let arguments = Arguments::new().number("count", Number::whole(count));
-    translator.text_with(MessageId::new("catalogue-unread"), &arguments)
+pub(crate) fn unread(sets: UnreadSets, translator: &Translator) -> Vec<String> {
+    let kinds = [
+        (sets.imported, MessageId::new("catalogue-unread")),
+        (sets.shipped, MessageId::new("catalogue-shipped-unread")),
+    ];
+    let found = kinds.into_iter().filter(|(count, _)| *count > 0);
+    let text = |(count, id)| {
+        let arguments = Arguments::new().number("count", Number::whole(count));
+        translator.text_with(id, &arguments)
+    };
+    found.map(text).collect()
+}
+
+/// The size with its usual name, such as "H0, 16.5 mm".
+pub(crate) fn size_name(size: TrackSize, translator: &Translator, unit: LengthUnit) -> String {
+    let scale = NominalSize::of(size.scale).map_or_else(
+        || {
+            let ratio = Number {
+                value: size.scale.ratio(),
+                decimals: 1,
+            };
+            let ratio = Arguments::new().number("ratio", ratio);
+            translator.text_with(MessageId::new("catalogue-scale"), &ratio)
+        },
+        |size| size.name().to_owned(),
+    );
+    let gauge = translator.length_with_unit(size.gauge, unit);
+    let values = Arguments::new().text("scale", &scale).text("gauge", &gauge);
+    translator.text_with(MessageId::new("catalogue-size-name"), &values)
 }

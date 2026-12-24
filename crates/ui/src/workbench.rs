@@ -24,6 +24,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 
+use crate::article_dialog::ArticleDialog;
 use crate::browser::GuideTopic;
 use crate::browser::Page;
 use crate::browser::PageFlow;
@@ -77,6 +78,8 @@ enum OpenDialog {
     Easement(EasementDialog),
     /// A new drawing object or the selected one.
     Drawing(DrawingDialog),
+    /// The details of an article.
+    Article(ArticleDialog),
 }
 
 /// The workspaces with their menus and the dialogs over them.
@@ -288,7 +291,8 @@ impl Workbench {
             match dialog {
                 OpenDialog::Settings(_) => GuideTopic::Settings,
                 OpenDialog::ProjectSettings => GuideTopic::ProjectSettings,
-                OpenDialog::Parallel(_)
+                OpenDialog::Article(_)
+                | OpenDialog::Parallel(_)
                 | OpenDialog::Easement(_)
                 | OpenDialog::Shape(_)
                 | OpenDialog::Drawing(_) => GuideTopic::Plan,

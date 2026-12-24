@@ -8,6 +8,7 @@ use std::sync::Arc;
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::PublishedSet;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::ByteLimit;
@@ -16,7 +17,10 @@ use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_store_catalogue::api::CatalogueError;
 use spwk_store_catalogue::api::CatalogueStore;
+use spwk_store_catalogue::api::PublishedError;
 use spwk_store_catalogue::api::UnreadSet;
+use spwk_store_catalogue::api::read_published_folder;
+use spwk_ui::api::UnreadSets;
 
 use crate::importers::Importers;
 use crate::log::event::Event;
@@ -26,6 +30,7 @@ use crate::project_files::FileProblem;
 
 impl Loggable for CatalogueError {}
 impl Loggable for FileError {}
+impl Loggable for PublishedError {}
 
 /// A change of the Catalogue that the user wants.
 #[derive(Clone, Debug)]
@@ -40,18 +45,21 @@ pub(crate) struct CatalogueKeeper<'a> {
     importers: Importers,
     /// `None` if the data root has no folder for the Catalogue.
     store: Option<CatalogueStore>,
+    /// The data sets that come with the program.
+    shipped: Vec<Arc<PublishedSet>>,
 }
 
 impl<'a> CatalogueKeeper<'a> {
-    /// Reads the Catalogue in `folder`; also returns the number of files that cannot be used.
+    /// Reads the user's part of the Catalogue in the first folder and the data sets that come with
+    /// the program in the second; also returns the number of files that cannot be used.
     pub(crate) fn open(
         files: &'a dyn FileService,
         log: &Logger,
         importers: Importers,
-        folder: Option<FileLocation>,
-    ) -> (Self, usize) {
+        (folder, shipped): (Option<FileLocation>, Option<FileLocation>),
+    ) -> (Self, UnreadSets) {
         let opened = folder.map(|folder| CatalogueStore::open(files, folder));
-        let (store, unread) = match opened {
+        let (store, imported) = match opened {
             None => (None, 0),
             Some(Ok((store, unread))) => {
                 for problem in &unread {
@@ -65,18 +73,26 @@ impl<'a> CatalogueKeeper<'a> {
                 (None, 0)
             }
         };
+        let (sets, unread) =
+            shipped.map_or_else(Default::default, |folder| read_shipped(files, log, &folder));
         let keeper = Self {
             files,
             importers,
             store,
+            shipped: sets,
+        };
+        let unread = UnreadSets {
+            imported,
+            shipped: unread,
         };
         (keeper, unread)
     }
 
-    /// Everything that the user imported.
+    /// Everything that the user imported and that comes with the program.
     pub(crate) fn catalogue(&self) -> Arc<Catalogue> {
-        let catalogue = self.store.as_ref().map(CatalogueStore::catalogue);
-        Arc::new(catalogue.unwrap_or_default())
+        let imported = self.store.as_ref().map(CatalogueStore::catalogue);
+        let catalogue = imported.unwrap_or_default();
+        Arc::new(catalogue.with_published(self.shipped.clone()))
     }
 
     /// Reads what `file` would bring.
@@ -101,6 +117,29 @@ impl<'a> CatalogueKeeper<'a> {
             CatalogueChange::Remove(id) => store.remove(id)?,
         }
         Ok(self.catalogue())
+    }
+}
+
+/// The data sets in `folder` and the number of files there that cannot be used.
+fn read_shipped(
+    files: &dyn FileService,
+    log: &Logger,
+    folder: &FileLocation,
+) -> (Vec<Arc<PublishedSet>>, usize) {
+    match read_published_folder(files, folder) {
+        Ok((sets, unread)) => {
+            for problem in &unread {
+                let event = Event::warning("catalogue", "a data set of the program was left out");
+                log.record(event.with_cause(problem));
+            }
+            (sets.into_iter().map(Arc::new).collect(), unread.len())
+        }
+        Err(FileError::NotFound) => Default::default(),
+        Err(error) => {
+            let event = Event::warning("catalogue", "the data sets of the program were not read");
+            log.record(event.with_cause(&error));
+            Default::default()
+        }
     }
 }
 

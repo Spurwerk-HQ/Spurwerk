@@ -109,7 +109,24 @@ enum MeasureUnit {
     Ratio,
 }
 
+/// How the user reads `quantity`, with its unit.
+pub(crate) fn with_unit<Q: Quantity>(
+    quantity: Q,
+    translator: &Translator,
+    unit: LengthUnit,
+) -> String {
+    Q::text(translator, unit).with_unit(quantity.to_number())
+}
+
 impl MeasureText<'_> {
+    fn with_unit(&self, value: f64) -> String {
+        let number = self.write(value);
+        match self.unit {
+            MeasureUnit::Length(_) => format!("{number}\u{a0}{}", self.symbol),
+            MeasureUnit::Degree | MeasureUnit::Ratio => format!("{number}{}", self.symbol),
+        }
+    }
+
     const fn step(&self) -> f64 {
         match self.unit {
             MeasureUnit::Length(LengthUnit::Millimetres) => MILLIMETRE_STEP.millimetres(),
@@ -184,12 +201,7 @@ impl MeasureForm<'_> {
         let translator = self.translator;
         let text = Q::text(translator, self.unit);
         let range = range.start().to_number()..=range.end().to_number();
-        let with_unit = |value| {
-            format!("{} {}", text.write(value), text.unit())
-                .trim_end()
-                .to_owned()
-        };
-        let (least, most) = (with_unit(*range.start()), with_unit(*range.end()));
+        let (least, most) = (text.with_unit(*range.start()), text.with_unit(*range.end()));
         let limits = Arguments::new().text("least", &least).text("most", &most);
         let out_of_range = translator.text_with(MessageId::new("number-out-of-range"), &limits);
         let messages = NumberMessages {

@@ -72,7 +72,7 @@
             "lengthMm": {
               "evidence": {
                 "checked": "2026-12-01",
-                "source": "Example catalogue 2026, page 12",
+                "source": "overview",
                 "status": "provisional"
               },
               "state": "known",
@@ -80,11 +80,20 @@
               "value": 119.5
             }
           },
-          "scale": 87.0
+          "scale": 87.0,
+          "trackSystems": []
         }
       },
       "kind": "embedded",
-      "licence": "CC0-1.0"
+      "licence": "CC0-1.0",
+      "sources": [
+        {
+          "edition": "2026",
+          "key": "overview",
+          "kind": "rangeOverview",
+          "title": "Example catalogue 2026, page 12"
+        }
+      ]
     },
     {
       "article": {
@@ -217,10 +226,12 @@
             },
             "side": "right"
           },
-          "scale": 87.0
+          "scale": 87.0,
+          "trackSystems": []
         }
       },
-      "kind": "embedded"
+      "kind": "embedded",
+      "sources": []
     },
     {
       "collection": "Example H0",

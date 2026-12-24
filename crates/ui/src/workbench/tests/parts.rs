@@ -38,6 +38,8 @@ fn article(key: u8, number: &str, measures: Measures, origin: Origin) -> Arc<Art
         }],
         names: BTreeMap::from([name("en-GB", "Track"), name("de-DE", "Gleis")]),
         origin,
+        replaced_by: None,
+        sources: Vec::new(),
         track: TrackArticle::derived(
             Scale::new(87.0).unwrap(),
             Length::from_millimetres(16.5),

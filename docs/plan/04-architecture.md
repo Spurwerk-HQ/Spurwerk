@@ -209,7 +209,7 @@ types only, no I/O.
 
 | Crate | Responsibility |
 |---|---|
-| `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, measures and geometry, with the unit in the name of every field. |
+| `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, sources, track systems, measures and geometry, with the unit in the name of every field. |
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root, each import a file of its own with every version kept until the user removes it; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
@@ -277,7 +277,10 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 | `app` | The binary: composition root with one Cargo feature per optional component (feature sets `full`, `headless`, `minimal`; 07 §2.4), the threads and runtimes of §5.4, backend selection, startup self-test, logging into the data root in the line format of §6, rotated, size-limited and free of personal data and secrets (R-NF-22). |
 
 Support crates: `testkit` (fakes of every port, the contract suite of every extension point,
-builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), fuzz
+builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), `article-tool`
+(the program `spurwerk-articles`, which computes and checks the data sets of the article database with
+the code of `catalogue` and `store-catalogue`, ADR-0054 rule 7; released for that repository, not part
+of a package), fuzz
 targets (§12), and a crate named in M0b whose two binaries are the Windows MSI's `PATH` helpers on
 msi-path-guard, one per installer ID, without `unsafe` of their own (§8, §11, ADR-0043 rule 1).
 

@@ -86,6 +86,10 @@ catalogue-unread = { $count ->
     [one] { $count } importierter Datensatz ist beschädigt oder stammt aus einer neueren Version von Spurwerk. Er bleibt, wie er ist, und wird nicht verwendet. Fehlen Artikel, importiere ihre Datei erneut.
    *[other] { $count } importierte Datensätze sind beschädigt oder stammen aus einer neueren Version von Spurwerk. Sie bleiben, wie sie sind, und werden nicht verwendet. Fehlen Artikel, importiere ihre Dateien erneut.
 }
+catalogue-shipped-unread = { $count ->
+    [one] { $count } mitgelieferter Datensatz lässt sich nicht verwenden, daher fehlen seine Artikel. Das Protokoll nennt den Grund. Installiere Spurwerk neu, um ihn zu reparieren.
+   *[other] { $count } mitgelieferte Datensätze lassen sich nicht verwenden, daher fehlen ihre Artikel. Das Protokoll nennt den Grund. Installiere Spurwerk neu, um sie zu reparieren.
+}
 
 ## The panel "Catalogue"
 
@@ -105,3 +109,41 @@ catalogue-name = Name
 catalogue-read-only = Dieses Projekt ist schreibgeschützt, daher lässt sich nichts platzieren.
 catalogue-no-layer = Die aktive Ebene ist ausgeblendet oder gesperrt. Wähle im Panel „Ebenen“ eine andere, um Gleise zu platzieren.
 catalogue-other-version = Das Projekt nutzt eine andere Version dieses Artikels, die hier fehlt. Importiere jene Version, um weitere zu platzieren.
+
+## The details of an article
+
+article-details = Einzelheiten …
+article-title = Artikel { $number }
+article-values = Eigenschaften des Artikels
+article-property = Eigenschaft
+article-value = Wert
+article-certainty = Status
+article-source = Quelle
+article-number = Artikelnummer
+article-former-number = Frühere Nummer
+article-name = Name
+article-system = Gleissystem
+article-with-tolerance = { $value } ± { $tolerance }
+article-unknown = Nicht bekannt
+article-inapplicable = Trifft nicht zu
+article-provisional = Vorläufig
+article-confirmed = Bestätigt
+article-source-edition = { $title }, { $edition }
+article-checked = Geprüft
+
+## The measures of track, as rows of that dialog
+
+measure-length = Länge
+measure-crossing-length = Länge des kreuzenden Gleises
+measure-radius = Radius
+measure-inner-radius = Innerer Radius
+measure-outer-radius = Äußerer Radius
+measure-angle = Winkel
+measure-inner-angle = Innerer Winkel
+measure-outer-angle = Äußerer Winkel
+measure-lead = Weg bis zum Bogen
+measure-diameter = Durchmesser
+measure-division = Winkel zwischen Gleisen
+measure-spacing = Abstand der Gleise
+measure-tracks = Anzahl der Gleise
+measure-side = Seite

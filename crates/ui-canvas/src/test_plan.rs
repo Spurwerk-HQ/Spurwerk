@@ -76,6 +76,8 @@ pub(crate) fn curve_article() -> Arc<Article> {
         }],
         names: BTreeMap::new(),
         origin: Origin::Own,
+        replaced_by: None,
+        sources: Vec::new(),
         track: TrackArticle::derived(Scale::new(87.0).unwrap(), GAUGE, measures).unwrap(),
     })
 }

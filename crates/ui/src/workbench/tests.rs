@@ -35,6 +35,7 @@ use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
 mod arrange;
+mod article;
 mod attachments;
 mod catalogue;
 mod clipboard;

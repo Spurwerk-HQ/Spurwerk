@@ -211,6 +211,8 @@ fn straight(key: u8, length: f64) -> Arc<Article> {
         }],
         names: BTreeMap::from([("en-GB".to_owned(), "Example straight".to_owned())]),
         origin: Origin::Own,
+        replaced_by: None,
+        sources: Vec::new(),
         track: TrackArticle::derived(
             Scale::new(87.0).unwrap(),
             Length::from_millimetres(16.5),

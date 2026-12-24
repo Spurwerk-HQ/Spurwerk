@@ -8,6 +8,10 @@
 pub mod api;
 
 mod data_set;
+mod derivation;
+mod import;
+mod import_file;
+mod published;
 #[cfg(any(test, feature = "fuzzing"))]
 mod round_trip;
 mod store;

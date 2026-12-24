@@ -31,6 +31,7 @@ use spwk_store_catalogue::api::CatalogueError;
 use spwk_ui::api::Autosave;
 use spwk_ui::api::ExportJob;
 use spwk_ui::api::KeptVersion;
+use spwk_ui::api::UnreadSets;
 use spwk_ui::api::VersionKey;
 
 use crate::catalogue_keeper::CatalogueChange;
@@ -124,7 +125,7 @@ pub(crate) enum VersionNote {
 pub(crate) enum FileResult {
     /// The thread begins and knows the earlier versions and the Catalogue, of which this number of
     /// files cannot be used.
-    Started(Arc<Catalogue>, usize),
+    Started(Arc<Catalogue>, UnreadSets),
     /// A Project was read or not.
     Read(FileLocation, Result<Opened<Project>, FileProblem>),
     /// An earlier version was read or not.
@@ -188,7 +189,7 @@ impl From<AutosaveError> for FileProblem {
     fn from(error: AutosaveError) -> Self {
         match error {
             AutosaveError::File(error) => Self::File(error),
-            AutosaveError::Unknown | _ => Self::Versions(error),
+            AutosaveError::Write(_) | AutosaveError::Unknown | _ => Self::Versions(error),
         }
     }
 }
@@ -217,7 +218,7 @@ impl FileWorker<'_> {
     /// order until no more can come.
     pub(crate) fn work(
         mut self,
-        unread: usize,
+        unread: UnreadSets,
         waiting: &Receiver<FileJob>,
         done: &Sender<Message>,
     ) {

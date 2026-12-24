@@ -25,6 +25,8 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
+use crate::published_set;
+
 /// One article in H0 of every kind of track, with its geometry computed where the measures fix it.
 ///
 /// # Panics
@@ -52,11 +54,19 @@ fn scale() -> Scale {
 }
 
 fn mm(value: f64) -> Value<Length> {
-    Value::plain(Length::from_millimetres(value))
+    Value::Known {
+        value: Length::from_millimetres(value),
+        tolerance: None,
+        evidence: Some(published_set::from_overview()),
+    }
 }
 
 fn degrees(value: f64) -> Value<Angle> {
-    Value::plain(Angle::from_degrees(value))
+    Value::Known {
+        value: Angle::from_degrees(value),
+        tolerance: None,
+        evidence: Some(published_set::from_instructions()),
+    }
 }
 
 fn measures() -> Vec<(&'static str, &'static str, &'static str, Measures)> {
@@ -94,7 +104,11 @@ fn measures() -> Vec<(&'static str, &'static str, &'static str, Measures)> {
     let transfer_table = Measures::TransferTable {
         length: mm(300.0),
         spacing: mm(60.0),
-        tracks: Value::plain(4),
+        tracks: Value::Known {
+            value: 4,
+            tolerance: None,
+            evidence: Some(published_set::from_overview()),
+        },
     };
     let curve = Measures::Curve {
         radius: mm(360.0),
@@ -151,9 +165,10 @@ fn three_way() -> TrackArticle {
     TrackArticle {
         scale: scale(),
         gauge: GAUGE,
+        systems: Vec::new(),
         measures: Measures::Other,
         geometry: TrackGeometry::new(ends, positions).unwrap(),
-        geometry_origin: GeometryOrigin::Stated(None),
+        geometry_origin: GeometryOrigin::Stated(Some(published_set::from_instructions())),
     }
 }
 
@@ -170,6 +185,8 @@ fn article(key: u8, number: &str, [english, german]: [&str; 2], track: TrackArti
             ("en".to_owned(), english.to_owned()),
         ]),
         origin: Origin::Own,
+        replaced_by: None,
+        sources: published_set::sources(),
         track,
     }
 }

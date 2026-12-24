@@ -26,6 +26,10 @@ pub struct ArticleId(Uuid);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DataSetId(Uuid);
 
+/// The UUID of a track system. It never changes and is never given again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TrackSystemId(Uuid);
+
 impl ArticleId {
     /// The ID with these bytes.
     #[must_use]
@@ -82,6 +86,20 @@ impl FromStr for ArticleId {
 }
 
 impl FromStr for DataSetId {
+    type Err = UuidError;
+
+    fn from_str(text: &str) -> Result<Self, UuidError> {
+        text.parse().map(Self)
+    }
+}
+
+impl Display for TrackSystemId {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+impl FromStr for TrackSystemId {
     type Err = UuidError;
 
     fn from_str(text: &str) -> Result<Self, UuidError> {
