@@ -8,19 +8,15 @@ use eframe::egui::Response;
 use eframe::egui::Ui;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Placement;
-use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
-use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_track::api::DrawingShape;
-use spwk_track::api::DrawnTrack;
 use spwk_track::api::Insulation;
-use spwk_track::api::Undrawn;
 use spwk_ui_kit::api::is_focus_visible;
 use spwk_ui_kit::api::paint_focus_ring;
 
@@ -91,7 +87,8 @@ impl PlanCanvas {
             Tool::Draw => self.paint_drawn(ui, view, response, &marks),
             Tool::Annotate(_) => self.paint_annotated(ui, view, response, &marks),
             Tool::Measure(_) => self.paint_measurement(ui, view, response, &marks),
-            Tool::Select | Tool::Cut => {}
+            Tool::Select => self.paint_bent(ui, view, &marks),
+            Tool::Cut => {}
         }
         if response.has_focus()
             && is_focus_visible(ui)
@@ -174,41 +171,6 @@ impl PlanCanvas {
             }
         }
     }
-
-    /// The track that the drag draws, or the open endpoint where a drag would begin.
-    fn paint_drawn(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
-        let track = view.project.track();
-        let snapping = snapping(ui, view, marks.camera);
-        let reach = snapping.reach();
-        let Some(Gesture::Draw { from, to }) = self.gesture else {
-            let pointer = response.hover_pos();
-            let place = pointer.map(|at| marks.camera.to_plan(at, response.rect));
-            if let Some((_, end)) = place.and_then(|at| track.open_end_near(at, reach)) {
-                marks.snap_ring(end.position);
-            }
-            return;
-        };
-        let [from, to] = [from, to].map(|point| snapping.drawn_to(track, point));
-        let minimum = view.project.settings().minimum_radius();
-        let drawn = match track.draw(from, to, reach, minimum) {
-            Ok(drawn) => drawn,
-            Err(reason) => {
-                if let Some(pointer) = ui.pointer_latest_pos() {
-                    marks.label(pointer, undrawn_text(reason, view));
-                }
-                return;
-            }
-        };
-        marks.outline_of_curve(&drawn.curve, self.plan.new_half_width());
-        for end in [drawn.start, drawn.end].into_iter().flatten() {
-            if let Some(end) = track.endpoint(end) {
-                marks.snap_ring(end.position);
-            }
-        }
-        if let Some(pointer) = ui.pointer_latest_pos() {
-            marks.label(pointer, drawn_text(&drawn, view));
-        }
-    }
 }
 
 /// Where a gesture holds the selection.
@@ -277,45 +239,4 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         DrawingShape::Dimension(dimension) => measure(dimension.length()),
         DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
     }
-}
-
-/// Why no track is drawn.
-pub(super) fn undrawn_text(reason: Undrawn, view: PlanView<'_>) -> String {
-    let translator = view.translator;
-    let minimum = view.project.settings().minimum_radius();
-    match (reason, minimum) {
-        (Undrawn::TooTight, Some(minimum)) => {
-            let radius = translator.length_with_unit(minimum, view.lengths);
-            let values = Arguments::new().text("radius", &radius);
-            translator.text_with(MessageId::new("plan-drawn-too-tight"), &values)
-        }
-        (Undrawn::NoWay, _) | (Undrawn::TooTight, None) => {
-            let id = MessageId::new("plan-drawn-no-way");
-            translator.text(id).into_owned()
-        }
-    }
-}
-
-/// The measures of the track that is drawn.
-pub(super) fn drawn_text(drawn: &DrawnTrack, view: PlanView<'_>) -> String {
-    let translator = view.translator;
-    let measure = |length| translator.length_with_unit(length, view.lengths);
-    let length = measure(drawn.curve.length());
-    let degrees = |angle: Angle| Number {
-        value: angle.normalised().degrees(),
-        decimals: 1,
-    };
-    let (start, end) = (drawn.curve.start(), drawn.curve.end());
-    if drawn.curve.shape() == Shape::Straight {
-        let values = Arguments::new()
-            .text("length", &length)
-            .number("angle", degrees(start.direction));
-        return translator.text_with(MessageId::new("plan-drawn-line"), &values);
-    }
-    let radius = measure(drawn.curve.tightest().radius().unwrap_or(Length::ZERO));
-    let values = Arguments::new()
-        .text("length", &length)
-        .text("radius", &radius)
-        .number("angle", degrees(end.direction - start.direction));
-    translator.text_with(MessageId::new("plan-drawn-bend"), &values)
 }

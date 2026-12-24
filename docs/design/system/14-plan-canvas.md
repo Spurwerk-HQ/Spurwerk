@@ -83,7 +83,8 @@ not the last one can be deleted, so no object disappears with its layer.
 - *Draw track* draws a straight between two points. From a free endpoint within `size.target-min`
   it goes on without a kink, as a straight near its direction and as an arc elsewhere; to a free
   endpoint it arrives without one. The outline of the new track, the ring of §4 and a label with
-  length and radius show the result before release. The track keeps the minimum radius of the Project:
+  length, radius and angle show the result before release. Digits typed during the drag set the length,
+  measured from the joined end; Backspace takes the last one back. The track keeps the minimum radius of the Project:
   an arc that would be tighter takes that radius and ends as near to the pointer as it can, and where
   no curve between two free endpoints keeps it, the label says so and nothing is drawn.
 - The commands of the menu "Track" add a straight or a curve at the free end of the selected piece
@@ -179,6 +180,9 @@ not the last one can be deleted, so no object disappears with its layer.
   for the selected one. Another kind keeps the place and the words. The inspector shows the same fields.
   A link has to be a web address with http or https and no user name; "Open link" hands it to the
   browser, and nothing else opens it.
+- The **handle** at a free end of the only selected piece bends it if it is free or flexible track. The
+  other end keeps its place and its direction, and a straight that joins nothing turns about it. Ring,
+  label, minimum radius and typed length are those of *Draw track*.
 - Exact values are typed in the inspector, never only dragged (part 03 §3.1).
 
 ## 5. Overlays

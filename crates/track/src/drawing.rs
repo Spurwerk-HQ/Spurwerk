@@ -31,9 +31,9 @@ const ROUNDING: Length = Length::from_millimetres(1e-6);
 pub struct DrawnTrack {
     /// The way of the track.
     pub curve: Curve,
-    /// The open endpoint that its start joins.
+    /// The endpoint that its start joins.
     pub start: Option<EndpointRef>,
-    /// The open endpoint that its end joins.
+    /// The endpoint that its end joins.
     pub end: Option<EndpointRef>,
 }
 
@@ -180,7 +180,7 @@ fn tightness(curve: &Curve) -> f64 {
 
 /// The straight or the arc of up to half a circle that leaves `start` towards `point`, no tighter
 /// than `minimum`.
-fn curve_towards(
+pub(crate) fn curve_towards(
     start: Pose,
     point: DVec2,
     reach: Length,

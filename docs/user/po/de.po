@@ -776,12 +776,16 @@ msgid "The new track keeps the smallest radius that you set for the Project. If 
 msgstr "Das neue Gleis hält den kleinsten Radius ein, den du für das Projekt festgelegt hast. Ziehst du weiter zur Seite, bekommt der Bogen diesen Radius und endet so nah am Zeiger wie möglich."
 
 #: src/plan.md
-msgid "A label beside the pointer shows the length, the radius and the angle. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
-msgstr "Eine Beschriftung neben dem Zeiger zeigt Länge, Radius und Winkel. Halte Alt gedrückt, um freie Enden in der Nähe zu ignorieren. Mit Esc gehst du zurück zum Auswählen."
+msgid "A label beside the pointer shows the length, the radius and the angle. While you drag, you can type how long the track shall be; the pointer then only gives its direction and its bend. Hold Alt to ignore free ends nearby. Press Esc to go back to selecting."
+msgstr "Eine Beschriftung neben dem Zeiger zeigt Länge, Radius und Winkel. Während du ziehst, kannst du eintippen, wie lang das Gleis sein soll; der Zeiger gibt dann nur noch Richtung und Biegung vor. Halte Alt gedrückt, um freie Enden in der Nähe zu ignorieren. Mit Esc gehst du zurück zum Auswählen."
 
 #: src/plan.md
 msgid "You can also build piece by piece: _Add straight_ and _Add curve_ in the menu _Track_ add to the free end of the selected piece and select the new one. Set its exact length, radius and angle in the panel _Inspector_. If nothing is selected, the new piece lies below the rest of the plan."
 msgstr "Du kannst auch Stück für Stück bauen: _Gerade anfügen_ und _Bogen anfügen_ im Menü _Gleis_ setzen am freien Ende des ausgewählten Stücks an und wählen das neue aus. Länge, Radius und Winkel stellst du im Panel _Eigenschaften_ genau ein. Ist nichts ausgewählt, liegt das neue Stück unter dem übrigen Plan."
+
+#: src/plan.md
+msgid "To change free or flexible track later, select only that piece and drag the square at a free end. The other end stays where it is, and joined track goes on without a kink."
+msgstr "Um freies Gleis oder Flexgleis später zu ändern, wählst du nur dieses Stück aus und ziehst das Quadrat an einem freien Ende. Das andere Ende bleibt, wo es ist, und angeschlossenes Gleis geht ohne Knick weiter."
 
 #: src/plan.md
 msgid "To enter the measures of new track, choose _New track by measures…_. _Change shape…_ does the same for the selected piece. Both offer these shapes:"

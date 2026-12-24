@@ -12,6 +12,7 @@ use spwk_project::api::Command;
 
 use super::PlanRequest;
 use super::PlanView;
+use super::drawing;
 use super::feedback;
 use crate::camera::Camera;
 use crate::drawn_plan::half_width;
@@ -61,19 +62,11 @@ pub(super) fn paint(
     let snapping = feedback::snapping(ui, view, camera);
     let track = view.project.track();
     let minimum = view.project.settings().minimum_radius();
-    let (end, text) = match laying.drawn(track, snapping, minimum) {
-        Ok(drawn) => {
-            let half_width = half_width(Some(hand.article().track.gauge));
-            marks.outline_of_curve(&drawn.curve, half_width);
-            for end in [drawn.start, drawn.end].into_iter().flatten() {
-                if let Some(end) = track.endpoint(end) {
-                    marks.snap_ring(end.position);
-                }
-            }
-            let end = drawn.curve.end().position;
-            (end, feedback::drawn_text(&drawn, view))
-        }
-        Err(reason) => (laying.end(), feedback::undrawn_text(reason, view)),
-    };
-    super::in_hand::tell(ui, response, marks, end, &text);
+    let drawn = laying.drawn(track, snapping, minimum);
+    let end = drawn.map_or(laying.end(), |drawn| drawn.curve.end().position);
+    if let Ok(drawn) = &drawn {
+        let half_width = half_width(Some(hand.article().track.gauge));
+        drawing::paint_track(drawn, half_width, view, marks);
+    }
+    super::in_hand::tell(ui, response, marks, end, &drawing::track_text(&drawn, view));
 }

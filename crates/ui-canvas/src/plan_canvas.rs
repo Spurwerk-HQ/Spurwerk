@@ -52,6 +52,7 @@ use crate::plan_canvas::in_hand::HandOrder;
 use crate::selection::Selection;
 use crate::tool::Tool;
 
+mod drawing;
 mod feedback;
 mod flex_in_hand;
 mod in_hand;
@@ -131,6 +132,8 @@ pub struct PlanCanvas {
     /// A place that the next frame brings into view.
     revealed: Option<DVec2>,
     gesture: Option<Gesture>,
+    /// The length that the user types while drawing.
+    typed: String,
     tool: Tool,
     /// The piece that the user is about to place.
     hand: Option<Hand>,
@@ -201,6 +204,7 @@ impl PlanCanvas {
         let (_, rect) = ui.allocate_space(ui.available_size());
         let scrolled = nodes::asked_scroll(ui, id, rect.size());
         let response = ui.interact(rect, id, Sense::click_and_drag());
+        self.type_length(ui);
         self.plan
             .update(view.project, Look::of(view.project, view.kit));
 

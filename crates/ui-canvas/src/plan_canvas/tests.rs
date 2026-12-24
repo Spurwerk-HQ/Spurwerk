@@ -29,6 +29,7 @@ use crate::test_plan::piece_id;
 use crate::test_plan::straight;
 
 mod annotating;
+mod drawing;
 mod flex;
 mod hand;
 mod measuring;

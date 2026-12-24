@@ -33,6 +33,7 @@ mod passage;
 mod piece;
 mod placing;
 mod plan;
+mod redrawing;
 mod refit;
 mod refusal;
 mod reshaping;
