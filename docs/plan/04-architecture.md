@@ -957,7 +957,11 @@ languages/
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request
-  (R-L10N-7, R-L10N-8).
+  (R-L10N-7, R-L10N-8). The template of `l10n` is a manifest to fill in, the licence and the files
+  of `en-GB` with their comments; it is a valid pack at every moment. The check lists every finding
+  at once in the order of file and line: errors, duplicate, missing and obsolete messages, variables
+  that differ from `en-GB` and right-to-left text. A missing message names its place in `en-GB`.
+  Texts of a bundled pack with the same tag and of the fallback chain count as present.
 - **Formatting:** plural rules come from CLDR through `fluent-bundle`; number and date formats
   from the pack's manifest; lengths follow the unit setting, not the language.
 - **Scripts:** a pack for a script the bundled fonts do not cover brings a font under a licence
@@ -1010,7 +1014,10 @@ themes/
   token as well. The settings name the safety tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
-  (R-UI-17, R-UI-18).
+  (R-UI-17, R-UI-18). The template of `theme` is a manifest to fill in, both licence texts and every
+  token file of the default theme with its comments and without values. The check lists every finding
+  at once in the order of file and line: errors, unknown tokens, pairs with too little contrast and
+  safety tokens that a base theme gives.
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
   a Project are Project data; extensions reference tokens and set no colours of their own.
 

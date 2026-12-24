@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Looking a language pack through for its translator (R-L10N-7).
+
+use std::collections::BTreeMap;
+
+use crate::bundled;
+use crate::error::LanguageError;
+use crate::error::MessagePlace;
+use crate::languages::Languages;
+use crate::pack::Pack;
+use crate::pack::PackSource;
+use crate::pack::PlacedMessage;
+use crate::pack::Reading;
+
+/// What the look at a language pack found.
+#[derive(Debug)]
+pub struct LanguageCheck {
+    /// Everything that is wrong, the reasons to refuse the pack first.
+    pub findings: Vec<LanguageFinding>,
+    /// The pack, unless it is refused.
+    pub pack: Option<Pack>,
+}
+
+/// Something that a translator has to know.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LanguageFinding {
+    /// The pack cannot be used.
+    Refused(LanguageError),
+    /// A text runs from right to left, which the program cannot show in the right order.
+    RightToLeft(MessagePlace),
+    /// A message uses a variable that the source language does not have there, so that the user sees
+    /// its name.
+    UnknownVariable {
+        /// The name without the `$`.
+        name: String,
+        /// The ID of the message.
+        message: String,
+        /// Where the message begins.
+        place: MessagePlace,
+    },
+    /// A message lacks a variable of the source language.
+    MissingVariable {
+        /// The name without the `$`.
+        name: String,
+        /// The ID of the message.
+        message: String,
+        /// Where the message begins.
+        place: MessagePlace,
+    },
+    /// The program has no message with this ID.
+    Obsolete {
+        /// The ID of the message.
+        message: String,
+        /// Where the message begins.
+        place: MessagePlace,
+    },
+    /// Neither the pack nor its fallback languages have a text for a message.
+    Missing {
+        /// The ID of the message.
+        message: String,
+        /// Where the message begins in the source language.
+        source: MessagePlace,
+    },
+}
+
+/// Looks for everything that is wrong with the pack in `source`.
+///
+/// Its fallback languages may be bundled ones or among `languages`.
+///
+/// # Errors
+///
+/// Returns [`LanguageError`] when a bundled file is wrong, which the tests of this crate rule out.
+pub fn check(
+    source: &PackSource<'_>,
+    languages: &Languages,
+) -> Result<LanguageCheck, LanguageError> {
+    let reading = match Reading::of(source) {
+        Ok(reading) if reading.problems.is_empty() => reading,
+        Ok(reading) => return Ok(refused(reading.problems)),
+        Err(problem) => return Ok(refused(vec![problem])),
+    };
+    let english = bundled::source_messages()?;
+    let english: BTreeMap<&str, &PlacedMessage> = english
+        .iter()
+        .map(|message| (message.id.as_str(), message))
+        .collect();
+    let mut findings = Vec::new();
+    findings.extend(reading.right_to_left.map(LanguageFinding::RightToLeft));
+    let mut obsolete = Vec::new();
+    for message in &reading.messages {
+        match english.get(message.id.as_str()) {
+            Some(original) => findings.extend(variable_findings(message, original)),
+            None => obsolete.push(LanguageFinding::Obsolete {
+                message: message.id.clone(),
+                place: message.place.clone(),
+            }),
+        }
+    }
+    findings.append(&mut obsolete);
+    let pack = reading.pack;
+    let others = Languages::bundled()?;
+    let own = others.find(&pack.manifest().tag);
+    let fallbacks = pack.manifest().fallback.iter();
+    let fallbacks = fallbacks.filter(|tag| *tag != bundled::SOURCE_LANGUAGE);
+    let others: Vec<_> = fallbacks
+        .filter_map(|tag| languages.find(tag))
+        .chain(own)
+        .collect();
+    let is_missing =
+        |id: &str| !pack.has_text(id) && !others.iter().any(|language| language.has_text(id));
+    let missing = english.values().filter(|message| is_missing(&message.id));
+    findings.extend(missing.map(|message| LanguageFinding::Missing {
+        message: message.id.clone(),
+        source: message.place.clone(),
+    }));
+    Ok(LanguageCheck {
+        findings,
+        pack: Some(pack),
+    })
+}
+
+fn refused(problems: Vec<LanguageError>) -> LanguageCheck {
+    LanguageCheck {
+        findings: problems.into_iter().map(LanguageFinding::Refused).collect(),
+        pack: None,
+    }
+}
+
+/// The variables in which `message` differs from `original`.
+fn variable_findings(message: &PlacedMessage, original: &PlacedMessage) -> Vec<LanguageFinding> {
+    let unknown = message.variables.difference(&original.variables);
+    let unknown = unknown.map(|name| LanguageFinding::UnknownVariable {
+        name: name.clone(),
+        message: message.id.clone(),
+        place: message.place.clone(),
+    });
+    let missing = original.variables.difference(&message.variables);
+    let missing = missing.map(|name| LanguageFinding::MissingVariable {
+        name: name.clone(),
+        message: message.id.clone(),
+        place: message.place.clone(),
+    });
+    unknown.chain(missing).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pack::CatalogueFile;
+    use crate::test_pack;
+
+    fn checked(tag: &str, fallback: &[&str], text: &str) -> Vec<LanguageFinding> {
+        let source = PackSource {
+            manifest: &test_pack::manifest(tag, fallback),
+            catalogue: &[CatalogueFile {
+                name: "a.ftl",
+                text,
+            }],
+        };
+        check(&source, &Languages::bundled().unwrap())
+            .unwrap()
+            .findings
+    }
+
+    fn place(line: usize) -> MessagePlace {
+        MessagePlace {
+            file: "a.ftl".to_owned(),
+            line,
+        }
+    }
+
+    #[test]
+    fn a_regional_pack_needs_only_what_differs() {
+        assert_eq!(checked("de-AT", &["de-DE"], "dialog-close = Zu\n"), []);
+        assert_eq!(checked("de-DE", &[], "dialog-close = Zu\n"), []);
+    }
+
+    #[test]
+    fn a_pack_of_its_own_lacks_what_it_does_not_say() {
+        let findings = checked("nl-NL", &["en-GB"], "dialog-close = Dicht\n");
+        let missing = |id: &str| {
+            let is_it = |one: &&LanguageFinding| matches!(one, LanguageFinding::Missing { message, .. } if message == id);
+            findings.iter().find(is_it).cloned()
+        };
+        assert_eq!(missing("dialog-close"), None);
+        let Some(LanguageFinding::Missing { source, .. }) = missing("start-data-root-in-use")
+        else {
+            panic!("nothing is missing");
+        };
+        assert_eq!(source.file, "start.ftl");
+        assert!(source.line > 1);
+    }
+
+    #[test]
+    fn variables_and_ids_are_compared_with_the_source() {
+        let text = "start-data-root-in-use = { $folde }\nold-message = x\n";
+        let name = |name: &str| name.to_owned();
+        let message = name("start-data-root-in-use");
+        let expected = [
+            LanguageFinding::UnknownVariable {
+                name: name("folde"),
+                message: message.clone(),
+                place: place(1),
+            },
+            LanguageFinding::MissingVariable {
+                name: name("folder"),
+                message,
+                place: place(1),
+            },
+            LanguageFinding::Obsolete {
+                message: name("old-message"),
+                place: place(2),
+            },
+        ];
+        assert_eq!(checked("de-DE", &[], text), expected);
+    }
+
+    #[test]
+    fn right_to_left_text_is_told_with_its_line() {
+        let text = "# \u{5d0}\ndialog-close = \u{5d0}\n";
+        let expected = [LanguageFinding::RightToLeft(place(2))];
+        assert_eq!(checked("de-DE", &[], text), expected);
+    }
+
+    #[test]
+    fn every_syntax_error_is_told() {
+        let findings = checked("de-DE", &[], "a b\nc = d\ne f\n");
+        let lines: Vec<_> = findings
+            .iter()
+            .filter_map(|finding| match finding {
+                LanguageFinding::Refused(LanguageError::At { line, .. }) => Some(*line),
+                LanguageFinding::Refused(_)
+                | LanguageFinding::RightToLeft(_)
+                | LanguageFinding::UnknownVariable { .. }
+                | LanguageFinding::MissingVariable { .. }
+                | LanguageFinding::Obsolete { .. }
+                | LanguageFinding::Missing { .. } => None,
+            })
+            .collect();
+        assert_eq!(lines, [1, 3]);
+    }
+}

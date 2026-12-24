@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# What the language says about itself. Name the folder of the language like its tag.
+
+# The BCP 47 tag, such as "fr-FR" or "de-AT".
+tag = "fr-FR"
+# The name of the language in itself.
+native-name = "Français (France)"
+# The name of the language in English.
+english-name = "French (France)"
+# The languages that give the texts this one lacks, the nearest first. English comes last by itself.
+fallback = []
+# The version of the translation. Raise it with every change that you share.
+version = "1.0.0"
+# A translation of these texts that you share stays under their licence.
+licence = "GPL-3.0-or-later"
+
+# How the language writes numbers and dates.
+[formats]
+decimal-separator = ","
+group-separator = " "
+date = "dd/MM/yyyy"

@@ -51,9 +51,16 @@ fn read(text: &str) {
         manifest: manifest.unwrap_or(MANIFEST),
         catalogue: &catalogue,
     };
+    let languages = Languages::bundled().expect("the bundled languages are valid");
+    let check = spwk_l10n::api::check(&source, &languages);
+    let check = check.expect("the bundled languages are valid");
     match Pack::parse(&source) {
-        Ok(pack) => show(pack),
+        Ok(pack) => {
+            assert!(check.pack.is_some(), "the check disagrees");
+            show(pack);
+        }
         Err(error) => {
+            assert!(check.pack.is_none(), "the check disagrees");
             hint::black_box(error.to_string());
         }
     }

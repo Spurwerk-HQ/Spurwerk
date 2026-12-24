@@ -45,6 +45,11 @@ impl Language {
         &self.first
     }
 
+    /// Whether one of the packs of this language itself has a text for the message `id`.
+    pub(crate) fn has_text(&self, id: &str) -> bool {
+        self.packs().any(|pack| pack.has_text(id))
+    }
+
     /// The packs of this language, the one that overrides the others first.
     fn packs(&self) -> impl Iterator<Item = &Arc<Pack>> {
         std::iter::once(&self.first).chain(&self.overridden)
