@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use crate::finding::Finding;
-use crate::geometry::{Point, Segment};
+use crate::geometry::Point;
+use crate::omission::Omissions;
 use crate::plan::{End, TrackKind, TrackPath};
+use crate::style::{Shape, TextStyle};
+use crate::vehicle::VehicleModel;
 
 /// The entries of a parameter file in Spurwerk's terms.
 ///
@@ -21,6 +24,8 @@ pub struct CatalogueImport {
     pub vehicles: Vec<VehicleEntry>,
     /// What could not be taken over as it stands.
     pub findings: Vec<Finding>,
+    /// What was left out on purpose.
+    pub omitted: Omissions,
 }
 
 /// What names an entry.
@@ -56,7 +61,7 @@ pub struct TrackEntry {
     /// The ways through it.
     pub paths: Vec<TrackPath>,
     /// What it draws besides its track.
-    pub outline: Vec<Segment>,
+    pub outline: Vec<Shape>,
     /// The smallest and the largest length of an adjustable piece.
     pub adjustable_mm: Option<(f64, f64)>,
 }
@@ -68,6 +73,17 @@ pub struct OutlineText {
     pub position: Point,
     /// The text.
     pub text: String,
+    /// How it is drawn.
+    pub style: TextStyle,
+}
+
+/// A height in which a pier is made.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PierHeight {
+    /// The height.
+    pub height_mm: f64,
+    /// The name of the pier of this height; often its number, and empty where the file gives none.
+    pub name: String,
 }
 
 /// An article without track, such as a building.
@@ -76,24 +92,18 @@ pub struct StructureEntry {
     /// What names it.
     pub label: EntryLabel,
     /// Its outline from above.
-    pub outline: Vec<Segment>,
+    pub outline: Vec<Shape>,
     /// The texts in its outline.
     pub texts: Vec<OutlineText>,
+    /// The heights in which a pier is made; empty for any other article.
+    pub pier_heights: Vec<PierHeight>,
 }
 
-/// A vehicle article with its measures on the layout.
+/// A vehicle article.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleEntry {
     /// What names it.
     pub label: EntryLabel,
-    /// The vehicle the model stands for.
-    pub prototype: String,
-    /// The length of the body.
-    pub length_mm: f64,
-    /// The width of the body.
-    pub width_mm: f64,
-    /// The distance of the bogie centres; `None` where the file says 0.
-    pub bogie_distance_mm: Option<f64>,
-    /// The length over couplers.
-    pub coupled_length_mm: f64,
+    /// The model.
+    pub model: VehicleModel,
 }

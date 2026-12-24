@@ -9,15 +9,16 @@ mod library;
 mod paths;
 mod stations;
 mod tracks;
+mod vehicles;
 
 use std::collections::BTreeMap;
 
 use crate::error::RecordError;
 use crate::finding::{Finding, FindingReason};
 use crate::geometry::Point;
-use crate::plan::{ArticleRef, ImportPlan, Label, PlanLayer};
+use crate::plan::{ArticleRef, Attachment, ImportPlan, Label, PlanLayer};
 use crate::scales::ScaleTable;
-use crate::source::{Content, InchPoint, Layer, Layout, Note, Object, Title};
+use crate::source::{Content, InchPoint, Layer, Layout, Note, NoteTarget, Object, Title};
 
 pub use self::library::convert_library;
 
@@ -38,10 +39,12 @@ pub fn convert(layout: &Layout, scales: &ScaleTable) -> ImportPlan {
         room: layout.room.map(|corner| Frame::LAYOUT.point(corner)),
         layers: layers.plan_layers(layout),
         findings: file_findings(layout, scales),
+        omitted: layout.omitted.clone(),
         ..ImportPlan::default()
     };
     for object in &layout.objects {
         let layer = layers.number(object);
+        plan.omitted.merge(&object.omitted);
         match &object.content {
             Content::Track(track) => tracks::add(&mut plan, object.line, layer, track, scales),
             Content::Structure(structure) => {
@@ -51,8 +54,8 @@ pub fn convert(layout: &Layout, scales: &ScaleTable) -> ImportPlan {
                 let frame = Frame::new(*origin, *rotation_deg);
                 drawings::add(&mut plan, object.line, layer, &frame, segments);
             }
-            Content::Note(note) => add_note(&mut plan, layer, note),
-            Content::Vehicle => plan.vehicles += 1,
+            Content::Note(note) => add_note(&mut plan, object.line, layer, note),
+            Content::Vehicle(record) => plan.vehicles.push(vehicles::owned(object.line, record)),
             Content::Other(keyword) => plan.findings.push(Finding {
                 line: object.line,
                 reason: FindingReason::NotImported(keyword.clone()),
@@ -85,17 +88,34 @@ fn damage(&RecordError { line, problem }: &RecordError) -> Finding {
     Finding { line, reason: FindingReason::Damaged(problem) }
 }
 
-fn add_note(plan: &mut ImportPlan, layer: usize, note: &Note) {
-    let text = note.text.trim().to_owned();
-    if text.is_empty() {
-        return;
-    }
+fn add_note(plan: &mut ImportPlan, line: usize, layer: usize, note: &Note) {
+    let attachment = match &note.target {
+        NoteTarget::None => None,
+        NoteTarget::Web(address) => Some(Attachment::Web(address.clone())),
+        NoteTarget::Document(path) => {
+            let name = file_name(path).to_owned();
+            let reason = FindingReason::DocumentToAttach(name.clone());
+            plan.findings.push(Finding { line, reason });
+            Some(Attachment::Document(name))
+        }
+    };
+    let text = match (note.text.trim(), &attachment) {
+        ("", None) => return,
+        ("", Some(Attachment::Web(target) | Attachment::Document(target))) => target.clone(),
+        (text, _) => text.to_owned(),
+    };
     match note.position {
         Some(position) => {
-            plan.labels.push(Label { layer, position: layout_point(position), text });
+            let position = layout_point(position);
+            plan.labels.push(Label { layer, position, text, style: None, attachment });
         }
         None => plan.note = Some(text),
     }
+}
+
+/// The last part of a path of any system.
+fn file_name(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
 fn layout_point(point: InchPoint) -> Point {
@@ -128,6 +148,11 @@ impl LayerNumbers {
         self.0.get(&object.layer).copied().unwrap_or(0)
     }
 
+    /// The places of those layers that exist.
+    fn places(&self, numbers: &[u32]) -> Vec<usize> {
+        numbers.iter().filter_map(|number| self.0.get(number).copied()).collect()
+    }
+
     fn plan_layers(&self, layout: &Layout) -> Vec<PlanLayer> {
         let defined: BTreeMap<u32, &Layer> =
             layout.layers.iter().map(|layer| (layer.number, layer)).collect();
@@ -139,6 +164,9 @@ impl LayerNumbers {
                     name: layer.map(|layer| layer.name.clone()).filter(|name| !name.is_empty()),
                     is_visible: layer.is_none_or(|layer| layer.is_visible),
                     is_locked: layer.is_some_and(|layer| layer.is_frozen),
+                    is_module: layer.is_some_and(|layer| layer.is_module),
+                    colour: layer.and_then(|layer| layer.colour),
+                    linked: layer.map_or_else(Vec::new, |layer| self.places(&layer.linked)),
                 }
             })
             .collect()

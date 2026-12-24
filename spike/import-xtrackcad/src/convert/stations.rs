@@ -15,7 +15,7 @@ pub(super) fn add(plan: &mut ImportPlan, layout: &Layout) {
         Content::Structure(_)
         | Content::Drawing { .. }
         | Content::Note(_)
-        | Content::Vehicle
+        | Content::Vehicle(_)
         | Content::Other(_) => None,
     });
     let mut names: BTreeMap<EndRef, &str> = BTreeMap::new();
@@ -39,6 +39,8 @@ pub(super) fn add(plan: &mut ImportPlan, layout: &Layout) {
                 layer: track.layer,
                 position: end.position,
                 text: name.to_owned(),
+                style: None,
+                attachment: None,
             });
         }
     }

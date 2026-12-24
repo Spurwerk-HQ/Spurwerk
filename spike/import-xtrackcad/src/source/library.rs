@@ -3,38 +3,20 @@
 
 use crate::error::{ImportError, RecordError};
 use crate::limits::Limits;
+use crate::omission::Omissions;
 use crate::text::Fields;
 
+use super::body::{Adjustable, Body, Pier};
 use super::endpoint::Endpoint;
-use super::object::{Adjustable, Body, Compound, Title};
+use super::object::{Compound, Title};
 use super::record::{self, BodyForm, Record};
 use super::shape::InchPoint;
+use super::vehicle::VehicleRecord;
 
 /// The keywords that start a record of a parameter file. Only they end a body that is not closed,
 /// because some files do not indent their bodies.
 const RECORD_KEYWORDS: &[&str] =
     &["CONTENTS", "SUBCONTENTS", "TURNOUT", "STRUCTURE", "CARPART", "CARPROTO"];
-
-/// A vehicle article (`CARPART`), in inches on the layout.
-#[derive(Clone, Debug, PartialEq)]
-pub struct VehicleRecord {
-    /// The manufacturer.
-    pub manufacturer: String,
-    /// The vehicle the model stands for.
-    pub prototype: String,
-    /// The description.
-    pub description: String,
-    /// The article number.
-    pub part: String,
-    /// The length of the body.
-    pub length: f64,
-    /// The width of the body.
-    pub width: f64,
-    /// The distance of the bogie centres.
-    pub bogie_distance: f64,
-    /// The length over couplers.
-    pub coupled_length: f64,
-}
 
 /// What an entry of a parameter file describes.
 #[derive(Clone, Debug, PartialEq)]
@@ -49,7 +31,12 @@ pub enum LibraryContent {
         adjustable: Option<Adjustable>,
     },
     /// A building or another article without track.
-    Structure(Compound),
+    Structure {
+        /// The segments; their origin is that of the article.
+        compound: Compound,
+        /// The heights in which a pier is made.
+        piers: Vec<Pier>,
+    },
     /// A vehicle.
     Vehicle(VehicleRecord),
     /// A record this importer does not take over, by its keyword.
@@ -67,6 +54,8 @@ pub struct LibraryItem {
     pub heading: String,
     /// What it is.
     pub content: LibraryContent,
+    /// What the reader left out.
+    pub omitted: Omissions,
 }
 
 /// A parameter file (`.xtp`).
@@ -126,10 +115,12 @@ impl LibraryItem {
     fn from_record(record: Record, heading: &str) -> Result<Self, RecordError> {
         let Record { keyword, mut fields, body, .. } = record;
         let line = fields.line();
+        let mut omitted = Omissions::default();
         let (scale, content) = match keyword.as_str() {
             "TURNOUT" => {
                 let (scale, title) = scale_and_title(&mut fields)?;
-                let mut body = Body::read(body)?;
+                let mut body = Body::read(body, &mut omitted)?;
+                body.omit_track_strokes(&mut omitted);
                 let ends = std::mem::take(&mut body.ends);
                 let adjustable = body.adjustable;
                 let compound = compound(&title, body);
@@ -137,15 +128,18 @@ impl LibraryItem {
             }
             "STRUCTURE" => {
                 let (scale, title) = scale_and_title(&mut fields)?;
-                (scale, LibraryContent::Structure(compound(&title, Body::read(body)?)))
+                let mut body = Body::read(body, &mut omitted)?;
+                let piers = std::mem::take(&mut body.piers);
+                (scale, LibraryContent::Structure { compound: compound(&title, body), piers })
             }
             "CARPART" => {
                 let (scale, title) = scale_and_title(&mut fields)?;
-                (scale, LibraryContent::Vehicle(vehicle(&title, &mut fields)?))
+                let vehicle = VehicleRecord::read(&title, &mut fields, &mut omitted)?;
+                (scale, LibraryContent::Vehicle(vehicle))
             }
             _ => (None, LibraryContent::Other(keyword)),
         };
-        Ok(Self { line, scale, heading: heading.to_owned(), content })
+        Ok(Self { line, scale, heading: heading.to_owned(), content, omitted })
     }
 }
 
@@ -163,25 +157,4 @@ fn compound(title: &str, body: Body) -> Compound {
         paths: body.paths,
         segments: body.segments,
     }
-}
-
-/// Reads `options type length width 0 0 bogie-distance coupled-length colour`.
-fn vehicle(title: &str, fields: &mut Fields) -> Result<VehicleRecord, RecordError> {
-    let mut parts = title.split('\t').map(|part| part.trim().to_owned());
-    let mut next = || parts.next().unwrap_or_default();
-    let (manufacturer, prototype, description, part) = (next(), next(), next(), next());
-    fields.skip(2);
-    let length = fields.number("length")?;
-    let width = fields.number("width")?;
-    fields.skip(2);
-    Ok(VehicleRecord {
-        manufacturer,
-        prototype,
-        description,
-        part,
-        length,
-        width,
-        bogie_distance: fields.number("bogie distance")?,
-        coupled_length: fields.number("coupled length")?,
-    })
 }

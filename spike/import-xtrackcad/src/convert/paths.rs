@@ -70,9 +70,11 @@ fn track_path(
 
 fn track_segment(segment: &ObjectSegment, frame: &Frame) -> Option<Segment> {
     match segment {
-        ObjectSegment::Track(TrackSegment::Straight(start, end)) => Some(frame.line(*start, *end)),
-        ObjectSegment::Track(TrackSegment::Curve(arc)) => Some(frame.arc(arc)),
-        ObjectSegment::Track(TrackSegment::Bezier(points)) => Some(frame.bezier(*points)),
+        ObjectSegment::Track(TrackSegment::Straight(start, end), _) => {
+            Some(frame.line(*start, *end))
+        }
+        ObjectSegment::Track(TrackSegment::Curve(arc), _) => Some(frame.arc(arc)),
+        ObjectSegment::Track(TrackSegment::Bezier(points), _) => Some(frame.bezier(*points)),
         ObjectSegment::Drawing(_) => None,
     }
 }

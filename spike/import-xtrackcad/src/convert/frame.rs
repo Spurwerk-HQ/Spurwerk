@@ -43,6 +43,11 @@ impl Frame {
         }
     }
 
+    /// The direction of a text that is turned clockwise from the x axis, from 0 to below 360.
+    pub(super) fn text_direction(&self, clockwise_deg: f64) -> f64 {
+        (-clockwise_deg - self.rotation_deg).rem_euclid(FULL_TURN_DEG)
+    }
+
     pub(super) fn line(&self, start: InchPoint, end: InchPoint) -> Segment {
         Segment::Line { start: self.point(start), end: self.point(end) }
     }

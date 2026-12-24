@@ -7,8 +7,9 @@ use std::io::{Cursor, Write};
 
 use proptest::prelude::{ProptestConfig, any, proptest};
 use spwk_spike_import_xtrackcad::{
-    ArticleRef, DrawingUse, EndRef, FindingReason, ImportError, ImportPlan, ImportSummary, Joint,
-    Limits, Point, RecordProblem, ScaleTable, Segment, TrackKind, TrackSource, import_layout,
+    ArticleRef, Attachment, CalendarDate, Colour, DrawingUse, EndRef, FindingReason, ImportError,
+    ImportPlan, ImportSummary, Joint, Limits, LineWidth, Omission, Point, RecordProblem,
+    ScaleTable, Segment, TimberProfile, TrackKind, TrackSource, VehicleKind, import_layout,
 };
 use thiserror as _;
 use zip::ZipWriter;
@@ -58,7 +59,7 @@ fn version_10_is_imported_without_a_finding() {
     assert_eq!(plan.findings, []);
     assert_eq!(plan.title, "Synthetic\nVersion ten");
     assert_eq!(plan.note.as_deref(), Some("About the layout."));
-    assert_eq!(plan.vehicles, 2);
+    assert_eq!(plan.vehicles.len(), 2);
     assert_eq!(plan.scale.map(|scale| scale.gauge_mm), Some(12.7));
     let room = plan.room.unwrap();
     assert!(room.distance_mm(Point { x_mm: 2438.4, y_mm: 1219.2 }) < NEAR_MM);
@@ -69,7 +70,7 @@ fn version_10_is_imported_without_a_finding() {
 fn version_10_keeps_every_connection() {
     let plan = plan(VERSION_10);
     assert_eq!(plan.joints, [joint((0, 0), (1, 1)), joint((0, 1), (2, 0)), joint((2, 1), (3, 0))]);
-    assert_eq!(ImportSummary::new(&plan).open_ends, 3);
+    assert_eq!(ImportSummary::new(&plan).open_ends, 5);
 }
 
 #[test]
@@ -120,12 +121,12 @@ fn layers_keep_their_state_and_missing_ones_are_added() {
 fn drawings_are_sorted_by_use_and_texts_become_labels() {
     let plan = plan(VERSION_10);
     let uses: Vec<_> =
-        plan.drawings.iter().map(|drawing| (drawing.purpose, drawing.segments.len())).collect();
+        plan.drawings.iter().map(|drawing| (drawing.purpose, drawing.shapes.len())).collect();
     assert_eq!(
         uses,
         [
             (DrawingUse::Sketch, 1),
-            (DrawingUse::Structure, 4),
+            (DrawingUse::Structure, 1),
             (DrawingUse::Sketch, 1),
             (DrawingUse::TableEdge, 1),
             (DrawingUse::Benchwork, 1),
@@ -133,6 +134,143 @@ fn drawings_are_sorted_by_use_and_texts_become_labels() {
     );
     let texts: Vec<_> = plan.labels.iter().map(|label| label.text.as_str()).collect();
     assert_eq!(texts, ["Two\nlines", "STRAIGHT into the shed\n  mind the gap", "Upper End"]);
+}
+
+#[test]
+fn drawings_keep_colour_line_width_and_filling() {
+    let plan = plan(VERSION_10);
+    let shape = |drawing: usize, shape: usize| &plan.drawings[drawing].shapes[shape];
+    let roof = shape(1, 0);
+    assert_eq!(roof.style.colour, Colour { red: 255, green: 0, blue: 0 });
+    assert!(roof.style.is_filled);
+    assert_eq!(roof.segments.len(), 4);
+    let circle = shape(2, 0);
+    assert_eq!(circle.style.colour, Colour { red: 0, green: 255, blue: 0 });
+    assert_eq!((circle.style.width, circle.style.is_filled), (LineWidth::Millimetres(12.7), true));
+    let edge = shape(3, 0);
+    assert_eq!((edge.style.width, edge.style.is_filled), (LineWidth::Heavy, false));
+}
+
+#[test]
+fn benchwork_names_its_timber() {
+    let plan = plan(VERSION_10);
+    let timber = plan.drawings[4].shapes[0].timber.unwrap();
+    assert_eq!((timber.width_in, timber.height_in), (1, 1));
+    assert_eq!((timber.profile, timber.position), (TimberProfile::Rectangular, 1));
+    assert_eq!(plan.drawings[3].shapes[0].timber, None);
+}
+
+#[test]
+fn a_text_keeps_its_look_and_turns_clockwise_in_the_file() {
+    let plan = plan(VERSION_10);
+    let style = plan.labels[0].style.unwrap();
+    assert!((style.height_mm - 3.175).abs() < NEAR_MM);
+    assert!((style.rotation_deg - 270.0).abs() < NEAR_MM);
+    assert_eq!(style.colour, Colour { red: 0, green: 0, blue: 255 });
+    assert!(style.is_framed);
+    assert_eq!(plan.labels[1].style, None);
+}
+
+#[test]
+fn layers_keep_colour_module_flag_and_links() {
+    let ten = plan(VERSION_10);
+    assert_eq!(ten.layers[0].colour, Some(Colour { red: 0, green: 0, blue: 255 }));
+    assert_eq!((ten.layers[1].colour, ten.layers[1].is_module), (None, true));
+    assert_eq!((ten.layers[2].colour, ten.layers[2].is_module), (None, false));
+    let twelve = plan(VERSION_12);
+    assert_eq!((&twelve.layers[0].linked, &twelve.layers[1].linked), (&vec![1], &vec![]));
+}
+
+#[test]
+fn a_turntable_keeps_its_pit_and_its_bridge() {
+    let plan = plan(VERSION_10);
+    let track = plan.tracks.last().unwrap();
+    assert_eq!((track.kind, track.ends.len()), (TrackKind::Turntable, 2));
+    let pit = track.turntable.unwrap();
+    assert!(pit.centre.distance_mm(Point { x_mm: 1524.0, y_mm: 762.0 }) < NEAR_MM);
+    assert!((pit.radius_mm - 114.3).abs() < NEAR_MM);
+    assert_eq!(pit.bridge_end, Some(1));
+}
+
+#[test]
+fn track_keeps_roadbed_bridge_and_missing_sleepers() {
+    let look = |layout: &str, track: usize| {
+        let look = plan(layout).tracks[track].look;
+        (look.has_sleepers, look.is_on_bridge, look.has_roadbed)
+    };
+    assert_eq!(look(VERSION_12, 0), (true, false, false));
+    assert_eq!(look(VERSION_12, 1), (true, false, true));
+    let bridge = VERSION_12.replace("TEST 18 ", "TEST 14 ");
+    assert_eq!(look(&bridge, 1), (false, true, false));
+    assert_eq!(look(VERSION_7, 0), (true, false, false));
+}
+
+#[test]
+fn a_link_is_kept_and_a_document_only_by_its_name() {
+    let plan = plan(VERSION_12);
+    let [quoted, link, document] = plan.labels.as_slice() else {
+        panic!("{:?}", plan.labels);
+    };
+    assert_eq!(quoted.attachment, None);
+    assert_eq!(link.text, "The plan");
+    let address = "https://example.org/plan".to_owned();
+    assert_eq!(link.attachment, Some(Attachment::Web(address)));
+    assert_eq!(document.text, "Wiring");
+    assert_eq!(document.attachment, Some(Attachment::Document("wiring.pdf".to_owned())));
+}
+
+#[test]
+fn vehicles_become_candidates_for_the_collection() {
+    let ten = plan(VERSION_10);
+    let [wagon, noted] = ten.vehicles.as_slice() else {
+        panic!("{:?}", ten.vehicles);
+    };
+    assert_eq!((wagon.scale_name.as_str(), wagon.model.brand.as_str()), ("TEST", "Maker"));
+    assert_eq!((wagon.model.name.as_str(), wagon.model.number.as_str()), ("Green", "W-1"));
+    assert_eq!(wagon.model.railway, "Railway");
+    assert_eq!(wagon.model.reporting_mark, "RW");
+    assert_eq!(wagon.model.vehicle_number, "12 34");
+    assert_eq!(wagon.model.kind, Some(VehicleKind::Passenger));
+    assert!((wagon.model.length_mm - 163.83).abs() < NEAR_MM);
+    assert_eq!((wagon.purchase_price, wagon.value, wagon.condition), (Some(13.56), None, Some(80)));
+    assert_eq!(wagon.purchased, Some(CalendarDate { year: 1999, month: 1, day: 2 }));
+    assert_eq!((wagon.serviced, wagon.note.as_ref()), (None, None));
+    assert_eq!(noted.note.as_deref(), Some("Really a W-3\nSTRAIGHT from the shop"));
+    let engine = &plan(VERSION_12).vehicles[0];
+    assert_eq!(engine.note.as_deref(), Some("Runs\nwell"));
+    assert_eq!(engine.model.kind, Some(VehicleKind::Steam));
+    assert_eq!(engine.model.bogie_distance_mm, None);
+}
+
+#[test]
+fn what_is_left_out_on_purpose_is_counted() {
+    let count = |layout: &str| plan(layout).omitted.iter().collect::<Vec<_>>();
+    assert_eq!(
+        count(VERSION_10),
+        [
+            (Omission::MapScale, 1),
+            (Omission::ActiveLayer, 1),
+            (Omission::LayerOffMap, 1),
+            (Omission::DisplayOption, 1),
+            (Omission::RoundedCorner, 1),
+            (Omission::VehiclePosition, 1),
+        ]
+    );
+    assert_eq!(
+        count(VERSION_12),
+        [
+            (Omission::MapScale, 1),
+            (Omission::LayerSetting, 1),
+            (Omission::DerivedHeight, 1),
+            (Omission::VehicleAppearance, 1),
+        ]
+    );
+    let coloured = VERSION_7.replace("\tS 0 0.000000 0", "\tS 255 0.000000 0");
+    let moved = coloured.replace("\tD 0.000000 0", "\tD 1.000000 0");
+    assert_eq!(
+        count(&moved),
+        [(Omission::MapScale, 1), (Omission::TrackAppearance, 1), (Omission::LabelPlacement, 1),]
+    );
 }
 
 #[test]
@@ -152,6 +290,7 @@ fn version_12_reads_its_own_records() {
     assert_eq!(
         reasons(&plan),
         [
+            &FindingReason::DocumentToAttach("wiring.pdf".to_owned()),
             &FindingReason::NotImported("SIGNAL".to_owned()),
             &FindingReason::NotImported("SENSOR".to_owned()),
         ]
@@ -173,7 +312,7 @@ fn version_7_reads_a_crossing_and_a_table_edge() {
 fn a_damaged_object_is_a_finding_and_the_rest_is_kept() {
     let damaged = VERSION_10.replace("\tE 35.638135", "\tE x");
     let plan = plan(&damaged);
-    assert_eq!(plan.tracks.len(), 3);
+    assert_eq!(plan.tracks.len(), 4);
     assert_eq!(
         reasons(&plan),
         [

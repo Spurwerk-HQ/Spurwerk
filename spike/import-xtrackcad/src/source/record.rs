@@ -45,7 +45,7 @@ pub(crate) struct Record {
     pub(crate) keyword: String,
     pub(crate) fields: Fields,
     pub(crate) body: Vec<BodyLine>,
-    /// The free lines of a note.
+    /// The free lines of a note, or of the note about a vehicle.
     pub(crate) prose: String,
 }
 
@@ -115,18 +115,24 @@ pub(crate) fn keyword(line: &str) -> &str {
     split_keyword(line).0
 }
 
-/// Passes over the note that may stand between a vehicle and its other lines.
+/// Takes the note that may stand between a vehicle and its other lines, or an empty text.
 ///
 /// Only its first line tells it from the next record: a keyword is written in capitals.
-pub(crate) fn skip_vehicle_note(lines: &mut Lines<'_>) {
+pub(crate) fn vehicle_note(lines: &mut Lines<'_>) -> String {
     let is_note = |line: &str| {
         !is_passed_over(line)
             && !is_indented(line)
             && keyword(line).contains(|character: char| !character.is_ascii_uppercase())
     };
-    if lines.peek().is_some_and(|(_, line)| is_note(line)) {
-        lines.by_ref().take_while(|(_, line)| !BodyForm::Prose.is_closed_by(line)).for_each(drop);
+    if !lines.peek().is_some_and(|(_, line)| is_note(line)) {
+        return String::new();
     }
+    let note: Vec<String> = lines
+        .by_ref()
+        .map(|(_, line)| line)
+        .take_while(|line| !BodyForm::Prose.is_closed_by(line))
+        .collect();
+    note.join("\n")
 }
 
 /// Whether a line is empty or a comment.

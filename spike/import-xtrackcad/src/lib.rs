@@ -10,7 +10,7 @@
 //! mathematical angles. [`match_articles`] then finds the articles of a plan among the entries.
 //!
 //! Nothing is changed or guessed silently: whatever cannot be taken over is a [`Finding`] with its
-//! line in the file.
+//! line in the file, and what is left out on purpose is counted as an [`Omission`].
 
 mod archive;
 mod catalogue;
@@ -20,14 +20,17 @@ mod finding;
 mod geometry;
 mod limits;
 mod matching;
+mod omission;
 mod plan;
 mod scales;
 pub mod source;
+mod style;
 mod summary;
 mod text;
+mod vehicle;
 
 pub use catalogue::{
-    CatalogueImport, EntryLabel, OutlineText, StructureEntry, TrackEntry, VehicleEntry,
+    CatalogueImport, EntryLabel, OutlineText, PierHeight, StructureEntry, TrackEntry, VehicleEntry,
 };
 pub use convert::{convert, convert_library};
 pub use error::{ImportError, RecordError, RecordProblem};
@@ -35,12 +38,15 @@ pub use finding::{Finding, FindingReason};
 pub use geometry::{Point, Segment};
 pub use limits::Limits;
 pub use matching::{ArticleMatch, match_articles};
+pub use omission::{Omission, Omissions};
 pub use plan::{
-    ArticleRef, Drawing, DrawingUse, End, EndRef, ImportPlan, Joint, Label, PlanLayer, Track,
-    TrackKind, TrackPath, TrackSource,
+    ArticleRef, Attachment, Drawing, DrawingUse, End, EndRef, ImportPlan, Joint, Label, PlanLayer,
+    Track, TrackKind, TrackLook, TrackPath, TrackSource, Turntable,
 };
 pub use scales::{Scale, ScaleTable};
+pub use style::{Colour, LineWidth, Shape, ShapeStyle, TextStyle, Timber, TimberProfile};
 pub use summary::ImportSummary;
+pub use vehicle::{CalendarDate, OwnedVehicle, VehicleKind, VehicleModel};
 
 #[cfg(test)]
 use proptest as _;

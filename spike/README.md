@@ -12,14 +12,17 @@ result goes as text into the register row or ADR it answers.
 A library with an example program, meant as the starting point of the crate `import-xtrackcad`
 ([04](../docs/plan/04-architecture.md) §3):
 
-- `import_layout` reads a layout (`.xtc`, or the archive `.xtce`) into an `ImportPlan`: layers, track
-  with ends, paths and turnout positions, joints, heights, drawings and labels.
+- `import_layout` reads a layout (`.xtc`, or the archive `.xtce`) into an `ImportPlan`: layers with
+  colour and links, track with ends, paths and turnout positions, joints, heights, turntables with
+  their pit, drawings with colours, areas and line widths, labels with their look and attachments, and
+  the user's vehicles as candidates for the Collection.
 - `import_library` reads a parameter file (`.xtp`) into Catalogue entries: track articles,
-  structures and vehicles.
+  structures with their pier heights, and vehicles.
 - `match_articles` finds the article of each track piece by manufacturer, number and scale, and
   compares the shape.
-- `ImportSummary` and the findings are the preview of R-IO-17. Whatever is left out is a finding with
-  its line in the file; damage to one object does not stop the import.
+- `ImportSummary` and the findings are the preview of R-IO-17. Whatever could not be read or taken over
+  is a finding with its line in the file; damage to one object does not stop the import. What is left
+  out on purpose is counted by kind as an `Omission`.
 
 Everything a caller sees is in Spurwerk's conventions: millimetres, degrees counter-clockwise from the
 x axis, y up, ends numbered from 0.
@@ -44,8 +47,8 @@ licence.
 |---|---|
 | `source` | The file as it states itself: inches, compass angles, XTrackCAD's indices |
 | `convert` | From `source` to `ImportPlan` and `CatalogueImport`; the only place that converts units |
-| `plan`, `catalogue`, `geometry` | The results in Spurwerk's terms; at adoption, the types of the domain crates take their place |
-| `matching`, `summary`, `finding` | The preview |
+| `plan`, `catalogue`, `vehicle`, `style`, `geometry` | The results in Spurwerk's terms; at adoption, the types of the domain crates take their place |
+| `matching`, `summary`, `finding`, `omission` | The preview |
 | `archive`, `text`, `limits` | Untrusted input: archive, encoding, bounds |
 | `scales` | Scale and gauge from the user's own `xtrkcad.xtq`, because a layout only names its scale |
 
@@ -64,6 +67,7 @@ installed XTrackCAD 5.3.1:
 | Joined ends that do not name each other | 0 | 0 | – |
 | Joined ends more than 0.1 inch apart | 12 | 116 | – |
 | Damaged entries | 0 | 0 | 9 |
+| Vehicles | 180,229 | 317 | 6,468 |
 
 The damaged entries hold typing errors, such as `0..000000`. In 13 paths the direction of an
 end contradicts the track in the file itself. In the installed layouts, 2,840 of the 3,566 pieces with
@@ -83,7 +87,25 @@ Learnt from the project wiki and from the files, not from XTrackCAD's source cod
 - **Texts:** a doubled quote stands for a quote; `\n` occurs in version 10 already.
 - **Notes:** up to version 10, the text of a `NOTE` follows on lines of its own up to an indented
   `END`. A `CAR` may have such a text too, before its ends.
-- **Visibility:** bit 1 (value 2) shows a track; version 7 writes −1.
+- **Visibility:** a sum of 2 visible, 4 no sleepers, 8 on a bridge and 16 on roadbed; version 7
+  writes −1 for a visible track.
+- **Colours:** red · 65,536 + green · 256 + blue. Some parameter files set a higher byte, which has no
+  meaning.
+- **Line widths:** inches; 0 is the thinnest line, and a negative value a heavy line that does not grow
+  with the zoom.
+- **Texts in drawings:** the font size is in points, of which 144 are an inch on the layout. A text is
+  turned clockwise, as turned texts beside turned track in the installed layouts show.
+- **Areas:** `F` is a filled polygon, `G` a filled circle, `Y` a polygon without filling, of type 2 an
+  open line. The third field of a corner is 0 sharp, 1 smooth or 2 rounded.
+- **Benchwork:** the last field of `B` holds the profile from bit 24 (0 rectangular; 1 and 2 read as L-
+  and T-girder, unverified), the nominal width from bit 17 and height from bit 9 in inches, and the
+  position in the lowest bits (0 on edge, 1 flat).
+- **`TURNTABLE`:** centre and radius of the pit in inches, then the end the bridge points to, from 0.
+- **`CAR`:** the title holds manufacturer, prototype, description, article number, railway, reporting
+  mark and number between tabs. After the measures come colour, purchase price, value, condition and
+  the dates of purchase and service as `YYYYMMDD`; the currency is not named. Five fields at the end
+  place a vehicle on the track.
+- **`NOTE` in version 12:** type 0 is a text, 1 a web address and 2 a file path, each with a title.
 - **Ends:** `T` (joined, with the index of the neighbour) or `E` (open); `T4` and `E4` in version 12.
   The low three bits of the elevation mode are 0 none, 1 height set, 2 computed, 3 grade, 4 ignored,
   5 station.
@@ -94,22 +116,47 @@ Learnt from the project wiki and from the files, not from XTrackCAD's source cod
 - **Paths:** `P` counts all segments from 1, drawing included. 0 separates stretches that do not
   touch, and a sign tells only the direction. A path may stop within the piece: a buffer stop, a catch
   point.
-- **Layers:** objects may use layers that the file does not define.
+- **Layers:** objects may use layers that the file does not define. `LAYERS LINK` counts the linked
+  layers from 1, while every other record counts them from 0.
+
+### Left out on purpose
+
+Decided by @greluc on 2026-12-24. The example names each of these in its preview.
+
+| Data | Reason |
+|---|---|
+| Computed heights, grades and ignored heights | Spurwerk computes them itself |
+| Scale of the overview map, active layer, layers hidden on that map, further layer settings | They concern the program, not the layout |
+| Colour and line width of track, line type, position and display of an article's label | The design tokens decide how track looks (R-UI-14) |
+| Position of a vehicle on the track | Later, with the operation of the layout |
+| Colour and coupler mounting of a vehicle | They describe XTrackCAD's symbol |
+| Input of the turnout designer (`U`) | The calculated geometry is imported |
+| `CARPROTO` | Later; the entries hold a drawing of the prototype |
+| Control elements (`BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`, `CONTROL`) | Later; none of the files read has one |
+
+`CARPROTO` and the control elements are findings with their line. Smooth and rounded corners of areas
+become sharp ones and are counted too; this was found while implementing and is not decided yet. The
+further layer settings (scale, smallest radius, largest grade, sleeper measures) occur in 22 layers.
 
 ### Before adoption
 
 - **Edits:** the result becomes the edits of the extension interface
-  ([`edits.wit`](../docs/spec/extension/1.0.0-draft.1/wit/edits.wit)). Three things have no place
-  there yet: free track with more than one path, which R-IO-17 needs for a turnout without a Catalogue
-  article; the colour of a drawing, which the importer drops; and a turntable.
+  ([`edits.wit`](../docs/spec/extension/1.0.0-draft.1/wit/edits.wit)). These have no
+  place there yet: free track with more than one path, which R-IO-17 needs for a turnout without a
+  Catalogue article; colour, area and line width of a drawing; the timber of benchwork; size, direction
+  and frame of a label, and its link or document; colour, links and module flag of a layer; roadbed,
+  bridge and missing sleepers of a track piece; and a turntable.
 - **Third-party data:** a turnout or building in a layout holds geometry copied from a parameter file. A Project
   embeds it where no article matches ([ADR-0061](../docs/adr/0061-a-project-embeds-the-geometry-of-an-imported-layout.md)).
   `match_articles` covers track only, so matching buildings is still to be written.
-- **Turntables** (`TURNTABLE`) keep their ends, but not their pit; the finding "no path" marks them.
-- **Not imported:** `CARPROTO`, and the control elements (`BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`,
-  `CONTROL`). Vehicles in a layout are only counted, because they belong to the Collection.
-- **Not tested with real files:** `.xtce`, quoted notes of version 12, and the record `BEZIER`. They
-  follow the wiki and are covered by synthetic files only.
+- **Vehicles** belong to the Collection, so the import offers them and the user chooses. Their
+  purchase data never enters a Project. The same vehicle may stand in many layouts, and nothing
+  recognises such duplicates yet.
+- **Documents of notes:** only the file name is kept, never the path, and the finding asks the user to
+  attach the file.
+- **Not tested with real files:** `.xtce`, quoted notes of version 12 with their links and documents,
+  the record `BEZIER`, and girder profiles. They follow the wiki and are covered by synthetic files
+  only.
 - **Untrusted input:** a property test damages the synthetic files; the fuzz targets that R-SEC-2 asks
   for are still to be written. Joining two pieces costs the product of their numbers of ends, so the
   crate needs a limit for the ends of one object.

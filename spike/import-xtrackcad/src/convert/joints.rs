@@ -26,7 +26,7 @@ pub(super) fn add(plan: &mut ImportPlan, layout: &Layout) {
             Content::Structure(_)
             | Content::Drawing { .. }
             | Content::Note(_)
-            | Content::Vehicle
+            | Content::Vehicle(_)
             | Content::Other(_) => None,
         })
         .collect();

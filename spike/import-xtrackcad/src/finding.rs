@@ -50,6 +50,9 @@ pub enum FindingReason {
     /// The stretches of a path do not touch, or it starts at no end of its piece; it is left out.
     #[error("the path {0} is broken")]
     BrokenPath(String),
+    /// A note leads to a file on its author's computer, which only the user can attach.
+    #[error("the document {0} has to be attached again")]
+    DocumentToAttach(String),
     /// The piece has ends but no path.
     #[error("the piece has no path")]
     NoPath,

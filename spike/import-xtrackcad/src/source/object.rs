@@ -2,17 +2,19 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use crate::error::{RecordError, RecordProblem};
+use crate::omission::{Omission, Omissions};
+use crate::style::Colour;
 use crate::text::Fields;
 
+use super::body::Body;
 use super::endpoint::Endpoint;
+use super::note::Note;
 use super::record::{BodyLine, Record};
-use super::segment::{self, DrawingSegment, LineUse, ObjectSegment, TrackSegment};
+use super::segment::{
+    self, DrawingSegment, DrawnShape, DrawnText, LineUse, ObjectSegment, ShapeForm, Stroke,
+};
 use super::shape::{Easement, EasementForm, InchPoint, Side};
-
-/// The bit of the visibility field that shows a track. Version 7 writes -1 for a visible track.
-const VISIBLE_BIT: i64 = 0b10;
-/// The layer that the main note of a layout belongs to.
-const MAIN_NOTE: &str = "MAIN";
+use super::vehicle::InventoryRecord;
 
 /// The three texts that name an article.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -36,15 +38,6 @@ impl Title {
         let mut next = || parts.next().unwrap_or_default();
         Self { manufacturer: next(), description: next(), part: next() }
     }
-}
-
-/// The lengths to which an adjustable track piece can be set, in inches.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Adjustable {
-    /// The smallest length.
-    pub shortest: f64,
-    /// The largest length.
-    pub longest: f64,
 }
 
 /// A piece built from segments that are placed as a whole.
@@ -82,8 +75,55 @@ pub enum TrackShape {
     Beziers(Vec<[InchPoint; 4]>),
     /// Sectional track, a turnout or a crossing.
     Compound(Compound),
-    /// A turntable, whose track is not part of the file.
-    Turntable,
+    /// A turntable.
+    Turntable {
+        /// The centre of the pit.
+        centre: InchPoint,
+        /// The radius of the pit.
+        radius: f64,
+        /// The number of the end the bridge points to, counted from 0.
+        current_end: u32,
+    },
+}
+
+/// How a track lies and is shown, as the bits of the visibility field.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TrackFlags(i64);
+
+impl TrackFlags {
+    const VISIBLE: i64 = 0b0_0010;
+    const NO_SLEEPERS: i64 = 0b0_0100;
+    const BRIDGE: i64 = 0b0_1000;
+    const ROADBED: i64 = 0b1_0000;
+
+    /// Version 7 writes -1 for a visible track, and has no other flag.
+    fn new(field: i64) -> Self {
+        Self(if field < 0 { Self::VISIBLE } else { field })
+    }
+
+    /// Whether the track is hidden, such as in a tunnel.
+    #[must_use]
+    pub fn is_hidden(self) -> bool {
+        self.0 & Self::VISIBLE == 0
+    }
+
+    /// Whether it is drawn with sleepers.
+    #[must_use]
+    pub fn has_sleepers(self) -> bool {
+        self.0 & Self::NO_SLEEPERS == 0
+    }
+
+    /// Whether it lies on a bridge.
+    #[must_use]
+    pub fn is_on_bridge(self) -> bool {
+        self.0 & Self::BRIDGE != 0
+    }
+
+    /// Whether it lies on roadbed.
+    #[must_use]
+    pub fn has_roadbed(self) -> bool {
+        self.0 & Self::ROADBED != 0
+    }
 }
 
 /// A track object.
@@ -91,8 +131,8 @@ pub enum TrackShape {
 pub struct Track {
     /// The name of the scale.
     pub scale: String,
-    /// Whether the track is hidden, such as in a tunnel.
-    pub is_hidden: bool,
+    /// How it lies and is shown.
+    pub flags: TrackFlags,
     /// The ends in the order of the file.
     pub ends: Vec<Endpoint>,
     /// The curve.
@@ -104,15 +144,6 @@ pub struct Track {
 pub struct Structure {
     /// The object as a placed group of segments.
     pub compound: Compound,
-}
-
-/// A note.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Note {
-    /// Where it lies; `None` for the note about the whole layout.
-    pub position: Option<InchPoint>,
-    /// The text.
-    pub text: String,
 }
 
 /// What an object is.
@@ -134,7 +165,7 @@ pub enum Content {
     /// A note.
     Note(Note),
     /// A vehicle of the car inventory.
-    Vehicle,
+    Vehicle(Box<InventoryRecord>),
     /// A record this importer does not take over, by its keyword.
     Other(String),
 }
@@ -150,111 +181,136 @@ pub struct Object {
     pub layer: u32,
     /// What it is.
     pub content: Content,
+    /// What the reader left out.
+    pub omitted: Omissions,
 }
 
 impl Object {
     pub(crate) fn from_record(record: Record) -> Result<Self, RecordError> {
         let Record { keyword, mut fields, body, prose } = record;
         let line = fields.line();
-        let content = match keyword.as_str() {
-            "CAR" => Content::Vehicle,
+        let mut omitted = Omissions::default();
+        let (index, layer, content) = match keyword.as_str() {
+            "CAR" => {
+                let vehicle = InventoryRecord::read(fields, prose, &mut omitted)?;
+                (0, 0, Content::Vehicle(Box::new(vehicle)))
+            }
+            "NOTE" => {
+                let (index, layer, note) = Note::read(fields, prose)?;
+                (index, layer, Content::Note(note))
+            }
             "STRAIGHT" | "CURVE" | "JOINT" | "BEZIER" | "CORNU" | "TURNOUT" | "TURNTABLE"
             | "STRUCTURE" | "DRAW" | "BZRLIN" | "TABLEEDGE" | "TEXT" => {
                 let index = fields.index("index")?;
                 let layer = fields.index("layer")?;
-                fields.skip(3);
-                let content = placed_content(&keyword, &mut fields, body)?;
-                return Ok(Self { line, index, layer, content });
+                if fields.number("display options")? != 0.0 {
+                    omitted.add(Omission::DisplayOption);
+                }
+                let content = placed_content(&keyword, &mut fields, body, &mut omitted)?;
+                (index, layer, content)
             }
-            "NOTE" => return note(&mut fields, prose),
-            _ => Content::Other(keyword),
+            _ => (0, 0, Content::Other(keyword)),
         };
-        Ok(Self { line, index: 0, layer: 0, content })
+        Ok(Self { line, index, layer, content, omitted })
     }
 }
 
-/// Reads what follows `index layer 0 0 0`.
+/// Reads what follows `index layer options`: colour and line width, which only `BZRLIN` uses, and
+/// the content.
 fn placed_content(
     keyword: &str,
     fields: &mut Fields,
     body: Vec<BodyLine>,
+    omitted: &mut Omissions,
 ) -> Result<Content, RecordError> {
+    let stroke = Stroke { colour: segment::colour(fields)?, width: fields.number("line width")? };
     match keyword {
         "DRAW" => {
             let origin = InchPoint::read(fields)?;
             fields.skip(1);
             let rotation_deg = fields.number("angle")?;
-            let segments = drawing_segments(Body::read(body)?.segments);
+            let segments = Body::read(body, omitted)?.into_drawing();
             return Ok(Content::Drawing { origin, rotation_deg, segments });
         }
         "TABLEEDGE" => {
             let (start, end) = (InchPoint::read(fields)?, InchPoint::read(fields)?);
-            return Ok(unplaced(DrawingSegment::Line(LineUse::TableEdge, start, end)));
+            return Ok(shape(ShapeForm::Line(LineUse::TableEdge, start, end), stroke));
         }
-        "TEXT" => {
-            let position = InchPoint::read(fields)?;
-            fields.skip(1);
-            return Ok(unplaced(DrawingSegment::Text(position, fields.text("text")?)));
-        }
+        "TEXT" => return text(fields, stroke.colour),
         _ => {}
     }
     let scale = fields.text("scale")?;
-    let visibility = fields.whole("visibility")?;
-    let shape = match keyword {
-        "BZRLIN" => {
-            return Ok(unplaced(DrawingSegment::Bezier(segment::control_points(fields)?)));
-        }
+    let flags = TrackFlags::new(fields.whole("visibility")?);
+    match keyword {
+        "BZRLIN" => return Ok(shape(ShapeForm::Bezier(segment::control_points(fields)?), stroke)),
         "STRUCTURE" => {
-            let compound = compound(fields, Body::read(body)?)?;
+            let compound = compound(fields, Body::read(body, omitted)?)?;
             return Ok(Content::Structure(Structure { compound }));
         }
+        _ => {}
+    }
+    if stroke != Stroke::default() {
+        omitted.add(Omission::TrackAppearance);
+    }
+    let (ends, shape) = track(keyword, fields, body, omitted)?;
+    Ok(Content::Track(Track { scale, flags, ends, shape }))
+}
+
+/// Reads the ends and the curve of a track object.
+fn track(
+    keyword: &str,
+    fields: &mut Fields,
+    body: Vec<BodyLine>,
+    omitted: &mut Omissions,
+) -> Result<(Vec<Endpoint>, TrackShape), RecordError> {
+    let mut body = Body::read(body, omitted)?;
+    let ends = std::mem::take(&mut body.ends);
+    let shape = match keyword {
         "CURVE" => {
             let centre = InchPoint::read(fields)?;
             fields.skip(1);
             let radius = fields.number("radius")?;
-            let shape = TrackShape::Curve { centre, radius, turns: fields.index("turns")? };
-            return two_ended(scale, visibility, shape, Body::read(body)?, fields);
+            TrackShape::Curve { centre, radius, turns: fields.index("turns")? }
         }
         "STRAIGHT" => TrackShape::Straight,
         "JOINT" => TrackShape::Easement(easement(fields)?),
         "BEZIER" => TrackShape::Beziers(vec![segment::control_points(fields)?]),
-        "CORNU" => {
-            let body = Body::read(body)?;
-            let shape = TrackShape::Beziers(body.beziers());
-            return two_ended(scale, visibility, shape, body, fields);
-        }
+        "CORNU" => TrackShape::Beziers(body.beziers()),
         "TURNTABLE" => {
-            let body = Body::read(body)?;
-            return Ok(track(scale, visibility, TrackShape::Turntable, body.ends));
+            let centre = InchPoint::read(fields)?;
+            fields.skip(1);
+            let radius = fields.number("radius")?;
+            let current_end = fields.index("current end")?;
+            return Ok((ends, TrackShape::Turntable { centre, radius, current_end }));
         }
         _ => {
-            let mut body = Body::read(body)?;
-            let ends = std::mem::take(&mut body.ends);
-            let shape = TrackShape::Compound(compound(fields, body)?);
-            return Ok(track(scale, visibility, shape, ends));
+            body.omit_track_strokes(omitted);
+            return Ok((ends, TrackShape::Compound(compound(fields, body)?)));
         }
     };
-    two_ended(scale, visibility, shape, Body::read(body)?, fields)
-}
-
-fn track(scale: String, visibility: i64, shape: TrackShape, ends: Vec<Endpoint>) -> Content {
-    Content::Track(Track { scale, is_hidden: visibility & VISIBLE_BIT == 0, ends, shape })
-}
-
-fn two_ended(
-    scale: String,
-    visibility: i64,
-    shape: TrackShape,
-    body: Body,
-    fields: &Fields,
-) -> Result<Content, RecordError> {
-    if body.ends.len() != 2 {
+    if ends.len() != 2 {
         return Err(fields.error(RecordProblem::Endpoints));
     }
     if matches!(&shape, TrackShape::Beziers(chain) if chain.is_empty()) {
         return Err(fields.error(RecordProblem::Geometry));
     }
-    Ok(track(scale, visibility, shape, body.ends))
+    Ok((ends, shape))
+}
+
+fn shape(form: ShapeForm, stroke: Stroke) -> Content {
+    unplaced(DrawingSegment::Shape(DrawnShape { form, stroke, is_filled: false }))
+}
+
+/// Reads `x y rotation "text" size`.
+fn text(fields: &mut Fields, colour: Colour) -> Result<Content, RecordError> {
+    Ok(unplaced(DrawingSegment::Text(DrawnText {
+        position: InchPoint::read(fields)?,
+        colour,
+        rotation_deg: fields.number("rotation")?,
+        text: fields.text("text")?,
+        size: fields.number("font size")?,
+        is_framed: false,
+    })))
 }
 
 fn unplaced(segment: DrawingSegment) -> Content {
@@ -296,94 +352,4 @@ fn easement(fields: &mut Fields) -> Result<Easement, RecordError> {
     fields.skip(1);
     let axis_deg = fields.number("angle")?;
     Ok(Easement { origin, axis_deg, from, to, radius, length, side, form })
-}
-
-/// Reads `index layer 0 0 x y …`, with `MAIN` as the index of the note about the layout. The text
-/// follows on lines of its own up to version 11 and in quotes from version 12 on.
-fn note(fields: &mut Fields, prose: String) -> Result<Object, RecordError> {
-    let line = fields.line();
-    let name = fields.text("index")?;
-    let layer = fields.index("layer")?;
-    fields.skip(2);
-    let position = InchPoint::read(fields)?;
-    fields.skip(2);
-    let text = if fields.remaining() > 0 { fields.text("text")? } else { prose };
-    let position = (name != MAIN_NOTE).then_some(position);
-    let index = name.parse().unwrap_or(0);
-    Ok(Object { line, index, layer, content: Content::Note(Note { position, text }) })
-}
-
-fn drawing_segments(segments: Vec<ObjectSegment>) -> Vec<DrawingSegment> {
-    segments
-        .into_iter()
-        .filter_map(|segment| match segment {
-            ObjectSegment::Drawing(segment) => Some(segment),
-            ObjectSegment::Track(_) => None,
-        })
-        .collect()
-}
-
-/// The indented lines of an object, sorted by what they are.
-#[derive(Default)]
-pub(super) struct Body {
-    pub(super) ends: Vec<Endpoint>,
-    pub(super) paths: Vec<(String, Vec<Vec<usize>>)>,
-    pub(super) segments: Vec<ObjectSegment>,
-    pub(super) adjustable: Option<Adjustable>,
-}
-
-impl Body {
-    pub(super) fn read(lines: Vec<BodyLine>) -> Result<Self, RecordError> {
-        let mut body = Self::default();
-        let mut lines = lines.into_iter();
-        while let Some(mut line) = lines.next() {
-            match line.keyword.as_str() {
-                "T" | "E" | "T4" | "E4" => {
-                    body.ends.push(Endpoint::read(&line.keyword, &mut line.fields)?);
-                }
-                "P" => body.paths.push(path(&mut line.fields)?),
-                "X" => body.adjustable = adjustable(&mut line.fields)?.or(body.adjustable),
-                _ => body.segments.extend(ObjectSegment::read(line, &mut lines)?),
-            }
-        }
-        Ok(body)
-    }
-
-    fn beziers(&self) -> Vec<[InchPoint; 4]> {
-        self.segments
-            .iter()
-            .filter_map(|segment| match segment {
-                ObjectSegment::Track(TrackSegment::Bezier(points)) => Some(*points),
-                ObjectSegment::Track(TrackSegment::Straight(..) | TrackSegment::Curve(_))
-                | ObjectSegment::Drawing(_) => None,
-            })
-            .collect()
-    }
-}
-
-/// Reads `adjustable shortest longest`; other special records say nothing about track.
-fn adjustable(fields: &mut Fields) -> Result<Option<Adjustable>, RecordError> {
-    if fields.text("special kind")? != "adjustable" {
-        return Ok(None);
-    }
-    let shortest = fields.number("shortest length")?;
-    Ok(Some(Adjustable { shortest, longest: fields.number("longest length")? }))
-}
-
-/// Reads `"name" 1 2 0 3 4`: segment numbers from 1, a 0 between runs that do not touch, and a sign
-/// that only tells the direction of travel.
-fn path(fields: &mut Fields) -> Result<(String, Vec<Vec<usize>>), RecordError> {
-    let name = fields.text("path name")?;
-    let mut runs = vec![Vec::new()];
-    while fields.remaining() > 0 {
-        let number = fields.whole("segment number")?.unsigned_abs();
-        if number == 0 {
-            runs.push(Vec::new());
-        } else if let Some(run) = runs.last_mut() {
-            let number = usize::try_from(number).ok();
-            run.push(number.ok_or(fields.error(RecordProblem::Number("segment number")))?);
-        }
-    }
-    runs.retain(|run| !run.is_empty());
-    Ok((name, runs))
 }

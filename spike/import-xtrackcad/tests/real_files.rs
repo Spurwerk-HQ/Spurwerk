@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use proptest as _;
 use spwk_spike_import_xtrackcad::{
-    End, Finding, FindingReason, ImportError, Limits, ScaleTable, Segment, TrackPath,
+    End, Finding, FindingReason, ImportError, Limits, Omissions, ScaleTable, Segment, TrackPath,
     import_layout, import_library,
 };
 use thiserror as _;
@@ -39,6 +39,7 @@ struct Tally {
     structures: usize,
     vehicles: usize,
     findings: BTreeMap<String, usize>,
+    omitted: Omissions,
 }
 
 impl Tally {
@@ -74,6 +75,7 @@ impl Tally {
                 FindingReason::Gap { .. } => "gap",
                 FindingReason::BrokenPath(_) => "broken path",
                 FindingReason::NoPath => "no path",
+                FindingReason::DocumentToAttach(_) => "document to attach",
                 _ => "other",
             };
             *self.findings.entry(kind.to_owned()).or_default() += 1;
@@ -83,7 +85,7 @@ impl Tally {
     fn print(&self, kind: &str) {
         println!(
             "{} {kind}: {} tracks, {} paths ({} turned), {} joints, {} structures, {} vehicles, \
-             findings {:?}",
+             findings {:?}, omitted {:?}",
             self.files,
             self.tracks,
             self.paths,
@@ -91,7 +93,8 @@ impl Tally {
             self.joints,
             self.structures,
             self.vehicles,
-            self.findings
+            self.findings,
+            self.omitted
         );
     }
 }
@@ -132,7 +135,8 @@ fn add_layout(tally: &mut Tally, file: &Path) -> Result<(), ImportError> {
     }
     tally.joints += plan.joints.len();
     tally.structures += plan.drawings.iter().filter(|drawing| drawing.article.is_some()).count();
-    tally.vehicles += plan.vehicles;
+    tally.vehicles += plan.vehicles.len();
+    tally.omitted.merge(&plan.omitted);
     tally.add_findings(file, &plan.findings);
     Ok(())
 }
@@ -147,6 +151,7 @@ fn add_library(tally: &mut Tally, file: &Path) -> Result<(), ImportError> {
     }
     tally.structures += library.structures.len();
     tally.vehicles += library.vehicles.len();
+    tally.omitted.merge(&library.omitted);
     tally.add_findings(file, &library.findings);
     Ok(())
 }

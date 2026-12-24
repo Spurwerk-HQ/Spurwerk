@@ -5,8 +5,9 @@
 
 use proptest::prelude::{ProptestConfig, any, proptest};
 use spwk_spike_import_xtrackcad::{
-    ArticleMatch, CatalogueImport, Finding, FindingReason, ImportError, Limits, RecordProblem,
-    ScaleTable, TrackKind, import_layout, import_library, match_articles,
+    ArticleMatch, CatalogueImport, Colour, Finding, FindingReason, ImportError, Limits, Omission,
+    RecordProblem, ScaleTable, TrackKind, VehicleKind, import_layout, import_library,
+    match_articles,
 };
 use thiserror as _;
 use zip as _;
@@ -69,12 +70,21 @@ fn buildings_and_vehicles_keep_their_measures() {
         panic!("{:?}", parts.structures);
     };
     assert_eq!((shed.outline.len(), shed.texts[0].text.as_str()), (1, "Shed"));
+    let roof = shed.outline[0].style;
+    assert_eq!((roof.colour, roof.is_filled), (Colour { red: 0, green: 0, blue: 255 }, true));
+    assert!((shed.texts[0].style.height_mm - 2.1167).abs() < NEAR_MM);
+    let heights: Vec<_> =
+        shed.pier_heights.iter().map(|height| (height.name.as_str(), height.height_mm)).collect();
+    assert_eq!(heights, [("1", 12.7), ("2", 25.4)]);
     assert_eq!((unnamed.label.brand.as_str(), unnamed.label.number.as_ref()), ("", None));
     assert_eq!(unnamed.label.name, "Only a name");
     let [wagon] = parts.vehicles.as_slice() else {
         panic!("{:?}", parts.vehicles);
     };
-    assert_eq!((wagon.prototype.as_str(), wagon.label.name.as_str()), ("Box wagon", "Green"));
+    let wagon = &wagon.model;
+    assert_eq!((wagon.prototype.as_str(), wagon.name.as_str()), ("Box wagon", "Green"));
+    assert_eq!((wagon.railway.as_str(), wagon.vehicle_number.as_str()), ("Railway", "12"));
+    assert_eq!(wagon.kind, Some(VehicleKind::Freight));
     assert!((wagon.length_mm - 152.4).abs() < NEAR_MM);
     assert!((wagon.coupled_length_mm - 165.1).abs() < NEAR_MM);
     assert!((wagon.bogie_distance_mm.unwrap() - 101.6).abs() < NEAR_MM);
@@ -99,13 +109,25 @@ fn what_is_left_out_is_a_finding() {
 }
 
 #[test]
+fn what_is_left_out_on_purpose_is_counted() {
+    let omitted: Vec<_> = parts().omitted.iter().collect();
+    assert_eq!(omitted, [(Omission::VehicleAppearance, 1), (Omission::DesignerInput, 1)]);
+}
+
+#[test]
 fn articles_are_matched_by_name_and_shape() {
     let plan =
         |layout: &str| import_layout(layout.as_bytes(), &scales(), &Limits::default()).unwrap();
     let entries = parts().tracks;
     assert_eq!(
         match_articles(&plan(VERSION_10), &entries),
-        [ArticleMatch::Free, ArticleMatch::Free, ArticleMatch::Found(0), ArticleMatch::Free,]
+        [
+            ArticleMatch::Free,
+            ArticleMatch::Free,
+            ArticleMatch::Found(0),
+            ArticleMatch::Free,
+            ArticleMatch::Free
+        ]
     );
     assert_eq!(
         match_articles(&plan(VERSION_7), &entries),

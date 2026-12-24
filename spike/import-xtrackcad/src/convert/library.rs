@@ -2,21 +2,22 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use crate::catalogue::{
-    CatalogueImport, EntryLabel, OutlineText, StructureEntry, TrackEntry, VehicleEntry,
+    CatalogueImport, EntryLabel, OutlineText, PierHeight, StructureEntry, TrackEntry, VehicleEntry,
 };
 use crate::finding::{Finding, FindingReason};
-use crate::geometry::Segment;
 use crate::scales::ScaleTable;
 use crate::source::{
     Adjustable, Compound, DrawingSegment, Endpoint, Library, LibraryContent, LibraryItem,
-    ObjectSegment, VehicleRecord,
+    ObjectSegment,
 };
+use crate::style::Shape;
 
 use super::damage;
 use super::drawings;
 use super::frame::{Frame, millimetres};
 use super::paths;
 use super::tracks;
+use super::vehicles;
 
 /// Turns a parameter file into Catalogue entries in Spurwerk's terms.
 #[must_use]
@@ -27,19 +28,30 @@ pub fn convert_library(library: &Library, scales: &ScaleTable) -> CatalogueImpor
         ..CatalogueImport::default()
     };
     for item in &library.items {
+        import.omitted.merge(&item.omitted);
         match &item.content {
             LibraryContent::Track { compound, ends, adjustable } => {
                 add_track(&mut import, item, compound, ends, *adjustable, scales);
             }
-            LibraryContent::Structure(compound) => {
+            LibraryContent::Structure { compound, piers } => {
                 let title = &compound.title;
                 import.structures.push(StructureEntry {
                     label: label(item, &title.manufacturer, &title.description, &title.part),
-                    outline: drawings::structure_curves(compound),
+                    outline: drawings::structure_shapes(compound),
                     texts: texts(compound),
+                    pier_heights: piers
+                        .iter()
+                        .map(|pier| PierHeight {
+                            height_mm: millimetres(pier.height),
+                            name: pier.name.clone(),
+                        })
+                        .collect(),
                 });
             }
-            LibraryContent::Vehicle(record) => import.vehicles.push(vehicle(item, record)),
+            LibraryContent::Vehicle(record) => import.vehicles.push(VehicleEntry {
+                label: label(item, &record.manufacturer, &record.description, &record.part),
+                model: vehicles::model(record),
+            }),
             LibraryContent::Other(keyword) => import.findings.push(Finding {
                 line: item.line,
                 reason: FindingReason::NotImported(keyword.clone()),
@@ -84,22 +96,24 @@ fn add_track(
     });
 }
 
-fn outline(compound: &Compound) -> Vec<Segment> {
+fn outline(compound: &Compound) -> Vec<Shape> {
     drawing_segments(compound)
-        .flat_map(|segment| drawings::curves(segment, &Frame::LAYOUT))
+        .filter_map(|segment| match segment {
+            DrawingSegment::Shape(drawn) => Some(drawings::shape(drawn, &Frame::LAYOUT)),
+            DrawingSegment::Text(_) => None,
+        })
         .collect()
 }
 
 fn texts(compound: &Compound) -> Vec<OutlineText> {
     drawing_segments(compound)
         .filter_map(|segment| match segment {
-            DrawingSegment::Text(position, text) => {
-                Some(OutlineText { position: Frame::LAYOUT.point(*position), text: text.clone() })
-            }
-            DrawingSegment::Line(..)
-            | DrawingSegment::Arc(_)
-            | DrawingSegment::Bezier(_)
-            | DrawingSegment::Polyline { .. } => None,
+            DrawingSegment::Text(drawn) => Some(OutlineText {
+                position: Frame::LAYOUT.point(drawn.position),
+                text: drawn.text.clone(),
+                style: drawings::text_style(drawn, &Frame::LAYOUT),
+            }),
+            DrawingSegment::Shape(_) => None,
         })
         .collect()
 }
@@ -107,18 +121,6 @@ fn texts(compound: &Compound) -> Vec<OutlineText> {
 fn drawing_segments(compound: &Compound) -> impl Iterator<Item = &DrawingSegment> {
     compound.segments.iter().filter_map(|segment| match segment {
         ObjectSegment::Drawing(segment) => Some(segment),
-        ObjectSegment::Track(_) => None,
+        ObjectSegment::Track(..) => None,
     })
-}
-
-fn vehicle(item: &LibraryItem, record: &VehicleRecord) -> VehicleEntry {
-    VehicleEntry {
-        label: label(item, &record.manufacturer, &record.description, &record.part),
-        prototype: record.prototype.clone(),
-        length_mm: millimetres(record.length),
-        width_mm: millimetres(record.width),
-        bogie_distance_mm: (record.bogie_distance > 0.0)
-            .then(|| millimetres(record.bogie_distance)),
-        coupled_length_mm: millimetres(record.coupled_length),
-    }
 }

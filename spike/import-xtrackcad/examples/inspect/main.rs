@@ -18,8 +18,8 @@ use std::path::{Path, PathBuf};
 
 use proptest as _;
 use spwk_spike_import_xtrackcad::{
-    ArticleMatch, CatalogueImport, Finding, ImportPlan, ImportSummary, Limits, ScaleTable,
-    TrackEntry, import_layout, import_library, match_articles,
+    ArticleMatch, CatalogueImport, Finding, ImportPlan, ImportSummary, Limits, Omissions,
+    ScaleTable, TrackEntry, import_layout, import_library, match_articles,
 };
 use thiserror as _;
 use zip as _;
@@ -109,12 +109,13 @@ fn print_plan(plan: &ImportPlan) {
     println!("Connections: {}, {} open ends", plan.joints.len(), summary.open_ends);
     println!("Heights:     {} ends", summary.heights);
     println!("Drawings:    {:?}, {} labels", summary.drawings, plan.labels.len());
-    println!("Vehicles:    {} (for the Collection)", plan.vehicles);
+    println!("Vehicles:    {} (for the Collection)", plan.vehicles.len());
     println!("Articles:");
     for (article, count) in &summary.track_articles {
         println!("  {count:4} x {} {} ({})", article.brand, article.number, article.name);
     }
     print_findings(&plan.findings);
+    print_omissions(&plan.omitted);
 }
 
 fn print_library(library: &CatalogueImport) {
@@ -123,12 +124,20 @@ fn print_library(library: &CatalogueImport) {
     println!("Structures:  {}", library.structures.len());
     println!("Vehicles:    {}", library.vehicles.len());
     print_findings(&library.findings);
+    print_omissions(&library.omitted);
 }
 
 fn print_findings(findings: &[Finding]) {
     println!("Findings:    {}", findings.len());
     for finding in findings.iter().take(FINDINGS_SHOWN) {
         println!("  {finding}");
+    }
+}
+
+fn print_omissions(omitted: &Omissions) {
+    println!("Left out on purpose:");
+    for (omission, count) in omitted.iter() {
+        println!("  {count:4} x {omission}");
     }
 }
 

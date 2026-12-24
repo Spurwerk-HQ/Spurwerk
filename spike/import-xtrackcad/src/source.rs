@@ -5,19 +5,25 @@
 //!
 //! Lengths are inches, the y axis points up, and angles are degrees clockwise from the y axis.
 
+mod body;
 mod endpoint;
 mod layout;
 mod library;
+mod note;
 mod object;
 mod record;
 mod segment;
 mod shape;
+mod vehicle;
 
+pub use body::{Adjustable, Pier};
 pub use endpoint::{Elevation, Endpoint};
 pub use layout::{Layer, Layout};
-pub use library::{Library, LibraryContent, LibraryItem, VehicleRecord};
-pub use object::{
-    Adjustable, Compound, Content, Note, Object, Structure, Title, Track, TrackShape,
+pub use library::{Library, LibraryContent, LibraryItem};
+pub use note::{Note, NoteTarget};
+pub use object::{Compound, Content, Object, Structure, Title, Track, TrackFlags, TrackShape};
+pub use segment::{
+    DrawingSegment, DrawnShape, DrawnText, LineUse, ObjectSegment, ShapeForm, Stroke, TrackSegment,
 };
-pub use segment::{DrawingSegment, LineUse, ObjectSegment, TrackSegment};
 pub use shape::{CompassArc, Easement, EasementForm, InchPoint, Side};
+pub use vehicle::{InventoryRecord, VehicleRecord};

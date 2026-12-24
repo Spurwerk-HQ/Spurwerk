@@ -4,6 +4,8 @@
 use std::vec;
 
 use crate::error::{RecordError, RecordProblem};
+use crate::omission::{Omission, Omissions};
+use crate::style::Colour;
 use crate::text::Fields;
 
 use super::record::BodyLine;
@@ -12,6 +14,16 @@ use super::shape::{CompassArc, InchPoint};
 /// The first segment format with a height after each point.
 const FIRST_FORMAT_WITH_HEIGHT: u32 = 3;
 const FULL_CIRCLE_DEG: f64 = 360.0;
+
+/// Colour and width of a line.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stroke {
+    /// The colour.
+    pub colour: Colour,
+    /// The width in inches; 0 for the thinnest line, negative for a heavy one of constant width on
+    /// the screen.
+    pub width: f64,
+}
 
 /// A piece of a track centre line.
 #[derive(Clone, Debug, PartialEq)]
@@ -31,15 +43,15 @@ pub enum LineUse {
     Plain,
     /// An edge of the table.
     TableEdge,
-    /// A piece of benchwork.
-    Benchwork,
+    /// A piece of benchwork with the code of its timber.
+    Benchwork(Option<u32>),
     /// A dimension line.
     Dimension,
 }
 
-/// A piece of a drawing.
+/// The form of a drawn shape.
 #[derive(Clone, Debug, PartialEq)]
-pub enum DrawingSegment {
+pub enum ShapeForm {
     /// A line between two points.
     Line(LineUse, InchPoint, InchPoint),
     /// An arc or a circle.
@@ -53,15 +65,50 @@ pub enum DrawingSegment {
         /// Whether the last corner joins the first.
         closed: bool,
     },
-    /// A text at a point.
-    Text(InchPoint, String),
+}
+
+/// A drawn shape.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnShape {
+    /// Its form.
+    pub form: ShapeForm,
+    /// Its colour and line width.
+    pub stroke: Stroke,
+    /// Whether its area is filled.
+    pub is_filled: bool,
+}
+
+/// A drawn text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnText {
+    /// Where it starts.
+    pub position: InchPoint,
+    /// The text.
+    pub text: String,
+    /// The colour.
+    pub colour: Colour,
+    /// The font size in points, of which 144 are an inch on the layout.
+    pub size: f64,
+    /// By how much it is turned clockwise from the x axis.
+    pub rotation_deg: f64,
+    /// Whether a frame surrounds it.
+    pub is_framed: bool,
+}
+
+/// A piece of a drawing.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DrawingSegment {
+    /// A shape.
+    Shape(DrawnShape),
+    /// A text.
+    Text(DrawnText),
 }
 
 /// A segment of an object. The paths of a turnout count segments of both kinds.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ObjectSegment {
-    /// Track.
-    Track(TrackSegment),
+    /// Track with the colour and width of its line.
+    Track(TrackSegment, Stroke),
     /// Drawing.
     Drawing(DrawingSegment),
 }
@@ -70,9 +117,10 @@ impl ObjectSegment {
     /// Reads one segment and, for a polygon, its corners from the lines after it.
     ///
     /// Returns `None` for a record that is no segment.
-    pub(crate) fn read(
+    pub(super) fn read(
         line: BodyLine,
         following: &mut vec::IntoIter<BodyLine>,
+        omitted: &mut Omissions,
     ) -> Result<Option<Self>, RecordError> {
         let BodyLine { keyword, mut fields } = line;
         let letter = keyword.trim_end_matches(|digit: char| digit.is_ascii_digit());
@@ -85,29 +133,40 @@ impl ObjectSegment {
         ) {
             return Ok(None);
         }
-        fields.skip(1);
+        let colour = colour(fields)?;
         if letter == "Z" {
-            return text(fields).map(|text| Some(Self::Drawing(text)));
+            return text(fields, colour).map(|text| Some(Self::Drawing(text)));
         }
-        fields.skip(1);
-        let segment = match letter {
-            "S" => Self::Track(TrackSegment::Straight(
-                InchPoint::read(fields)?,
-                InchPoint::read(fields)?,
-            )),
-            "C" => Self::Track(TrackSegment::Curve(arc(fields, 0)?)),
-            "W" => Self::Track(TrackSegment::Bezier(control_points(fields)?)),
-            "L" => Self::Drawing(straight_line(LineUse::Plain, fields, height)?),
-            "Q" => Self::Drawing(straight_line(LineUse::TableEdge, fields, height)?),
-            "B" => Self::Drawing(straight_line(LineUse::Benchwork, fields, height)?),
-            "M" => Self::Drawing(straight_line(LineUse::Dimension, fields, height)?),
-            "A" => Self::Drawing(DrawingSegment::Arc(arc(fields, height)?)),
-            "G" => Self::Drawing(DrawingSegment::Arc(circle(fields)?)),
-            "H" => Self::Drawing(DrawingSegment::Bezier(control_points(fields)?)),
-            _ => Self::Drawing(polygon(fields, following)?),
+        let stroke = Stroke { colour, width: fields.number("line width")? };
+        let form = match letter {
+            "S" => {
+                let straight =
+                    TrackSegment::Straight(InchPoint::read(fields)?, InchPoint::read(fields)?);
+                return Ok(Some(Self::Track(straight, stroke)));
+            }
+            "C" => return Ok(Some(Self::Track(TrackSegment::Curve(arc(fields, 0)?), stroke))),
+            "W" => {
+                let bezier = TrackSegment::Bezier(control_points(fields)?);
+                return Ok(Some(Self::Track(bezier, stroke)));
+            }
+            "L" => straight_line(LineUse::Plain, fields, height)?,
+            "Q" => straight_line(LineUse::TableEdge, fields, height)?,
+            "B" => benchwork(fields, height)?,
+            "M" => straight_line(LineUse::Dimension, fields, height)?,
+            "A" => ShapeForm::Arc(arc(fields, height)?),
+            "G" => ShapeForm::Arc(circle(fields)?),
+            "H" => ShapeForm::Bezier(control_points(fields)?),
+            _ => polygon(fields, following, omitted)?,
         };
-        Ok(Some(segment))
+        let is_filled = matches!(letter, "F" | "G");
+        Ok(Some(Self::Drawing(DrawingSegment::Shape(DrawnShape { form, stroke, is_filled }))))
     }
+}
+
+/// Reads a colour, whose lower 24 bits are red, green and blue.
+pub(super) fn colour(fields: &mut Fields) -> Result<Colour, RecordError> {
+    let [_, red, green, blue] = fields.index("colour")?.to_be_bytes();
+    Ok(Colour { red, green, blue })
 }
 
 pub(super) fn control_points(fields: &mut Fields) -> Result<[InchPoint; 4], RecordError> {
@@ -123,10 +182,19 @@ fn straight_line(
     line_use: LineUse,
     fields: &mut Fields,
     height: usize,
-) -> Result<DrawingSegment, RecordError> {
+) -> Result<ShapeForm, RecordError> {
     let start = InchPoint::read(fields)?;
     fields.skip(height);
-    Ok(DrawingSegment::Line(line_use, start, InchPoint::read(fields)?))
+    Ok(ShapeForm::Line(line_use, start, InchPoint::read(fields)?))
+}
+
+fn benchwork(fields: &mut Fields, height: usize) -> Result<ShapeForm, RecordError> {
+    let start = InchPoint::read(fields)?;
+    fields.skip(height);
+    let end = InchPoint::read(fields)?;
+    fields.skip(height);
+    let timber = if fields.remaining() > 0 { Some(fields.index("timber")?) } else { None };
+    Ok(ShapeForm::Line(LineUse::Benchwork(timber), start, end))
 }
 
 /// Reads an arc. The sign of its radius only tells the direction of travel, not the shape.
@@ -151,10 +219,12 @@ fn circle(fields: &mut Fields) -> Result<CompassArc, RecordError> {
     })
 }
 
+/// Reads `corners [type]` and the lines `x y [corner-type]` after it.
 fn polygon(
     fields: &mut Fields,
     following: &mut vec::IntoIter<BodyLine>,
-) -> Result<DrawingSegment, RecordError> {
+    omitted: &mut Omissions,
+) -> Result<ShapeForm, RecordError> {
     const OPEN_POLYLINE: i64 = 2;
     let count = fields.index("corners")?;
     let closed = fields.remaining() == 0 || fields.whole("polygon type")? != OPEN_POLYLINE;
@@ -164,13 +234,21 @@ fn polygon(
             following.next().ok_or(fields.error(RecordProblem::Missing("corner")))?;
         let x = Fields::split(&keyword, fields.line())?.number("x")?;
         corners.push(InchPoint { x, y: fields.number("y")? });
+        if fields.remaining() > 0 && fields.number("corner type")? != 0.0 {
+            omitted.add(Omission::RoundedCorner);
+        }
     }
-    Ok(DrawingSegment::Polyline { corners, closed })
+    Ok(ShapeForm::Polyline { corners, closed })
 }
 
-/// Reads `x y rotation box size "text"`.
-fn text(fields: &mut Fields) -> Result<DrawingSegment, RecordError> {
-    let position = InchPoint::read(fields)?;
-    fields.skip(3);
-    Ok(DrawingSegment::Text(position, fields.text("text")?))
+/// Reads `x y rotation frame size "text"`.
+fn text(fields: &mut Fields, colour: Colour) -> Result<DrawingSegment, RecordError> {
+    Ok(DrawingSegment::Text(DrawnText {
+        position: InchPoint::read(fields)?,
+        colour,
+        rotation_deg: fields.number("rotation")?,
+        is_framed: fields.whole("frame")? != 0,
+        size: fields.number("font size")?,
+        text: fields.text("text")?,
+    }))
 }
