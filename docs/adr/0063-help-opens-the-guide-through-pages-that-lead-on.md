@@ -1,4 +1,4 @@
-# ADR-0060 — The help command opens the guide through pages that lead on
+# ADR-0063 — The help command opens the guide through pages that lead on
 
 > **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-23.
 

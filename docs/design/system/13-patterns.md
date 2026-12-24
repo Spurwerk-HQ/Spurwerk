@@ -45,7 +45,7 @@ macOS has the menu item and a shortcut the user sets.
 
 User guide, checked on 2026-12-23: GNOME's guidelines and Microsoft's Win32 guide give F1 to help.
 Apple's list of shortcuts has Shift-Command-? for the Help menu, which waits for the native menu bar.
-F1 works in an open dialog too and opens the chapter for what is on the screen (ADR-0060).
+F1 works in an open dialog too and opens the chapter for what is on the screen (ADR-0063).
 
 Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).
 
