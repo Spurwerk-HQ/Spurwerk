@@ -40,9 +40,9 @@
       "type": "file",
       "bom-ref": "msi-path-guard-wix",
       "name": "WiX files of msi-path-guard",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "licenses": [{ "expression": "MIT OR Apache-2.0" }],
-      "purl": "pkg:github/greluc/msi-path-guard@v0.1.0"
+      "purl": "pkg:github/greluc/msi-path-guard@v0.2.0"
     }
   },
   {

@@ -2164,9 +2164,9 @@ dependencies = [
 
 [[package]]
 name = "msi-path-guard"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e3357ca2348284f65b3f2f2c963c34ff80c9edf7ce44beb2feeaafd4d913b84"
+checksum = "76d11ed877feceba99e098cf6fe4b667d22c22e62eb3b3509db8d3c73e0723c2"
 dependencies = [
  "getrandom",
  "windows-sys 0.61.2",
