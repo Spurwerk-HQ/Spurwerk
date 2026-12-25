@@ -20,8 +20,9 @@ the old file stays as it was.
 
 You can also open a Project from a terminal: `spurwerk Harbour.spwk`.
 
-This version cannot show the dialog for choosing a file yet. *Open…* and *Save as…* say so, and a new
-Project cannot be saved.
+*Open…* and *Save as…* show the dialog of your operating system for choosing a file. On Linux, your desktop
+provides it through *XDG Desktop Portal*. If Spurwerk says that there is no dialog for files, install the package
+`xdg-desktop-portal` and the portal for your desktop.
 
 ## Undo {#undo}
 

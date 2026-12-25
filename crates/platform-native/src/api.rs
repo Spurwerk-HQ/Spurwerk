@@ -6,6 +6,7 @@
 use spwk_ports_platform::api::NativeMenuBar;
 
 pub use crate::data_root_place::locate_data_root;
+pub use crate::file_dialogs::FileDialogs;
 pub use crate::file_opener::NativeFileOpener;
 pub use crate::file_service::NativeFileService;
 pub use crate::guide_place::locate_guide;

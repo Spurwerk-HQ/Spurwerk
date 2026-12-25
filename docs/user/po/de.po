@@ -632,8 +632,8 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "This version cannot show the dialog for choosing a file yet. _Open…_ and _Save as…_ say so, and a new Project cannot be saved."
-msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen. _Öffnen …_ und _Speichern unter …_ weisen darauf hin, und ein neues Projekt lässt sich nicht speichern."
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_. If Spurwerk says that there is no dialog for files, install the package `xdg-desktop-portal` and the portal for your desktop."
+msgstr "_Öffnen…_ und _Speichern unter…_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit. Meldet Spurwerk, dass es keinen Dateidialog gibt, installiere das Paket `xdg-desktop-portal` und das Portal für deinen Desktop."
 
 #: src/projects.md
 msgid "Undo"

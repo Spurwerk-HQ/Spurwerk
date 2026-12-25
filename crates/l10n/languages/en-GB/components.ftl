@@ -7,6 +7,10 @@
 platform-files = Files
 # Description of the component "Files".
 platform-files-description = Opens files and saves them without damaging the old version
+# Name of the component that asks the user for a file.
+platform-choose-file = Choosing files
+# Description of the component "Choosing files".
+platform-choose-file-description = Shows the dialogs of the operating system for opening and saving files
 # Name of the component that hands a file to another program, such as the user guide to the web browser.
 platform-open = Opening files
 # Description of the component "Opening files".
