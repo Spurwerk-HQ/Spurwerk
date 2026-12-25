@@ -43,7 +43,8 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
             at: lane.heard_at(),
             is_clear: lane.is_clear(),
         };
-        let step = duty.next(slot.order(), heard, now);
+        let order = slot.order();
+        let step = duty.next(order, heard, now);
         match step {
             LaneStep::Hold => {
                 lane.hold();
@@ -54,7 +55,13 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
                     duty.note_written();
                 }
             }
-            LaneStep::Release => lane.release(),
+            LaneStep::Release => {
+                // A loss, a return or the next stop since the look at the answer keeps the debt.
+                if slot.epoch() == epoch && slot.order() == order {
+                    lane.release();
+                    duty.note_released();
+                }
+            }
             LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => {}
         }
         if !duty.is_unwritten() && slot.take_heartbeat() {
@@ -82,3 +89,6 @@ fn await_frame(lane: &dyn StopLane, clock: &impl Clock) {
         thread::sleep(FRAME_POLL);
     }
 }
+
+#[cfg(test)]
+mod tests;

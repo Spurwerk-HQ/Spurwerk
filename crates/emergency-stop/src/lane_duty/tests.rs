@@ -52,6 +52,7 @@ fn repeats_the_stop_until_it_is_confirmed() {
     assert_eq!(duty.next(ACTIVE, CONFIRMED, at(120)), LaneStep::Rest);
     assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Confirmed)));
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(130)), LaneStep::Release);
+    duty.note_released();
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(140)), LaneStep::Rest);
     assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Confirmed)));
 }
@@ -63,6 +64,7 @@ fn a_stop_that_was_released_before_the_lane_saw_it_is_delivered_all_the_same() {
     assert_eq!(duty.next(RELEASED, SILENT, at(0)), LaneStep::Write);
     duty.note_written();
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(1)), LaneStep::Release);
+    duty.note_released();
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(2)), LaneStep::Rest);
 }
 
@@ -124,6 +126,7 @@ fn a_peer_that_never_confirmed_gets_the_stop_after_its_release_too() {
     duty.note_written();
     assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sent)));
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(5010)), LaneStep::Release);
+    duty.note_released();
     assert_eq!(duty.next(RELEASED, CONFIRMED, at(5010)), LaneStep::Rest);
 }
 
@@ -135,6 +138,18 @@ fn a_confirmed_stop_is_written_again_when_the_connection_returns() {
     assert_eq!(duty.next(ACTIVE, CONFIRMED, at(20)), LaneStep::Hold);
     assert!(duty.is_unwritten());
     assert_eq!(duty.next(ACTIVE, SILENT, at(20)), LaneStep::Write);
+}
+
+/// The loss may come between the look at the answer and the release.
+#[test]
+fn a_loss_before_the_release_took_place_keeps_the_debt() {
+    let mut duty = written();
+    assert_eq!(duty.next(RELEASED, CONFIRMED, at(1)), LaneStep::Release);
+    duty.note_change(LinkState::Lost);
+    assert_eq!(duty.next(RELEASED, CONFIRMED, at(2)), LaneStep::Await);
+    duty.note_change(LinkState::Up);
+    assert_eq!(duty.next(RELEASED, CONFIRMED, at(3)), LaneStep::Hold);
+    assert_eq!(duty.next(RELEASED, SILENT, at(3)), LaneStep::Write);
 }
 
 /// Every repeat would begin the wait for the frame of the queue anew.

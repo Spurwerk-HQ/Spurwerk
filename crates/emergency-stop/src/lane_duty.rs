@@ -28,7 +28,8 @@ pub enum LaneStep {
     AwaitUntil(Timestamp),
     /// Looks for a sign of the peer, without an end.
     Await,
-    /// Gives the connection back to the queue.
+    /// Gives the connection back to the queue, unless something has changed meanwhile, and says so
+    /// with [`note_released`](LaneDuty::note_released).
     Release,
     /// Waits until the latch wakes it.
     Rest,
@@ -144,8 +145,6 @@ impl LaneDuty {
             if matches!(order, StopOrder::Active(_)) {
                 return LaneStep::Rest;
             }
-            self.held = None;
-            self.done = Some(number);
             return LaneStep::Release;
         }
         let Some(writes_at) = held.writes_at else {
@@ -168,6 +167,11 @@ impl LaneDuty {
         {
             held.progress = LaneProgress::Sent;
         }
+    }
+
+    /// Notes that the queue has the connection back, and with it that the peer is owed nothing.
+    pub fn note_released(&mut self) {
+        self.done = self.held.take().map(|held| held.number).or(self.done);
     }
 
     /// Notes that what the peer has said about the stop no longer holds, with the present state of
