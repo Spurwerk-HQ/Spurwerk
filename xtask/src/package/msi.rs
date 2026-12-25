@@ -23,6 +23,7 @@ use crate::package::msi_trial;
 use crate::package::notices::Dependencies;
 use crate::package::package_folder;
 use crate::package::read;
+use crate::package::run;
 use crate::package::source_time;
 use crate::package::windows;
 use crate::repository::Repository;
@@ -290,17 +291,6 @@ fn write(path: &Path, content: &[u8]) -> Result<(), PackageError> {
         fs::create_dir_all(folder).map_err(at(folder))?;
     }
     fs::write(path, content).map_err(at(path))
-}
-
-fn run(command: &mut Command, program: &'static str) -> Result<(), PackageError> {
-    let status = command
-        .status()
-        .map_err(|source| PackageError::Start { program, source })?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(PackageError::Failed(program))
-    }
 }
 
 #[cfg(test)]
