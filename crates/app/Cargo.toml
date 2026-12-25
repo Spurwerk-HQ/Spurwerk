@@ -75,4 +75,7 @@ thread-priority = { workspace = true, optional = true }
 spwk-ui = { workspace = true, optional = true }
 
 [dev-dependencies]
+eframe.workspace = true
+egui_kittest.workspace = true
 spwk-testkit.workspace = true
+spwk-ui-kit.workspace = true

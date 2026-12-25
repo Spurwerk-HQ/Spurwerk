@@ -20,6 +20,7 @@ use spwk_hal::api::TurnoutPosition;
 
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::connect;
+use crate::backend_contract::send;
 use crate::backend_contract::take_connection;
 use crate::backend_contract::wait_for;
 use crate::contract::Violation;
@@ -32,7 +33,7 @@ pub(crate) fn check_accessories<F: BackendFixture>(fixture: &F) -> Result<(), Vi
     let (events, heard) = mpsc::channel();
     let (mut backend, mut lane) = connect(fixture, events);
     let support = backend.capabilities().accessories;
-    let mut tell = |address, command| backend.send(Command::Accessory(address, command));
+    let mut tell = |address, command| send(&mut backend, Command::Accessory(address, command));
     if support == AccessorySupport::None {
         return expect(
             "accessories that are not offered are refused",
@@ -90,7 +91,7 @@ pub(crate) fn check_feedback<F: BackendFixture>(fixture: &F) -> Result<(), Viola
             let report = Report::Occupancy(*input, occupancy);
             expect_report("a changed input is reported", &heard, report)?;
         }
-        let asked = backend.send(Command::ReportState);
+        let asked = send(&mut backend, Command::ReportState);
         expect("the state can be asked for", &asked, &Ok(()))?;
         let report = Report::Occupancy(*input, Occupancy::Free);
         expect_report("an input is reported when asked for", &heard, report)?;

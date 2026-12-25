@@ -10,7 +10,8 @@ use spwk_shared_kernel::api::Timestamp;
 
 /// Takes the messages of one connection for the protocol monitor.
 ///
-/// A priority lane never uses it, because nothing beside the stop may be on its way (ADR-0011).
+/// A priority lane never uses it, because nothing beside the stop may be on its way (ADR-0011). The
+/// backend holds neither a lock nor the mark of a frame while it calls it.
 pub trait MessageSink: Debug + Send {
     /// Notes `message` without waiting. While nobody watches, its text is not even written.
     fn note(&self, message: Message<'_>);

@@ -10,3 +10,4 @@ pub use crate::length::Length;
 pub use crate::message_id::MessageId;
 pub use crate::object_id::ObjectId;
 pub use crate::scale::Scale;
+pub use crate::time_slot::TimeSlot;

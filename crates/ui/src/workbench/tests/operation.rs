@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::sync::Arc;
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
@@ -14,6 +15,7 @@ use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
+use spwk_hal::api::Turns;
 use spwk_runtime::api::Connection;
 use spwk_runtime::api::Request;
 use spwk_runtime::api::Runtime;
@@ -53,6 +55,8 @@ impl AlarmSink for Alarms {
 #[derive(Debug)]
 pub(super) struct Desk {
     runtime: Runtime,
+    turns: Arc<Turns>,
+    station: Option<FakeStation>,
     events: Receiver<Event>,
     snapshot: Snapshot,
     clock: FakeClock,
@@ -65,6 +69,8 @@ impl Desk {
     ) -> (Self, stop::Desk) {
         let (sink, events) = mpsc::channel();
         let clock = FakeClock::default();
+        let turns = Arc::<Turns>::default();
+        let heard = station.as_ref().map(|(station, _)| station.clone());
         let mut lanes = Vec::new();
         let (alarm_sink, alarms) = mpsc::channel();
         let connections = station.into_iter().map(|(station, support)| {
@@ -84,9 +90,11 @@ impl Desk {
             }
         });
         let connections = connections.collect();
-        let stop = stop::Desk::new(lanes, alarms, clock.clone());
+        let stop = stop::Desk::new(lanes, alarms, Arc::clone(&turns), clock.clone());
         let desk = Self {
-            runtime: Runtime::new(connections, clock.now()),
+            runtime: Runtime::new(connections, Arc::clone(&turns), clock.now()),
+            turns,
+            station: heard,
             events,
             snapshot: Snapshot::default(),
             clock,
@@ -97,6 +105,9 @@ impl Desk {
 
 impl OperationDesk for Desk {
     fn snapshot(&mut self) -> &Snapshot {
+        if let Some(station) = &self.station {
+            station.settle();
+        }
         for event in self.events.try_iter() {
             self.runtime.hear(ID, event);
         }
@@ -105,7 +116,8 @@ impl OperationDesk for Desk {
     }
 
     fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
-        self.runtime.request(request, self.clock.now());
+        let turn = self.turns.now();
+        self.runtime.request(request, turn, self.clock.now());
         Ok(())
     }
 }

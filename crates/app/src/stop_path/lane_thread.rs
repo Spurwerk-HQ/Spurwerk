@@ -6,12 +6,13 @@
 use std::thread;
 use std::time::Duration;
 
+use spwk_emergency_stop::api::Heard;
 use spwk_emergency_stop::api::LaneDuty;
 use spwk_emergency_stop::api::LaneStep;
 use spwk_hal::api::StopLane;
 use spwk_shared_kernel::api::Clock;
 
-use crate::stop_path::slots::LaneSlot;
+use crate::stop_path::lane_slot::LaneSlot;
 use crate::stop_path::slots::Slots;
 
 /// How often the lane looks whether the frame of the queue is out.
@@ -32,7 +33,11 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
         if slot.take_renewal() {
             duty.renew();
         }
-        let step = duty.next(slot.wanted(), lane.is_confirmed(), now);
+        let heard = Heard {
+            confirmation: lane.confirmation(),
+            at: lane.heard_at(),
+        };
+        let step = duty.next(slot.order(), heard, now);
         match step {
             LaneStep::Hold => {
                 lane.hold();
@@ -46,7 +51,7 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
             LaneStep::Release => lane.release(),
             LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => {}
         }
-        if slot.take_heartbeat() {
+        if !duty.is_unwritten() && slot.take_heartbeat() {
             // A command station that misses it stops the layout itself.
             let _is_written = lane.write_heartbeat().is_ok();
         }

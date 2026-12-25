@@ -628,8 +628,9 @@ connections of ADR-0058 rule 5.
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full
   channel: the send is refused and reported.
 - The runtime takes requests and events from one bounded inbox. A request that finds it full is
-  refused, and the window says so. An event that finds it full is dropped; the runtime then forgets
-  what was reported and asks every backend for its state.
+  refused, and the window says so. An event that finds it full is dropped; once the inbox is empty,
+  so that the answers find room, the runtime forgets what was reported and asks every backend for
+  its state.
 - A backend hands its messages to the protocol monitor (R-HW-20) through a bounded channel into the
   window, and only while the monitor is open. A message that finds it full is dropped and counted,
   and the monitor shows the gap with the number. A priority lane never writes into this channel, so
@@ -637,15 +638,23 @@ connections of ADR-0058 rule 5.
 - Neither the runtime nor the latch wakes the UI thread, because egui guards its context with a
   lock. While a command station is connected or the layout is stopped, the windows look for a new
   state every 50 ms.
+- A stop voids everything that was asked for before it, also what still waits somewhere: every
+  request carries the turn in which it was asked for, and every command to a backend a ticket. A
+  trigger ends the turn before the latch wakes, the lane voids the tickets when it takes the
+  connection, and a lost connection voids them too. Turns and tickets are numbers in atomics.
+- A backend calls none of its sinks while it holds a lock or the mark of a frame. A sink that is
+  slow or hangs then holds up neither the queue writer nor the lane.
 - The latch, a lane and the inputs hand each other numbers and flags through atomics and wake each
   other by unparking the thread, so nothing on the path waits for a lock or for room in a channel.
 - A command that a backend has not confirmed within 3 s leaves the state unknown, and the runtime
   asks the backend for it (R-SAFE-4).
 - The runtime and the windows are watched from their first heartbeat and only while a command station
   is connected. The runtime gives one at least every 250 ms, the windows in every frame and, while
-  they are hidden, with every pulse. When the latch itself wakes more than 1 s after its deadline,
-  the whole computer stood still, asleep for example; every limit then starts anew and no watchdog
-  stops the layout. What stops it in that time is the watchdog of the command station.
+  they are hidden, with every pulse. A heartbeat that comes after its limit does not hide that the
+  limit was missed: the slot of a watched thread keeps the miss until the latch has seen it. A late
+  latch excuses nobody, so a computer that was asleep while a command station was connected wakes to
+  a stopped layout. While it sleeps, only the watchdog of the command station can stop the layout.
+  Corrected 2026-12-25: a late latch used to start every limit anew.
 - A dialog of the platform never blocks the UI thread for longer than a frame, so an open file
   dialog stops nothing. The system menu of a window on Windows does block it: kept open for 3 s, it
   stops the layout. That errs on the safe side and is accepted as a limit. Measured on 2026-12-25 on
@@ -1652,16 +1661,23 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   deadline (§5.3). On hosted runners it checks a CI-specific bound with repeated runs and a
   percentile, both fixed with the suite.
   Built so far against the backend in memory of `testkit`: the module `fault_injection` in the
-  tests of `spwk-app` starts the operation as the program does and stops it 40 times under each of
-  these faults: blocked windows, a runtime that hangs in a call to the backend, a full inbox and a
-  full command queue, two busy threads per processor, and a peer that takes 5 ms per command. At
-  least 95 % of the stops have to reach the peer within 50 ms of the input, the budget itself. On
-  the hosted runners with macOS the bound is 500 ms: these virtual machines woke a waiting thread up
-  to 200 ms late, so there the suite only shows that nothing holds the stop up. A
-  silent runtime and silent windows are measured five times each from their limit, and all five
-  have to keep the bound. No switching may reach the peer after a stop. A lock shared with the
-  backend and a stop that waits in the command queue have to make the suite fail. A backend joins
-  by implementing `BackendFixture` for its emulated peer, the interface of the contract suite.
+  tests of `spwk-app` starts the operation as the program does, with two peers and a locomotive
+  that drives, and stops it 40 times under each of these faults: blocked windows, a runtime that
+  hangs in a call to the backend, a full inbox and a full command queue, two busy threads per
+  processor, and a peer that takes 5 ms per command. The causes are the control on the screen, the
+  shortcut, a quit while no peer tells its track power, a stop key, a lost connection and the end of
+  the program or of the session. At least 95 % of the stops have to reach every peer that can be
+  reached within 50 ms of the input, the budget itself; a peer that returns after the release gets
+  the stop within the same bound. On the hosted runners with macOS the bound is 500 ms: these
+  virtual machines woke a waiting thread up to 200 ms late, so there the suite only shows that
+  nothing holds the stop up. A silent runtime and silent windows are measured six times each from
+  their limit, and all six have to keep the bound. No command may reach a peer between a stop and
+  its release. After the release and a reconnection, commands to drive and to switch the power on
+  that waited since before the stop must not arrive either. A lock shared with the backend, a stop
+  that waits in the command queue and a backend that sends voided commands have to make the suite
+  fail. A backend joins by implementing `BackendFixture` for its emulated peer, the interface of the
+  contract suite. On hosted Linux runners the threads of the path get no higher priority, so there
+  the load test runs at ordinary priority.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order

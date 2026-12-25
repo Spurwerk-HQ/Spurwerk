@@ -17,6 +17,7 @@ use spwk_hal::api::TrackPowerSupport;
 use crate::backend_contract::ANSWER_LIMIT;
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::Collector;
+use crate::backend_contract::send;
 use crate::contract::Violation;
 use crate::contract::expect;
 use crate::fake_clock::FakeClock;
@@ -42,7 +43,7 @@ pub(crate) fn check_messages<F: BackendFixture>(fixture: &F) -> Result<(), Viola
         messages: Box::new(Notes(notes)),
     };
     let (mut backend, _lane) = fixture.connect(sinks, Box::new(FakeClock::default()));
-    let sent = backend.send(Command::ReportState);
+    let sent = send(&mut backend, Command::ReportState);
     expect("the state can be asked for", &sent, &Ok(()))?;
     let mut expected = vec![MessageDirection::Sent];
     if backend.capabilities().track_power != TrackPowerSupport::None {

@@ -25,6 +25,7 @@ use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::accessory::Accessory;
+use crate::line::Clearance;
 use crate::locomotive::Locomotive;
 use crate::runtime::CONFIRMATION_LIMIT;
 use crate::runtime::DrivingRequest;
@@ -69,6 +70,9 @@ pub(crate) struct Peer {
     connection: Connection,
     reported: Option<TrackPower>,
     pending: Option<Pending>,
+    /// When it was last told something about its track power, since it was told to switch it on and
+    /// has not confirmed that the track has none.
+    in_doubt_since: Option<Timestamp>,
     watchdog: Option<WatchdogState>,
     link: LinkState,
     /// When it is asked again for its state, because it could not be asked before.
@@ -85,6 +89,7 @@ impl Peer {
             connection,
             reported: None,
             pending: None,
+            in_doubt_since: None,
             watchdog: None,
             link: LinkState::Up,
             asks_at: None,
@@ -104,6 +109,7 @@ impl Peer {
             capabilities: self.connection.backend.capabilities(),
             track_power: self.reported,
             switching_to: self.pending.map(|pending| pending.power),
+            may_have_power: self.in_doubt_since.is_some(),
             connection_watchdog: self.watchdog,
             link: self.link,
             stop_key: self.connection.stop_key,
@@ -114,18 +120,20 @@ impl Peer {
         }
     }
 
-    /// Switches the track power where the backend offers it, and waits for the answer until
-    /// `deadline`. A lost peer is told nothing, so that nothing starts when it returns.
-    pub(crate) fn switch(&mut self, power: TrackPower, deadline: Timestamp) {
+    /// Switches the track power where the backend offers it, and waits for the answer. A lost peer
+    /// is told nothing, so that nothing starts when it returns.
+    pub(crate) fn switch(&mut self, power: TrackPower, clearance: &Clearance, now: Timestamp) {
         let support = self.connection.backend.capabilities().track_power;
         if support != TrackPowerSupport::Switched || self.link == LinkState::Lost {
             return;
         }
-        let sent = self
-            .connection
-            .backend
-            .send(Command::SwitchTrackPower(power));
+        let mut line = clearance.line(self.connection.backend.as_mut());
+        let sent = line.send(Command::SwitchTrackPower(power));
+        let deadline = now.after(CONFIRMATION_LIMIT);
         self.pending = sent.is_ok().then_some(Pending { power, deadline });
+        if sent.is_ok() && (power == TrackPower::On || self.in_doubt_since.is_some()) {
+            self.in_doubt_since = Some(now);
+        }
         // A stopped layout stays as it is; otherwise nobody knows what the peer does next.
         if sent.is_err_and(|refusal| refusal != Refusal::Stopped) {
             self.reported = None;
@@ -143,15 +151,16 @@ impl Peer {
         &mut self,
         address: LocomotiveAddress,
         request: DrivingRequest,
+        clearance: &Clearance,
         now: Timestamp,
     ) {
-        let backend = self.connection.backend.as_mut();
+        let line = &mut clearance.line(self.connection.backend.as_mut());
         let is_reachable = self.link == LinkState::Up;
         if request == DrivingRequest::Follow {
             self.locomotives.entry(address).or_insert_with(|| {
                 let mut locomotive = Locomotive::new(address);
                 if is_reachable {
-                    locomotive.follow(backend, now);
+                    locomotive.follow(line, now);
                 }
                 locomotive
             });
@@ -165,7 +174,7 @@ impl Peer {
                 self.locomotives.remove(&address);
                 // The reports of one that is still followed are for nobody.
                 let _is_taken = is_reachable
-                    && backend
+                    && line
                         .send(Command::Locomotive(address, LocomotiveCommand::LetGo))
                         .is_ok();
             }
@@ -176,11 +185,11 @@ impl Peer {
         }
         match request {
             DrivingRequest::Follow | DrivingRequest::LetGo => {}
-            DrivingRequest::SetSpeed(speed) => locomotive.set_speed(speed, backend, now),
-            DrivingRequest::Turn(direction) => locomotive.turn(direction, backend, now),
-            DrivingRequest::Stop => locomotive.stop(backend, now),
+            DrivingRequest::SetSpeed(speed) => locomotive.set_speed(speed, line, now),
+            DrivingRequest::Turn(direction) => locomotive.turn(direction, line, now),
+            DrivingRequest::Stop => locomotive.stop(line, now),
             DrivingRequest::Switch(function, state) => {
-                locomotive.switch((function, state), backend, now);
+                locomotive.switch((function, state), line, now);
             }
         }
     }
@@ -196,16 +205,17 @@ impl Peer {
         &mut self,
         address: AccessoryAddress,
         command: AccessoryCommand,
+        clearance: &Clearance,
         now: Timestamp,
     ) {
-        let backend = self.connection.backend.as_mut();
+        let line = &mut clearance.line(self.connection.backend.as_mut());
         let is_reachable = self.link == LinkState::Up;
         match command {
             AccessoryCommand::Follow => {
                 self.accessories.entry(address).or_insert_with(|| {
                     let mut accessory = Accessory::new(address);
                     if is_reachable {
-                        accessory.follow(backend, now);
+                        accessory.follow(line, now);
                     }
                     accessory
                 });
@@ -215,37 +225,56 @@ impl Peer {
                 // The reports of one that is still followed are for nobody.
                 let _is_taken = is_followed
                     && is_reachable
-                    && backend.send(Command::Accessory(address, command)).is_ok();
+                    && line.send(Command::Accessory(address, command)).is_ok();
             }
             AccessoryCommand::Set(position) => {
                 if is_reachable && let Some(accessory) = self.accessories.get_mut(&address) {
-                    accessory.set(position, backend, now);
+                    accessory.set(position, line, now);
                 }
             }
         }
     }
 
-    pub(crate) fn hear(&mut self, Event { at, report }: Event) {
+    /// An emergency stop came in between: what was asked for before is void, and nobody knows what
+    /// has become of it.
+    pub(crate) fn void(&mut self) {
+        if self.pending.take().is_some() {
+            self.reported = None;
+        }
+        self.locomotives.values_mut().for_each(Locomotive::void);
+        self.accessories.values_mut().for_each(Accessory::void);
+    }
+
+    pub(crate) fn hear(&mut self, Event { at, report }: Event, clearance: &Clearance) {
         match report {
             Report::TrackPower(power) => {
                 self.reported = Some(power);
+                if power == TrackPower::Off {
+                    self.in_doubt_since.take_if(|since| *since <= at);
+                }
                 self.pending.take_if(|pending| pending.power == power);
             }
             Report::ConnectionWatchdog(state) => self.watchdog = Some(state),
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
                 self.pending = None;
+                self.in_doubt_since = None;
                 self.locomotives.values_mut().for_each(Locomotive::halt);
-                self.accessories.values_mut().for_each(Accessory::halt);
+                self.accessories.values_mut().for_each(Accessory::void);
             }
+            Report::Link(link) if link == self.link => {}
             Report::Link(link) => {
                 self.link = link;
                 self.pending = None;
-                self.ask_again(at);
+                match link {
+                    LinkState::Up => self.ask_again(clearance, at),
+                    LinkState::Lost => self.lose(),
+                }
             }
             Report::Motion(address, motion) => {
                 if let Some(locomotive) = self.locomotives.get_mut(&address) {
-                    locomotive.hear_motion(motion, self.connection.backend.as_mut(), at);
+                    let line = &mut clearance.line(self.connection.backend.as_mut());
+                    locomotive.hear_motion(motion, line, at);
                 }
             }
             Report::Functions(address, functions) => {
@@ -277,53 +306,62 @@ impl Peer {
     }
 
     /// Gives up waiting for an answer that is overdue; nothing is known until the peer reports.
-    pub(crate) fn pass_time(&mut self, now: Timestamp) {
+    pub(crate) fn pass_time(&mut self, clearance: &Clearance, now: Timestamp) {
         let is_overdue = self.pending.take_if(|pending| pending.deadline <= now);
         if is_overdue.is_some() || self.asks_at.is_some_and(|at| at <= now) {
-            self.ask_for_state(now);
+            self.ask_for_state(clearance, now);
         }
+        let line = &mut clearance.line(self.connection.backend.as_mut());
         for locomotive in self.locomotives.values_mut() {
-            locomotive.pass_time(self.connection.backend.as_mut(), now);
+            locomotive.pass_time(line, now);
         }
         for accessory in self.accessories.values_mut() {
-            accessory.pass_time(self.connection.backend.as_mut(), now);
+            accessory.pass_time(line, now);
         }
     }
 
     /// Forgets what was reported about it and everything behind it and asks for all of it.
-    pub(crate) fn ask_again(&mut self, now: Timestamp) {
-        self.ask_for_state(now);
+    pub(crate) fn ask_again(&mut self, clearance: &Clearance, now: Timestamp) {
+        self.lose();
+        self.ask_for_state(clearance, now);
+        if self.link == LinkState::Lost {
+            return;
+        }
+        let line = &mut clearance.line(self.connection.backend.as_mut());
         for locomotive in self.locomotives.values_mut() {
-            if self.link == LinkState::Lost {
-                locomotive.lose();
-            } else {
-                locomotive.follow(self.connection.backend.as_mut(), now);
-            }
+            locomotive.follow(line, now);
         }
         for accessory in self.accessories.values_mut() {
-            if self.link == LinkState::Lost {
-                accessory.lose();
-            } else {
-                accessory.follow(self.connection.backend.as_mut(), now);
-            }
+            accessory.follow(line, now);
         }
     }
 
-    /// Forgets what was reported and asks the peer for it, with its watchdog on where it has one.
-    fn ask_for_state(&mut self, now: Timestamp) {
+    /// Forgets everything while the peer cannot be reached.
+    fn lose(&mut self) {
+        self.forget();
+        self.locomotives.values_mut().for_each(Locomotive::lose);
+        self.accessories.values_mut().for_each(Accessory::lose);
+    }
+
+    /// Forgets what the peer reported about itself and about the track.
+    fn forget(&mut self) {
         self.reported = None;
         self.watchdog = None;
         self.feedback.forget();
         self.asks_at = None;
-        if self.link == LinkState::Lost {
-            return;
-        }
-        let backend = &mut self.connection.backend;
-        if backend.capabilities().connection_watchdog != ConnectionWatchdog::None {
+    }
+
+    /// Forgets what was reported and asks for it, with the watchdog of the peer on where it has
+    /// one. A backend that lost its peer is asked too, because it tells whether that is still so.
+    fn ask_for_state(&mut self, clearance: &Clearance, now: Timestamp) {
+        self.forget();
+        let watchdog = self.connection.backend.capabilities().connection_watchdog;
+        let line = &mut clearance.line(self.connection.backend.as_mut());
+        if watchdog != ConnectionWatchdog::None && self.link == LinkState::Up {
             // What becomes of it shows in the report that follows.
-            let _is_taken = backend.send(Command::SwitchOnConnectionWatchdog).is_ok();
+            let _is_taken = line.send(Command::SwitchOnConnectionWatchdog).is_ok();
         }
-        let asked = backend.send(Command::ReportState);
+        let asked = line.send(Command::ReportState);
         let is_worth_repeating = asked.is_err_and(|refusal| refusal != Refusal::Unsupported);
         self.asks_at = is_worth_repeating.then(|| now.after(CONFIRMATION_LIMIT));
     }

@@ -5,6 +5,8 @@
 
 use std::fmt::Debug;
 
+use spwk_shared_kernel::api::Timestamp;
+
 /// The priority lane of one backend, used by a thread of its own.
 ///
 /// It shares no lock with the command queue. A backend hands its connection over with a
@@ -25,7 +27,11 @@ pub trait StopLane: Debug + Send {
     fn write_stop(&mut self) -> Result<(), NotWritten>;
 
     /// Whether the peer has confirmed a stop since [`hold`](Self::hold).
-    fn is_confirmed(&self) -> bool;
+    fn confirmation(&self) -> Confirmation;
+
+    /// When the peer last answered anything, which need not be a confirmation, or when the
+    /// connection was made.
+    fn heard_at(&self) -> Timestamp;
 
     /// Writes a sign of life between two frames of the queue, without voiding what waits there.
     ///
@@ -39,6 +45,16 @@ pub trait StopLane: Debug + Send {
 
     /// Gives the connection back to the queue. Nothing that waited before is written.
     fn release(&mut self);
+}
+
+/// Whether a peer has confirmed the stop.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Confirmation {
+    /// Not yet.
+    #[default]
+    Missing,
+    /// It has.
+    Received,
 }
 
 /// The connection did not take the stop.

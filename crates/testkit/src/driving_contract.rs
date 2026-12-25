@@ -23,6 +23,7 @@ use spwk_hal::api::StopLane;
 
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::connect;
+use crate::backend_contract::send;
 use crate::backend_contract::take_connection;
 use crate::backend_contract::wait_for;
 use crate::backend_contract::wait_until;
@@ -94,7 +95,7 @@ fn tell(
     address: LocomotiveAddress,
     command: LocomotiveCommand,
 ) -> Result<(), Refusal> {
-    backend.send(Command::Locomotive(address, command))
+    send(backend, Command::Locomotive(address, command))
 }
 
 fn expect_no_driving(backend: &mut impl Backend) -> Result<(), Violation> {

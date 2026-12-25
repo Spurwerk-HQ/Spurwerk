@@ -43,6 +43,9 @@ pub struct ConnectionState {
     pub track_power: Option<TrackPower>,
     /// What it was told and has not confirmed yet.
     pub switching_to: Option<TrackPower>,
+    /// Whether it was told to switch the track power on and has not confirmed since then that the
+    /// track has none.
+    pub may_have_power: bool,
     /// Whether it says that it watches over the connection, or `None` while it is not known.
     pub connection_watchdog: Option<WatchdogState>,
     /// Whether the command station answers.
@@ -146,9 +149,12 @@ impl Snapshot {
     /// without the program (ADR-0011 rule 11).
     #[must_use]
     pub fn may_run_on(&self) -> bool {
-        self.connections.iter().any(|one| {
-            one.track_power != Some(TrackPower::Off) || one.switching_to == Some(TrackPower::On)
-        })
+        let is_off = |one: &ConnectionState| {
+            one.track_power == Some(TrackPower::Off)
+                && one.switching_to != Some(TrackPower::On)
+                && !one.may_have_power
+        };
+        !self.connections.iter().all(is_off)
     }
 
     /// Whether some track has power while nobody could stop the layout away from the program
@@ -206,6 +212,7 @@ mod tests {
             capabilities: Capabilities::default().with_track_power(support),
             track_power: *track_power,
             switching_to: *switching_to,
+            may_have_power: false,
             connection_watchdog: None,
             link: LinkState::Up,
             stop_key: StopKey::default(),

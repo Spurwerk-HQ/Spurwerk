@@ -3,35 +3,52 @@
 
 //! Tests that must not run beside others of their kind.
 
-use std::sync::Mutex;
-use std::sync::PoisonError;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
+use std::thread;
+use std::time::Duration;
+
+/// How often a waiting test looks whether it is its turn.
+const POLL: Duration = Duration::from_millis(1);
 
 /// Runs `draw` while no other test of this process draws.
 ///
 /// The shader converter of Windows (`dxilconv.dll`) crashes when several devices use it at once.
 pub fn draw_alone<T>(draw: impl FnOnce() -> T) -> T {
-    static GRAPHICS: Mutex<()> = Mutex::new(());
-    alone(&GRAPHICS, draw)
+    static GRAPHICS: AtomicBool = AtomicBool::new(false);
+    let _turn = Turn::take(&GRAPHICS);
+    draw()
 }
 
 /// Runs `measure` while no other test of this process measures a time or loads the processors to
 /// measure one.
 pub fn measure_alone<T>(measure: impl FnOnce() -> T) -> T {
-    static PROCESSORS: Mutex<()> = Mutex::new(());
-    alone(&PROCESSORS, measure)
+    static PROCESSORS: AtomicBool = AtomicBool::new(false);
+    let _turn = Turn::take(&PROCESSORS);
+    measure()
 }
 
-fn alone<T>(owner: &Mutex<()>, test: impl FnOnce() -> T) -> T {
-    let _guard = owner.lock().unwrap_or_else(PoisonError::into_inner);
-    test()
+/// The turn of one test, which ends also when the test fails. A lock would be poisoned then.
+struct Turn(&'static AtomicBool);
+
+impl Turn {
+    fn take(is_taken: &'static AtomicBool) -> Self {
+        while is_taken.swap(true, Ordering::Acquire) {
+            thread::sleep(POLL);
+        }
+        Self(is_taken)
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::panic::catch_unwind;
     use std::sync::atomic::AtomicUsize;
-    use std::sync::atomic::Ordering;
-    use std::thread;
 
     use super::*;
 
@@ -53,7 +70,8 @@ mod tests {
 
     #[test]
     fn a_failed_test_does_not_stop_the_next_one() {
-        assert!(catch_unwind(|| draw_alone(|| panic!("differs"))).is_err());
+        let failed = thread::spawn(|| draw_alone(|| panic!("differs")));
+        assert!(failed.join().is_err());
         assert_eq!(draw_alone(|| 1), 1);
     }
 }

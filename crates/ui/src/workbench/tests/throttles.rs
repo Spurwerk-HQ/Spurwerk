@@ -160,10 +160,17 @@ fn a_locomotive_that_is_not_reported_can_only_be_stopped() {
     assert!(reason.starts_with("The command station has not reported"));
     let value = window.speed_of("Locomotive 3");
     assert_eq!(value.as_deref(), Some("Speed unknown"));
-    let speed = window.harness.get_by_role_and_label(Role::Slider, "Speed");
-    assert!(speed.accesskit_node().is_disabled());
-    let stop = window.harness.get_by_role_and_label(Role::Button, "Stop");
-    assert!(!stop.accesskit_node().is_disabled());
+    // A stop tells nothing about how it stood before.
+    for _ in 0..2 {
+        let speed = window.harness.get_by_role_and_label(Role::Slider, "Speed");
+        assert!(speed.accesskit_node().is_disabled());
+        let forward = window.harness.get_by_label("Forward");
+        assert!(forward.accesskit_node().is_disabled());
+        let stop = window.harness.get_by_role_and_label(Role::Button, "Stop");
+        assert!(!stop.accesskit_node().is_disabled());
+        stop.click();
+        window.settle();
+    }
 }
 
 #[test]

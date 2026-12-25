@@ -6,7 +6,6 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::Direction;
 use spwk_hal::api::FunctionNumber;
@@ -19,6 +18,7 @@ use spwk_hal::api::Refusal;
 use spwk_hal::api::SpeedStep;
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::line::Line;
 use crate::runtime::CONFIRMATION_LIMIT;
 use crate::snapshot::LocomotiveState;
 
@@ -45,19 +45,25 @@ pub(crate) struct Locomotive {
 
 #[derive(Clone, Copy, Debug)]
 struct Told {
-    motion: Motion,
+    /// How it moves then, or `None` for a stop while its direction is not known.
+    motion: Option<Motion>,
     at: Timestamp,
     /// Whether another motion was reported since, so that someone else may have overridden it.
     is_overridden: bool,
 }
 
 impl Told {
-    const fn new(motion: Motion, at: Timestamp) -> Self {
+    const fn new(motion: Option<Motion>, at: Timestamp) -> Self {
         Self {
             motion,
             at,
             is_overridden: false,
         }
+    }
+
+    fn is_confirmed_by(self, reported: Motion) -> bool {
+        self.motion
+            .map_or(reported.speed == SpeedStep::STOP, |told| told == reported)
     }
 }
 
@@ -97,21 +103,21 @@ impl Locomotive {
 
     /// The motion that it was asked for last, or the reported one.
     fn target(&self) -> Option<Motion> {
-        let told = self.told.map(|told| told.motion);
+        let told = self.told.and_then(|told| told.motion);
         self.wanted.or(told).or(self.reported)
     }
 
     /// Whether it drives or is about to.
     pub(crate) fn is_moving(&self) -> bool {
-        let told = self.told.map(|told| told.motion);
+        let told = self.told.and_then(|told| told.motion);
         let motions = [self.wanted, told, self.reported].into_iter().flatten();
         motions.map(|motion| motion.speed).max() > Some(SpeedStep::STOP)
     }
 
     /// Forgets everything and asks for its state again.
-    pub(crate) fn follow(&mut self, backend: &mut dyn Backend, now: Timestamp) {
+    pub(crate) fn follow(&mut self, line: &mut Line<'_>, now: Timestamp) {
         *self = Self::new(self.address);
-        let asked = backend.send(Command::Locomotive(self.address, LocomotiveCommand::Follow));
+        let asked = line.send(Command::Locomotive(self.address, LocomotiveCommand::Follow));
         let is_worth_repeating = asked != Err(Refusal::Unsupported);
         self.asks_at = is_worth_repeating.then(|| now.after(CONFIRMATION_LIMIT));
     }
@@ -122,21 +128,16 @@ impl Locomotive {
     }
 
     /// Sets the speed in the present direction; nothing happens while the motion is not known.
-    pub(crate) fn set_speed(
-        &mut self,
-        speed: SpeedStep,
-        backend: &mut dyn Backend,
-        now: Timestamp,
-    ) {
+    pub(crate) fn set_speed(&mut self, speed: SpeedStep, line: &mut Line<'_>, now: Timestamp) {
         if let Some(target) = self.target() {
             self.turning_to = None;
             self.wanted = Some(Motion { speed, ..target });
-            self.tell(backend, now);
+            self.tell(line, now);
         }
     }
 
     /// Lets it take `direction`, after it was told to brake to a standstill.
-    pub(crate) fn turn(&mut self, direction: Direction, backend: &mut dyn Backend, now: Timestamp) {
+    pub(crate) fn turn(&mut self, direction: Direction, line: &mut Line<'_>, now: Timestamp) {
         let Some(target) = self.target() else {
             return;
         };
@@ -153,25 +154,25 @@ impl Locomotive {
                 ..target
             });
         }
-        self.tell(backend, now);
+        self.tell(line, now);
     }
 
     /// Stops it at once, ahead of every speed that waits.
-    pub(crate) fn stop(&mut self, backend: &mut dyn Backend, now: Timestamp) {
-        let motion = self.target().unwrap_or_default().stopped();
+    pub(crate) fn stop(&mut self, line: &mut Line<'_>, now: Timestamp) {
+        let motion = self.target().map(Motion::stopped);
         self.wanted = None;
         self.turning_to = None;
-        let sent = backend.send(Command::Locomotive(self.address, LocomotiveCommand::Stop));
+        let sent = line.send(Command::Locomotive(self.address, LocomotiveCommand::Stop));
         self.note(sent, Told::new(motion, now));
     }
 
     pub(crate) fn switch(
         &mut self,
         (function, state): (FunctionNumber, FunctionState),
-        backend: &mut dyn Backend,
+        line: &mut Line<'_>,
         now: Timestamp,
     ) {
-        let sent = backend.send(Command::Locomotive(
+        let sent = line.send(Command::Locomotive(
             self.address,
             LocomotiveCommand::Switch(function, state),
         ));
@@ -188,15 +189,10 @@ impl Locomotive {
     }
 
     /// Takes in a report, which may come from someone else who drives it.
-    pub(crate) fn hear_motion(
-        &mut self,
-        motion: Motion,
-        backend: &mut dyn Backend,
-        now: Timestamp,
-    ) {
+    pub(crate) fn hear_motion(&mut self, motion: Motion, line: &mut Line<'_>, now: Timestamp) {
         self.reported = Some(motion);
         self.asks_at = None;
-        self.told.take_if(|told| told.motion == motion);
+        self.told.take_if(|told| told.is_confirmed_by(motion));
         if let Some(told) = &mut self.told {
             told.is_overridden = true;
         }
@@ -207,7 +203,7 @@ impl Locomotive {
             };
             self.wanted = self.turning_to.take().map(turn);
         }
-        self.tell(backend, now);
+        self.tell(line, now);
     }
 
     pub(crate) fn hear_functions(&mut self, functions: Functions) {
@@ -219,6 +215,11 @@ impl Locomotive {
     /// The emergency stop is in effect: it stands, and what was asked for before is void.
     pub(crate) fn halt(&mut self) {
         self.reported = self.reported.map(Motion::stopped);
+        self.void();
+    }
+
+    /// An emergency stop came in between: what was asked for before is void.
+    pub(crate) fn void(&mut self) {
         self.told = None;
         self.wanted = None;
         self.turning_to = None;
@@ -239,8 +240,8 @@ impl Locomotive {
     }
 
     /// Tells it a speed that has waited long enough, and gives up on what was not confirmed.
-    pub(crate) fn pass_time(&mut self, backend: &mut dyn Backend, now: Timestamp) {
-        self.tell(backend, now);
+    pub(crate) fn pass_time(&mut self, line: &mut Line<'_>, now: Timestamp) {
+        self.tell(line, now);
         let is_overdue = |told: Told| told.at.after(CONFIRMATION_LIMIT) <= now;
         self.told
             .take_if(|told| told.is_overridden && is_overdue(*told));
@@ -249,12 +250,12 @@ impl Locomotive {
             || self.switching.values().any(is_function_overdue)
             || self.asks_at.is_some_and(|at| at <= now)
         {
-            self.follow(backend, now);
+            self.follow(line, now);
         }
     }
 
     /// Tells it what is wanted, unless the motion before may still be under way.
-    fn tell(&mut self, backend: &mut dyn Backend, now: Timestamp) {
+    fn tell(&mut self, line: &mut Line<'_>, now: Timestamp) {
         let is_free = self
             .told
             .is_none_or(|told| told.at.after(DRIVE_PAUSE) <= now);
@@ -264,11 +265,11 @@ impl Locomotive {
         if self.told.is_none() && self.reported == Some(motion) {
             return;
         }
-        let sent = backend.send(Command::Locomotive(
+        let sent = line.send(Command::Locomotive(
             self.address,
             LocomotiveCommand::Drive(motion),
         ));
-        self.note(sent, Told::new(motion, now));
+        self.note(sent, Told::new(Some(motion), now));
     }
 
     /// Remembers what it was told. After a refusal nobody knows how it goes on, except that a

@@ -3,6 +3,7 @@
 
 //! What happens in operation.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use spwk_hal::api::AccessoryAddress;
@@ -15,10 +16,13 @@ use spwk_hal::api::FunctionState;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::SpeedStep;
 use spwk_hal::api::TrackPower;
+use spwk_hal::api::Turn;
+use spwk_hal::api::Turns;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::connection::Connection;
 use crate::connection::Peer;
+use crate::line::Clearance;
 use crate::snapshot::Snapshot;
 
 /// How long a command station has time to confirm a command (R-SAFE-4), and how long the runtime
@@ -58,37 +62,62 @@ pub enum DrivingRequest {
 #[derive(Debug)]
 pub struct Runtime {
     peers: Vec<Peer>,
+    clearance: Clearance,
+}
+
+impl Request {
+    /// Whether it can set something in motion, so that an emergency stop voids it.
+    const fn can_start(self) -> bool {
+        match self {
+            Self::SwitchTrackPower(power) => matches!(power, TrackPower::On),
+            Self::Drive(_, request) => match request {
+                DrivingRequest::SetSpeed(_)
+                | DrivingRequest::Turn(_)
+                | DrivingRequest::Switch(..) => true,
+                DrivingRequest::Follow | DrivingRequest::LetGo | DrivingRequest::Stop => false,
+            },
+            Self::Switch(_, command) => matches!(command, AccessoryCommand::Set(_)),
+        }
+    }
 }
 
 impl Runtime {
     /// Takes over `connections` and switches their track power off, whatever it was (R-SAFE-2).
+    ///
+    /// It follows `turns`: whatever was asked for before an emergency stop never happens.
     #[must_use]
-    pub fn new(connections: Vec<Connection>, now: Timestamp) -> Self {
+    pub fn new(connections: Vec<Connection>, turns: Arc<Turns>, now: Timestamp) -> Self {
         let peers = connections.into_iter().map(Peer::new).collect();
-        let mut runtime = Self { peers };
+        let clearance = Clearance::new(turns);
+        let mut runtime = Self { peers, clearance };
         for peer in &mut runtime.peers {
-            peer.ask_again(now);
+            peer.ask_again(&runtime.clearance, now);
+            peer.switch(TrackPower::Off, &runtime.clearance, now);
         }
-        runtime.request(Request::SwitchTrackPower(TrackPower::Off), now);
         runtime
     }
 
-    /// Does what was asked for at `now`.
-    pub fn request(&mut self, request: Request, now: Timestamp) {
+    /// Does at `now` what was asked for in turn `asked`.
+    pub fn request(&mut self, request: Request, asked: Turn, now: Timestamp) {
+        self.follow_turns();
+        if request.can_start() && !self.clearance.covers(asked) {
+            return;
+        }
+        let clearance = &self.clearance;
         match request {
             Request::SwitchTrackPower(power) => {
                 for peer in &mut self.peers {
-                    peer.switch(power, now.after(CONFIRMATION_LIMIT));
+                    peer.switch(power, clearance, now);
                 }
             }
             Request::Drive(address, request) => {
                 if let Some(peer) = self.peers.iter_mut().find(|peer| peer.drives()) {
-                    peer.drive(address, request, now);
+                    peer.drive(address, request, clearance, now);
                 }
             }
             Request::Switch(address, command) => {
                 if let Some(peer) = self.peers.iter_mut().find(|peer| peer.has_accessories()) {
-                    peer.switch_accessory(address, command, now);
+                    peer.switch_accessory(address, command, clearance, now);
                 }
             }
         }
@@ -96,22 +125,32 @@ impl Runtime {
 
     /// Takes in what the backend of `connection` heard.
     pub fn hear(&mut self, connection: ConnectionId, event: Event) {
+        self.follow_turns();
         if let Some(peer) = self.peers.iter_mut().find(|peer| peer.id() == connection) {
-            peer.hear(event);
+            peer.hear(event, &self.clearance);
         }
     }
 
     /// Makes up for events that were lost: nothing is known until the command stations report again.
     pub fn recover(&mut self, now: Timestamp) {
+        self.follow_turns();
         for peer in &mut self.peers {
-            peer.ask_again(now);
+            peer.ask_again(&self.clearance, now);
         }
     }
 
     /// Gives up on everything whose time is over at `now`.
     pub fn pass_time(&mut self, now: Timestamp) {
+        self.follow_turns();
         for peer in &mut self.peers {
-            peer.pass_time(now);
+            peer.pass_time(&self.clearance, now);
+        }
+    }
+
+    /// Voids everything that was asked for before an emergency stop.
+    fn follow_turns(&mut self) {
+        if self.clearance.renew() {
+            self.peers.iter_mut().for_each(Peer::void);
         }
     }
 

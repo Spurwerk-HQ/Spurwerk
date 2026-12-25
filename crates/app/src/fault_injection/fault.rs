@@ -11,7 +11,10 @@ use std::thread;
 use std::thread::Scope;
 use std::time::Duration;
 
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::SpeedStep;
 use spwk_hal::api::TrackPower;
+use spwk_runtime::api::DrivingRequest;
 use spwk_runtime::api::Request;
 use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::QueueFlow;
@@ -65,7 +68,7 @@ impl Injection {
             Fault::FullQueues => {
                 peer.set_queue(QueueFlow::Blocked);
                 for _ in 0..FLOOD {
-                    let _taken = runtime.ask(request(TrackPower::On));
+                    ask_to_start(runtime);
                 }
                 hang_up(hang, runtime);
                 while runtime.ask(request(TrackPower::On)).is_ok() {}
@@ -92,6 +95,8 @@ impl Injection {
                 }
             }
         }
+        // They wait while the runtime hangs, and are under way otherwise.
+        ask_to_start(runtime);
         Self { is_ended }
     }
 
@@ -122,6 +127,27 @@ fn ask_until(runtime: &mut RuntimeThread, is_reached: impl Fn() -> bool) {
         let _taken = powers.next().map(|power| runtime.ask(request(power)));
         thread::sleep(POLL);
     }
+}
+
+/// Asks for what an emergency stop has to void.
+fn ask_to_start(runtime: &mut RuntimeThread) {
+    for request in [drive(), request(TrackPower::On)] {
+        let _taken = runtime.ask(request);
+    }
+}
+
+/// The locomotive that drives when the stop comes.
+pub(super) fn locomotive() -> LocomotiveAddress {
+    LocomotiveAddress::new(3).unwrap()
+}
+
+/// The speed that it is asked for.
+pub(super) fn speed() -> SpeedStep {
+    SpeedStep::new(40).unwrap()
+}
+
+pub(super) fn drive() -> Request {
+    Request::Drive(locomotive(), DrivingRequest::SetSpeed(speed()))
 }
 
 const fn request(power: TrackPower) -> Request {

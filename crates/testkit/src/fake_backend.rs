@@ -4,49 +4,38 @@
 //! A command station in memory, with the backend and the priority lane that drive it.
 
 use std::collections::VecDeque;
-use std::fmt::Arguments;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use spwk_hal::api::AccessorySupport;
-use spwk_hal::api::Alarm;
-use spwk_hal::api::AlarmKind;
-use spwk_hal::api::AlarmSink;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::Confirmation;
 use spwk_hal::api::ConnectionWatchdog;
-use spwk_hal::api::Event;
-use spwk_hal::api::EventSink;
 use spwk_hal::api::FrameGate;
-use spwk_hal::api::HEARTBEAT_LIMIT;
-use spwk_hal::api::LinkState;
-use spwk_hal::api::LocomotiveAddress;
-use spwk_hal::api::Message;
-use spwk_hal::api::MessageDirection;
-use spwk_hal::api::MessageSink;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
-use spwk_hal::api::Report;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::Ticket;
-use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
-use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Clock;
+use spwk_shared_kernel::api::TimeSlot;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::fake_backend::fake_locomotives::Locomotives;
 use crate::fake_backend::fake_station::FakeStation;
-use crate::fake_backend::fake_track::Track;
+use crate::fake_backend::station::Post;
+use crate::fake_backend::station::Ways;
 
+mod courier;
 mod fake_locomotives;
 pub(crate) mod fake_station;
 mod fake_track;
-
+mod station;
 /// How many commands wait in the queue of a [`FakeBackend`].
 const QUEUE_SIZE: usize = 64;
 
@@ -56,6 +45,8 @@ pub enum Answers {
     /// At once.
     #[default]
     AtOnce,
+    /// To everything but the stop, which it neither does nor confirms.
+    AllButStops,
     /// Not at all, as if it hung.
     Never,
 }
@@ -85,180 +76,6 @@ pub enum PeerFrame {
     Heartbeat,
 }
 
-#[derive(Debug)]
-struct Station {
-    track_power: TrackPower,
-    answers: Answers,
-    queue: QueueFlow,
-    frames: Vec<PeerFrame>,
-    /// When the last command went out.
-    taken_at: Option<Timestamp>,
-    /// When the stop of every locomotive arrived.
-    stops: Vec<Timestamp>,
-    watchdog: Watchdog,
-    locomotives: Locomotives,
-    track: Track,
-    link: LinkState,
-    ways: Option<Ways>,
-}
-
-/// The watchdog over the connection.
-#[derive(Clone, Copy, Debug)]
-struct Watchdog {
-    offer: ConnectionWatchdog,
-    state: WatchdogState,
-    heard_at: Timestamp,
-}
-
-/// The ways of a command station back to the program.
-#[derive(Debug)]
-struct Ways {
-    support: TrackPowerSupport,
-    clock: Box<dyn Clock>,
-    events: Box<dyn EventSink>,
-    alarms: Box<dyn AlarmSink>,
-    messages: Box<dyn MessageSink>,
-}
-
-impl Station {
-    /// Stops the layout when the heartbeats have ended.
-    fn watch(&mut self) {
-        let Watchdog {
-            offer,
-            state,
-            heard_at,
-        } = self.watchdog;
-        let is_waiting = offer == ConnectionWatchdog::WithHeartbeat && state == WatchdogState::On;
-        let silence = |ways: &Ways| ways.clock.now().since(heard_at);
-        let is_silent = self.ways.as_ref().map(silence) >= Some(HEARTBEAT_LIMIT);
-        if is_waiting && is_silent {
-            self.track_power = TrackPower::Off;
-        }
-    }
-
-    fn hear_heartbeat(&mut self) {
-        if let Some(ways) = &self.ways {
-            self.watchdog.heard_at = ways.clock.now();
-        }
-    }
-
-    fn now(&self) -> Option<Timestamp> {
-        self.ways.as_ref().map(|ways| ways.clock.now())
-    }
-
-    /// Whether the queue in front of it lets a command through.
-    fn is_ready(&self) -> bool {
-        match self.queue {
-            QueueFlow::Free => true,
-            QueueFlow::Blocked => false,
-            QueueFlow::OnePer(pause) => match (self.now(), self.taken_at) {
-                (Some(now), Some(taken_at)) => now.since(taken_at) >= pause,
-                _ => true,
-            },
-        }
-    }
-
-    fn take(&mut self, command: Command) {
-        if self.link == LinkState::Lost {
-            return;
-        }
-        self.taken_at = self.now();
-        self.frames.push(PeerFrame::Command(command));
-        self.note(MessageDirection::Sent, format_args!("{command:?}"));
-        if self.answers == Answers::Never {
-            return;
-        }
-        match command {
-            Command::SwitchTrackPower(power) => self.track_power = power,
-            Command::SwitchOnConnectionWatchdog => {
-                self.hear_heartbeat();
-                self.watchdog.state = WatchdogState::On;
-            }
-            Command::Locomotive(address, command) => {
-                self.locomotives.take(address, command);
-                self.report_locomotive(address);
-                return;
-            }
-            Command::Accessory(address, command) => {
-                let heard = self.track.take(address, command);
-                self.report_all(heard);
-                return;
-            }
-            Command::ReportState => self.report_all(self.track.known()),
-            _ => {}
-        }
-        self.report_power();
-        if self.watchdog.offer != ConnectionWatchdog::None {
-            self.report(Report::ConnectionWatchdog(self.watchdog.state));
-        }
-    }
-
-    /// Returns whether it confirms the stop.
-    fn stop(&mut self) -> bool {
-        if self.link == LinkState::Lost {
-            return false;
-        }
-        let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
-        self.frames.extend(stop);
-        self.stops.extend(self.now());
-        if self.answers == Answers::Never {
-            return false;
-        }
-        self.locomotives.stop();
-        self.track_power = TrackPower::Off;
-        self.report(Report::Stopped);
-        true
-    }
-
-    fn report_power(&self) {
-        let support = self.ways.as_ref().map(|ways| ways.support);
-        if support != Some(TrackPowerSupport::None) {
-            self.report(Report::TrackPower(self.track_power));
-        }
-    }
-
-    fn report_locomotive(&mut self, address: LocomotiveAddress) {
-        let reports = self.locomotives.reports(address);
-        self.report_all(reports);
-    }
-
-    fn report_all(&self, reports: impl IntoIterator<Item = Report>) {
-        for report in reports {
-            self.report(report);
-        }
-    }
-
-    fn raise(&self, kind: AlarmKind) {
-        if let Some(ways) = &self.ways {
-            let at = ways.clock.now();
-            ways.alarms.raise(Alarm { at, kind });
-        }
-    }
-
-    fn report(&self, report: Report) {
-        if self.link == LinkState::Lost {
-            return;
-        }
-        if let Some(ways) = &self.ways {
-            let at = ways.clock.now();
-            self.note(MessageDirection::Received, format_args!("{report:?}"));
-            ways.events.report(Event { at, report });
-        }
-    }
-
-    /// Tells the protocol monitor what is sent or received.
-    fn note(&self, direction: MessageDirection, text: Arguments<'_>) {
-        if let Some(ways) = &self.ways {
-            let at = ways.clock.now();
-            ways.messages.note(Message {
-                at,
-                direction,
-                text,
-            });
-        }
-    }
-}
-
 /// A backend that drives a [`FakeStation`].
 #[derive(Debug)]
 pub struct FakeBackend {
@@ -275,19 +92,22 @@ impl FakeBackend {
         station: FakeStation,
         support: TrackPowerSupport,
         clock: Box<dyn Clock>,
-        Sinks {
-            events,
-            alarms,
-            messages,
-        }: Sinks,
+        sinks: Sinks,
     ) -> (Self, FakeLane) {
+        let gate = Arc::new(FrameGate::default());
+        let heard_at = Arc::new(TimeSlot::default());
+        heard_at.fill(clock.now());
+        let under_way = Arc::default();
+        let threads = courier::start(&station, &under_way, sinks);
         let mut state = station.lock();
+        state.post = Post::default();
         state.ways = Some(Ways {
             support,
             clock,
-            events,
-            alarms,
-            messages,
+            gate: Arc::clone(&gate),
+            heard_at: Arc::clone(&heard_at),
+            threads,
+            under_way,
         });
         let capabilities = Capabilities::default()
             .with_track_power(support)
@@ -296,10 +116,10 @@ impl FakeBackend {
             .with_accessories(state.track.accessories)
             .with_feedback(state.track.feedback);
         drop(state);
-        let gate = Arc::new(FrameGate::default());
         let lane = FakeLane {
             station: station.clone(),
             gate: Arc::clone(&gate),
+            heard_at,
             is_confirmed: AtomicBool::new(false),
         };
         let backend = Self {
@@ -329,7 +149,11 @@ impl Backend for FakeBackend {
         self.capabilities
     }
 
-    fn send(&mut self, command: Command) -> Result<(), Refusal> {
+    fn ticket(&self) -> Option<Ticket> {
+        self.gate.ticket()
+    }
+
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
         let is_offered = match command {
             Command::SwitchTrackPower(_) => {
                 self.capabilities.track_power == TrackPowerSupport::Switched
@@ -346,8 +170,13 @@ impl Backend for FakeBackend {
         if !is_offered {
             return Err(Refusal::Unsupported);
         }
-        let ticket = self.gate.ticket().ok_or(Refusal::Stopped)?;
-        // What a stop voided takes no room.
+        if !self.gate.admits(ticket) {
+            return Err(Refusal::Stopped);
+        }
+        if command == Command::ReportState {
+            self.station.lock().report_link();
+        }
+        // What is void takes no room.
         self.queue.retain(|(old, _)| *old == ticket);
         if self.queue.len() >= QUEUE_SIZE {
             return Err(Refusal::Full);
@@ -363,6 +192,7 @@ impl Backend for FakeBackend {
 pub struct FakeLane {
     station: FakeStation,
     gate: Arc<FrameGate>,
+    heard_at: Arc<TimeSlot>,
     is_confirmed: AtomicBool,
 }
 
@@ -383,13 +213,21 @@ impl StopLane for FakeLane {
         Ok(())
     }
 
-    fn is_confirmed(&self) -> bool {
-        self.is_confirmed.load(Ordering::SeqCst)
+    fn confirmation(&self) -> Confirmation {
+        if self.is_confirmed.load(Ordering::SeqCst) {
+            Confirmation::Received
+        } else {
+            Confirmation::Missing
+        }
+    }
+
+    fn heard_at(&self) -> Timestamp {
+        self.heard_at.get().unwrap_or_default()
     }
 
     fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
         let mut station = self.station.lock();
-        if station.link == LinkState::Lost {
+        if !station.is_plugged_in() {
             return Err(NotWritten);
         }
         station.frames.push(PeerFrame::Heartbeat);

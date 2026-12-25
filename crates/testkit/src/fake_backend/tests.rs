@@ -3,17 +3,23 @@
 
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::DrivingSupport;
+use spwk_hal::api::Event;
+use spwk_hal::api::EventSink;
 use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::FeedbackSupport;
 use spwk_hal::api::FunctionNumber;
 use spwk_hal::api::Functions;
+use spwk_hal::api::HEARTBEAT_LIMIT;
+use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::Motion;
 use spwk_hal::api::Occupancy;
+use spwk_hal::api::TrackPower;
 use spwk_hal::api::TurnoutPosition;
 
 use super::*;
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::check_backend;
+use crate::backend_contract::send;
 use crate::fake_clock::FakeClock;
 use crate::no_alarms::NoAlarms;
 use crate::no_messages::NoMessages;
@@ -156,7 +162,10 @@ fn a_station_that_waits_for_heartbeats_stops_without_them() {
         FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sinks);
     clock.advance(HEARTBEAT_LIMIT);
     assert_eq!(station.track_power(), TrackPower::On);
-    assert_eq!(backend.send(Command::SwitchOnConnectionWatchdog), Ok(()));
+    assert_eq!(
+        send(&mut backend, Command::SwitchOnConnectionWatchdog),
+        Ok(())
+    );
     clock.advance(HEARTBEAT_LIMIT / 2);
     assert_eq!(lane.write_heartbeat(), Ok(()));
     clock.advance(HEARTBEAT_LIMIT / 2);

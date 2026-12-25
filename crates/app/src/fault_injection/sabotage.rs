@@ -9,14 +9,46 @@ use std::sync::Mutex;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::Confirmation;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::StopLane;
+use spwk_hal::api::Ticket;
+use spwk_shared_kernel::api::Timestamp;
 
+use crate::fault_injection::hang::Hang;
 use crate::operation::WiredBackend;
 
+/// A mistake between the program and a backend with its lane.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Sabotage {
+    /// The connection as the program makes it.
+    None,
+    /// The lane asks for the same lock as the backend.
+    SharedLock,
+    /// The lane puts the stop into the queue of the commands.
+    SharedQueue,
+    /// The backend sends whatever it gets, however old it is.
+    RenewedTickets,
+}
+
+impl Sabotage {
+    /// Puts `hang` and the mistake in front of the backend.
+    pub(super) fn wire(self, hang: &Hang, wired: WiredBackend) -> WiredBackend {
+        match self {
+            Self::None => hang.wire(wired),
+            Self::SharedLock => share_a_lock(hang.wire(wired)),
+            Self::SharedQueue => share_the_queue(hang.wire(wired)),
+            Self::RenewedTickets => {
+                let (backend, lane) = wired;
+                hang.wire((Box::new(RenewingBackend { backend }), lane))
+            }
+        }
+    }
+}
+
 /// A lane that asks for the same lock as the backend, which holds the lock while it hangs.
-pub(super) fn share_a_lock((backend, lane): WiredBackend) -> WiredBackend {
+fn share_a_lock((backend, lane): WiredBackend) -> WiredBackend {
     let lock = Arc::new(Mutex::new(()));
     let locked = LockedBackend {
         backend,
@@ -26,7 +58,7 @@ pub(super) fn share_a_lock((backend, lane): WiredBackend) -> WiredBackend {
 }
 
 /// A lane that puts the stop into the queue of the commands, where the next command takes it along.
-pub(super) fn share_the_queue((backend, lane): WiredBackend) -> WiredBackend {
+fn share_the_queue((backend, lane): WiredBackend) -> WiredBackend {
     let queue = Arc::new(Mutex::new(Queue {
         lane,
         has_stop: false,
@@ -36,6 +68,26 @@ pub(super) fn share_the_queue((backend, lane): WiredBackend) -> WiredBackend {
         queue: Arc::clone(&queue),
     };
     (Box::new(queued), Box::new(QueuedLane { queue }))
+}
+
+#[derive(Debug)]
+struct RenewingBackend {
+    backend: Box<dyn Backend>,
+}
+
+impl Backend for RenewingBackend {
+    fn capabilities(&self) -> Capabilities {
+        self.backend.capabilities()
+    }
+
+    fn ticket(&self) -> Option<Ticket> {
+        self.backend.ticket()
+    }
+
+    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+        let ticket = self.backend.ticket().ok_or(Refusal::Stopped)?;
+        self.backend.send(command, ticket)
+    }
 }
 
 #[derive(Debug)]
@@ -49,9 +101,13 @@ impl Backend for LockedBackend {
         self.backend.capabilities()
     }
 
-    fn send(&mut self, command: Command) -> Result<(), Refusal> {
+    fn ticket(&self) -> Option<Ticket> {
+        self.backend.ticket()
+    }
+
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
         let _held = self.lock.lock().unwrap();
-        self.backend.send(command)
+        self.backend.send(command, ticket)
     }
 }
 
@@ -75,8 +131,12 @@ impl StopLane for LockedLane {
         self.lane.write_stop()
     }
 
-    fn is_confirmed(&self) -> bool {
-        self.lane.is_confirmed()
+    fn confirmation(&self) -> Confirmation {
+        self.lane.confirmation()
+    }
+
+    fn heard_at(&self) -> Timestamp {
+        self.lane.heard_at()
     }
 
     fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
@@ -105,14 +165,18 @@ impl Backend for QueueBackend {
         self.backend.capabilities()
     }
 
-    fn send(&mut self, command: Command) -> Result<(), Refusal> {
+    fn ticket(&self) -> Option<Ticket> {
+        self.backend.ticket()
+    }
+
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
         let mut queue = self.queue.lock().unwrap();
         if queue.has_stop {
             let _written = queue.lane.write_stop();
         }
         // The lane waits for the queue alone, not for a lock.
         drop(queue);
-        self.backend.send(command)
+        self.backend.send(command, ticket)
     }
 }
 
@@ -135,8 +199,12 @@ impl StopLane for QueuedLane {
         Ok(())
     }
 
-    fn is_confirmed(&self) -> bool {
-        self.queue.lock().unwrap().lane.is_confirmed()
+    fn confirmation(&self) -> Confirmation {
+        self.queue.lock().unwrap().lane.confirmation()
+    }
+
+    fn heard_at(&self) -> Timestamp {
+        self.queue.lock().unwrap().lane.heard_at()
     }
 
     fn write_heartbeat(&mut self) -> Result<(), NotWritten> {

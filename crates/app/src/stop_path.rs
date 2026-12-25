@@ -24,21 +24,27 @@ use spwk_hal::api::AlarmSink;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::StopLane;
+use spwk_hal::api::Turns;
 use spwk_shared_kernel::api::Clock;
 use spwk_ui::api::StopDesk;
 use spwk_ui::api::StopTrigger;
 
 use crate::latest_value::Latest;
 use crate::latest_value::latest_value;
-use crate::stop_path::slots::AlarmSlots;
+use crate::stop_path::alarm_slots::AlarmSlots;
 use crate::stop_path::slots::Slots;
-use crate::stop_path::slots::Waker;
+use crate::stop_path::waker::Waker;
 
+mod alarm_slots;
+mod cause_slot;
+mod lane_slot;
 mod lane_thread;
 mod latch_thread;
+mod life_slot;
 mod priority;
 mod slots;
 mod timer_thread;
+mod waker;
 
 /// How often someone who waits for a stop looks at it.
 const SETTLED_POLL: Duration = Duration::from_millis(5);
@@ -55,9 +61,10 @@ pub(crate) struct Lane {
 }
 
 /// The ways for the alarms of the backends, which exist before the path does.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct AlarmInbox {
     latch: Arc<Waker>,
+    turns: Arc<Turns>,
 }
 
 /// The way of a backend's alarms to the latch.
@@ -123,9 +130,18 @@ pub(crate) enum StopOutcome {
 }
 
 impl AlarmInbox {
+    /// The ways of a path whose stops are turns of `turns`.
+    pub(crate) fn new(turns: Arc<Turns>) -> Self {
+        Self {
+            latch: Arc::default(),
+            turns,
+        }
+    }
+
     /// The way for the alarms of `connection`, and their slots for its [`Lane`].
     pub(crate) fn sink(&self, connection: ConnectionId) -> (Box<dyn AlarmSink>, Arc<AlarmSlots>) {
-        let slots = Arc::new(AlarmSlots::new(connection, Arc::clone(&self.latch)));
+        let (latch, turns) = (Arc::clone(&self.latch), Arc::clone(&self.turns));
+        let slots = Arc::new(AlarmSlots::new(connection, latch, turns));
         (Box::new(LatchAlarms(Arc::clone(&slots))), slots)
     }
 }
@@ -146,6 +162,7 @@ impl StopPath {
         let latch = Latch::new(backends);
         let slots = Arc::new(Slots::new(
             inbox.latch,
+            inbox.turns,
             lanes
                 .iter()
                 .map(|lane| (lane.watchdog, Arc::clone(&lane.alarms))),

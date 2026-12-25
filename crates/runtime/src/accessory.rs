@@ -5,12 +5,12 @@
 
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::AccessoryCommand;
-use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::TurnoutPosition;
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::line::Line;
 use crate::runtime::CONFIRMATION_LIMIT;
 use crate::snapshot::AccessoryState;
 
@@ -50,9 +50,9 @@ impl Accessory {
     }
 
     /// Forgets everything and asks for its state again.
-    pub(crate) fn follow(&mut self, backend: &mut dyn Backend, now: Timestamp) {
+    pub(crate) fn follow(&mut self, line: &mut Line<'_>, now: Timestamp) {
         self.lose();
-        let asked = self.send(backend, AccessoryCommand::Follow);
+        let asked = self.send(line, AccessoryCommand::Follow);
         let is_worth_repeating = asked.is_err_and(|refusal| refusal != Refusal::Unsupported);
         self.asks_at = is_worth_repeating.then(|| now.after(CONFIRMATION_LIMIT));
     }
@@ -62,13 +62,8 @@ impl Accessory {
         *self = Self::new(self.address);
     }
 
-    pub(crate) fn set(
-        &mut self,
-        position: TurnoutPosition,
-        backend: &mut dyn Backend,
-        now: Timestamp,
-    ) {
-        match self.send(backend, AccessoryCommand::Set(position)) {
+    pub(crate) fn set(&mut self, position: TurnoutPosition, line: &mut Line<'_>, now: Timestamp) {
+        match self.send(line, AccessoryCommand::Set(position)) {
             Ok(()) => {
                 let deadline = now.after(CONFIRMATION_LIMIT);
                 self.told = Some(Told { position, deadline });
@@ -83,8 +78,8 @@ impl Accessory {
         self.told.take_if(|told| Some(told.position) == position);
     }
 
-    /// The emergency stop is in effect: what was asked for before is void.
-    pub(crate) const fn halt(&mut self) {
+    /// An emergency stop came in between: what was asked for before is void.
+    pub(crate) const fn void(&mut self) {
         self.told = None;
     }
 
@@ -94,13 +89,13 @@ impl Accessory {
     }
 
     /// Gives up on what was not confirmed; nothing is known until the command station reports.
-    pub(crate) fn pass_time(&mut self, backend: &mut dyn Backend, now: Timestamp) {
+    pub(crate) fn pass_time(&mut self, line: &mut Line<'_>, now: Timestamp) {
         if self.deadline().is_some_and(|deadline| deadline <= now) {
-            self.follow(backend, now);
+            self.follow(line, now);
         }
     }
 
-    fn send(&self, backend: &mut dyn Backend, command: AccessoryCommand) -> Result<(), Refusal> {
-        backend.send(Command::Accessory(self.address, command))
+    fn send(&self, line: &mut Line<'_>, command: AccessoryCommand) -> Result<(), Refusal> {
+        line.send(Command::Accessory(self.address, command))
     }
 }

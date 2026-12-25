@@ -11,3 +11,4 @@ mod length;
 mod message_id;
 mod object_id;
 mod scale;
+mod time_slot;

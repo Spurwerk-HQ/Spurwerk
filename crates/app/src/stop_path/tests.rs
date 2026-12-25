@@ -10,7 +10,6 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
-use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
@@ -21,10 +20,13 @@ use spwk_testkit::api::FakeStation;
 use spwk_testkit::api::NoMessages;
 use spwk_testkit::api::PeerFrame;
 use spwk_testkit::api::QueueFlow;
-use spwk_testkit::api::measure_alone;
 
 use super::*;
 use crate::system_clock::SystemClock;
+
+mod loss;
+mod monitor;
+mod supervision;
 
 const PATIENCE: Duration = Duration::from_secs(10);
 const ON: Command = Command::SwitchTrackPower(TrackPower::On);
@@ -36,13 +38,22 @@ impl EventSink for Deaf {
     fn report(&self, _event: Event) {}
 }
 
+/// How late a stop may start here, on a busy computer or a virtual one that wakes its threads late. The
+/// fault-injection suite measures the exact time.
+const LATENESS: Duration = Duration::from_millis(500);
+
+fn send(backend: &mut FakeBackend, command: Command) -> Result<(), Refusal> {
+    let ticket = backend.ticket().ok_or(Refusal::Stopped)?;
+    backend.send(command, ticket)
+}
+
 /// Runs `test` with the path to one backend per station.
 fn with_path(
     stations: &[&FakeStation],
     test: impl FnOnce(StartedPath<SystemClock>, Vec<FakeBackend>),
 ) {
     let clock = SystemClock::new();
-    let inbox = AlarmInbox::default();
+    let inbox = AlarmInbox::new(Arc::default());
     let connect = |(number, station): (u16, &&FakeStation)| {
         let station = FakeStation::clone(station);
         let support = TrackPowerSupport::Switched;
@@ -98,7 +109,7 @@ fn a_trigger_stops_every_backend_until_the_user_releases_it() {
         assert_eq!(path.state().stop, None);
         first.set_queue(QueueFlow::Blocked);
         for backend in &mut backends {
-            assert_eq!(backend.send(ON), Ok(()));
+            assert_eq!(send(backend, ON), Ok(()));
         }
         trigger.trigger(StopInput::Shortcut);
         trigger.trigger(StopInput::Control);
@@ -106,7 +117,7 @@ fn a_trigger_stops_every_backend_until_the_user_releases_it() {
         let stop = path.state().stop.unwrap();
         for (station, backend) in [&first, &second].into_iter().zip(&mut backends) {
             assert_eq!(station.track_power(), TrackPower::Off);
-            assert_eq!(backend.send(ON), Err(Refusal::Stopped));
+            assert_eq!(send(backend, ON), Err(Refusal::Stopped));
         }
 
         path.release(stop.number);
@@ -114,7 +125,7 @@ fn a_trigger_stops_every_backend_until_the_user_releases_it() {
         first.set_queue(QueueFlow::Free);
         let end = Instant::now() + PATIENCE;
         for backend in &mut backends {
-            while backend.send(Command::ReportState).is_err() {
+            while send(backend, Command::ReportState).is_err() {
                 assert!(Instant::now() < end, "the lane keeps the connection");
                 thread::yield_now();
             }
@@ -200,77 +211,6 @@ fn without_a_command_station_nobody_waits() {
     });
 }
 
-/// How often a thread in a test gives a sign of life.
-const BEAT_PAUSE: Duration = Duration::from_millis(100);
-
-/// How late a stop may start here, on a busy computer or a virtual one that wakes its threads late. The
-/// fault-injection suite measures the exact time.
-const LATENESS: Duration = Duration::from_millis(500);
-
-#[test]
-fn a_thread_that_falls_silent_stops_the_layout_at_its_limit() {
-    for silent in Watched::ALL {
-        let station = FakeStation::new(TrackPower::On);
-        let measure = |started: StartedPath<SystemClock>, _backends| {
-            let StartedPath {
-                mut path, hearts, ..
-            } = started;
-            let start = Instant::now();
-            hearts.runtime.beat();
-            hearts.windows.beat();
-            while path.state().stop.is_none() {
-                assert!(start.elapsed() < PATIENCE, "no stop");
-                if silent != Watched::Runtime {
-                    hearts.runtime.beat();
-                }
-                if silent != Watched::Windows {
-                    hearts.windows.beat();
-                }
-                thread::sleep(BEAT_PAUSE);
-            }
-            let elapsed = start.elapsed();
-            assert!(elapsed >= silent.limit(), "{silent:?} {elapsed:?}");
-            assert!(
-                elapsed < silent.limit() + BEAT_PAUSE + LATENESS,
-                "{elapsed:?}"
-            );
-            let stop = path.state().stop.unwrap();
-            assert_eq!(stop.cause, StopCause::Silence(silent));
-            wait_for(&mut path, is_confirmed);
-            assert_eq!(station.track_power(), TrackPower::Off);
-        };
-        measure_alone(|| with_path(&[&station], measure));
-    }
-}
-
-#[test]
-fn nobody_is_watched_without_a_command_station() {
-    with_path(&[], |started, _backends| {
-        let StartedPath {
-            mut path, hearts, ..
-        } = started;
-        hearts.runtime.beat();
-        thread::sleep(Watched::Runtime.limit() + LATENESS);
-        assert_eq!(path.state().stop, None);
-    });
-}
-
-#[test]
-fn a_command_station_that_waits_for_signs_of_life_gets_them_until_the_path_ends() {
-    let station = FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
-    with_path(&[&station], |started, mut backends| {
-        let on = Command::SwitchOnConnectionWatchdog;
-        assert_eq!(backends[0].send(on), Ok(()));
-        thread::sleep(2 * HEARTBEAT_LIMIT);
-        assert_eq!(station.track_power(), TrackPower::On);
-        let beats = |frame: &&PeerFrame| **frame == PeerFrame::Heartbeat;
-        assert!(station.frames().iter().filter(beats).count() > 4);
-        drop(started);
-        thread::sleep(HEARTBEAT_LIMIT + LATENESS);
-        assert_eq!(station.track_power(), TrackPower::Off);
-    });
-}
-
 fn is_released(state: &LatchState) -> bool {
     state.stop.is_none()
 }
@@ -292,47 +232,6 @@ fn a_stop_at_one_command_station_stops_every_other() {
         wait_for(&mut started.path, is_released);
         thread::sleep(LATENESS);
         assert_eq!(started.path.state().stop, None);
-    });
-}
-
-#[test]
-fn a_lost_command_station_stops_the_layout_and_gets_the_stop_when_it_returns() {
-    let (lost, other) = (
-        FakeStation::new(TrackPower::On),
-        FakeStation::new(TrackPower::On),
-    );
-    with_path(&[&lost, &other], |mut started, mut backends| {
-        lost.cut();
-        let halfway = [LaneProgress::Lost, LaneProgress::Confirmed];
-        wait_for(&mut started.path, |state| progress(state) == halfway);
-        let stop = started.path.state().stop.unwrap();
-        assert_eq!(stop.cause, StopCause::LostConnection(ConnectionId::new(1)));
-        assert_eq!(lost.track_power(), TrackPower::On, "nothing reaches it");
-
-        started.path.release(stop.number);
-        wait_for(&mut started.path, is_released);
-        assert_eq!(backends[0].send(ON), Err(Refusal::Stopped));
-        lost.restore();
-        let end = Instant::now() + PATIENCE;
-        while lost.track_power() != TrackPower::Off {
-            assert!(Instant::now() < end, "{:?}", lost.frames());
-            thread::sleep(Duration::from_millis(1));
-        }
-        assert_eq!(started.path.state().stop, None);
-    });
-}
-
-#[test]
-fn a_command_station_that_is_lost_without_track_power_stops_nothing() {
-    let (lost, other) = (
-        FakeStation::new(TrackPower::Off),
-        FakeStation::new(TrackPower::On),
-    );
-    with_path(&[&lost, &other], |mut started, _backends| {
-        lost.cut();
-        thread::sleep(LATENESS);
-        assert_eq!(started.path.state().stop, None);
-        assert_eq!(other.track_power(), TrackPower::On);
     });
 }
 

@@ -24,7 +24,9 @@ pub struct Sinks {
 
 /// Takes the alarms of one backend, on a channel of its own.
 ///
-/// The backend raises an alarm where it reads the connection, before any queue.
+/// The backend raises an alarm where it reads the connection, before any queue. It calls none of
+/// its sinks while it holds a lock or the mark of a frame, so that a sink that hangs holds nothing
+/// up.
 pub trait AlarmSink: Debug + Send {
     /// Hands `alarm` on without waiting.
     fn raise(&self, alarm: Alarm);

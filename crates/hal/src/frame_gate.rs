@@ -4,8 +4,10 @@
 //! The hand-over of a connection between the queue writer and the priority lane.
 
 use std::sync::atomic::AtomicBool;
-use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
+
+use crate::turns::Turn;
+use crate::turns::Turns;
 
 /// Lets the priority lane take a connection from its one queue writer at the next frame boundary,
 /// without a lock.
@@ -15,18 +17,21 @@ use std::sync::atomic::Ordering;
 /// sees the other.
 #[derive(Debug, Default)]
 pub struct FrameGate {
-    /// Even while the queue has the connection and odd while the lane has it.
-    turn: AtomicU64,
+    /// Free while the queue has the connection, and a stop while the lane has it.
+    turns: Turns,
     is_in_frame: AtomicBool,
 }
 
-/// Lets one command through the gate until the lane next takes the connection.
+/// Lets commands through the gate until the lane next takes the connection or the peer is lost.
+///
+/// Whoever sends a command takes the ticket before looking whether the command is still wanted: a
+/// stop that comes after the look voids the ticket.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Ticket(u64);
+pub struct Ticket(Turn);
 
 /// Marks the frame that the queue writer writes until it is dropped.
 ///
-/// The writer never waits while it holds the mark.
+/// The writer never waits and calls no sink while it holds the mark.
 #[derive(Debug)]
 #[must_use = "the frame is only marked while this lives"]
 pub struct FrameMark<'a> {
@@ -37,8 +42,14 @@ impl FrameGate {
     /// The ticket of a new command, or `None` while the lane has the connection.
     #[must_use]
     pub fn ticket(&self) -> Option<Ticket> {
-        let turn = self.turn.load(Ordering::SeqCst);
-        turn.is_multiple_of(2).then_some(Ticket(turn))
+        let turn = self.turns.now();
+        turn.is_free().then_some(Ticket(turn))
+    }
+
+    /// Whether `ticket` still lets a command through.
+    #[must_use]
+    pub fn admits(&self, ticket: Ticket) -> bool {
+        self.turns.now() == ticket.0
     }
 
     /// Marks the frame of the command with `ticket`, or returns `None` when the command is void.
@@ -47,12 +58,12 @@ impl FrameGate {
     pub fn enter(&self, ticket: Ticket) -> Option<FrameMark<'_>> {
         self.is_in_frame.store(true, Ordering::SeqCst);
         let mark = FrameMark { gate: self };
-        (self.turn.load(Ordering::SeqCst) == ticket.0).then_some(mark)
+        self.admits(ticket).then_some(mark)
     }
 
     /// Takes the connection for the lane and voids every ticket.
     pub fn hold(&self) {
-        self.turn.fetch_or(1, Ordering::SeqCst);
+        self.turns.begin_stop();
     }
 
     /// Whether no frame of the queue is being written.
@@ -63,9 +74,13 @@ impl FrameGate {
 
     /// Gives the connection back to the queue.
     pub fn release(&self) {
-        if self.ticket().is_none() {
-            self.turn.fetch_add(1, Ordering::SeqCst);
-        }
+        self.turns.end_stop();
+    }
+
+    /// Voids every ticket, because the connection was lost or returned; the lane and the queue keep
+    /// what they have.
+    pub fn void_tickets(&self) {
+        self.turns.void();
     }
 }
 
@@ -111,5 +126,19 @@ mod tests {
         assert!(gate.enter(old).is_none());
         let new = gate.ticket().unwrap();
         assert!(gate.enter(new).is_some());
+    }
+
+    #[test]
+    fn what_waited_when_the_connection_was_lost_stays_void() {
+        let gate = FrameGate::default();
+        let old = gate.ticket().unwrap();
+        gate.void_tickets();
+        assert!(!gate.admits(old));
+        assert!(gate.enter(old).is_none());
+        let new = gate.ticket().unwrap();
+        assert!(gate.enter(new).is_some());
+        gate.hold();
+        gate.void_tickets();
+        assert_eq!(gate.ticket(), None, "the lane keeps the connection");
     }
 }

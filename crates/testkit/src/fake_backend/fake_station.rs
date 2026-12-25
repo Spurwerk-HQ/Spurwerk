@@ -6,11 +6,15 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
-use std::sync::PoisonError;
+use std::sync::Weak;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
+use std::thread;
+use std::time::Duration;
+use std::time::Instant;
 
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::AccessorySupport;
-use spwk_hal::api::AlarmKind;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Detection;
@@ -18,25 +22,22 @@ use spwk_hal::api::DrivingSupport;
 use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::FeedbackSupport;
 use spwk_hal::api::Functions;
-use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::Motion;
 use spwk_hal::api::Occupancy;
 use spwk_hal::api::Presence;
-use spwk_hal::api::Report;
 use spwk_hal::api::TrackPower;
-use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::TurnoutPosition;
-use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::fake_backend::Answers;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
-use crate::fake_backend::Station;
-use crate::fake_backend::Watchdog;
-use crate::fake_backend::fake_locomotives::Locomotives;
-use crate::fake_backend::fake_track::Track;
+use crate::fake_backend::station::Post;
+use crate::fake_backend::station::Station;
+
+/// How long the sinks may take for what the command station said.
+const SETTLE_LIMIT: Duration = Duration::from_secs(10);
 
 /// The command station behind a [`FakeBackend`], as someone standing next to it sees it; its
 /// clones are the same one.
@@ -52,23 +53,7 @@ impl FakeStation {
     #[must_use]
     pub fn new(track_power: TrackPower) -> Self {
         Self {
-            state: Arc::new(Mutex::new(Station {
-                track_power,
-                answers: Answers::default(),
-                queue: QueueFlow::default(),
-                frames: Vec::new(),
-                taken_at: None,
-                stops: Vec::new(),
-                watchdog: Watchdog {
-                    offer: ConnectionWatchdog::default(),
-                    state: WatchdogState::Off,
-                    heard_at: Timestamp::default(),
-                },
-                locomotives: Locomotives::default(),
-                track: Track::default(),
-                link: LinkState::Up,
-                ways: None,
-            })),
+            state: Arc::new(Mutex::new(Station::new(track_power))),
         }
     }
 
@@ -155,32 +140,35 @@ impl FakeStation {
 
     /// Presses the stop key at the command station itself.
     pub fn press_stop_key(&self) {
-        let mut station = self.lock();
-        station.locomotives.stop();
-        station.track_power = TrackPower::Off;
-        station.raise(AlarmKind::StopHeld);
-        station.report(Report::Stopped);
+        self.lock().hold_own_stop();
     }
 
     /// Cuts the connection; the backend notices it at once. The layout goes on as it is.
     pub fn cut(&self) {
-        let mut station = self.lock();
-        let is_known = station
-            .ways
-            .as_ref()
-            .is_some_and(|ways| ways.support != TrackPowerSupport::None);
-        let track_power = is_known.then_some(station.track_power);
-        station.raise(AlarmKind::ConnectionLost { track_power });
-        station.report(Report::Link(LinkState::Lost));
-        station.link = LinkState::Lost;
+        self.lock().cut();
     }
 
     /// Restores the connection.
     pub fn restore(&self) {
+        self.lock().plug_in();
+    }
+
+    /// Waits until the program has heard everything that the command station said.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a sink does not return.
+    pub fn settle(&self) {
+        let end = Instant::now() + SETTLE_LIMIT;
         let mut station = self.lock();
-        station.link = LinkState::Up;
-        station.raise(AlarmKind::ConnectionReturned);
-        station.report(Report::Link(LinkState::Up));
+        station.poll();
+        while !station.is_heard() {
+            station.wake_couriers();
+            drop(station);
+            assert!(Instant::now() < end, "a sink does not return");
+            thread::yield_now();
+            station = self.lock();
+        }
     }
 
     /// The power that its track has.
@@ -229,9 +217,47 @@ impl FakeStation {
         self.lock().frames.iter().filter_map(command).collect()
     }
 
+    /// Takes what waits with `take` and hands it over one after another, while nobody holds the
+    /// command station. `under_way` names the connection.
+    pub(super) fn deliver<T>(
+        &self,
+        under_way: &Arc<AtomicUsize>,
+        take: fn(&mut Post) -> Vec<T>,
+        hand_over: impl Fn(T),
+    ) {
+        let mut station = self.lock();
+        if !station.is_present(under_way) {
+            return;
+        }
+        let items = take(&mut station.post);
+        under_way.fetch_add(1, Ordering::SeqCst);
+        drop(station);
+        items.into_iter().for_each(hand_over);
+        under_way.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    pub(super) fn downgrade(&self) -> WeakStation {
+        WeakStation(Arc::downgrade(&self.state))
+    }
+
+    #[expect(
+        clippy::expect_used,
+        reason = "a command station that broke has to fail the test"
+    )]
     pub(super) fn lock(&self) -> MutexGuard<'_, Station> {
-        let mut station = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut station = self.state.lock().expect("no thread panics with it");
         station.watch();
         station
+    }
+}
+
+/// Reaches a command station that someone else keeps.
+#[derive(Clone, Debug)]
+pub(super) struct WeakStation(Weak<Mutex<Station>>);
+
+impl WeakStation {
+    pub(super) fn upgrade(&self) -> Option<FakeStation> {
+        let state = self.0.upgrade()?;
+        Some(FakeStation { state })
     }
 }

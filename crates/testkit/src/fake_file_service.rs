@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
-use std::sync::PoisonError;
 
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
@@ -35,8 +34,12 @@ impl FakeFileService {
         self.files().len()
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "a folder that broke has to fail the test"
+    )]
     fn files(&self) -> MutexGuard<'_, BTreeMap<FileLocation, Vec<u8>>> {
-        self.files.lock().unwrap_or_else(PoisonError::into_inner)
+        self.files.lock().expect("no thread panics with it")
     }
 }
 

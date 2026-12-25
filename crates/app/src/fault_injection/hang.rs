@@ -12,6 +12,8 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
 use spwk_hal::api::Refusal;
+use spwk_hal::api::Ticket;
+use spwk_hal::api::TrackPower;
 use spwk_shared_kernel::api::Clock as _;
 use spwk_shared_kernel::api::Timestamp;
 
@@ -23,7 +25,7 @@ enum Phase {
     /// Calls pass.
     #[default]
     Free,
-    /// The next call hangs.
+    /// The next call that switches the track power on hangs.
     Armed,
     /// A call hangs.
     Hanging,
@@ -58,7 +60,7 @@ impl Hang {
         (Box::new(hanging), lane)
     }
 
-    /// Lets the next call hang.
+    /// Lets the next call hang that switches the track power on.
     pub(super) fn arm(&self) {
         *self.phase() = Phase::Armed;
     }
@@ -78,14 +80,9 @@ impl Hang {
         self.state.1.notify_all();
     }
 
-    /// Ends the hang when the result is dropped.
-    pub(super) fn end_with_this(&self) -> impl Drop {
-        EndOfHang(self.clone())
-    }
-
-    fn pass(&self) {
+    fn pass(&self, command: Command) {
         let mut phase = self.phase();
-        if *phase == Phase::Armed {
+        if *phase == Phase::Armed && command == Command::SwitchTrackPower(TrackPower::On) {
             *phase = Phase::Hanging;
         }
         while *phase == Phase::Hanging {
@@ -96,14 +93,6 @@ impl Hang {
 
     fn phase(&self) -> MutexGuard<'_, Phase> {
         self.state.0.lock().unwrap()
-    }
-}
-
-struct EndOfHang(Hang);
-
-impl Drop for EndOfHang {
-    fn drop(&mut self) {
-        self.0.end();
     }
 }
 
@@ -118,8 +107,12 @@ impl Backend for HangingBackend {
         self.backend.capabilities()
     }
 
-    fn send(&mut self, command: Command) -> Result<(), Refusal> {
-        self.hang.pass();
-        self.backend.send(command)
+    fn ticket(&self) -> Option<Ticket> {
+        self.backend.ticket()
+    }
+
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
+        self.hang.pass(command);
+        self.backend.send(command, ticket)
     }
 }

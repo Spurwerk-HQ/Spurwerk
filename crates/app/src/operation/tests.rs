@@ -5,6 +5,7 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
+use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
@@ -18,8 +19,10 @@ use spwk_testkit::api::PeerFrame;
 use spwk_ui::api::LastStop as _;
 use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopDesk as _;
+use spwk_ui::api::Supervision as _;
 
 use super::*;
+use crate::runtime_thread::LayoutState;
 use crate::session_end;
 use crate::session_end::WindowsEnd;
 use crate::stop_path::StopOutcome;
@@ -48,6 +51,11 @@ fn operate(
         };
         let mut operation = start(scope, clock, vec![plug]).unwrap();
         wait_for(&mut operation, LayoutPower::Off);
+        let end = Instant::now() + PATIENCE;
+        while operation.runtime.layout().state() != LayoutState::Off {
+            assert!(Instant::now() < end, "the runtime is not at rest");
+            thread::sleep(Duration::from_millis(1));
+        }
         if power == TrackPower::On {
             let on = Request::SwitchTrackPower(TrackPower::On);
             assert_eq!(operation.runtime.ask(on), Ok(()));
@@ -139,4 +147,24 @@ fn windows_that_go_stop_only_a_layout_that_may_run_on() {
             assert_eq!(station.track_power(), TrackPower::Off);
         });
     }
+}
+
+/// Nothing but the missing answers says that the connection is lost.
+#[test]
+fn a_command_station_that_falls_silent_stops_the_layout() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |operation| {
+        station.set_answers(Answers::Never);
+        let off = Request::SwitchTrackPower(TrackPower::Off);
+        assert_eq!(operation.runtime.ask(off), Ok(()));
+        let end = Instant::now() + PATIENCE;
+        while operation.stop.state().stop.is_none() {
+            assert!(Instant::now() < end, "{:?}", station.frames());
+            operation.windows.beat();
+            thread::sleep(Duration::from_millis(1));
+        }
+        let stop = operation.stop.state().stop.unwrap();
+        let lost = StopCause::LostConnection(ConnectionId::new(1));
+        assert_eq!(stop.cause, lost);
+    });
 }

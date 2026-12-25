@@ -9,6 +9,7 @@
 mod accessory;
 pub mod api;
 mod connection;
+mod line;
 mod locomotive;
 mod runtime;
 mod snapshot;

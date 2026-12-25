@@ -16,6 +16,7 @@ use crate::feedback::Detection;
 use crate::feedback::FeedbackInput;
 use crate::feedback::Occupancy;
 use crate::feedback::Presence;
+use crate::frame_gate::Ticket;
 use crate::function::Functions;
 use crate::locomotive::LocomotiveAddress;
 use crate::locomotive::LocomotiveCommand;
@@ -29,14 +30,19 @@ pub trait Backend: Debug + Send {
     /// What the backend offers, the same during its whole life.
     fn capabilities(&self) -> Capabilities;
 
-    /// Queues `command` behind the ones before it.
+    /// The ticket of the commands that are sent next, or `None` while the emergency stop has the
+    /// connection.
+    fn ticket(&self) -> Option<Ticket>;
+
+    /// Queues `command` behind the ones before it, unless its `ticket` is void. It is written only
+    /// if the ticket is not void by then either.
     ///
     /// The command has taken effect only once an event says so (R-SAFE-4).
     ///
     /// # Errors
     ///
     /// Returns [`Refusal`] when the peer will never get the command.
-    fn send(&mut self, command: Command) -> Result<(), Refusal>;
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal>;
 }
 
 /// What a backend can be asked to do.
@@ -44,7 +50,7 @@ pub trait Backend: Debug + Send {
 #[non_exhaustive]
 pub enum Command {
     /// Reports the present state of everything the backend can report, except what has to be
-    /// followed.
+    /// followed. The backend itself reports whether the peer answers, also while it does not.
     ReportState,
     /// Switches the power of the track.
     SwitchTrackPower(TrackPower),
@@ -66,8 +72,8 @@ pub enum Refusal {
     /// Too many commands are waiting.
     #[error("too many commands are waiting")]
     Full,
-    /// The emergency stop has the connection until it is released.
-    #[error("the emergency stop is active")]
+    /// The ticket is void: the emergency stop took the connection, or the peer was lost.
+    #[error("an emergency stop or a lost connection came in between")]
     Stopped,
 }
 
@@ -116,7 +122,8 @@ pub enum LinkState {
     Lost,
 }
 
-/// Takes the events of one backend in their order.
+/// Takes the events of one backend in their order. The backend holds neither a lock nor the mark of
+/// a frame while it calls it.
 pub trait EventSink: Debug + Send {
     /// Hands `event` on without waiting.
     fn report(&self, event: Event);

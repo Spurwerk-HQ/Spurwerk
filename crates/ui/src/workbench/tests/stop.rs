@@ -6,6 +6,7 @@ use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_emergency_stop::api::Heard;
 use spwk_emergency_stop::api::LaneDuty;
 use spwk_emergency_stop::api::LaneStep;
 use spwk_emergency_stop::api::Latch;
@@ -13,6 +14,7 @@ use spwk_emergency_stop::api::LatchState;
 use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
+use spwk_emergency_stop::api::StopOrder;
 use spwk_emergency_stop::api::Watched;
 use spwk_emergency_stop::api::cause_of_alarm;
 use spwk_hal::api::Alarm;
@@ -20,6 +22,7 @@ use spwk_hal::api::AlarmKind;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
+use spwk_hal::api::Turns;
 use spwk_shared_kernel::api::Clock;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeClock;
@@ -36,6 +39,9 @@ use crate::stop_desk::StopTrigger;
 #[derive(Debug)]
 pub(super) struct Desk {
     latch: Latch,
+    turns: Arc<Turns>,
+    /// The last stop.
+    order: Option<StopOrder>,
     lanes: Vec<(ConnectionId, FakeLane, LaneDuty)>,
     inputs: (Sender<StopInput>, Receiver<StopInput>),
     /// What the one command station raises.
@@ -69,6 +75,7 @@ impl Desk {
     pub(super) fn new(
         lanes: Vec<(ConnectionId, String, FakeLane)>,
         alarms: Receiver<Alarm>,
+        turns: Arc<Turns>,
         clock: FakeClock,
     ) -> Self {
         let names = lanes.iter().map(|(id, name, _)| (*id, name.clone()));
@@ -76,6 +83,8 @@ impl Desk {
         let lane = |(id, _, lane)| (id, lane, LaneDuty::default());
         Self {
             latch,
+            turns,
+            order: None,
             lanes: lanes.into_iter().map(lane).collect(),
             inputs: mpsc::channel(),
             alarms,
@@ -109,9 +118,21 @@ impl StopDesk for Desk {
                 }
             }
         }
+        if let Some(number) = self.latch.stop() {
+            self.turns.begin_stop();
+            self.order = Some(StopOrder::Active(number));
+        } else {
+            self.turns.end_stop();
+            let released = |order: StopOrder| StopOrder::Released(order.number());
+            self.order = self.order.map(released);
+        }
         for (id, lane, duty) in &mut self.lanes {
             loop {
-                match duty.next(self.latch.stop(), lane.is_confirmed(), self.clock.now()) {
+                let heard = Heard {
+                    confirmation: lane.confirmation(),
+                    at: lane.heard_at(),
+                };
+                match duty.next(self.order, heard, self.clock.now()) {
                     LaneStep::Hold => lane.hold(),
                     LaneStep::Write => {
                         if lane.write_stop().is_ok() {

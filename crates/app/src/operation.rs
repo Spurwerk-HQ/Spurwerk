@@ -7,12 +7,14 @@ use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::io;
+use std::sync::Arc;
 use std::thread::Scope;
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
+use spwk_hal::api::Turns;
 use spwk_runtime::api::Connection;
 use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock;
@@ -79,8 +81,9 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
     clock: C,
     plugs: Vec<Plug<'_>>,
 ) -> io::Result<Operation<C>> {
-    let inbox = RuntimeInbox::new();
-    let alarm_inbox = AlarmInbox::default();
+    let turns = Arc::<Turns>::default();
+    let inbox = RuntimeInbox::new(Arc::clone(&turns));
+    let alarm_inbox = AlarmInbox::new(turns);
     let messages = MessageInbox::new();
     let plug_in = |plug: Plug<'_>| {
         let Plug {

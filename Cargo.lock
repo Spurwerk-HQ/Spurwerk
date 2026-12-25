@@ -3532,6 +3532,8 @@ name = "spwk-app"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "eframe",
+ "egui_kittest",
  "spwk-data-root",
  "spwk-emergency-stop",
  "spwk-format-project",
@@ -3547,6 +3549,7 @@ dependencies = [
  "spwk-testkit",
  "spwk-theme",
  "spwk-ui",
+ "spwk-ui-kit",
  "thiserror 2.0.21",
  "thread-priority",
 ]

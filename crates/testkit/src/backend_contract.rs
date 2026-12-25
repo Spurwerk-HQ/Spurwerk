@@ -13,6 +13,7 @@ use std::time::Instant;
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::Confirmation;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
@@ -113,8 +114,14 @@ pub trait BackendFixture {
     /// Cuts the connection for as long as it takes the backend to count it as lost.
     fn cut(&self);
 
-    /// Lets the peer answer again after [`cut`](Self::cut).
+    /// Lets the peer answer again after [`cut`](Self::cut) or [`hang`](Self::hang).
     fn restore(&self);
+}
+
+/// Sends `command` with a ticket of this moment.
+pub(crate) fn send(backend: &mut impl Backend, command: Command) -> Result<(), Refusal> {
+    let ticket = backend.ticket().ok_or(Refusal::Stopped)?;
+    backend.send(command, ticket)
 }
 
 #[derive(Debug)]
@@ -184,7 +191,7 @@ fn check_reports<F: BackendFixture>(
 ) -> Result<(), Violation> {
     expect(
         "the state can be asked for",
-        &backend.send(Command::ReportState),
+        &send(backend, Command::ReportState),
         &Ok(()),
     )?;
     let present = fixture.track_power();
@@ -197,7 +204,7 @@ fn check_reports<F: BackendFixture>(
         return expect_no_switching(backend);
     }
     for power in [TrackPower::On, TrackPower::Off] {
-        let sent = backend.send(Command::SwitchTrackPower(power));
+        let sent = send(backend, Command::SwitchTrackPower(power));
         expect("the track power can be switched", &sent, &Ok(()))?;
         expect_report("a switch is reported", heard, power)?;
         expect(
@@ -212,7 +219,7 @@ fn check_reports<F: BackendFixture>(
 fn expect_no_switching(backend: &mut impl Backend) -> Result<(), Violation> {
     expect(
         "what is not offered is refused",
-        &backend.send(Command::SwitchTrackPower(TrackPower::On)),
+        &send(backend, Command::SwitchTrackPower(TrackPower::On)),
         &Err(Refusal::Unsupported),
     )
 }
@@ -253,7 +260,7 @@ fn check_connection_watchdog<F: BackendFixture>(fixture: &F) -> Result<(), Viola
     let (events, heard) = mpsc::channel();
     let (mut backend, mut lane) = connect(fixture, events);
     let watchdog = backend.capabilities().connection_watchdog;
-    let switched = backend.send(Command::SwitchOnConnectionWatchdog);
+    let switched = send(&mut backend, Command::SwitchOnConnectionWatchdog);
     if watchdog == ConnectionWatchdog::None {
         return expect(
             "a watchdog that is not offered is refused",
@@ -269,7 +276,7 @@ fn check_connection_watchdog<F: BackendFixture>(fixture: &F) -> Result<(), Viola
         return Ok(());
     }
     fixture.set_queue(QueueFlow::Blocked);
-    let asked = backend.send(Command::ReportState);
+    let asked = send(&mut backend, Command::ReportState);
     expect("a command waits", &asked, &Ok(()))?;
     let beaten = lane.write_heartbeat();
     expect("the lane writes a heartbeat", &beaten, &Ok(()))?;
@@ -277,7 +284,7 @@ fn check_connection_watchdog<F: BackendFixture>(fixture: &F) -> Result<(), Viola
     let has_arrived = wait_until(|| is_last(PeerFrame::Heartbeat));
     expect("a heartbeat goes ahead of the queue", &has_arrived, &true)?;
     fixture.set_queue(QueueFlow::Free);
-    let asked = backend.send(Command::ReportState);
+    let asked = send(&mut backend, Command::ReportState);
     expect("a heartbeat leaves the queue open", &asked, &Ok(()))?;
     let is_report = |frame: &&PeerFrame| **frame == PeerFrame::Command(Command::ReportState);
     let reports = || fixture.frames().iter().filter(is_report).count();
@@ -294,19 +301,20 @@ fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
     fixture.set_queue(QueueFlow::Blocked);
     for _ in 0..FLOOD {
         // The queue may refuse what it has no room for.
-        let _is_taken = backend.send(on).is_ok();
+        let _is_taken = send(&mut backend, on).is_ok();
     }
     let before = fixture.frames().len();
+    let old = backend.ticket();
 
     take_connection(&mut lane)?;
-    let refused = backend.send(Command::ReportState);
+    let refused = send(&mut backend, Command::ReportState);
     expect(
         "a stop refuses new commands",
         &refused,
         &Err(Refusal::Stopped),
     )?;
     expect("the lane writes the stop", &lane.write_stop(), &Ok(()))?;
-    let is_confirmed = wait_until(|| lane.is_confirmed());
+    let is_confirmed = wait_until(|| lane.confirmation() == Confirmation::Received);
     expect("the peer confirms the stop", &is_confirmed, &true)?;
     expect(
         "a stop ends the track power",
@@ -322,7 +330,18 @@ fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
 
     lane.release();
     fixture.set_queue(QueueFlow::Free);
-    let asked = backend.send(Command::ReportState);
+    let voided = old.map(|old| backend.send(on, old));
+    let expected = Some(Err(if can_switch {
+        Refusal::Stopped
+    } else {
+        Refusal::Unsupported
+    }));
+    expect(
+        "a ticket from before the stop is void after it",
+        &voided,
+        &expected,
+    )?;
+    let asked = send(&mut backend, Command::ReportState);
     expect("the release frees the queue", &asked, &Ok(()))?;
     let is_report = |frame: &PeerFrame| *frame == PeerFrame::Command(Command::ReportState);
     let frames = || fixture.frames().split_off(before);
@@ -346,7 +365,7 @@ fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
         &TrackPower::Off,
     )?;
     if can_switch {
-        expect("the user can go on", &backend.send(on), &Ok(()))?;
+        expect("the user can go on", &send(&mut backend, on), &Ok(()))?;
         expect_report("the user can go on", &heard, TrackPower::On)?;
     }
     Ok(())
@@ -365,8 +384,8 @@ fn check_stop_of_hanging_peer<F: BackendFixture>(fixture: &F) -> Result<(), Viol
     expect("the lane does not wait for the peer", &is_quick, &true)?;
     expect(
         "only the peer confirms a stop",
-        &lane.is_confirmed(),
-        &false,
+        &lane.confirmation(),
+        &Confirmation::Missing,
     )
 }
 
@@ -402,7 +421,7 @@ fn check_hanging_peer<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
     while heard.try_recv().is_ok() {}
     let start = Instant::now();
     for _ in 0..FLOOD {
-        let sent = backend.send(Command::SwitchTrackPower(TrackPower::On));
+        let sent = send(&mut backend, Command::SwitchTrackPower(TrackPower::On));
         let is_answer = matches!(sent, Ok(()) | Err(Refusal::Full));
         expect(
             "a hanging peer leaves the queue in order",
