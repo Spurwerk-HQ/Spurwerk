@@ -208,7 +208,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | "Exporting… 40 %" |
 | Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
-| egui | A widget of our own in `ui-kit` |
+| egui | A widget of our own in `ui-kit`; the busy form is built with the first action that needs it |
 | Tests | Standard, plus the reduced-motion form |
 | Sources | Part 03 §3.5 |
 

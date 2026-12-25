@@ -228,6 +228,14 @@ thumb = "text.primary"
 # The outline of a slider.
 border = "border.control"
 
+[component.progress]
+# The part of a progress bar that is still to do.
+track = "surface.sunken"
+# The part of a progress bar that is done.
+fill = "text.primary"
+# The outline of a progress bar.
+border = "border.control"
+
 [component.tab]
 # The label of a tab that is not selected.
 label-rest = "text.secondary"

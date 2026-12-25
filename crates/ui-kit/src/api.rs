@@ -45,6 +45,7 @@ pub use crate::paragraph::Paragraph;
 pub use crate::paragraph::ParagraphKind;
 pub use crate::platform::Platform;
 pub use crate::pose::Pose;
+pub use crate::progress_bar::ProgressBar;
 pub use crate::radio_group::RadioGroup;
 pub use crate::radio_group::RadioLine;
 pub use crate::safety::StopControl;

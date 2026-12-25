@@ -105,6 +105,8 @@ gallery-menu = Menu
 gallery-tool-line = Tool line
 # Sample of the hint in that line.
 gallery-tool-hint = Here stands what the pointer does.
+# Heading above an example of the bar that shows how far work has come, and its text.
+gallery-progress = Progress bar
 # Tooltip at the unavailable item of that menu, where the program says why the command cannot start now.
 gallery-obstacle = Here stands why the command cannot start.
 # Name of the element that has a context menu as an example.

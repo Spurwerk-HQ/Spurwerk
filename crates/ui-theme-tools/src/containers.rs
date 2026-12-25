@@ -25,6 +25,7 @@ use spwk_ui_kit::api::PanelState;
 use spwk_ui_kit::api::PanelTab;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
+use spwk_ui_kit::api::ProgressBar;
 use spwk_ui_kit::api::Separator;
 use spwk_ui_kit::api::SeparatorLine;
 use spwk_ui_kit::api::SortDirection;
@@ -45,6 +46,9 @@ const PANEL_HEIGHT: f32 = 4.0;
 const TABLE_HEIGHT: f32 = 4.0;
 const MENU_HEIGHT: f32 = 1.0;
 const SEPARATOR_HEIGHT: f32 = 2.0;
+
+/// How far the work of the example is, in per cent.
+const SAMPLE_PROGRESS: u8 = 40;
 
 pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     let names = [
@@ -70,6 +74,7 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     panels(ui, stage, (&names, &menu), samples);
     separators(ui, stage, samples);
     tool_lines(ui, stage);
+    progress(ui, stage);
     table(ui, stage, samples);
     texts(ui, stage);
 }
@@ -158,6 +163,15 @@ fn tool_lines(ui: &mut Ui, stage: Stage<'_>) {
         let (_, place) = ui.allocate_space(size);
         let line = ToolLine::new("tool-line", name, &hint).end(&end, &after);
         line.show(ui, kit, place);
+    });
+}
+
+fn progress(ui: &mut Ui, stage: Stage<'_>) {
+    let title = MessageId::new("gallery-progress");
+    stage.section(ui, title, |ui| {
+        let label = stage.text(title);
+        let bar = ProgressBar::new("progress", &label, &label);
+        bar.show(ui, stage.kit, SAMPLE_PROGRESS);
     });
 }
 

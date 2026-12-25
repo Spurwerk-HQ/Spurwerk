@@ -241,6 +241,12 @@ tokens! {
         SliderThumb slider_thumb = "component.slider.thumb",
         /// The outline of a slider.
         SliderBorder slider_border = "component.slider.border",
+        /// The part of a progress bar that is still to do.
+        ProgressTrack progress_track = "component.progress.track",
+        /// The part of a progress bar that is done.
+        ProgressFill progress_fill = "component.progress.fill",
+        /// The outline of a progress bar.
+        ProgressBorder progress_border = "component.progress.border",
         /// The label of a tab.
         TabLabelRest tab_label_rest = "component.tab.label-rest",
         /// The label of the selected tab.

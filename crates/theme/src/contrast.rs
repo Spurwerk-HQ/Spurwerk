@@ -171,6 +171,8 @@ const PAIRS: &[Pairs] = &[
         &[C::SliderTrack, C::SurfacePanel, C::DialogFill],
     ),
     non_text(&[C::SliderBorder], PANEL_OR_DIALOG),
+    non_text(&[C::ProgressFill], &[C::ProgressTrack]),
+    non_text(&[C::ProgressBorder], PANEL_OR_DIALOG),
     text(&[C::TabLabelRest], PANEL_OR_DIALOG),
     text(&[C::TabLabelSelected], PANEL_OR_DIALOG),
     non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),

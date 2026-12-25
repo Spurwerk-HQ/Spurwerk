@@ -35,6 +35,7 @@ mod paragraph;
 mod platform;
 mod popup;
 mod pose;
+mod progress_bar;
 mod radio_group;
 mod safety;
 mod search_field;

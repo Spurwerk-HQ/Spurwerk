@@ -54,6 +54,7 @@ gallery-menu-bar = Menüleiste
 gallery-menu = Menü
 gallery-tool-line = Werkzeugzeile
 gallery-tool-hint = Hier steht, was der Zeiger tut.
+gallery-progress = Fortschrittsbalken
 gallery-obstacle = Hier steht, warum der Befehl gerade nicht geht.
 gallery-context-menu = Kontextmenü
 gallery-context-menu-hint = Öffnet sich mit Rechtsklick oder Menütaste.
