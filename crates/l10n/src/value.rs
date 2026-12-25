@@ -97,10 +97,35 @@ impl<'a> Arguments<'a> {
 }
 
 fn fluent_number(number: Number) -> FluentNumber {
+    // The options have to equal those of a number in a catalogue, or a variant such as `[0]` never
+    // matches.
     let options = FluentNumberOptions {
-        minimum_fraction_digits: Some(number.decimals),
-        maximum_fraction_digits: Some(number.decimals),
+        minimum_fraction_digits: (number.decimals > 0).then_some(number.decimals),
         ..FluentNumberOptions::default()
     };
     FluentNumber::new(number.value, options)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::str::FromStr;
+
+    use super::*;
+
+    #[test]
+    fn a_number_equals_the_same_number_in_a_catalogue() {
+        for (number, text) in [
+            (Number::whole(0), "0"),
+            (Number::whole(12), "12"),
+            (
+                Number {
+                    value: 1.5,
+                    decimals: 2,
+                },
+                "1.50",
+            ),
+        ] {
+            assert_eq!(FluentNumber::from_str(text), Ok(fluent_number(number)));
+        }
+    }
 }
