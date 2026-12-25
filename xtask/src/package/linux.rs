@@ -10,6 +10,7 @@ use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
 use crate::package::app_icon;
+use crate::package::app_metadata;
 use crate::package::notices;
 use crate::package::notices::Dependencies;
 use crate::package::read;
@@ -70,6 +71,7 @@ pub(super) fn installation(
         let content = read(&repository.root().join(file))?;
         files.push(InstalledFile::new(path, kind, content));
     }
+    files.push(app_metadata::file(repository, dependencies.version())?);
     for (name, content) in [
         ("crates.txt", dependencies.notices(&[])?.into_bytes()),
         ("rust-standard-library.html", notices::of_rust(repository)?),

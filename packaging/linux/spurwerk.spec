@@ -25,6 +25,7 @@ Source0:        %{name}-%{version}.tar.gz
 
 ExclusiveArch:  x86_64 aarch64
 BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
 Requires:       hicolor-icon-theme
 # The program without a window works without these.
 @RECOMMENDED@
@@ -46,11 +47,13 @@ desktop. Such a computer does not need the recommended packages.
 %install
 mkdir --parents %{buildroot}%{_prefix}/share
 cp --archive usr/bin %{buildroot}%{_prefix}
-cp --archive usr/share/applications usr/share/icons usr/share/man \
+cp --archive usr/share/applications usr/share/icons usr/share/man usr/share/metainfo \
   %{buildroot}%{_datadir}
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.spurwerk.spurwerk.desktop
+appstream-util validate-relax --nonet \
+  %{buildroot}%{_metainfodir}/org.spurwerk.spurwerk.metainfo.xml
 
 %files
 %license usr/share/doc/spurwerk/LICENSE.md
@@ -64,5 +67,6 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.spurwerk.spurwerk
 %{_bindir}/spurwerk-headless
 %{_datadir}/applications/org.spurwerk.spurwerk.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.spurwerk.spurwerk.svg
+%{_metainfodir}/org.spurwerk.spurwerk.metainfo.xml
 %{_mandir}/man1/spurwerk.1*
 %{_mandir}/man1/spurwerk-headless.1*

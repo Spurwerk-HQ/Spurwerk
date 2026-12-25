@@ -1147,7 +1147,8 @@ spikes.
     in the MSI. Its uninstall runs the app's removal command (§8.1). The portable version is a ZIP
     archive. Every Windows program links the MSVC runtime statically, so neither the MSI nor the
     ZIP ships a runtime DLL (ADR-0043 rule 6).
-  - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
+  - **macOS:** a ZIP archive of the app written by `cargo xtask`, because two builds of a DMG
+    differ (ADR-0035 rule 3, checked on 2026-12-25); no portable
     version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
@@ -1218,7 +1219,7 @@ spikes.
   for both architectures, from which WiX derives its UpgradeCode, and
   `org.spurwerk.spurwerk.prerelease` for pre-releases; the Windows and macOS artefacts are
   `Spurwerk-<version>-<arch>.msi`, `Spurwerk-<version>-<arch>-portable.zip` and
-  `Spurwerk-<version>-aarch64.dmg` (ADR-0035 rules 1 and 2).
+  `Spurwerk-<version>-aarch64.zip` (ADR-0035 rules 1 to 3).
 - **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
   at M2. At M6 an operator must be able to install the headless build and use it to create,
   edit, save and reconcile records. The operator starts `spurwerk-headless serve` by hand, which
@@ -1788,8 +1789,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
   Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
   under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
-  fails on every message that `packaging/linux/rpmlint.toml` does not accept. The AppStream file
-  waits for O-97. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
+  fails on every message that `packaging/linux/rpmlint.toml` does not accept. All four
+  Linux packages carry the AppStream file with the version and the date of the package (ADR-0065);
+  `appstream-util` checks it in `%check` of the RPM package. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
   read on 2026-12-25. `cargo xtask package msi` builds the installer for Windows with WiX 7.0.1 and
   validates it. A pre-release `1.0.0-alpha.N`, `-beta.N` or `-rc.N` has the `ProductVersion` `0.1.N`,
   `0.2.N` or `0.3.N`; a release has its own three numbers, and no other pre-release has one yet. After
@@ -1797,11 +1799,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   summary information and the container, and the PackageCode, which it derives from the content; two
   local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well, which
-  fails until O-99 is decided (ADR-0043 rule 7). `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package dmg`
-  draws the app icon from its master, lets `iconutil` pack it, lays out the app bundle and packs it
-  with `hdiutil`. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
-  `macos-15` share (read on 2026-12-25). The release workflow starts the app from the disk image and
-  from the Applications folder. What the packages hold besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  fails until O-99 is decided (ADR-0043 rule 7). `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
+  macos-app` draws the app icon from its master, lets `iconutil` pack it and writes the app bundle
+  into a ZIP archive. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
+  `macos-15` share (read on 2026-12-25). The release workflow starts the app where it
+  was unpacked and from the Applications folder. What the packages hold besides the programs lies in
+  `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,

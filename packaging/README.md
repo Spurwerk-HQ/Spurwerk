@@ -6,6 +6,7 @@ What the packages of the desktop variant hold besides the programs, the user gui
 | Path | What belongs there |
 |---|---|
 | `linux/org.spurwerk.spurwerk.desktop` | The launcher entry of the Linux packages, in English and German |
+| `linux/org.spurwerk.spurwerk.metainfo.xml` | What software centres show about the app, under MIT (ADR-0065) |
 | `linux/spurwerk.1`, `linux/spurwerk-headless.1` | The manual pages of the programs |
 | `linux/spurwerk.spec` | The template of the spec file of the RPM package (ADR-0037) |
 | `linux/org.spurwerk.spurwerk.json` | The manifest of the Flatpak with its permissions (ADR-0014 rule 3) |
