@@ -60,7 +60,8 @@ Spurwerk also triggers the emergency stop when
   station that no longer answers cannot be told, so use the stop on the device itself. It gets the
   stop as soon as it answers again.
 - someone stops the layout with the stop key of a command station
-- you quit Spurwerk while the track power is on. Spurwerk asks you first.
+- you quit Spurwerk while the track power is on. Spurwerk asks you first. If you quit it from the Dock of
+  macOS, it does not ask.
 - you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and
   the computer waits only a few seconds. Better stop the layout yourself before that.
 
@@ -70,7 +71,8 @@ On macOS, the first press or click may only close a menu that is open in the men
 Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach.
 
 The emergency stop works only while your computer, Spurwerk and the connection to the command station
-work. Keep the stop key of the command station within reach.
+work. Keep the stop key of the command station within reach. What else it cannot do is on the page
+[Safety](safety.md).
 
 ## Arrange the panels {#panels}
 

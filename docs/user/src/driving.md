@@ -1,7 +1,9 @@
 # Drive trains
 
 The panels *Throttles*, *Accessories*, *Feedback* and *Protocol monitor* in the workspace *Operate* work
-through a command station. Choose one by its title.
+through a command station. Choose one by its title. This version of Spurwerk cannot connect to a
+command station yet, so the panels are still without a function. Before you drive real trains, read
+[Safety](safety.md).
 
 ## Add a throttle {#throttles}
 
