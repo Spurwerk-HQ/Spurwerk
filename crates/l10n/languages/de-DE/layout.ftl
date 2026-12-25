@@ -50,7 +50,7 @@ layout-problems = { $count ->
     [one] { $count } Stelle der Datei braucht deine Aufmerksamkeit. Sie steht am Anfang der Liste.
    *[other] { $count } Stellen der Datei brauchen deine Aufmerksamkeit. Sie stehen am Anfang der Liste.
 }
-layout-only-vehicles = { $name } enthält keine Anlage, aber Fahrzeuge. Du kannst sie in deine Sammlung aufnehmen.
+layout-only-vehicles = { $name } enthält keine Anlage, aber Fahrzeuge. Du kannst sie in deinen Bestand aufnehmen.
 layout-list = Inhalt der Datei
 layout-entry = In der Datei
 layout-count = Anzahl
@@ -94,8 +94,8 @@ layout-free = Freies Gleis
 layout-derived = Freies Gleis, zwischen den Enden gezeichnet
 layout-taken-over = Wird übernommen
 layout-left-out = Wird ausgelassen
-layout-vehicles-offered = Du wählst sie danach für die Sammlung aus
-layout-vehicles-left-out = Werden ausgelassen; die Sammlung lässt sich nicht ändern
+layout-vehicles-offered = Du wählst sie danach für den Bestand aus
+layout-vehicles-left-out = Werden ausgelassen; der Bestand lässt sich nicht ändern
 layout-unshaped = Kein Gleis passt zu den Enden; das Stück wird ausgelassen
 layout-missing-document = Das Dokument { $name } fehlt in der Datei; hänge es an die Notiz an
 layout-cut-off = Die Datei endet zu früh; der Rest fehlt

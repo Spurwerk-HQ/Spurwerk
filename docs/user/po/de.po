@@ -1005,7 +1005,7 @@ msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt 
 
 #: src/projects.md
 msgid "If the file holds vehicles, the next dialog asks which of them belong in your Collection; see [Import vehicles](collection.md#import)."
-msgstr "Enthält die Datei Fahrzeuge, fragt der nächste Dialog, welche davon in deine Sammlung gehören; siehe [Fahrzeuge importieren](collection.md#import)."
+msgstr "Enthält die Datei Fahrzeuge, fragt der nächste Dialog, welche davon in deinen Bestand gehören; siehe [Fahrzeuge importieren](collection.md#import)."
 
 #: src/projects.md
 msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD interrupts a rail, the joint is insulated."
@@ -2465,7 +2465,7 @@ msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https:
 
 #: src/collection.md
 msgid "The Collection holds the vehicles that you own. It belongs to you and not to a Project, so every Project shows the same one."
-msgstr "In der Sammlung stehen die Fahrzeuge, die du besitzt. Sie gehört zu dir und nicht zu einem Projekt, deshalb zeigt jedes Projekt dieselbe."
+msgstr "Im Bestand stehen die Fahrzeuge, die du besitzt. Er gehört zu dir und nicht zu einem Projekt, deshalb zeigt jedes Projekt denselben."
 
 #: src/collection.md
 msgid "Add and change vehicles"
@@ -2497,7 +2497,7 @@ msgstr "**Länge über Puffer** ist die Länge des Modells ohne seine Kupplungen
 
 #: src/collection.md
 msgid "In the workspace _Manage_, _Edit > Undo_ takes back the last change of the Collection. In the other workspaces it belongs to the Project."
-msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung der Sammlung zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
+msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung des Bestands zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
 
 #: src/collection.md
 msgid "Import vehicles from other programs"
@@ -2513,7 +2513,7 @@ msgstr "Wähle _Datei > Fahrzeuge importieren …_ oder _Importieren …_ im P
 
 #: src/collection.md
 msgid "The list names every vehicle with what becomes of it. All are chosen, except those that seem to be in your Collection already, because their first five fields are the same. A click or the space bar chooses a vehicle or leaves it out."
-msgstr "Die Liste nennt jedes Fahrzeug und was aus ihm wird. Alle sind ausgewählt, außer denen, die wohl schon in deiner Sammlung sind, weil ihre ersten fünf Felder gleich sind. Ein Klick oder die Leertaste wählt ein Fahrzeug aus oder lässt es aus."
+msgstr "Die Liste nennt jedes Fahrzeug und was aus ihm wird. Alle sind ausgewählt, außer denen, die wohl schon in deinem Bestand sind, weil ihre ersten fünf Felder gleich sind. Ein Klick oder die Leertaste wählt ein Fahrzeug aus oder lässt es aus."
 
 #: src/collection.md
 msgid "Read the second list. It names what in the file needs your attention, and what Spurwerk cannot use yet, such as turnouts, routes and the functions of vehicles."
@@ -2533,11 +2533,11 @@ msgstr "Auch die Anlagen aus XTrackCAD können Fahrzeuge enthalten. Nachdem du [
 
 #: src/collection.md
 msgid "Save the Collection"
-msgstr "Die Sammlung speichern"
+msgstr "Den Bestand speichern"
 
 #: src/collection.md
 msgid "_File > Save Collection_ writes your changes to the data folder. When you save a Project, Spurwerk saves the Collection too. If you quit with changes that are not saved, Spurwerk asks what to do with them."
-msgstr "_Datei > Sammlung speichern_ schreibt deine Änderungen in den Datenordner. Speicherst du ein Projekt, speichert Spurwerk die Sammlung mit. Beendest du Spurwerk mit ungespeicherten Änderungen, fragt es, was damit geschehen soll."
+msgstr "_Datei > Bestand speichern_ schreibt deine Änderungen in den Datenordner. Speicherst du ein Projekt, speichert Spurwerk den Bestand mit. Beendest du Spurwerk mit ungespeicherten Änderungen, fragt es, was damit geschehen soll."
 
 #: src/collection.md
 msgid "Go back to an earlier version"
@@ -2545,23 +2545,23 @@ msgstr "Zu einer früheren Version zurück"
 
 #: src/collection.md
 msgid "Spurwerk keeps versions of the Collection as it does [of your Projects](projects.md#versions), with the same settings. After a crash, the next start offers the last one."
-msgstr "Spurwerk sichert Versionen der Sammlung wie [die deiner Projekte](projects.md#versions), mit denselben Einstellungen. Nach einem Absturz bietet der nächste Start die letzte an."
+msgstr "Spurwerk sichert Versionen des Bestands wie [die deiner Projekte](projects.md#versions), mit denselben Einstellungen. Nach einem Absturz bietet der nächste Start die letzte an."
 
 #: src/collection.md
 msgid "_File > Earlier versions of the Collection…_ lists them, the newest first. _Restore_ puts the chosen version in place of the whole Collection. You can undo that, and the file changes only when you save."
-msgstr "_Datei > Frühere Versionen der Sammlung …_ listet sie auf, die neueste zuerst. _Wiederherstellen_ setzt die gewählte Version an die Stelle der ganzen Sammlung. Du kannst das rückgängig machen, und die Datei ändert sich erst, wenn du speicherst."
+msgstr "_Datei > Frühere Versionen des Bestands …_ listet sie auf, die neueste zuerst. _Wiederherstellen_ setzt die gewählte Version an die Stelle des ganzen Bestands. Du kannst das rückgängig machen, und die Datei ändert sich erst, wenn du speicherst."
 
 #: src/collection.md
 msgid "If the Collection cannot be changed"
-msgstr "Wenn sich die Sammlung nicht ändern lässt"
+msgstr "Wenn sich der Bestand nicht ändern lässt"
 
 #: src/collection.md
 msgid "Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and you cannot change the Collection until the cause is gone."
-msgstr "Spurwerk ersetzt nie eine Datei der Sammlung, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst die Sammlung nicht ändern, bis die Ursache behoben ist."
+msgstr "Spurwerk ersetzt nie eine Datei des Bestands, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst den Bestand nicht ändern, bis die Ursache behoben ist."
 
 #: src/collection.md
 msgid "**The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and you can restore an earlier version."
-msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist die Sammlung leer, und du kannst eine frühere Version wiederherstellen."
+msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist der Bestand leer, und du kannst eine frühere Version wiederherstellen."
 
 #: src/collection.md
 msgid "**Another version of Spurwerk saved the file:** use the newest version of Spurwerk."
@@ -2801,7 +2801,7 @@ msgstr "`autosave`"
 
 #: src/data.md
 msgid "Earlier versions of your Projects and of your Collection"
-msgstr "Frühere Versionen deiner Projekte und deiner Sammlung"
+msgstr "Frühere Versionen deiner Projekte und deines Bestands"
 
 #: src/data.md
 msgid "`collection`"
