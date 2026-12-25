@@ -1615,8 +1615,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   checks at M9. Missing or failed results block 1.0 (R-COL-12, R-COL-13).
 - The emergency-stop fault-injection suite runs on every change against the fake backend, from M4
   also against the Virtual layout and from M5 against the emulated peers of the Z21 and JMRI
-  backends (R-SAFE-11, ADR-0011, ADR-0031, ADR-0067), including a simulation model that misses its deadline (§5.3). On hosted
-  runners it checks a CI-specific bound with repeated runs and a percentile, both fixed with the suite.
+  backends (R-SAFE-11, ADR-0011, ADR-0031, ADR-0067), including a simulation model that misses its
+  deadline (§5.3). On hosted runners it checks a CI-specific bound with repeated runs and a
+  percentile, both fixed with the suite.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order
