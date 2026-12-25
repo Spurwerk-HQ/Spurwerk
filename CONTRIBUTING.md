@@ -88,27 +88,33 @@ in [`docs/spec/language-pack/`](docs/spec/language-pack/1/README.md).
 
 **Adding a language for yourself**
 
-1. In the app, export the translation template: the English source texts (`en-GB`), each with a
-   comment that says where it appears and what its variables mean, and a manifest to fill in.
+1. Choose *File > Themes and languages*, then *Language template*. The app writes a folder with the
+   English source texts (`en-GB`), each with a comment that says where it appears and what its
+   variables mean, and a manifest `language.toml` to fill in.
 2. Translate the `.ftl` files with any text editor. Keep each message ID and its variables
    (`{ $count }`); use Fluent's selectors for plurals, gender and cases of your language. Fill in
    the manifest: names, fallback language, licence (`GPL-3.0-or-later` for a pack you share),
    decimal separator, digit grouping, date format, and a font if Noto Sans lacks your script.
-3. Let the app check the pack: it lists syntax errors, missing and obsolete messages and changed
-   variables, with file and line. It warns about right-to-left text, which the app cannot lay
+3. Choose *Install* in the same dialog, and there your `language.toml` or a ZIP file with the folder.
+   Before anything is installed, the app lists syntax errors, missing and obsolete messages and
+   changed variables, with file and line. It warns about right-to-left text, which the app cannot lay
    out correctly yet (O-28).
-4. Install the pack from its folder or as a ZIP file. Untranslated messages appear in the fallback
-   language, so a partial pack is usable from the start.
-
+4. Choose the language in the settings. Untranslated messages appear in the fallback language, so a
+   partial pack is usable from the start. *Read again* takes over changes to the installed files
+   without a restart.
 A regional variant needs only the messages that differ: a `de-AT` pack with `de-DE` as its
 fallback, or a pack that corrects a few terms of a bundled language.
 
 **Contributing a language to the project**
 
 - Open an issue first, so two people do not translate the same language at once.
-- Submit the pack as a pull request; it becomes part of the project under `GPL-3.0-or-later` and
-  needs a signed [CLA](CLA.md). A translation of the project's texts is a derivative work, so a pack
-  you share with others carries the same licence.
+- Sign the [CLA](#contributor-license-agreement-cla) once, and sign off every commit
+  ([DCO](#developer-certificate-of-origin-dco)). For text that is not your own, § 6 of the CLA
+  applies.
+- Submit the pack as a pull request that adds its folder as `crates/l10n/languages/<tag>/`. It
+  becomes part of the project under `GPL-3.0-or-later`. A translation of the project's texts is a
+  derivative work, so a pack you share with others carries the same licence. Making the app carry the
+  language takes a change in `crates/l10n/src/bundled.rs`; a maintainer adds it if you do not program.
 - A bundled language is checked by `cargo xtask check` like `en-GB` and `de-DE`; its maintainers
   keep it up to date with new texts, which otherwise appear in its fallback language.
 - Corrections to `en-GB` and `de-DE` are welcome in the same way. A change of meaning in `en-GB`
@@ -124,37 +130,40 @@ themes at run time
 ([ADR-0010](docs/adr/0010-themes-as-token-based-theme-packs.md),
 [04 §7.7](docs/plan/04-architecture.md)). The user guide shows every step in the
 chapter [Create a theme](docs/user/src/themes.md); the format is in
-[`docs/spec/theme-pack/`](docs/spec/theme-pack/1/README.md). The theme editor and the gallery that
-this section names do not exist yet.
+[`docs/spec/theme-pack/`](docs/spec/theme-pack/1/README.md). There is no theme editor yet; a
+theme begins with the template.
 
 **Creating a theme for yourself**
 
-1. In the app, either derive a theme from the current one in the theme editor, or export the theme
-   template: every token name with a comment that says where it is used, without values, and a
-   manifest to fill in.
+1. Choose *File > Themes and languages*, then *Theme template*. The app writes a folder with every
+   token name and a comment that says where it is used, without values, and a manifest `theme.toml` to
+   fill in.
 2. Set only the tokens you want to change; everything else comes from the base theme you name, so
    a theme that changes one colour is complete. A theme may cover only some areas, for example only
    the control panel.
-3. Look at the result in the gallery, which shows every widget, state and canvas overlay, and let
-   the app check the pack: it lists syntax errors, unknown and obsolete tokens and contrast below
-   WCAG 2.2 level AA, with file and line.
-4. Install the pack from its folder, as a ZIP file or as a package. For the safety tokens
+3. Choose *Install* in the same dialog, and there your `theme.toml` or a ZIP file with the folder.
+   Before anything is installed, the app lists syntax errors, unknown and obsolete tokens and contrast
+   below WCAG 2.2 level AA, with file and line.
+4. Choose the theme in the settings and look at the result in the *Gallery*, which opens from the same
+   dialog and shows every control, state and mark on the plan. *Read again* takes over changes to the
+   installed files. For the safety tokens
    (emergency stop, track power, short circuit, occupied, signal at danger, error findings) whose
    contrast is too low, the app uses the value of the nearest theme up the inheritance chain that
    passes, at the latest the bundled default theme. The emergency-stop and track-power symbols
    cannot be replaced.
-
 The exported template is licensed `MIT OR Apache-2.0`, so a theme you build from it carries the
-licence you state in its manifest. A theme you derive in the theme editor from another theme
-carries that theme's licence, which the editor enters: `GPL-3.0-or-later` for a bundled theme.
+licence you state in its manifest. If you copy values from a bundled theme instead, yours carries its
+licence, `GPL-3.0-or-later`.
 Fonts and icons in a theme need a licence that allows redistribution.
 
 **Contributing a theme to the project**
 
 - Open an issue first: a further bundled theme needs @greluc's approval (O-35), and every bundled
   theme is maintained with every new token.
-- Submit the pack as a pull request; it becomes part of the project under `GPL-3.0-or-later` and
-  needs a signed [CLA](CLA.md).
+- Sign the [CLA](#contributor-license-agreement-cla) once, and sign off every commit
+  ([DCO](#developer-certificate-of-origin-dco)).
+- Submit the pack as a pull request that adds its folder as `crates/theme/themes/<id>/`. It becomes
+  part of the project under `GPL-3.0-or-later`.
 - A bundled theme follows the design system, meets WCAG 2.2 level AA for every text and component
   (a high-contrast theme level AAA for text), and keeps its state colours distinguishable for the
   common forms of colour-vision deficiency; `cargo xtask check` verifies the contrast.

@@ -2244,8 +2244,16 @@ msgid "Share it"
 msgstr "Weitergeben"
 
 #: src/themes.md
-msgid "Pack the folder into a ZIP file. You decide on the licence: name it in `theme.toml`. The template itself is under MIT or Apache 2.0, whose texts lie in the folder."
-msgstr "Packe den Ordner in eine ZIP-Datei. Über die Lizenz entscheidest du: Nenne sie in `theme.toml`. Die Vorlage selbst steht unter MIT oder Apache 2.0, deren Texte im Ordner liegen."
+msgid "Pack the folder into a ZIP file and give that to others. They choose it under _File > Themes and languages_, then _Install_. You decide on the licence: name it in `theme.toml`. The template itself is under MIT or Apache 2.0, whose texts lie in the folder."
+msgstr "Packe den Ordner in eine ZIP-Datei und gib sie weiter. Andere wählen sie unter _Datei > Themes und Sprachen_ und dann _Installieren_. Über die Lizenz entscheidest du: Nenne sie in `theme.toml`. Die Vorlage selbst steht unter MIT oder Apache 2.0, deren Texte im Ordner liegen."
+
+#: src/themes.md src/translations.md
+msgid "Bring it into Spurwerk"
+msgstr "In Spurwerk aufnehmen lassen"
+
+#: src/themes.md
+msgid "Spurwerk itself has only a few themes, because each one has to follow every change of the program. Write an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) before you prepare a theme for it. The steps after that, with the contributor agreement, are described in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#themes)."
+msgstr "Spurwerk selbst hat nur wenige Themes, weil jedes davon jeder Änderung des Programms folgen muss. Schreibe ein Issue im [Projekt auf GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues), bevor du ein Theme dafür vorbereitest. Die Schritte danach, auch die Vereinbarung für Mitwirkende, beschreibt [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#themes) (auf Englisch)."
 
 #: src/translations.md
 msgid "A language is a folder with text files, which you can translate with any text editor. A text that you leave out appears in another language, so you can begin small."
@@ -2300,8 +2308,28 @@ msgid "After that, change the files in the folder `languages` of your [data fold
 msgstr "Danach ändere die Dateien im Ordner `languages` deines [Datenordners](data.md#content) und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk die Texte von vorher und zeigt den Grund in der Liste."
 
 #: src/translations.md
-msgid "Pack the folder into a ZIP file. A translation of the texts of Spurwerk that you share stays under their licence, the GPL 3.0 or later. To bring a language into Spurwerk itself, read [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
-msgstr "Packe den Ordner in eine ZIP-Datei. Eine Übersetzung der Texte von Spurwerk, die du weitergibst, bleibt unter deren Lizenz, der GPL 3.0 oder neuer. Wie eine Sprache in Spurwerk selbst kommt, steht in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
+msgid "Pack the folder into a ZIP file and give that to others. They choose it under _File > Themes and languages_, then _Install_. A translation of the texts of Spurwerk that you share stays under their licence, the GPL 3.0 or later: keep `licence = \"GPL-3.0-or-later\"` in `language.toml`."
+msgstr "Packe den Ordner in eine ZIP-Datei und gib sie weiter. Andere wählen sie unter _Datei > Themes und Sprachen_ und dann _Installieren_. Eine Übersetzung der Texte von Spurwerk, die du weitergibst, bleibt unter deren Lizenz, der GPL 3.0 oder neuer: Lass `licence = \"GPL-3.0-or-later\"` in `language.toml` stehen."
+
+#: src/translations.md
+msgid "A language can become a part of Spurwerk, so that everyone has it without installing it."
+msgstr "Eine Sprache kann ein Teil von Spurwerk werden, sodass alle sie haben, ohne sie zu installieren."
+
+#: src/translations.md
+msgid "Write an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) that names the language. Someone may be working on it already."
+msgstr "Schreibe ein Issue im [Projekt auf GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues), das die Sprache nennt. Vielleicht arbeitet schon jemand daran."
+
+#: src/translations.md
+msgid "Sign the contributor agreement once. It lets the project use your translation, which stays yours."
+msgstr "Unterschreibe einmal die Vereinbarung für Mitwirkende. Sie erlaubt dem Projekt, deine Übersetzung zu nutzen; sie bleibt deine."
+
+#: src/translations.md
+msgid "Send the folder as a pull request."
+msgstr "Schicke den Ordner als Pull Request."
+
+#: src/translations.md
+msgid "Each step is described in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
+msgstr "Jeden Schritt beschreibt [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations) (auf Englisch)."
 
 #: src/accessibility.md
 msgid "Spurwerk is made to be used without a mouse, with a screen reader and with little or no sight for colours."

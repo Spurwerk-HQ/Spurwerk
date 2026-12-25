@@ -45,6 +45,18 @@ before and shows the reason in the list.
 
 ## Share it {#share}
 
-Pack the folder into a ZIP file. A translation of the texts of Spurwerk that you share stays under their
-licence, the GPL 3.0 or later. To bring a language into Spurwerk itself, read
+Pack the folder into a ZIP file and give that to others. They choose it under *File > Themes and
+languages*, then *Install*. A translation of the texts of Spurwerk that you share stays under their
+licence, the GPL 3.0 or later: keep `licence = "GPL-3.0-or-later"` in `language.toml`.
+
+## Bring it into Spurwerk {#contribute}
+
+A language can become a part of Spurwerk, so that everyone has it without installing it.
+
+1. Write an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) that names
+   the language. Someone may be working on it already.
+2. Sign the contributor agreement once. It lets the project use your translation, which stays yours.
+3. Send the folder as a pull request.
+
+Each step is described in
 [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations).

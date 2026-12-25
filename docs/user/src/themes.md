@@ -43,5 +43,13 @@ Both change back when you close the gallery. The safety controls there do nothin
 
 ## Share it {#share}
 
-Pack the folder into a ZIP file. You decide on the licence: name it in `theme.toml`. The template itself
-is under MIT or Apache 2.0, whose texts lie in the folder.
+Pack the folder into a ZIP file and give that to others. They choose it under *File > Themes and
+languages*, then *Install*. You decide on the licence: name it in `theme.toml`. The template itself is
+under MIT or Apache 2.0, whose texts lie in the folder.
+
+## Bring it into Spurwerk {#contribute}
+
+Spurwerk itself has only a few themes, because each one has to follow every change of the program. Write
+an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) before you prepare a
+theme for it. The steps after that, with the contributor agreement, are described in
+[Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#themes).
