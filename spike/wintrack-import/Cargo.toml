@@ -1,8 +1,10 @@
+[workspace]
+
 [package]
 name = "spwk-spike-wintrack-import"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.100.1"
+rust-version = "1.101"
 license = "GPL-3.0-or-later"
 publish = false
 description = "Example importer for WinTrack plans (.tra), R-IO-8a. A spike, not part of the product."
