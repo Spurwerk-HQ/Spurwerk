@@ -41,6 +41,8 @@ pub(crate) enum TrialError {
     File(#[from] io::Error),
     #[error(transparent)]
     Folder(#[from] FolderError),
+    #[error("Windows Installer cannot open {}", .0.display())]
+    Installer(PathBuf),
     #[error("a tool of Windows failed: {0}")]
     Tool(String),
 }

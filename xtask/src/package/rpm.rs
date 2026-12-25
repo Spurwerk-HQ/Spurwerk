@@ -11,6 +11,8 @@ use crate::package::PackageError;
 use crate::package::Program;
 use crate::package::at;
 use crate::package::linux;
+use crate::package::linux::FileKind;
+use crate::package::linux::InstalledFile;
 use crate::package::notices::Dependencies;
 use crate::package::shared_library;
 use crate::package::tree::Tree;
@@ -51,15 +53,20 @@ pub(crate) fn build(
     let template = fs::read_to_string(&template).map_err(at(&template))?;
     let spec = spec(&template, &version, &dependencies)?;
 
-    let folder = repository.root().join(PACKAGE_FOLDER);
-    let tree = Tree::new(folder.join(format!("spurwerk-{version}")))?;
+    // The program package names a checksum of the source package, which holds the permissions of the
+    // spec file.
+    let folder = Tree::new(repository.root().join(PACKAGE_FOLDER))?;
+    folder.write(&InstalledFile::new(
+        SPEC_FILE.to_owned(),
+        FileKind::Data,
+        spec.into_bytes(),
+    ))?;
+    let tree = Tree::new(folder.root().join(format!("spurwerk-{version}")))?;
     for file in &installation.files {
         tree.write(file)?;
     }
     tree.write(&linux::licence(repository)?)?;
-    let path = folder.join(SPEC_FILE);
-    fs::write(&path, spec).map_err(at(&path))?;
-    writeln!(out, "{}", folder.display()).map_err(PackageError::Output)?;
+    writeln!(out, "{}", folder.root().display()).map_err(PackageError::Output)?;
     Ok(Verdict::Passed)
 }
 

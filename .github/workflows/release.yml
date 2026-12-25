@@ -654,20 +654,32 @@ jobs:
           # Stands for the browser and notes a page that it can read.
           cat > commands/xdg-open <<'END'
           #!/bin/sh
-          test -s "$1" && echo "$1" > "$OPENED"
+          echo "$1" >> "$OPENED"
+          test -s "$1"
           END
           chmod +x commands/xdg-open
           export OPENED="$PWD/opened.txt"
           cat > press.sh <<'END'
-          HOME="$PWD/home" TMPDIR="$PWD/temporary" timeout 25 drive/*.AppImage &
-          sleep 12
-          xdotool search --onlyvisible --name Spurwerk windowfocus --sync
-          sleep 1
-          xdotool key F1
+          # Presses F1 until the program, which draws without a graphics card here, has answered.
+          HOME="$PWD/home" TMPDIR="$PWD/temporary" timeout 90 drive/*.AppImage &
+          program=$!
+          for _ in $(seq 10); do
+            sleep 5
+            xdotool search --onlyvisible --name Spurwerk windowfocus --sync || continue
+            xdotool getwindowfocus getwindowname
+            xdotool key F1
+            sleep 2
+            test ! -s "$OPENED" || break
+          done
+          kill "$program"
           wait
           END
-          PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh
-          grep '/usr/share/spurwerk/guide/' opened.txt
+          PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh || true
+          if ! page="$(grep --max-count 1 '/usr/share/spurwerk/guide/' opened.txt)"; then
+            find home -type f -print -name '*.log' -exec cat {} +
+            exit 1
+          fi
+          echo "$page"
           rm -r home
           mkdir home
       - name: Use it as the portable version and look for files elsewhere
@@ -774,6 +786,7 @@ jobs:
           path: content
       - name: Check that the programs are those of the DEB package
         run: |
+          dnf --assumeyes --quiet install diffutils
           tar --extract --file content/deb.tar --directory content
           for program in spurwerk spurwerk-headless; do
             cmp "/usr/bin/$program" "content/deb/usr/bin/$program"
