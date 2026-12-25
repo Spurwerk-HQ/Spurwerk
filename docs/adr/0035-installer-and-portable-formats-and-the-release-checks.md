@@ -1,6 +1,6 @@
 # ADR-0035 — Installer and portable formats of the desktop variant, their build tools and the release checks
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-26.
 
 - **Status:** Accepted on 2026-12-19 by @greluc; rule 2 on where the `PATH` helper lives and rule 6
   on who creates the VirusTotal account superseded by
@@ -12,7 +12,8 @@
   one value per component; in rule 2, "its uninstall removes both" for the `PATH` entry and "no
   WiX extension that adds one" superseded by
   [ADR-0043](0043-the-windows-msi-with-msi-path-guard-after-p4kx.md), which also records the
-  helper's first release
+  helper's first release; "with the linker's ad hoc signature" in rule 3 superseded by
+  [ADR-0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md)
 - **Date:** 2026-12-19
 - **Deciders:** @greluc
 - **Related:** R-NF-13 · R-NF-14 · R-NF-15 · R-NF-16 · R-NF-17 · R-SEC-6 · R-SEC-12 · O-11 · O-12 ·

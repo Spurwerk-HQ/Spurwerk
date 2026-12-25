@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-26.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -48,7 +48,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Accepted, together with ADR-0013 | – |
-| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037, the single registry value of rule 2 by ADR-0038, "its uninstall removes both" for the `PATH` entry and "no WiX extension that adds one" of rule 2 by ADR-0043 | O-51 |
+| [0035](0035-installer-and-portable-formats-and-the-release-checks.md) | Installer and portable formats of the desktop variant, their build tools and the release checks | Accepted; rule 2 on where the `PATH` helper lives and rule 6 on who creates the VirusTotal account superseded by ADR-0036, rule 4 on who reads Fedora's Packaging Guidelines and when by ADR-0037, the single registry value of rule 2 by ADR-0038, "its uninstall removes both" for the `PATH` entry and "no WiX extension that adds one" of rule 2 by ADR-0043, the linker's signature of rule 3 by ADR-0070 | O-51 |
 | [0036](0036-the-path-helper-under-greluc-and-the-shared-virustotal-account.md) | The `PATH` helper under @greluc's account and the VirusTotal account shared with p4kx | Accepted | – |
 | [0037](0037-the-rpm-package-and-fedoras-packaging-guidelines.md) | The RPM package and Fedora's Packaging Guidelines | Accepted | – |
 | [0038](0038-media-types-and-file-type-identifiers-of-projects-and-packages.md) | Media types and the platforms' file-type identifiers of the Project file and packages | Accepted | – |
@@ -80,6 +80,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
 | [0066](0066-the-end-of-the-session-stops-the-layout.md) | The end of the session stops the layout, on Windows through session-end-guard | Accepted | O-74 (check on a Mac) |
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
+| [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the
