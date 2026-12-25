@@ -47,7 +47,7 @@ A hint that a value of the article database is wrong or missing. It is not a con
 maintainer reads the value at a source before it changes.
 _Avoid_: correction, contribution
 
-**Collection** [Sammlung]:
+**Collection** [Bestand]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
 _Avoid_: inventory (alone), roster
