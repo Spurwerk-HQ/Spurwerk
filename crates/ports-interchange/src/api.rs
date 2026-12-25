@@ -30,6 +30,7 @@ pub use crate::imported_layout::ImportedShape;
 pub use crate::imported_layout::LayoutProblem;
 pub use crate::imported_layout::LayoutProblemKind;
 pub use crate::imported_layout::LeftOut;
+pub use crate::imported_layout::Places;
 pub use crate::layout_importer::LayoutImporter;
 pub use crate::layout_importer::LayoutImporterDescriptor;
 pub use crate::list_importer::ImportedList;

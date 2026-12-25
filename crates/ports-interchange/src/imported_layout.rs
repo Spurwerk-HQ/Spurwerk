@@ -18,6 +18,8 @@ use spwk_track::api::NewDrawing;
 /// A layout as a file describes it. Points are in millimetres on the layout.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ImportedLayout {
+    /// What the numbers of places in the file count.
+    pub places: Places,
     /// The title, or an empty text.
     pub title: String,
     /// The scale, if it is known.
@@ -38,6 +40,16 @@ pub struct ImportedLayout {
     pub left_out: BTreeMap<LeftOut, usize>,
 }
 
+/// What the number of a place in a file counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Places {
+    /// The lines of a file of text.
+    #[default]
+    Lines,
+    /// The objects of a file that has no lines.
+    Objects,
+}
+
 /// A layer of an imported layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportedLayer {
@@ -56,10 +68,13 @@ pub struct ImportedLayer {
 /// A piece of track of an imported layout.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportedPiece {
-    /// Where the file describes it, from 1.
+    /// The [place](Places) where the file describes it, from 1.
     pub line: usize,
     /// What the file calls it, if it names an article.
     pub label: Option<Arc<ImportedAs>>,
+    /// The article that it probably is, which the file does not say. It counts for nothing until
+    /// the user confirms it.
+    pub suggestion: Option<Arc<ImportedAs>>,
     /// The scale, if it is known.
     pub scale: Option<Scale>,
     /// The shape on the layout.
@@ -75,15 +90,22 @@ pub enum ImportedShape {
     Ways(TrackGeometry),
     /// The file only tells the ends, looking away from the piece.
     Ends(Vec<Pose>),
+    /// The file only tells some of the ends, looking away from the piece.
+    SomeEnds {
+        /// These ends, at least one.
+        known: Vec<Pose>,
+        /// How many more there are.
+        missing: usize,
+    },
 }
 
 impl ImportedShape {
-    /// The ends, looking away from the piece.
+    /// The known ends, looking away from the piece.
     #[must_use]
     pub fn ends(&self) -> &[Pose] {
         match self {
             Self::Ways(geometry) => geometry.endpoints(),
-            Self::Ends(ends) => ends,
+            Self::Ends(ends) | Self::SomeEnds { known: ends, .. } => ends,
         }
     }
 }
@@ -91,7 +113,7 @@ impl ImportedShape {
 /// A drawing, a text or a note of an imported layout.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportedDrawing {
-    /// Where the file describes it, from 1.
+    /// The [place](Places) where the file describes it, from 1.
     pub line: usize,
     /// The number of its layer, from 0.
     pub layer: usize,
@@ -111,7 +133,7 @@ pub struct ImportedEnd {
 /// Something in the file that the user has to know.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutProblem {
-    /// Where it is in the file, from 1; `None` if it concerns the whole file.
+    /// The [place](Places) in the file, from 1; `None` if it concerns the whole file.
     pub line: Option<usize>,
     /// What it is.
     pub kind: LayoutProblemKind,
@@ -123,6 +145,8 @@ pub struct LayoutProblem {
 pub enum LayoutProblemKind {
     /// The file ends too early.
     CutOff,
+    /// The file does not tell the scale.
+    NoScale,
     /// The scale with this name is not known.
     UnknownScale(String),
     /// The entry cannot be read and is left out.
@@ -131,6 +155,8 @@ pub enum LayoutProblemKind {
     UnknownKind(String),
     /// The end is joined to nothing that the file holds.
     LooseEnd,
+    /// The file does not tell where so many ends of the piece are.
+    MissingEnds(usize),
     /// The two ends of a joint lie this far apart.
     Gap(Length),
     /// The ways do not fit the ends of the piece.
@@ -160,6 +186,8 @@ pub enum LeftOut {
     LineMeaning,
     /// Frames around texts.
     TextFrames,
+    /// The font and the size of texts.
+    TextLook,
     /// The look of track, such as sleepers, bridges and tunnels.
     TrackLook,
     /// Links between layers and settings of a layer.

@@ -11,6 +11,7 @@ use spwk_catalogue::api::CatalogueEditor;
 use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
 use spwk_layout_import::api::LayoutImport;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_platform::api::ByteLimit;
@@ -40,6 +41,15 @@ pub(crate) enum CatalogueChange {
     Execute(CatalogueCommand),
     Undo,
     Redo,
+}
+
+/// A layout of another program.
+#[derive(Debug)]
+pub(crate) struct ReadLayout {
+    /// The Project that it becomes by what its file says.
+    pub(crate) import: LayoutImport,
+    /// The same with the articles that the importer suggests, if there are any.
+    pub(crate) confirmed: Option<LayoutImport>,
 }
 
 /// The Catalogue after a change.
@@ -119,11 +129,19 @@ impl<'a> CatalogueKeeper<'a> {
     }
 
     /// Reads the layout in `file` and finds its pieces in the Catalogue.
-    pub(crate) fn read_layout(&self, file: &FileLocation) -> Result<LayoutImport, FileProblem> {
+    pub(crate) fn read_layout(&self, file: &FileLocation) -> Result<ReadLayout, FileProblem> {
         let importer = self.importers.for_layout(file)?;
         let limit = ByteLimit::new(importer.size_limit());
         let layout = importer.read(&self.files.read(file, limit)?)?;
-        Ok(LayoutImport::new(layout, &self.catalogue())?)
+        let catalogue = self.catalogue();
+        let read = |suggestions| LayoutImport::new(&layout, &catalogue, suggestions);
+        let import = read(Suggestions::Unconfirmed)?;
+        let has_suggestions = import.suggested() > 0;
+        let confirmed = has_suggestions.then(|| read(Suggestions::Confirmed));
+        Ok(ReadLayout {
+            import,
+            confirmed: confirmed.transpose()?,
+        })
     }
 
     /// Changes the Catalogue on the disk and returns the new one.

@@ -928,12 +928,12 @@ msgid "This version cannot show the system's dialog for choosing a file yet. It 
 msgstr "Diese Version kann den Dialog des Systems zum Auswählen einer Datei noch nicht zeigen. Sie fragt stattdessen nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
-msgid "Open a layout from XTrackCAD"
-msgstr "Eine Anlage aus XTrackCAD öffnen"
+msgid "Open a layout of another program"
+msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD als Projekte. Die Dateien haben die Endung `.xtc` oder, mit ihren Anhängen, `.xtce`. Importiere vorher die Parameterdateien mit den Gleisen, die du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -944,12 +944,40 @@ msgid "Look at the list. Places in the file that need your attention stand first
 msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen am Anfang, mit ihrer Zeile. Danach kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
 
 #: src/projects.md
-msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The file of XTrackCAD stays as it is."
-msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die Datei von XTrackCAD bleibt, wie sie ist."
+msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The original file stays as it is."
+msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die ursprüngliche Datei bleibt, wie sie ist."
 
 #: src/projects.md
 msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
 msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+
+#: src/projects.md
+msgid "Plans from WinTrack"
+msgstr "Pläne aus WinTrack"
+
+#: src/projects.md
+msgid "_Import layout…_ also opens plans of WinTrack with the ending `.tra`. Spurwerk reads the format 7.1. If a plan has another one, a message names it."
+msgstr "_Anlage importieren …_ öffnet auch Pläne aus WinTrack mit der Endung `.tra`. Spurwerk liest das Format 7.1. Hat ein Plan ein anderes, nennt eine Meldung es."
+
+#: src/projects.md
+msgid "WinTrack does not save the scale. Set it in the [Project settings](#settings)."
+msgstr "WinTrack speichert den Maßstab nicht. Stelle ihn in den [Projekteinstellungen](#settings) ein."
+
+#: src/projects.md
+msgid "It numbers articles in its own way. For some, Spurwerk derives the number of the maker from that of WinTrack, for example for the Elite track of Tillig. The list names what it derived. If that is right, check _Use the suggested articles_. Without it, these pieces stay free track."
+msgstr "Es nummeriert Artikel auf seine eigene Weise. Bei einigen leitet Spurwerk die Nummer des Herstellers aus der von WinTrack ab, zum Beispiel beim Elite-Gleis von Tillig. Die Liste nennt, was es abgeleitet hat. Wenn das stimmt, kreuze _Vermutete Artikel verwenden_ an. Sonst bleiben diese Stücke freies Gleis."
+
+#: src/projects.md
+msgid "A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where no piece shows an end, such as the empty stalls of a turntable, the end is missing."
+msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen findet Spurwerk aus den Stücken daneben. Wo kein Stück ein Ende zeigt, etwa an den leeren Ständen einer Drehscheibe, fehlt es."
+
+#: src/projects.md
+msgid "Heights, buildings and trees are left out."
+msgstr "Höhen, Gebäude und Bäume werden ausgelassen."
+
+#: src/projects.md
+msgid "Drawings and notes"
+msgstr "Zeichnungen und Notizen"
 
 #: src/projects.md
 msgid "Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own. On the plan, dark colours look lighter on a dark background, so that you can see them."

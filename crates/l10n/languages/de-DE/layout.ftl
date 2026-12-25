@@ -7,6 +7,9 @@ import-xtrackcad-layout-name = XTrackCAD-Anlagen
 import-xtrackcad-layout-description = Öffnet Anlagen aus XTrackCAD als Projekte.
 file-type-xtc = XTrackCAD-Anlage
 file-type-xtce = XTrackCAD-Anlage mit Anhängen
+import-wintrack-name = WinTrack-Pläne
+import-wintrack-description = Öffnet Pläne aus WinTrack als Projekte.
+file-type-tra = WinTrack-Plan
 
 command-import-layout = Anlage importieren …
 layout-title = Anlage importieren
@@ -26,6 +29,12 @@ layout-some-articles = { $count ->
    *[other] { $count } Stücke verweisen auf Artikel des Katalogs. Alle anderen werden freies Gleis derselben Form.
 }
 layout-no-articles = Keines verweist auf einen Artikel des Katalogs. Sie werden freies Gleis derselben Form.
+layout-suggestions = { $count ->
+    [one] Die Datei nennt keine Artikel von Herstellern. Bei { $count } Stück lässt die Nummer einen vermuten. Die Liste nennt ihn.
+   *[other] Die Datei nennt keine Artikel von Herstellern. Bei { $count } Stücken lassen die Nummern einen vermuten. Die Liste nennt sie.
+}
+layout-confirm = Vermutete Artikel verwenden
+layout-confirm-hint = Prüfe vorher einige davon. Ein Stück wird nur dann der Artikel, wenn der Katalog ihn in derselben Form hat.
 layout-advice = Damit mehr Artikel erkannt werden, brich ab, importiere sie mit Datei > Importierte Artikel und importiere die Anlage noch einmal.
 layout-problems = { $count ->
     [one] { $count } Stelle der Datei braucht deine Aufmerksamkeit. Sie steht am Anfang der Liste.
@@ -40,8 +49,10 @@ layout-open = Als Projekt öffnen
 ## The first column of that list
 
 layout-line = Zeile { $line }
+layout-object = Objekt { $number }
 layout-whole-file = Ganze Datei
 layout-piece = { $number } – { $name }
+layout-suggested = { $piece }, vermutlich { $brand } { $number }
 layout-nameless = Gleis ohne Namen
 layout-heights = Höhen
 layout-buildings = Gebäude
@@ -53,6 +64,7 @@ layout-unseen-drawings = Zeichnungen ohne Sichtbares
 layout-drawing-groups = Gruppen von Zeichnungen
 layout-line-meaning = Tischkanten und Unterbau
 layout-text-frames = Rahmen von Texten
+layout-text-look = Schrift und Größe von Texten
 layout-track-look = Aussehen von Gleisen
 layout-layer-settings = Einstellungen von Ebenen
 layout-room = Größe des Raums
@@ -72,6 +84,11 @@ layout-unshaped = Kein Gleis passt zu den Enden; das Stück wird ausgelassen
 layout-missing-document = Das Dokument { $name } fehlt in der Datei; hänge es an die Notiz an
 layout-cut-off = Die Datei endet zu früh; der Rest fehlt
 layout-unknown-scale = Der Maßstab { $scale } ist unbekannt; stelle ihn in den Projekteinstellungen ein
+layout-no-scale = Maßstab und Spurweite fehlen; stelle sie im Projekt ein
+layout-missing-ends = { $count ->
+    [one] Die Lage von { $count } Ende ist unbekannt; es fehlt dem Stück
+   *[other] Die Lage von { $count } Enden ist unbekannt; sie fehlen dem Stück
+}
 layout-damaged = Nicht lesbar; der Eintrag wird ausgelassen
 layout-unknown-kind = Einträge der Art { $kind } sind unbekannt; er wird ausgelassen
 layout-loose-end = Das Ende ist mit nichts verbunden; es bleibt offen
@@ -80,4 +97,4 @@ layout-broken-ways = Das Gleis verfehlt seine Enden; es wird zwischen ihnen neu 
 
 ## A layout that cannot be opened
 
-layout-other-kind = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD.
+layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD und Pläne aus WinTrack.

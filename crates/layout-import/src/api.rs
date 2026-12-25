@@ -6,4 +6,5 @@
 pub use crate::layout_import::LayoutImport;
 pub use crate::layout_import::LayoutImportError;
 pub use crate::layout_import::PieceGroup;
-pub use crate::layout_import::Recognition;
+pub use crate::layout_import::Suggestions;
+pub use crate::matcher::Recognition;

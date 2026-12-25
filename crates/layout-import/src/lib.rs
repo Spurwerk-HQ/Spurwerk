@@ -9,6 +9,7 @@ pub mod api;
 mod article_fit;
 mod derived_ways;
 mod layout_import;
+mod matcher;
 
 #[cfg(test)]
 mod tests;

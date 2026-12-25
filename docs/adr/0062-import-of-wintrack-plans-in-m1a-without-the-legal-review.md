@@ -3,7 +3,9 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
 
 - **Status:** Accepted on 2026-12-24 by @greluc; supersedes ADR-0060 rule 3 in its date and its wait
-  for O-21, and is for this one format an exception from the last sentence of ADR-0021 rule 1
+  for O-21, and is for this one format an exception from the last sentence of ADR-0021 rule 1; the
+  second sentence of its rule 4 is superseded by
+  [ADR-0064](0064-the-wintrack-import-reads-format-7-1-first.md)
 - **Date:** 2026-12-24
 - **Deciders:** @greluc
 - **Related:** R-IO-8a · R-IO-17 · R-SEC-2 · O-21 · O-96 · ADR-0007 · ADR-0061 ·
