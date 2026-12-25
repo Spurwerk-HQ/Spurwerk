@@ -35,6 +35,8 @@ pub use crate::help::Guide;
 pub use crate::help::GuideFailure;
 pub use crate::help::GuideState;
 pub use crate::help::GuideTopic;
+pub use crate::operation_desk::OperationBusy;
+pub use crate::operation_desk::OperationDesk;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;

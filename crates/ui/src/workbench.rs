@@ -52,6 +52,9 @@ use crate::preferences::Preferences;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
+use crate::safety::Safety;
+use crate::safety::SafetyAction;
+use crate::safety::SafetyView;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::workspace::Workspace;
@@ -77,6 +80,7 @@ pub(crate) struct Workbench {
     settings: Option<SettingsDialog>,
     help: Help,
     project: ProjectFlow,
+    safety: Safety,
     /// The title that the main window has.
     title: String,
     docks: Docks,
@@ -124,6 +128,7 @@ impl Workbench {
             settings: None,
             help: Help::new(setup.guide),
             project: ProjectFlow::new(setup.desk, setup.chooser),
+            safety: Safety::new(setup.operation),
             title: TITLE.to_owned(),
             docks,
             place: PlaceWatch::new(0.0),
@@ -182,13 +187,18 @@ impl Workbench {
         if self.kit.platform() != Platform::MacOs {
             command = self.menu_bar(ui).or(command);
         }
+        let safety = self.safety.follow(ui);
+        let action = safety.show(ui, &self.kit, &self.translator);
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
         if answer == Some(FloatingNotice::Unwanted) {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
-        let started = self.workspace_tabs(ui, monitors);
-        if let Some(command) = command.or(started) {
+        let events = self.workspace_tabs(ui, monitors, safety);
+        if let Some(action) = action.or(events.safety) {
+            self.act(action);
+        }
+        if let Some(command) = command.or(events.command) {
             self.run(ui, command, monitors);
         }
 
@@ -287,13 +297,14 @@ impl Workbench {
         commands.find(|command| command.id() == chosen)
     }
 
-    /// The workspaces as tabs with the panels of the one that is shown; returns the command that
-    /// the user started in a floating window.
+    /// The workspaces as tabs with the panels of the one that is shown; returns what the user did
+    /// in them and in the floating windows.
     fn workspace_tabs(
         &mut self,
         ui: &mut Ui,
         monitors: &dyn Fn() -> Vec<Monitor>,
-    ) -> Option<Command> {
+        safety: SafetyView,
+    ) -> DockEvents {
         if self.docks.workspace() != self.shown {
             let arranged = self.preferences.arrangements.get(&self.shown);
             self.docks = Docks::new(self.shown, arranged);
@@ -317,6 +328,7 @@ impl Workbench {
                 DockKeys::Commands(&self.key_map)
             },
             notice: self.floating_notice,
+            safety,
             monitors,
         };
         let docks = &mut self.docks;
@@ -331,7 +343,7 @@ impl Workbench {
             self.shown = *workspace;
         }
         self.follow_docks(ui, events);
-        events.command
+        events
     }
 
     fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
@@ -351,6 +363,14 @@ impl Workbench {
         if events.awaits_notice {
             self.floating_notice = NoticeState::Awaited;
             ui.request_repaint();
+        }
+    }
+
+    /// Does what the user asked a safety control for, or tells them that it was not done.
+    fn act(&mut self, action: SafetyAction) {
+        if self.safety.act(action).is_err() {
+            let text = self.translator.text(MessageId::new("operation-busy"));
+            self.notices.push(text.into_owned());
         }
     }
 

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The state of the layout at one moment, as everything outside the runtime sees it.
+
+use spwk_hal::api::Capabilities;
+use spwk_hal::api::TrackPower;
+use spwk_hal::api::TrackPowerSupport;
+
+use crate::connection::ConnectionId;
+
+/// The state of the layout at one moment.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Snapshot {
+    /// The connected command stations.
+    pub connections: Vec<ConnectionState>,
+}
+
+/// What is known about one command station.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConnectionState {
+    /// Its ID in this session.
+    pub id: ConnectionId,
+    /// The name that the user gave it.
+    pub name: String,
+    /// What it offers.
+    pub capabilities: Capabilities,
+    /// The track power that it reported last, or `None` while it is not known.
+    pub track_power: Option<TrackPower>,
+    /// What it was told and has not confirmed yet.
+    pub switching_to: Option<TrackPower>,
+}
+
+/// The track power of the whole layout.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LayoutPower {
+    /// No command station has anything to do with it.
+    #[default]
+    None,
+    /// At least one command station does not report it, and none is known to have it on.
+    Unknown,
+    /// No track has power.
+    Off,
+    /// Every track has power.
+    On,
+    /// Some track has power.
+    PartlyOn,
+    /// At least one command station has to confirm that it switched it on.
+    SwitchingOn,
+    /// At least one command station has to confirm that it switched it off.
+    SwitchingOff,
+}
+
+impl Snapshot {
+    /// The track power of all command stations together.
+    #[must_use]
+    pub fn track_power(&self) -> LayoutPower {
+        let is_involved =
+            |one: &&ConnectionState| one.capabilities.track_power != TrackPowerSupport::None;
+        let involved = || self.connections.iter().filter(is_involved);
+        let is_switching = |power| involved().any(|one| one.switching_to == Some(power));
+        let is_any = |power| involved().any(|one| one.track_power == power);
+        if involved().next().is_none() {
+            LayoutPower::None
+        } else if is_switching(TrackPower::Off) {
+            LayoutPower::SwitchingOff
+        } else if is_switching(TrackPower::On) {
+            LayoutPower::SwitchingOn
+        } else if !is_any(Some(TrackPower::On)) {
+            if is_any(None) {
+                LayoutPower::Unknown
+            } else {
+                LayoutPower::Off
+            }
+        } else if is_any(Some(TrackPower::Off)) || is_any(None) {
+            LayoutPower::PartlyOn
+        } else {
+            LayoutPower::On
+        }
+    }
+
+    /// Whether the user can switch the track power.
+    #[must_use]
+    pub fn can_switch_track_power(&self) -> bool {
+        let mut connections = self.connections.iter();
+        connections.any(|one| one.capabilities.track_power == TrackPowerSupport::Switched)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ON: Option<TrackPower> = Some(TrackPower::On);
+    const OFF: Option<TrackPower> = Some(TrackPower::Off);
+
+    fn snapshot(states: &[(Option<TrackPower>, Option<TrackPower>)]) -> Snapshot {
+        let support = TrackPowerSupport::Switched;
+        let state = |(track_power, switching_to): &(_, _)| ConnectionState {
+            id: ConnectionId::new(1),
+            name: String::new(),
+            capabilities: Capabilities::default().with_track_power(support),
+            track_power: *track_power,
+            switching_to: *switching_to,
+        };
+        Snapshot {
+            connections: states.iter().map(state).collect(),
+        }
+    }
+
+    #[test]
+    fn the_layout_is_only_called_off_when_every_command_station_says_so() {
+        for (states, expected) in [
+            (&[][..], LayoutPower::None),
+            (&[(OFF, None), (OFF, None)], LayoutPower::Off),
+            (&[(OFF, None), (None, None)], LayoutPower::Unknown),
+            (&[(ON, None), (None, None)], LayoutPower::PartlyOn),
+            (&[(ON, None), (OFF, None)], LayoutPower::PartlyOn),
+            (&[(ON, None), (ON, None)], LayoutPower::On),
+            (&[(OFF, ON), (OFF, None)], LayoutPower::SwitchingOn),
+            (&[(OFF, ON), (ON, OFF)], LayoutPower::SwitchingOff),
+        ] {
+            assert_eq!(snapshot(states).track_power(), expected, "{states:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_station_without_track_power_does_not_count() {
+        let mut snapshot = snapshot(&[(None, None), (ON, None)]);
+        snapshot.connections[0].capabilities = Capabilities::default();
+        assert_eq!(snapshot.track_power(), LayoutPower::On);
+        assert!(snapshot.can_switch_track_power());
+        snapshot.connections[1].capabilities =
+            Capabilities::default().with_track_power(TrackPowerSupport::Reported);
+        assert_eq!(snapshot.track_power(), LayoutPower::On);
+        assert!(!snapshot.can_switch_track_power());
+    }
+}

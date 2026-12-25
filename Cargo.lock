@@ -3334,11 +3334,13 @@ dependencies = [
  "anyhow",
  "spwk-data-root",
  "spwk-format-project",
+ "spwk-hal",
  "spwk-l10n",
  "spwk-platform-native",
  "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-project",
+ "spwk-runtime",
  "spwk-shared-kernel",
  "spwk-store-settings",
  "spwk-testkit",
@@ -3396,6 +3398,14 @@ dependencies = [
  "glam",
  "kurbo",
  "proptest",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-hal"
+version = "0.0.0"
+dependencies = [
  "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
@@ -3464,6 +3474,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-runtime"
+version = "0.0.0"
+dependencies = [
+ "spwk-hal",
+ "spwk-shared-kernel",
+]
+
+[[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
 
@@ -3481,8 +3499,10 @@ dependencies = [
 name = "spwk-testkit"
 version = "0.0.0"
 dependencies = [
+ "spwk-hal",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
@@ -3515,10 +3535,12 @@ dependencies = [
  "egui_kittest",
  "egui_tiles",
  "proptest",
+ "spwk-hal",
  "spwk-l10n",
  "spwk-ports-component",
  "spwk-ports-platform",
  "spwk-project",
+ "spwk-runtime",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",

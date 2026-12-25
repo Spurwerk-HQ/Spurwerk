@@ -46,6 +46,8 @@ use crate::docking::released_panel::ReleasedPanel;
 use crate::docking::window_frames::WindowFrames;
 use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
+use crate::safety::SafetyAction;
+use crate::safety::SafetyView;
 use crate::workspace::Workspace;
 
 /// What the panels are shown with.
@@ -56,6 +58,8 @@ pub(crate) struct DockContext<'a> {
     pub(crate) keys: DockKeys<'a>,
     /// The notice above the panels of the main window.
     pub(crate) notice: NoticeState,
+    /// What the safety controls of the floating windows show.
+    pub(crate) safety: SafetyView,
     /// Lists the monitors of the desktop, as far as it tells them.
     pub(crate) monitors: &'a dyn Fn() -> Vec<Monitor>,
 }
@@ -74,6 +78,8 @@ pub(crate) enum DockKeys<'a> {
 pub(crate) struct DockEvents {
     /// A command that the user started in a floating window.
     pub(crate) command: Option<Command>,
+    /// What the user did with a safety control of a floating window.
+    pub(crate) safety: Option<SafetyAction>,
     /// Whether the arrangement differs from the one before.
     pub(crate) is_changed: bool,
     /// Whether a panel began to float.
@@ -190,6 +196,8 @@ impl Docks {
                         self.events.command = self.events.command.or(command);
                     }
                 }
+                let safety = context.safety.show(ui, context.kit, context.translator);
+                self.events.safety = self.events.safety.or(safety);
                 self.show_window(ui, context, window);
                 self.show_full_screen(ui, context, key);
             });

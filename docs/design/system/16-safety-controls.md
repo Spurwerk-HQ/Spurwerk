@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -72,9 +72,9 @@ its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
 | Anatomy | Container, power symbol, state label, warning symbol |
 | Variants | One; not restyled by themes ([02](02-design-tokens.md) §7) |
 | Sizes | Height at least `size.safety-min`; symbols `size.icon`; label `type.safety` |
-| States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when no backend reports it. While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
+| States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" or "Switching track power off…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when a backend does not report it, or does not confirm a switch within 3 s, and none is known to have it on. Disabled, with its label at full contrast, while the connected backends only report the state; the row without the control while none has anything to do with track power (R-HW-1). While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
 | Component tokens | `component.track-power.fill-rest` → `surface.sunken`; `component.track-power.border-rest` → `border.control`; `component.track-power.label-rest` → `text.primary`; `component.track-power.symbol-off` → `status.warning`; `component.track-power.symbol-on` → `text.primary`; hover and pressed fills → `surface.hover`, `surface.pressed` |
-| Keyboard | Space or Enter toggles; no default shortcut, so that track power never comes on by a slip |
+| Keyboard | Space or Enter activates it: from "Track power off" it switches on, from every other state off, so that power never comes on from a state that is not known; no default shortcut, so that track power never comes on by a slip |
 | Pointer and touch | Acts on release inside the control; no confirmation, because switching on starts no train after a stop or at start (ADR-0011 rule 5) |
 | Accessibility | Role `Button` with the toggled state (a toggle button or check box to the platform); name "Track power"; the state as toggled and in the label |
 | Announcements | Polite for a change the user asked for; assertive when power goes off without a request |

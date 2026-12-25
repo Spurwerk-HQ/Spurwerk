@@ -3,7 +3,13 @@
 
 //! The interface of this crate.
 
+pub use crate::backend_contract::BackendFixture;
+pub use crate::backend_contract::check_backend;
 pub use crate::contract::Violation;
+pub use crate::fake_backend::Answers;
+pub use crate::fake_backend::FakeBackend;
+pub use crate::fake_backend::FakeStation;
+pub use crate::fake_clock::FakeClock;
 pub use crate::fake_file_service::FakeFileService;
 pub use crate::file_service_contract::FileServiceFixture;
 pub use crate::file_service_contract::check_file_service;

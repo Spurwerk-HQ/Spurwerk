@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use std::sync::mpsc;
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::Sender;
+
+use spwk_hal::api::Backend;
+use spwk_hal::api::Capabilities;
+use spwk_hal::api::Command;
+use spwk_hal::api::Refusal;
+use spwk_hal::api::Report;
+use spwk_hal::api::TrackPowerSupport;
+
+use super::*;
+use crate::snapshot::LayoutPower;
+
+const ID: ConnectionId = ConnectionId::new(1);
+const OFF: Command = Command::SwitchTrackPower(TrackPower::Off);
+const ON: Command = Command::SwitchTrackPower(TrackPower::On);
+
+/// Notes what it is told and never answers by itself.
+#[derive(Debug)]
+struct Recorder {
+    support: TrackPowerSupport,
+    commands: Sender<Command>,
+    answer: Result<(), Refusal>,
+}
+
+impl Backend for Recorder {
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::default().with_track_power(self.support)
+    }
+
+    fn send(&mut self, command: Command) -> Result<(), Refusal> {
+        self.commands.send(command).unwrap();
+        self.answer
+    }
+}
+
+fn start(support: TrackPowerSupport, answer: Result<(), Refusal>) -> (Runtime, Receiver<Command>) {
+    let (commands, sent) = mpsc::channel();
+    let connection = Connection {
+        id: ID,
+        name: "Test".to_owned(),
+        backend: Box::new(Recorder {
+            support,
+            commands,
+            answer,
+        }),
+    };
+    (Runtime::new(vec![connection], at(0)), sent)
+}
+
+fn at(seconds: u64) -> Timestamp {
+    Timestamp::from_start(Duration::from_secs(seconds))
+}
+
+fn report(runtime: &mut Runtime, power: TrackPower) {
+    let report = Report::TrackPower(power);
+    runtime.hear(ID, Event { at: at(0), report });
+}
+
+fn power(runtime: &Runtime) -> LayoutPower {
+    runtime.snapshot().track_power()
+}
+
+#[test]
+fn starts_without_track_power_whatever_the_command_station_had() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    let commands: Vec<_> = sent.try_iter().collect();
+    assert_eq!(commands, [Command::ReportState, OFF]);
+    report(&mut runtime, TrackPower::On);
+    assert_eq!(power(&runtime), LayoutPower::SwitchingOff);
+    report(&mut runtime, TrackPower::Off);
+    assert_eq!(power(&runtime), LayoutPower::Off);
+    assert_eq!(runtime.deadline(), None);
+    assert_eq!(sent.try_iter().count(), 0);
+}
+
+#[test]
+fn track_power_is_on_only_once_the_command_station_says_so() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    let _start: Vec<_> = sent.try_iter().collect();
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), [ON]);
+    assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
+    report(&mut runtime, TrackPower::On);
+    assert_eq!(power(&runtime), LayoutPower::On);
+    report(&mut runtime, TrackPower::Off);
+    assert_eq!(
+        power(&runtime),
+        LayoutPower::Off,
+        "someone else switched it"
+    );
+}
+
+#[test]
+fn an_answer_that_does_not_come_leaves_the_state_unknown() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+    let _before: Vec<_> = sent.try_iter().collect();
+    assert_eq!(runtime.deadline(), Some(at(4)));
+    runtime.pass_time(at(3));
+    assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
+    runtime.pass_time(at(4));
+    assert_eq!(power(&runtime), LayoutPower::Unknown);
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
+    report(&mut runtime, TrackPower::On);
+    assert_eq!(power(&runtime), LayoutPower::On);
+}
+
+#[test]
+fn a_refused_command_leaves_the_state_unknown() {
+    let (mut runtime, _sent) = start(TrackPowerSupport::Switched, Err(Refusal::Full));
+    assert_eq!(power(&runtime), LayoutPower::Unknown);
+    report(&mut runtime, TrackPower::Off);
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+    assert_eq!(power(&runtime), LayoutPower::Unknown);
+    assert_eq!(runtime.deadline(), None);
+}
+
+#[test]
+fn a_backend_is_never_told_what_it_does_not_offer() {
+    for support in [TrackPowerSupport::None, TrackPowerSupport::Reported] {
+        let (mut runtime, sent) = start(support, Ok(()));
+        runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+        let commands: Vec<_> = sent.try_iter().collect();
+        assert_eq!(commands, [Command::ReportState], "{support:?}");
+    }
+}
+
+#[test]
+fn lost_events_are_asked_for_again() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    let _before: Vec<_> = sent.try_iter().collect();
+    runtime.recover();
+    assert_eq!(power(&runtime), LayoutPower::Unknown);
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
+}

@@ -22,10 +22,14 @@ mod no_file_chooser;
 mod preference_map;
 #[cfg(feature = "desktop")]
 mod project_files;
+#[cfg(feature = "desktop")]
+mod runtime_thread;
 mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;
 mod start_error;
+#[cfg(feature = "desktop")]
+mod system_clock;
 mod user_packs;
 #[cfg(feature = "desktop")]
 mod workspaces;

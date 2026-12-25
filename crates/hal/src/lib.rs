@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The hardware ports (ADR-0003): what Spurwerk asks of a command station and hears from it.
+//!
+//! A backend translates between its wire protocol and these types and nothing else.
+
+pub mod api;
+mod backend;
+mod capabilities;
+mod track_power;

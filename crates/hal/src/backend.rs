@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The port that every backend implements.
+
+use std::fmt::Debug;
+
+use spwk_shared_kernel::api::Timestamp;
+
+use crate::capabilities::Capabilities;
+use crate::track_power::TrackPower;
+
+/// A connection to a command station, or to something that stands for one.
+///
+/// It is given its [`EventSink`] when it is built. No call waits for the peer.
+pub trait Backend: Debug + Send {
+    /// What the backend offers, the same during its whole life.
+    fn capabilities(&self) -> Capabilities;
+
+    /// Queues `command` behind the ones before it.
+    ///
+    /// The command has taken effect only once an event says so (R-SAFE-4).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Refusal`] when the peer will never get the command.
+    fn send(&mut self, command: Command) -> Result<(), Refusal>;
+}
+
+/// What a backend can be asked to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Command {
+    /// Reports the present state of everything the backend can report.
+    ReportState,
+    /// Switches the power of the track.
+    SwitchTrackPower(TrackPower),
+}
+
+/// Why a backend did not take a command.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum Refusal {
+    /// The backend does not offer it.
+    #[error("the backend does not offer this")]
+    Unsupported,
+    /// Too many commands are waiting.
+    #[error("too many commands are waiting")]
+    Full,
+}
+
+/// What a backend heard from its peer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Event {
+    /// When the backend received it.
+    pub at: Timestamp,
+    /// What the peer reported.
+    pub report: Report,
+}
+
+/// What a peer can report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Report {
+    /// The power of the track, also when the peer or someone else switched it.
+    TrackPower(TrackPower),
+}
+
+/// Takes the events of one backend in their order.
+pub trait EventSink: Debug + Send {
+    /// Hands `event` on without waiting.
+    fn report(&self, event: Event);
+}

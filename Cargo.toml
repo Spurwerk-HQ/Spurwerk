@@ -16,12 +16,14 @@ spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
+spwk-hal = { path = "crates/hal" }
 spwk-l10n = { path = "crates/l10n" }
 spwk-platform-native = { path = "crates/platform-native" }
 spwk-ports-component = { path = "crates/ports-component" }
 spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-ports-storage = { path = "crates/ports-storage" }
 spwk-project = { path = "crates/project" }
+spwk-runtime = { path = "crates/runtime" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }

@@ -17,11 +17,13 @@ use crate::guide_opener::GuideOpener;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
 use crate::preference_map;
+use crate::runtime_thread::RuntimeThread;
 use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
+use crate::system_clock::SystemClock;
 use crate::user_packs;
 use crate::workspaces;
 #[cfg(target_os = "linux")]
@@ -52,6 +54,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
+        let operation = RuntimeThread::start(scope, SystemClock::new(), |_sinks| Vec::new())?;
         Ok(spwk_ui::api::run(Setup {
             languages,
             themes: (theme, user_themes),
@@ -60,6 +63,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             notices,
             store: Box::new(writer),
             desk: Box::new(desk),
+            operation: Box::new(operation),
             chooser: Box::new(NoFileChooser),
             guide: Box::new(guide),
             has_x11,

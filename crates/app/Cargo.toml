@@ -41,8 +41,10 @@ minimal = ["desktop"]
 # One feature per optional component.
 desktop = [
     "dep:spwk-format-project",
+    "dep:spwk-hal",
     "dep:spwk-ports-storage",
     "dep:spwk-project",
+    "dep:spwk-runtime",
     "dep:spwk-theme",
     "dep:spwk-ui",
 ]
@@ -55,11 +57,13 @@ workspace-operate = ["desktop"]
 anyhow.workspace = true
 spwk-data-root.workspace = true
 spwk-format-project = { workspace = true, optional = true }
+spwk-hal = { workspace = true, optional = true }
 spwk-l10n.workspace = true
 spwk-platform-native.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage = { workspace = true, optional = true }
 spwk-project = { workspace = true, optional = true }
+spwk-runtime = { workspace = true, optional = true }
 spwk-shared-kernel.workspace = true
 spwk-store-settings.workspace = true
 spwk-theme = { workspace = true, optional = true }

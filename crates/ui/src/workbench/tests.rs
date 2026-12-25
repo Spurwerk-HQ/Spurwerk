@@ -16,9 +16,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
+use spwk_hal::api::TrackPowerSupport;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_testkit::api::FakeStation;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
@@ -39,6 +41,7 @@ mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod operation;
 mod project;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
@@ -94,6 +97,7 @@ struct Start {
     save: SaveState,
     guide: GuideState,
     project: ProjectState,
+    station: Option<(FakeStation, TrackPowerSupport)>,
     size: Vec2,
     monitors: Vec<Monitor>,
 }
@@ -109,6 +113,7 @@ impl Default for Start {
             save: SaveState::Saved,
             guide: GuideState::Opened,
             project: ProjectState::default(),
+            station: None,
             size: smallest(1.0),
             monitors: Vec::new(),
         }
@@ -148,6 +153,7 @@ impl Start {
                 state: self.save,
             }),
             desk: files.desk(),
+            operation: Box::new(operation::Desk::new(self.station)),
             chooser: files.chooser(),
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),

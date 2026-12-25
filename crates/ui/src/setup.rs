@@ -8,6 +8,7 @@ use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
 use crate::help::Guide;
+use crate::operation_desk::OperationDesk;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
@@ -30,6 +31,8 @@ pub struct Setup {
     pub store: Box<dyn PreferenceStore>,
     /// Holds the open Project.
     pub desk: Box<dyn ProjectDesk>,
+    /// Runs the layout.
+    pub operation: Box<dyn OperationDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Opens the user guide.

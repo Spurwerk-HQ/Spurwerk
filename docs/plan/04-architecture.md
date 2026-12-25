@@ -620,6 +620,13 @@ connections of ADR-0058 rule 5.
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full
   channel: the send is refused and reported.
+- The runtime takes requests and events from one bounded inbox. A request that finds it full is
+  refused, and the window says so. An event that finds it full is dropped; the runtime then forgets
+  what was reported and asks every backend for its state.
+- The runtime never wakes the UI thread, because egui guards its context with a lock. While a
+  command station is connected, the windows look for a new snapshot every 50 ms.
+- A command that a backend has not confirmed within 3 s leaves the state unknown, and the runtime
+  asks the backend for it (R-SAFE-4).
 - Nothing on the emergency-stop path (inputs, latch, lane writers) shares a thread, lock, queue or
   rate limit with other work (R-SAFE-9); this table is the evidence the fault-injection suite
   checks (R-SAFE-11).
