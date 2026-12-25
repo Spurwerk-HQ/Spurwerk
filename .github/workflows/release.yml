@@ -1366,8 +1366,13 @@ jobs:
       - name: Remove it with its data and look for leftovers
         run: |
           dbus-run-session flatpak uninstall --user --noninteractive --delete-data "$APP"
-          find ~ -path "$GITHUB_WORKSPACE" -prune -o -name "*$APP*" -print \
-            -o -iname '*spurwerk*' -print | tee leftovers.txt
+          # Flatpak keeps the empty folders of a removed app in its own store; only files count there.
+          store=~/.local/share/flatpak/repo
+          {
+            find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path "$store" \) -prune \
+              -o -iname '*spurwerk*' -print
+            find "$store" ! -type d -ipath '*spurwerk*'
+          } | tee leftovers.txt
           test ! -s leftovers.txt
   # What this version publishes on the website, which `site.yml` puts together from every release.
   website:
