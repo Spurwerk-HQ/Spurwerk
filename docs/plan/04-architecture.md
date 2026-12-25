@@ -1685,7 +1685,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   `cargo xtask guide build` does all of it but the first two, which the job `guide` of `check.yml`
   adds with `cargo xtask guide check` ([`docs/user/README.md`](../user/README.md)).
   Each release publishes the guide under a versioned path on the Pages site.
-- Benchmarks for every performance target measured on the reference hardware, each from the
+- The website (ADR-0016 rule 4, [`docs/site/`](../site/README.md)): the release workflow builds a signed
+  part with the guide, specifications and schemas of the version. `site.yml` checks the signature of
+  every release's part, puts them together with `cargo xtask site build` and publishes the result. A
+  file that a stable release published under a version stays as it is, and a changed schema fails the
+  build. Every pull request builds the site with an invented publisher and checks it like the guide.- Benchmarks for every performance target measured on the reference hardware, each from the
   milestone that builds its function: cold and warm start (R-NF-3) from M0b, the plan canvas
   (R-NF-1) from M1a, the electrical analysis (R-NF-10) from M3, the runtime reaction (R-NF-20) from
   M4 and the 3D view (R-NF-21) from M8a, on large synthetic layouts (A3), and the camera view

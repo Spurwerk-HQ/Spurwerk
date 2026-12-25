@@ -18,7 +18,9 @@ mod markdown;
 mod package;
 mod release_notes;
 mod release_tag;
+mod release_version;
 mod repository;
+mod site;
 mod verdict;
 mod workspace;
 mod yaml;
@@ -37,6 +39,7 @@ use crate::guide::GuideError;
 use crate::package::PackageError;
 use crate::release_notes::NotesError;
 use crate::repository::Repository;
+use crate::site::SiteError;
 use crate::verdict::Verdict;
 
 /// Why a command could not do its work.
@@ -56,6 +59,8 @@ enum CommandError {
     Notes(#[from] NotesError),
     #[error(transparent)]
     Package(#[from] PackageError),
+    #[error(transparent)]
+    Site(#[from] SiteError),
     #[error("the result could not be written: {0}")]
     Output(#[from] io::Error),
 }
@@ -104,7 +109,13 @@ const USAGE: &str = "usage: cargo xtask <command>
                          of the virus scan
   release-tag <tag>      check that the tag matches the version of the workspace
   sbom <folder>          write the list of parts of every package in the folder beside it; needs
-                         cargo-cyclonedx";
+                         cargo-cyclonedx
+  site build <folder>    build the website from the parts of all releases in the folder and check
+                         it; SPWK_SITE_PUBLISHER holds the name and the address for its legal notice
+  site check <axe-core> <browser>
+                         check the built website as `guide check` checks the guide
+  site part              pack what this version publishes on the website; needs what `guide build`
+                         needs";
 
 fn main() -> io::Result<ExitCode> {
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -131,7 +142,8 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["fuzz", "run", target, seconds] => Ok(fuzz::run(&repository, target, seconds)?),
         ["guide", "build"] => Ok(guide::build(&repository, out)?),
         ["guide", "check", axe, browser] => {
-            Ok(guide::check_accessibility(&repository, axe, browser, out)?)
+            let built = (&repository, guide::GUIDE_FOLDER);
+            Ok(guide::check_accessibility(built, axe, browser, out)?)
         }
         ["guide", "update"] => Ok(guide::update(&repository)?),
         ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
@@ -165,6 +177,11 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
             )?)
         }
         ["release-tag", tag] => Ok(release_tag::check(tag, out)?),
+        ["site", "build", parts] => Ok(site::build(&repository, Path::new(parts), out)?),
+        ["site", "check", axe, browser] => {
+            Ok(site::check_accessibility(&repository, axe, browser, out)?)
+        }
+        ["site", "part"] => Ok(site::build_part(&repository, out)?),
         _ => {
             writeln!(out, "{USAGE}")?;
             Ok(Verdict::Failed)
