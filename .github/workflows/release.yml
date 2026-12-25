@@ -239,11 +239,15 @@ jobs:
           $element = [Windows.Automation.AutomationElement]
           $scope = [Windows.Automation.TreeScope]
           $anything = [Windows.Automation.Condition]::TrueCondition
+          Add-Type -Namespace Win32 -Name Message -MemberDefinition '
+            [DllImport("user32.dll")] public static extern bool PostMessageW(
+              System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second);'
+          $click = 0x00F5 # BM_CLICK
+          # PowerShell 7 sees the buttons of Windows Installer without a pattern to press them.
           function Press-Button([string] $name) {
             $button = [Windows.Automation.AndCondition]::new(
               [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
-              [Windows.Automation.PropertyCondition]::new(
-                $element::IsInvokePatternAvailableProperty, $true))
+              [Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Button'))
             $end = (Get-Date).AddMinutes(2)
             while ((Get-Date) -lt $end) {
               $windows = $element::RootElement.FindAll($scope::Children, $anything)
@@ -251,7 +255,8 @@ jobs:
                 if ($window.Current.Name -notlike 'Spurwerk*') { continue }
                 $found = $window.FindFirst($scope::Descendants, $button)
                 if ($found -and $found.Current.IsEnabled) {
-                  $found.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  $handle = [IntPtr] $found.Current.NativeWindowHandle
+                  $null = [Win32.Message]::PostMessageW($handle, $click, 0, 0)
                   Start-Sleep -Seconds 2
                   return
                 }
@@ -261,7 +266,7 @@ jobs:
             foreach ($window in $element::RootElement.FindAll($scope::Children, $anything)) {
               if ($window.Current.Name -notlike 'Spurwerk*') { continue }
               foreach ($part in $window.FindAll($scope::Descendants, $anything)) {
-                Write-Host $part.Current.ControlType.ProgrammaticName "'$($part.Current.Name)'"
+                Write-Host $part.Current.ClassName "'$($part.Current.Name)'"
               }
             }
             throw "There is no button '$name'."
@@ -626,8 +631,8 @@ jobs:
           apt-get update
           apt-get install --yes --no-install-recommends \
             libegl1 libvulkan1 libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcb1 \
-            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers xauth xdotool \
-            xvfb
+            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps x11-apps \
+            xauth xdotool xvfb
           mkdir drive home temporary
           mv package/*.AppImage drive/
           chmod +x drive/*.AppImage
@@ -681,11 +686,20 @@ jobs:
             sleep 2
             test ! -s "$OPENED" || break
           done
+          if ! test -s "$OPENED"; then
+            xwd -root -silent -out screen.xwd
+            for task in /proc/"$(pgrep --exact spurwerk)"/task/*; do
+              echo "$(cat "$task/comm"): $(cat "$task/wchan"), $(cut --delimiter=" " --fields=14,15 "$task/stat") ticks"
+            done
+          fi
           kill "$program"
           wait
           END
           PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh || true
           if ! page="$(grep --max-count 1 '/usr/share/spurwerk/guide/' opened.txt)"; then
+            apt-get install --yes --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng
+            convert xwd:screen.xwd -resize 300% screen.png
+            tesseract screen.png -
             find home -type f -print -name '*.log' -exec cat {} +
             exit 1
           fi
