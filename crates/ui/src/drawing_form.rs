@@ -54,13 +54,14 @@ impl DrawingForm {
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_)
             | DrawingShape::Text(_)
-            | DrawingShape::Marker(_) => None,
+            | DrawingShape::Marker(_)
+            | DrawingShape::Group(_) => None,
         };
         let link = link.unwrap_or_default();
         Self { shape, link }
     }
 
-    /// The kind that the user can choose, or `None` for a path or a marker.
+    /// The kind that the user can choose, or `None` for a path, a marker or a group.
     pub(crate) const fn figure(&self) -> Option<Figure> {
         Figure::of(&self.shape)
     }
@@ -118,7 +119,7 @@ impl DrawingForm {
                     &mut frame.height,
                 );
             }
-            DrawingShape::Path(_) => {
+            DrawingShape::Path(_) | DrawingShape::Group(_) => {
                 let old = self.shape.start().position;
                 let mut new = old;
                 point(ui, form, START, &mut new);
@@ -160,7 +161,8 @@ impl DrawingForm {
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_)
-            | DrawingShape::Marker(_) => {
+            | DrawingShape::Marker(_)
+            | DrawingShape::Group(_) => {
                 (MessageId::new("drawing-impossible"), ParagraphKind::Error)
             }
         };
@@ -190,7 +192,8 @@ fn ends(shape: &DrawingShape) -> [DVec2; 2] {
         DrawingShape::Path(_)
         | DrawingShape::Text(_)
         | DrawingShape::Note(_)
-        | DrawingShape::Marker(_) => {
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => {
             let start = shape.start().position;
             [start, opposite(start)]
         }
@@ -206,7 +209,8 @@ const fn words(shape: &mut DrawingShape) -> Option<&mut String> {
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
         | DrawingShape::Path(_)
-        | DrawingShape::Marker(_) => None,
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => None,
     }
 }
 

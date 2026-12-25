@@ -17,17 +17,23 @@ use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Frame;
+use spwk_track::api::Group;
 use spwk_track::api::Label;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
+use spwk_track::api::NewDrawing;
+use spwk_track::api::Purpose;
 
 use crate::sample_layers::sample_layers;
 
 const SAND: Colour = Colour([176, 160, 96]);
 const BLUE: Colour = Colour([0, 64, 200]);
+const RED: Colour = Colour([176, 64, 48]);
 
 /// The Project of [`sample_layers`] with a filled platform that has a round end and reaches below
-/// the track, a line of every type below it, of which the last is heavy, and blue words.
+/// the track, a line of every type below it, of which the last is heavy, and blue words. Above it lie a table
+/// edge, a piece of benchwork and a building of several figures.
 ///
 /// # Panics
 ///
@@ -38,20 +44,54 @@ pub fn sample_drawings() -> Project {
     let track = project.track().clone();
     let layer = track.layers().first().unwrap().id;
     let mut id = project.last_id();
-    let drawings = drawings().into_iter().map(|(shape, look)| {
+    let looks = drawings().into_iter().map(|(shape, look)| NewDrawing {
+        look,
+        ..shape.into()
+    });
+    let drawings = looks.chain(objects()).map(|drawing| {
         id = id.next().unwrap();
-        DrawingObject {
-            id,
-            layer,
-            is_locked: false,
-            shape,
-            look,
-        }
+        DrawingObject::new(id, layer, drawing)
     });
     let drawings: Vec<_> = drawings.collect();
     let track = track.with_drawings(drawings).unwrap();
     let articles = project.used_articles().cloned();
     Project::from_parts(project.settings().clone(), articles, track).unwrap()
+}
+
+/// The objects that stand for something on the layout.
+fn objects() -> [NewDrawing; 3] {
+    let at = |x, y| DVec2 { x, y };
+    let line = |height| DrawingShape::Line([at(0.0, height), at(400.0, height)]);
+    let red = DrawingLook {
+        colour: Some(RED),
+        is_filled: true,
+        ..DrawingLook::default()
+    };
+    let name = Label {
+        start: Pose::new(at(280.0, 65.0), Angle::ZERO),
+        text_size: Length::from_millimetres(16.0),
+        text: "Shed".to_owned(),
+    };
+    let shed = Group {
+        figures: vec![
+            NewDrawing {
+                look: red,
+                ..DrawingShape::Rectangle(Frame::between(at(270.0, 50.0), at(380.0, 110.0))).into()
+            },
+            DrawingShape::Line([at(270.0, 90.0), at(380.0, 90.0)]).into(),
+            DrawingShape::Text(name).into(),
+        ],
+        imported_as: None,
+    };
+    let standing_for = |purpose, shape: DrawingShape| NewDrawing {
+        purpose,
+        ..shape.into()
+    };
+    [
+        standing_for(Purpose::TableEdge, line(140.0)),
+        standing_for(Purpose::Benchwork(None), line(125.0)),
+        standing_for(Purpose::Building, DrawingShape::Group(shed)),
+    ]
 }
 
 fn drawings() -> Vec<(DrawingShape, DrawingLook)> {

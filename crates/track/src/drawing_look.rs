@@ -7,6 +7,7 @@ use spwk_shared_kernel::api::Length;
 
 use crate::drawing_object::DrawingShape;
 use crate::layer::Colour;
+use crate::purpose::Purpose;
 
 /// The look of the lines and the area of a drawing object.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -64,21 +65,37 @@ impl DrawingLook {
     }
 }
 
-/// What a new drawing object shows and how.
+/// What a new drawing object shows and how, or a figure of a group.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NewDrawing {
     /// What it shows and where.
     pub shape: DrawingShape,
     /// How it looks.
     pub look: DrawingLook,
+    /// What it stands for.
+    pub purpose: Purpose,
+}
+
+impl NewDrawing {
+    /// Whether there is something to see and it fits what it stands for.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        is_drawable(&self.shape, &self.look, &self.purpose)
+    }
+}
+
+/// Whether there is something to see in this look and it can stand for `purpose`.
+pub(crate) fn is_drawable(shape: &DrawingShape, look: &DrawingLook, purpose: &Purpose) -> bool {
+    shape.is_valid() && look.is_valid() && purpose.is_valid() && purpose.fits(shape)
 }
 
 impl From<DrawingShape> for NewDrawing {
-    /// The shape in the usual look.
+    /// The shape in the usual look, which only explains the plan.
     fn from(shape: DrawingShape) -> Self {
         Self {
             shape,
             look: DrawingLook::default(),
+            purpose: Purpose::default(),
         }
     }
 }

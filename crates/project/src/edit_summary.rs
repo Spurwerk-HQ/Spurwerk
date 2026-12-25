@@ -17,6 +17,10 @@ pub enum EditKind {
     Annotate,
     /// A drawing object shows something else.
     Redraw,
+    /// A drawing object stands for something else.
+    SetPurpose,
+    /// Groups became their figures.
+    Ungroup,
     /// A file was added to a note.
     Attach,
     /// Objects were taken away.
@@ -84,6 +88,8 @@ impl EditSummary {
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
             Command::Annotate { .. } => (EditKind::Annotate, 0),
             Command::Redraw { .. } => (EditKind::Redraw, 0),
+            Command::SetPurpose { .. } => (EditKind::SetPurpose, 0),
+            Command::Ungroup(_) => (EditKind::Ungroup, 0),
             Command::Attach { .. } => (EditKind::Attach, 0),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),

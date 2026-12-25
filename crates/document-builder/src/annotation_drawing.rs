@@ -18,8 +18,8 @@ use spwk_document::api::Stroke;
 use spwk_document::api::Text;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
-use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Figure;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
 use spwk_track::api::Note;
@@ -44,6 +44,12 @@ pub(crate) fn readable(shape: &DrawingShape, ratio: f64) -> DrawingShape {
     let size = match &mut shape {
         DrawingShape::Dimension(dimension) => &mut dimension.text_size,
         DrawingShape::Text(label) => &mut label.text_size,
+        DrawingShape::Group(group) => {
+            for figure in &mut group.figures {
+                figure.shape = readable(&figure.shape, ratio);
+            }
+            return shape;
+        }
         DrawingShape::Line(_)
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
@@ -84,10 +90,11 @@ pub(crate) fn diamond(at: DVec2) -> [Shape; 2] {
     [Shape::Stroke(edge), dot]
 }
 
-/// The colours that a drawing object can take.
+/// The colours that a figure can take.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DrawingInks {
-    pub(crate) layer: Ink,
+    /// The colour of its lines without one of its own.
+    pub(crate) usual: Ink,
     /// Its own colour, if it has one.
     pub(crate) own: Option<Ink>,
 }
@@ -105,25 +112,25 @@ const fn kind(line: LineType) -> LineKind {
 }
 
 impl Sheet {
-    /// The area that `drawing` fills with `ink`.
-    pub(crate) fn area(&self, drawing: &DrawingObject, ink: Ink) -> Option<Shape> {
-        if !drawing.look.is_filled {
+    /// The area that `figure` fills with `ink`.
+    pub(crate) fn area(&self, figure: Figure<'_>, ink: Ink) -> Option<Shape> {
+        if !figure.look.is_filled {
             return None;
         }
-        let edge = drawing.shape.area_edge(self.tolerance())?;
+        let edge = figure.shape.area_edge(self.tolerance())?;
         let edge = self.course(&edge)?;
         Some(Shape::Area(Area { edge, ink }))
     }
 
-    /// The lines and the words of `drawing`. Without a colour of its own, its lines are in the ink
-    /// of its layer and its words in the inks for text.
-    pub(crate) fn drawing(&self, drawing: &DrawingObject, inks: DrawingInks) -> Vec<Shape> {
-        let shape = &readable(&drawing.shape, self.ratio);
+    /// The lines and the words of `figure`. Without a colour of its own, its words and dimension
+    /// lines are in the inks for text.
+    pub(crate) fn figure(&self, figure: Figure<'_>, inks: DrawingInks) -> Vec<Shape> {
+        let shape = &readable(figure.shape, self.ratio);
         let is_dimension = matches!(shape, DrawingShape::Dimension(_));
         let usual = if is_dimension {
             Ink::Secondary
         } else {
-            inks.layer
+            inks.usual
         };
         let ink = inks.own.unwrap_or(usual);
         let lines = shape.lines(self.tolerance());
@@ -132,8 +139,8 @@ impl Sheet {
             Shape::Stroke(Stroke {
                 path,
                 ink,
-                weight: self.weight(drawing.look.width),
-                kind: kind(drawing.look.line),
+                weight: self.weight(figure.look.width),
+                kind: kind(figure.look.line),
             })
         });
         let mut shapes: Vec<_> = strokes.collect();
@@ -164,7 +171,8 @@ impl Sheet {
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_)
-            | DrawingShape::Note(_) => {}
+            | DrawingShape::Note(_)
+            | DrawingShape::Group(_) => {}
         }
         shapes
     }
@@ -219,7 +227,9 @@ mod tests {
     use spwk_shared_kernel::api::ObjectId;
     use spwk_track::api::Dimension;
     use spwk_track::api::DrawingLook;
+    use spwk_track::api::DrawingObject;
     use spwk_track::api::Frame;
+    use spwk_track::api::Group;
     use spwk_track::api::ImportedAs;
     use spwk_track::api::Marker;
 
@@ -241,17 +251,23 @@ mod tests {
     }
 
     fn object(shape: DrawingShape) -> DrawingObject {
-        DrawingObject {
-            id: ObjectId::new(2).unwrap(),
-            layer: ObjectId::new(1).unwrap(),
-            is_locked: false,
-            shape,
-            look: DrawingLook::default(),
-        }
+        let [id, layer] = [2, 1].map(|id| ObjectId::new(id).unwrap());
+        DrawingObject::new(id, layer, shape.into())
+    }
+
+    fn drawn(object: &DrawingObject, inks: DrawingInks) -> Vec<Shape> {
+        let figures = object.figures();
+        figures
+            .flat_map(|figure| SHEET.figure(figure, inks))
+            .collect()
+    }
+
+    fn area_of(object: &DrawingObject, ink: Ink) -> Option<Shape> {
+        SHEET.area(object.figures().next()?, ink)
     }
 
     const INKS: DrawingInks = DrawingInks {
-        layer: Ink::Layer([1, 2, 3]),
+        usual: Ink::Layer([1, 2, 3]),
         own: None,
     };
 
@@ -265,7 +281,7 @@ mod tests {
 
     #[test]
     fn text_has_its_size_to_scale_and_runs_as_on_the_layout() {
-        let labels = labels(SHEET.drawing(&object(text(60.0)), INKS));
+        let labels = labels(drawn(&object(text(60.0)), INKS));
         let [first, second] = labels.as_slice() else {
             panic!("not two lines: {labels:?}");
         };
@@ -288,7 +304,7 @@ mod tests {
                 name: "943".to_owned(),
             }),
         });
-        let shapes = SHEET.drawing(&object(marker), INKS);
+        let shapes = drawn(&object(marker), INKS);
         let [Shape::Stroke(edge), Shape::Stroke(_)] = shapes.as_slice() else {
             panic!("{shapes:?}");
         };
@@ -300,8 +316,14 @@ mod tests {
     #[test]
     fn text_is_never_too_small_to_read() {
         assert_eq!(readable(&text(60.0), SHEET.ratio), text(60.0));
-        let labels = labels(SHEET.drawing(&object(text(1.0)), INKS));
-        for label in labels {
+        let labels = labels(drawn(&object(text(1.0)), INKS));
+        let group = DrawingShape::Group(Group {
+            figures: vec![text(1.0).into()],
+            imported_as: None,
+        });
+        let within = self::labels(drawn(&object(group), INKS));
+        assert_eq!(within.len(), 2);
+        for label in labels.into_iter().chain(within) {
             assert!((label.size.millimetres() - LABEL_SIZE.millimetres()).abs() < 1e-9);
         }
     }
@@ -323,19 +345,19 @@ mod tests {
             },
             ..object(DrawingShape::Rectangle(frame))
         };
-        let Some(Shape::Area(area)) = SHEET.area(&platform, own) else {
+        let Some(Shape::Area(area)) = area_of(&platform, own) else {
             panic!("no area");
         };
         assert_eq!((area.ink, area.edge.segments.len()), (own, 4));
-        assert_eq!(SHEET.area(&object(platform.shape.clone()), own), None);
-        let shapes = SHEET.drawing(&platform, inks);
+        assert_eq!(area_of(&object(platform.shape.clone()), own), None);
+        let shapes = drawn(&platform, inks);
         let [Shape::Stroke(stroke)] = shapes.as_slice() else {
             panic!("not one line: {shapes:?}");
         };
         assert_eq!((stroke.ink, stroke.kind), (own, LineKind::Dotted));
         let width = LineWeight::Width(Length::from_millimetres(2.0));
         assert_eq!(stroke.weight, width);
-        let labels = labels(SHEET.drawing(&object(text(60.0)), inks));
+        let labels = labels(drawn(&object(text(60.0)), inks));
         assert!(labels.iter().all(|label| label.ink == own));
     }
 
@@ -347,7 +369,7 @@ mod tests {
             offset: Length::from_millimetres(30.0),
             text_size: Length::from_millimetres(40.0),
         });
-        let shapes = SHEET.drawing(&object(shape), INKS);
+        let shapes = drawn(&object(shape), INKS);
         let is_secondary = |shape: &Shape| match shape {
             Shape::Stroke(stroke) => stroke.ink == Ink::Secondary,
             Shape::Label(label) => label.ink == Ink::Secondary,

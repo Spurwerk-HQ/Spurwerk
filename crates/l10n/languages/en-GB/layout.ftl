@@ -91,8 +91,6 @@ layout-suggested = { $piece }, probably { $brand } { $number }
 layout-nameless = Track without a name
 # Heights that belong to no end of track, such as those of buildings.
 layout-heights = Heights beside the track
-# Buildings and other objects beside the track.
-layout-buildings = Buildings
 # Locomotives and cars that stand on the track.
 layout-vehicles = Vehicles
 # Signals, sensors, switch motors and blocks.
@@ -105,10 +103,8 @@ layout-notes = Notes
 layout-markers = Markers for buildings and other objects
 # Lines and texts that cannot be seen, such as a line without a length.
 layout-unseen-drawings = Drawings with nothing to see
-# Several lines, areas and texts that the other program moves as one drawing.
-layout-drawing-groups = Groups of drawings
-# That a line stands for the edge of the table or a piece of timber.
-layout-line-meaning = Table edges and benchwork
+# The width and height of the timber that the benchwork of the layout is made of.
+layout-timber = Sizes of benchwork timber
 # A frame around a text.
 layout-text-frames = Frames of texts
 # The font and the size of texts.

@@ -312,7 +312,8 @@ fn last_options(words: &mut Words<'_>) -> Option<i64> {
     words.flags()
 }
 
-fn labelled(title: Title) -> Option<Arc<ImportedAs>> {
+/// What the title of an object says about it, if it says anything.
+pub(super) fn labelled(title: Title) -> Option<Arc<ImportedAs>> {
     let Title {
         brand,
         description,

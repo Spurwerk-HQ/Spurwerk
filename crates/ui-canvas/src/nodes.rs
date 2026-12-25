@@ -187,12 +187,15 @@ impl Nodes<'_> {
             DrawingShape::Text(label) => label.text.clone(),
             DrawingShape::Note(note) => note.text.clone(),
             DrawingShape::Marker(marker) => marker.words(),
+            DrawingShape::Group(group) => group.words(),
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_) => return asked,
         };
-        ui.accesskit_node_builder(node_id(canvas, object.id()), |node| node.set_value(value));
+        if !value.is_empty() {
+            ui.accesskit_node_builder(node_id(canvas, object.id()), |node| node.set_value(value));
+        }
         asked
     }
 

@@ -64,6 +64,8 @@ command-undo = { $edit ->
     [reshape] Umformen rückgängig machen
     [annotate] Ergänzung der Zeichnung rückgängig machen
     [redraw] Änderung der Zeichnung rückgängig machen
+    [set-purpose] Änderung der Bedeutung rückgängig machen
+    [ungroup] Aufheben der Gruppierung rückgängig machen
     [attach] Anhängen einer Datei rückgängig machen
     [refit] Änderung am geraden Gleis rückgängig machen
     [ease] Übergangsbogen rückgängig machen
@@ -125,6 +127,8 @@ command-redo = { $edit ->
     [reshape] Umformen wiederholen
     [annotate] Ergänzung der Zeichnung wiederholen
     [redraw] Änderung der Zeichnung wiederholen
+    [set-purpose] Änderung der Bedeutung wiederholen
+    [ungroup] Aufheben der Gruppierung wiederholen
     [attach] Anhängen einer Datei wiederholen
     [refit] Änderung am geraden Gleis wiederholen
     [ease] Übergangsbogen wiederholen

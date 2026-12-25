@@ -81,6 +81,8 @@ command-undo = { $edit ->
     [reshape] Undo change of shape
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
+    [set-purpose] Undo change of what a drawing object stands for
+    [ungroup] Undo ungrouping
     [attach] Undo attaching a file
     [refit] Undo change of straight track
     [ease] Undo change of easement
@@ -143,6 +145,8 @@ command-redo = { $edit ->
     [reshape] Redo change of shape
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing
+    [set-purpose] Redo change of what a drawing object stands for
+    [ungroup] Redo ungrouping
     [attach] Redo attaching a file
     [refit] Redo change of straight track
     [ease] Redo change of easement

@@ -14,6 +14,7 @@ use crate::edit::Change;
 use crate::edit::Edit;
 use crate::object::Object;
 use crate::plan::TrackPlan;
+use crate::purpose::Purpose;
 use crate::refusal::Refusal;
 
 impl TrackPlan {
@@ -34,19 +35,13 @@ impl TrackPlan {
         let mut next = Some(first_id);
         let mut edit = Edit::default();
         for drawing in drawings {
-            let NewDrawing { shape, look } = drawing.into();
-            if !shape.is_valid() || !look.is_valid() {
+            let drawing = drawing.into();
+            if !drawing.is_valid() {
                 return Err(Refusal::OutOfRange);
             }
             let id = next.ok_or(Refusal::Full)?;
             next = id.next();
-            let drawing = DrawingObject {
-                id,
-                layer,
-                is_locked: false,
-                shape,
-                look,
-            };
+            let drawing = DrawingObject::new(id, layer, drawing);
             edit.push(Change::Drawing {
                 id,
                 before: None,
@@ -70,8 +65,28 @@ impl TrackPlan {
         }
         let mut edit = Edit::default();
         if before.shape != shape {
+            edit.push(redrawn(before, before.redrawn(shape)));
+        }
+        Ok(edit)
+    }
+
+    /// Lets a drawing object stand for something else.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says that the object is unknown or locked, or that its shape cannot stand for
+    /// `purpose`.
+    pub fn set_purpose(&self, id: ObjectId, purpose: Purpose) -> Result<Edit, Refusal> {
+        let Object::Drawing(before) = self.editable_object(id)? else {
+            return Err(Refusal::UnknownPiece);
+        };
+        if !purpose.is_valid() || !purpose.fits(&before.shape) {
+            return Err(Refusal::OutOfRange);
+        }
+        let mut edit = Edit::default();
+        if before.purpose != purpose {
             let after = DrawingObject {
-                shape,
+                purpose,
                 ..DrawingObject::clone(before)
             };
             edit.push(redrawn(before, after));
@@ -103,6 +118,7 @@ mod tests {
     use crate::drawing_look::DrawingLook;
     use crate::drawing_look::LineType;
     use crate::drawing_look::LineWidth;
+    use crate::drawing_object::Frame;
     use crate::layer::Colour;
     use crate::test_track::id;
     use crate::test_track::line_of;
@@ -192,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn a_look_stays_with_its_object() {
+    fn a_look_and_a_purpose_stay_with_their_object() {
         let mut plan = line_of(1);
         let layer = plan.layers()[0].id;
         let look = DrawingLook {
@@ -202,7 +218,11 @@ mod tests {
             is_filled: true,
         };
         let shape = line((0.0, 0.0), (10.0, 0.0));
-        let drawing = NewDrawing { shape, look };
+        let drawing = NewDrawing {
+            look,
+            purpose: Purpose::TableEdge,
+            ..shape.into()
+        };
         plan.apply(&plan.annotate([drawing.clone()], layer, id(9)).unwrap());
         let longer = line((0.0, 0.0), (20.0, 0.0));
         plan.apply(&plan.redraw(id(9), longer).unwrap());
@@ -211,7 +231,9 @@ mod tests {
         let edit = plan.paste(&clipping, away, layer, id(10), Tolerance::default());
         plan.apply(&edit.unwrap());
         for drawing in [9, 10] {
-            assert_eq!(plan.drawing(id(drawing)).unwrap().look, look);
+            let drawing = plan.drawing(id(drawing)).unwrap();
+            assert_eq!(drawing.look, look);
+            assert_eq!(drawing.purpose, Purpose::TableEdge);
         }
         let look = DrawingLook {
             width: LineWidth::Real(Length::ZERO),
@@ -219,6 +241,22 @@ mod tests {
         };
         let edit = plan.annotate([NewDrawing { look, ..drawing }], layer, id(11));
         assert_eq!(edit, Err(Refusal::OutOfRange));
+    }
+
+    #[test]
+    fn an_object_stands_for_what_its_shape_can() {
+        let plan = annotated();
+        let benchwork = Purpose::Benchwork(None);
+        let timber = after(&plan, plan.set_purpose(id(9), benchwork));
+        assert_eq!(timber.drawing(id(9)).unwrap().purpose, benchwork);
+        let area = DrawingShape::Rectangle(Frame::between(DVec2::ZERO, DVec2::ONE));
+        let area = after(&timber, timber.redraw(id(9), area));
+        assert_eq!(area.drawing(id(9)).unwrap().purpose, Purpose::Sketch);
+        assert_eq!(area.set_purpose(id(9), benchwork), Err(Refusal::OutOfRange));
+        assert_eq!(
+            plan.set_purpose(id(1), benchwork),
+            Err(Refusal::UnknownPiece)
+        );
     }
 
     #[test]

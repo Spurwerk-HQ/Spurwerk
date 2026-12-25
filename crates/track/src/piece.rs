@@ -55,6 +55,17 @@ pub struct ImportedAs {
     pub name: String,
 }
 
+impl ImportedAs {
+    /// The brand, the number and the name, as far as the file says them.
+    #[must_use]
+    pub fn title(&self) -> String {
+        let words = [&self.brand, &self.number, &self.name];
+        let words = words.map(|word| word.trim()).into_iter();
+        let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
+        words.join(" ")
+    }
+}
+
 /// One placed piece of track.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Piece {

@@ -22,6 +22,7 @@ use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
+use spwk_track::api::Purpose;
 use spwk_track::api::Refit;
 use spwk_track::api::Refusal;
 
@@ -89,6 +90,15 @@ pub enum Command {
         /// What it shows and where.
         shape: DrawingShape,
     },
+    /// Lets a drawing object stand for something else.
+    SetPurpose {
+        /// The object.
+        object: ObjectId,
+        /// What it stands for.
+        purpose: Purpose,
+    },
+    /// Puts the figures of groups in the place of the groups.
+    Ungroup(BTreeSet<ObjectId>),
     /// Adds a file to a note.
     Attach {
         /// The note.

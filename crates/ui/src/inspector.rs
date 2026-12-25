@@ -48,6 +48,7 @@ mod fields;
 mod heights;
 mod imported;
 mod joints;
+mod purpose;
 
 /// The panel with the fields of the selected drawing object.
 #[derive(Debug, Default)]
@@ -107,16 +108,29 @@ impl Inspector {
         });
         let before = form.clone();
         shown.section(ui, OBJECT, |ui| form.show(ui, shown.form));
-        if let DrawingShape::Marker(marker) = &drawing.shape {
-            shown.origin(ui, &marker.imported_as);
+        let origin = match &drawing.shape {
+            DrawingShape::Marker(marker) => Some(&marker.imported_as),
+            DrawingShape::Group(group) => group.imported_as.as_ref(),
+            DrawingShape::Line(_)
+            | DrawingShape::Dimension(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_)
+            | DrawingShape::Text(_)
+            | DrawingShape::Note(_) => None,
+        };
+        if let Some(own) = origin {
+            shown.origin(ui, own);
         }
+        let purpose = shown.purpose(ui, drawing);
         let shape = if form == before { None } else { form.shape() };
         self.drawing = Some((Arc::clone(drawing), form));
         let edit = shape.map(|shape| Edit::Redraw {
             object: drawing.id,
             shape,
         });
-        edit.or(shown.arrangement(ui))
+        let arrangement = shown.arrangement(ui);
+        edit.or(purpose).or(arrangement)
     }
 }
 

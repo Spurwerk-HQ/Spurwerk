@@ -198,18 +198,14 @@ pub enum LayoutProblemKind {
 pub enum LeftOut {
     /// Heights that the Project has no place for, such as those of drawings.
     Heights,
-    /// Buildings and other objects beside the track.
-    Buildings,
     /// Vehicles.
     Vehicles,
     /// Signals, sensors, blocks and other parts of the control.
     Controls,
     /// Drawings and texts of which nothing can be seen.
     Drawings,
-    /// Which drawings belong together.
-    DrawingGroups,
-    /// What a line stands for, such as the edge of the table or a piece of benchwork.
-    LineMeaning,
+    /// The sizes of the timber of benchwork.
+    Timber,
     /// Frames around texts.
     TextFrames,
     /// The font and the size of texts.

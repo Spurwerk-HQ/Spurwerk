@@ -100,7 +100,8 @@ impl DrawingShape {
             | Self::Ellipse(_)
             | Self::Path(_)
             | Self::Text(_)
-            | Self::Marker(_) => &[],
+            | Self::Marker(_)
+            | Self::Group(_) => &[],
         }
     }
 }

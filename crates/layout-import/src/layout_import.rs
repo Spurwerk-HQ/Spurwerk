@@ -35,7 +35,6 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Layer;
-use spwk_track::api::NewDrawing;
 use spwk_track::api::Piece;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
@@ -305,14 +304,8 @@ fn drawings(
 ) -> Result<Vec<DrawingObject>, LayoutImportError> {
     let drawings = drawings.iter().map(|drawn| {
         let layer = layers.get(drawn.layer).ok_or(Refusal::UnknownLayer)?;
-        let NewDrawing { shape, look } = drawn.drawing.clone();
-        Ok(DrawingObject {
-            id: ids.next()?,
-            layer: layer.id,
-            is_locked: false,
-            shape,
-            look,
-        })
+        let id = ids.next()?;
+        Ok(DrawingObject::new(id, layer.id, drawn.drawing.clone()))
     });
     drawings.collect()
 }

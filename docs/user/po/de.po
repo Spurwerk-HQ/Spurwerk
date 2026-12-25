@@ -992,8 +992,8 @@ msgid "Choose _File > Import layout…_ and choose the file."
 msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
 
 #: src/projects.md
-msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as buildings and vehicles."
-msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die du beachten solltest, mit ihrer Zeile. Dann kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was wegbleibt, etwa Gebäude und Fahrzeuge."
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as vehicles."
+msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die du beachten solltest, mit ihrer Zeile. Dann kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was wegbleibt, etwa Fahrzeuge."
 
 #: src/projects.md
 msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The original file stays as it is."
@@ -1038,6 +1038,10 @@ msgstr "Zeichnungen und Notizen"
 #: src/projects.md
 msgid "Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own. On the plan, dark colours look lighter on a dark background, so that you can see them."
 msgstr "Linien, Flächen und Texte behalten Form, Farbe, Breite und Ebene. Jede und jeder wird ein eigenes Zeichenobjekt. Auf dem Plan erscheinen dunkle Farben vor dunklem Hintergrund heller, damit du sie siehst."
+
+#: src/projects.md
+msgid "A building of an XTrackCAD layout comes in as one object with all its lines and areas. The _Inspector_ names it under _Imported from_. _Drawing > Ungroup_ turns it into its single lines, areas and texts. Table edges and benchwork keep [what they stand for](plan.md#drawing)."
+msgstr "Ein Gebäude aus einem XTrackCAD-Plan kommt als ein Objekt mit allen Linien und Flächen an. Das Panel _Eigenschaften_ nennt es unter _Importiert aus_. _Zeichnung > Gruppierung aufheben_ zerlegt es in seine einzelnen Linien, Flächen und Texte. Anlagenkanten und Unterbau behalten, [wofür sie stehen](plan.md#drawing)."
 
 #: src/projects.md
 msgid "Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the list names it. Attach it to the note yourself, with _Drawing > Attached files…_. The note about the whole layout comes to the corner where the measures of the plan begin."
@@ -1474,6 +1478,26 @@ msgstr "Eine Notiz kann auch Dateien enthalten, etwa ein Foto, eine Zeichnung od
 #: src/plan.md
 msgid "Drawing objects lie on layers and take their colour, like track. Only those from an imported layout can have a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy, lock and delete them like track too. The checks and the parts list leave them out."
 msgstr "Zeichenobjekte liegen auf Ebenen und nehmen deren Farbe an, wie Gleis. Nur solche aus einer importierten Anlage können eine eigene Farbe, eine eigene Linienart und eine gefüllte Fläche haben; ändern kannst du sie noch nicht. Du wählst, verschiebst, drehst, spiegelst, kopierst, sperrst und löschst sie auch wie Gleis. Prüfungen und Teileliste lassen sie aus."
+
+#: src/plan.md
+msgid "A line or an area can stand for something on the layout. Select it and choose at _Stands for_ in the _Inspector_:"
+msgstr "Eine Linie oder Fläche kann für etwas auf der Anlage stehen. Wähle sie aus und lege es im Panel _Eigenschaften_ bei _Steht für_ fest:"
+
+#: src/plan.md
+msgid "**Table edge:** an edge of the table that carries the layout."
+msgstr "**Anlagenkante:** eine Kante der Platte, die die Anlage trägt."
+
+#: src/plan.md
+msgid "**Benchwork:** a piece of timber, for a line only. You can enter its profile, width and height and whether it lies on edge or flat."
+msgstr "**Unterbau:** ein Stück Holz, nur für eine Linie. Du kannst Profil, Breite und Höhe eingeben und ob es hochkant oder flach liegt."
+
+#: src/plan.md
+msgid "**Building:** the outline of a building or of another object beside the track."
+msgstr "**Gebäude:** der Umriss eines Gebäudes oder eines anderen Objekts neben dem Gleis."
+
+#: src/plan.md
+msgid "Table edges and benchwork are drawn in a quiet colour of their own, so that track stands out."
+msgstr "Anlagenkanten und Unterbau haben eine eigene, zurückhaltende Farbe, damit sich die Gleise abheben."
 
 #: src/plan.md
 msgid "Measure"

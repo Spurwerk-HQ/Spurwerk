@@ -29,6 +29,10 @@ drawing-name = { $kind ->
     [ellipse] Ellipse { $number }
     [path] Zeichnung { $number }
     [marker] Markierung { $number }
+    [group] Gruppe { $number }
+    [table-edge] Anlagenkante { $number }
+    [benchwork] Unterbau { $number }
+    [building] Gebäude { $number }
     [text] Text { $number }
    *[note] Notiz { $number }
 }
@@ -169,6 +173,21 @@ support-roadbed = Trassenbrett
 support-bridge = Brücke
 inspector-hidden = Nicht sichtbar
 inspector-sleepers-covered = Schwellen verdeckt
+inspector-purpose = Bedeutung
+inspector-stands-for = Steht für
+purpose-sketch = Nichts
+purpose-table-edge = Anlagenkante
+purpose-benchwork = Unterbau
+purpose-building = Gebäude
+inspector-profile = Profil
+profile-rectangular = Rechteckig
+profile-l-girder = L-Träger
+profile-t-girder = T-Träger
+inspector-timber-width = Breite
+inspector-timber-height = Höhe
+inspector-laid = Lage
+laid-on-edge = Hochkant
+laid-flat = Flach
 inspector-arrangement = Einordnung
 inspector-turn-by = Drehen
 inspector-layer = Ebene
@@ -348,6 +367,7 @@ shape-impossible = Diese Maße ergeben kein Gleis.
 
 command-new-drawing = Neues Zeichenobjekt nach Maß …
 command-change-drawing = Zeichenobjekt ändern …
+command-ungroup = Gruppierung aufheben
 command-open-link = Link öffnen
 link-not-opened = Kein Programm hat den Link geöffnet. Öffne diese Adresse in einem Webbrowser: { $address }
 drawing-new-title = Neues Zeichenobjekt

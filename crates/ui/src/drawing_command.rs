@@ -3,7 +3,10 @@
 
 //! The commands for drawing objects (R-TRK-12).
 
+use std::collections::BTreeSet;
+
 use glam::DVec2;
+use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
@@ -34,6 +37,8 @@ pub(crate) enum DrawingCommand {
     New,
     /// Opens the dialog for the selected one.
     Change,
+    /// Puts the figures of the selected groups in the place of the groups.
+    Ungroup,
     /// Opens the link of the selected note in the browser.
     OpenLink,
     /// Lists the files that belong to the selected note.
@@ -41,13 +46,20 @@ pub(crate) enum DrawingCommand {
 }
 
 impl DrawingCommand {
-    pub(crate) const ALL: [Self; 4] = [Self::New, Self::Change, Self::OpenLink, Self::Attachments];
+    pub(crate) const ALL: [Self; 5] = [
+        Self::New,
+        Self::Change,
+        Self::Ungroup,
+        Self::OpenLink,
+        Self::Attachments,
+    ];
 
     /// The name in the settings, which stays the same in every version.
     pub(crate) const fn id(self) -> &'static str {
         match self {
             Self::New => "new-drawing",
             Self::Change => "change-drawing",
+            Self::Ungroup => "ungroup",
             Self::OpenLink => "open-link",
             Self::Attachments => "attachments",
         }
@@ -57,6 +69,7 @@ impl DrawingCommand {
         match self {
             Self::New => MessageId::new("command-new-drawing"),
             Self::Change => MessageId::new("command-change-drawing"),
+            Self::Ungroup => MessageId::new("command-ungroup"),
             Self::OpenLink => MessageId::new("command-open-link"),
             Self::Attachments => MessageId::new("command-attachments"),
         }
@@ -89,6 +102,15 @@ impl DrawingCommand {
                 }
                 (DrawingUse::Change(drawing.id), drawing.shape.clone())
             }
+            Self::Ungroup => {
+                let objects = situation.selection.objects();
+                let drawings = objects.iter().filter_map(|id| track.drawing(*id));
+                let groups = drawings.filter(|one| matches!(one.shape, DrawingShape::Group(_)));
+                let groups: BTreeSet<_> = groups.map(|group| group.id).collect();
+                let is_open = groups.iter().all(|id| track.is_editable(*id));
+                let can_ungroup = is_editable && is_open && !groups.is_empty();
+                return can_ungroup.then_some(DrawingAction::Edit(Edit::Ungroup(groups)));
+            }
             Self::OpenLink => {
                 let DrawingShape::Note(note) = &selected(situation)?.shape else {
                     return None;
@@ -114,6 +136,8 @@ impl DrawingCommand {
 pub(crate) enum DrawingAction {
     /// Asks for the measures and the words.
     Ask(DrawingDialog),
+    /// Changes the Project at once.
+    Edit(Edit),
     /// Opens a page of the web.
     OpenLink(WebAddress),
     /// Lists the files of this note.

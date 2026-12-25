@@ -24,6 +24,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::Cover;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::Figure;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 use spwk_track::api::Support;
@@ -107,18 +108,20 @@ impl Sheet {
             let layer = shown.layers.get(&layer);
             layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
         };
-        let inks = |drawing: &DrawingObject| DrawingInks {
-            layer: ink(drawing.layer),
-            own: drawing
-                .look
-                .colour
-                .map(|own| options.style.colours.own(own)),
+        let inks = |drawing: &DrawingObject, figure: &Figure<'_>| DrawingInks {
+            usual: if figure.purpose.is_benchwork() {
+                Ink::Secondary
+            } else {
+                ink(drawing.layer)
+            },
+            own: figure.look.colour.map(|own| options.style.colours.own(own)),
         };
-        let areas = shown.drawings.iter().filter_map(|drawing| {
-            let DrawingInks { layer, own } = inks(drawing);
-            self.area(drawing, own.unwrap_or(layer))
-        });
-        shapes.extend(areas);
+        for drawing in &shown.drawings {
+            shapes.extend(drawing.figures().filter_map(|figure| {
+                let DrawingInks { usual, own } = inks(drawing, &figure);
+                self.area(figure, own.unwrap_or(usual))
+            }));
+        }
         for ShownPiece { piece, curves, .. } in &shown.pieces {
             let ink = ink(piece.layer);
             let track = curves.iter();
@@ -132,7 +135,8 @@ impl Sheet {
             shapes.extend(self.placeholder(project, shown, placeholder));
         }
         for drawing in &shown.drawings {
-            shapes.extend(self.drawing(drawing, inks(drawing)));
+            let figures = drawing.figures();
+            shapes.extend(figures.flat_map(|figure| self.figure(figure, inks(drawing, &figure))));
         }
         self.layer_tags(project, shown, shapes);
         for ShownNote { number, note, .. } in &shown.notes {

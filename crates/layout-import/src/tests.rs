@@ -34,6 +34,7 @@ use spwk_track::api::Insulation;
 use spwk_track::api::LineType;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
+use spwk_track::api::Purpose;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
 use spwk_track::api::TrackBed;
@@ -319,12 +320,14 @@ fn drawings_and_notes_lie_on_their_layers() {
         layer,
         drawing,
     };
+    let line = NewDrawing {
+        shape: line,
+        look,
+        purpose: Purpose::TableEdge,
+    };
     let layout = ImportedLayout {
         layers: vec![layer("Low"), layer("High")],
-        drawings: vec![
-            drawn(1, NewDrawing { shape: line, look }),
-            drawn(0, note.clone().into()),
-        ],
+        drawings: vec![drawn(1, line), drawn(0, note.clone().into())],
         ..ImportedLayout::default()
     };
     let import = imported(&layout).unwrap();
@@ -336,6 +339,7 @@ fn drawings_and_notes_lie_on_their_layers() {
         panic!("{track:?}");
     };
     assert_eq!((line.layer, line.look), (layers[1], look));
+    assert_eq!(line.purpose, Purpose::TableEdge);
     assert_eq!((placed.layer, &placed.shape), (layers[0], &note));
 
     let nowhere = ImportedLayout {

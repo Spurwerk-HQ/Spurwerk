@@ -1,22 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! A drawing of a layout file, which holds several lines, areas and texts.
+//! A drawing or a building of a layout file, which holds several lines, areas and texts.
 
+use std::sync::Arc;
+
+use spwk_geometry::api::Placement;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_track::api::DrawingLook;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Group;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::LineType;
 use spwk_track::api::NewDrawing;
+use spwk_track::api::Purpose;
 
 use super::origin::origin;
 use super::record::Record;
 use super::segment;
 use super::segment::Segment;
+use super::track_object::labelled;
+use crate::title::Title;
 use crate::track_body;
 use crate::track_body::APPROXIMATION;
 use crate::words::Words;
 
 /// The keywords of drawings.
-pub(super) const KEYWORDS: [&str; 4] = ["DRAW", "BZRLIN", "TABLEEDGE", TEXT];
+pub(super) const KEYWORDS: [&str; 5] = ["DRAW", STRUCTURE, "BZRLIN", "TABLEEDGE", TEXT];
+const STRUCTURE: &str = "STRUCTURE";
+/// The bits of the options that tell the pattern of the lines.
+const PATTERN: u32 = 0b111;
 const TEXT: &str = "TEXT";
 
 /// What a record draws.
@@ -50,7 +63,8 @@ impl DrawingRecord {
             ..Self::default()
         };
         match record.keyword {
-            "DRAW" => read.segments(&mut words, record)?,
+            "DRAW" => read.drawing(&mut words, record)?,
+            STRUCTURE => read.building(&mut words, record)?,
             "BZRLIN" => {
                 if words.flags()? != 0 {
                     read.left_out.push(LeftOut::View);
@@ -62,8 +76,8 @@ impl DrawingRecord {
                 if version.has_layers() {
                     let _unused: [f64; 3] = words.numbers()?;
                 }
-                let look = segment::plain_look(LineType::Solid);
-                let edge = segment::meaningful_line(&mut words, look, version.has_heights())?;
+                let look = DrawingLook::default();
+                let edge = segment::table_edge(&mut words, look, version.has_heights())?;
                 read.add(edge);
             }
         }
@@ -72,7 +86,7 @@ impl DrawingRecord {
 
     /// Reads the pattern, two numbers without a meaning, `x y [height] angle` and the segments,
     /// which lie about that origin.
-    fn segments(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
+    fn drawing(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
         let version = record.version;
         let line = if version.has_heights() {
             segment::pattern(words.index()?)?
@@ -83,6 +97,36 @@ impl DrawingRecord {
             let _unused: [f64; 2] = words.numbers()?;
         }
         let placement = origin(words, version)?;
+        self.segments(record, line, placement);
+        if self.drawings.len() > 1 {
+            self.unite(None, Purpose::Sketch);
+        }
+        Some(())
+    }
+
+    /// Reads `[options 0 0] scale visibility x y [height] angle "title"` and the segments, which
+    /// lie about that origin.
+    fn building(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
+        let version = record.version;
+        let mut line = LineType::Solid;
+        if version.has_layers() {
+            let options = words.index()?;
+            line = segment::pattern(options & PATTERN).unwrap_or_default();
+            if options & !PATTERN != 0 {
+                self.left_out.push(LeftOut::View);
+            }
+            let _unused: [f64; 2] = words.numbers()?;
+        }
+        let _scale = words.word()?;
+        let _visibility = words.flags()?;
+        let placement = origin(words, version)?;
+        let title = labelled(Title::new(&words.escaped_text()?));
+        self.segments(record, line, placement);
+        self.unite(title.as_ref(), Purpose::Building);
+        Some(())
+    }
+
+    fn segments(&mut self, record: &Record<'_>, line: LineType, placement: Placement) {
         let mut lines = record.body.as_slice();
         let mut is_approximation = false;
         while let Some((first, following)) = lines.split_first() {
@@ -102,12 +146,22 @@ impl DrawingRecord {
         for drawing in &mut self.drawings {
             drawing.shape = drawing.shape.clone().placed(placement);
         }
-        if self.drawings.len() > 1 {
-            self.left_out.push(LeftOut::DrawingGroups);
-        }
-        Some(())
     }
 
+    /// Makes the drawings one object, or as few as can hold them.
+    fn unite(&mut self, title: Option<&Arc<ImportedAs>>, purpose: Purpose) {
+        let groups = self.drawings.chunks(Group::MOST_FIGURES).map(|figures| {
+            let group = Group {
+                figures: figures.to_vec(),
+                imported_as: title.cloned(),
+            };
+            NewDrawing {
+                purpose,
+                ..DrawingShape::Group(group).into()
+            }
+        });
+        self.drawings = groups.collect();
+    }
     fn add(&mut self, segment: Segment) {
         self.drawings.extend(segment.drawing);
         self.left_out.extend(segment.left_out);

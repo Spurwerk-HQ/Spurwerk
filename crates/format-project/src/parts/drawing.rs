@@ -27,14 +27,17 @@ use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
+use spwk_track::api::Group;
 use spwk_track::api::Label;
 use spwk_track::api::Marker;
+use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 
 use crate::parts::drawing_look::LookValue;
 use crate::parts::id::Id;
 use crate::parts::imported::ImportedValue;
+use crate::parts::purpose::PurposeValue;
 
 /// A drawing object, which explains the plan and is no track.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -52,6 +55,25 @@ pub(crate) struct DrawingValue {
     /// How it looks; without it, it looks as usual.
     #[serde(default, skip_serializing_if = "LookValue::is_usual")]
     look: LookValue,
+    /// What it stands for; without it, it only explains the plan.
+    #[serde(default, skip_serializing_if = "PurposeValue::is_sketch")]
+    purpose: PurposeValue,
+}
+
+/// A figure of a group.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FigureValue {
+    /// What it shows and where: anything but a note, a marker or a group. The points of a dimension
+    /// line follow no track.
+    shape: ShapeValue,
+    /// How it looks; without it, it looks as usual.
+    #[serde(default, skip_serializing_if = "LookValue::is_usual")]
+    look: LookValue,
+    /// What it stands for; without it, it only explains the plan.
+    #[serde(default, skip_serializing_if = "PurposeValue::is_sketch")]
+    purpose: PurposeValue,
 }
 
 /// What a drawing object shows.
@@ -129,6 +151,14 @@ enum ShapeValue {
         /// What the file of the other program says about the object.
         imported_as: ImportedValue,
     },
+    /// Several figures that are one object, such as the outline of a building.
+    Group {
+        /// The figures, the lowest first, at least one and at most 10,000.
+        figures: Vec<FigureValue>,
+        /// What the file of another program says about the object that it was imported as.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        imported_as: Option<ImportedValue>,
+    },
 }
 
 /// A place on a piece, which moves with it.
@@ -193,6 +223,17 @@ impl From<&DrawingObject> for DrawingValue {
             locked: drawing.is_locked,
             shape: (&drawing.shape).into(),
             look: drawing.look.into(),
+            purpose: drawing.purpose.into(),
+        }
+    }
+}
+
+impl From<&NewDrawing> for FigureValue {
+    fn from(figure: &NewDrawing) -> Self {
+        Self {
+            shape: (&figure.shape).into(),
+            look: figure.look.into(),
+            purpose: figure.purpose.into(),
         }
     }
 }
@@ -238,6 +279,10 @@ impl From<&DrawingShape> for ShapeValue {
                 at_mm: point(marker.at),
                 imported_as: ImportedValue::from(&*marker.imported_as),
             },
+            DrawingShape::Group(group) => Self::Group {
+                figures: group.figures.iter().map(FigureValue::from).collect(),
+                imported_as: group.imported_as.as_deref().map(ImportedValue::from),
+            },
         }
     }
 }
@@ -252,6 +297,19 @@ impl TryFrom<DrawingValue> for DrawingObject {
             is_locked: drawing.locked,
             shape: drawing.shape.try_into()?,
             look: drawing.look.into(),
+            purpose: drawing.purpose.into(),
+        })
+    }
+}
+
+impl TryFrom<FigureValue> for NewDrawing {
+    type Error = Invalid;
+
+    fn try_from(figure: FigureValue) -> Result<Self, Invalid> {
+        Ok(Self {
+            shape: figure.shape.try_into()?,
+            look: figure.look.into(),
+            purpose: figure.purpose.into(),
         })
     }
 }
@@ -318,6 +376,16 @@ impl TryFrom<ShapeValue> for DrawingShape {
                 at: vector(at_mm),
                 imported_as: Arc::new(imported_as.into()),
             }),
+            ShapeValue::Group {
+                figures,
+                imported_as,
+            } => {
+                let figures = figures.into_iter().map(NewDrawing::try_from);
+                Self::Group(Group {
+                    figures: figures.collect::<Result<_, _>>()?,
+                    imported_as: imported_as.map(|own| Arc::new(own.into())),
+                })
+            }
         })
     }
 }

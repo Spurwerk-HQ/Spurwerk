@@ -92,7 +92,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Shows and edits the exact values of the selection; with the object list, the canvases' accessible alternative (R-UI-25) |
 | Anatomy | Header with the selection's name and kind; sections with a heading; rows of label and field |
-| Variants | One object; several objects, showing shared values and "Mixed" where they differ. Heights are clearable fields, one for each end, and the grade between two ends is a read-only field in words, "2.5 % up"; what the track lies on and what covers it can be set for several pieces |
+| Variants | One object; several objects, showing shared values and "Mixed" where they differ. Heights are clearable fields, one for each end, and the grade between two ends is a read-only field in words, "2.5 % up"; what the track lies on and what covers it can be set for several pieces. A drawing object that can stand for something has the section "Meaning" with a drop-down list, and benchwork the fields of its timber under it |
 | Sizes | Rows `size.control`; labels in a column of their own, fields aligned |
 | States | Empty (nothing selected); read-only values for facets the workspace cannot edit |
 | Component tokens | The panel and field tokens |

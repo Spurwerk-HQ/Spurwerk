@@ -19,12 +19,14 @@ use spwk_track::api::Label;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
 use spwk_track::api::NewDrawing;
+use spwk_track::api::Purpose;
 
 use super::corners;
 use super::corners::Corner;
 use super::corners::Course;
 use super::corners::Rounding;
 use super::layer_line;
+use super::timber;
 use crate::format_version::FormatVersion;
 use crate::segment_kind::SegmentKind;
 use crate::track_body;
@@ -50,8 +52,18 @@ impl Segment {
         let shape = shape.filter(DrawingShape::is_valid);
         Self {
             left_out: shape.is_none().then_some(LeftOut::Drawings),
-            drawing: shape.map(|shape| NewDrawing { shape, look }),
+            drawing: shape.map(|shape| NewDrawing {
+                look,
+                ..shape.into()
+            }),
         }
+    }
+
+    fn standing_for(self, purpose: Purpose) -> Self {
+        let drawing = self
+            .drawing
+            .map(|drawing| NewDrawing { purpose, ..drawing });
+        Self { drawing, ..self }
     }
 
     fn without(self, what: LeftOut) -> Self {
@@ -80,7 +92,8 @@ pub(super) fn read(line: &str, following: &[&str], pattern: LineType) -> Option<
             let line = DrawingShape::Line(ends(words, has_heights)?);
             Segment::new(Some(line), look)
         }
-        'Q' | 'B' => meaningful_line(words, look, has_heights)?,
+        'Q' => table_edge(words, look, has_heights)?,
+        'B' => benchwork(words, look, has_heights)?,
         'M' => {
             let ends = ends(words, has_heights)?;
             Segment::new(Some(dimension(ends)), look)
@@ -157,14 +170,31 @@ fn look(words: &mut Words<'_>, line: LineType) -> Option<DrawingLook> {
         ..plain_look(line)
     })
 }
-/// Reads the ends of a line that stands for something, of which only the line is kept.
-pub(super) fn meaningful_line(
+
+/// Reads the ends of an edge of the table.
+pub(super) fn table_edge(
     words: &mut Words<'_>,
     look: DrawingLook,
     has_heights: bool,
 ) -> Option<Segment> {
     let line = DrawingShape::Line(ends(words, has_heights)?);
-    Some(Segment::new(Some(line), look).without(LeftOut::LineMeaning))
+    Some(Segment::new(Some(line), look).standing_for(Purpose::TableEdge))
+}
+
+/// Reads `x y [height] x y [height] [timber]`.
+fn benchwork(words: &mut Words<'_>, look: DrawingLook, has_heights: bool) -> Option<Segment> {
+    let line = DrawingShape::Line(ends(words, has_heights)?);
+    if has_heights {
+        let _height = words.number();
+    }
+    let code = words.flags().unwrap_or_default();
+    let timber = timber::timber(code);
+    let segment = Segment::new(Some(line), look).standing_for(Purpose::Benchwork(timber));
+    Some(if code != 0 && timber.is_none() {
+        segment.without(LeftOut::Timber)
+    } else {
+        segment
+    })
 }
 
 /// Reads `colour width scale visibility`, the four points of a curve and its pattern.

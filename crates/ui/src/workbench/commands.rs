@@ -93,6 +93,7 @@ impl Workbench {
                 Some(DrawingAction::Ask(dialog)) => {
                     self.dialog = Some(OpenDialog::Drawing(dialog));
                 }
+                Some(DrawingAction::Edit(edit)) => self.project.ask(ui, ProjectRequest::Edit(edit)),
                 Some(DrawingAction::OpenLink(page)) => self.pages.open(ui, Page::Web(page)),
                 Some(DrawingAction::Attachments(note)) => {
                     self.project.show_attachments(ui, note);

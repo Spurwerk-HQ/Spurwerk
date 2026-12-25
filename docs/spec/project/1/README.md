@@ -123,6 +123,12 @@ Beyond the schemas these rules hold:
 - **Markers.** A `marker` keeps the place of an object that the file of another program names without
   its shape, such as a building; `importedAs` holds that name. It has no size, and a reader shows a symbol
   of its own there.
+- **Groups.** A `group` is one object made of several `figures`, such as an imported building, whose
+  `importedAs` holds what the file of another program calls it. No figure is itself a group, a note or a
+  marker, and a dimension line among them has no `anchors`.
+- **Purposes.** The `purpose` says what a drawing object or a figure stands for; without it, it only
+  explains the plan. Benchwork is a line, and its timber has a width and a height above 0. Table edges
+  and buildings are lines, rectangles, ellipses, paths or groups.
 - **Paths and looks.** The curves of a `path` follow each other: each starts where the one before ends,
   within 0.001 mm, and corners are allowed. Where the last ends at the start of the first, the path is
   closed. Without a `look` a drawing object has the colour of its layer and a thin, solid line. Only

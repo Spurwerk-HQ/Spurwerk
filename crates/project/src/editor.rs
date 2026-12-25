@@ -258,6 +258,8 @@ impl Editor {
                 self.check_files(&shape)?;
                 plan.redraw(object, shape)?
             }
+            Command::SetPurpose { object, purpose } => plan.set_purpose(object, purpose)?,
+            Command::Ungroup(groups) => plan.ungroup(&groups, new_id?)?,
             Command::Remove(pieces) => plan.remove(&pieces)?,
             Command::Move { pieces, movement } => plan.move_pieces(&pieces, movement, tolerance)?,
             Command::Arrange(groups) => plan.move_groups(&groups, tolerance)?,

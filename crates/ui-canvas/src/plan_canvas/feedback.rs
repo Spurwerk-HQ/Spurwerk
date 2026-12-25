@@ -131,7 +131,9 @@ impl PlanCanvas {
         }
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
-            marks.drawing(&annotation.object.shape, annotation.look, figures);
+            for (figure, look) in annotation.object.figures().zip(&annotation.looks) {
+                marks.drawing(figure.shape, *look, figures);
+            }
         }
     }
 
@@ -293,6 +295,7 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         DrawingShape::Path(_)
         | DrawingShape::Text(_)
         | DrawingShape::Note(_)
-        | DrawingShape::Marker(_) => String::new(),
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => String::new(),
     }
 }

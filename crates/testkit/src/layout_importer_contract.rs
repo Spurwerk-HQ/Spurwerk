@@ -10,7 +10,6 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
-use spwk_track::api::NewDrawing;
 use spwk_track::api::is_height;
 
 use crate::contract::Violation;
@@ -126,10 +125,7 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
     let mut drawings = layout.drawings.iter();
     expect(
         "every drawing makes sense and lies on a layer that is there",
-        &drawings.all(|drawing| {
-            let NewDrawing { shape, look } = &drawing.drawing;
-            drawing.layer < layout.layers.len() && shape.is_valid() && look.is_valid()
-        }),
+        &drawings.all(|drawing| drawing.layer < layout.layers.len() && drawing.drawing.is_valid()),
         &true,
     )?;
     let mut kinds = layout.problems.iter().map(|problem| &problem.kind);

@@ -127,6 +127,8 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Ease => "ease",
         EditKind::Annotate => "annotate",
         EditKind::Redraw => "redraw",
+        EditKind::SetPurpose => "set-purpose",
+        EditKind::Ungroup => "ungroup",
         EditKind::Attach => "attach",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",

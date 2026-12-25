@@ -13,6 +13,7 @@ mod plain_track;
 mod reader;
 mod record;
 mod segment;
+mod timber;
 mod track_object;
 
 pub(crate) use reader::read;

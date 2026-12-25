@@ -360,7 +360,7 @@ impl PlanCanvas {
         let painter = ui.painter_at(rect);
         painter.add(painting::ground(ground, grid, view));
         for annotation in self.plan.annotations_in(camera.seen(rect.size())) {
-            if let Some((area, colour)) = &annotation.area {
+            for (area, colour) in &annotation.areas {
                 painter.add(area.shape(*colour, |point| camera.to_screen(point, rect)));
             }
         }

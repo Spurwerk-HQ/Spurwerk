@@ -13,6 +13,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Figure;
 use spwk_track::api::Frame;
 use spwk_track::api::TrackPlan;
 
@@ -38,9 +39,10 @@ pub(crate) struct Annotations {
 #[derive(Debug)]
 pub(crate) struct Annotation {
     pub(crate) object: Arc<DrawingObject>,
-    pub(crate) look: DrawnLook,
-    /// The area within its lines and its colour, if it is filled.
-    pub(crate) area: Option<(AreaMesh, Color32)>,
+    /// The look of each of its figures.
+    pub(crate) looks: Vec<DrawnLook>,
+    /// The areas within the lines of its filled figures with their colours.
+    pub(crate) areas: Vec<(AreaMesh, Color32)>,
     pub(crate) bounds: Bounds,
     input: Input,
 }
@@ -51,16 +53,13 @@ impl Annotations {
         let mut annotations = Self::default();
         let mut order = Vec::new();
         for object in plan.drawings() {
-            let Some((look, input)) = look.of_drawing(object) else {
+            let Some((looks, input)) = look.of_drawing(object) else {
                 continue;
             };
             let annotation = Annotation {
                 object: Arc::clone(object),
-                look,
-                area: look.area.and_then(|colour| {
-                    let edge = object.shape.area_edge(AREA_TOLERANCE)?;
-                    Some((AreaMesh::within(&edge), colour))
-                }),
+                areas: areas(object, &looks),
+                looks,
                 bounds: object.shape.bounds(),
                 input,
             };
@@ -111,11 +110,25 @@ impl Annotations {
     }
 }
 
-/// How far `point` is from what the user sees of `object`, in millimetres. An outline is empty inside,
-/// while a text fills its frame.
+fn areas(object: &DrawingObject, looks: &[DrawnLook]) -> Vec<(AreaMesh, Color32)> {
+    let figures = object.figures().zip(looks);
+    let areas = figures.filter_map(|(figure, look)| {
+        let edge = figure.shape.area_edge(AREA_TOLERANCE);
+        Some((AreaMesh::within(&edge?), look.area?))
+    });
+    areas.collect()
+}
+
+/// How far `point` is from what the user sees of `object`, in millimetres.
 fn distance(object: &DrawingObject, point: DVec2) -> f64 {
-    let shape = &object.shape;
-    if object.look.is_filled
+    let distances = object.figures().map(|figure| distance_of(figure, point));
+    distances.fold(f64::INFINITY, f64::min)
+}
+
+/// How far `point` is from `figure`. An outline is empty inside, while a text fills its frame.
+fn distance_of(figure: Figure<'_>, point: DVec2) -> f64 {
+    let shape = figure.shape;
+    if figure.look.is_filled
         && let Some(edge) = shape.area_edge(SEARCH_TOLERANCE)
         && is_within(&edge, point)
     {
@@ -129,7 +142,8 @@ fn distance(object: &DrawingObject, point: DVec2) -> f64 {
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
-        | DrawingShape::Path(_) => {
+        | DrawingShape::Path(_)
+        | DrawingShape::Group(_) => {
             let lines = shape.lines(SEARCH_TOLERANCE);
             let parts = lines.iter().flat_map(|line| line.windows(2));
             let distances = parts.filter_map(|part| match part {
@@ -180,7 +194,7 @@ fn distance_from_frame(frame: &Frame, point: DVec2) -> f64 {
 mod tests {
     use spwk_geometry::api::Pose;
     use spwk_shared_kernel::api::Angle;
-    use spwk_track::api::DrawingLook;
+    use spwk_track::api::Group;
     use spwk_track::api::Label;
 
     use super::*;
@@ -190,13 +204,8 @@ mod tests {
         let mm = Length::from_millimetres;
         let frame = Frame::between(DVec2::ZERO, DVec2::new(200.0, 100.0));
         let middle = DVec2::new(100.0, 50.0);
-        let object = |shape| DrawingObject {
-            id: ObjectId::new(1).unwrap(),
-            layer: ObjectId::new(2).unwrap(),
-            is_locked: false,
-            shape,
-            look: DrawingLook::default(),
-        };
+        let [id, layer] = [1, 2].map(|id| ObjectId::new(id).unwrap());
+        let object = |shape: DrawingShape| DrawingObject::new(id, layer, shape.into());
         let mut rectangle = object(DrawingShape::Rectangle(frame));
         assert!((distance(&rectangle, middle) - 50.0).abs() < 1e-9);
         rectangle.look.is_filled = true;
@@ -211,5 +220,11 @@ mod tests {
         }));
         assert!(distance(&text, DVec2::new(30.0, 10.0)) < 1e-9);
         assert!((distance(&text, DVec2::new(30.0, 25.0)) - 5.0).abs() < 1e-9);
+        let group = object(DrawingShape::Group(Group {
+            figures: vec![rectangle.copied(), text.copied()],
+            imported_as: None,
+        }));
+        assert!(distance(&group, middle) < 1e-9);
+        assert!((distance(&group, DVec2::new(100.0, 120.0)) - 20.0).abs() < 1e-9);
     }
 }

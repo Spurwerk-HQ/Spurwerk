@@ -247,6 +247,10 @@
           "$ref": "#/$defs/LookValue",
           "description": "How it looks; without it, it looks as usual."
         },
+        "purpose": {
+          "$ref": "#/$defs/PurposeValue",
+          "description": "What it stands for; without it, it only explains the plan."
+        },
         "shape": {
           "$ref": "#/$defs/ShapeValue",
           "description": "What it shows and where."
@@ -278,6 +282,28 @@
       "required": [
         "piece",
         "endpoint"
+      ],
+      "type": "object"
+    },
+    "FigureValue": {
+      "additionalProperties": false,
+      "description": "A figure of a group.",
+      "properties": {
+        "look": {
+          "$ref": "#/$defs/LookValue",
+          "description": "How it looks; without it, it looks as usual."
+        },
+        "purpose": {
+          "$ref": "#/$defs/PurposeValue",
+          "description": "What it stands for; without it, it only explains the plan."
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeValue",
+          "description": "What it shows and where: anything but a note, a marker or a group. The points of a dimension\nline follow no track."
+        }
+      },
+      "required": [
+        "shape"
       ],
       "type": "object"
     },
@@ -401,6 +427,21 @@
         "both"
       ],
       "type": "string"
+    },
+    "LaidValue": {
+      "description": "The side that a piece of timber lies on.",
+      "oneOf": [
+        {
+          "const": "onEdge",
+          "description": "The narrow one.",
+          "type": "string"
+        },
+        {
+          "const": "flat",
+          "description": "The wide one.",
+          "type": "string"
+        }
+      ]
     },
     "LayerValue": {
       "additionalProperties": false,
@@ -684,6 +725,98 @@
       ],
       "type": "object"
     },
+    "ProfileValue": {
+      "description": "The form of a cross-section.",
+      "oneOf": [
+        {
+          "const": "rectangular",
+          "description": "A single board.",
+          "type": "string"
+        },
+        {
+          "const": "lGirder",
+          "description": "Two boards in the form of an L.",
+          "type": "string"
+        },
+        {
+          "const": "tGirder",
+          "description": "Two boards in the form of a T.",
+          "type": "string"
+        }
+      ]
+    },
+    "PurposeValue": {
+      "description": "What a drawing object stands for on the layout.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "It only explains the plan.",
+          "properties": {
+            "kind": {
+              "const": "sketch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An edge of the table: a line, a rectangle, an ellipse, a path or a group.",
+          "properties": {
+            "kind": {
+              "const": "tableEdge",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A piece of benchwork along a line.",
+          "properties": {
+            "kind": {
+              "const": "benchwork",
+              "type": "string"
+            },
+            "timber": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TimberValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Its timber, if it is known."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The outline of a building or of another object beside the track, of the same shapes as a\ntable edge.",
+          "properties": {
+            "kind": {
+              "const": "building",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ShapeValue": {
       "description": "What a drawing object shows.",
       "oneOf": [
@@ -955,6 +1088,39 @@
             "importedAs"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Several figures that are one object, such as the outline of a building.",
+          "properties": {
+            "figures": {
+              "description": "The figures, the lowest first, at least one and at most 10,000.",
+              "items": {
+                "$ref": "#/$defs/FigureValue"
+              },
+              "type": "array"
+            },
+            "importedAs": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ImportedValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the file of another program says about the object that it was imported as."
+            },
+            "kind": {
+              "const": "group",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "figures"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -970,6 +1136,35 @@
       "description": "A text of at most 10,000 characters.",
       "maxLength": 10000,
       "type": "string"
+    },
+    "TimberValue": {
+      "additionalProperties": false,
+      "description": "The timber of a piece of benchwork.",
+      "properties": {
+        "laid": {
+          "$ref": "#/$defs/LaidValue",
+          "description": "The side that it lies on."
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileValue",
+          "description": "The form of its cross-section."
+        },
+        "sizeMm": {
+          "description": "The nominal width and height of the cross-section, both above 0.",
+          "items": {
+            "$ref": "#/$defs/Number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "sizeMm",
+        "laid"
+      ],
+      "type": "object"
     },
     "Uuid": {
       "description": "A UUID as RFC 9562 §4 writes it, in lower-case letters.",

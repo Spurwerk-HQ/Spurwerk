@@ -137,6 +137,15 @@ Drawing objects lie on layers and take their colour, like track. Only those from
 a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy,
 lock and delete them like track too. The checks and the parts list leave them out.
 
+A line or an area can stand for something on the layout. Select it and choose at *Stands for* in the *Inspector*:
+
+- **Table edge:** an edge of the table that carries the layout.
+- **Benchwork:** a piece of timber, for a line only. You can enter its profile, width and height and
+  whether it lies on edge or flat.
+- **Building:** the outline of a building or of another object beside the track.
+
+Table edges and benchwork are drawn in a quiet colour of their own, so that track stands out.
+
 ## Measure {#measure}
 
 *Ruler*, *Protractor* and *Distance along the track* in the menu *Drawing* measure on the plan and

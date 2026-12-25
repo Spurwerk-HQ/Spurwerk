@@ -25,7 +25,8 @@ Drawn from back to front:
 2. the grid: dots at the grid spacing of the Project in `canvas.grid-minor`, every fifth in
    `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
    hides them all;
-3. room and benchwork outlines in `text.secondary`;
+3. room and benchwork outlines in `text.secondary`; a drawing object that stands for a table edge or
+   for benchwork takes this colour unless it has one of its own, and keeps its place in item 5;
 4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
    `canvas.background`, so that grid, track and words on them stay readable;
 5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
@@ -168,6 +169,10 @@ not the last one can be deleted, so no object disappears with its layer.
   colour of its layer: its shape tells it apart from track, from a note and from the crossed square of a
   placeholder. It is selected, moved, copied and deleted like a note; the inspector shows what the file
   says about it. Only an import makes markers, so no tool and no dialog offers them.
+- A **group** is one object of several figures, such as an imported building. Each figure looks as it
+  would alone; a click on any of them selects the group, whose highlight is the box around it. What a
+  drawing object stands for is named in the object list, in its accessible name and in the inspector,
+  so that it never rests on the colour (R-UI-5).
 - **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
   selection in shape and colour, and both can show at once.
 - **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and

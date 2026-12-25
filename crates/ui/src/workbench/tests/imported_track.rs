@@ -19,10 +19,14 @@ use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Group;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Marker;
+use spwk_track::api::NewDrawing;
 use spwk_track::api::Piece;
+use spwk_track::api::Purpose;
 use spwk_track::api::Source;
 use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
@@ -126,6 +130,40 @@ fn a_marker_shows_what_it_stands_for_and_can_be_deleted() {
     window.press(Modifiers::NONE, Key::Enter);
     let project = Arc::clone(&window.harness.state_mut().project.state().project);
     assert_eq!(project.track().drawings().count(), 0);
+}
+
+#[test]
+fn a_building_says_where_it_comes_from_and_becomes_its_figures() {
+    let line = |y: f64| DrawingShape::Line([DVec2::new(0.0, y), DVec2::new(100.0, y)]);
+    let group = Group {
+        figures: vec![line(0.0).into(), line(50.0).into()],
+        imported_as: Some(Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: "Example".to_owned(),
+            number: "S-1".to_owned(),
+            name: "Shed".to_owned(),
+        })),
+    };
+    let plan = TrackPlan::default();
+    let layers = plan.layers().to_vec();
+    let building = NewDrawing {
+        purpose: Purpose::Building,
+        ..DrawingShape::Group(group).into()
+    };
+    let building = DrawingObject::new(ObjectId::new(2).unwrap(), layers[0].id, building);
+    let track = TrackPlan::from_parts(layers, [], []).unwrap();
+    let track = track.with_drawings(vec![building]).unwrap();
+    let project = Project::from_parts(ProjectSettings::default(), Vec::new(), track);
+    let mut window = opened(project.unwrap());
+    window.press(Modifiers::COMMAND, Key::A);
+    let _named = window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Building 2: Example S-1 Shed");
+    let brand = window.value(Role::TextInput, "Brand");
+    assert_eq!(brand.as_deref(), Some("Example"));
+    window.go_to_item("Drawing", "Ungroup");
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.shapes(), [line(0.0), line(50.0)]);
 }
 
 #[test]

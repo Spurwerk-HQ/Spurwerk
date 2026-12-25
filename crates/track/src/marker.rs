@@ -22,11 +22,10 @@ impl Marker {
     /// What the file calls the object, such as "WinTrack 943".
     #[must_use]
     pub fn words(&self) -> String {
-        let own = &*self.imported_as;
-        let words = [&own.tool, &own.brand, &own.number, &own.name];
-        let words = words.map(|word| word.trim()).into_iter();
-        let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
-        words.join(" ")
+        let title = self.imported_as.title();
+        format!("{} {title}", self.imported_as.tool.trim())
+            .trim()
+            .to_owned()
     }
 }
 

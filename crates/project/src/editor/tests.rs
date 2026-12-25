@@ -26,7 +26,9 @@ use spwk_shared_kernel::api::Scale;
 use spwk_track::api::BedChange;
 use spwk_track::api::Cover;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Group;
 use spwk_track::api::Note;
+use spwk_track::api::Purpose;
 use spwk_track::api::Stock;
 use spwk_track::api::Tolerance;
 
@@ -482,11 +484,36 @@ fn a_drawing_object_is_added_changed_and_undone() {
     let shape = line(200.0);
     editor.execute(Command::Redraw { object, shape }).unwrap();
     let kinds = |editor: &Editor| editor.next_undo().map(|summary| summary.kind);
+    let purpose = Purpose::TableEdge;
+    let command = Command::SetPurpose { object, purpose };
+    editor.execute(command).unwrap();
+    assert_eq!(kinds(&editor), Some(EditKind::SetPurpose));
+    editor.undo();
     assert_eq!(kinds(&editor), Some(EditKind::Redraw));
     editor.undo();
     assert_eq!(kinds(&editor), Some(EditKind::Annotate));
     let drawing = editor.project().track().drawing(object).unwrap();
     assert_eq!(drawing.shape, line(100.0));
+}
+
+#[test]
+fn a_group_becomes_its_figures_and_comes_back() {
+    let mut editor = Editor::new(Project::default());
+    let line = |y: f64| DrawingShape::Line([DVec2::new(0.0, y), DVec2::new(10.0, y)]);
+    let shape = DrawingShape::Group(Group {
+        figures: vec![line(0.0).into(), line(5.0).into()],
+        imported_as: None,
+    });
+    let layer = ObjectId::FIRST;
+    let command = Command::Annotate { shape, layer };
+    let group = editor.execute(command).unwrap().new_objects().next();
+    let ungroup = Command::Ungroup(group.into_iter().collect());
+    let figures = editor.execute(ungroup).unwrap().new_objects().count();
+    assert_eq!(figures, 2);
+    let undone = editor.next_undo().unwrap().kind;
+    assert_eq!(undone, EditKind::Ungroup);
+    editor.undo();
+    assert_eq!(editor.project().track().drawings().count(), 1);
 }
 
 /// A Project with one note, and the ID of that note.

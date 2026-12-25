@@ -54,12 +54,12 @@ fn keeps_the_contract_of_importers() {
     };
     let samples = [
         sample(VERSION_7.as_bytes(), [2, 1, 1], &[]),
-        sample(VERSION_10.as_bytes(), [5, 3, 6], &[]),
+        sample(VERSION_10.as_bytes(), [5, 3, 4], &[]),
         sample(VERSION_12.as_bytes(), [3, 1, 4], &[33]),
         sample(ARCHIVE, [3, 1, 4], &[33]),
-        sample(VERSION_2.as_bytes(), [3, 2, 5], &[]),
+        sample(VERSION_2.as_bytes(), [3, 2, 4], &[]),
         sample(VERSION_8.as_bytes(), [3, 1, 3], &[]),
-        sample(VERSION_13.as_bytes(), [2, 1, 2], &[]),
+        sample(VERSION_13.as_bytes(), [2, 1, 1], &[]),
     ];
     check_layout_importer(&XtrackcadLayoutImporter, &samples).unwrap();
 }
@@ -130,7 +130,11 @@ fn the_file_describes_the_whole_layout() {
         .iter()
         .map(|layer| (&*layer.name, layer.is_visible, layer.colour.is_some()))
         .collect();
-    assert_eq!(layers, [("Main", true, true), ("", false, false)]);
+    // The file does not describe the layer of the building.
+    assert_eq!(
+        layers,
+        [("Main", true, true), ("", false, false), ("", true, false)]
+    );
     let on: Vec<_> = layout.pieces.iter().map(|piece| piece.layer).collect();
     assert_eq!(on, [0, 1, 0, 0, 0]);
 }
@@ -142,10 +146,7 @@ fn what_is_left_out_is_counted() {
     assert_eq!(
         left_out,
         [
-            (LeftOut::Buildings, 1),
             (LeftOut::Vehicles, 2),
-            (LeftOut::DrawingGroups, 1),
-            (LeftOut::LineMeaning, 2),
             (LeftOut::TextFrames, 1),
             (LeftOut::LayerSettings, 1),
             (LeftOut::Room, 1),

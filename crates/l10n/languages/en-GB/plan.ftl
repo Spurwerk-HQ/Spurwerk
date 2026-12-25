@@ -34,10 +34,14 @@ drawing-name = { $kind ->
     [ellipse] Ellipse { $number }
     [path] Drawing { $number }
     [marker] Marker { $number }
+    [group] Group { $number }
+    [table-edge] Table edge { $number }
+    [benchwork] Benchwork { $number }
+    [building] Building { $number }
     [text] Text { $number }
    *[note] Note { $number }
 }
-# Name of a text or note on the plan. $text is its beginning, as the user wrote it; $kind and $number are those of "drawing-name".
+# Name of a text, a note or an imported object on the plan. $text is the beginning of what the user wrote or of what the imported file calls it; $kind and $number are those of "drawing-name".
 drawing-name-with-text = { drawing-name }: { $text }
 
 # Said by screen readers about an object of the plan that is selected.
@@ -284,6 +288,36 @@ support-bridge = Bridge
 inspector-hidden = Hidden from view
 # Check box: no sleepers can be seen, as on track in a street.
 inspector-sleepers-covered = Sleepers covered
+# Heading of the part of the form that says what a drawing object stands for on the layout.
+inspector-purpose = Meaning
+# Label of the choice of what a drawing object stands for, such as a table edge. Beside the field, so it has to be short.
+inspector-stands-for = Stands for
+# The drawing object stands for nothing on the layout; it only explains the plan.
+purpose-sketch = Nothing
+# The drawing object is an edge of the table that carries the layout.
+purpose-table-edge = Table edge
+# The drawing object is a piece of the timber that carries the layout.
+purpose-benchwork = Benchwork
+# The drawing object is the outline of a building or of another object beside the track.
+purpose-building = Building
+# Label of the choice of the cross-section of a piece of timber. Beside the field, so it has to be short.
+inspector-profile = Profile
+# Cross-section of a piece of timber: a single board.
+profile-rectangular = Rectangular
+# Cross-section of a piece of timber: two boards joined in the form of the letter L.
+profile-l-girder = L-girder
+# Cross-section of a piece of timber: two boards joined in the form of the letter T.
+profile-t-girder = T-girder
+# Label of the field with the width of the cross-section of a piece of timber, its shorter side. Beside the field, so it has to be short.
+inspector-timber-width = Width
+# Label of the field with the height of the cross-section of a piece of timber, its longer side. Beside the field, so it has to be short.
+inspector-timber-height = Height
+# Label of the choice of the side that a piece of timber lies on. Beside the field, so it has to be short.
+inspector-laid = Laid
+# The piece of timber lies on its narrow side.
+laid-on-edge = On edge
+# The piece of timber lies on its wide side.
+laid-flat = Flat
 # Heading of the part of the form with the layer and the lock.
 inspector-arrangement = Arrangement
 # Label of the field that turns all selected objects about their middle by the angle typed into it, against the clock. Beside the field, so it has to be short.
@@ -612,6 +646,8 @@ shape-impossible = These measures make no track.
 command-new-drawing = New drawing object by measures…
 # Command that opens the dialog for the selected drawing object.
 command-change-drawing = Change drawing object…
+# Command that replaces the selected groups of drawings, such as an imported building, by the lines, areas and texts that they consist of.
+command-ungroup = Ungroup
 # Command that opens the link of the selected note in the web browser, and title of the dialog that says why it does not open.
 command-open-link = Open link
 # Shown when no web browser opened the link of a note. $address is the address of the page.

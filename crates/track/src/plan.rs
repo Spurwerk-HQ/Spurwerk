@@ -124,7 +124,7 @@ impl TrackPlan {
             if self.layer(drawing.layer).is_none() {
                 return Err(Refusal::UnknownLayer);
             }
-            if !drawing.shape.is_valid() || !drawing.look.is_valid() {
+            if !drawing.is_valid() {
                 return Err(Refusal::OutOfRange);
             }
             if let DrawingShape::Dimension(dimension) = &drawing.shape {

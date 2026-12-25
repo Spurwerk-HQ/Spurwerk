@@ -197,8 +197,9 @@ impl<'a> ShownPlan<'a> {
 
     /// The words that stand on the plan, each text on one line.
     pub(crate) fn words(&self) -> Vec<String> {
-        let texts = self.drawings.iter().filter_map(|drawing| {
-            let DrawingShape::Text(label) = &drawing.shape else {
+        let figures = self.drawings.iter().flat_map(|drawing| drawing.figures());
+        let texts = figures.filter_map(|figure| {
+            let DrawingShape::Text(label) = figure.shape else {
                 return None;
             };
             Some(label.lines().collect::<Vec<_>>().join(" "))

@@ -123,7 +123,6 @@ impl Reader {
                 None => self.tell(record.line, LayoutProblemKind::Damaged),
             },
             keyword if track_object::KEYWORDS.contains(&keyword) => self.add_track(record)?,
-            "STRUCTURE" => self.leave_out(LeftOut::Buildings),
             keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record),
             "NOTE" => self.add_note(record),
             "CAR" => self.leave_out(LeftOut::Vehicles),

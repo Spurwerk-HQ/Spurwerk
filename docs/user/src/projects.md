@@ -41,7 +41,7 @@ XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
    the pieces of track, the drawings and notes, and at last everything that is left out, such as
-   buildings and vehicles.
+   vehicles.
 3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The
    original file stays as it is.
 
@@ -72,6 +72,10 @@ a plan has another one, a message names it.
 
 Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
 On the plan, dark colours look lighter on a dark background, so that you can see them.
+
+A building of an XTrackCAD layout comes in as one object with all its lines and areas. The *Inspector* names it
+under *Imported from*. *Drawing > Ungroup* turns it into its single lines, areas and texts. Table edges and
+benchwork keep [what they stand for](plan.md#drawing).
 
 Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the
 list names it. Attach it to the note yourself, with *Drawing > Attached files…*. The note about the whole
