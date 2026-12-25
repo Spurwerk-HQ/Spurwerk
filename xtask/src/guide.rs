@@ -5,7 +5,7 @@
 
 mod accessibility;
 mod catalogue;
-mod page;
+pub(crate) mod page;
 mod style;
 
 use std::collections::BTreeSet;
@@ -78,6 +78,7 @@ pub(crate) enum GuideError {
 /// Builds the guide in every language and checks its translation, its links and what it loads.
 pub(crate) fn build(repository: &Repository, out: &mut impl Write) -> Result<Verdict, GuideError> {
     let template = template(repository)?;
+    let source = repository.root().join(SOURCE_FOLDER);
     let mut problems = translations(repository)?.problems(&template);
 
     let target = repository.root().join(GUIDE_FOLDER);
@@ -89,7 +90,7 @@ pub(crate) fn build(repository: &Repository, out: &mut impl Write) -> Result<Ver
             ("MDBOOK_BOOK__LANGUAGE", language),
             ("MDBOOK_BOOK__TITLE", PRODUCT),
         ];
-        run_book(repository, &built, &variables)?;
+        run_book(repository, &source, &built, &variables)?;
         take_over(&built, &target.join(language))?;
     }
     let (texts, binaries) = read_guide(&target)?;
@@ -115,10 +116,10 @@ pub(crate) fn update(repository: &Repository) -> Result<Verdict, GuideError> {
     Ok(Verdict::Passed)
 }
 
-/// Checks every page of the built guide with the axe-core in the file `axe` and the Chromium
-/// `browser`.
+/// Checks every page in the folder `built` of the repository with the axe-core in the file `axe` and
+/// the Chromium `browser`.
 pub(crate) fn check_accessibility(
-    repository: &Repository,
+    (repository, built): (&Repository, &str),
     axe: &str,
     browser: &str,
     out: &mut impl Write,
@@ -127,13 +128,15 @@ pub(crate) fn check_accessibility(
     let copy_of_guide = work.join("accessibility");
     empty(&copy_of_guide)?;
     copy(Path::new(axe), &copy_of_guide.join(CHECKER))?;
-    let files = folder::files(&repository.root().join(GUIDE_FOLDER))?;
+    let files = folder::files(&repository.root().join(built))?;
     for (name, path) in &files {
         copy(path, &copy_of_guide.join(name))?;
     }
     let mut problems = Vec::new();
     for (name, path) in files.iter().filter(|(name, _)| is_chapter(name)) {
-        let page = accessibility::prepared(&read(path)?, &format!("../{CHECKER}"));
+        let depth = name.matches('/').count();
+        let script = format!("{}{CHECKER}", "../".repeat(depth));
+        let page = accessibility::prepared(&read(path)?, &script);
         let prepared = copy_of_guide.join(name);
         write(&prepared, page.as_bytes())?;
         let profile = work.join("browser");
@@ -166,20 +169,25 @@ fn translations(repository: &Repository) -> Result<Catalogue, GuideError> {
 fn template(repository: &Repository) -> Result<Catalogue, GuideError> {
     let folder = repository.root().join(WORK_FOLDER).join("template");
     let output = format!("{{\"xgettext\":{{\"pot-file\":\"{TEMPLATE}\"}}}}");
-    run_book(repository, &folder, &[("MDBOOK_OUTPUT", &output)])?;
+    let source = repository.root().join(SOURCE_FOLDER);
+    run_book(repository, &source, &folder, &[("MDBOOK_OUTPUT", &output)])?;
     Catalogue::parse(&read(&folder.join(TEMPLATE))?).map_err(|source| GuideError::Catalogue {
         path: TEMPLATE,
         source,
     })
 }
 
-fn run_book(
+/// Lets mdBook build the book in `source`; `variables` override its settings.
+pub(crate) fn run_book(
     repository: &Repository,
+    source: &Path,
     target: &Path,
     variables: &[(&str, &str)],
 ) -> Result<(), GuideError> {
     let status = Command::new("mdbook")
-        .args(["build", SOURCE_FOLDER, "--dest-dir"])
+        .arg("build")
+        .arg(source)
+        .arg("--dest-dir")
         .arg(target)
         .envs(variables.iter().copied())
         .current_dir(repository.root())
@@ -192,7 +200,8 @@ fn run_book(
     }
 }
 
-fn write_assets(repository: &Repository, folder: &Path) -> Result<(), GuideError> {
+/// Writes the style sheets, the script and the typefaces of the pages.
+pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(), GuideError> {
     for file in ["guide.css", "guide.js"] {
         let source = repository.root().join(SOURCE_FOLDER).join("assets");
         copy(&source.join(file), &folder.join(file))?;
@@ -221,7 +230,7 @@ fn take_over(built: &Path, target: &Path) -> Result<(), GuideError> {
 }
 
 /// The pages and style sheets with their text, and the paths of all other files.
-fn read_guide(folder: &Path) -> Result<(Files, BTreeSet<String>), GuideError> {
+pub(crate) fn read_guide(folder: &Path) -> Result<(Files, BTreeSet<String>), GuideError> {
     let mut texts = Files::new();
     let mut others = BTreeSet::new();
     for (name, path) in folder::files(folder)? {
@@ -234,22 +243,24 @@ fn read_guide(folder: &Path) -> Result<(Files, BTreeSet<String>), GuideError> {
     Ok((texts, others))
 }
 
-fn empty(folder: &Path) -> Result<(), GuideError> {
+/// Deletes the folder and everything in it, if it is there.
+pub(crate) fn empty(folder: &Path) -> Result<(), GuideError> {
     match fs::remove_dir_all(folder) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(at(folder)(error)),
         _ => Ok(()),
     }
 }
 
-fn read(path: &Path) -> Result<String, GuideError> {
+pub(crate) fn read(path: &Path) -> Result<String, GuideError> {
     fs::read_to_string(path).map_err(at(path))
 }
 
-fn copy(source: &Path, target: &Path) -> Result<(), GuideError> {
+pub(crate) fn copy(source: &Path, target: &Path) -> Result<(), GuideError> {
     write(target, &fs::read(source).map_err(at(source))?)
 }
 
-fn write(path: &Path, content: &[u8]) -> Result<(), GuideError> {
+/// Writes a file and the folders above it.
+pub(crate) fn write(path: &Path, content: &[u8]) -> Result<(), GuideError> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder).map_err(at(folder))?;
     }

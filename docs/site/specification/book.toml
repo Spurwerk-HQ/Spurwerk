@@ -1,0 +1,28 @@
+[book]
+title = "Spurwerk specifications"
+authors = ["The Spurwerk contributors"]
+language = "en-GB"
+src = "src"
+
+[build]
+create-missing = false
+use-default-preprocessors = false
+
+[output.html]
+theme = "theme"
+hash-files = false
+smart-punctuation = false
+no-section-label = true
+input-404 = ""
+
+[output.html.print]
+enable = false
+
+[output.html.playground]
+copyable = false
+copy-js = false
+
+[output.html.search]
+enable = false
+
+[output.html.code]

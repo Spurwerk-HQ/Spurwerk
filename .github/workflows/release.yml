@@ -11,6 +11,8 @@ on:
       - crates/app/**
       - crates/path-helper/**
       - crates/theme/**
+      - docs/site/**
+      - docs/spec/**
       - docs/user/**
       - LICENSE.md
       - branding/spurwerk-app-icon.svg
@@ -1362,9 +1364,47 @@ jobs:
           find ~ -path "$GITHUB_WORKSPACE" -prune -o -name "*$APP*" -print \
             -o -iname '*spurwerk*' -print | tee leftovers.txt
           test ! -s leftovers.txt
+  # What this version publishes on the website, which `site.yml` puts together from every release.
+  website:
+    name: Website part, ${{ matrix.build }} build on ${{ matrix.runner }}
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: first
+            runner: ubuntu-26.04
+            folder: source
+          - build: second
+            runner: ubuntu-24.04-arm
+            folder: another place/of the source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.folder }}
+      - name: Install the pinned toolchain, mdBook and its translation helpers
+        working-directory: ${{ matrix.folder }}
+        run: |
+          rustup toolchain install
+          cargo install --locked "mdbook@${MDBOOK_VERSION}"
+          cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
+      - name: Pack the guide, the specifications and the schemas
+        working-directory: ${{ matrix.folder }}
+        run: cargo xtask site part
+      - name: Hand the part on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-website
+          path: ${{ matrix.folder }}/out/site-part/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
   compare:
     name: Compare both builds
-    needs: [appimage, deb, flatpak, macos, rpm, windows]
+    needs: [appimage, deb, flatpak, macos, rpm, website, windows]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -1383,6 +1423,16 @@ jobs:
           pattern: second-package-*
           path: ${{ runner.temp }}/second
           merge-multiple: true
+      - name: Fetch the website part of the first build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-website
+          path: ${{ runner.temp }}/first
+      - name: Fetch the website part of the second build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: second-website
+          path: ${{ runner.temp }}/second
       - name: Install the pinned toolchain
         run: rustup toolchain install
       - name: Check that every package is identical
@@ -1505,6 +1555,12 @@ jobs:
           done
           echo "packages=$(printf '%s\n' * | grep --invert-match '\.cdx\.json$' \
             | jq --raw-input . | jq --slurp --compact-output .)" >> "$GITHUB_OUTPUT"
+      # It is no package: it has no parts of its own, no scan and no attestation.
+      - name: Fetch the website part
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-website
+          path: release
       - name: Hand the files of the release on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

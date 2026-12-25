@@ -15,6 +15,12 @@ registered with Apple:
 
 Only go on if you downloaded the file from this page.
 
+## Read more
+
+The [user guide](https://spurwerk.org/guide/@VERSION@/en-GB/index.html) and the
+[specifications](https://spurwerk.org/spec/index.html) of the formats for other programs are on the
+website.
+
 ## Check your download
 
 Every file comes with a signature, a file that ends in `.sigstore.json`. With
