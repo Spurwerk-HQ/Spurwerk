@@ -24,6 +24,8 @@ use crate::verdict::Verdict;
 
 /// The folder that `dpkg-deb` packs; Git ignores it.
 const TREE_FOLDER: &str = "out/deb";
+/// The libraries that the recommended packages have to bring, for the checks of the package.
+const LIBRARY_LIST: &str = "out/deb-libraries.txt";
 const CONTROL_FILE: &str = "DEBIAN/control";
 /// The public contact of the project, as in `SECURITY.md`.
 const MAINTAINER: &str = "Lucas Greuloch <lucas.greuloch@gmail.com>";
@@ -65,6 +67,8 @@ pub(crate) fn build(
         &tree,
         &InstalledFile::new(path, FileKind::Data, control.into_bytes()),
     )?;
+    let list = repository.root().join(LIBRARY_LIST);
+    fs::write(&list, shared_library::window_library_list()).map_err(at(&list))?;
     writeln!(out, "{}", tree.display()).map_err(PackageError::Output)?;
     Ok(Verdict::Passed)
 }

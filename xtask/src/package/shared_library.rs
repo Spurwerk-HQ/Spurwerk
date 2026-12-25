@@ -140,6 +140,14 @@ pub(super) fn debian_window_packages() -> impl Iterator<Item = &'static str> {
     WINDOW_LIBRARIES.iter().map(|library| library.debian)
 }
 
+/// The libraries that only the window loads, one per line.
+pub(super) fn window_library_list() -> String {
+    let lines = WINDOW_LIBRARIES.iter();
+    lines
+        .map(|library| library.file)
+        .fold(String::new(), |list, file| list + file + "\n")
+}
+
 /// Whether `library` belongs to the C library or to the run-time library of the compiler.
 fn is_of_the_system(library: &str) -> bool {
     library.starts_with("ld-linux-")
