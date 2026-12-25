@@ -46,7 +46,7 @@ desktop. Such a computer does not need the recommended packages.
 %install
 mkdir --parents %{buildroot}%{_prefix}/share
 cp --archive usr/bin %{buildroot}%{_prefix}
-cp --archive usr/share/applications usr/share/icons usr/share/man usr/share/spurwerk \
+cp --archive usr/share/applications usr/share/icons usr/share/man \
   %{buildroot}%{_datadir}
 
 %check
@@ -59,10 +59,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.spurwerk.spurwerk
 %license usr/share/doc/spurwerk/noto-fonts.txt
 %license usr/share/doc/spurwerk/rust-standard-library.html.gz
 %doc usr/share/doc/spurwerk/changelog.gz
+%doc usr/share/doc/spurwerk/guide
 %{_bindir}/spurwerk
 %{_bindir}/spurwerk-headless
 %{_datadir}/applications/org.spurwerk.spurwerk.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.spurwerk.spurwerk.svg
-%{_datadir}/spurwerk/
 %{_mandir}/man1/spurwerk.1*
 %{_mandir}/man1/spurwerk-headless.1*

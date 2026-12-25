@@ -37,7 +37,7 @@ pub(crate) fn build(
         return Ok(Verdict::Failed);
     }
     let dependencies = Dependencies::load(repository)?;
-    let name = name(dependencies.version(), consts::ARCH)?;
+    let name = linux::file_name(dependencies.version(), consts::ARCH, "AppImage")?;
     let installation = linux::installation(repository, &dependencies, &[Program::Window])?;
     let tree = Tree::new(repository.root().join(TREE_FOLDER))?;
     for file in &installation.files {
@@ -54,25 +54,4 @@ pub(crate) fn build(
     fs::write(&name_file, name).map_err(at(&name_file))?;
     writeln!(out, "{}", tree.root().display()).map_err(PackageError::Output)?;
     Ok(Verdict::Passed)
-}
-
-/// The name of the file (ADR-0017).
-fn name(version: &str, architecture: &str) -> Result<String, PackageError> {
-    match architecture {
-        "x86_64" | "aarch64" => Ok(format!("Spurwerk-{version}-{architecture}.AppImage\n")),
-        _ => Err(PackageError::Platform("x86-64 and arm64")),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_name_has_the_version_and_the_architecture() {
-        let name_of = |architecture| name("1.0.0-beta.2", architecture);
-        let expected = "Spurwerk-1.0.0-beta.2-aarch64.AppImage\n";
-        assert_eq!(name_of("aarch64").unwrap(), expected);
-        assert!(name_of("riscv64").is_err());
-    }
 }
