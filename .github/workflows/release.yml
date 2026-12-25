@@ -881,9 +881,104 @@ jobs:
             bash open.sh appimage/*.AppImage --appimage-extract-and-run
           test -f opened
 
+  macos:
+    name: Disk image for macOS, ${{ matrix.build }} build on ${{ matrix.runner }}
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: first
+            runner: macos-26
+            folder: source
+          - build: second
+            runner: macos-15
+            folder: another place/of the source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.folder }}
+    env:
+      # The newest version that both images have.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      BUILD: ${{ matrix.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.folder }}
+      - name: Give the second build another time zone
+        if: matrix.build == 'second'
+        run: sudo systemsetup -settimezone Asia/Tokyo
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install mdBook and its translation helpers
+        run: |
+          cargo install --locked "mdbook@${MDBOOK_VERSION}"
+          cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
+      - name: Build the disk image
+        run: |
+          xcodebuild -version
+          if test "$BUILD" = second; then
+            export CARGO_HOME="$RUNNER_TEMP/another cargo home"
+          fi
+          cargo xtask package dmg
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-package-macos
+          path: ${{ matrix.folder }}/out/package/*.dmg
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  try-dmg:
+    name: Disk image on macos-26
+    needs: macos
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-macos
+          path: package
+      - name: Open the disk image
+        run: |
+          hdiutil attach -readonly package/*.dmg
+          test -L /Volumes/Spurwerk/Applications
+          plutil -lint /Volumes/Spurwerk/Spurwerk.app/Contents/Info.plist
+          cat > start.sh <<'END'
+          # Starts the app as the Finder does; it has to run until it is stopped.
+          data="$PWD/data"
+          open "$1" --args --data-root "$data"
+          sleep 15
+          pgrep -x spurwerk
+          pkill -x spurwerk
+          test -n "$(ls "$data")"
+          rm -r "$data"
+          "$1/Contents/MacOS/spurwerk-headless" --data-root "$data"
+          rm -rf "$data"
+          END
+      - name: Start the app from the disk image
+        run: bash -ex start.sh /Volumes/Spurwerk/Spurwerk.app
+      - name: Start the app from the Applications folder
+        run: |
+          cp -R /Volumes/Spurwerk/Spurwerk.app /Applications/
+          bash -ex start.sh /Applications/Spurwerk.app
+      - name: Show what macOS says about the signature
+        run: |
+          codesign --verify --deep --strict --verbose=4 /Applications/Spurwerk.app || true
+          spctl --assess --verbose=4 /Applications/Spurwerk.app || true
+
   compare:
     name: Compare both builds
-    needs: [appimage, deb, rpm, windows]
+    needs: [appimage, deb, macos, rpm, windows]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -916,7 +1011,7 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, try-appimage, try-deb, try-msi, try-rocky]
+    needs: [compare, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -935,6 +1030,7 @@ jobs:
             ls release/Spurwerk-*-"$architecture".AppImage
             ls release/spurwerk-*."$architecture".rpm
           done
+          ls release/Spurwerk-*-aarch64.dmg
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb
           done

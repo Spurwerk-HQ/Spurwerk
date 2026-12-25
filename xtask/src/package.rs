@@ -3,9 +3,12 @@
 
 //! `cargo xtask package`: the packages of the desktop variant (ADR-0035).
 
+mod app_bundle;
+mod app_icon;
 mod appimage;
 mod archive;
 mod deb;
+mod dmg;
 mod import_table;
 mod linux;
 mod msi;
@@ -27,6 +30,7 @@ use std::path::PathBuf;
 
 use crate::folder::FolderError;
 use crate::guide::GuideError;
+use crate::package::app_icon::IconError;
 use crate::package::archive::ArchiveError;
 use crate::package::import_table::ImportError;
 use crate::package::msi::CompoundFileError;
@@ -41,6 +45,7 @@ use crate::repository::cargo_command;
 pub(crate) use crate::package::appimage::build as build_appimage;
 pub(crate) use crate::package::archive::Archive;
 pub(crate) use crate::package::deb::build as build_deb;
+pub(crate) use crate::package::dmg::build as build_dmg;
 pub(crate) use crate::package::msi::build as build_msi;
 pub(crate) use crate::package::msi::check as try_msi;
 pub(crate) use crate::package::portable::build as build_portable;
@@ -49,6 +54,8 @@ pub(crate) use crate::package::rpm::build as build_rpm;
 
 /// Where packages are written; Git ignores it.
 const PACKAGE_FOLDER: &str = "out/package";
+/// The oldest macOS that the programs run on (03 §4.17).
+const MINIMUM_MACOS: &str = "26.0";
 const LICENCE: &str = "LICENSE.md";
 const FONT_LICENCE: &str = "crates/theme/fonts/OFL.txt";
 
@@ -104,6 +111,8 @@ pub(crate) enum PackageError {
     #[error(transparent)]
     Notices(#[from] NoticeError),
     #[error(transparent)]
+    Icon(#[from] IconError),
+    #[error(transparent)]
     Archive(#[from] ArchiveError),
     #[error(transparent)]
     Trial(#[from] TrialError),
@@ -145,6 +154,8 @@ impl Program {
             .args(["build", "--release", "--locked", "--package", "spwk-app"])
             .args(["--bin", self.name()])
             .args(self.features())
+            // The linker reads it for macOS only.
+            .env("MACOSX_DEPLOYMENT_TARGET", MINIMUM_MACOS)
             .status()
             .map_err(|source| PackageError::Start {
                 program: "cargo",
