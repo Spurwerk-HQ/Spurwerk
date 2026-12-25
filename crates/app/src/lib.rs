@@ -23,6 +23,7 @@ mod importers;
 mod kept_packs;
 #[cfg(feature = "desktop")]
 mod language_fonts;
+#[cfg(feature = "desktop")]
 mod list_importers;
 mod log;
 #[cfg(feature = "desktop")]
