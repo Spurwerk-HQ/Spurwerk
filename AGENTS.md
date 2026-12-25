@@ -437,6 +437,9 @@ comments; both short and precise, describing only the current state.
 - `cargo xtask package rpm` collects the source and the spec file of the RPM package on Linux;
   `rpmbuild` packs it in the release workflow.
 - `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
+- `cargo xtask sbom <folder>` writes the list of parts of every package in the folder beside it, with
+  the parts of `packaging/components.json`; it needs `cargo-cyclonedx`.
+- `cargo xtask release-notes <folder> [scan]` prints the release notes for the packages in the folder.
 - `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.

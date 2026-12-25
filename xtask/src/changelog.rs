@@ -21,7 +21,7 @@ use crate::repository::Repository;
 use crate::repository::RepositoryError;
 use crate::verdict::Verdict;
 
-const CHANGELOG: &str = "CHANGELOG.md";
+pub(crate) const CHANGELOG: &str = "CHANGELOG.md";
 const UNRELEASED: &str = "## [Unreleased]\n";
 const REPOSITORY: &str = "https://github.com/Spurwerk-HQ/Spurwerk";
 /// The kinds of pre-releases (O-70).
@@ -129,6 +129,24 @@ fn fold(
         text.extend([link, "\n"]);
     }
     Ok(text)
+}
+
+/// What the changelog says about `version`, without the heading.
+pub(crate) fn section<'a>(changelog: &'a str, version: &str) -> Option<&'a str> {
+    let mut start = None;
+    let mut position = 0;
+    for line in changelog.split_inclusive('\n') {
+        let released = released_version(line);
+        if start.is_some() && released.is_some() {
+            break;
+        }
+        position += line.len();
+        if released == Some(version) {
+            start = Some(position);
+        }
+    }
+    let (section, _links) = split_links(changelog.get(start?..position)?);
+    Some(section)
 }
 
 /// The items of `fragments`, which are sorted, under the headings of their sections.
@@ -273,6 +291,18 @@ About.
 [1.0.0-alpha.1]: https://github.com/Spurwerk-HQ/Spurwerk/releases/tag/v1.0.0-alpha.1
 ";
         assert!(text.ends_with(end), "{text}");
+    }
+
+    #[test]
+    fn the_section_of_a_version_ends_before_the_next_one() {
+        let fragments = vec![fragment("11.md", "### Security\n\n- Safe.\n")];
+        let text = fold(FIRST, fragments, "1.0.0-alpha.2", christmas()).unwrap();
+        let newest = section(&text, "1.0.0-alpha.2").unwrap();
+        assert!(newest.starts_with("\n### Security\n\n- Safe. "), "{newest}");
+        assert!(!newest.contains("Repaired"), "{newest}");
+        let oldest = section(&text, "1.0.0-alpha.1").unwrap().trim_end();
+        assert!(oldest.ends_with("issues/9))"), "{oldest}");
+        assert_eq!(section(&text, "1.0.0"), None);
     }
 
     #[test]

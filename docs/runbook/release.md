@@ -1,6 +1,6 @@
 # Release checklist
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 How a pre-release and a release are made and checked (O-70, R-SEC-6, R-SEC-12). A pre-release
 closes every accepted milestone; release 1.0 closes M9 ([05](../plan/05-roadmap.md) §2, M9).
@@ -51,9 +51,12 @@ exist yet is written down as "not yet built" with its milestone, never ticked.
 | ☐ | The release workflow builds and packages every target | Every job is green, and its first step accepted the tag as `v<version>` | M0b |
 | ☐ | The second build on another hosted image gives the same bytes (O-51) | The comparison job reports no difference; a mismatch stops the release | M0b |
 | ☐ | Every package passes install, update, uninstall and leftover checks (ADR-0015) | The job of each platform, architecture and format is green | M0b |
-| ☐ | @greluc approves the run of the `release` environment after the points above | The signing job ran once, for this tag | M0b |
+| ☐ | @greluc approves the run of the `release` environment after the points above, for the signing and the scan at once | The signing job ran once, for this tag | M0b |
 
 ### After signing, before publishing
+
+The workflow leaves a draft of the release with every file and the notes. @greluc publishes it after
+these points.
 
 | | Step | How its result is checked | From |
 |---|---|---|---|

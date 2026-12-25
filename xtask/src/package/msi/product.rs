@@ -4,7 +4,7 @@
 //! What tells the installer of a release from that of a pre-release (ADR-0035 rule 2).
 
 use crate::package::PackageError;
-use crate::package::msi::guid;
+use crate::package::guid;
 
 /// Pre-releases of 1.0.0 count below it, each kind after the one before (O-70).
 const PRE_RELEASED: &str = "1.0.0";
@@ -12,13 +12,13 @@ const PRE_RELEASE_KINDS: [(&str, u8); 3] = [("alpha", 1), ("beta", 2), ("rc", 3)
 
 /// One of the two products, which are installed beside each other and never replace each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Product {
+pub(in crate::package) enum Product {
     Release,
     PreRelease,
 }
 
 impl Product {
-    pub(super) fn of(version: &str) -> Self {
+    pub(in crate::package) fn of(version: &str) -> Self {
         if version.contains('-') {
             Self::PreRelease
         } else {
@@ -51,7 +51,7 @@ impl Product {
     }
 
     /// The `PATH` helper of the product.
-    pub(super) const fn path_helper(self) -> &'static str {
+    pub(in crate::package) const fn path_helper(self) -> &'static str {
         match self {
             Self::Release => "spurwerk-path",
             Self::PreRelease => "spurwerk-prerelease-path",
