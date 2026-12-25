@@ -481,6 +481,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-collection"
+version = "0.0.0"
+dependencies = [
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-document"
 version = "0.0.0"
 dependencies = [
@@ -553,6 +562,7 @@ dependencies = [
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-store-catalogue",
+ "spwk-store-collection",
  "spwk-store-prices",
  "spwk-theme",
 ]
@@ -707,6 +717,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-rolling-stock"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
 
@@ -720,6 +738,21 @@ dependencies = [
  "spwk-format-article",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "thiserror",
+]
+
+[[package]]
+name = "spwk-store-collection"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-collection",
+ "spwk-format-container",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
  "thiserror",
 ]
 

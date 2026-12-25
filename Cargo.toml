@@ -45,6 +45,7 @@ spwk-rolling-stock = { path = "crates/rolling-stock" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-autosave = { path = "crates/store-autosave" }
 spwk-store-catalogue = { path = "crates/store-catalogue" }
+spwk-store-collection = { path = "crates/store-collection" }
 spwk-store-prices = { path = "crates/store-prices" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }

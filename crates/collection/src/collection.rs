@@ -4,6 +4,7 @@
 //! What the user owns.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_rolling_stock::api::Vehicle;
@@ -95,6 +96,24 @@ impl Collection {
             before: self.vehicles.get(&id).cloned(),
             after: after.map(Arc::new),
         }
+    }
+
+    /// The changes that turn this Collection into `other`.
+    pub(crate) fn changes_to(&self, other: &Self) -> Vec<Change> {
+        let ids: BTreeSet<_> = self.vehicles.keys().chain(other.vehicles.keys()).collect();
+        let changes = ids.into_iter().map(|id| Change {
+            id: *id,
+            before: self.vehicles.get(id).cloned(),
+            after: other.vehicles.get(id).cloned(),
+        });
+        changes
+            .filter(|change| change.before != change.after)
+            .collect()
+    }
+
+    /// Never gives an ID up to `last_id` again.
+    pub(crate) fn reserve(&mut self, last_id: Option<ObjectId>) {
+        self.last_id = self.last_id.max(last_id);
     }
 
     /// Whether `count` more vehicles have room.

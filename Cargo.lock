@@ -4169,6 +4169,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-store-collection"
+version = "0.0.0"
+dependencies = [
+ "jsonschema",
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-collection",
+ "spwk-format-container",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-store-prices"
 version = "0.0.0"
 dependencies = [

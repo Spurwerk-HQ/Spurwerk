@@ -22,8 +22,8 @@ pub struct CollectionEditor {
     undone: Vec<Step>,
     /// The number of the last step made, which no other step gets.
     last_number: u64,
-    /// The state that needs no saving, or `None` if every one does.
-    saved: Option<u64>,
+    /// The number of the state that the file holds.
+    saved: u64,
 }
 
 /// One edit, which takes effect as a whole.
@@ -53,22 +53,12 @@ impl CollectionEditor {
     /// The Collection as its file holds it, or an empty one, which needs no file yet.
     #[must_use]
     pub const fn new(collection: Collection) -> Self {
-        Self::with(collection, Some(START))
-    }
-
-    /// A Collection that holds something that its file does not.
-    #[must_use]
-    pub const fn recovered(collection: Collection) -> Self {
-        Self::with(collection, None)
-    }
-
-    const fn with(collection: Collection, saved: Option<u64>) -> Self {
         Self {
             collection,
             done: Vec::new(),
             undone: Vec::new(),
             last_number: START,
-            saved,
+            saved: START,
         }
     }
 
@@ -87,12 +77,12 @@ impl CollectionEditor {
     /// Whether the Collection holds something that its file does not.
     #[must_use]
     pub fn is_changed(&self) -> bool {
-        self.saved != Some(self.state())
+        self.saved != self.state()
     }
 
     /// Notes that the file holds the state with this number.
     pub const fn mark_saved(&mut self, state: u64) {
-        self.saved = Some(state);
+        self.saved = state;
     }
 
     /// The edit that [`undo`](Self::undo) would undo.
@@ -161,7 +151,10 @@ impl CollectionEditor {
         self.done.push(step);
     }
 
-    fn changes(&self, command: CollectionCommand) -> Result<Vec<Change>, CollectionCommandError> {
+    fn changes(
+        &mut self,
+        command: CollectionCommand,
+    ) -> Result<Vec<Change>, CollectionCommandError> {
         match command {
             CollectionCommand::AddVehicles(vehicles) => {
                 if !self.collection.takes(vehicles.len()) {
@@ -189,6 +182,10 @@ impl CollectionEditor {
                     Ok(self.collection.change(id, None))
                 });
                 changes.collect()
+            }
+            CollectionCommand::RestoreVersion(version) => {
+                self.collection.reserve(version.last_id());
+                Ok(self.collection.changes_to(&version))
             }
         }
     }

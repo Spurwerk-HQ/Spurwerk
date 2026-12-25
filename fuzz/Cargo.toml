@@ -15,6 +15,7 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 attachment = ["crates/attachment/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
@@ -43,6 +44,7 @@ spwk-prices = { path = "../crates/prices" }
 spwk-project = { path = "../crates/project" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
+spwk-store-collection = { path = "../crates/store-collection", features = ["fuzzing"] }
 spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
 
@@ -62,6 +64,13 @@ bench = false
 [[bin]]
 name = "catalogue"
 path = "fuzz_targets/catalogue.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "collection"
+path = "fuzz_targets/collection.rs"
 test = false
 doc = false
 bench = false

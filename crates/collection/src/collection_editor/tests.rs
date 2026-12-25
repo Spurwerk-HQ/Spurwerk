@@ -144,14 +144,40 @@ fn the_saved_state_returns_with_an_undo() {
 }
 
 #[test]
-fn a_recovered_collection_needs_saving_in_every_state() {
-    let mut editor = CollectionEditor::recovered(Collection::default());
-    assert!(editor.is_changed());
-    add(&mut editor, &["Tank wagon"]);
-    editor.undo();
-    assert!(editor.is_changed());
+fn an_earlier_version_comes_back_as_one_edit() {
+    let mut editor = CollectionEditor::default();
+    add(&mut editor, &["Tank wagon", "Shunter"]);
+    let version = editor.collection().clone();
+    let changed = Vehicle::new(id(1), new_vehicle("Box wagon"));
+    let edits = [
+        CollectionCommand::ChangeVehicle(changed),
+        CollectionCommand::RemoveVehicles(BTreeSet::from([id(2)])),
+    ];
+    for command in edits {
+        editor.execute(command).unwrap();
+    }
+    add(&mut editor, &["Railcar"]);
     editor.mark_saved(editor.state());
+
+    let restore = CollectionCommand::RestoreVersion(version);
+    let touched = editor.execute(restore.clone()).unwrap();
+    assert_eq!(touched, BTreeSet::from([id(1), id(2), id(3)]));
+    assert_eq!(names(&editor), ["Tank wagon", "Shunter"]);
+    assert_eq!(editor.next_undo(), Some(CollectionEdit::RestoreVersion));
+    assert!(editor.is_changed());
+    assert_eq!(editor.execute(restore), Ok(BTreeSet::new()));
+    editor.undo();
+    assert_eq!(names(&editor), ["Box wagon", "Railcar"]);
     assert!(!editor.is_changed());
+}
+
+#[test]
+fn an_id_that_a_restored_version_gave_is_not_given_again() {
+    let version = Collection::new([], Some(id(5))).unwrap();
+    let mut editor = CollectionEditor::default();
+    let restore = CollectionCommand::RestoreVersion(version);
+    editor.execute(restore).unwrap();
+    assert_eq!(add(&mut editor, &["Shunter"]), BTreeSet::from([id(6)]));
 }
 
 proptest! {

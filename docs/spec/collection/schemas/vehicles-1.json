@@ -1,0 +1,137 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "Id": {
+      "description": "The ID of a vehicle, from 1 to 2^53 - 1.",
+      "format": "uint64",
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "Line": {
+      "description": "A text of one line without control characters.",
+      "maxLength": 200,
+      "type": "string"
+    },
+    "Size": {
+      "description": "A size of a model, above 0.",
+      "exclusiveMinimum": 0,
+      "format": "double",
+      "maximum": 10000,
+      "type": "number"
+    },
+    "VehicleValue": {
+      "additionalProperties": false,
+      "description": "A vehicle. What is left out is not known.",
+      "properties": {
+        "articleNumber": {
+          "$ref": "#/$defs/Line",
+          "description": "The number of the model at its manufacturer."
+        },
+        "bogieDistanceMm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The distance between the pivots of the bogies, or between the outer axles without bogies."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Tells the vehicle from every other one that the Collection ever held."
+        },
+        "lengthOverBuffersMm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The length over the buffers, or that of the body if the vehicle has none."
+        },
+        "lengthOverCouplingsMm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The length between the coupling points at both ends."
+        },
+        "manufacturer": {
+          "$ref": "#/$defs/Line",
+          "description": "Who makes the model."
+        },
+        "name": {
+          "$ref": "#/$defs/Line",
+          "description": "What the vehicle is called."
+        },
+        "note": {
+          "description": "What the user notes about it, with line breaks and tabs.",
+          "maxLength": 10000,
+          "type": "string"
+        },
+        "railwayCompany": {
+          "$ref": "#/$defs/Line",
+          "description": "The railway company whose vehicle the model shows."
+        },
+        "roadNumber": {
+          "$ref": "#/$defs/Line",
+          "description": "The number that is written on the vehicle."
+        },
+        "widthMm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The greatest width."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/collection/vehicles-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The vehicles of the Collection.",
+  "properties": {
+    "lastId": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest ID that a vehicle ever got, also one that is gone. Without it none got one."
+    },
+    "vehicles": {
+      "description": "The vehicles.",
+      "items": {
+        "$ref": "#/$defs/VehicleValue"
+      },
+      "maxItems": 10000,
+      "type": "array"
+    }
+  },
+  "required": [
+    "vehicles"
+  ],
+  "title": "VehiclesPart",
+  "type": "object"
+}

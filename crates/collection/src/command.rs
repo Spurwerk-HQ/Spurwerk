@@ -9,6 +9,8 @@ use spwk_rolling_stock::api::NewVehicle;
 use spwk_rolling_stock::api::Vehicle;
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::collection::Collection;
+
 /// An edit of the Collection.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -19,6 +21,8 @@ pub enum CollectionCommand {
     ChangeVehicle(Vehicle),
     /// Takes vehicles away.
     RemoveVehicles(BTreeSet<ObjectId>),
+    /// Puts an earlier version in the place of everything that the Collection holds.
+    RestoreVersion(Collection),
 }
 
 /// What kind of edit a step of the history is.
@@ -31,6 +35,8 @@ pub enum CollectionEdit {
     ChangeVehicle,
     /// Vehicles were taken away.
     RemoveVehicles,
+    /// An earlier version came back.
+    RestoreVersion,
 }
 
 /// Why a command changes nothing.
@@ -51,6 +57,7 @@ impl CollectionCommand {
             Self::AddVehicles(_) => CollectionEdit::AddVehicles,
             Self::ChangeVehicle(_) => CollectionEdit::ChangeVehicle,
             Self::RemoveVehicles(_) => CollectionEdit::RemoveVehicles,
+            Self::RestoreVersion(_) => CollectionEdit::RestoreVersion,
         }
     }
 }
