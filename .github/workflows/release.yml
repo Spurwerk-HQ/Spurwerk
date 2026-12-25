@@ -381,7 +381,7 @@ jobs:
       TOOL_VERSION: 1.9.1
       TOOL_SHA256: ${{ matrix.tool_sha256 }}
       RUNTIME_SHA256: ${{ matrix.runtime_sha256 }}
-      KEY_SHA256: db8b615eb5bbf5e8418d52906b4a492960926370e2c5041ad6acaccda56ef0c6
+      SIGNER_SHA256: db8b615eb5bbf5e8418d52906b4a492960926370e2c5041ad6acaccda56ef0c6
     steps:
       - name: Install what fetching and packing need
         run: |
@@ -409,7 +409,7 @@ jobs:
           sha256sum --check --strict <<END
           $TOOL_SHA256  appimagetool
           $RUNTIME_SHA256  runtime
-          $KEY_SHA256  signing-key.asc
+          $SIGNER_SHA256  signing-key.asc
           END
           chmod +x appimagetool
       - name: Check the signature of the runtime
@@ -517,7 +517,9 @@ jobs:
           cat > press.sh <<'END'
           HOME="$PWD/home" TMPDIR="$PWD/temporary" timeout 25 drive/*.AppImage &
           sleep 12
-          xdotool search --onlyvisible --name Spurwerk windowfocus --sync key F1
+          xdotool search --onlyvisible --name Spurwerk windowfocus --sync
+          sleep 1
+          xdotool key F1
           wait
           END
           PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh
@@ -575,11 +577,14 @@ jobs:
           pack -ba package
           sed --in-place 's/^\(Release: *\)1/\12/' spurwerk.spec
           pack -bb newer
+          mkdir packed packed-newer
+          mv package/RPMS/*/*.rpm packed
+          mv newer/RPMS/*/*.rpm packed-newer
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.build }}-package-rpm-${{ matrix.architecture }}
-          path: content/rpm/package/RPMS/*/*.rpm
+          path: content/rpm/packed/*.rpm
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -587,7 +592,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.build }}-newer-rpm-${{ matrix.architecture }}
-          path: content/rpm/newer/RPMS/*/*.rpm
+          path: content/rpm/packed-newer/*.rpm
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
