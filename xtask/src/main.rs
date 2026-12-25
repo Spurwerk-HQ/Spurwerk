@@ -67,6 +67,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   guide check <axe-core> <browser>
                          check the built guide with the given script of axe-core in a Chromium
   guide update           bring the texts in the German PO file in line with the pages
+  package appimage       build what the AppImage holds, for `appimagetool`; needs what
+                         `package deb` needs
   package deb            build what the DEB package holds, for `dpkg-deb`; needs Linux, readelf,
                          gzip and what `guide build` needs
   package portable       build the portable version for the architecture of this computer; needs
@@ -101,6 +103,7 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
             Ok(guide::check_accessibility(&repository, axe, browser, out)?)
         }
         ["guide", "update"] => Ok(guide::update(&repository)?),
+        ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
         ["package", "deb"] => Ok(package::build_deb(&repository, out)?),
         ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
         ["package", "try", file] => Ok(package::try_portable(file, out)?),

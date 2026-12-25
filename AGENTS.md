@@ -426,6 +426,8 @@ comments; both short and precise, describing only the current state.
   `cargo xtask package try <file>` starts its programs and checks what they write.
 - `cargo xtask package deb` lays out the DEB package on Linux; `dpkg-deb` packs it, as the release
   workflow does.
+- `cargo xtask package appimage` lays out the AppImage on Linux; `appimagetool` packs it in the
+  release workflow.
 - `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
 - `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`

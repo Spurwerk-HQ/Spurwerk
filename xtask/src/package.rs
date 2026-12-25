@@ -3,6 +3,7 @@
 
 //! `cargo xtask package`: the packages of the desktop variant (ADR-0035).
 
+mod appimage;
 mod archive;
 mod deb;
 mod import_table;
@@ -10,6 +11,7 @@ mod linux;
 mod notices;
 mod portable;
 mod shared_library;
+mod tree;
 mod trial;
 
 use std::env;
@@ -30,6 +32,7 @@ use crate::package::trial::TrialError;
 use crate::repository::Repository;
 use crate::repository::cargo_command;
 
+pub(crate) use crate::package::appimage::build as build_appimage;
 pub(crate) use crate::package::archive::Archive;
 pub(crate) use crate::package::deb::build as build_deb;
 pub(crate) use crate::package::portable::build as build_portable;

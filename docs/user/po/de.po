@@ -116,6 +116,10 @@ msgid "The portable version runs on 64-bit Windows, on x86-64 and on arm64 proce
 msgstr "Die portable Version läuft unter 64-Bit-Windows auf Prozessoren mit x86-64 und arm64. Sie braucht keine Administratorrechte."
 
 #: src/install.md
+msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. It needs no installation and no administrator rights."
+msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
+
+#: src/install.md
 msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it needs administrator rights. Installers for Windows, macOS and other Linux distributions are not available yet."
 msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04 auf denselben Prozessoren. Die Installation braucht Administratorrechte. Installationsprogramme für Windows, macOS und andere Linux-Distributionen gibt es noch nicht."
 
@@ -166,6 +170,54 @@ msgstr "Die portable Version entfernen"
 #: src/install.md
 msgid "Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder `spurwerk-data` first."
 msgstr "Beende Spurwerk und lösche den Ordner `Spurwerk`. Wenn du deine Einstellungen behalten möchtest, kopiere vorher den Ordner `spurwerk-data`."
+
+#: src/install.md
+msgid "Use the AppImage on Linux"
+msgstr "Das AppImage unter Linux verwenden"
+
+#: src/install.md
+msgid "Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade die Datei für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "Allow your computer to run it. A browser saves it without that permission, and the file manager then does nothing when you open the file. In a terminal in the folder with the file:"
+msgstr "Erlaube deinem Computer, sie auszuführen. Ein Browser speichert sie ohne diese Berechtigung, und der Dateimanager tut dann nichts, wenn du die Datei öffnest. In einem Terminal im Ordner mit der Datei:"
+
+#: src/install.md
+msgid "Open the file in the file manager, or start it in the terminal."
+msgstr "Öffne die Datei im Dateimanager oder starte sie im Terminal."
+
+#: src/install.md
+msgid "To update Spurwerk, download the new file and delete the old one. To remove Spurwerk, delete the file. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, lade die neue Datei herunter und lösche die alte. Um Spurwerk zu entfernen, lösche die Datei. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "If it does not start"
+msgstr "Wenn es nicht startet"
+
+#: src/install.md
+msgid "The AppImage needs FUSE 3. If a message says that no suitable `fusermount` was found, install the package `fuse3`: with `sudo apt install fuse3` on Debian and Ubuntu, with `sudo dnf install fuse3` on Red Hat Enterprise Linux and Rocky Linux."
+msgstr "Das AppImage braucht FUSE 3. Meldet es, dass kein passendes `fusermount` gefunden wurde, installiere das Paket `fuse3`: mit `sudo apt install fuse3` unter Debian und Ubuntu, mit `sudo dnf install fuse3` unter Red Hat Enterprise Linux und Rocky Linux."
+
+#: src/install.md
+msgid "Without FUSE, start it in a terminal with an option that unpacks it first:"
+msgstr "Ohne FUSE startest du es in einem Terminal mit einer Option, die es zuerst entpackt:"
+
+#: src/install.md
+msgid "This leaves a folder whose name begins with `appimage_extracted_` in the folder for temporary files, usually `/tmp`. You can delete it once you have quit Spurwerk."
+msgstr "Dabei bleibt im Ordner für temporäre Dateien, meist `/tmp`, ein Ordner zurück, dessen Name mit `appimage_extracted_` beginnt. Du kannst ihn löschen, sobald du Spurwerk beendet hast."
+
+#: src/install.md
+msgid "Keep your data beside the file"
+msgstr "Deine Daten neben der Datei behalten"
+
+#: src/install.md
+msgid "Create an empty file named `spurwerk.portable` beside the AppImage. Spurwerk then keeps your data in the folder `spurwerk-data` beside it, for example on a USB drive, and a newer AppImage in the same place finds it again."
+msgstr "Lege neben dem AppImage eine leere Datei mit dem Namen `spurwerk.portable` an. Spurwerk legt deine Daten dann im Ordner `spurwerk-data` daneben ab, zum Beispiel auf einem USB-Laufwerk, und ein neueres AppImage am selben Ort findet sie wieder."
+
+#: src/install.md
+msgid "The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a drive with FAT32 the AppImage does not start."
+msgstr "Das Laufwerk braucht ein Dateisystem, von dem Linux Programme startet, etwa exFAT, NTFS oder ext4. Von einem Laufwerk mit FAT32 startet das AppImage nicht."
 
 #: src/install.md
 msgid "Install the DEB package on Debian and Ubuntu"
@@ -562,6 +614,14 @@ msgstr "Portable Version für Windows"
 #: src/data.md
 msgid "`spurwerk-data`, beside the program"
 msgstr "`spurwerk-data`, neben dem Programm"
+
+#: src/data.md
+msgid "AppImage with the file `spurwerk.portable` beside it"
+msgstr "AppImage mit der Datei `spurwerk.portable` daneben"
+
+#: src/data.md
+msgid "`spurwerk-data`, beside the AppImage"
+msgstr "`spurwerk-data`, neben dem AppImage"
 
 #: src/data.md
 msgid "Windows"

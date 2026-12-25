@@ -5,6 +5,9 @@
 The portable version runs on 64-bit Windows, on x86-64 and on arm64 processors. It needs no
 administrator rights.
 
+The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky
+Linux 10, on the same processors. It needs no installation and no administrator rights.
+
 The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it
 needs administrator rights. Installers for Windows, macOS and other Linux distributions are not
 available yet.
@@ -34,6 +37,46 @@ Your data in `spurwerk-data` stays as it is.
 
 Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder
 `spurwerk-data` first.
+
+## Use the AppImage on Linux {#appimage}
+
+1. Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with
+   an Arm processor.
+2. Allow your computer to run it. A browser saves it without that permission, and the file manager
+   then does nothing when you open the file. In a terminal in the folder with the file:
+
+   ```text
+   chmod +x Spurwerk-*.AppImage
+   ```
+
+3. Open the file in the file manager, or start it in the terminal.
+
+To update Spurwerk, download the new file and delete the old one. To remove Spurwerk, delete the
+file. Your data stays in the [data folder](data.md#where).
+
+### If it does not start {#appimage-fuse}
+
+The AppImage needs FUSE 3. If a message says that no suitable `fusermount` was found, install the
+package `fuse3`: with `sudo apt install fuse3` on Debian and Ubuntu, with `sudo dnf install fuse3` on
+Red Hat Enterprise Linux and Rocky Linux.
+
+Without FUSE, start it in a terminal with an option that unpacks it first:
+
+```text
+./Spurwerk-*.AppImage --appimage-extract-and-run
+```
+
+This leaves a folder whose name begins with `appimage_extracted_` in the folder for temporary files,
+usually `/tmp`. You can delete it once you have quit Spurwerk.
+
+### Keep your data beside the file {#appimage-portable}
+
+Create an empty file named `spurwerk.portable` beside the AppImage. Spurwerk then keeps your data in
+the folder `spurwerk-data` beside it, for example on a USB drive, and a newer AppImage in the same
+place finds it again.
+
+The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a
+drive with FAT32 the AppImage does not start.
 
 ## Install the DEB package on Debian and Ubuntu {#deb}
 

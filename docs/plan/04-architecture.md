@@ -1691,8 +1691,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   graphics drivers, which no program can prevent (ADR-0015, consequences). `cargo xtask package deb`
   builds both Linux programs and lays out the DEB package with fixed permissions; `dpkg-deb` packs
   it with `SOURCE_DATE_EPOCH` and one thread. The release workflow then installs, starts, updates
-  and removes it on Debian 13 and Ubuntu 26.04. What the packages hold besides the programs lies in
-  `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  and removes it on Debian 13 and Ubuntu 26.04. `cargo xtask package appimage` lays out the same files
+  without the headless program, and the release workflow packs them with `appimagetool` and the
+  pinned runtime, whose digest and signature it checks. It then starts the AppImage without FUSE,
+  mounted and as the portable version, and opens the user guide out of it. What the packages hold
+  besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
