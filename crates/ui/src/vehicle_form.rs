@@ -134,17 +134,22 @@ impl VehicleForm {
         look: MeasureForm<'_>,
     ) -> DialogOutcome<CollectionCommand> {
         let text = |id| look.translator.text(id);
-        let (title, apply, cancel) = match (look.access, self.id) {
-            (FieldAccess::ReadOnly, _) => ("vehicle-title", None, "dialog-close"),
+        let (title, apply) = match (look.access, self.id) {
+            (FieldAccess::ReadOnly, _) => (MessageId::new("vehicle-title"), None),
             (FieldAccess::Editable, Some(_)) => {
-                ("vehicle-title", Some("vehicle-apply"), "dialog-cancel")
+                let apply = MessageId::new("vehicle-apply");
+                (MessageId::new("vehicle-title"), Some(apply))
             }
             (FieldAccess::Editable, None) => {
-                ("vehicle-add-title", Some("vehicle-add"), "dialog-cancel")
+                let apply = MessageId::new("vehicle-add");
+                (MessageId::new("vehicle-add-title"), Some(apply))
             }
         };
-        let (title, cancel) = (text(MessageId::new(title)), text(MessageId::new(cancel)));
-        let apply = apply.map(|apply| text(MessageId::new(apply)));
+        let (title, apply) = (text(title), apply.map(text));
+        let cancel = text(match look.access {
+            FieldAccess::Editable => MessageId::new("dialog-cancel"),
+            FieldAccess::ReadOnly => MessageId::new("dialog-close"),
+        });
         let mut dialog = Dialog::new("vehicle", &title, &cancel);
         if let Some(apply) = &apply {
             dialog = dialog.action(ActionKind::Default, apply, ());
