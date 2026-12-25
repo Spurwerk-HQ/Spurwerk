@@ -43,6 +43,7 @@ pub use crate::message_desk::NotedMessage;
 pub use crate::message_desk::Watching;
 pub use crate::operation_desk::OperationBusy;
 pub use crate::operation_desk::OperationDesk;
+pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;

@@ -936,8 +936,12 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_. If Spurwerk says that there is no dialog for files, install the package `xdg-desktop-portal` and the portal for your desktop."
-msgstr "_Öffnen…_ und _Speichern unter…_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit. Meldet Spurwerk, dass es keinen Dateidialog gibt, installiere das Paket `xdg-desktop-portal` und das Portal für deinen Desktop."
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_: if it is missing, install the package `xdg-desktop-portal` and the portal for your desktop."
+msgstr "_Öffnen …_ und _Speichern unter …_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn deine Desktop-Umgebung über _XDG Desktop Portal_ bereit: Fehlt er, installiere das Paket `xdg-desktop-portal` und das Portal für deine Desktop-Umgebung."
+
+#: src/projects.md
+msgid "Without such a dialog, and always while a command station is connected, Spurwerk asks for the path of the file itself, so that the emergency stop stays within reach. Type the path, or copy it in the file manager and paste it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it replaces a file."
+msgstr "Ohne einen solchen Dialog, und immer, solange eine Zentrale verbunden ist, fragt Spurwerk selbst nach dem Pfad der Datei, damit der Nothalt in Reichweite bleibt. Tippe den Pfad ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
 msgid "Undo"

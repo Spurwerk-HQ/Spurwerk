@@ -31,9 +31,9 @@ use spwk_ui_kit::api::TrackPowerControl;
 use spwk_ui_kit::api::Urgency;
 
 use crate::connection_status;
+use crate::file_request::PlatformDialogs;
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
-use crate::project_flow::PlatformDialogs;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
 use crate::stop_keys::StopKeys;

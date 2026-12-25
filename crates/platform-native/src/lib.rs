@@ -8,6 +8,7 @@ pub mod api;
 mod block_on;
 mod data_root_place;
 mod default_folder;
+mod document_folder;
 mod file_dialogs;
 mod file_offer;
 mod file_opener;

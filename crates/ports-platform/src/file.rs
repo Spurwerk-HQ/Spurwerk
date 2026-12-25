@@ -110,7 +110,18 @@ impl From<io::Error> for FileError {
 /// Writes the whole content of a file, or fails and thereby cancels the save.
 pub type WriteContent<'a> = dyn FnMut(&mut dyn Write) -> io::Result<()> + 'a;
 
-/// Reads files and saves them atomically. Both calls block until the disk is done.
+/// What there is at a place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// A file.
+    File,
+    /// A folder.
+    Folder,
+    /// Nothing, in a folder that exists.
+    Free,
+}
+
+/// Reads files and saves them atomically. Every call blocks until the disk is done.
 pub trait FileService: Send + Sync {
     /// Reads the whole file if it is no larger than `limit`.
     ///
@@ -130,6 +141,13 @@ pub trait FileService: Send + Sync {
 
     /// Whether both places name one existing file, also through a link or another spelling.
     fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool;
+
+    /// What there is at `place`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FileError`] when the folder of the place is missing or cannot be read.
+    fn find(&self, place: &FileLocation) -> Result<Place, FileError>;
 }
 
 #[cfg(test)]

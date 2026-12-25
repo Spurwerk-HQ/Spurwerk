@@ -46,6 +46,7 @@ mod full_screen;
 mod help;
 mod messages;
 mod operation;
+mod paths;
 mod platform_menus;
 mod project;
 mod stop;
@@ -186,6 +187,7 @@ impl Start {
             stop_trigger,
             supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
+            places: files.places(),
             menu_bar: self.menu_bar,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),

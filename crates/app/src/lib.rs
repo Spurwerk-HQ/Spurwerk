@@ -9,6 +9,8 @@ mod arrangement_map;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
+#[cfg(feature = "desktop")]
+mod disk_places;
 #[cfg(test)]
 #[cfg(feature = "desktop")]
 mod fault_injection;

@@ -36,7 +36,8 @@ of the research.
   would overlap them opens beside them. The one exception is an open menu of the macOS menu bar,
   which AppKit draws above every window (ADR-0056 rule 5).
 - A dialog of the platform, such as the one for files, takes the keys and may lock the window below it.
-  While a command station is connected none opens: a dialog of ours says why, or asks in its place.
+  While a command station is connected none opens: a dialog of ours asks in its place
+  ([13](13-patterns.md) §13).
 - They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
   tools overflow first; below the width both need, track power shows its symbol and the state word
   only, and the emergency stop keeps its full size. Where even that does not fit, as at a high scale

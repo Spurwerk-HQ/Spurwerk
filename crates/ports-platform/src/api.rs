@@ -9,6 +9,7 @@ pub use crate::file::ByteLimit;
 pub use crate::file::FileError;
 pub use crate::file::FileLocation;
 pub use crate::file::FileService;
+pub use crate::file::Place;
 pub use crate::file::WriteContent;
 pub use crate::file_chooser::FileAnswer;
 pub use crate::file_chooser::FileChooser;

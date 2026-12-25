@@ -13,6 +13,7 @@ use spwk_theme::api::InstalledTheme;
 use crate::help::Guide;
 use crate::message_desk::MessageDesk;
 use crate::operation_desk::OperationDesk;
+use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
@@ -50,6 +51,8 @@ pub struct Setup {
     pub supervision: Box<dyn Supervision>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
+    /// Tells what is on the disk, for the dialog that takes the place of the platform's.
+    pub places: Box<dyn Places>,
     /// The menu bar of the platform, where it takes the place of the one in the window.
     pub menu_bar: Option<Box<dyn NativeMenuBar>>,
     /// Opens the user guide.

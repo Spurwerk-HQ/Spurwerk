@@ -17,6 +17,7 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::disk_places::DiskPlaces;
 use crate::file_chooser_thread::FileChooserThread;
 use crate::guide_opener::GuideOpener;
 use crate::log::event::Event;
@@ -53,6 +54,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
 
     let guide = spwk_platform_native::api::locate_guide();
     let guide = GuideOpener::new(guide, &NativeFileOpener);
+    let documents = spwk_platform_native::api::locate_documents();
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
@@ -82,6 +84,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),
             chooser: Box::new(chooser),
+            places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             menu_bar: spwk_platform_native::api::native_menu_bar(),
             guide: Box::new(guide),
             has_x11,

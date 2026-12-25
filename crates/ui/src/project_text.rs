@@ -111,24 +111,6 @@ const fn edit_name(kind: EditKind) -> &'static str {
     }
 }
 
-/// Says that the platform shows no dialog for files.
-pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
-    let text = |id| translator.text(id).into_owned();
-    NoticeText {
-        title: text(MessageId::new("file-chooser-title")),
-        paragraphs: vec![text(MessageId::new("file-chooser-failed"))],
-    }
-}
-
-/// Says that no dialog for files opens while a command station is connected.
-pub(crate) fn dialogs_barred(translator: &Translator) -> NoticeText {
-    let text = |id| translator.text(id).into_owned();
-    NoticeText {
-        title: text(MessageId::new("file-chooser-connected-title")),
-        paragraphs: vec![text(MessageId::new("file-chooser-connected"))],
-    }
-}
-
 /// What the user reads about `message`.
 pub(crate) fn message(
     message: &ProjectMessage,

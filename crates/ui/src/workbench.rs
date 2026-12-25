@@ -46,6 +46,7 @@ use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
 use crate::docking::panel::Panel;
 use crate::feedback::Feedback;
+use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
 use crate::help::GuideTopic;
 use crate::help::Help;
@@ -151,7 +152,7 @@ impl Workbench {
             notices: setup.notices,
             settings: None,
             help: Help::new(setup.guide),
-            project: ProjectFlow::new(setup.desk, setup.chooser),
+            project: ProjectFlow::new(setup.desk, FileRequest::new(setup.chooser, setup.places)),
             quit: QuitFlow::default(),
             safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
             throttles: Throttles::default(),
@@ -235,8 +236,8 @@ impl Workbench {
         }
         let safety = self.safety.follow(ui);
         self.quit.guard(ui, closing, &safety);
-        self.project
-            .set_platform_dialogs(self.safety.platform_dialogs());
+        let dialogs = self.safety.platform_dialogs();
+        self.project.files().set_platform_dialogs(dialogs);
         let action = safety.show(ui, &self.kit, &self.translator);
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
         if answer == Some(FloatingNotice::Unwanted) {

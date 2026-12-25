@@ -11,7 +11,6 @@ use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::FileAnswer;
-use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileKind;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
@@ -23,6 +22,7 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
+use crate::file_request::FileRequest;
 use crate::project_desk::Changes;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
@@ -80,20 +80,6 @@ enum Step {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Notice {
     Project(ProjectMessage),
-    /// The platform shows no dialog for files.
-    NoChooser,
-    /// A dialog of the platform would keep the user from the emergency stop.
-    DialogsBarred,
-}
-
-/// Whether a dialog of the platform may open, which takes the keys and may lock the window
-/// (ADR-0011 rule 6).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum PlatformDialogs {
-    #[default]
-    Allowed,
-    /// A command station is connected, so the emergency stop has to be within reach.
-    Barred,
 }
 
 /// Whether the window is about to close.
@@ -118,29 +104,27 @@ enum Answer {
 #[derive(Debug)]
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
-    chooser: Box<dyn FileChooser>,
+    files: FileRequest,
     step: Step,
     notice: Option<Notice>,
-    dialogs: PlatformDialogs,
     /// Whether the window may close without another question.
     is_leaving: bool,
 }
 
 impl ProjectFlow {
-    pub(crate) const fn new(desk: Box<dyn ProjectDesk>, chooser: Box<dyn FileChooser>) -> Self {
+    pub(crate) const fn new(desk: Box<dyn ProjectDesk>, files: FileRequest) -> Self {
         Self {
             desk,
-            chooser,
+            files,
             step: Step::Idle,
             notice: None,
-            dialogs: PlatformDialogs::Allowed,
             is_leaving: false,
         }
     }
 
-    /// Says whether a dialog of the platform may open from now on.
-    pub(crate) const fn set_platform_dialogs(&mut self, dialogs: PlatformDialogs) {
-        self.dialogs = dialogs;
+    /// The way to ask for a file, as long as [`is_modal`](Self::is_modal) is false.
+    pub(crate) const fn files(&mut self) -> &mut FileRequest {
+        &mut self.files
     }
 
     /// The newest state of the Project.
@@ -201,10 +185,11 @@ impl ProjectFlow {
 
     /// Goes on as far as possible and shows what the user has to answer or read.
     pub(crate) fn show(&mut self, ui: &Ui, kit: &Kit, translator: &Translator) {
-        self.step = self.advance(ui, translator);
-        if let Step::Asking(next) = self.step {
-            self.step = self.unsaved_dialog(ui, kit, translator, next);
-        }
+        self.step = match self.advance(ui, translator) {
+            Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
+            Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
+            step @ (Step::Idle | Step::Settling(_) | Step::Opening | Step::Saving(_)) => step,
+        };
         if self.notice.is_none() {
             self.notice = self.desk.take_message().map(Notice::Project);
         }
@@ -226,10 +211,10 @@ impl ProjectFlow {
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
             Step::Opening if !is_busy => Step::Idle,
-            Step::Choosing(goal) => self.follow_chooser(goal),
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
+            | Step::Choosing(_)
             | Step::Opening
             | Step::Saving(_)) => step,
         }
@@ -250,10 +235,6 @@ impl ProjectFlow {
     }
 
     fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
-        if self.dialogs == PlatformDialogs::Barred {
-            self.notice = Some(Notice::DialogsBarred);
-            return Step::Idle;
-        }
         let state = self.desk.state();
         let (purpose, title) = match goal {
             Goal::Open => (FilePurpose::Open, MessageId::new("project-open-title")),
@@ -263,7 +244,7 @@ impl ProjectFlow {
                 (purpose, MessageId::new("project-save-title"))
             }
         };
-        self.chooser.ask(FileQuestion {
+        let question = FileQuestion {
             purpose,
             title: translator.text(title).into_owned(),
             kind: FileKind {
@@ -272,18 +253,16 @@ impl ProjectFlow {
                     .into_owned(),
                 extension: EXTENSION,
             },
-        });
+        };
+        self.files.ask(question, state.file.as_ref());
         Step::Choosing(goal)
     }
 
-    fn follow_chooser(&mut self, goal: Goal) -> Step {
-        let file = match self.chooser.answer() {
+    /// Shows the dialog for a file where it is one of ours and takes the answer.
+    fn follow_choice(&mut self, ui: &Ui, kit: &Kit, translator: &Translator, goal: Goal) -> Step {
+        let file = match self.files.show(ui, kit, translator) {
             FileAnswer::Waiting => return Step::Choosing(goal),
-            FileAnswer::Cancelled => return Step::Idle,
-            FileAnswer::Failed => {
-                self.notice = Some(Notice::NoChooser);
-                return Step::Idle;
-            }
+            FileAnswer::Cancelled | FileAnswer::Failed => return Step::Idle,
             FileAnswer::Chosen(file) => file,
         };
         match goal {
@@ -338,8 +317,6 @@ impl ProjectFlow {
             Notice::Project(message) => {
                 project_text::message(message, self.desk.state(), translator)
             }
-            Notice::NoChooser => project_text::no_chooser(translator),
-            Notice::DialogsBarred => project_text::dialogs_barred(translator),
         };
         let close = translator.text(MessageId::new("dialog-close"));
         let copy = translator.text(MessageId::new("project-save-copy"));

@@ -9,13 +9,16 @@ use std::path::PathBuf;
 use spwk_hal::api::TrackPower;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_ports_platform::api::Place;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
 
 use super::*;
+use crate::path_dialog::Places;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
@@ -27,17 +30,24 @@ use crate::project_desk::ProjectPart;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
 
+/// The folder of the user.
+pub(super) const HOME: &str = if cfg!(windows) { r"C:\Home" } else { "/home" };
+
 /// A desk and a chooser that note what they are asked and answer what the test tells them.
 #[derive(Clone, Debug)]
 pub(super) struct Files(Rc<RefCell<Content>>);
 
 #[derive(Debug)]
-struct Content {
+pub(super) struct Content {
     state: ProjectState,
     messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
-    questions: Vec<FileQuestion>,
-    answer: FileAnswer,
+    pub(super) questions: Vec<FileQuestion>,
+    pub(super) answer: FileAnswer,
+    /// What there is at every place on the disk.
+    pub(super) found: Option<Result<Place, FileError>>,
+    /// The paths that were looked at.
+    pub(super) looked_at: Vec<PathBuf>,
 }
 
 #[derive(Debug)]
@@ -55,6 +65,8 @@ impl Files {
             requests: Vec::new(),
             questions: Vec::new(),
             answer: FileAnswer::Waiting,
+            found: None,
+            looked_at: Vec::new(),
         })))
     }
 
@@ -69,11 +81,15 @@ impl Files {
         Box::new(self.clone())
     }
 
-    fn change(&self, change: impl FnOnce(&mut Content)) {
+    pub(super) fn places(&self) -> Box<dyn Places> {
+        Box::new(self.clone())
+    }
+
+    pub(super) fn change(&self, change: impl FnOnce(&mut Content)) {
         change(&mut self.0.borrow_mut());
     }
 
-    fn requests(&self) -> Vec<String> {
+    pub(super) fn requests(&self) -> Vec<String> {
         self.0.borrow().requests.clone()
     }
 }
@@ -109,6 +125,20 @@ impl FileChooser for Files {
 
     fn answer(&mut self) -> FileAnswer {
         self.0.borrow().answer.clone()
+    }
+}
+
+impl Places for Files {
+    fn home(&self) -> Option<FileLocation> {
+        Some(FileLocation::new(PathBuf::from(HOME)))
+    }
+
+    fn look(&mut self, place: FileLocation) {
+        self.change(|content| content.looked_at.push(place.as_path().to_owned()));
+    }
+
+    fn found(&mut self) -> Option<Result<Place, FileError>> {
+        self.0.borrow().found
     }
 }
 
@@ -340,21 +370,10 @@ fn opening_asks_for_the_file_and_takes_no_for_an_answer() {
     assert_eq!(window.files.requests(), ["open Harbour.spwk"]);
 }
 
-#[test]
-fn a_missing_file_dialog_is_said() {
-    let mut window = open(ProjectState::default());
-    window
-        .files
-        .change(|content| content.answer = FileAnswer::Failed);
-    window.press(Modifiers::COMMAND, Key::O);
-    let title = window.text("file-chooser-title");
-    window.harness.get_by_role_and_label(Role::Dialog, &title);
-}
-
 /// A dialog of the platform takes the keys and may lock the window, and with it the inputs of the
 /// emergency stop.
 #[test]
-fn no_file_dialog_opens_while_a_command_station_is_connected() {
+fn the_dialog_for_files_is_ours_while_a_command_station_is_connected() {
     let mut window = Start {
         station: Some((
             FakeStation::new(TrackPower::Off),
@@ -363,13 +382,10 @@ fn no_file_dialog_opens_while_a_command_station_is_connected() {
         ..Start::default()
     }
     .open();
-    window.files.change(|content| {
-        content.answer = FileAnswer::Chosen(file("Harbour.spwk"));
-    });
     window.press(Modifiers::COMMAND, Key::O);
-    let title = window.text("file-chooser-connected-title");
-    window.harness.get_by_role_and_label(Role::Dialog, &title);
-    assert_eq!(window.files.requests(), [""; 0]);
+    let path = window.text("path-dialog-path");
+    window.harness.get_by_role_and_label(Role::TextInput, &path);
+    assert_eq!(window.files.0.borrow().questions.len(), 0);
 }
 
 #[test]
