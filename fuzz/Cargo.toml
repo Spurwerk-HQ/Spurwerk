@@ -13,6 +13,7 @@ cargo-fuzz = true
 
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
+anyrail = ["crates/import-anyrail/", "crates/layout-import/"]
 attachment = ["crates/attachment/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
@@ -32,6 +33,7 @@ spwk-attachment = { path = "../crates/attachment" }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
+spwk-import-anyrail = { path = "../crates/import-anyrail" }
 spwk-import-csv = { path = "../crates/import-csv" }
 spwk-import-wintrack = { path = "../crates/import-wintrack" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
@@ -53,6 +55,13 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+
+[[bin]]
+name = "anyrail"
+path = "fuzz_targets/anyrail.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "attachment"

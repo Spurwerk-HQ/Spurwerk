@@ -530,6 +530,7 @@ dependencies = [
  "spwk-catalogue",
  "spwk-format-project",
  "spwk-image-decoder",
+ "spwk-import-anyrail",
  "spwk-import-csv",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",
@@ -565,6 +566,19 @@ dependencies = [
  "spwk-attachment",
  "thiserror",
  "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-anyrail"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-track",
 ]
 
 [[package]]
