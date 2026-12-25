@@ -4,7 +4,7 @@
 //! Reads the plans of AnyRail (`.any`) for a new Project and the articles of their track for the
 //! Catalogue (R-IO-8b, R-IO-17).
 //!
-//! A file is a binary archive of objects ([`archive`]), whose classes [`schema`] lists. It measures
+//! A file is a binary archive of objects (`archive`), whose classes `schema` lists. It measures
 //! in centimetres from the top left corner, with y downwards; an angle of 0 points up and grows
 //! counter-clockwise.
 
