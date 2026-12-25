@@ -13,6 +13,10 @@ import-wintrack-name = WinTrack-Pläne
 import-wintrack-description = Öffnet Pläne aus WinTrack als Projekte.
 file-type-tra = WinTrack-Plan
 
+import-anyrail-layout-name = AnyRail-Pläne
+import-anyrail-layout-description = Öffnet Pläne aus AnyRail als Projekte.
+file-type-any = AnyRail-Plan
+
 import-omrif-name = OMRIF-Pläne
 import-omrif-description = Öffnet Pläne als Projekte, die andere Programme als OMRIF exportiert haben.
 file-type-omrif = OMRIF-Plan
@@ -73,6 +77,7 @@ layout-unseen-drawings = Zeichnungen ohne Sichtbares
 layout-timber = Maße von Unterbauteilen
 layout-text-frames = Rahmen von Texten
 layout-text-look = Schrift und Größe von Texten
+layout-transparency = Durchsichtigkeit von Linien und Flächen
 layout-track-look = Aussehen von Gleisen
 layout-layer-settings = Einstellungen von Ebenen
 layout-attachments = Bilder und Dokumente in der Datei
@@ -108,4 +113,4 @@ layout-broken-ways = Das Gleis verfehlt seine Enden; es wird zwischen ihnen neu 
 
 ## A layout that cannot be opened
 
-layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD, Pläne aus WinTrack und OMRIF-Pläne.
+layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD, Pläne aus WinTrack und AnyRail sowie OMRIF-Pläne.

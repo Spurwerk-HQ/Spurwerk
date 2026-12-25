@@ -59,7 +59,7 @@ fn real_layouts_are_read_whole_and_stay_connected() {
     let sets = files(folder, &["xtp", "xtq"])
         .into_iter()
         .filter_map(|path| {
-            let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
+            let read = XtrackcadImporter.read(&fs::read(path).unwrap(), "").ok()?;
             Some(Arc::new(read.set))
         });
     let catalogue = Catalogue::of(sets.collect());
@@ -149,12 +149,14 @@ fn real_parameter_files_are_read() {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for path in files(Path::new(&folder), &["xtp", "xtq"]) {
         let name = path.display().to_string();
-        let read = XtrackcadImporter.read(&fs::read(path).unwrap());
+        let read = XtrackcadImporter.read(&fs::read(path).unwrap(), "");
         let read = read.unwrap_or_else(|error| panic!("{name}: {error}"));
         for skipped in &read.skipped {
             tell(&format!(
                 "{name}:{}: {:?}: {}",
-                skipped.line, skipped.reason, skipped.name
+                skipped.line.unwrap_or_default(),
+                skipped.reason,
+                skipped.name
             ));
             *counts
                 .entry(format!("skipped: {:?}", skipped.reason))

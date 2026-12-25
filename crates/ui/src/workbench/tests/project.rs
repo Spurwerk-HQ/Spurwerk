@@ -204,9 +204,7 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::Autosave(autosave) => format!("{autosave:?}"),
             ProjectRequest::OpenVersion(key) => format!("open version {}", key.number),
             ProjectRequest::GiveUp(key) => format!("give up version {}", key.number),
-            ProjectRequest::PreviewImport(importer, file) => {
-                format!("{} reads {}", importer.as_str(), file.name())
-            }
+            ProjectRequest::PreviewImport(file) => format!("read articles in {}", file.name()),
             ProjectRequest::Languages(languages) => {
                 format!("{} languages", languages.iter().count())
             }

@@ -179,10 +179,11 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   set" is destructive and acts at once. The list keeps the history of its own changes until the
   program ends: buttons named "Undo removal" and "Redo import" take the last import or removal back
   and do it again, and are missing while there is nothing to take back.
-- After the file is chosen, a dialog with a table shows every entry that is track with its number and
-  its result, those that are left out first, each with the reason and its line. The text above says
-  how many entries are left out and whether the Catalogue has the data set already. The default button
-  names the number of articles; without any it is missing. "Cancel" leaves everything as it was.
+- After the file is chosen, a dialog with a table shows every entry that is track with its number. Those
+  that are left out come first, each with the reason and, if the file consists of lines, its line; the others
+  show their kind and measures. The text above says how many entries are left out and whether the
+  Catalogue has the data set already. The default button names the number of articles; without any it is
+  missing. "Cancel" leaves everything as it was.
 - A toast says that the import is done.
 - A Project whose pieces come from a data set that this computer lacks opens all the same; those pieces
   show as placeholders. A dialog names the missing data sets and offers "Import…"; it says when only

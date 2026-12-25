@@ -96,7 +96,7 @@ pub enum ProjectRequest {
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
     /// Reads what a file of another program would bring into the Catalogue.
-    PreviewImport(ComponentId, FileLocation),
+    PreviewImport(FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
     /// Reads the vehicles in a file of another program.

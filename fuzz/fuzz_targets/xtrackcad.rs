@@ -10,7 +10,7 @@ use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_ports_interchange::api::CatalogueImporter;
 
 fuzz_target!(|file: &[u8]| {
-    if let Ok(read) = XtrackcadImporter.read(file) {
-        assert_eq!(XtrackcadImporter.read(file), Ok(read));
+    if let Ok(read) = XtrackcadImporter.read(file, "") {
+        assert_eq!(XtrackcadImporter.read(file, ""), Ok(read));
     }
 });

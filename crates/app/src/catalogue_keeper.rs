@@ -12,7 +12,6 @@ use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
 use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::Suggestions;
-use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedVehicle;
 use spwk_ports_platform::api::ByteLimit;
@@ -121,14 +120,10 @@ impl<'a> CatalogueKeeper<'a> {
     }
 
     /// Reads what `file` would bring.
-    pub(crate) fn preview(
-        &self,
-        importer: ComponentId,
-        file: &FileLocation,
-    ) -> Result<ImportedArticles, FileProblem> {
-        let importer = self.importers.find(importer)?;
+    pub(crate) fn preview(&self, file: &FileLocation) -> Result<ImportedArticles, FileProblem> {
+        let importer = self.importers.for_articles(file)?;
         let limit = ByteLimit::new(importer.size_limit());
-        Ok(importer.read(&self.files.read(file, limit)?)?)
+        Ok(importer.read(&self.files.read(file, limit)?, &file.name())?)
     }
 
     /// Reads the layout in `file` and finds its pieces in the Catalogue.

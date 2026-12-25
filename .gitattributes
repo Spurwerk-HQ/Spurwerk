@@ -29,6 +29,7 @@ crates/interchange-omrif/tests/data/OMRIFSchema.v1.0.json -text
 *.spwkpkg binary
 *.msi binary
 *.tra binary
+*.any binary
 *.pdf binary
 *.db binary
 *.sqlite binary

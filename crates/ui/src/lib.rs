@@ -118,6 +118,7 @@ mod standard_text;
 mod toast_queue;
 mod tool_command;
 mod track_command;
+mod track_text;
 mod update_dialog;
 mod vehicle_form;
 mod vehicle_import_dialog;
