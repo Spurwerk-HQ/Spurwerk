@@ -21,6 +21,8 @@ use spwk_ui::api::RestoreState;
 
 use super::*;
 
+mod moves;
+
 const VERSION: &str = "1.2.0";
 /// A file in every part, with a content of its own in each data root.
 const FILES: [&str; 5] = [

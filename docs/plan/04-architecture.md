@@ -1415,7 +1415,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   data unchanged, and a removal while another process holds the lock deletes nothing of that data
   root. A filled data root with
   Projects is backed up and restored on every platform, including backups from every released
-  version and a damaged backup that must change nothing (ADR-0015 rule 9).
+  version and a damaged backup that must change nothing (ADR-0015 rule 9). The workflow `Check`
+  does this on every desktop target with the code of the program: each target saves backups, and
+  each restores those of all others. The same with installed packages follows with the checks of
+  the packages.
 
 ## 9. Security, safety and privacy
 
