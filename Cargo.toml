@@ -74,6 +74,7 @@ msi-path-guard = "=0.1.0"
 pdf-writer = "0.16.0"
 png = "0.18.1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+resvg = { version = "0.51.0", default-features = false }
 rstar = "0.14.0"
 serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"

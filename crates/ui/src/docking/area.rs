@@ -293,20 +293,25 @@ impl Split {
     }
 }
 
+/// The share within its extremes, or the usual one for a share that gives a part no space.
+const fn usable(share: f32) -> f32 {
+    if share.is_finite() && share > 0.0 {
+        share.clamp(*SHARES.start(), *SHARES.end())
+    } else {
+        USUAL_SHARE
+    }
+}
+
 /// The parts of a split in `direction`, with splits in the same direction taken apart.
 fn joined(direction: Direction, parts: Vec<Part>) -> Vec<Part> {
     let mut joined = Vec::with_capacity(parts.len());
     for Part { share, area } in parts {
-        let share = if share.is_finite() && share > 0.0 {
-            share.clamp(*SHARES.start(), *SHARES.end())
-        } else {
-            USUAL_SHARE
-        };
+        let share = usable(share);
         match area {
             Area::Split(inner) if inner.direction == direction => {
                 let whole: f32 = inner.parts.iter().map(|part| part.share).sum();
                 joined.extend(inner.parts.into_iter().map(|part| Part {
-                    share: share * part.share / whole,
+                    share: usable(share * part.share / whole),
                     ..part
                 }));
             }

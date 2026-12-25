@@ -87,7 +87,11 @@ impl TrackPlan {
             plan.pieces.insert(piece.id, Arc::new(piece));
         }
         for connection in connections {
-            for end in connection.ends() {
+            let [first, second] = connection.ends();
+            if first == second {
+                return Err(Refusal::UnknownEndpoint);
+            }
+            for end in [first, second] {
                 let piece = plan.piece(end.piece).ok_or(Refusal::UnknownPiece)?;
                 if piece.geometry.is_some() && piece.endpoint(end.index).is_none() {
                     return Err(Refusal::UnknownEndpoint);
@@ -336,5 +340,25 @@ impl TrackPlan {
             insulation: insulation.swapped(),
         };
         self.connections.insert(second, partner);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_track::id;
+    use crate::test_track::line_of;
+
+    #[test]
+    fn an_endpoint_joined_to_itself_contradicts_the_plan() {
+        let plan = line_of(1);
+        let end = EndpointRef {
+            piece: id(1),
+            index: EndpointIndex(1),
+        };
+        let pieces = plan.pieces().map(|piece| Piece::clone(piece));
+        let joined = [Connection::new(end, end)];
+        let read = TrackPlan::from_parts(plan.layers().to_vec(), pieces, joined);
+        assert_eq!(read, Err(Refusal::UnknownEndpoint));
     }
 }

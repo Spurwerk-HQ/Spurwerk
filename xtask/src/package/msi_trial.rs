@@ -41,6 +41,8 @@ pub(crate) enum TrialError {
     File(#[from] io::Error),
     #[error(transparent)]
     Folder(#[from] FolderError),
+    #[error("Windows Installer cannot open {}", .0.display())]
+    Installer(PathBuf),
     #[error("a tool of Windows failed: {0}")]
     Tool(String),
 }
@@ -57,7 +59,7 @@ struct Trial<'a> {
 pub(crate) fn run(
     installers: &Installers,
     foreign: &Path,
-    work: PathBuf,
+    work: &Path,
 ) -> Result<Vec<String>, TrialError> {
     check_consent()?;
     let mut trial = Trial {

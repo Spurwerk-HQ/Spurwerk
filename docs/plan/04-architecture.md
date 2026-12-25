@@ -1526,7 +1526,7 @@ workspace with the features this table names and no others.
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
-| SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
+| SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
@@ -1736,8 +1736,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well
   (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
-  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. What the packages hold
-  besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package dmg`
+  draws the app icon from its master, lets `iconutil` pack it, lays out the app bundle and packs it
+  with `hdiutil`. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
+  `macos-15` share (read on 2026-12-25). The release workflow starts the app from the disk image and
+  from the Applications folder. What the packages hold besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,

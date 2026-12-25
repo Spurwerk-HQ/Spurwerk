@@ -192,8 +192,12 @@ msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat En
 msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
 
 #: src/install.md
-msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights. An installer for macOS is not available yet."
-msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Die Installation braucht Administratorrechte. Ein Installationsprogramm für macOS gibt es noch nicht."
+msgid "The disk image for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
+msgstr "Das Festplattenabbild für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
+
+#: src/install.md
+msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights."
+msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Zum Installieren brauchst du Administratorrechte."
 
 #: src/install.md
 msgid "Install Spurwerk on Windows"
@@ -294,6 +298,50 @@ msgstr "Die portable Version entfernen"
 #: src/install.md
 msgid "Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder `spurwerk-data` first."
 msgstr "Beende Spurwerk und lösche den Ordner `Spurwerk`. Wenn du deine Einstellungen behalten möchtest, kopiere vorher den Ordner `spurwerk-data`."
+
+#: src/install.md
+msgid "Install Spurwerk on macOS"
+msgstr "Spurwerk unter macOS installieren"
+
+#: src/install.md
+msgid "Download the disk image, a file that ends in `.dmg`, and open it."
+msgstr "Lade das Festplattenabbild herunter, eine Datei mit der Endung `.dmg`, und öffne es."
+
+#: src/install.md
+msgid "Drag _Spurwerk_ onto _Applications_ in the window that opens."
+msgstr "Ziehe im Fenster, das sich öffnet, _Spurwerk_ auf _Applications_."
+
+#: src/install.md
+msgid "Eject the disk image, then start Spurwerk from the folder _Applications_."
+msgstr "Wirf das Festplattenabbild aus und starte Spurwerk dann aus dem Ordner _Programme_."
+
+#: src/install.md
+msgid "Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you downloaded the file from the project's own release page:"
+msgstr "Spurwerk ist nicht bei Apple registriert, deshalb weigert sich macOS beim ersten Mal, es zu öffnen. Mach nur weiter, wenn du die Datei von der Veröffentlichungsseite des Projekts heruntergeladen hast:"
+
+#: src/install.md
+msgid "Close the message."
+msgstr "Schließe die Meldung."
+
+#: src/install.md
+msgid "Open _System Settings_, then _Privacy & Security_, and go down to _Security_."
+msgstr "Öffne die _Systemeinstellungen_, dann _Datenschutz & Sicherheit_, und gehe nach unten zu _Sicherheit_."
+
+#: src/install.md
+msgid "Choose _Open Anyway_ beside the name of Spurwerk and confirm it. The button is there for about an hour after you tried to start the app."
+msgstr "Wähle neben dem Namen von Spurwerk _Dennoch öffnen_ und bestätige es. Der Knopf ist etwa eine Stunde lang da, nachdem du versucht hast, die App zu starten."
+
+#: src/install.md
+msgid "macOS remembers this for the version that you installed."
+msgstr "macOS merkt sich das für die Version, die du installiert hast."
+
+#: src/install.md
+msgid "To update Spurwerk, quit it and drag the newer version onto _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
+msgstr "Zum Aktualisieren beende Spurwerk und ziehe die neuere Version ebenso auf _Applications_. Zum Entfernen lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "The program without a window is inside the app:"
+msgstr "Das Programm ohne Fenster liegt in der App:"
 
 #: src/install.md
 msgid "Use the AppImage on Linux"
