@@ -99,7 +99,8 @@ impl DrawingShape {
             | Self::Rectangle(_)
             | Self::Ellipse(_)
             | Self::Path(_)
-            | Self::Text(_) => &[],
+            | Self::Text(_)
+            | Self::Marker(_) => &[],
         }
     }
 }

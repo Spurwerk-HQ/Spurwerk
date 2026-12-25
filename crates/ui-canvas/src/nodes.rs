@@ -186,6 +186,7 @@ impl Nodes<'_> {
             }
             DrawingShape::Text(label) => label.text.clone(),
             DrawingShape::Note(note) => note.text.clone(),
+            DrawingShape::Marker(marker) => marker.words(),
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)

@@ -16,6 +16,7 @@ use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
 use spwk_ports_interchange::api::ImportedShape;
+use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Scale;
@@ -32,6 +33,7 @@ use spwk_track::api::Source;
 use crate::api::LayoutImport;
 use crate::api::LayoutImportError;
 use crate::api::Recognition;
+use crate::api::Suggestions;
 
 fn source() -> ThirdPartySource {
     ThirdPartySource {
@@ -68,10 +70,15 @@ fn piece(number: &str, shape: &str, placement: Placement) -> ImportedPiece {
                 name: "Track".to_owned(),
             })
         }),
+        suggestion: None,
         scale: Scale::new(87.1),
         shape: ImportedShape::Ways(article(shape).track.geometry.placed(placement)),
         layer: 0,
     }
+}
+
+fn imported(layout: &ImportedLayout) -> Result<LayoutImport, LayoutImportError> {
+    LayoutImport::new(layout, &catalogue(), Suggestions::Unconfirmed)
 }
 
 /// A turnout, a curve at its diverging end and a straight without a name at the other one.
@@ -99,7 +106,7 @@ fn layout(numbers: [&str; 3]) -> ImportedLayout {
 
 #[test]
 fn a_piece_with_a_known_number_and_shape_refers_to_its_article() {
-    let import = LayoutImport::new(layout(["WL", "WL", "none"]), &catalogue()).unwrap();
+    let import = imported(&layout(["WL", "WL", "none"])).unwrap();
     let project = import.project();
     let sources: Vec<_> = project.track().pieces().map(|piece| piece.source).collect();
     assert_eq!(
@@ -128,7 +135,7 @@ fn a_piece_with_a_known_number_and_shape_refers_to_its_article() {
 #[test]
 fn every_joint_is_kept_and_closes() {
     for numbers in [["WL", "G230", "R360"], ["", "", ""], ["WL", "", "R360"]] {
-        let import = LayoutImport::new(layout(numbers), &catalogue()).unwrap();
+        let import = imported(&layout(numbers)).unwrap();
         let track = import.project().track();
         assert_eq!(track.connections().count(), 2);
         for connection in track.connections() {
@@ -147,7 +154,7 @@ fn the_preview_counts_the_pieces_by_their_names() {
     layout
         .pieces
         .push(piece("none", "G230", Placement::IDENTITY));
-    let import = LayoutImport::new(layout, &catalogue()).unwrap();
+    let import = imported(&layout).unwrap();
     let groups: Vec<_> = import
         .groups()
         .iter()
@@ -170,7 +177,7 @@ fn an_article_of_another_scale_is_another_article() {
     for piece in &mut layout.pieces {
         piece.scale = Scale::new(160.0);
     }
-    let import = LayoutImport::new(layout, &catalogue()).unwrap();
+    let import = imported(&layout).unwrap();
     let mut groups = import.groups().iter();
     assert!(groups.all(|group| group.recognition == Recognition::Unknown));
 }
@@ -181,7 +188,7 @@ fn ways_that_are_derived_are_told() {
     for piece in &mut layout.pieces {
         piece.shape = ImportedShape::Ends(piece.shape.ends().to_vec());
     }
-    let import = LayoutImport::new(layout, &catalogue()).unwrap();
+    let import = imported(&layout).unwrap();
     assert_eq!(import.project().track().pieces().len(), 3);
     assert!(import.groups().iter().all(|group| group.is_derived));
 }
@@ -192,7 +199,7 @@ fn a_piece_that_no_track_can_join_is_left_out_with_its_joints() {
     let twice = layout.pieces[1].shape.ends()[0];
     layout.pieces[1].shape = ImportedShape::Ends(vec![twice, twice]);
     layout.pieces[1].line = 7;
-    let import = LayoutImport::new(layout, &catalogue()).unwrap();
+    let import = imported(&layout).unwrap();
     assert_eq!(import.unshaped(), [7]);
     let track = import.project().track();
     assert_eq!((track.pieces().len(), track.connections().count()), (2, 1));
@@ -210,7 +217,7 @@ fn layers_and_settings_are_taken_over() {
     };
     layout.layers = vec![layer("track"), layer("hidden")];
     layout.pieces[2].layer = 1;
-    let import = LayoutImport::new(layout, &catalogue()).unwrap();
+    let import = imported(&layout).unwrap();
     let project = import.project();
     assert_eq!(project.settings().title(), "Twolines");
     assert_eq!(project.settings().scale(), Scale::new(87.1));
@@ -230,7 +237,7 @@ fn a_layout_that_contradicts_itself_is_refused() {
     let mut without_end = layout(["", "", ""]);
     without_end.joints[0][0].end = 9;
     for layout in [on_no_layer, without_end] {
-        let refused = LayoutImport::new(layout, &catalogue()).unwrap_err();
+        let refused = imported(&layout).unwrap_err();
         assert!(matches!(refused, LayoutImportError::Track(_)), "{refused}");
     }
 }
@@ -268,7 +275,7 @@ fn drawings_and_notes_lie_on_their_layers() {
         ],
         ..ImportedLayout::default()
     };
-    let import = LayoutImport::new(layout.clone(), &Catalogue::default()).unwrap();
+    let import = imported(&layout).unwrap();
     assert_eq!((import.drawings(), import.notes()), (1, 1));
     assert!(!import.is_empty());
     let track = import.project().track();
@@ -283,9 +290,51 @@ fn drawings_and_notes_lie_on_their_layers() {
         drawings: vec![drawn(2, note.into())],
         ..layout
     };
-    let refused = LayoutImport::new(nowhere, &Catalogue::default());
+    let refused = imported(&nowhere);
     assert_eq!(
         refused.unwrap_err(),
         LayoutImportError::Track(Refusal::UnknownLayer)
     );
+}
+
+#[test]
+fn a_suggested_article_counts_only_after_the_user_confirmed_it() {
+    let mut layout = layout(["", "", ""]);
+    let named = |number| piece(number, "WL", Placement::IDENTITY).label;
+    layout.pieces[0].suggestion = named("WL");
+    layout.pieces[1].suggestion = named("none");
+    for (suggestions, articles, names) in [
+        (Suggestions::Unconfirmed, 0, [None, None, None]),
+        (Suggestions::Confirmed, 1, [None, Some("none"), None]),
+    ] {
+        let import = LayoutImport::new(&layout, &catalogue(), suggestions).unwrap();
+        assert_eq!(import.suggested(), 2);
+        assert_eq!(import.project().used_articles().count(), articles);
+        let pieces = import.project().track().pieces();
+        let labels: Vec<_> = pieces.map(|piece| piece.imported_as.clone()).collect();
+        let labels: Vec<_> = labels
+            .iter()
+            .map(|label| label.as_ref().map(|label| &*label.number))
+            .collect();
+        assert_eq!(labels, names);
+    }
+}
+
+#[test]
+fn a_piece_with_missing_ends_is_told_unless_its_article_has_them() {
+    let mut layout = layout(["WL", "", ""]);
+    let ends = layout.pieces[0].shape.ends().to_vec();
+    layout.pieces[0].shape = ImportedShape::SomeEnds {
+        known: vec![ends[0], ends[2]],
+        missing: 1,
+    };
+    layout.joints = vec![[(0, 1), (2, 0)].map(|(piece, end)| ImportedEnd { piece, end })];
+    let problems = |layout: &ImportedLayout| imported(layout).unwrap().problems().to_vec();
+    assert_eq!(problems(&layout), []);
+    layout.pieces[0].label = None;
+    let told = problems(&layout);
+    let [problem] = told.as_slice() else {
+        panic!("{told:?}");
+    };
+    assert_eq!(problem.kind, LayoutProblemKind::MissingEnds(1));
 }

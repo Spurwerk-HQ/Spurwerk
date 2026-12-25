@@ -90,6 +90,21 @@ fn the_pointer_and_the_keys_find_drawing_objects_and_move_them() {
 }
 
 #[test]
+fn a_marker_is_selected_and_moves() {
+    let mut harness = shown(annotated());
+    let place = |desk: &Desk| match last(desk) {
+        Some(DrawingShape::Marker(marker)) => marker.at,
+        other => panic!("{other:?}"),
+    };
+    let on_marker = harness.state().at(240.0, 20.0);
+    click(&mut harness, on_marker, Modifiers::NONE);
+    harness.key_press_modifiers(Modifiers::ALT, Key::ArrowUp);
+    harness.run();
+    let at = place(harness.state());
+    assert!((at - DVec2::new(240.0, 21.0)).length() < 1e-9, "{at}");
+}
+
+#[test]
 fn a_screen_reader_hears_what_drawing_objects_say() {
     let harness = shown(annotated());
     let value = |name| {
@@ -102,6 +117,8 @@ fn a_screen_reader_hears_what_drawing_objects_say() {
     let text = value("Text 7: Station East");
     assert_eq!(text.as_deref(), Some("Station\nEast"));
     assert!(value("Note 8: Buy a signal").is_some());
+    let marked = value("Marker 9: WinTrack 943");
+    assert_eq!(marked.as_deref(), Some("WinTrack 943"));
 }
 
 #[test]

@@ -11,6 +11,7 @@ use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_layout_import::api::LayoutImport;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
@@ -25,11 +26,13 @@ use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::Places;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Marker;
 use spwk_track::api::Note;
 
 use super::*;
@@ -79,6 +82,7 @@ fn straight(line: u8, number: Option<&str>, catalogue: &Catalogue) -> ImportedPi
                 name: name.unwrap_or("Straight track").to_owned(),
             })
         }),
+        suggestion: None,
         scale: None,
         shape: ImportedShape::Ways(TrackGeometry::of_curve(curve)),
         layer: 0,
@@ -147,8 +151,97 @@ fn preview() -> Arc<LayoutPreview> {
     };
     Arc::new(LayoutPreview {
         name: "Harbour".to_owned(),
-        import: LayoutImport::new(layout, &catalogue).unwrap(),
+        import: LayoutImport::new(&layout, &catalogue, Suggestions::Unconfirmed).unwrap(),
+        confirmed: None,
     })
+}
+
+/// A layout whose importer suggests an article for its first piece, and whose second one lacks the
+/// place of an end.
+fn preview_with_suggestions() -> Arc<LayoutPreview> {
+    let catalogue = Catalogue::of(vec![imports::set("Example track", "a")]);
+    let mut first = straight(1, None, &catalogue);
+    let label = |brand: &str, number: &str, name: &str| {
+        Some(Arc::new(ImportedAs {
+            tool: "WinTrack".to_owned(),
+            brand: brand.to_owned(),
+            number: number.to_owned(),
+            name: name.to_owned(),
+        }))
+    };
+    first.label = label("", "", "5118");
+    first.suggestion = label("Example", "S1", "");
+    let mut second = straight(2, None, &catalogue);
+    second.label = label("", "", "943");
+    let ends = second.shape.ends();
+    second.shape = ImportedShape::SomeEnds {
+        known: ends[..1].to_vec(),
+        missing: 1,
+    };
+    let layout = ImportedLayout {
+        places: Places::Objects,
+        layers: preview_layers(),
+        pieces: vec![first, second],
+        problems: vec![LayoutProblem {
+            line: None,
+            kind: LayoutProblemKind::NoScale,
+        }],
+        drawings: vec![ImportedDrawing {
+            line: 3,
+            layer: 0,
+            drawing: DrawingShape::Marker(Marker {
+                at: DVec2::ZERO,
+                imported_as: label("", "", "77").unwrap(),
+            })
+            .into(),
+        }],
+        ..ImportedLayout::default()
+    };
+    let import = |suggestions| LayoutImport::new(&layout, &catalogue, suggestions).unwrap();
+    Arc::new(LayoutPreview {
+        name: "Harbour".to_owned(),
+        import: import(Suggestions::Unconfirmed),
+        confirmed: Some(import(Suggestions::Confirmed)),
+    })
+}
+
+#[test]
+fn suggested_articles_count_only_after_the_user_confirmed_them() {
+    let mut window = open("en-GB", Vec2::new(900.0, 600.0));
+    window.tell(ProjectMessage::Layout(preview_with_suggestions()));
+    for text in [
+        "None of it refers to an article",
+        "For 1 piece its number suggests one",
+        "5118, probably Example S1",
+        "No scale or gauge",
+        "Object 2",
+        "The place of 1 end is unknown",
+        "Markers for buildings and other objects",
+    ] {
+        assert!(window.shows(text), "{text}");
+    }
+    assert!(!window.shows("Article of the Catalogue"));
+    window.enter_on("layout-open");
+    window.tell(ProjectMessage::Layout(preview_with_suggestions()));
+    window.click_on(Role::CheckBox, "Use the suggested articles");
+    assert!(window.shows("Article of the Catalogue"));
+    assert!(window.shows("1 piece refers to an article"));
+    window.enter_on("layout-open");
+    assert_eq!(
+        window.files.requests(),
+        [
+            "open layout Harbour",
+            "open layout Harbour with suggestions"
+        ]
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn suggested_articles_look_as_designed() {
+    let mut window = open("en-GB", Vec2::new(900.0, 600.0));
+    window.tell(ProjectMessage::Layout(preview_with_suggestions()));
+    window.harness.snapshot("layout-suggestions");
 }
 
 fn open(language: &str, size: Vec2) -> Window {
@@ -212,10 +305,12 @@ fn the_keyboard_alone_opens_a_layout_after_a_preview() {
 #[test]
 fn an_empty_layout_cannot_be_opened() {
     let mut window = open("en-GB", smallest(1.0));
-    let import = LayoutImport::new(ImportedLayout::default(), &Catalogue::default());
+    let layout = ImportedLayout::default();
+    let import = LayoutImport::new(&layout, &Catalogue::default(), Suggestions::Unconfirmed);
     window.tell(ProjectMessage::Layout(Arc::new(LayoutPreview {
         name: "Empty".to_owned(),
         import: import.unwrap(),
+        confirmed: None,
     })));
     assert!(window.shows("Empty holds nothing"));
     assert!(!window.shows("Open as Project"));
@@ -231,9 +326,11 @@ fn a_layout_of_drawings_alone_can_be_opened() {
         drawings: drawings(),
         ..ImportedLayout::default()
     };
+    let import = LayoutImport::new(&layout, &Catalogue::default(), Suggestions::Unconfirmed);
     window.tell(ProjectMessage::Layout(Arc::new(LayoutPreview {
         name: "Sketch".to_owned(),
-        import: LayoutImport::new(layout, &Catalogue::default()).unwrap(),
+        import: import.unwrap(),
+        confirmed: None,
     })));
     assert!(window.shows("Sketch holds no track, but drawings or notes"));
     window.enter_on("layout-open");
@@ -246,7 +343,7 @@ fn a_layout_that_is_not_opened_is_explained() {
         for (failure, id) in [
             (
                 ImportFailure::OtherKind,
-                MessageId::new("layout-other-kind"),
+                MessageId::new("layout-foreign-file"),
             ),
             (
                 ImportFailure::OtherVersion("9".to_owned()),
@@ -273,10 +370,12 @@ fn a_layout_that_is_not_opened_is_explained() {
 #[test]
 fn the_layout_can_be_opened_in_the_smallest_window() {
     for language in LANGUAGES {
-        let mut window = open(language, smallest(2.0));
-        window.tell(ProjectMessage::Layout(preview()));
-        window.enter_on("layout-open");
-        assert_eq!(window.files.requests(), ["open layout Harbour"]);
+        for preview in [preview(), preview_with_suggestions()] {
+            let mut window = open(language, smallest(2.0));
+            window.tell(ProjectMessage::Layout(preview));
+            window.enter_on("layout-open");
+            assert_eq!(window.files.requests(), ["open layout Harbour"]);
+        }
     }
 }
 

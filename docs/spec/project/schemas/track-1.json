@@ -319,7 +319,7 @@
     },
     "ImportedValue": {
       "additionalProperties": false,
-      "description": "Where a piece of an imported layout comes from. Its shape is not that of an article.",
+      "description": "What the file of another program says about an object that no article matches.",
       "properties": {
         "brand": {
           "$ref": "#/$defs/Text",
@@ -859,6 +859,35 @@
             "kind",
             "atMm",
             "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The place of an object, such as a building, that an imported layout only names.",
+          "properties": {
+            "atMm": {
+              "description": "The place.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "importedAs": {
+              "$ref": "#/$defs/ImportedValue",
+              "description": "What the file of the other program says about the object."
+            },
+            "kind": {
+              "const": "marker",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "atMm",
+            "importedAs"
           ],
           "type": "object"
         }

@@ -62,7 +62,7 @@ impl ObjectOrder {
             (kind, translator.text_with(message, &arguments))
         };
         let pieces = piece_name::KINDS.map(|kind| name(MessageId::new("piece-name"), kind));
-        let kinds = Figure::ALL.map(kind).into_iter().chain([PATH]);
+        let kinds = Figure::ALL.map(kind).into_iter().chain([PATH, MARKER]);
         let drawings = kinds.map(|kind| name(MessageId::new("drawing-name"), kind));
         Self {
             names: pieces.into_iter().chain(drawings).collect(),
@@ -88,6 +88,7 @@ fn drawing_name(drawing: &DrawingObject, translator: &Translator) -> String {
     let text = match &drawing.shape {
         DrawingShape::Text(label) => excerpt(&label.text),
         DrawingShape::Note(note) => excerpt(&note.text),
+        DrawingShape::Marker(marker) => excerpt(&marker.words()),
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
@@ -113,9 +114,16 @@ fn excerpt(text: &str) -> String {
 
 /// The kind of a path as the messages select by it.
 const PATH: &str = "path";
+/// The kind of a marker.
+const MARKER: &str = "marker";
 
 fn kind_of(shape: &DrawingShape) -> &'static str {
-    Figure::of(shape).map_or(PATH, kind)
+    let imported = if matches!(shape, DrawingShape::Marker(_)) {
+        MARKER
+    } else {
+        PATH
+    };
+    Figure::of(shape).map_or(imported, kind)
 }
 
 /// The kind as the messages select by it.

@@ -11,7 +11,6 @@ use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
 use spwk_image_decoder::api::Thumbnail;
 use spwk_l10n::api::Languages;
-use spwk_layout_import::api::LayoutImport;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedList;
@@ -35,6 +34,7 @@ use spwk_ui::api::VersionKey;
 use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::catalogue_keeper::ChangedCatalogue;
+use crate::catalogue_keeper::ReadLayout;
 use crate::exporters::Exporters;
 use crate::file_problem::FileProblem;
 use crate::list_importers::ListImporters;
@@ -182,7 +182,7 @@ pub(crate) enum FileResult {
     /// This is what an import would bring.
     Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
     /// This is the layout in the file.
-    LayoutRead(FileLocation, Result<Box<LayoutImport>, FileProblem>),
+    LayoutRead(FileLocation, Result<Box<ReadLayout>, FileProblem>),
     /// The Catalogue after a change, if it was made.
     Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
     /// This is the list in the file.

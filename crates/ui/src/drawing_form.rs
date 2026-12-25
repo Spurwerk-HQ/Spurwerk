@@ -53,13 +53,14 @@ impl DrawingForm {
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_)
-            | DrawingShape::Text(_) => None,
+            | DrawingShape::Text(_)
+            | DrawingShape::Marker(_) => None,
         };
         let link = link.unwrap_or_default();
         Self { shape, link }
     }
 
-    /// The kind that the user can choose, or `None` for a path.
+    /// The kind that the user can choose, or `None` for a path or a marker.
     pub(crate) const fn figure(&self) -> Option<Figure> {
         Figure::of(&self.shape)
     }
@@ -136,6 +137,7 @@ impl DrawingForm {
                 link(ui, form, &mut self.link);
                 point(ui, form, PLACE, &mut note.at);
             }
+            DrawingShape::Marker(marker) => point(ui, form, PLACE, &mut marker.at),
         }
         self.explain(ui, form);
     }
@@ -157,7 +159,10 @@ impl DrawingForm {
             | DrawingShape::Dimension(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
-            | DrawingShape::Path(_) => (MessageId::new("drawing-impossible"), ParagraphKind::Error),
+            | DrawingShape::Path(_)
+            | DrawingShape::Marker(_) => {
+                (MessageId::new("drawing-impossible"), ParagraphKind::Error)
+            }
         };
         let text = form.translator.text(text);
         Paragraph::new("missing", &text)
@@ -182,7 +187,10 @@ fn ends(shape: &DrawingShape) -> [DVec2; 2] {
             let [one, _, other, _] = frame.corners();
             [one, other]
         }
-        DrawingShape::Path(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => {
+        DrawingShape::Path(_)
+        | DrawingShape::Text(_)
+        | DrawingShape::Note(_)
+        | DrawingShape::Marker(_) => {
             let start = shape.start().position;
             [start, opposite(start)]
         }
@@ -197,7 +205,8 @@ const fn words(shape: &mut DrawingShape) -> Option<&mut String> {
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
-        | DrawingShape::Path(_) => None,
+        | DrawingShape::Path(_)
+        | DrawingShape::Marker(_) => None,
     }
 }
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-25.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -450,8 +450,9 @@ installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prin
   connections, layers and drawings; article numbers as suggestions that the user confirms, library
   objects without a name as markers, and a piece without a matching article as free track, as for
   XTrackCAD. Heights and grades follow in M2 in the same way. It starts from the example crate
-  [`spike/wintrack-import`](../../spike/README.md). Before it is built, O-96 checks plans of WinTrack
-  9.0 and later.
+  [`spike/wintrack-import`](../../spike/README.md) and reads format version 7.1; plans of WinTrack
+  9.0 and later follow once O-96 has checked them
+  ([ADR-0064](../adr/0064-the-wintrack-import-reads-format-7-1-first.md)).
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
   snapping and exact input in metric and imperial units (R-UI-8); selection and measuring tools,

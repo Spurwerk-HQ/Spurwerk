@@ -37,6 +37,7 @@ print-legend-insulated-joint = Isolierter Stoß
 print-legend-alignment = Klebemarke, nächster Teil
 print-legend-placeholder = Fehlender Artikel
 print-legend-note = Notiz mit ihrer Nummer
+print-legend-marker = Objekt aus einem anderen Programm
 print-legend-grid = Raster, { $spacing }
 print-page = Seite { $page } von { $pages }
 print-scale = Maßstab 1:{ $ratio }

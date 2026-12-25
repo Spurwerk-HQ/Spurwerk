@@ -12,6 +12,13 @@ file-type-xtc = XTrackCAD layout
 # Type of file: files with the extension "xtce", which hold a layout with the pictures and documents that belong to it.
 file-type-xtce = XTrackCAD layout with attachments
 
+# Name of the component that reads the plans of WinTrack, a program for planning track. "WinTrack" is its name.
+import-wintrack-name = WinTrack plans
+# Hint below the name of that component.
+import-wintrack-description = Opens plans of WinTrack as Projects.
+# Type of file: files with the extension "tra".
+file-type-tra = WinTrack plan
+
 # Command in the menu "File". It asks for a file of another program and shows the dialog layout-title.
 command-import-layout = Import layout…
 # Title of the platform's dialog for the file and of the dialog that shows what the file holds.
@@ -39,6 +46,15 @@ layout-some-articles = { $count ->
 }
 # Second text: the Catalogue holds none of the pieces.
 layout-no-articles = None of it refers to an article of the Catalogue. It becomes free track of the same shape.
+# Added where the file does not name the makers' articles, but the program derived some from its numbers. $count is the number of pieces.
+layout-suggestions = { $count ->
+    [one] The file does not name articles of makers. For { $count } piece its number suggests one. The list names it.
+   *[other] The file does not name articles of makers. For { $count } pieces their numbers suggest one. The list names them.
+}
+# Check box below that. Checked, the suggested articles count as if the file named them.
+layout-confirm = Use the suggested articles
+# Hint below the check box.
+layout-confirm-hint = Check some of them first. A piece becomes the article only if the Catalogue has it in the same shape.
 # Added where the file names articles that the Catalogue does not hold. "Imported articles" is the command command-data-sets.
 layout-advice = To have more articles recognised, cancel, import them with File > Imported articles, and import the layout again.
 # Added where something in the file is wrong or missing. $count is the number of places.
@@ -61,10 +77,14 @@ layout-open = Open as Project
 
 # A place in the file. $line is the number of the line.
 layout-line = Line { $line }
+# A place in a file without lines. $number counts its objects from 1.
+layout-object = Object { $number }
 # In place of layout-line for what concerns the whole file.
 layout-whole-file = Whole file
 # Pieces of track with the maker's $number and the $name in the file.
 layout-piece = { $number } – { $name }
+# Pieces of track and the article that they probably are. $piece is their name in the file, $brand the maker, $number the article number.
+layout-suggested = { $piece }, probably { $brand } { $number }
 # Pieces of track that the file does not name.
 layout-nameless = Track without a name
 # Heights of the ends of track, which make grades.
@@ -79,6 +99,8 @@ layout-controls = Signals and control
 layout-drawings = Drawings and texts
 # Notes on the plan.
 layout-notes = Notes
+# Marks on the plan at the places of buildings, trees and other objects that the file names by a number alone.
+layout-markers = Markers for buildings and other objects
 # Lines and texts that cannot be seen, such as a line without a length.
 layout-unseen-drawings = Drawings with nothing to see
 # Several lines, areas and texts that the other program moves as one drawing.
@@ -87,6 +109,8 @@ layout-drawing-groups = Groups of drawings
 layout-line-meaning = Table edges and benchwork
 # A frame around a text.
 layout-text-frames = Frames of texts
+# The font and the size of texts.
+layout-text-look = Font and size of texts
 # How track is drawn: hidden track, bridges, roadbed, its own colour or width.
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
@@ -122,6 +146,13 @@ layout-missing-document = Its document { $name } is not in the file; attach it t
 layout-cut-off = The file ends too early; the rest is missing
 # $scale is the name of the scale in the file.
 layout-unknown-scale = The scale { $scale } is not known; set it in the Project settings
+# The file says neither scale nor gauge.
+layout-no-scale = No scale or gauge; set them in the Project settings
+# The file does not say where some ends of a piece are. $count is their number.
+layout-missing-ends = { $count ->
+    [one] The place of { $count } end is unknown; the piece lacks it
+   *[other] The places of { $count } ends are unknown; the piece lacks them
+}
 # An entry that breaks the format.
 layout-damaged = Not readable; the entry is left out
 # $kind is the word with which the entry begins.
@@ -136,4 +167,4 @@ layout-broken-ways = The track misses its ends; it is drawn between them again
 ## A layout that cannot be opened
 
 # The file is no layout of a program whose layouts can be opened. $file is its name.
-layout-other-kind = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD.
+layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD and plans of WinTrack.

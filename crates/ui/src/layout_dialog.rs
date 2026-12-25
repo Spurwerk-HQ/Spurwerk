@@ -11,13 +11,18 @@ use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::PieceGroup;
 use spwk_layout_import::api::Recognition;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::Places;
+use spwk_ports_platform::api::Marked;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
+use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::ColumnKind;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
@@ -46,6 +51,7 @@ const COLUMNS: [DialogColumn; 3] = [
 #[derive(Debug)]
 pub(crate) struct LayoutDialog {
     preview: Arc<LayoutPreview>,
+    suggestions: Suggestions,
     /// The current row.
     current: usize,
 }
@@ -63,6 +69,7 @@ enum Entry<'a> {
 
 struct Rows<'a> {
     entries: Vec<Entry<'a>>,
+    places: Places,
     current: usize,
     translator: &'a Translator,
     unit: LengthUnit,
@@ -83,7 +90,7 @@ impl TableRows for Rows<'_> {
             let count = translator.conventions().format_number(Number::whole(count));
             Cow::Owned(count)
         };
-        let place = |line| Cow::Owned(layout_text::place(line, translator));
+        let place = |line| Cow::Owned(layout_text::place(self.places, line, translator));
         let Some(entry) = self.entries.get(row) else {
             return Cow::default();
         };
@@ -113,8 +120,11 @@ impl TableRows for Rows<'_> {
 
 impl LayoutDialog {
     pub(crate) const fn new(preview: Arc<LayoutPreview>) -> Self {
-        let current = 0;
-        Self { preview, current }
+        Self {
+            preview,
+            suggestions: Suggestions::Unconfirmed,
+            current: 0,
+        }
     }
 
     /// Shows the dialog until the user decides; the outcome holds what is opened.
@@ -123,22 +133,28 @@ impl LayoutDialog {
         ui: &Ui,
         kit: &Kit,
         (translator, unit): (&Translator, LengthUnit),
-    ) -> DialogOutcome<Arc<LayoutPreview>> {
+    ) -> DialogOutcome<(Arc<LayoutPreview>, Suggestions)> {
         let title = translator.text(MessageId::new("layout-title"));
         let cancel = translator.text(MessageId::new("dialog-cancel"));
         let open = translator.text(MessageId::new("layout-open"));
         let preview = Arc::clone(&self.preview);
-        let summary = summary(&preview, translator);
+        let import = preview.chosen(self.suggestions);
+        let summary = summary(&preview.name, import, translator);
         let mut dialog = Dialog::new("layout", &title, &cancel).kind(DialogKind::Preview);
-        if !preview.import.is_empty() {
-            dialog = dialog.action(ActionKind::Default, &open, Arc::clone(&preview));
+        if !import.is_empty() {
+            let chosen = (Arc::clone(&preview), self.suggestions);
+            dialog = dialog.action(ActionKind::Default, &open, chosen);
         }
         dialog.show(ui, kit, |ui| {
             for (place, paragraph) in summary.iter().enumerate() {
                 Paragraph::new(place, paragraph).show(ui, kit);
             }
+            if preview.confirmed.is_some() {
+                self.confirmation(ui, kit, translator);
+            }
             let rows = Rows {
-                entries: entries(&preview),
+                entries: entries(import),
+                places: import.places(),
                 current: self.current,
                 translator,
                 unit,
@@ -158,17 +174,36 @@ impl LayoutDialog {
             }
         })
     }
+
+    /// Asks whether the suggested articles are right; the list shows what follows from it.
+    fn confirmation(&mut self, ui: &mut Ui, kit: &Kit, translator: &Translator) {
+        let label = translator.text(MessageId::new("layout-confirm"));
+        let hint = translator.text(MessageId::new("layout-confirm-hint"));
+        let marked = match self.suggestions {
+            Suggestions::Unconfirmed => Marked::No,
+            Suggestions::Confirmed => Marked::Yes,
+        };
+        let field = CheckBox::new("suggestions", &label).hint(&hint);
+        if let Some(marked) = field.show(ui, kit, marked) {
+            self.suggestions = match marked {
+                Marked::No => Suggestions::Unconfirmed,
+                Marked::Yes => Suggestions::Confirmed,
+            };
+            self.current = 0;
+            ui.request_repaint();
+        }
+    }
 }
 
 /// What needs attention comes first, then the pieces and drawings, then what is left out.
-fn entries(preview: &LayoutPreview) -> Vec<Entry<'_>> {
-    let import = &preview.import;
+fn entries(import: &LayoutImport) -> Vec<Entry<'_>> {
     let problems = import.problems().iter().map(Entry::Problem);
     let unshaped = import.unshaped().iter().copied().map(Entry::Unshaped);
     let pieces = import.groups().iter().map(Entry::Pieces);
     let drawn = [
         (MessageId::new("layout-drawings"), import.drawings()),
         (MessageId::new("layout-notes"), import.notes()),
+        (MessageId::new("layout-markers"), import.markers()),
     ];
     let drawn = drawn.into_iter().filter(|(_, count)| *count > 0);
     let drawn = drawn.map(|(name, count)| Entry::Drawn(name, count));
@@ -179,8 +214,7 @@ fn entries(preview: &LayoutPreview) -> Vec<Entry<'_>> {
 }
 
 /// The paragraphs above the table.
-fn summary(preview: &LayoutPreview, translator: &Translator) -> Vec<String> {
-    let LayoutPreview { name, import } = preview;
+fn summary(name: &str, import: &LayoutImport, translator: &Translator) -> Vec<String> {
     let name = Arguments::new().text("name", name);
     let counted = |id, count: usize| {
         let arguments = name.clone().number("count", Number::whole(count));
@@ -210,6 +244,10 @@ fn summary(preview: &LayoutPreview, translator: &Translator) -> Vec<String> {
         } else {
             counted(MessageId::new("layout-some-articles"), recognised)
         });
+    }
+    let suggested = import.suggested();
+    if suggested > 0 {
+        summary.push(counted(MessageId::new("layout-suggestions"), suggested));
     }
     let is_unknown = |group: &PieceGroup| group.recognition == Recognition::Unknown;
     if groups.iter().any(is_unknown) {

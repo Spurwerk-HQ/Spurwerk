@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! What the inspector shows of a piece from an imported layout that has no article.
+//! What the inspector shows of an object that an imported layout only names.
 
 use eframe::egui::Ui;
 use spwk_shared_kernel::api::MessageId;
@@ -12,7 +12,7 @@ use spwk_ui_kit::api::TextField;
 
 use crate::layout_views::ViewContext;
 
-/// Shows what the file says about the piece; what it leaves out has no field.
+/// Shows what the file says about the object; what it leaves out has no field.
 pub(super) fn show(ui: &mut Ui, context: ViewContext<'_>, own: &ImportedAs) {
     let fields = [
         (MessageId::new("inspector-imported-format"), &own.tool),

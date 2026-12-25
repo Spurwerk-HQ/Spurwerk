@@ -22,7 +22,9 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
@@ -107,6 +109,9 @@ impl Inspector {
         });
         let before = form.clone();
         shown.section(ui, OBJECT, |ui| form.show(ui, shown.form));
+        if let DrawingShape::Marker(marker) = &drawing.shape {
+            shown.origin(ui, &marker.imported_as);
+        }
         let shape = if form == before { None } else { form.shape() };
         self.drawing = Some((Arc::clone(drawing), form));
         let edit = shape.map(|shape| Edit::Redraw {
@@ -156,8 +161,7 @@ impl<'a> Inspected<'a> {
     fn piece(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let track = self.section(ui, OBJECT, |ui| self.shape(ui, piece));
         if let Some(own) = &piece.imported_as {
-            let title = MessageId::new("inspector-imported");
-            self.section(ui, title, |ui| imported::show(ui, self.context, own));
+            self.origin(ui, own);
         }
         let position = self.section(ui, MessageId::new("inspector-position"), |ui| {
             self.position(ui, piece)
@@ -165,6 +169,12 @@ impl<'a> Inspected<'a> {
         let joints = self.joints(ui, piece);
         let arrangement = self.arrangement(ui);
         track.or(position).or(joints).or(arrangement)
+    }
+
+    /// What the file of another program says about the object.
+    fn origin(&self, ui: &mut Ui, own: &ImportedAs) {
+        let title = MessageId::new("inspector-imported");
+        self.section(ui, title, |ui| imported::show(ui, self.context, own));
     }
 
     fn several(&self, ui: &mut Ui) -> Option<Edit> {

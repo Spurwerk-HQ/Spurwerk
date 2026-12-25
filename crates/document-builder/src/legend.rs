@@ -17,9 +17,12 @@ use spwk_document::api::Shape;
 use spwk_document::api::Text;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 
+use crate::annotation_drawing::diamond;
 use crate::annotation_drawing::note_mark;
 use crate::layer_tag::half_width;
 use crate::layer_tag::tag;
@@ -73,6 +76,11 @@ impl ShownPlan<'_> {
         if !self.placeholders.is_empty() {
             let placeholders = MessageId::new("print-legend-placeholder").into();
             entries.push(entry(crossed_square(middle).to_vec(), placeholders));
+        }
+        let is_marker = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Marker(_));
+        if self.drawings.iter().any(is_marker) {
+            let markers = MessageId::new("print-legend-marker").into();
+            entries.push(entry(diamond(middle).to_vec(), markers));
         }
         if !self.notes.is_empty() {
             let notes = MessageId::new("print-legend-note").into();

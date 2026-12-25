@@ -230,6 +230,24 @@
         ],
         "kind": "path"
       }
+    },
+    {
+      "id": 18,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "atMm": [
+          300.0,
+          250.0
+        ],
+        "importedAs": {
+          "brand": "",
+          "name": "943",
+          "number": "",
+          "tool": "Example planner"
+        },
+        "kind": "marker"
+      }
     }
   ],
   "layers": [

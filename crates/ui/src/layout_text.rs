@@ -10,6 +10,7 @@ use spwk_layout_import::api::PieceGroup;
 use spwk_layout_import::api::Recognition;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 
@@ -20,18 +21,22 @@ use crate::catalogue_text;
 pub(crate) fn not_imported(file: &str, failure: &ImportFailure, translator: &Translator) -> String {
     if *failure == ImportFailure::OtherKind {
         let arguments = Arguments::new().text("file", file);
-        return translator.text_with(MessageId::new("layout-other-kind"), &arguments);
+        return translator.text_with(MessageId::new("layout-foreign-file"), &arguments);
     }
     catalogue_text::not_imported(file, failure, translator)
 }
 
 /// Where something is in the file.
-pub(crate) fn place(line: Option<usize>, translator: &Translator) -> String {
+pub(crate) fn place(places: Places, line: Option<usize>, translator: &Translator) -> String {
     let Some(line) = line else {
         return translator.text(MessageId::new("layout-whole-file")).into();
     };
-    let arguments = Arguments::new().number("line", Number::whole(line));
-    translator.text_with(MessageId::new("layout-line"), &arguments)
+    let (id, name) = match places {
+        Places::Lines => (MessageId::new("layout-line"), "line"),
+        Places::Objects => (MessageId::new("layout-object"), "number"),
+    };
+    let arguments = Arguments::new().number(name, Number::whole(line));
+    translator.text_with(id, &arguments)
 }
 
 /// Says what is wrong at one place of the file and what becomes of it.
@@ -46,6 +51,11 @@ pub(crate) fn problem(
         LayoutProblemKind::UnknownScale(name) => (
             MessageId::new("layout-unknown-scale"),
             none.text("scale", name),
+        ),
+        LayoutProblemKind::NoScale => (MessageId::new("layout-no-scale"), none),
+        LayoutProblemKind::MissingEnds(count) => (
+            MessageId::new("layout-missing-ends"),
+            none.number("count", Number::whole(*count)),
         ),
         LayoutProblemKind::UnknownKind(kind) => (
             MessageId::new("layout-unknown-kind"),
@@ -67,8 +77,20 @@ pub(crate) fn problem(
     translator.text_with(id, &arguments)
 }
 
-/// What the file calls the pieces of `group`.
+/// What the file calls the pieces of `group`, with the article that they probably are.
 pub(crate) fn piece(group: &PieceGroup, translator: &Translator) -> String {
+    let piece = name(group, translator);
+    let Some(suggestion) = &group.suggestion else {
+        return piece;
+    };
+    let arguments = Arguments::new()
+        .text("piece", &piece)
+        .text("brand", &suggestion.brand)
+        .text("number", &suggestion.number);
+    translator.text_with(MessageId::new("layout-suggested"), &arguments)
+}
+
+fn name(group: &PieceGroup, translator: &Translator) -> String {
     let nameless = || translator.text(MessageId::new("layout-nameless")).into();
     let Some(label) = &group.label else {
         return nameless();
@@ -106,6 +128,7 @@ pub(crate) const fn left_out(kind: LeftOut) -> MessageId {
         LeftOut::DrawingGroups => MessageId::new("layout-drawing-groups"),
         LeftOut::LineMeaning => MessageId::new("layout-line-meaning"),
         LeftOut::TextFrames => MessageId::new("layout-text-frames"),
+        LeftOut::TextLook => MessageId::new("layout-text-look"),
         LeftOut::TrackLook => MessageId::new("layout-track-look"),
         LeftOut::LayerSettings => MessageId::new("layout-layer-settings"),
         LeftOut::Room => MessageId::new("layout-room"),

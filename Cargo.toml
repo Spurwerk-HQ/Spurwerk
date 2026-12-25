@@ -27,6 +27,7 @@ spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
 spwk-image-decoder = { path = "crates/image-decoder" }
 spwk-import-csv = { path = "crates/import-csv" }
+spwk-import-wintrack = { path = "crates/import-wintrack" }
 spwk-import-xtrackcad = { path = "crates/import-xtrackcad" }
 spwk-l10n = { path = "crates/l10n" }
 spwk-layout-import = { path = "crates/layout-import" }

@@ -613,6 +613,7 @@ dependencies = [
  "spwk-format-project",
  "spwk-image-decoder",
  "spwk-import-csv",
+ "spwk-import-wintrack",
  "spwk-import-xtrackcad",
  "spwk-l10n",
  "spwk-layout-import",
@@ -656,6 +657,18 @@ dependencies = [
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-shared-kernel",
+]
+
+[[package]]
+name = "spwk-import-wintrack"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-track",
 ]
 
 [[package]]

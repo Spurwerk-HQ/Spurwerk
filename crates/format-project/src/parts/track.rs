@@ -36,6 +36,7 @@ use spwk_track::api::TrackPlan;
 
 use crate::parts::drawing::DrawingValue;
 use crate::parts::id::Id;
+use crate::parts::imported::ImportedValue;
 
 /// The track plan.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -120,21 +121,6 @@ struct PieceValue {
     /// What a file that the piece was imported from says about it; only for free track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     imported_as: Option<ImportedValue>,
-}
-
-/// Where a piece of an imported layout comes from. Its shape is not that of an article.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ImportedValue {
-    /// The program that wrote the file.
-    tool: Text,
-    /// The brand, which may be empty.
-    brand: Text,
-    /// The article number, which may be empty.
-    number: Text,
-    /// The name, which may be empty.
-    name: Text,
 }
 
 /// Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.
@@ -350,29 +336,6 @@ impl PieceValue {
             is_locked: self.locked,
             imported_as,
         })
-    }
-}
-
-impl From<ImportedValue> for ImportedAs {
-    fn from(own: ImportedValue) -> Self {
-        Self {
-            tool: own.tool.0,
-            brand: own.brand.0,
-            number: own.number.0,
-            name: own.name.0,
-        }
-    }
-}
-
-impl From<&ImportedAs> for ImportedValue {
-    fn from(own: &ImportedAs) -> Self {
-        let text = |text: &String| Text::from(text.clone());
-        Self {
-            tool: text(&own.tool),
-            brand: text(&own.brand),
-            number: text(&own.number),
-            name: text(&own.name),
-        }
     }
 }
 

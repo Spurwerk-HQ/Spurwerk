@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1e. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1e. Last reviewed: 2026-12-25.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -99,7 +99,8 @@ that no later export asks again.
   `print.ink-secondary`; their words are `print.ink` or `print.ink-secondary`, in their size to
   scale but never below 8 pt. One with a look of its own ([14](14-plan-canvas.md) §2) keeps it: its
   colour, for words too and darkened to 4.5:1 on `print.paper`, its width to scale but at least 0.25 mm,
-  its pattern, and its area as a tint of three tenths below the track. A heavy line is 0.5 mm wide. A note is a small cross with a number, and the texts of the notes follow
+  its pattern, and its area as a tint of three tenths below the track. A heavy line is 0.5 mm wide. A marker is a small diamond with a
+  dot in `print.ink`, which the legend explains. A note is a small cross with a number, and the texts of the notes follow
   the legend as a numbered list. The images of the notes follow it, unless the user leaves them out, each
   below a line such as "Image to note 3: Depot", never enlarged below 4 pixels per millimetre and at
   most 40 % of a page high. A file that holds one page leaves the notes out, because their list may need

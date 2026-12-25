@@ -35,7 +35,9 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_track_articles;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::Layer;
+use spwk_track::api::Marker;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
@@ -130,7 +132,8 @@ pub(crate) fn annotated() -> Editor {
             | DrawingShape::Dimension(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
-            | DrawingShape::Path(_) => panic!("{shape:?} says nothing"),
+            | DrawingShape::Path(_)
+            | DrawingShape::Marker(_) => panic!("{shape:?} says nothing"),
         }
         shape
     };
@@ -148,6 +151,15 @@ pub(crate) fn annotated() -> Editor {
             Figure::Note.shape(at(240.0, 80.0), DVec2::ZERO),
             "Buy a signal",
         ),
+        DrawingShape::Marker(Marker {
+            at: at(240.0, 20.0),
+            imported_as: Arc::new(ImportedAs {
+                tool: "WinTrack".to_owned(),
+                brand: String::new(),
+                number: String::new(),
+                name: "943".to_owned(),
+            }),
+        }),
     ];
     for shape in shapes {
         editor.execute(Command::Annotate { shape, layer }).unwrap();

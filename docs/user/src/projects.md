@@ -29,22 +29,41 @@ This version cannot show the system's dialog for choosing a file yet. It asks fo
 instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save,
 says when the folder does not exist and asks before it replaces a file.
 
-## Open a layout from XTrackCAD {#import}
+## Open a layout of another program {#import}
 
-Spurwerk opens the layouts of XTrackCAD as Projects. The files have the ending `.xtc`, or `.xtce` with
-their attachments. Import the parameter files with the track that you use first; see
+Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of
+XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the
+track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
    the pieces of track, the drawings and notes, and at last everything that is left out, such as heights,
    buildings and vehicles.
-3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The file
-   of XTrackCAD stays as it is.
+3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The
+   original file stays as it is.
 
 A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
 what the other program called it. Joined track stays joined, even across a small gap.
+
+### Plans from WinTrack
+
+*Import layout…* also opens plans of WinTrack with the ending `.tra`. Spurwerk reads the format 7.1. If
+a plan has another one, a message names it.
+
+- WinTrack does not save the scale. Set it in the [Project settings](#settings).
+- It numbers articles in its own way. For some, Spurwerk derives the number of the maker from that of WinTrack, for example for the
+  Elite track of Tillig. The list names what it derived. If that is right, check *Use the suggested
+  articles*. Without it, these pieces stay free track.
+- A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where
+  no piece shows an end, such as the empty stalls of a turntable, the end is missing.
+- Heights are left out.
+- Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
+  that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
+  like other drawings.
+
+### Drawings and notes
 
 Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
 On the plan, dark colours look lighter on a dark background, so that you can see them.

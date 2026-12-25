@@ -5,18 +5,22 @@
 
 use std::sync::Arc;
 
+use glam::DVec2;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Marker;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
@@ -53,7 +57,10 @@ fn turnout() -> Window {
         })),
     };
     let track = TrackPlan::from_parts(layers, [piece], []).unwrap();
-    let project = Project::from_parts(ProjectSettings::default(), Vec::new(), track).unwrap();
+    opened(Project::from_parts(ProjectSettings::default(), Vec::new(), track).unwrap())
+}
+
+fn opened(project: Project) -> Window {
     let state = ProjectState {
         project: Arc::new(project.clone()),
         ..ProjectState::default()
@@ -86,6 +93,35 @@ fn the_inspector_says_where_a_piece_without_an_article_comes_from() {
         .harness
         .query_by_role_and_label(Role::TextInput, "Name");
     assert!(name.is_none());
+}
+
+#[test]
+fn a_marker_shows_what_it_stands_for_and_can_be_deleted() {
+    let mut editor = Editor::new(Project::default());
+    let layer = editor.project().track().layers()[0].id;
+    let shape = DrawingShape::Marker(Marker {
+        at: DVec2::new(100.0, 50.0),
+        imported_as: Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: String::new(),
+            number: String::new(),
+            name: "943".to_owned(),
+        }),
+    });
+    let mark = Command::Annotate { shape, layer };
+    editor.execute(mark).unwrap();
+    let mut window = opened(editor.project().clone());
+    window.press(Modifiers::COMMAND, Key::A);
+    let _named = window
+        .harness
+        .get_by_role_and_label(Role::GridCell, "Marker 2: Example planner 943");
+    let value = |label| window.value(Role::TextInput, label);
+    assert_eq!(value("Format").as_deref(), Some("Example planner"));
+    assert_eq!(value("Name").as_deref(), Some("943"));
+    window.go_to_item("Edit", "Delete");
+    window.press(Modifiers::NONE, Key::Enter);
+    let project = Arc::clone(&window.harness.state_mut().project.state().project);
+    assert_eq!(project.track().drawings().count(), 0);
 }
 
 #[test]

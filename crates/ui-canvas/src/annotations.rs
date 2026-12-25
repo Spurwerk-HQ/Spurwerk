@@ -124,6 +124,7 @@ fn distance(object: &DrawingObject, point: DVec2) -> f64 {
     match shape {
         DrawingShape::Text(label) => distance_from_frame(&label.frame(), point),
         DrawingShape::Note(note) => note.at.distance(point),
+        DrawingShape::Marker(marker) => marker.at.distance(point),
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)

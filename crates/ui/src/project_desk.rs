@@ -15,6 +15,7 @@ use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
 use spwk_image_decoder::api::Thumbnail;
 use spwk_l10n::api::Languages;
+use spwk_layout_import::api::Suggestions;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_platform::api::FileLocation;
@@ -95,7 +96,7 @@ pub enum ProjectRequest {
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
     /// Opens the layout that was read as a Project without a file and shows it.
-    OpenLayout(Arc<LayoutPreview>),
+    OpenLayout(Arc<LayoutPreview>, Suggestions),
     /// Changes the Catalogue.
     ChangeCatalogue(CatalogueCommand),
     /// Takes the last change of the Catalogue back.

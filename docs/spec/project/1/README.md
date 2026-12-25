@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -113,6 +113,9 @@ Beyond the schemas these rules hold:
   `http://`, names a host without a user name, has at most 2,048 bytes and holds no white space,
   control characters, quotation marks, angle or curly brackets, backslash, caret, vertical bar or
   grave accent. A reader never opens it unasked.
+- **Markers.** A `marker` keeps the place of an object that the file of another program names without
+  its shape, such as a building; `importedAs` holds that name. It has no size, and a reader shows a symbol
+  of its own there.
 - **Paths and looks.** The curves of a `path` follow each other: each starts where the one before ends,
   within 0.001 mm, and corners are allowed. Where the last ends at the start of the first, the path is
   closed. Without a `look` a drawing object has the colour of its layer and a thin, solid line. Only

@@ -169,6 +169,11 @@ not the last one can be deleted, so no object disappears with its layer.
 - A **drawing object** takes its layer's colour. A line, a dimension line and the outline of a shape take
   a click within `size.target-min`, a text and a note on their whole area; the inside of a rectangle or
   an ellipse stays free for what lies in it. A note shows as the information symbol of `size.icon-small`.
+- A **marker** stands for an object of an imported layout that the file names by a number alone, such as a
+  building or a tree (R-IO-8a). It is a diamond of `size.icon-small` with a dot in its middle, in the
+  colour of its layer: its shape tells it apart from track, from a note and from the crossed square of a
+  placeholder. It is selected, moved, copied and deleted like a note; the inspector shows what the file
+  says about it. Only an import makes markers, so no tool and no dialog offers them.
 - **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
   selection in shape and colour, and both can show at once.
 - **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and

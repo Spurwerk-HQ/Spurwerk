@@ -14,6 +14,7 @@ use std::sync::Arc;
 use spwk_catalogue::api::Catalogue;
 use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::Recognition;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
@@ -82,7 +83,7 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         for (what, count) in &layout.left_out {
             *counts.entry(format!("left out: {what:?}")).or_default() += count;
         }
-        let import = LayoutImport::new(layout, &catalogue);
+        let import = LayoutImport::new(&layout, &catalogue, Suggestions::Unconfirmed);
         let import = import.unwrap_or_else(|error| panic!("{name}: {error}"));
         let track = import.project().track();
         assert_eq!(

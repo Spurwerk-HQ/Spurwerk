@@ -276,6 +276,9 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         }
         DrawingShape::Line([from, to]) => measure(Length::from_millimetres(from.distance(*to))),
         DrawingShape::Dimension(dimension) => measure(dimension.length()),
-        DrawingShape::Path(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => String::new(),
+        DrawingShape::Path(_)
+        | DrawingShape::Text(_)
+        | DrawingShape::Note(_)
+        | DrawingShape::Marker(_) => String::new(),
     }
 }

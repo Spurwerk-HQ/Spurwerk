@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use spwk_catalogue::api::CatalogueCommand;
 use spwk_geometry::api::GeometryError;
+use spwk_layout_import::api::Suggestions;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileError;
@@ -210,7 +211,12 @@ impl ProjectDesk for FakeDesk {
                 format!("{} languages", languages.iter().count())
             }
             ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
-            ProjectRequest::OpenLayout(layout) => format!("open layout {}", layout.name),
+            ProjectRequest::OpenLayout(layout, Suggestions::Unconfirmed) => {
+                format!("open layout {}", layout.name)
+            }
+            ProjectRequest::OpenLayout(layout, Suggestions::Confirmed) => {
+                format!("open layout {} with suggestions", layout.name)
+            }
             ProjectRequest::ChangeCatalogue(CatalogueCommand::Import(set)) => {
                 format!("import {}", set.source().collection)
             }
