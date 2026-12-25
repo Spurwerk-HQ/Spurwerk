@@ -9,6 +9,9 @@ mod arrangement_map;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
+#[cfg(test)]
+#[cfg(feature = "desktop")]
+mod fault_injection;
 #[cfg(feature = "desktop")]
 mod guide_opener;
 #[cfg(feature = "desktop")]

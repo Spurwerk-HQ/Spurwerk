@@ -1,6 +1,6 @@
 # Modularity and extensibility
 
-> **Doc type:** Living spec — binding (ADR-0007 and ADR-0008, accepted). Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — binding (ADR-0007 and ADR-0008, accepted). Last reviewed: 2026-12-25.
 
 How Spurwerk is cut into replaceable parts and how it is extended: by the project with new
 built-in components, by users and the community without programming through packages of data, and
@@ -198,7 +198,7 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Z21, then JMRI (M0c, ADR-0031); Virtual layout (M4); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Hardware backend | `hal` (L1) | Z21, then JMRI (M0c, ADR-0031); Virtual layout (M4); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors; the same `BackendFixture` takes the backend through the fault-injection suite in `app` (04 §12) | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
 | Connection | `ports-connection` (L1) | UDP and WebSocket in `transport` (M0c), TLS for WebSocket where JMRI offers it (ADR-0046); `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Depot inventory exchange | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), WinTrack (M1, M2), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |

@@ -1633,6 +1633,15 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   peers of the Z21 and JMRI backends, and from M4 also against the Virtual layout (R-SAFE-11,
   ADR-0011, ADR-0031), including a simulation model that misses its deadline (§5.3). On hosted
   runners it checks a CI-specific bound with repeated runs and a percentile, both fixed in M0c.
+  Built so far against the backend in memory of `testkit`: the module `fault_injection` in the
+  tests of `spwk-app` starts the operation as the program does and stops it 40 times under each of
+  these faults: blocked windows, a runtime that hangs in a call to the backend, a full inbox and a
+  full command queue, two busy threads per processor, and a peer that takes 5 ms per command. At
+  least 95 % of the stops have to reach the peer within 50 ms of the input, the budget itself. A
+  silent runtime and silent windows are measured five times each from their limit, and all five
+  have to keep the bound. No switching may reach the peer after a stop. A lock shared with the
+  backend and a stop that waits in the command queue have to make the suite fail. A backend joins
+  by implementing `BackendFixture` for its emulated peer, the interface of the contract suite.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order

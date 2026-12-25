@@ -10,6 +10,7 @@ use std::sync::MutexGuard;
 use std::sync::PoisonError;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
@@ -49,8 +50,10 @@ pub enum QueueFlow {
     /// Every command goes out at once.
     #[default]
     Free,
-    /// Commands wait, as they do behind a slow command station.
+    /// Commands wait, as they do behind a command station that takes in nothing.
     Blocked,
+    /// One command goes out in each of these times, as to a slow command station.
+    OnePer(Duration),
 }
 
 /// What reaches a command station.
@@ -79,6 +82,10 @@ struct Station {
     answers: Answers,
     queue: QueueFlow,
     frames: Vec<PeerFrame>,
+    /// When the last command went out.
+    taken_at: Option<Timestamp>,
+    /// When the stop of every locomotive arrived.
+    stops: Vec<Timestamp>,
     watchdog: Watchdog,
     ways: Option<Ways>,
 }
@@ -109,6 +116,8 @@ impl FakeStation {
                 answers: Answers::default(),
                 queue: QueueFlow::default(),
                 frames: Vec::new(),
+                taken_at: None,
+                stops: Vec::new(),
                 watchdog: Watchdog {
                     offer: ConnectionWatchdog::default(),
                     state: WatchdogState::Off,
@@ -155,6 +164,12 @@ impl FakeStation {
         self.lock().frames.clone()
     }
 
+    /// When the stop of every locomotive arrived, each time by the clock of the backend.
+    #[must_use]
+    pub fn stops(&self) -> Vec<Timestamp> {
+        self.lock().stops.clone()
+    }
+
     /// Every command that reached it, in their order.
     #[must_use]
     pub fn received(&self) -> Vec<Command> {
@@ -194,7 +209,24 @@ impl Station {
         }
     }
 
+    fn now(&self) -> Option<Timestamp> {
+        self.ways.as_ref().map(|ways| ways.clock.now())
+    }
+
+    /// Whether the queue in front of it lets a command through.
+    fn is_ready(&self) -> bool {
+        match self.queue {
+            QueueFlow::Free => true,
+            QueueFlow::Blocked => false,
+            QueueFlow::OnePer(pause) => match (self.now(), self.taken_at) {
+                (Some(now), Some(taken_at)) => now.since(taken_at) >= pause,
+                _ => true,
+            },
+        }
+    }
+
     fn take(&mut self, command: Command) {
+        self.taken_at = self.now();
         self.frames.push(PeerFrame::Command(command));
         if self.answers == Answers::Never {
             return;
@@ -217,6 +249,7 @@ impl Station {
     fn stop(&mut self) -> bool {
         let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
         self.frames.extend(stop);
+        self.stops.extend(self.now());
         if self.answers == Answers::Never {
             return false;
         }
@@ -286,7 +319,7 @@ impl FakeBackend {
     /// Writes what waits, as the queue writer of a real backend does on a thread of its own.
     fn write_queue(&mut self) {
         let mut station = self.station.lock();
-        while station.queue == QueueFlow::Free
+        while station.is_ready()
             && let Some((ticket, command)) = self.queue.pop_front()
         {
             if let Some(_frame) = self.gate.enter(ticket) {
@@ -383,8 +416,11 @@ mod tests {
         type Backend = FakeBackend;
         type Lane = FakeLane;
 
-        fn connect(&self, events: Box<dyn EventSink>) -> (FakeBackend, FakeLane) {
-            let clock = Box::new(FakeClock::default());
+        fn connect(
+            &self,
+            events: Box<dyn EventSink>,
+            clock: Box<dyn Clock>,
+        ) -> (FakeBackend, FakeLane) {
             FakeBackend::connect(self.station.clone(), self.support, clock, events)
         }
 
@@ -394,6 +430,10 @@ mod tests {
 
         fn frames(&self) -> Vec<PeerFrame> {
             self.station.frames()
+        }
+
+        fn stops(&self) -> Vec<Timestamp> {
+            self.station.stops()
         }
 
         fn switch_by_hand(&self, power: TrackPower) {
