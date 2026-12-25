@@ -97,6 +97,16 @@ fn is_confirmed(state: &LatchState) -> bool {
 }
 
 #[test]
+fn every_thread_that_stays_at_normal_priority_is_reported() {
+    let is_refused = thread::spawn(priority::raise).join().unwrap().is_err();
+    let station = FakeStation::new(TrackPower::On);
+    with_path(&[&station], |started, _backends| {
+        // The latch and one lane.
+        assert_eq!(started.refused.len(), if is_refused { 2 } else { 0 });
+    });
+}
+
+#[test]
 fn a_trigger_stops_every_backend_until_the_user_releases_it() {
     let (first, second) = (
         FakeStation::new(TrackPower::On),

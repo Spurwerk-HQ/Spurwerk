@@ -147,6 +147,13 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_priority_goes_into_the_log_as_a_warning() {
+        let line = stop_priority_refused(&thread_priority::Error::OS(13)).line();
+        let warning = " WARNING emergency-stop: a thread runs at normal priority cause=";
+        assert!(line.contains(warning), "{line}");
+    }
+
+    #[test]
     fn themes_of_the_user_are_offered_or_refused_with_their_reason() {
         let folder = TestFolder::new();
         let version = ProgramVersion::new("1.0.0");
