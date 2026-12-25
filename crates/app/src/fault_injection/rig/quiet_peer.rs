@@ -44,17 +44,15 @@ pub(in crate::fault_injection) fn fall_silent<F: Peer>(
         quiet.restore();
         thread::sleep(AFTERMATH);
         let has_stopped = |operation: &mut Running| operation.stop.state().stop.is_some();
-        if silence < CONNECTION_LIMIT && !has_stopped(&mut operation) {
-            let runs_on = |peer: &F| {
-                let is_powered = peer.track_power() == TrackPower::On;
-                is_powered && peer.stops().is_empty()
-            };
-            return if peers.into_iter().all(runs_on) {
-                Ok(())
-            } else {
-                Err(Failure::Early)
-            };
+        let runs_on = |peer: &F| {
+            let is_powered = peer.track_power() == TrackPower::On;
+            is_powered && peer.stops().is_empty()
+        };
+        let do_both_run = peers.into_iter().all(runs_on) && !has_stopped(&mut operation);
+        if silence < CONNECTION_LIMIT && do_both_run {
+            return Ok(());
         }
+        // A stop that is still on its way has to reach both.
         wait_until(|| has_stopped(&mut operation), Failure::Lost)?;
         let is_confirmed = || operation.stop.state().is_confirmed();
         wait_until(is_confirmed, Failure::Lost)?;
