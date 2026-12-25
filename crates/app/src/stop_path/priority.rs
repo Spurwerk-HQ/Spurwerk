@@ -15,6 +15,16 @@ pub(super) fn raise() -> Result<(), Error> {
     thread_priority::set_current_thread_priority(ThreadPriority::Max)
 }
 
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thread_may_be_raised_without_privileges() {
+        assert_eq!(std::thread::spawn(raise).join().unwrap(), Ok(()));
+    }
+}
+
 #[cfg(all(test, windows))]
 mod tests {
     use thread_priority::WinAPIThreadPriority;

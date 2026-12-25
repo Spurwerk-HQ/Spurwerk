@@ -21,6 +21,7 @@ use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::PeerFrame;
 use spwk_testkit::api::QueueFlow;
+use spwk_testkit::api::measure_alone;
 use spwk_ui::api::StopTrigger as _;
 use spwk_ui::api::Supervision as _;
 
@@ -80,7 +81,7 @@ fn check_input<F: Peer>(
             at
         })
     };
-    let latencies: Result<Vec<_>, _> = (0..RUNS).map(run).collect();
+    let latencies: Result<Vec<_>, _> = measure_alone(|| (0..RUNS).map(run).collect());
     judge(latencies?)
 }
 
@@ -114,13 +115,16 @@ fn check_silence<F: Peer>(
         );
         latency.map(|latency| latency.saturating_sub(silent.limit()))
     };
-    let latencies: Result<Vec<_>, _> = thread::scope(|scope| {
-        let runs: Vec<_> = (0..SILENT_RUNS).map(|_| scope.spawn(run)).collect();
-        let join = |run: thread::ScopedJoinHandle<'_, _>| {
-            run.join().unwrap_or_else(|panic| resume_unwind(panic))
-        };
-        runs.into_iter().map(join).collect()
-    });
+    let run_all = || {
+        thread::scope(|scope| {
+            let runs: Vec<_> = (0..SILENT_RUNS).map(|_| scope.spawn(run)).collect();
+            let join = |run: thread::ScopedJoinHandle<'_, _>| {
+                run.join().unwrap_or_else(|panic| resume_unwind(panic))
+            };
+            runs.into_iter().map(join).collect()
+        })
+    };
+    let latencies: Result<Vec<_>, _> = measure_alone(run_all);
     judge(latencies?)
 }
 

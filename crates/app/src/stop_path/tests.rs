@@ -19,6 +19,7 @@ use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
 use spwk_testkit::api::PeerFrame;
 use spwk_testkit::api::QueueFlow;
+use spwk_testkit::api::measure_alone;
 
 use super::*;
 use crate::system_clock::SystemClock;
@@ -163,7 +164,7 @@ const LATENESS: Duration = Duration::from_millis(200);
 fn a_thread_that_falls_silent_stops_the_layout_at_its_limit() {
     for silent in Watched::ALL {
         let station = FakeStation::new(TrackPower::On);
-        with_path(&[&station], |started, _backends| {
+        let measure = |started: StartedPath<SystemClock>, _backends| {
             let StartedPath {
                 mut path, hearts, ..
             } = started;
@@ -190,7 +191,8 @@ fn a_thread_that_falls_silent_stops_the_layout_at_its_limit() {
             assert_eq!(stop.cause, StopCause::Silence(silent));
             wait_for(&mut path, is_confirmed);
             assert_eq!(station.track_power(), TrackPower::Off);
-        });
+        };
+        measure_alone(|| with_path(&[&station], measure));
     }
 }
 
