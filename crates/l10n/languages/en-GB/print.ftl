@@ -59,6 +59,8 @@ print-legend-alignment = Glue mark, next part
 print-legend-placeholder = Missing article
 # In the legend of a plan, next to the cross that marks the place of a note. The number beside a cross on the plan leads to the text in the list of notes.
 print-legend-note = Note with its number
+# In the legend of a plan, next to the diamond that marks the place of something from another program, such as a building, which that program names by a number alone.
+print-legend-marker = Object from another program
 # In the legend of a plan, next to a line of the grid. $spacing is the distance between two lines on the layout, with its unit.
 print-legend-grid = Grid, { $spacing }
 # In the title block at the foot of a page. $page is its number, $pages how many there are.

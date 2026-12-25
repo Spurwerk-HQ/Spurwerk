@@ -27,6 +27,8 @@ use spwk_track::api::Frame;
 use spwk_track::api::Label;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
+use spwk_track::api::Marker;
+use spwk_track::api::Note;
 
 use crate::dashes::dashes;
 use crate::look::DrawnLook;
@@ -47,6 +49,8 @@ const FIGURE_GAP: f64 = 0.3;
 const WRITING: [f32; 3] = [0.3, 0.5, 0.7];
 /// The free edge beside that writing as a share of the width.
 const MARGIN: f32 = 0.2;
+/// The radius of the dot in a marker as a share of half its height.
+const DOT: f32 = 0.3;
 
 /// Which point of a line of text lies at its place.
 #[derive(Clone, Copy)]
@@ -112,6 +116,9 @@ impl Marks<'_> {
             DrawingShape::Text(label) => self.text(label, colour),
             DrawingShape::Note(note) => {
                 self.note(self.camera.to_screen(note.at, self.view), colour);
+            }
+            DrawingShape::Marker(marker) => {
+                self.marker(self.camera.to_screen(marker.at, self.view), colour);
             }
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
@@ -206,6 +213,20 @@ impl Marks<'_> {
         }
     }
 
+    /// The symbol of a marker, a diamond with a dot in its middle.
+    fn marker(&self, at: Pos2, colour: Color32) {
+        let half = self.kit.length(LengthToken::SizeIconSmall) / 2.0;
+        let corners = [Vec2::UP, Vec2::RIGHT, Vec2::DOWN, Vec2::LEFT].map(|way| at + way * half);
+        let fill = self.kit.colour(ColourToken::CanvasBackground);
+        let mut stroke = self
+            .kit
+            .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
+        stroke.color = colour;
+        let diamond = Shape::convex_polygon(corners.to_vec(), fill, stroke);
+        self.painter.add(diamond);
+        self.painter.circle_filled(at, half * DOT, colour);
+    }
+
     /// The outline of a selected drawing object, as it lies after `movement`.
     pub(crate) fn outline_of_drawing(&self, shape: &DrawingShape, movement: Placement) {
         let stroke = self.kit.stroke(
@@ -228,9 +249,9 @@ impl Marks<'_> {
                 self.around_line(frame, gap)
             }
             DrawingShape::Text(label) => self.around_line(label.frame(), gap),
-            DrawingShape::Note(note) => {
+            DrawingShape::Note(Note { at, .. }) | DrawingShape::Marker(Marker { at, .. }) => {
                 let half = self.kit.length(LengthToken::SizeIconSmall) / 2.0;
-                self.around_line(Frame::between(note.at, note.at), half + gap)
+                self.around_line(Frame::between(at, at), half + gap)
             }
         };
         self.painter.add(Shape::closed_line(corners, stroke));

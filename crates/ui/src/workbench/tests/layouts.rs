@@ -32,6 +32,7 @@ use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Marker;
 use spwk_track::api::Note;
 
 use super::*;
@@ -185,6 +186,15 @@ fn preview_with_suggestions() -> Arc<LayoutPreview> {
             line: None,
             kind: LayoutProblemKind::NoScale,
         }],
+        drawings: vec![ImportedDrawing {
+            line: 3,
+            layer: 0,
+            drawing: DrawingShape::Marker(Marker {
+                at: DVec2::ZERO,
+                imported_as: label("", "", "77").unwrap(),
+            })
+            .into(),
+        }],
         ..ImportedLayout::default()
     };
     let import = |suggestions| LayoutImport::new(&layout, &catalogue, suggestions).unwrap();
@@ -206,6 +216,7 @@ fn suggested_articles_count_only_after_the_user_confirmed_them() {
         "No scale or gauge",
         "Object 2",
         "The place of 1 end is unknown",
+        "Markers for buildings and other objects",
     ] {
         assert!(window.shows(text), "{text}");
     }

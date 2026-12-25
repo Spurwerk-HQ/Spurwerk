@@ -60,6 +60,7 @@ layout-vehicles = Fahrzeuge
 layout-controls = Signale und Steuerung
 layout-drawings = Zeichnungen und Texte
 layout-notes = Notizen
+layout-markers = Markierungen für Gebäude und andere Objekte
 layout-unseen-drawings = Zeichnungen ohne Sichtbares
 layout-drawing-groups = Gruppen von Zeichnungen
 layout-line-meaning = Tischkanten und Unterbau

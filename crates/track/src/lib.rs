@@ -29,6 +29,7 @@ mod fitting;
 mod following;
 mod layer;
 mod lengthening;
+mod marker;
 mod measured_way;
 mod mirroring;
 mod moving;

@@ -3,6 +3,8 @@
 
 //! The drawing objects of the part `track`.
 
+use std::sync::Arc;
+
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::EndpointIndex;
@@ -26,11 +28,13 @@ use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
+use spwk_track::api::Marker;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 
 use crate::parts::drawing_look::LookValue;
 use crate::parts::id::Id;
+use crate::parts::imported::ImportedValue;
 
 /// A drawing object, which explains the plan and is no track.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -117,6 +121,13 @@ enum ShapeValue {
         /// The files that belong to the note, at most 100.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         files: Vec<FileValue>,
+    },
+    /// The place of an object, such as a building, that an imported layout only names.
+    Marker {
+        /// The place.
+        at_mm: Point,
+        /// What the file of the other program says about the object.
+        imported_as: ImportedValue,
     },
 }
 
@@ -223,6 +234,10 @@ impl From<&DrawingShape> for ShapeValue {
                 link: note.link.as_ref().map(|link| link.as_str().into()),
                 files: note.files.iter().map(FileValue::from).collect(),
             },
+            DrawingShape::Marker(marker) => Self::Marker {
+                at_mm: point(marker.at),
+                imported_as: ImportedValue::from(&*marker.imported_as),
+            },
         }
     }
 }
@@ -298,6 +313,10 @@ impl TryFrom<ShapeValue> for DrawingShape {
                     .into_iter()
                     .map(NoteFile::try_from)
                     .collect::<Result<_, _>>()?,
+            }),
+            ShapeValue::Marker { at_mm, imported_as } => Self::Marker(Marker {
+                at: vector(at_mm),
+                imported_as: Arc::new(imported_as.into()),
             }),
         })
     }

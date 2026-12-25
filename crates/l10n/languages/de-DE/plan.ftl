@@ -28,6 +28,7 @@ drawing-name = { $kind ->
     [rectangle] Rechteck { $number }
     [ellipse] Ellipse { $number }
     [path] Zeichnung { $number }
+    [marker] Markierung { $number }
     [text] Text { $number }
    *[note] Notiz { $number }
 }

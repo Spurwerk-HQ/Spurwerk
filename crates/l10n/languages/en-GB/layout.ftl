@@ -99,6 +99,8 @@ layout-controls = Signals and control
 layout-drawings = Drawings and texts
 # Notes on the plan.
 layout-notes = Notes
+# Marks on the plan at the places of buildings, trees and other objects that the file names by a number alone.
+layout-markers = Markers for buildings and other objects
 # Lines and texts that cannot be seen, such as a line without a length.
 layout-unseen-drawings = Drawings with nothing to see
 # Several lines, areas and texts that the other program moves as one drawing.

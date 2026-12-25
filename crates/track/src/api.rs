@@ -34,6 +34,7 @@ pub use crate::exchanging::ArticleShapes;
 pub use crate::layer::Colour;
 pub use crate::layer::Layer;
 pub use crate::lengthening::Lengthening;
+pub use crate::marker::Marker;
 pub use crate::measured_way::MeasuredWay;
 pub use crate::measured_way::TrackPoint;
 pub use crate::mirroring::Counterpart;

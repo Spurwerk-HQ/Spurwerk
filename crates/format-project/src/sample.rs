@@ -55,6 +55,7 @@ use spwk_track::api::Label;
 use spwk_track::api::Layer;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
+use spwk_track::api::Marker;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
@@ -241,6 +242,15 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
             }],
         }),
         platform(at(600.0, 0.0)),
+        DrawingShape::Marker(Marker {
+            at: at(300.0, 250.0),
+            imported_as: Arc::new(ImportedAs {
+                tool: "Example planner".to_owned(),
+                brand: String::new(),
+                number: String::new(),
+                name: "943".to_owned(),
+            }),
+        }),
     ];
     let ids = (11..).filter_map(ObjectId::new);
     let drawings = ids.zip(shapes).map(|(id, shape)| DrawingObject {

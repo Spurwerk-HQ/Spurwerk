@@ -19,6 +19,7 @@ use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Marker;
 
 use crate::joints::Joints;
 use crate::learnt_ends::LearntEnds;
@@ -187,7 +188,16 @@ impl PlanLayout<'_> {
 
     fn add_drawing(&mut self, line: usize, layer: usize, object: &PlacedObject) {
         let Some(own) = self.own.get(&object.article) else {
-            self.leave_out(LeftOut::Buildings);
+            // The file names it by its number alone.
+            let marker = DrawingShape::Marker(Marker {
+                at: object.anchor.position,
+                imported_as: suggestion::label(object.article, None),
+            });
+            self.layout.drawings.push(ImportedDrawing {
+                line,
+                layer,
+                drawing: marker.into(),
+            });
             return;
         };
         let shapes = own.as_ref().map(OwnDrawing::shapes);

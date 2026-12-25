@@ -1,6 +1,6 @@
 # Requirements
 
-> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — proposed. Last reviewed: 2026-12-25.
 
 The requirements of the product, derived from the owner's goal, the [initial plan](00-initial-plan.de.md),
 its [review](01-review.md) and the [tool survey](02-tool-survey.md). The architecture that meets

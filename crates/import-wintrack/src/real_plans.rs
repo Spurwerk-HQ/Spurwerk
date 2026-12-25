@@ -80,6 +80,7 @@ fn real_plans_are_read_whole_and_stay_connected() {
             ("suggested", import.suggested()),
             ("joints", layout.joints.len()),
             ("drawings", import.drawings()),
+            ("markers", import.markers()),
             ("left out for their shape", import.unshaped().len()),
         ] {
             count(what.to_owned(), number);

@@ -57,7 +57,7 @@ fn the_importer_keeps_the_rules_of_its_port() {
         file,
         pieces: 5,
         joints,
-        drawings: 4,
+        drawings: 5,
         problems,
     };
     let samples = [sample(&whole, 4, &[]), sample(&torn, 3, &[2, 3])];
@@ -125,6 +125,7 @@ fn every_joint_is_kept_in_the_project() {
     let import = import.unwrap();
     assert_eq!(import.project().track().connections().count(), 4);
     assert_eq!(import.suggested(), 5);
+    assert_eq!((import.drawings(), import.markers()), (4, 1));
     assert!(import.groups().iter().all(|group| group.is_derived));
 }
 
@@ -200,7 +201,6 @@ fn what_is_left_out_is_counted() {
         left_out,
         [
             (LeftOut::Heights, 1),
-            (LeftOut::Buildings, 1),
             (LeftOut::TextLook, 2),
             (LeftOut::TrackLook, 1),
         ]
@@ -237,11 +237,14 @@ fn lines_and_texts_keep_their_place_and_shape() {
         DrawingShape::Line(ends),
         DrawingShape::Text(length),
         DrawingShape::Path(freehand),
+        DrawingShape::Marker(tree),
     ] = shapes.as_slice()
     else {
         panic!("{shapes:?}");
     };
     assert_eq!((&*depot.text, &*length.text), ("Depot", "1,2 m"));
+    assert_eq!(tree.words(), "WinTrack 943");
+    assert!(tree.at.distance(DVec2::splat(90.0)) < 0.01, "{tree:?}");
     assert_at(depot.start, 10.0, 50.0, std::f64::consts::FRAC_PI_2);
     assert_eq!(ends.map(|end| end.x.round()), [-200.0, 1000.0]);
     let end = freehand.curves().last().unwrap().end();
@@ -256,7 +259,7 @@ fn a_drawing_that_is_not_understood_is_told() {
     let mut plan = station();
     "Q1,#\n".clone_into(&mut plan.own_articles[1].1);
     let layout = read(&plan);
-    assert_eq!(layout.drawings.len(), 3);
+    assert_eq!(layout.drawings.len(), 4);
     let told = (Some(6), LayoutProblemKind::Damaged);
     assert!(problems(&layout).contains(&told));
 }

@@ -197,7 +197,7 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   as wide as one with a preview, says how many pieces of track the file holds and how many of them are
   articles of the Catalogue. The table begins with the entries that need attention, each with its
   line; the pieces follow by their number and name, those that are no article first, each group with
-  its count and what becomes of it; then the drawings and notes that are taken over; the kinds of things
+  its count and what becomes of it; then the drawings, notes and markers that are taken over; the kinds of things
   that are left out come last, with their count. A note that belongs to a document needs attention: its
   row names the file without its folders and asks the user to attach it.
   Where the file has no lines, a place is the number of its object. Where it does not name the makers'

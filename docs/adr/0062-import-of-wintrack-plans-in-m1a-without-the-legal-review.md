@@ -1,6 +1,6 @@
 # ADR-0062 — The import of WinTrack plans comes in M1a, without the legal review
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-24.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-25.
 
 - **Status:** Accepted on 2026-12-24 by @greluc; supersedes ADR-0060 rule 3 in its date and its wait
   for O-21, and is for this one format an exception from the last sentence of ADR-0021 rule 1; the

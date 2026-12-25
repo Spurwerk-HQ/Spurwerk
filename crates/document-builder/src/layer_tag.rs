@@ -74,9 +74,10 @@ impl Sheet {
                 | DrawingShape::Rectangle(_)
                 | DrawingShape::Ellipse(_)
                 | DrawingShape::Path(_) => drawing.shape.bounds().least(),
-                DrawingShape::Dimension(_) | DrawingShape::Text(_) | DrawingShape::Note(_) => {
-                    continue;
-                }
+                DrawingShape::Dimension(_)
+                | DrawingShape::Text(_)
+                | DrawingShape::Note(_)
+                | DrawingShape::Marker(_) => continue,
             };
             if let Some(number) = shown.layer_number(drawing.layer) {
                 let below = DVec2::new(half_width(number), HALF_HEIGHT + GAP);

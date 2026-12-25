@@ -58,7 +58,10 @@ a plan has another one, a message names it.
   articles*. Without it, these pieces stay free track.
 - A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where
   no piece shows an end, such as the empty stalls of a turntable, the end is missing.
-- Heights, buildings and trees are left out.
+- Heights are left out.
+- Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
+  that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
+  like other drawings.
 
 ### Drawings and notes
 

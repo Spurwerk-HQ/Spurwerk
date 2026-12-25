@@ -124,6 +124,7 @@ struct Start {
     page: PageState,
     project: ProjectState,
     exporters: Exporters,
+    /// The size of the window in points at the scale of the preferences.
     size: Vec2,
     monitors: Vec<Monitor>,
     menu_bar: Option<Box<dyn NativeMenuBar>>,
@@ -204,8 +205,9 @@ impl Start {
         let kit = workbench.kit.clone();
         let mut is_installed = false;
         let monitors = self.monitors;
+        let screen = self.size * workbench.preferences.scale.factor();
         let harness = Harness::builder()
-            .with_size(self.size)
+            .with_size(screen)
             .with_os(os)
             .with_context_setup(move |context| {
                 kit.install(context);

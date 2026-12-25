@@ -203,6 +203,7 @@ fn entries(import: &LayoutImport) -> Vec<Entry<'_>> {
     let drawn = [
         (MessageId::new("layout-drawings"), import.drawings()),
         (MessageId::new("layout-notes"), import.notes()),
+        (MessageId::new("layout-markers"), import.markers()),
     ];
     let drawn = drawn.into_iter().filter(|(_, count)| *count > 0);
     let drawn = drawn.map(|(name, count)| Entry::Drawn(name, count));

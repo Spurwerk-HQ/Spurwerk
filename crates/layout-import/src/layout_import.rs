@@ -100,6 +100,7 @@ pub struct LayoutImport {
     unshaped: Vec<usize>,
     drawings: usize,
     notes: usize,
+    markers: usize,
 }
 
 /// A piece in the plan.
@@ -179,6 +180,8 @@ impl LayoutImport {
         let drawings = drawings(&layout.drawings, &layers, &mut ids)?;
         let is_note = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Note(_));
         let notes = drawings.iter().filter(is_note).count();
+        let is_marker = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Marker(_));
+        let markers = drawings.iter().filter(is_marker).count();
         let all = drawings.len();
         let track = TrackPlan::from_parts(layers, pieces, connections)?.with_drawings(drawings)?;
         let articles = matcher.used.values().map(ArticleUse::of);
@@ -189,8 +192,9 @@ impl LayoutImport {
             problems,
             left_out: layout.left_out.clone(),
             unshaped,
-            drawings: all - notes,
+            drawings: all - notes - markers,
             notes,
+            markers,
         })
     }
 
@@ -209,7 +213,7 @@ impl LayoutImport {
     /// Whether nothing of the file can be placed.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.groups.is_empty() && self.drawings == 0 && self.notes == 0
+        self.groups.is_empty() && self.project.track().drawings().next().is_none()
     }
 
     /// The pieces by what the file calls them, those that are not recognised first.
@@ -236,6 +240,12 @@ impl LayoutImport {
     #[must_use]
     pub const fn notes(&self) -> usize {
         self.notes
+    }
+
+    /// How many places are marked of things that the file only names.
+    #[must_use]
+    pub const fn markers(&self) -> usize {
+        self.markers
     }
 
     /// What the user has to know about the file, in its order.

@@ -16,6 +16,7 @@ use spwk_shared_kernel::api::ObjectId;
 use crate::dimension::Dimension;
 use crate::drawing_look::DrawingLook;
 use crate::drawing_path::DrawingPath;
+use crate::marker::Marker;
 use crate::note::Note;
 
 /// The most characters of a text or a note.
@@ -57,6 +58,8 @@ pub enum DrawingShape {
     Text(Label),
     /// A note at a point, whose text the plan does not show.
     Note(Note),
+    /// The place of something that an imported layout only names.
+    Marker(Marker),
 }
 
 /// The rectangle that a shape fills.
@@ -204,7 +207,11 @@ impl DrawingShape {
         let encloses = match self {
             Self::Rectangle(_) | Self::Ellipse(_) => true,
             Self::Path(path) => path.is_closed(),
-            Self::Line(_) | Self::Dimension(_) | Self::Text(_) | Self::Note(_) => false,
+            Self::Line(_)
+            | Self::Dimension(_)
+            | Self::Text(_)
+            | Self::Note(_)
+            | Self::Marker(_) => false,
         };
         let edge = encloses.then(|| self.lines(tolerance))?;
         edge.into_iter().next()
@@ -232,6 +239,7 @@ impl DrawingShape {
                 label.start.is_finite() && is_size(label.text_size) && has_text
             }
             Self::Note(note) => note.is_valid(),
+            Self::Marker(marker) => marker.at.is_finite(),
         }
     }
 
@@ -261,10 +269,14 @@ impl DrawingShape {
                 at: movement.point(note.at),
                 ..note
             }),
+            Self::Marker(marker) => Self::Marker(Marker {
+                at: movement.point(marker.at),
+                ..marker
+            }),
         }
     }
 
-    /// The lines that draw the shape, within `tolerance`; a text and a note have none.
+    /// The lines that draw the shape, within `tolerance`; a text, a note and a marker have none.
     #[must_use]
     pub fn lines(&self, tolerance: Length) -> Vec<Vec<DVec2>> {
         match self {
@@ -277,7 +289,7 @@ impl DrawingShape {
             }
             Self::Ellipse(frame) => vec![frame.ellipse(tolerance)],
             Self::Path(path) => vec![path.line(tolerance)],
-            Self::Text(_) | Self::Note(_) => Vec::new(),
+            Self::Text(_) | Self::Note(_) | Self::Marker(_) => Vec::new(),
         }
     }
 
@@ -293,6 +305,7 @@ impl DrawingShape {
             Self::Path(path) => path.curves().first().map_or_default(Curve::start),
             Self::Text(label) => label.start,
             Self::Note(note) => Pose::new(note.at, Angle::ZERO),
+            Self::Marker(marker) => Pose::new(marker.at, Angle::ZERO),
         }
     }
 
@@ -306,6 +319,7 @@ impl DrawingShape {
             Self::Path(path) => path.points(),
             Self::Text(label) => label.frame().corners().to_vec(),
             Self::Note(note) => vec![note.at],
+            Self::Marker(marker) => vec![marker.at],
         }
     }
 
@@ -320,7 +334,8 @@ impl DrawingShape {
             | Self::Rectangle(_)
             | Self::Ellipse(_)
             | Self::Text(_)
-            | Self::Note(_) => Vec::new(),
+            | Self::Note(_)
+            | Self::Marker(_) => Vec::new(),
         };
         Bounds::around(points.into_iter().chain(more)).unwrap_or_default()
     }

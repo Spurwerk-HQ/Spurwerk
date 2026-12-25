@@ -142,8 +142,12 @@ _Avoid_: connector, port
 Track bent to any shape on the layout, cut to length.
 
 **Drawing object** [Zeichenobjekt]:
-A line, dimension line, rectangle, ellipse, text or note on the plan. It lies on a layer like a track
-piece, but no train runs on it and the checks leave it out.
+A line, dimension line, rectangle, ellipse, text, note or marker on the plan. It lies on a layer like a
+track piece, but no train runs on it and the checks leave it out.
+
+**Marker** [Markierung]:
+A drawing object that keeps the place of something in an imported layout which the file names by a number
+alone, such as a building or a tree.
 
 **Easement** [Übergangsbogen]:
 A curve of continuously changing radius (a clothoid) between a straight and a curve.

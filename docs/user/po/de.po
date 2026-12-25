@@ -972,8 +972,12 @@ msgid "A plan says where one end of each piece is; Spurwerk finds the others fro
 msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen findet Spurwerk aus den Stücken daneben. Wo kein Stück ein Ende zeigt, etwa an den leeren Ständen einer Drehscheibe, fehlt es."
 
 #: src/projects.md
-msgid "Heights, buildings and trees are left out."
-msgstr "Höhen, Gebäude und Bäume werden ausgelassen."
+msgid "Heights are left out."
+msgstr "Höhen werden weggelassen."
+
+#: src/projects.md
+msgid "Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps that place on the plan. The _Inspector_ shows the number under _Imported from_. You can move or delete a marker like other drawings."
+msgstr "Von einem Gebäude oder einem Baum enthält der Plan nur den Ort und eine Nummer. Eine Markierung, eine Raute mit einem Punkt, hält diesen Ort im Plan fest. Das Panel _Eigenschaften_ zeigt die Nummer unter _Importiert aus_. Eine Markierung kannst du wie andere Zeichnungen verschieben oder löschen."
 
 #: src/projects.md
 msgid "Drawings and notes"

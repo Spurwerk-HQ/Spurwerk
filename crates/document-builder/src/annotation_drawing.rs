@@ -31,6 +31,10 @@ use crate::sheet::straight;
 
 /// Half the length of the strokes of the cross at the point of a note, in millimetres on paper.
 const NOTE_MARK: f64 = 1.0;
+/// Half the diagonal of the diamond of a marker, in millimetres on paper.
+const MARKER: f64 = 1.5;
+/// Half the width of the dot in it.
+const MARKER_DOT: f64 = 0.25;
 
 /// `shape` with text that is large enough to read on a plan where a length of the layout is this many
 /// times that on the paper.
@@ -44,7 +48,8 @@ pub(crate) fn readable(shape: &DrawingShape, ratio: f64) -> DrawingShape {
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
         | DrawingShape::Path(_)
-        | DrawingShape::Note(_) => return shape,
+        | DrawingShape::Note(_)
+        | DrawingShape::Marker(_) => return shape,
     };
     if *size < least {
         *size = least;
@@ -58,6 +63,25 @@ pub(crate) fn note_mark(at: DVec2) -> [Shape; 2] {
         let half = way * NOTE_MARK;
         straight(at - half, at + half, Ink::Primary, LineWeight::Fine)
     })
+}
+
+/// The diamond with a dot at the place of a marker.
+pub(crate) fn diamond(at: DVec2) -> [Shape; 2] {
+    let corners = [DVec2::Y, DVec2::X, DVec2::NEG_Y, DVec2::NEG_X];
+    let [start, others @ ..] = corners.map(|way| at + way * MARKER);
+    let segments = others.into_iter().chain([start]);
+    let edge = Stroke {
+        path: Path {
+            start,
+            segments: segments.map(Segment::Line).collect(),
+        },
+        ink: Ink::Primary,
+        weight: LineWeight::Fine,
+        kind: LineKind::Solid,
+    };
+    let half = DVec2::X * MARKER_DOT;
+    let dot = straight(at - half, at + half, Ink::Primary, LineWeight::Track);
+    [Shape::Stroke(edge), dot]
 }
 
 /// The colours that a drawing object can take.
@@ -135,6 +159,7 @@ impl Sheet {
                     shapes.push(self.written(label, text.line_start(number), text.text_size));
                 }
             }
+            DrawingShape::Marker(marker) => shapes.extend(diamond(self.place(marker.at))),
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
@@ -188,11 +213,15 @@ impl Sheet {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use spwk_shared_kernel::api::Angle;
     use spwk_shared_kernel::api::ObjectId;
     use spwk_track::api::Dimension;
     use spwk_track::api::DrawingLook;
     use spwk_track::api::Frame;
+    use spwk_track::api::ImportedAs;
+    use spwk_track::api::Marker;
 
     use super::*;
 
@@ -246,6 +275,26 @@ mod tests {
         assert!((first.size.millimetres() - 6.0).abs() < 1e-9);
         // The next line lies to the right of one that runs upwards.
         assert!(second.at.x > first.at.x && (second.at.y - first.at.y).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_marker_is_a_diamond_of_the_same_size_at_every_scale() {
+        let marker = DrawingShape::Marker(Marker {
+            at: DVec2::new(50.0, -20.0),
+            imported_as: Arc::new(ImportedAs {
+                tool: String::new(),
+                brand: String::new(),
+                number: String::new(),
+                name: "943".to_owned(),
+            }),
+        });
+        let shapes = SHEET.drawing(&object(marker), INKS);
+        let [Shape::Stroke(edge), Shape::Stroke(_)] = shapes.as_slice() else {
+            panic!("{shapes:?}");
+        };
+        assert_eq!(edge.ink, Ink::Primary);
+        assert_eq!(edge.path.start, DVec2::new(5.0, 2.0 + MARKER));
+        assert_eq!(edge.path.segments.len(), 4);
     }
 
     #[test]
