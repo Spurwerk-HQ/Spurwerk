@@ -5,17 +5,24 @@ use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::Detection;
 use spwk_hal::api::DrivingSupport;
+use spwk_hal::api::FeedbackInput;
+use spwk_hal::api::FeedbackSupport;
 use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveCommand;
 use spwk_hal::api::Motion;
+use spwk_hal::api::Occupancy;
+use spwk_hal::api::Presence;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::TurnoutPosition;
 use spwk_hal::api::WatchdogState;
 
 use super::*;
@@ -325,4 +332,110 @@ fn a_backend_that_drives_nothing_is_told_nothing() {
     assert_eq!(sent.try_iter().count(), 0);
     assert_eq!(locomotives(&runtime), 0);
     assert!(runtime.snapshot().driver().is_none());
+}
+
+const TURNOUT: AccessoryAddress = AccessoryAddress::MAX;
+
+fn start_switching() -> (Runtime, Receiver<Command>) {
+    let capabilities = Capabilities::default().with_accessories(AccessorySupport::ByAddress);
+    let (mut runtime, sent) = start_with(capabilities, Ok(()));
+    runtime.request(Request::Switch(TURNOUT, AccessoryCommand::Follow), at(0));
+    let expected = [Command::ReportState, FOLLOW];
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
+    (runtime, sent)
+}
+
+const FOLLOW: Command = Command::Accessory(TURNOUT, AccessoryCommand::Follow);
+const DIVERGE: AccessoryCommand = AccessoryCommand::Set(TurnoutPosition::Diverging);
+
+/// The reported position of the turnout and the one that it is switching to.
+fn turnout(runtime: &Runtime) -> (Option<TurnoutPosition>, Option<TurnoutPosition>) {
+    let state = runtime.snapshot().connections[0].accessories[0];
+    (state.position, state.switching_to)
+}
+
+fn hear(runtime: &mut Runtime, report: Report) {
+    runtime.hear(ID, Event { at: at(0), report });
+}
+
+#[test]
+fn a_turnout_shows_the_position_that_is_reported_and_not_the_one_it_was_told() {
+    let (mut runtime, sent) = start_switching();
+    assert_eq!(turnout(&runtime), (None, None));
+    let [straight, diverging] = [TurnoutPosition::Straight, TurnoutPosition::Diverging].map(Some);
+    hear(&mut runtime, Report::Accessory(TURNOUT, straight));
+    runtime.request(Request::Switch(TURNOUT, DIVERGE), at(0));
+    assert_eq!(turnout(&runtime), (straight, diverging));
+    let told = sent.try_iter().collect::<Vec<_>>();
+    assert_eq!(told, [Command::Accessory(TURNOUT, DIVERGE)]);
+    hear(&mut runtime, Report::Accessory(TURNOUT, diverging));
+    assert_eq!(turnout(&runtime), (diverging, None));
+    assert_eq!(runtime.deadline(), None);
+}
+
+#[test]
+fn a_turnout_that_does_not_answer_is_unknown_and_asked_for_again() {
+    let (mut runtime, sent) = start_switching();
+    let straight = Some(TurnoutPosition::Straight);
+    hear(&mut runtime, Report::Accessory(TURNOUT, straight));
+    runtime.request(Request::Switch(TURNOUT, DIVERGE), at(0));
+    let _told: Vec<_> = sent.try_iter().collect();
+    assert_eq!(runtime.deadline(), Some(at(3)));
+    runtime.pass_time(at(3));
+    assert_eq!(turnout(&runtime), (None, None));
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), [FOLLOW]);
+}
+
+#[test]
+fn a_stop_voids_what_a_turnout_was_told() {
+    let (mut runtime, _sent) = start_switching();
+    runtime.request(Request::Switch(TURNOUT, DIVERGE), at(0));
+    hear(&mut runtime, Report::Stopped);
+    assert_eq!(turnout(&runtime), (None, None));
+    assert_eq!(runtime.deadline(), None);
+}
+
+#[test]
+fn only_a_followed_turnout_of_a_reachable_command_station_is_switched() {
+    let (mut runtime, sent) = start_switching();
+    runtime.request(Request::Switch(AccessoryAddress::MIN, DIVERGE), at(0));
+    link(&mut runtime, LinkState::Lost, 1);
+    runtime.request(Request::Switch(TURNOUT, DIVERGE), at(1));
+    assert_eq!(sent.try_iter().count(), 0);
+    assert_eq!(turnout(&runtime), (None, None));
+    link(&mut runtime, LinkState::Up, 2);
+    let told = sent.try_iter().collect::<Vec<_>>();
+    assert_eq!(told, [Command::ReportState, FOLLOW]);
+    runtime.request(Request::Switch(TURNOUT, AccessoryCommand::LetGo), at(2));
+    assert_eq!(runtime.snapshot().connections[0].accessories, []);
+}
+
+#[test]
+fn an_input_is_unknown_until_it_is_reported_and_again_once_the_connection_is_lost() {
+    let feedback = FeedbackSupport::Modules {
+        modules: 2,
+        contacts: 8,
+    };
+    let (mut runtime, _sent) = start_with(Capabilities::default().with_feedback(feedback), Ok(()));
+    let input = |module, contact| FeedbackInput { module, contact };
+    let known = |runtime: &Runtime| -> Vec<_> {
+        let inputs = &runtime.snapshot().connections[0].inputs;
+        assert_eq!(inputs.len(), 16);
+        let known = inputs.iter().filter(|one| one.occupancy.is_some());
+        known.map(|one| one.input).collect()
+    };
+    assert_eq!(known(&runtime), []);
+    let detection = Detection {
+        address: LOCOMOTIVE,
+        input: Some(input(2, 3)),
+    };
+    hear(&mut runtime, Report::RailCom(detection, Presence::Here));
+    for (module, occupancy) in [(2, Occupancy::Occupied), (3, Occupancy::Free)] {
+        hear(&mut runtime, Report::Occupancy(input(module, 3), occupancy));
+    }
+    assert_eq!(known(&runtime), [input(2, 3)]);
+    assert_eq!(runtime.snapshot().connections[0].detected, [detection]);
+    link(&mut runtime, LinkState::Lost, 1);
+    assert_eq!(known(&runtime), []);
+    assert_eq!(runtime.snapshot().connections[0].detected, []);
 }

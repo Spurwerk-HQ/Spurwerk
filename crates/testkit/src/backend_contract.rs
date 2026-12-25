@@ -10,20 +10,24 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
+use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
+use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::Functions;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::Motion;
+use spwk_hal::api::Occupancy;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::TurnoutPosition;
 use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Clock;
 use spwk_shared_kernel::api::Timestamp;
@@ -36,6 +40,8 @@ use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
 use crate::fake_clock::FakeClock;
 use crate::no_alarms::NoAlarms;
+use crate::track_contract::check_accessories;
+use crate::track_contract::check_feedback;
 
 /// How long a peer in a test may take to answer.
 pub(crate) const ANSWER_LIMIT: Duration = Duration::from_secs(2);
@@ -72,6 +78,15 @@ pub trait BackendFixture {
 
     /// Drives a locomotive at the peer itself, as a handheld throttle does.
     fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion);
+
+    /// How the accessory at `address` is set, or `None` when the peer does not know it.
+    fn position(&self, address: AccessoryAddress) -> Option<TurnoutPosition>;
+
+    /// Sets an accessory at the peer itself.
+    fn set_accessory_by_hand(&self, address: AccessoryAddress, position: TurnoutPosition);
+
+    /// Lets a detector of the peer tell this.
+    fn occupy(&self, input: FeedbackInput, occupancy: Occupancy);
 
     /// Everything that reached the peer, in its order.
     fn frames(&self) -> Vec<PeerFrame>;
@@ -138,6 +153,8 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
     )?;
     check_connection_watchdog(&create())?;
     check_driving(&create())?;
+    check_accessories(&create())?;
+    check_feedback(&create())?;
     check_hanging_peer(&create())?;
     check_stop(&create())?;
     check_stop_of_hanging_peer(&create())?;
@@ -212,6 +229,19 @@ fn expect_report(
         }
     }
     expect(rule, &last, &Some(Report::TrackPower(power)))
+}
+
+/// Waits until the peer reports what is wanted; other reports may come first.
+pub(crate) fn wait_for(heard: &Receiver<Event>, is_wanted: impl Fn(Report) -> bool) -> bool {
+    let end = Instant::now() + ANSWER_LIMIT;
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        match heard.recv_timeout(left) {
+            Ok(event) if is_wanted(event.report) => return true,
+            Ok(_other) => {}
+            Err(_ended) => return false,
+        }
+    }
 }
 
 /// The watchdog of the peer is on once it says so, and a heartbeat leaves the queue alone.

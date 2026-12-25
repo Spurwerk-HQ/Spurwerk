@@ -5,12 +5,14 @@
 //!
 //! A backend translates between its wire protocol and these types and nothing else.
 
+mod accessory;
 mod alarm;
 pub mod api;
 mod backend;
 mod capabilities;
 mod connection_id;
 mod connection_watchdog;
+mod feedback;
 mod frame_gate;
 mod function;
 mod locomotive;

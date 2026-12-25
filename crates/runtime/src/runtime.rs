@@ -5,6 +5,8 @@
 
 use std::time::Duration;
 
+use spwk_hal::api::AccessoryAddress;
+use spwk_hal::api::AccessoryCommand;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Direction;
 use spwk_hal::api::Event;
@@ -31,6 +33,8 @@ pub enum Request {
     SwitchTrackPower(TrackPower),
     /// Does something with one locomotive.
     Drive(LocomotiveAddress, DrivingRequest),
+    /// Does something with one accessory; one that nobody follows is not set.
+    Switch(AccessoryAddress, AccessoryCommand),
 }
 
 /// What can be asked for a locomotive.
@@ -80,6 +84,11 @@ impl Runtime {
             Request::Drive(address, request) => {
                 if let Some(peer) = self.peers.iter_mut().find(|peer| peer.drives()) {
                     peer.drive(address, request, now);
+                }
+            }
+            Request::Switch(address, command) => {
+                if let Some(peer) = self.peers.iter_mut().find(|peer| peer.has_accessories()) {
+                    peer.switch_accessory(address, command, now);
                 }
             }
         }

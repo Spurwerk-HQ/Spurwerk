@@ -7,8 +7,15 @@ use std::fmt::Debug;
 
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::accessory::AccessoryAddress;
+use crate::accessory::AccessoryCommand;
+use crate::accessory::TurnoutPosition;
 use crate::capabilities::Capabilities;
 use crate::connection_watchdog::WatchdogState;
+use crate::feedback::Detection;
+use crate::feedback::FeedbackInput;
+use crate::feedback::Occupancy;
+use crate::feedback::Presence;
 use crate::function::Functions;
 use crate::locomotive::LocomotiveAddress;
 use crate::locomotive::LocomotiveCommand;
@@ -36,7 +43,8 @@ pub trait Backend: Debug + Send {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Command {
-    /// Reports the present state of everything the backend can report.
+    /// Reports the present state of everything the backend can report, except what has to be
+    /// followed.
     ReportState,
     /// Switches the power of the track.
     SwitchTrackPower(TrackPower),
@@ -44,6 +52,8 @@ pub enum Command {
     SwitchOnConnectionWatchdog,
     /// Does something with one locomotive.
     Locomotive(LocomotiveAddress, LocomotiveCommand),
+    /// Does something with one accessory.
+    Accessory(AccessoryAddress, AccessoryCommand),
 }
 
 /// Why a backend did not take a command.
@@ -88,6 +98,12 @@ pub enum Report {
     Motion(LocomotiveAddress, Motion),
     /// The functions of a locomotive that the peer told, whoever switched them.
     Functions(LocomotiveAddress, Functions),
+    /// How an accessory is set, whoever set it, or `None` when the peer does not know it.
+    Accessory(AccessoryAddress, Option<TurnoutPosition>),
+    /// Whether the track of an input is occupied.
+    Occupancy(FeedbackInput, Occupancy),
+    /// Whether a locomotive answers through RailCom.
+    RailCom(Detection, Presence),
 }
 
 /// Whether a connection reaches its peer.

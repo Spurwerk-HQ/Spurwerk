@@ -3,15 +3,21 @@
 
 //! The state of the layout at one moment, as everything outside the runtime sees it.
 
+use spwk_hal::api::AccessoryAddress;
+use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::Detection;
 use spwk_hal::api::DrivingSupport;
+use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::Functions;
 use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::Motion;
+use spwk_hal::api::Occupancy;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::TurnoutPosition;
 use spwk_hal::api::WatchdogState;
 
 use crate::connection::StopKey;
@@ -44,6 +50,32 @@ pub struct ConnectionState {
     pub stop_key: StopKey,
     /// The locomotives that are driven through it, in the order of their addresses.
     pub locomotives: Vec<LocomotiveState>,
+    /// The accessories that are switched through it, in the order of their addresses.
+    pub accessories: Vec<AccessoryState>,
+    /// The inputs that it can have, in their order.
+    pub inputs: Vec<InputState>,
+    /// The locomotives that answer through RailCom, in the order of their addresses.
+    pub detected: Vec<Detection>,
+}
+
+/// What is known about an accessory that the program switches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AccessoryState {
+    /// Its DCC address.
+    pub address: AccessoryAddress,
+    /// The position that the command station reported last, or `None` while it is not known.
+    pub position: Option<TurnoutPosition>,
+    /// What it was told and has not reported yet.
+    pub switching_to: Option<TurnoutPosition>,
+}
+
+/// What is known about a feedback input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InputState {
+    /// The input.
+    pub input: FeedbackInput,
+    /// What it reported last, or `None` while it is not known.
+    pub occupancy: Option<Occupancy>,
 }
 
 /// What is known about a locomotive that the program drives.
@@ -136,6 +168,13 @@ impl Snapshot {
         connections.find(|one| one.capabilities.driving != DrivingSupport::None)
     }
 
+    /// The command station through which accessories are switched, if one is connected that can.
+    #[must_use]
+    pub fn accessory_station(&self) -> Option<&ConnectionState> {
+        let mut connections = self.connections.iter();
+        connections.find(|one| one.capabilities.accessories != AccessorySupport::None)
+    }
+
     /// Whether the user can switch the track power.
     #[must_use]
     pub fn can_switch_track_power(&self) -> bool {
@@ -163,6 +202,9 @@ mod tests {
             link: LinkState::Up,
             stop_key: StopKey::default(),
             locomotives: Vec::new(),
+            accessories: Vec::new(),
+            inputs: Vec::new(),
+            detected: Vec::new(),
         };
         Snapshot {
             connections: states.iter().map(state).collect(),

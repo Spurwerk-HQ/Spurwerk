@@ -5,7 +5,6 @@
 
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
-use std::time::Instant;
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
@@ -22,10 +21,10 @@ use spwk_hal::api::Report;
 use spwk_hal::api::SpeedStep;
 use spwk_hal::api::StopLane;
 
-use crate::backend_contract::ANSWER_LIMIT;
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::connect;
 use crate::backend_contract::take_connection;
+use crate::backend_contract::wait_for;
 use crate::backend_contract::wait_until;
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -199,16 +198,4 @@ fn expect_motion(
 ) -> Result<(), Violation> {
     let expected = Report::Motion(address, motion);
     expect(rule, &wait_for(heard, |report| report == expected), &true)
-}
-
-fn wait_for(heard: &Receiver<Event>, is_wanted: impl Fn(Report) -> bool) -> bool {
-    let end = Instant::now() + ANSWER_LIMIT;
-    loop {
-        let left = end.saturating_duration_since(Instant::now());
-        match heard.recv_timeout(left) {
-            Ok(event) if is_wanted(event.report) => return true,
-            Ok(_other) => {}
-            Err(_ended) => return false,
-        }
-    }
 }
