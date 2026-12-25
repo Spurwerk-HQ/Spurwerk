@@ -1705,7 +1705,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   WiX the command replaces what depends on the clock or on chance: the times in the cabinet, the
   summary information and the container, and the PackageCode, which it derives from the content; two
   local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
-  removes the installer on hosted runners for x64 and arm64, through its dialogs as well
+  removes the installer on hosted runners for x64 and arm64, through its dialogs as well, which
+  fails until O-99 is decided
   (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
   exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package dmg`
   draws the app icon from its master, lets `iconutil` pack it, lays out the app bundle and packs it

@@ -415,6 +415,8 @@ comments; both short and precise, describing only the current state.
   the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
+- `cargo xtask changelog <version>` folds the fragments of `changelog.d/` into `CHANGELOG.md` for a
+  release and deletes them.
 - `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit
   in the range, such as `origin/main..HEAD`.
 - `cargo xtask fuzz run <target> <seconds>` runs a fuzz target on Linux on x86-64, and

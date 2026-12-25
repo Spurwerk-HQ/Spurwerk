@@ -3,11 +3,13 @@
 
 //! Checks and maintenance commands of the Spurwerk repository.
 
+mod changelog;
 mod changelog_fragment;
 mod check;
 mod code;
 mod comparison;
 mod contribution;
+mod date;
 mod finding;
 mod folder;
 mod fuzz;
@@ -26,6 +28,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
+use crate::changelog::ChangelogError;
 use crate::comparison::ComparisonError;
 use crate::contribution::ContributionError;
 use crate::fuzz::FuzzError;
@@ -37,6 +40,8 @@ use crate::verdict::Verdict;
 /// Why a command could not do its work.
 #[derive(Debug, thiserror::Error)]
 enum CommandError {
+    #[error(transparent)]
+    Changelog(#[from] ChangelogError),
     #[error(transparent)]
     Comparison(#[from] ComparisonError),
     #[error(transparent)]
@@ -53,6 +58,7 @@ enum CommandError {
 
 const USAGE: &str = "usage: cargo xtask <command>
 
+  changelog <version>    fold the fragments of changelog.d into CHANGELOG.md for a release
   check                  run every check of the repository
   compare <first> <second>
                          compare the packages of two builds, each in a folder, and name what
@@ -103,6 +109,7 @@ fn main() -> io::Result<ExitCode> {
 fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError> {
     let repository = Repository::of_this_crate();
     match arguments {
+        ["changelog", version] => Ok(changelog::run(&repository, version, out)?),
         ["check"] => Ok(check::run(&repository, out)?),
         ["compare", first, second] => Ok(comparison::run(first, second, out)?),
         ["contributions", range] => Ok(contribution::run(&repository, range, out)?),
