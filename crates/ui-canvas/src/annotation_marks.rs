@@ -123,7 +123,8 @@ impl Marks<'_> {
             DrawingShape::Line(_)
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
-            | DrawingShape::Path(_) => {}
+            | DrawingShape::Path(_)
+            | DrawingShape::Group(_) => {}
         }
     }
 
@@ -243,8 +244,8 @@ impl Marks<'_> {
             DrawingShape::Rectangle(frame) | DrawingShape::Ellipse(frame) => {
                 self.around_line(frame, gap)
             }
-            DrawingShape::Path(path) => {
-                let bounds = DrawingShape::Path(path).bounds();
+            shape @ (DrawingShape::Path(_) | DrawingShape::Group(_)) => {
+                let bounds = shape.bounds();
                 let frame = Frame::between(bounds.least(), bounds.greatest());
                 self.around_line(frame, gap)
             }

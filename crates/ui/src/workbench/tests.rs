@@ -50,6 +50,7 @@ mod attachments;
 mod backups;
 mod catalogue;
 mod clipboard;
+mod collection;
 mod desktop;
 mod docking;
 mod drawing;
@@ -57,6 +58,7 @@ mod export_pictures;
 mod exports;
 mod findings;
 mod full_screen;
+mod heights;
 mod help;
 mod imported_track;
 mod imports;
@@ -83,6 +85,8 @@ mod track;
 mod track_dialogs;
 mod tutorial;
 mod updates;
+mod vehicle_import;
+mod vehicles;
 mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
@@ -247,6 +251,7 @@ impl Start {
             importers: vec![imports::IMPORTER],
             layout_importers: vec![layouts::IMPORTER],
             list_importers: vec![prices::IMPORTER],
+            vehicle_importers: vec![vehicle_import::IMPORTER],
             today: exports::today,
             menu_bar: self.menu_bar,
             browser: Box::new(FakeBrowser {

@@ -3,13 +3,10 @@
 
 //! Straight track of several pieces, which can be laid anew in other lengths (R-TRK-22).
 
-use std::sync::Arc;
-
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::GeometryError;
-use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
@@ -55,10 +52,7 @@ impl Link {
         let curve = Curve::straight(start, length)?;
         Ok(NewPiece {
             source: self.source,
-            geometry: Arc::new(TrackGeometry::of_curve(curve)),
-            placement: Placement::IDENTITY,
-            layer: self.layer,
-            imported_as: None,
+            ..NewPiece::free(curve, self.layer)
         })
     }
 }

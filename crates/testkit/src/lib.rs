@@ -24,3 +24,4 @@ mod specification;
 mod storage_contract;
 mod test_folder;
 mod track_articles;
+mod vehicle_importer_contract;

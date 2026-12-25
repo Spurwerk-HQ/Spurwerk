@@ -16,13 +16,16 @@ cargo-fuzz = true
 attachment = ["crates/attachment/"]
 backup = ["crates/backup/", "crates/ports-storage/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 font = ["crates/user-packs/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
+omrif = ["crates/interchange-omrif/", "crates/layout-import/"]
 pack = ["crates/user-packs/", "crates/ports-storage/"]
 prices = ["crates/prices/", "crates/store-prices/"]
-project = ["crates/attachment/", "crates/format-article/", "crates/format-project/"]
+project = ["crates/attachment/", "crates/format-article/", "crates/format-container/", "crates/format-project/"]
+rocrail-plan = ["crates/import-rocrail/"]
 theme = ["crates/theme/"]
 wintrack = ["crates/import-wintrack/", "crates/layout-import/"]
 xtrackcad = ["crates/import-xtrackcad/"]
@@ -36,8 +39,10 @@ spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
 spwk-import-csv = { path = "../crates/import-csv" }
+spwk-import-rocrail = { path = "../crates/import-rocrail" }
 spwk-import-wintrack = { path = "../crates/import-wintrack" }
 spwk-import-xtrackcad = { path = "../crates/import-xtrackcad" }
+spwk-interchange-omrif = { path = "../crates/interchange-omrif" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-layout-import = { path = "../crates/layout-import" }
 spwk-list-import = { path = "../crates/list-import" }
@@ -48,6 +53,7 @@ spwk-prices = { path = "../crates/prices" }
 spwk-project = { path = "../crates/project" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
+spwk-store-collection = { path = "../crates/store-collection", features = ["fuzzing"] }
 spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
 spwk-user-packs = { path = "../crates/user-packs" }
@@ -75,6 +81,13 @@ bench = false
 [[bin]]
 name = "catalogue"
 path = "fuzz_targets/catalogue.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "collection"
+path = "fuzz_targets/collection.rs"
 test = false
 doc = false
 bench = false
@@ -108,6 +121,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "omrif"
+path = "fuzz_targets/omrif.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "pack"
 path = "fuzz_targets/pack.rs"
 test = false
@@ -124,6 +144,13 @@ bench = false
 [[bin]]
 name = "project"
 path = "fuzz_targets/project.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rocrail-plan"
+path = "fuzz_targets/rocrail_plan.rs"
 test = false
 doc = false
 bench = false

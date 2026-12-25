@@ -129,8 +129,6 @@ panel-documents-description = Holds templates and plans for building
 
 # Title of the panel with the vehicles of the collection.
 panel-rolling-stock = Rolling stock
-# What belongs in the panel "Rolling stock". Shown in the panel while it is empty.
-panel-rolling-stock-description = Lists every vehicle
 
 # Title of the panel with the decoders in the vehicles and their settings.
 panel-decoders = Decoders

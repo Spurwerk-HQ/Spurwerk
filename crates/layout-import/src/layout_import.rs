@@ -13,6 +13,7 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
+use spwk_ports_interchange::api::ImportedJoint;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
@@ -26,6 +27,7 @@ use spwk_project::api::Project;
 use spwk_project::api::ProjectError;
 use spwk_project::api::ProjectSettings;
 use spwk_project::api::ProjectSettingsError;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Connection;
 use spwk_track::api::DrawingObject;
@@ -33,7 +35,6 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Layer;
-use spwk_track::api::NewDrawing;
 use spwk_track::api::Piece;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
@@ -154,6 +155,8 @@ impl LayoutImport {
                         placement,
                         layer: layer.id,
                         is_locked: false,
+                        heights: heights(piece, &ends),
+                        bed: piece.bed,
                         imported_as: match recognition {
                             Recognition::Article(_) => None,
                             Recognition::OtherShape
@@ -301,14 +304,8 @@ fn drawings(
 ) -> Result<Vec<DrawingObject>, LayoutImportError> {
     let drawings = drawings.iter().map(|drawn| {
         let layer = layers.get(drawn.layer).ok_or(Refusal::UnknownLayer)?;
-        let NewDrawing { shape, look } = drawn.drawing.clone();
-        Ok(DrawingObject {
-            id: ids.next()?,
-            layer: layer.id,
-            is_locked: false,
-            shape,
-            look,
-        })
+        let id = ids.next()?;
+        Ok(DrawingObject::new(id, layer.id, drawn.drawing.clone()))
     });
     drawings.collect()
 }
@@ -337,9 +334,16 @@ fn place(
     Some((Source::Free, Arc::new(geometry), placement, ends))
 }
 
+/// The heights of a piece by the endpoint in the plan that each end in the file became.
+fn heights(piece: &ImportedPiece, ends: &[EndpointIndex]) -> BTreeMap<EndpointIndex, Length> {
+    let heights = piece.heights.iter();
+    let heights = heights.filter_map(|(end, height)| Some((*ends.get(*end)?, *height)));
+    heights.collect()
+}
+
 /// The joints of the pieces that are in the plan.
 fn connections(
-    joints: &[[ImportedEnd; 2]],
+    joints: &[ImportedJoint],
     placed: &[Option<Placed>],
 ) -> Result<Vec<Connection>, Refusal> {
     let end = |ImportedEnd { piece, end }| {
@@ -353,10 +357,13 @@ fn connections(
             index: *index,
         }))
     };
-    let joints = joints.iter().filter_map(|[one, other]| {
-        let ends = end(*one).and_then(|one| Ok((one, end(*other)?)));
+    let joints = joints.iter().filter_map(|joint| {
+        let [one, other] = joint.ends;
+        let ends = end(one).and_then(|one| Ok((one, end(other)?)));
         match ends {
-            Ok((Some(one), Some(other))) => Some(Ok(Connection::new(one, other))),
+            Ok((Some(one), Some(other))) => {
+                Some(Ok(Connection::insulated(one, other, joint.insulation)))
+            }
             Ok(_) => None,
             Err(refusal) => Some(Err(refusal)),
         }

@@ -1,0 +1,698 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "$id": "https://omrif.com/schemas/OMRIFSchema.v1.0.json",
+  "title": "OMRIF schema v1.0",
+  "$comment": "angle directions are in degrees. 0 is up, counterclockwise",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "$comment": "Version of the schema definition"
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "type": "object",
+          "properties": {
+            "units": {
+              "type": "string",
+              "enum": [
+                "mm",
+                "cm",
+                "m",
+                "inch",
+                "foot"
+              ],
+              "$comment": "Always use . as the decimal separator"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 1,
+              "$comment": "Size of work area from left to right (horizontal)"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "$comment": "Size of work area from top to bottom (vertical)"
+            }
+          },
+          "required": [
+            "length",
+            "units",
+            "width"
+          ]
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "$comment": "Connections are between two endpoint ids"
+          }
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "coord": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                },
+                "$comment": "x, y, and optionally, z. Without z, a height of 0 is assumed"
+              },
+              "direction": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "coord",
+              "direction",
+              "id"
+            ]
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attributes": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "$comment": "id does not have to be constant between exports"
+                  },
+                  "guid": {
+                    "type": "string",
+                    "pattern": "^[{]?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}[}]?$",
+                    "$comment": "guid has to be constant between exports"
+                  },
+                  "bridge": {
+                    "type": "boolean",
+                    "$comment": "track is on a bridge"
+                  },
+                  "hidden": {
+                    "type": "boolean",
+                    "$comment": "track is in a tunnel or under the baseboard"
+                  },
+                  "label": {
+                    "type": "string",
+                    "$comment": "user defined label"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "straight",
+                      "curve",
+                      "flex",
+                      "turnout-left",
+                      "turnout-right",
+                      "turnout",
+                      "threeway",
+                      "fourway",
+                      "crossing",
+                      "slipswitch",
+                      "crossover",
+                      "buffer",
+                      "stubs",
+                      "turntable",
+                      "transfertable",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "bridge",
+                  "hidden",
+                  "id",
+                  "type"
+                ]
+              },
+              "drawing": {
+                "type": [ "object", "null" ],
+                "properties": {
+                  "arcs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 360,
+                          "$comment": "sweep of the arc"
+                        },
+                        "center": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number"
+                          },
+                          "$comment": "center of the circle the arc is part of"
+                        },
+                        "direction": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 360,
+                          "$comment": "direction in which the arc starts from p1"
+                        },
+                        "p1": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "p2": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "radius": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "width": {
+                          "type": "number",
+                          "minimum": 0,
+                          "$comment": "line width of the arc"
+                        }
+                      },
+                      "required": [
+                        "angle",
+                        "center",
+                        "direction",
+                        "p1",
+                        "p2",
+                        "radius",
+                        "width"
+                      ]
+                    }
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "p1": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "p2": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "width": {
+                          "type": "number",
+                          "minimum": 0,
+                          "$comment": "line width of the line"
+                        }
+                      },
+                      "required": [
+                        "p1",
+                        "p2",
+                        "width"
+                      ]
+                    }
+                  },
+                  "beziers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "$comment": "cp1, cp2, cp3, cp4 are cubic Bézier control points",
+                      "properties": {
+                        "cp1": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "cp2": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "cp3": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "cp4": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "width": {
+                          "type": "number",
+                          "$comment": "line width of the Bézier curve"
+                        },
+                        "approximation": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "$comment": "points approximate the Bézier curve"
+                        }
+                      },
+                      "required": [
+                        "cp1",
+                        "cp2",
+                        "cp3",
+                        "cp4",
+                        "width"
+                      ]
+                    }
+                  }
+                }
+              },
+              "endpoint-ids": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "$comment": "the endpoints of this part"
+                }
+              },
+              "routes": {
+                "$comment": "the routes (paths) throught the part connecting two of its endpoints",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "section": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "section this part route is in. See sections below"
+                    },
+                    "direction-of-travel": {
+                      "type": "string",
+                      "enum": [
+                        "forth",
+                        "back",
+                        "both"
+                      ]
+                    },
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "starting endpoint for this route"
+
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "final endpoint for this route"
+                    },
+                    "length": {
+                      "type": "number",
+                      "minimum": 0,
+                      "$comment": "length of the route"
+                    },
+                    "route": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "$comment": "segment from p1 to p2",
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "line",
+                                  "gap"
+                                ]
+                              },
+                              "p1": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                },
+                                "$comment": "x, y, and optionally, z. Without z, a height of 0 is assumed"
+                              },
+                              "p2": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                },
+                                "$comment": "x, y, and optionally, z. Without z, a height of 0 is assumed"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "p1",
+                              "p2"
+                            ]
+                          },
+                          {
+                            "$comment": "segment from p1 to p2",
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "arc"
+                                ]
+                              },
+                              "p1": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                },
+                                "$comment": "x, y, and optionally, z. Without z, a height of 0 is assumed"
+                              },
+                              "p2": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                },
+                                "$comment": "x, y, and optionally, z. Without z, a height of 0 is assumed"
+                              },
+                              "angle": {
+                                "type": "number",
+                                "$comment": "angle in case of an arc"
+                              },
+                              "direction": {
+                                "type": "number",
+                                "minimum": 0,
+                                "$comment": "starting direction of the route in case of an arc"
+                              },
+                              "radius": {
+                                "type": "number",
+                                "minimum": 0,
+                                "$comment": "radius in case of an arc"
+                              },
+                              "center": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {
+                                  "type": "number"
+                                },
+                                "$comment": "center point in case of an arc"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "p1",
+                              "p2",
+                              "angle",
+                              "direction",
+                              "radius",
+                              "center"
+                            ]
+                          },
+                          {
+                            "$comment": "cp1, cp2, cp3, cp4 are cubic Bézier control points",
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "bezier"
+                                ]
+                              },
+                              "cp1": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "cp2": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "cp3": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "cp4": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "approximation": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "minItems": 2,
+                                  "maxItems": 3,
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                },
+                                "$comment": "points approximate the Bézier curve"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "cp1",
+                              "cp2",
+                              "cp3",
+                              "cp4"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "direction-of-travel",
+                    "from",
+                    "length",
+                    "to"
+                  ]
+                }
+              },
+              "switchpoints": {
+                "$comment": "point where a train can choose different legs. A switchpoint leg can be (N) normal (through), (L) left or (R) right, (LL) lefter, (RR) righter",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "start endpoint of the leg"
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "final endpoint of the leg"
+                    },
+                    "leg": {
+                      "type": "string",
+                      "enum": [
+                        "N",
+                        "LL",
+                        "L",
+                        "R",
+                        "RR"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "leg",
+                    "to"
+                  ]
+                }
+              },
+              "crossingpoints": {
+                "$comment": "endpoints of routes that cross",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from1": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "start endpoint of route 1"
+                    },
+                    "to1": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "final endpoint of route 1"
+                    },
+                    "from2": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "start endpoint of route 2"
+                    },
+                    "to2": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "$comment": "final endpoint of route 2"
+                    }
+                  },
+                  "required": [
+                    "from1",
+                    "from2",
+                    "to1",
+                    "to2"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "attributes",
+              "drawing",
+              "endpoint-ids",
+              "routes"
+            ]
+          }
+        },
+        "sections": {
+          "$comment": "isolated stretch/block of track. Routes in parts refer to this by id",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "length": {
+                "type": "number",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string",
+                "$comment": "user defined name or description"
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "length",
+              "name",
+              "id"
+            ]
+          }
+        },
+        "stretches": {
+          "type": "array",
+          "items": {
+            "$comment": "arrays of endpoint ids making up a stretch without switchpoints. #ids always even: two outer endpoints and zero or more pairs of connected endpoints in between",
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "vclearancepoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "clearance": {
+                "type": "number",
+                "$comment": "vertical clearance between overlapping parts, exclusing part thickness"
+              },
+              "part1": {
+                "type": "integer",
+                "$comment": "id of first overlapping part"
+              },
+              "part2": {
+                "type": "integer",
+                "$comment": "id of second overlapping part"
+              },
+              "pos": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                },
+                "$comment": "position of the vertical clearance point"
+              }
+            },
+            "required": [
+              "clearance",
+              "part1",
+              "part2",
+              "pos"
+            ]
+          }
+        }
+      },
+      "required": [
+        "attributes",
+        "connections",
+        "endpoints",
+        "parts",
+        "sections"
+      ]
+    }
+  },
+  "required": [
+    "layout"
+  ]
+}

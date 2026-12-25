@@ -12,6 +12,8 @@ mod backup_keeper;
 mod backup_work;
 #[cfg(feature = "desktop")]
 mod catalogue_keeper;
+#[cfg(feature = "desktop")]
+mod collection_keeper;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;
@@ -63,6 +65,8 @@ mod start_error;
 mod system_browser;
 mod user_packs;
 mod utc_time;
+#[cfg(feature = "desktop")]
+mod vehicle_importers;
 #[cfg(feature = "desktop")]
 mod version_keeper;
 #[cfg(feature = "desktop")]

@@ -211,6 +211,19 @@ impl<'a> Table<'a> {
         }
     }
 
+    /// How many of `columns`, from the first on, show their whole titles in the width of `ui`;
+    /// at least one.
+    #[must_use]
+    pub fn columns_that_fit(ui: &Ui, kit: &Kit, columns: &[Column<'_>]) -> usize {
+        let width = ui.available_rect_before_wrap().x_range();
+        let counts = (1..=columns.len()).rev();
+        let mut counts = counts.filter(|count| {
+            let leading = columns.get(..*count).unwrap_or_default();
+            header::shows_titles(ui, kit, leading, &Columns::share(leading, width, kit))
+        });
+        counts.next().unwrap_or(1)
+    }
+
     /// Puts the focus into the table.
     pub const fn focused(mut self) -> Self {
         self.focus = TableFocus::Taken;
@@ -268,13 +281,16 @@ impl<'a> Table<'a> {
         }
         shown.show_grid(ui);
         request = request.or(shown.show_header(ui, header, &mut kept));
-        let builder = UiBuilder::new().id_salt("rows").max_rect(body);
+        let builder = UiBuilder::new().id_salt((id, "rows")).max_rect(body);
         let mut ui = ui.new_child(builder);
         let area = ScrollArea::vertical().auto_shrink(false);
         let asked = area.show_viewport(&mut ui, |ui, viewport| {
             shown.show_rows(ui, body, viewport, &mut kept)
         });
         request = request.or(asked.inner);
+        if self.focus == TableFocus::Taken || shown.response.gained_focus() {
+            ui.scroll_to_rect(rect, None);
+        }
         state::keep(&ui, id, kept);
         request
     }

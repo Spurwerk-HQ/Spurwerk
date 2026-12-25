@@ -7,9 +7,15 @@ import-xtrackcad-layout-name = XTrackCAD-Anlagen
 import-xtrackcad-layout-description = Öffnet Anlagen aus XTrackCAD als Projekte.
 file-type-xtc = XTrackCAD-Anlage
 file-type-xtce = XTrackCAD-Anlage mit Anhängen
+file-type-xti = XTrackCAD-Teilanlage
+file-type-xtc-backup = XTrackCAD-Sicherung einer Anlage
 import-wintrack-name = WinTrack-Pläne
 import-wintrack-description = Öffnet Pläne aus WinTrack als Projekte.
 file-type-tra = WinTrack-Plan
+
+import-omrif-name = OMRIF-Pläne
+import-omrif-description = Öffnet Pläne als Projekte, die andere Programme als OMRIF exportiert haben.
+file-type-omrif = OMRIF-Plan
 
 command-import-layout = Anlage importieren …
 layout-title = Anlage importieren
@@ -40,11 +46,13 @@ layout-problems = { $count ->
     [one] { $count } Stelle der Datei braucht deine Aufmerksamkeit. Sie steht am Anfang der Liste.
    *[other] { $count } Stellen der Datei brauchen deine Aufmerksamkeit. Sie stehen am Anfang der Liste.
 }
+layout-only-vehicles = { $name } enthält keine Anlage, aber Fahrzeuge. Du kannst sie in deine Sammlung aufnehmen.
 layout-list = Inhalt der Datei
 layout-entry = In der Datei
 layout-count = Anzahl
 layout-result = Ergebnis
 layout-open = Als Projekt öffnen
+layout-choose-vehicles = Fahrzeuge wählen …
 
 ## The first column of that list
 
@@ -54,20 +62,20 @@ layout-whole-file = Ganze Datei
 layout-piece = { $number } – { $name }
 layout-suggested = { $piece }, vermutlich { $brand } { $number }
 layout-nameless = Gleis ohne Namen
-layout-heights = Höhen
-layout-buildings = Gebäude
 layout-vehicles = Fahrzeuge
+layout-heights = Höhen neben dem Gleis
+layout-vehicle-values = Preise, Zustand und Daten von Fahrzeugen
 layout-controls = Signale und Steuerung
 layout-drawings = Zeichnungen und Texte
 layout-notes = Notizen
 layout-markers = Markierungen für Gebäude und andere Objekte
 layout-unseen-drawings = Zeichnungen ohne Sichtbares
-layout-drawing-groups = Gruppen von Zeichnungen
-layout-line-meaning = Tischkanten und Unterbau
+layout-timber = Maße von Unterbauteilen
 layout-text-frames = Rahmen von Texten
 layout-text-look = Schrift und Größe von Texten
 layout-track-look = Aussehen von Gleisen
 layout-layer-settings = Einstellungen von Ebenen
+layout-attachments = Bilder und Dokumente in der Datei
 layout-room = Größe des Raums
 layout-view = Ansicht des Plans
 layout-other = Anderer Inhalt
@@ -81,6 +89,8 @@ layout-free = Freies Gleis
 layout-derived = Freies Gleis, zwischen den Enden gezeichnet
 layout-taken-over = Wird übernommen
 layout-left-out = Wird ausgelassen
+layout-vehicles-offered = Du wählst sie danach für die Sammlung aus
+layout-vehicles-left-out = Werden ausgelassen; die Sammlung lässt sich nicht ändern
 layout-unshaped = Kein Gleis passt zu den Enden; das Stück wird ausgelassen
 layout-missing-document = Das Dokument { $name } fehlt in der Datei; hänge es an die Notiz an
 layout-cut-off = Die Datei endet zu früh; der Rest fehlt
@@ -98,4 +108,4 @@ layout-broken-ways = Das Gleis verfehlt seine Enden; es wird zwischen ihnen neu 
 
 ## A layout that cannot be opened
 
-layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD und Pläne aus WinTrack.
+layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD, Pläne aus WinTrack und OMRIF-Pläne.

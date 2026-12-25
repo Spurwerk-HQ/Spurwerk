@@ -73,6 +73,15 @@ enum Problem {
     OutOfRange,
 }
 
+/// What becomes of an empty field.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Emptied {
+    /// It has no value.
+    Taken,
+    /// It is an error like any other text that is no number.
+    Refused,
+}
+
 /// How many steps Page Up and Page Down go.
 const LARGE_STEPS: f64 = 10.0;
 
@@ -125,6 +134,28 @@ impl<'a> NumberField<'a> {
     /// Returns the new value once the user commits a change with Enter, by leaving the field or
     /// with an arrow key. Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: Option<f64>) -> Option<f64> {
+        self.follow(ui, kit, value, Emptied::Refused).flatten()
+    }
+
+    /// As [`show`](Self::show), but the user can also empty the field.
+    ///
+    /// Returns `Some(None)` once the user commits an empty field that had a value.
+    pub fn show_clearable(self, ui: &mut Ui, kit: &Kit, value: Option<f64>) -> Option<Option<f64>> {
+        self.follow(ui, kit, value, Emptied::Taken)
+    }
+
+    /// The value that the user commits, if it is another one.
+    #[expect(
+        clippy::option_option,
+        reason = "no change differs from the change to no value"
+    )]
+    fn follow(
+        self,
+        ui: &mut Ui,
+        kit: &Kit,
+        value: Option<f64>,
+        emptied: Emptied,
+    ) -> Option<Option<f64>> {
         let id = ui.make_persistent_id(self.key);
         self.label.show(ui, kit, id, |ui, label_id| {
             let shown = value.map_or_else(String::new, |value| self.text.write(value));
@@ -166,11 +197,16 @@ impl<'a> NumberField<'a> {
             }
 
             let is_done = !response.has_focus() || keys::is_pressed(ui, Key::Enter);
-            let mut committed = stepped;
+            let mut committed = stepped.map(Some);
             if stepped.is_none() && is_done && draft.typed != shown {
-                match self.check(&draft.typed) {
-                    Ok(number) => committed = Some(number),
-                    Err(problem) => draft.problem = Some(problem),
+                let is_emptied = draft.typed.trim().is_empty();
+                if emptied == Emptied::Taken && is_emptied {
+                    committed = Some(None);
+                } else {
+                    match self.check(&draft.typed) {
+                        Ok(number) => committed = Some(Some(number)),
+                        Err(problem) => draft.problem = Some(problem),
+                    }
                 }
             }
             self.expose(ui, id, value);
@@ -183,7 +219,7 @@ impl<'a> NumberField<'a> {
             if committed.is_none() && draft.typed != shown {
                 state::keep(ui, id, draft);
             }
-            committed.filter(|number| Some(*number) != value)
+            committed.filter(|number| *number != value)
         })
     }
 

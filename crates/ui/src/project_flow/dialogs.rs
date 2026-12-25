@@ -22,17 +22,18 @@ use crate::export_dialog::ExportDialog;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Answer;
-use crate::project_flow::Goal;
-use crate::project_flow::Next;
-use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Answer;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Next;
+use crate::project_flow::step::Notice;
+use crate::project_flow::step::Step;
 use crate::project_list_dialog::ProjectListDialog;
 use crate::project_text;
 use crate::version_dialog;
 use crate::version_dialog::Recovery;
 use crate::version_dialog::VersionDialog;
+use crate::version_dialog::VersionSubject;
 
 impl ProjectFlow {
     pub(super) fn export_dialog(
@@ -115,13 +116,18 @@ impl ProjectFlow {
         translator: &Translator,
         mut dialog: VersionDialog,
     ) -> Step {
-        let versions = &self.desk.state().versions;
+        let subject = dialog.subject();
+        let state = self.desk.state();
+        let versions = match subject {
+            VersionSubject::Projects => &state.versions,
+            VersionSubject::Collection => &state.collection.versions,
+        };
         match dialog.show(ui, kit, translator, versions) {
             DialogOutcome::Open => Step::Listing(dialog),
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(version) => {
                 ui.request_repaint();
-                self.desk.ask(ProjectRequest::OpenVersion(version));
+                self.desk.ask(subject.open(version));
                 Step::Opening
             }
         }
@@ -151,17 +157,17 @@ impl ProjectFlow {
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
-        version: &KeptVersion,
+        (subject, version): (VersionSubject, &KeptVersion),
     ) -> bool {
-        match version_dialog::offer(ui, kit, translator, version) {
+        match version_dialog::offer(ui, (kit, translator), subject, version) {
             DialogOutcome::Open => return true,
             DialogOutcome::Cancelled => {}
             DialogOutcome::Chosen(Recovery::Open) => {
-                self.desk.ask(ProjectRequest::OpenVersion(version.key));
+                self.desk.ask(subject.open(version.key));
                 self.step = Step::Opening;
             }
             DialogOutcome::Chosen(Recovery::GiveUp) => {
-                self.desk.ask(ProjectRequest::GiveUp(version.key));
+                self.desk.ask(subject.give_up(version.key));
             }
         }
         ui.request_repaint();
@@ -182,9 +188,9 @@ impl ProjectFlow {
                 let project = &self.desk.state().project;
                 project_text::obstacle(*obstacle, articles, project, translator)
             }
-            Notice::LeftUnsaved(version) => {
+            Notice::LeftUnsaved(subject, version) => {
                 return self
-                    .recovery_dialog(ui, kit, translator, version)
+                    .recovery_dialog(ui, kit, translator, (*subject, version))
                     .then_some(notice);
             }
         };
@@ -236,9 +242,11 @@ impl ProjectFlow {
             | ProjectNotice::CatalogueNotSaved(_)
             | ProjectNotice::CatalogueUnread(_)
             | ProjectNotice::LayoutNotImported(..)
+            | ProjectNotice::VehiclesNotImported(..)
             | ProjectNotice::ListNotImported(..)
             | ProjectNotice::PricesNotSaved(_)
-            | ProjectNotice::PricesUnread => None,
+            | ProjectNotice::PricesUnread
+            | ProjectNotice::Collection(_) => None,
         }
     }
 }

@@ -211,6 +211,7 @@ impl ProjectDesk for FakeDesk {
                 format!("{} languages", languages.iter().count())
             }
             ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
+            ProjectRequest::ReadVehicles(file) => format!("read vehicles in {}", file.name()),
             ProjectRequest::OpenLayout(layout, Suggestions::Unconfirmed) => {
                 format!("open layout {}", layout.name)
             }
@@ -234,6 +235,7 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::ChangePrices(command) => prices::change(&command),
             ProjectRequest::UndoPrices => "undo in the prices".to_owned(),
             ProjectRequest::RedoPrices => "redo in the prices".to_owned(),
+            ProjectRequest::Collection(request) => collection::request(&request),
         };
         self.files.change(|content| content.requests.push(text));
     }
@@ -311,7 +313,7 @@ impl Window {
     }
 
     /// Closes the window as the desktop does; returns what the window answers.
-    fn close(&mut self) -> Vec<ViewportCommand> {
+    pub(super) fn close(&mut self) -> Vec<ViewportCommand> {
         let input = self.harness.input_mut();
         let viewport = input.viewports.entry(input.viewport_id).or_default();
         viewport.events.push(eframe::egui::ViewportEvent::Close);

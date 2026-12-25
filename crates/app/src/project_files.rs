@@ -14,6 +14,7 @@ use spwk_l10n::api::Languages;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedList;
+use spwk_ports_interchange::api::ImportedVehicles;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
@@ -35,6 +36,10 @@ use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::catalogue_keeper::ChangedCatalogue;
 use crate::catalogue_keeper::ReadLayout;
+use crate::collection_keeper::CollectionJob;
+use crate::collection_keeper::CollectionKeeper;
+use crate::collection_keeper::CollectionResult;
+use crate::collection_keeper::FoundCollection;
 use crate::exporters::Exporters;
 use crate::file_problem::FileProblem;
 use crate::list_importers::ListImporters;
@@ -44,6 +49,8 @@ use crate::model::Message;
 use crate::price_keeper::ChangedPrices;
 use crate::price_keeper::PriceChange;
 use crate::price_keeper::PriceKeeper;
+use crate::vehicle_importers::VehicleImporters;
+use crate::version_keeper::KeptVersions;
 use crate::version_keeper::VersionKeeper;
 
 /// The most columns and rows of an image on the screen.
@@ -121,6 +128,8 @@ pub(crate) enum FileJob {
     Preview(ComponentId, FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
+    /// Reads the vehicles in a file of another program.
+    ReadVehicles(FileLocation),
     /// Changes the Catalogue.
     Change(CatalogueChange),
     /// Sets documents in one of these languages from now on.
@@ -129,6 +138,8 @@ pub(crate) enum FileJob {
     ReadList(ListRequest),
     /// Changes the prices of the user.
     ChangePrices(PriceChange),
+    /// Works with the Collection.
+    Collection(CollectionJob),
 }
 
 /// What the earlier versions have to follow.
@@ -138,7 +149,7 @@ pub(crate) enum VersionNote {
     Autosave(Autosave),
     /// The Project with this number is put away, with its changes saved or not wanted.
     Left(u64),
-    /// Every open Project is put away like that.
+    /// Every open Project is put away like that, and the Collection too.
     AllLeft,
     /// The Project with this number is again as its file holds it.
     Undone(u64),
@@ -154,6 +165,7 @@ pub(crate) struct Start {
     pub(crate) unread: UnreadSets,
     /// The prices, or that their file cannot be used.
     pub(crate) prices: Result<Arc<PriceList>, UnreadPrices>,
+    pub(crate) collection: FoundCollection,
 }
 
 /// What became of a job.
@@ -183,12 +195,16 @@ pub(crate) enum FileResult {
     Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
     /// This is the layout in the file.
     LayoutRead(FileLocation, Result<Box<ReadLayout>, FileProblem>),
+    /// These are the vehicles in the file.
+    VehiclesRead(FileLocation, Result<ImportedVehicles, FileProblem>),
     /// The Catalogue after a change, if it was made.
     Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
     /// This is the list in the file.
     ListRead(ListRequest, Result<ImportedList, FileProblem>),
     /// The prices after a change, if it was made.
     PricesChanged(Result<ChangedPrices, FileProblem>),
+    /// What became of a job with the Collection.
+    Collection(CollectionResult),
 }
 
 /// What the thread works with.
@@ -200,7 +216,9 @@ pub(crate) struct FileWorker<'a> {
     pub(crate) versions: VersionKeeper<'a>,
     pub(crate) catalogue: CatalogueKeeper<'a>,
     pub(crate) lists: ListImporters,
+    pub(crate) vehicles: VehicleImporters,
     pub(crate) prices: PriceKeeper<'a>,
+    pub(crate) collection: CollectionKeeper<'a>,
 }
 
 impl FileWorker<'_> {
@@ -215,7 +233,10 @@ impl FileWorker<'_> {
         let mut result = FileResult::Started(start);
         loop {
             // The program may be ending.
-            let versions = self.versions.versions();
+            let versions = KeptVersions {
+                projects: self.versions.versions(),
+                collection: self.collection.versions(),
+            };
             let _received = done.send(Message::File(Box::new(result), versions));
             let Ok(job) = waiting.recv() else {
                 return;
@@ -304,11 +325,8 @@ impl FileWorker<'_> {
                 self.note("layout not imported", read.as_ref().err());
                 FileResult::LayoutRead(file, read.map(Box::new))
             }
-            FileJob::Change(change) => {
-                let changed = self.catalogue.change(change.clone());
-                self.note("Catalogue not changed", changed.as_ref().err());
-                FileResult::Changed(change, changed)
-            }
+            FileJob::ReadVehicles(file) => self.read_vehicles(file),
+            FileJob::Change(change) => self.change_catalogue(change),
             FileJob::ReadList(request) => {
                 let read = self.lists.read(self.files, &request);
                 self.note("list not imported", read.as_ref().err());
@@ -319,14 +337,33 @@ impl FileWorker<'_> {
                 self.note("prices not changed", changed.as_ref().err());
                 FileResult::PricesChanged(changed)
             }
+            FileJob::Collection(job) => FileResult::Collection(self.collection.run(job)),
         }
+    }
+
+    fn read_vehicles(&mut self, file: FileLocation) -> FileResult {
+        let read = self.vehicles.read(self.files, &file);
+        self.note("vehicles not imported", read.as_ref().err());
+        FileResult::VehiclesRead(file, read)
+    }
+
+    fn change_catalogue(&mut self, change: CatalogueChange) -> FileResult {
+        let changed = self.catalogue.change(change.clone());
+        self.note("Catalogue not changed", changed.as_ref().err());
+        FileResult::Changed(change, changed)
     }
 
     fn note_version(&mut self, note: VersionNote) {
         match note {
-            VersionNote::Autosave(autosave) => self.versions.set(autosave),
+            VersionNote::Autosave(autosave) => {
+                self.versions.set(autosave);
+                self.collection.set(autosave);
+            }
             VersionNote::Left(opening) => self.versions.leave(opening),
-            VersionNote::AllLeft => self.versions.leave_all(),
+            VersionNote::AllLeft => {
+                self.versions.leave_all();
+                self.collection.leave();
+            }
             VersionNote::Undone(opening) => self.versions.undone(opening),
             VersionNote::GivenUp(version) => self.versions.give_up(version),
         }

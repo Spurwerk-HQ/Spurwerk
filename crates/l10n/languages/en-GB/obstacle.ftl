@@ -15,6 +15,8 @@ obstacle-newer-parts = A newer version of Spurwerk wrote this Project, and a cop
 obstacle-not-in-build = This build of Spurwerk cannot do that.
 # Every command that changes the Project, while the Project is open for viewing only.
 obstacle-read-only = This Project can only be looked at.
+# The commands that change the Collection, the user's own vehicles, while its file is damaged or from another version of the program.
+obstacle-collection-read-only = The Collection cannot be changed.
 # Every command that works on the track plan. "Plan" is the name of a workspace, shown as a tab.
 obstacle-other-workspace = Works only in the workspace Plan.
 # The command "Paste".

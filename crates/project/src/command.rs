@@ -14,6 +14,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::BedChange;
 use spwk_track::api::BridgeKind;
 use spwk_track::api::Cutting;
 use spwk_track::api::DrawingShape;
@@ -21,6 +22,7 @@ use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::NewPiece;
+use spwk_track::api::Purpose;
 use spwk_track::api::Refit;
 use spwk_track::api::Refusal;
 
@@ -88,6 +90,15 @@ pub enum Command {
         /// What it shows and where.
         shape: DrawingShape,
     },
+    /// Lets a drawing object stand for something else.
+    SetPurpose {
+        /// The object.
+        object: ObjectId,
+        /// What it stands for.
+        purpose: Purpose,
+    },
+    /// Puts the figures of groups in the place of the groups.
+    Ungroup(BTreeSet<ObjectId>),
     /// Adds a file to a note.
     Attach {
         /// The note.
@@ -121,6 +132,15 @@ pub enum Command {
     Disconnect(EndpointRef),
     /// Insulates the joint at an endpoint, or makes it conduct, as seen from there.
     Insulate(EndpointRef, Insulation),
+    /// Sets the height of an endpoint and of the one joined to it, or leaves it to the track around.
+    SetHeight(EndpointRef, Option<Length>),
+    /// Changes one property of what track lies on.
+    ChangeBed {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// The property with its new value.
+        change: BedChange,
+    },
     /// Parts pieces from each other and from all others.
     Separate(BTreeSet<ObjectId>),
     /// Closes the gap between two endpoints with free track, no tighter than the settings allow.

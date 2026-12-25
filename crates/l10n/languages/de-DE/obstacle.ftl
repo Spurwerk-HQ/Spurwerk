@@ -9,6 +9,7 @@ obstacle-one-project = Es ist kein anderes Projekt offen.
 obstacle-newer-parts = Eine neuere Version von Spurwerk hat dieses Projekt geschrieben, und eine Kopie verlöre, was diese Version nicht lesen kann.
 obstacle-not-in-build = Diese Ausgabe von Spurwerk kann das nicht.
 obstacle-read-only = Dieses Projekt lässt sich nur ansehen.
+obstacle-collection-read-only = Die Sammlung lässt sich nicht ändern.
 obstacle-other-workspace = Geht nur im Arbeitsbereich Planen.
 obstacle-nothing-copied = Bisher ist nichts kopiert.
 obstacle-no-layer = Jede Ebene ist ausgeblendet oder gesperrt, daher nimmt keine neue Objekte auf.

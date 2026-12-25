@@ -18,6 +18,7 @@ When the file is written, a message at the lower right says so. It goes by itsel
 | PNG | Web pages, messages and photo prints | Track plan as a picture |
 | CSV | Spreadsheets | Parts list |
 | JSON | Other programs | Parts list |
+| OMRIF | Other programs for planning and running a layout | The track with its joints, heights and insulated sections |
 
 To print, write a PDF and print it from your PDF viewer. Choose there the size *100 %* or *Actual size*, so
 that the scale on the paper is right.
@@ -52,6 +53,16 @@ below it, followed by the images that you attached to them. If you do not want t
 of the notes* off. SVG and PNG hold only one page and leave the notes out.
 
 Switch *Layers in their colours* off for a printer without colour. All track is black then.
+
+## The track for other programs {#omrif}
+
+OMRIF, the *Open Model Railroad Interchange Format*, is made to pass track on between programs. The file has
+the ending `.omrif`. Another program sees each piece with its shape, its joints, its height, whether it is
+hidden or on a bridge, and which track an insulated joint separates.
+
+The format cannot hold everything. In place of the preview, the dialog lists what your Project loses in the
+file, such as the articles, the layers and the drawings. So keep your Project as well; the file does not
+replace it.
 
 ## The title {#title}
 

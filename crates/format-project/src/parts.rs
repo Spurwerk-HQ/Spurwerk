@@ -14,16 +14,18 @@ use spwk_project::api::Project;
 use spwk_project::api::ProjectSettings;
 use spwk_track::api::TrackPlan;
 
-use crate::migration::History;
 use crate::parts::articles::ArticlesPart;
 use crate::parts::settings::ProjectPart;
 use crate::parts::track::TrackPart;
+use spwk_format_container::api::History;
 
 pub(crate) mod articles;
 mod drawing;
 mod drawing_look;
+mod height;
 mod id;
 mod imported;
+mod purpose;
 pub(crate) mod settings;
 pub(crate) mod track;
 

@@ -15,6 +15,7 @@ and [ADR-0016](../adr/0016-one-main-repository-and-satellites.md).
 | Interface | Version | Publication |
 |---|---|---|
 | [Project format](project/1/README.md), the `.spwk` file | container 1, every part 1 | Pre-release draft, decided in [ADR-0005](../adr/0005-project-file-zip-with-versioned-json.md). May change until release 1.0; a pre-release opens only its own files. |
+| [Collection format](collection/1/README.md), the file of what the user owns | container 1, every part 1 | Pre-release draft, decided in [ADR-0023](../adr/0023-collection-as-a-container-of-json-parts.md). May change until release 1.0; a pre-release opens only its own files. |
 | [Catalogue data sets](catalogue/1/README.md) as JSON | 1 | Pre-release draft, decided in [ADR-0054](../adr/0054-catalogue-as-json-data-sets-per-manufacturer.md). May change until release 1.0. |
 | [Parts list](parts-list/1/README.md) as JSON and CSV | 1 | Pre-release draft, profiles decided in [ADR-0013](../adr/0013-written-formats-follow-their-standards-pdf-2-0.md). May change until release 1.0. |
 | [Parts of a list from a file](listed-parts/1/README.md) and their comparison with the plan as CSV | 1 | Pre-release draft, profiles decided in [ADR-0013](../adr/0013-written-formats-follow-their-standards-pdf-2-0.md). May change until release 1.0. |

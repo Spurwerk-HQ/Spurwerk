@@ -11,6 +11,8 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
+use crate::easement::Easement;
+use crate::segment_kind::SegmentKind;
 use crate::words::Words;
 
 /// The kinds of lines that draw something beside the track.
@@ -18,7 +20,7 @@ const DRAWING: &str = "ABFGHLMQYZ";
 /// The kinds of lines that only tell something.
 const REMARKS: &str = "DTUX";
 /// The lines around arcs that only approximate the curve before them.
-const APPROXIMATION: [&str; 2] = ["SUBSEGS", "SUBSEND"];
+pub(crate) const APPROXIMATION: [&str; 2] = ["SUBSEGS", "SUBSEND"];
 
 /// A position of the moving parts with the ways that are open in it.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,13 +30,37 @@ pub(crate) struct Path {
     pub(crate) ways: Vec<Vec<isize>>,
 }
 
+/// A line that the paths count.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Part {
+    Track(Curve),
+    /// Track without a length.
+    Point,
+    /// Something that is no track.
+    Drawing,
+}
+
+impl Part {
+    fn track(curve: Option<Curve>) -> Self {
+        curve.map_or(Self::Point, Self::Track)
+    }
+
+    /// Its curve, if it has one.
+    pub(crate) const fn curve(&self) -> Option<&Curve> {
+        match self {
+            Self::Track(curve) => Some(curve),
+            Self::Point | Self::Drawing => None,
+        }
+    }
+}
+
 /// Track in millimetres about its origin.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct TrackBody {
     /// The endpoints, looking away from the track.
     pub(crate) endpoints: Vec<Pose>,
-    /// Everything that is drawn, as the paths count it; only track has a curve.
-    pub(crate) parts: Vec<Option<Curve>>,
+    /// Everything that is drawn, as the paths count it.
+    pub(crate) parts: Vec<Part>,
     pub(crate) paths: Vec<Path>,
     is_approximation: bool,
 }
@@ -42,42 +68,56 @@ pub(crate) struct TrackBody {
 impl TrackBody {
     /// Adds what a line says; `None` if it cannot be read.
     pub(crate) fn add(&mut self, line: &str) -> Option<()> {
-        let mut words = Words::new(line);
-        let kind = words.word()?;
-        if APPROXIMATION.contains(&kind) {
+        let line = line.trim_start();
+        if APPROXIMATION.contains(&line.trim_end()) {
             self.is_approximation = !self.is_approximation;
             return Some(());
         }
         if self.is_approximation {
             return Some(());
         }
-        let letter = kind.chars().next()?;
-        // From version 3 on a height follows every point.
-        let has_heights = kind
-            .get(letter.len_utf8()..)
-            .and_then(|version| version.parse::<u32>().ok())
-            .is_some_and(|version| version >= 3);
-        match letter {
-            'E' => self.endpoints.push(endpoint(&mut words)?),
-            'S' => self.parts.push(Some(straight(&mut words, has_heights)?)),
-            'C' => {
-                skip_stroke(&mut words)?;
+        if is_corner(line) {
+            return Some(());
+        }
+        let words = &mut Words::new(line);
+        let kind = SegmentKind::read(words)?;
+        let has_heights = kind.has_heights();
+        match kind.letter {
+            'E' => self.endpoints.push(endpoint(words)?),
+            'S' => {
+                skip_stroke(words)?;
+                let start = point_of(words, has_heights)?;
+                let end = point_of(words, has_heights)?;
                 self.parts
-                    .push(Some(Arc::read(&mut words, has_heights)?.curve()?));
+                    .push(Part::track(Curve::between(start, end).ok()));
+            }
+            'C' => {
+                skip_stroke(words)?;
+                let arc = Arc::read(words, has_heights)?;
+                self.parts.push(Part::track(arc.curve()));
+            }
+            'J' => {
+                skip_stroke(words)?;
+                let easement = Easement::read(words, has_heights)?;
+                self.parts.push(Part::track(easement.curve()));
             }
             'W' => {
-                skip_stroke(&mut words)?;
-                self.parts.push(Some(bezier(&mut words)?));
+                skip_stroke(words)?;
+                self.parts.push(Part::Track(bezier(words)?));
             }
-            'P' => self.paths.push(path(&mut words)?),
-            // The points of the polygon in the lines before.
-            letter if letter.is_ascii_digit() || "-.".contains(letter) => {}
-            letter if DRAWING.contains(letter) => self.parts.push(None),
+            'P' => self.paths.push(path(words)?),
+            letter if DRAWING.contains(letter) => self.parts.push(Part::Drawing),
             letter if REMARKS.contains(letter) => {}
             _ => return None,
         }
         Some(())
     }
+}
+
+/// Whether the line is a corner of the polygon in a line before.
+pub(crate) fn is_corner(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with(|letter: char| letter.is_ascii_digit() || "-.".contains(letter))
 }
 
 /// The curve with the next four points, which never have heights.
@@ -99,13 +139,6 @@ fn skip_stroke(words: &mut Words<'_>) -> Option<()> {
 pub(crate) fn endpoint(words: &mut Words<'_>) -> Option<Pose> {
     let [x, y, bearing] = words.numbers()?;
     Some(Pose::new(point(x, y), direction(bearing)))
-}
-
-fn straight(words: &mut Words<'_>, has_heights: bool) -> Option<Curve> {
-    skip_stroke(words)?;
-    let start = point_of(words, has_heights)?;
-    let end = point_of(words, has_heights)?;
-    Curve::between(start, end).ok()
 }
 
 /// An arc about a centre, which begins at a bearing seen from there and turns clockwise.
@@ -143,12 +176,13 @@ impl Arc {
     }
 }
 
-/// A name and the numbers of the curves, with zeros between the ways.
+/// A name and the numbers of the curves, with zeros between the ways. The numbers end where
+/// something else begins.
 fn path(words: &mut Words<'_>) -> Option<Path> {
     let name = words.quoted()?.into_owned();
     let mut ways = vec![Vec::new()];
-    while let Some(word) = words.word() {
-        match (word.parse().ok()?, ways.last_mut()) {
+    while let Some(number) = words.flags() {
+        match (isize::try_from(number).ok()?, ways.last_mut()) {
             (0, _) => ways.push(Vec::new()),
             (number, Some(way)) => way.push(number),
             (_, None) => return None,
@@ -194,7 +228,7 @@ mod tests {
         ] {
             assert_eq!(body.add(line), Some(()), "{line}");
         }
-        let [Some(curve), Some(_)] = body.parts.as_slice() else {
+        let [Part::Track(curve), Part::Track(_)] = body.parts.as_slice() else {
             panic!("{body:?}");
         };
         let end = curve.end();

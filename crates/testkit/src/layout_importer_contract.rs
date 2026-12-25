@@ -10,7 +10,7 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
-use spwk_track::api::NewDrawing;
+use spwk_track::api::is_height;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -112,13 +112,20 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
         &pieces.all(|piece| piece.layer < layout.layers.len()),
         &true,
     )?;
+    let mut pieces = layout.pieces.iter();
+    expect(
+        "every height makes sense and belongs to an end that is there",
+        &pieces.all(|piece| {
+            let ends = piece.shape.ends().len();
+            let mut heights = piece.heights.iter();
+            heights.all(|(end, height)| *end < ends && is_height(*height))
+        }),
+        &true,
+    )?;
     let mut drawings = layout.drawings.iter();
     expect(
         "every drawing makes sense and lies on a layer that is there",
-        &drawings.all(|drawing| {
-            let NewDrawing { shape, look } = &drawing.drawing;
-            drawing.layer < layout.layers.len() && shape.is_valid() && look.is_valid()
-        }),
+        &drawings.all(|drawing| drawing.layer < layout.layers.len() && drawing.drawing.is_valid()),
         &true,
     )?;
     let mut kinds = layout.problems.iter().map(|problem| &problem.kind);
@@ -130,12 +137,12 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
         &false,
     )?;
     let mut ends = BTreeSet::new();
-    let mut joined = layout.joints.iter().flatten();
+    let mut joined = layout.joints.iter().flat_map(|joint| joint.ends);
     expect(
         "an end belongs to one joint and to a piece",
         &joined.all(|end| {
             let piece = layout.pieces.get(end.piece);
-            piece.is_some_and(|piece| end.end < piece.shape.ends().len()) && ends.insert(*end)
+            piece.is_some_and(|piece| end.end < piece.shape.ends().len()) && ends.insert(end)
         }),
         &true,
     )

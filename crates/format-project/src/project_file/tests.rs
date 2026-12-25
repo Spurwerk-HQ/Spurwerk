@@ -6,6 +6,19 @@ use std::env;
 use glam::DVec2;
 use proptest::prelude::*;
 use spwk_attachment::api::Attachment;
+use spwk_format_container::api::Entry;
+use spwk_format_container::api::History;
+use spwk_format_container::api::LARGEST_PARTS;
+use spwk_format_container::api::MigrationFailed;
+use spwk_format_container::api::Owner;
+use spwk_format_container::api::Part;
+use spwk_format_container::api::compress;
+use spwk_format_container::api::decompress;
+use spwk_format_container::api::read_archive;
+use spwk_format_container::api::write_archive;
+use spwk_ports_storage::api::Access;
+use spwk_ports_storage::api::PartProblem;
+use spwk_ports_storage::api::PartReport;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
@@ -18,10 +31,7 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 
-use spwk_ports_storage::api::PartReport;
-
 use super::*;
-use crate::migration::MigrationFailed;
 use crate::parts::ATTACHMENTS;
 use crate::parts::PROJECT;
 use crate::parts::TRACK;
@@ -60,7 +70,7 @@ fn the_samples_of_the_fuzz_target_are_whole_files() {
 type Entries = Vec<(String, Vec<u8>)>;
 
 fn entries(file: &[u8]) -> Entries {
-    let entries = archive::read(file).unwrap().into_iter();
+    let entries = read_archive(file).unwrap().into_iter();
     entries
         .map(|entry| (entry.name.to_owned(), entry.content.to_vec()))
         .collect()
@@ -69,13 +79,9 @@ fn entries(file: &[u8]) -> Entries {
 fn archived(entries: &Entries) -> Vec<u8> {
     let entries: Vec<_> = entries
         .iter()
-        .map(|(name, content)| Entry {
-            name,
-            content,
-            is_intact: true,
-        })
+        .map(|(name, content)| Entry::new(name, content))
         .collect();
-    archive::write(&entries).unwrap()
+    write_archive(&entries).unwrap()
 }
 
 /// The sample file after `change` was made to its entries.
@@ -138,7 +144,7 @@ fn a_damaged_part_leaves_the_others() {
 
 #[test]
 fn articles_of_a_damaged_part_are_lost_but_their_pieces_stay() {
-    let file = changed(|entries| entries[2].1 = frame::compress(b"{}").unwrap());
+    let file = changed(|entries| entries[2].1 = compress(b"{}").unwrap());
     let opened = read(&file).unwrap();
     let mut used = opened.scope.used_articles();
     assert!(used.all(|article| matches!(article, ArticleUse::Lost(_))));
@@ -182,7 +188,7 @@ fn a_newer_part_is_read_as_far_as_it_is_known() {
 
     let unknown = read(&changed(|entries| {
         newer(entries);
-        entries[3].1 = frame::compress(br#"{"tunnels":[]}"#).unwrap();
+        entries[3].1 = compress(br#"{"tunnels":[]}"#).unwrap();
     }));
     let report = PartReport {
         part: TRACK,
@@ -208,11 +214,11 @@ fn an_earlier_part_is_carried_over_and_saved_in_the_present_version() {
     let sample = sample_file();
     let expected = read(&sample).unwrap().scope;
     let earlier = changed(|entries| {
-        let json = frame::decompress(&entries[1].1).unwrap();
+        let json = decompress(&entries[1].1).unwrap();
         let json = String::from_utf8(json)
             .unwrap()
             .replace("\"title\"", "\"name\"");
-        entries[1].1 = frame::compress(json.as_bytes()).unwrap();
+        entries[1].1 = compress(json.as_bytes()).unwrap();
     });
     let mut storage = ProjectFile::with_histories(VERSION, RENAMED_TITLE);
     let opened = storage.read(&earlier).unwrap();
@@ -243,7 +249,7 @@ fn a_part_that_cannot_be_carried_over_is_reported_and_the_file_not_replaced() {
 
 #[test]
 fn parts_of_extensions_stay_as_they_are() {
-    let frame = frame::compress(b"anything").unwrap();
+    let frame = compress(b"anything").unwrap();
     let file = changed(|entries| {
         let part = Part {
             name: "ext/org.example.trees".to_owned(),
@@ -303,8 +309,8 @@ fn a_file_of_another_pre_release_is_refused() {
 
 #[test]
 fn contents_beyond_the_limits_are_refused_before_they_are_unpacked() {
-    let half = vec![b' '; limits::ALL_PARTS / 2];
-    let frame = frame::compress(&half).unwrap();
+    let half = vec![b' '; LARGEST_PARTS / 2];
+    let frame = compress(&half).unwrap();
     let file = changed(|entries| {
         for (_, content) in entries.iter_mut().skip(1) {
             content.clone_from(&frame);
@@ -317,7 +323,7 @@ fn contents_beyond_the_limits_are_refused_before_they_are_unpacked() {
 fn references_that_lead_nowhere_are_damage() {
     let plan = |json: &str| {
         let json = json.to_owned().into_bytes();
-        changed(|entries| entries[3].1 = frame::compress(&json).unwrap())
+        changed(|entries| entries[3].1 = compress(&json).unwrap())
     };
     let layer = r#"{"id":1,"name":"","visible":true,"locked":false,"module":false}"#;
     let piece = r#"{"id":ID,"layer":LAYER,"article":"00000000-0000-4000-8000-000000000000","placement":{"atMm":[0,0],"rotationDeg":0,"mirrored":false},"locked":false}"#;
@@ -422,7 +428,7 @@ fn a_file_tells_nothing_about_its_writer() {
     for project in [layout, with_photo(Alternative::Missing)] {
         let file = storage().write(&project).unwrap();
         for (name, content) in entries(&file) {
-            let content = frame::decompress(&content).unwrap_or(content);
+            let content = decompress(&content).unwrap_or(content);
             for text in &texts {
                 let has_text = content
                     .windows(text.len())
@@ -459,7 +465,7 @@ fn a_damaged_attachment_leaves_the_rest() {
     };
     assert_eq!(opened.access, Access::ReadOnly(vec![report]));
     assert_eq!(opened.scope.track().files().count(), 0);
-    assert_eq!(opened.scope.track().drawings().len(), 8);
+    assert_eq!(opened.scope.track().drawings().len(), 10);
     let copy = storage().write(&opened.scope).unwrap();
     assert_eq!(read(&copy).unwrap().access, Access::Editable);
 }
@@ -503,13 +509,13 @@ proptest! {
         let mut json = if part == 0 {
             entries[0].1.clone()
         } else {
-            frame::decompress(&entries[part].1).unwrap()
+            decompress(&entries[part].1).unwrap()
         };
         for (place, byte) in changes {
             let place = place.index(json.len());
             json[place] = byte;
         }
-        entries[part].1 = if part == 0 { json } else { frame::compress(&json).unwrap() };
+        entries[part].1 = if part == 0 { json } else { compress(&json).unwrap() };
         if let Ok(opened) = read(&archived(&entries)) {
             let written = storage().write(&opened.scope).unwrap();
             let again = read(&written).unwrap().scope;

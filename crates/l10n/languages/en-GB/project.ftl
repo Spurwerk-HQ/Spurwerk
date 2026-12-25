@@ -73,9 +73,16 @@ command-undo = { $edit ->
     [split] Undo split
     [merge] Undo merge
     [insulate] Undo change of insulation
+    [set-height] Undo change of height
+    [change-bed] { $count ->
+        [one] Undo change of the track bed of { $count } piece
+       *[other] Undo change of the track bed of { $count } pieces
+    }
     [reshape] Undo change of shape
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
+    [set-purpose] Undo change of what a drawing object stands for
+    [ungroup] Undo ungrouping
     [attach] Undo attaching a file
     [refit] Undo change of straight track
     [ease] Undo change of easement
@@ -130,9 +137,16 @@ command-redo = { $edit ->
     [split] Redo split
     [merge] Redo merge
     [insulate] Redo change of insulation
+    [set-height] Redo change of height
+    [change-bed] { $count ->
+        [one] Redo change of the track bed of { $count } piece
+       *[other] Redo change of the track bed of { $count } pieces
+    }
     [reshape] Redo change of shape
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing
+    [set-purpose] Redo change of what a drawing object stands for
+    [ungroup] Redo ungrouping
     [attach] Redo attaching a file
     [refit] Redo change of straight track
     [ease] Redo change of easement
@@ -160,7 +174,7 @@ command-redo = { $edit ->
 
 ## Unsaved changes: the question before a Project is put away
 
-# Title of the dialog that asks before unsaved changes are lost: when the user closes a Project or quits.
+# Title of the dialog that asks before unsaved changes of a Project or of the Collection are lost: when the user closes a Project or quits.
 project-unsaved-title = Save changes?
 # Text of that dialog. $name is the name of the Project.
 project-unsaved = { $name } has changes that are not saved.
@@ -334,7 +348,7 @@ version-age = { $unit ->
 recovery-title = Restore unsaved changes?
 # Text of that dialog. $name is the name of the Project, $age is the text of "version-age", such as "5 minutes ago".
 recovery-text = Spurwerk ended before the changes of { $name } were saved. It kept a version { $age }. The file of the Project has not been changed.
-# Button of that dialog: opens the version that was kept.
+# Button of that dialog: opens the version that was kept. Also the button that puts an earlier version of the Collection in its place.
 recovery-open = Restore
 # Button of that dialog: closes it, and the program asks again after the next start.
 recovery-later = Not now

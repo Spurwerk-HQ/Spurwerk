@@ -8,8 +8,12 @@ use std::sync::Arc;
 use glam::DVec2;
 use spwk_geometry::api::Placement;
 use spwk_project::api::Command as Edit;
+use spwk_project::api::Editor;
+use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Laid;
+use spwk_track::api::Purpose;
 use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::Instrument;
 use spwk_ui_canvas::api::Tool;
@@ -40,14 +44,17 @@ impl Window {
 
     /// Types into a field of several lines.
     pub(super) fn write(&mut self, label: &str, text: &str) {
-        let field = self
-            .harness
-            .get_by_role_and_label(Role::MultilineTextInput, label);
+        self.write_in(Role::MultilineTextInput, label, text);
+    }
+
+    /// Writes `text` in a field in place of its text, and leaves the field with Tab.
+    pub(super) fn write_in(&mut self, role: Role, label: &str, text: &str) {
+        let field = self.harness.get_by_role_and_label(role, label);
         field.focus();
         self.harness.run();
         self.press(Modifiers::COMMAND, Key::A);
         self.harness
-            .get_by_role_and_label(Role::MultilineTextInput, label)
+            .get_by_role_and_label(role, label)
             .type_text(text);
         self.harness.run();
         self.press(Modifiers::NONE, Key::Tab);
@@ -139,6 +146,61 @@ fn a_note_leads_to_a_page_of_the_web_or_nowhere() {
     assert_eq!(*window.opened.borrow(), page.map(Page::Web).as_slice());
 }
 
+/// A line that the inspector has made into benchwork with a flat timber of 44 mm.
+fn with_timber(language: &'static str) -> Window {
+    let mut editor = Editor::new(Project::default());
+    let line = Edit::Annotate {
+        shape: Figure::Line.shape(DVec2::ZERO, DVec2::X * 100.0),
+        layer: Project::default().track().layers()[0].id,
+    };
+    editor.execute(line).unwrap();
+    let mut window = Start {
+        project: ProjectState {
+            project: Arc::new(editor.project().clone()),
+            ..ProjectState::default()
+        },
+        preferences: in_language(language),
+        ..Start::default()
+    }
+    .open();
+    window.files.change(|content| content.editor = Some(editor));
+    window.press(Modifiers::COMMAND, Key::A);
+    let purpose = |window: &mut Window| {
+        let state = window.harness.state_mut().project.state();
+        let mut drawings = state.project.track().drawings();
+        drawings.next().unwrap().purpose
+    };
+    let stands_for = window.text("inspector-stands-for");
+    let benchwork = window.text("purpose-benchwork");
+    window.pick_text(&stands_for, &benchwork);
+    assert_eq!(purpose(&mut window), Purpose::Benchwork(None));
+    let label = window.text("inspector-timber-height");
+    let shown = window.value(Role::SpinButton, &label);
+    assert_eq!(shown, Some(window.text("value-not-set")));
+    window.enter_number(&label, "44");
+    let (laid, flat) = (window.text("inspector-laid"), window.text("laid-flat"));
+    window.pick_text(&laid, &flat);
+    let Purpose::Benchwork(Some(timber)) = purpose(&mut window) else {
+        panic!("no timber");
+    };
+    assert_eq!(timber.laid, Laid::Flat);
+    assert!((timber.height.millimetres() - 44.0).abs() < 1e-9);
+    window
+}
+
+#[test]
+fn a_line_becomes_benchwork_of_a_size() {
+    for language in LANGUAGES {
+        with_timber(language);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn benchwork_looks() {
+    let mut window = with_timber("en-GB");
+    draw_alone(|| window.harness.snapshot("benchwork"));
+}
 #[test]
 fn the_inspector_changes_a_drawing_object_and_follows_an_undo() {
     let mut window = with("Rectangle", None);

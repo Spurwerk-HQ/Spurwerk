@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use eframe::egui::Ui;
+use spwk_collection::api::CollectionCommand;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Tabs;
 
@@ -13,6 +14,7 @@ use super::OpenDialog;
 use super::Workbench;
 use super::commands::surroundings;
 use crate::article_dialog::ArticleDialog;
+use crate::collection_desk::CollectionRequest;
 use crate::command::Command;
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
@@ -30,6 +32,7 @@ use crate::parts_file::PartsFileRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::FileCommand;
+use crate::vehicle_list::VehicleRequest;
 use crate::workspace::Workspace;
 
 impl Workbench {
@@ -172,6 +175,18 @@ impl Workbench {
                     self.project.run(ui, command, &self.translator);
                 }
                 ViewRequest::PartsFile(PartsFileRequest::Close) => self.project.close_list(),
+                ViewRequest::Vehicles(VehicleRequest::Describe(form)) => {
+                    self.dialog = Some(OpenDialog::Vehicle(form));
+                }
+                ViewRequest::Vehicles(VehicleRequest::Import) => {
+                    let command = FileCommand::ImportVehicles;
+                    self.project.run(ui, command, &self.translator);
+                }
+                ViewRequest::Vehicles(VehicleRequest::Remove(vehicles)) => {
+                    let edit = CollectionCommand::RemoveVehicles(vehicles);
+                    let request = CollectionRequest::Execute(edit);
+                    self.project.ask(ui, ProjectRequest::Collection(request));
+                }
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;
                     self.project.run(ui, command, &self.translator);

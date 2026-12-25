@@ -220,6 +220,22 @@ fn the_question_waits_until_no_other_dialog_is_open() {
 }
 
 #[test]
+fn the_question_about_the_collection_does_not_forget_the_removal() {
+    let mut project = ProjectState::default();
+    project.collection.changes = Changes::Unsaved;
+    let mut window = Start {
+        project,
+        ..Start::default()
+    }
+    .open();
+    window.start_command("command-remove-data");
+    window.harness.run_steps(3);
+    assert!(window.is_asking());
+    window.activate_button("project-unsaved-discard");
+    assert_eq!(window.harness.state().project.ending(), Ending::RemoveData);
+}
+
+#[test]
 fn removing_all_data_ends_the_program_first() {
     for changes in [Changes::None, Changes::Unsaved] {
         let project = ProjectState {

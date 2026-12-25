@@ -32,6 +32,7 @@ use crate::entry::Entry;
 use crate::parameter_file::MOST_BYTES;
 use crate::parameter_file::ParameterFile;
 use crate::scales;
+use crate::scales::OwnScale;
 use crate::shape;
 
 pub(crate) const TOOL: &str = "XTrackCAD";
@@ -44,6 +45,23 @@ pub struct XtrackcadImporter;
 
 impl CatalogueImporter for XtrackcadImporter {
     fn descriptor(&self) -> CatalogueImporterDescriptor {
+        const FILES: &[FileType] = &[
+            FileType {
+                name: MessageId::new("file-type-xtp"),
+                extension: "xtp",
+                media_type: "text/plain",
+            },
+            FileType {
+                name: MessageId::new("file-type-cus"),
+                extension: "cus",
+                media_type: "text/plain",
+            },
+            FileType {
+                name: MessageId::new("file-type-xtq"),
+                extension: "xtq",
+                media_type: "text/plain",
+            },
+        ];
         CatalogueImporterDescriptor {
             component: ComponentDescriptor {
                 id: ComponentId::new("import-xtrackcad"),
@@ -52,11 +70,7 @@ impl CatalogueImporter for XtrackcadImporter {
                 extension_point: ExtensionPoint::Importer,
                 origin: Origin::BuiltIn,
             },
-            file: FileType {
-                name: MessageId::new("file-type-xtp"),
-                extension: "xtp",
-                media_type: "text/plain",
-            },
+            files: FILES,
         }
     }
 
@@ -69,20 +83,31 @@ impl CatalogueImporter for XtrackcadImporter {
         let ParameterFile {
             title,
             entries,
+            scales,
+            included,
             other_entries,
         } = ParameterFile::read(file)?;
         let source = ThirdPartySource {
             tool: TOOL.to_owned(),
-            collection: title,
+            collection: if title.is_empty() {
+                TOOL.to_owned()
+            } else {
+                title
+            },
             licence: None,
             version,
         };
         let origin = ArticleOrigin::ThirdParty(source.clone());
         let ids = Ids::of(&entries);
         let mut articles = Vec::new();
-        let mut skipped = Vec::new();
+        let unread = included.into_iter().map(|(line, name)| SkippedEntry {
+            name,
+            line,
+            reason: SkipReason::OtherFile,
+        });
+        let mut skipped: Vec<_> = unread.collect();
         for entry in &entries {
-            match track(entry) {
+            match track(entry, &scales) {
                 Ok(track) => articles.push(article(entry, ids.id(entry), track, origin.clone())),
                 Err(reason) => skipped.push(SkippedEntry {
                     name: [
@@ -98,6 +123,7 @@ impl CatalogueImporter for XtrackcadImporter {
                 }),
             }
         }
+        skipped.sort_by_key(|entry| entry.line);
         Ok(ImportedArticles {
             set: ImportedSet::new(source, articles),
             skipped,
@@ -106,11 +132,13 @@ impl CatalogueImporter for XtrackcadImporter {
     }
 }
 
-fn track(entry: &Entry) -> Result<TrackArticle, SkipReason> {
+fn track(entry: &Entry, own: &[OwnScale]) -> Result<TrackArticle, SkipReason> {
     if !entry.is_readable {
         return Err(SkipReason::Unreadable);
     }
-    let (scale, gauge) = scales::scale(&entry.scale).ok_or(SkipReason::Scale)?;
+    let own = own.iter().find(|own| own.name == entry.scale);
+    let scale = scales::scale(&entry.scale).or(own.map(|own| (own.scale, own.gauge)));
+    let (scale, gauge) = scale.ok_or(SkipReason::Scale)?;
     let geometry = shape::geometry(&entry.track).map_err(|_unusable| SkipReason::Shape)?;
     Ok(TrackArticle {
         scale,

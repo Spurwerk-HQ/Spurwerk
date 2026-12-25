@@ -3,6 +3,7 @@
 
 //! The open Projects with their files, as the model thread owns them (04 §5.1).
 
+mod open_collection;
 mod open_project;
 mod problems;
 mod results;
@@ -29,6 +30,7 @@ use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::ProjectState;
 use spwk_ui::api::Work;
 
+use self::open_collection::OpenCollection;
 use self::open_project::OpenProject;
 use crate::catalogue_keeper::CatalogueChange;
 use crate::price_keeper::PriceChange;
@@ -36,6 +38,7 @@ use crate::project_files::FileJob;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
 use crate::project_files::VersionNote;
+use crate::version_keeper::KeptVersions;
 
 /// What the model thread is told.
 #[derive(Debug)]
@@ -43,7 +46,7 @@ pub(crate) enum Message {
     /// The window asks for something.
     Request(ProjectRequest),
     /// A file is read or written, after which there are these earlier versions.
-    File(Box<FileResult>, Arc<[KeptVersion]>),
+    File(Box<FileResult>, KeptVersions),
     /// This is what the checks find in a Project.
     Checked(Arc<Project>, Arc<[Finding]>),
     /// The window is gone.
@@ -78,6 +81,7 @@ pub(crate) struct Model {
     catalogue_history: CatalogueHistory,
     prices: Arc<PriceList>,
     price_history: PriceHistory,
+    collection: OpenCollection,
 }
 
 impl Default for Model {
@@ -96,6 +100,7 @@ impl Default for Model {
             catalogue_history: CatalogueHistory::default(),
             prices: Arc::default(),
             price_history: PriceHistory::default(),
+            collection: OpenCollection::default(),
         }
     }
 }
@@ -144,6 +149,7 @@ impl Model {
             catalogue_history: self.catalogue_history,
             prices: Arc::clone(&self.prices),
             price_history: self.price_history,
+            collection: self.collection.state(),
         }
     }
 
@@ -161,8 +167,23 @@ impl Model {
         self.last_opening += 1;
         self.last_opening
     }
+
     /// Does what the window asks for.
     pub(crate) fn request(&mut self, request: ProjectRequest) -> Reaction {
+        let mut reaction = if let ProjectRequest::Collection(request) = request {
+            self.collection.request(request)
+        } else {
+            self.project_request(request)
+        };
+        let mut jobs = reaction.jobs.iter();
+        if jobs.any(|job| matches!(job, FileJob::Write { .. })) {
+            reaction.jobs.extend(self.collection.save());
+        }
+        self.jobs += reaction.jobs.len();
+        reaction
+    }
+
+    fn project_request(&mut self, request: ProjectRequest) -> Reaction {
         let is_editable = self.shown.access == ProjectAccess::Editable;
         let mut messages = Vec::new();
         let job = match request {
@@ -179,6 +200,7 @@ impl Model {
             ProjectRequest::CloseAll => {
                 self.others.clear();
                 self.close();
+                self.collection.leave();
                 Some(FileJob::Note(VersionNote::AllLeft))
             }
             ProjectRequest::Open(file) => Some(FileJob::Read {
@@ -234,6 +256,7 @@ impl Model {
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
             ProjectRequest::ReadLayout(file) => Some(FileJob::ReadLayout(file)),
+            ProjectRequest::ReadVehicles(file) => Some(FileJob::ReadVehicles(file)),
             ProjectRequest::OpenLayout(layout, suggestions) => {
                 self.open_layout(&layout, suggestions);
                 None
@@ -256,7 +279,6 @@ impl Model {
             | ProjectRequest::Edit(_)
             | _ => None,
         };
-        self.jobs += usize::from(job.is_some());
         Reaction {
             jobs: job.into_iter().collect(),
             messages,
@@ -269,13 +291,14 @@ impl Model {
         (self.autosave.switch == AutosaveSwitch::On).then(|| Duration::from_mins(minutes))
     }
 
-    /// Keeps the unsaved changes of every open Project that no version holds yet.
+    /// Keeps the unsaved changes of every open Project and of the Collection that no version holds
+    /// yet.
     pub(crate) fn autosave(&mut self) -> Vec<FileJob> {
         let is_wanted = self.autosave.switch == AutosaveSwitch::On;
+        let collection = self.collection.autosave(is_wanted);
         let projects = self.projects();
-        projects
-            .filter_map(|project| project.autosave(is_wanted))
-            .collect()
+        let projects = projects.filter_map(|project| project.autosave(is_wanted));
+        projects.chain(collection).collect()
     }
 
     /// Shows a Project that was not open yet, in place of one with which the user has done nothing.
@@ -336,6 +359,7 @@ impl Model {
         }
     }
 }
+
 /// Whether what is exported is there even where parts of the Project are missing.
 const fn is_whole(job: &ExportJob) -> bool {
     match job {

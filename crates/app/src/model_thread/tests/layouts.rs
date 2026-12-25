@@ -36,6 +36,9 @@ fn a_layout_becomes_an_unsaved_project_with_the_name_of_its_file() {
         let before = settled(desk);
         let preview = preview(desk);
         assert_eq!(settled(desk).opening, before.opening);
+        let vehicles = preview.vehicles.as_ref().unwrap();
+        assert_eq!(vehicles.name, "Harbour");
+        assert_eq!(vehicles.read.vehicles.len(), 2);
 
         let opened = ask(
             desk,

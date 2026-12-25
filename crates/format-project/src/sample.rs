@@ -42,6 +42,7 @@ use spwk_track::api::Anchor;
 use spwk_track::api::AnchorPlace;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
+use spwk_track::api::Cover;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingObject;
@@ -49,18 +50,27 @@ use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Frame;
+use spwk_track::api::Group;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::Label;
+use spwk_track::api::Laid;
 use spwk_track::api::Layer;
 use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
 use spwk_track::api::Marker;
+use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
+use spwk_track::api::Profile;
+use spwk_track::api::Purpose;
+use spwk_track::api::Sleepers;
 use spwk_track::api::Source;
+use spwk_track::api::Support;
+use spwk_track::api::Timber;
 use spwk_track::api::Tolerance;
+use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
 
 const LENGTH: f64 = 119.5;
@@ -253,13 +263,10 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
         }),
     ];
     let ids = (11..).filter_map(ObjectId::new);
-    let drawings = ids.zip(shapes).map(|(id, shape)| DrawingObject {
-        id,
-        layer: ground,
-        is_locked: false,
-        shape,
-        look: DrawingLook::default(),
-    });
+    let drawings = shapes.map(NewDrawing::from).into_iter();
+    let drawings = drawings.chain([shed(at(700.0, 300.0)), beam(at(0.0, -200.0))]);
+    let drawings = ids.zip(drawings);
+    let drawings = drawings.map(|(id, drawing)| DrawingObject::new(id, ground, drawing));
     let mut drawings: Vec<_> = drawings.collect();
     drawings[0].layer = hidden;
     drawings[0].is_locked = true;
@@ -268,6 +275,7 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
         line: LineType::DashDot,
         ..DrawingLook::default()
     };
+    drawings[2].purpose = Purpose::TableEdge;
     drawings[6].look = DrawingLook {
         colour: Some(Colour([176, 176, 160])),
         width: LineWidth::Real(mm(3.0)),
@@ -275,6 +283,51 @@ fn drawings([ground, hidden]: [ObjectId; 2], piece: ObjectId) -> Vec<DrawingObje
         is_filled: true,
     };
     drawings
+}
+
+/// The outline of a building with its name.
+fn shed(corner: DVec2) -> NewDrawing {
+    let walls = Frame::between(corner, corner + DVec2::new(90.0, 60.0));
+    let sign = Label {
+        start: Pose::new(corner + DVec2::splat(5.0), Angle::ZERO),
+        text_size: mm(12.0),
+        text: "Lokschuppen".to_owned(),
+    };
+    let walls = NewDrawing {
+        look: DrawingLook {
+            colour: Some(Colour([160, 60, 40])),
+            is_filled: true,
+            ..DrawingLook::default()
+        },
+        ..DrawingShape::Rectangle(walls).into()
+    };
+    let group = Group {
+        figures: vec![walls, DrawingShape::Text(sign).into()],
+        imported_as: Some(Arc::new(ImportedAs {
+            tool: "Example planner".to_owned(),
+            brand: "Example".to_owned(),
+            number: "S-1".to_owned(),
+            name: "Shed".to_owned(),
+        })),
+    };
+    NewDrawing {
+        purpose: Purpose::Building,
+        ..DrawingShape::Group(group).into()
+    }
+}
+
+/// A piece of benchwork.
+fn beam(start: DVec2) -> NewDrawing {
+    let timber = Timber {
+        profile: Profile::LGirder,
+        width: mm(20.0),
+        height: mm(80.0),
+        laid: Laid::OnEdge,
+    };
+    NewDrawing {
+        purpose: Purpose::Benchwork(Some(timber)),
+        ..DrawingShape::Line([start, start + DVec2::X * 1200.0]).into()
+    }
 }
 
 /// An area with a round end.
@@ -308,6 +361,8 @@ fn part_of_article(layer: ObjectId) -> Piece {
         placement: Placement::new(DVec2::new(0.0, -100.0), Angle::ZERO),
         layer,
         is_locked: false,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
         imported_as: None,
     }
 }
@@ -332,6 +387,12 @@ fn imported_turnout(layer: ObjectId) -> Piece {
         placement: Placement::new(DVec2::new(0.0, -200.0), Angle::ZERO),
         layer,
         is_locked: false,
+        heights: BTreeMap::from([(EndpointIndex(0), mm(0.0)), (EndpointIndex(2), mm(4.5))]),
+        bed: TrackBed {
+            cover: Cover::Hidden,
+            support: Support::Bridge,
+            sleepers: Sleepers::Covered,
+        },
         imported_as: Some(Arc::new(ImportedAs {
             tool: "Example planner".to_owned(),
             brand: "Beispiel".to_owned(),
@@ -382,6 +443,8 @@ fn small_layout() -> Project {
         placement,
         layer: ground,
         is_locked: false,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
         imported_as: None,
     };
     let of = |id, article, placement| {

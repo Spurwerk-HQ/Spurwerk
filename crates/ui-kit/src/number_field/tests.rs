@@ -160,6 +160,39 @@ fn a_step_starts_from_what_is_typed() {
 }
 
 #[test]
+fn only_a_clearable_field_can_be_emptied() {
+    let desk = Desk {
+        value: Some(16.5),
+        commits: 0,
+    };
+    let mut clearable = harness(Platform::Windows, desk, |ui, kit, desk: &mut Desk| {
+        let field = NumberField::new("height", "Height", &Plain, MESSAGES);
+        if let Some(value) = field.show_clearable(ui, kit, desk.value) {
+            desk.value = value;
+            desk.commits += 1;
+        }
+    });
+    clearable.key_press(Key::Tab);
+    clearable.run();
+    clearable.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    clearable.key_press(Key::Delete);
+    clearable.key_press(Key::Enter);
+    clearable.run();
+    assert_eq!(clearable.state().value, None);
+    assert_eq!(clearable.state().commits, 1);
+    let field = clearable.get_by_role(Role::SpinButton);
+    assert_eq!(field.accesskit_node().value().as_deref(), Some("Mixed"));
+
+    let mut other = open(Some(16.5));
+    other.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    other.key_press(Key::Delete);
+    other.key_press(Key::Enter);
+    other.run();
+    other.get_by_value("Not a number");
+    assert_eq!(other.state().value, Some(16.5));
+}
+
+#[test]
 fn different_values_take_a_new_one() {
     let mut harness = open(None);
     let field = harness.get_by_role(Role::SpinButton);

@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 use std::ops::RangeInclusive;
 
+use eframe::egui::IdSalt;
 use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
@@ -188,6 +189,16 @@ pub(crate) struct MeasureForm<'a> {
     pub(crate) no_value: MessageId,
 }
 
+/// The texts of one field.
+#[derive(Clone, Copy)]
+pub(crate) struct FieldText<'a> {
+    /// Unique among the fields beside it.
+    pub(crate) key: IdSalt,
+    pub(crate) name: &'a str,
+    /// Stands in the field while it has no value.
+    pub(crate) no_value: &'a str,
+}
+
 impl MeasureForm<'_> {
     /// Adds a field for a quantity in `range` with its label beside it, `None` where there
     /// is none to show. Returns the quantity that the user sets.
@@ -200,6 +211,46 @@ impl MeasureForm<'_> {
         value: Option<Q>,
         range: RangeInclusive<Q>,
     ) -> Option<Q> {
+        let name = self.translator.text(label);
+        let field = FieldText {
+            key: IdSalt::new(label.as_str()),
+            name: &name,
+            no_value: &self.translator.text(self.no_value),
+        };
+        let number = self.with_field(field, range, |field| {
+            field.show(ui, self.kit, value.map(Q::to_number))
+        })?;
+        Q::from_number(number)
+    }
+
+    /// As [`show`](Self::show) for a field that the user can also empty, with texts of its own.
+    #[expect(
+        clippy::option_option,
+        reason = "no change differs from the change to no value"
+    )]
+    pub(crate) fn show_clearable<Q: Quantity>(
+        self,
+        ui: &mut Ui,
+        field: FieldText<'_>,
+        value: Option<Q>,
+        range: RangeInclusive<Q>,
+    ) -> Option<Option<Q>> {
+        let number = self.with_field(field, range, |field| {
+            field.show_clearable(ui, self.kit, value.map(Q::to_number))
+        })?;
+        match number {
+            Some(number) => Q::from_number(number).map(Some),
+            None => Some(None),
+        }
+    }
+
+    /// Shows a field for a quantity in `range`.
+    fn with_field<Q: Quantity, T>(
+        self,
+        field: FieldText<'_>,
+        range: RangeInclusive<Q>,
+        show: impl FnOnce(NumberField<'_>) -> T,
+    ) -> T {
         let translator = self.translator;
         let text = Q::text(translator, self.unit);
         let range = range.start().to_number()..=range.end().to_number();
@@ -207,18 +258,16 @@ impl MeasureForm<'_> {
         let limits = Arguments::new().text("least", &least).text("most", &most);
         let out_of_range = translator.text_with(MessageId::new("number-out-of-range"), &limits);
         let messages = NumberMessages {
-            no_value: &translator.text(self.no_value),
+            no_value: field.no_value,
             unreadable: &translator.text(MessageId::new("number-unreadable")),
             out_of_range: &out_of_range,
         };
-        let name = translator.text(label);
-        let field = NumberField::new(label.as_str(), &name, &text, messages)
+        let field = NumberField::new(field.key, field.name, &text, messages)
             .label_place(LabelPlace::Beside)
             .range(range)
             .step(text.step())
             .access(self.access);
-        let number = field.show(ui, self.kit, value.map(Q::to_number))?;
-        Q::from_number(number)
+        show(field)
     }
 }
 

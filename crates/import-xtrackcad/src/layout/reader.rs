@@ -5,19 +5,20 @@
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
-use std::ops::RangeInclusive;
 
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
+use spwk_ports_interchange::api::ImportedVehicle;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_track::api::NewDrawing;
 
+use super::car::CarRecord;
 use super::drawing;
 use super::drawing::DrawingRecord;
 use super::joints;
@@ -28,10 +29,14 @@ use super::record::Record;
 use super::record::Records;
 use super::track_object;
 use super::track_object::TrackObject;
+use crate::format_version::FormatVersion;
+use crate::format_version::shown;
 use crate::scales;
 
-/// The versions of the format that are known.
-const VERSIONS: RangeInclusive<u32> = 7..=12;
+/// The keyword of the version.
+const VERSION: &str = "VERSION";
+/// The keywords with which a layout without a version begins.
+const BEGINNINGS: [&str; 5] = ["TITLE1", "TITLE2", "SCALE", "MAPSCALE", "ROOMSIZE"];
 /// The most objects of a file.
 const MOST_OBJECTS: usize = 500_000;
 /// The most curves that the paths of all turnouts name, since a path may repeat them.
@@ -47,6 +52,7 @@ struct Reader {
     layers: BTreeMap<u32, ImportedLayer>,
     tracks: Vec<TrackObject>,
     drawings: Vec<Drawn>,
+    vehicles: Vec<ImportedVehicle>,
     problems: Vec<LayoutProblem>,
     left_out: BTreeMap<LeftOut, usize>,
     steps: usize,
@@ -68,7 +74,15 @@ struct Drawn {
 /// The error says that the text is no layout, has an unknown version or is too large.
 pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
     let mut records = Records::new(text);
-    let version = version(records.next())?;
+    let first = records.next().ok_or(ImportError::OtherKind)?;
+    let version = if first.keyword == VERSION {
+        version(&first)?
+    } else if BEGINNINGS.contains(&first.keyword) {
+        records = Records::new(text);
+        FormatVersion::OLDEST
+    } else {
+        return Err(ImportError::OtherKind);
+    };
     records.set_version(version);
     let mut reader = Reader::default();
     let mut is_closed = false;
@@ -85,23 +99,13 @@ pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
     Ok(reader.finish(is_closed))
 }
 
-fn version(first: Option<Record<'_>>) -> Result<u32, ImportError> {
-    let first = first.filter(|record| record.keyword == "VERSION");
-    let version = first.and_then(|record| {
-        let mut head = record.head;
-        head.word()
-    });
-    let version = version.ok_or(ImportError::OtherKind)?;
+fn version(record: &Record<'_>) -> Result<FormatVersion, ImportError> {
+    let mut head = record.head;
+    let version = head.word().ok_or(ImportError::OtherKind)?;
     let number = version.parse().ok();
     number
-        .filter(|number| VERSIONS.contains(number))
+        .and_then(FormatVersion::new)
         .ok_or_else(|| ImportError::OtherVersion(shown(version)))
-}
-
-/// As much of a word as a message shows of a file that may hold anything.
-fn shown(word: &str) -> String {
-    const LONGEST: usize = 20;
-    word.chars().take(LONGEST).collect()
 }
 
 impl Reader {
@@ -113,9 +117,13 @@ impl Reader {
                     .extend((!title.is_empty()).then(|| title.to_owned()));
             }
             "SCALE" => record.head.rest().clone_into(&mut self.scale),
-            "MAPSCALE" => self.leave_out(LeftOut::View),
+            "MAPSCALE" | "MANAGENOTES" => self.leave_out(LeftOut::View),
             "ROOMSIZE" => self.leave_out(LeftOut::Room),
-            "LAYERS" => match LayerLine::read(record.head) {
+            "LAYERGROUP" => self.leave_out(LeftOut::LayerSettings),
+            "LAYERS" if !record.version.describes_layers() => {
+                self.leave_out(LeftOut::LayerSettings);
+            }
+            "LAYERS" => match LayerLine::read(record.head, record.version) {
                 Some(LayerLine::Layer(number, layer, left_out)) => {
                     self.layers.insert(number, layer);
                     for what in left_out {
@@ -126,10 +134,9 @@ impl Reader {
                 None => self.tell(record.line, LayoutProblemKind::Damaged),
             },
             keyword if track_object::KEYWORDS.contains(&keyword) => self.add_track(record)?,
-            "STRUCTURE" => self.leave_out(LeftOut::Buildings),
             keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record),
             "NOTE" => self.add_note(record),
-            "CAR" => self.leave_out(LeftOut::Vehicles),
+            "CAR" => self.add_vehicle(record),
             "BLOCK" | "CONTROL" | "SENSOR" | "SIGNAL" | "SWITCHMOTOR" => {
                 self.leave_out(LeftOut::Controls);
             }
@@ -184,6 +191,16 @@ impl Reader {
         }
     }
 
+    fn add_vehicle(&mut self, record: &Record<'_>) {
+        let Some(car) = CarRecord::read(record) else {
+            return self.tell(record.line, LayoutProblemKind::Damaged);
+        };
+        if car.has_values {
+            self.leave_out(LeftOut::VehicleValues);
+        }
+        self.vehicles.push(car.vehicle);
+    }
+
     fn draw(&mut self, line: usize, layer: u32, drawing: NewDrawing) {
         self.drawings.push(Drawn {
             line,
@@ -210,6 +227,7 @@ impl Reader {
             mut layers,
             tracks,
             drawings,
+            vehicles,
             mut problems,
             left_out,
             steps: _,
@@ -242,6 +260,8 @@ impl Reader {
             scale: track.scale,
             shape: track.shape,
             layer: place(track.layer),
+            heights: track.heights,
+            bed: track.bed,
         });
         let drawings = drawings.into_iter().map(|drawn| ImportedDrawing {
             line: drawn.line,
@@ -254,6 +274,7 @@ impl Reader {
             gauge: scale.map(|(_, gauge)| gauge),
             pieces: pieces.collect(),
             drawings: drawings.collect(),
+            vehicles,
             layers: layers.into_values().collect(),
             joints,
             problems,

@@ -13,6 +13,7 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Object;
+use spwk_track::api::Purpose;
 
 use crate::figure::Figure;
 use crate::piece_name;
@@ -62,7 +63,7 @@ impl ObjectOrder {
             (kind, translator.text_with(message, &arguments))
         };
         let pieces = piece_name::KINDS.map(|kind| name(MessageId::new("piece-name"), kind));
-        let kinds = Figure::ALL.map(kind).into_iter().chain([PATH, MARKER]);
+        let kinds = Figure::ALL.map(kind).into_iter().chain(OTHERS);
         let drawings = kinds.map(|kind| name(MessageId::new("drawing-name"), kind));
         Self {
             names: pieces.into_iter().chain(drawings).collect(),
@@ -74,7 +75,7 @@ impl ObjectOrder {
     pub fn key(&self, project: &Project, object: Object<'_>) -> (Option<&str>, ObjectId) {
         let kind = match object {
             Object::Piece(piece) => piece_name::kind_in(project, piece),
-            Object::Drawing(drawing) => kind_of(&drawing.shape),
+            Object::Drawing(drawing) => kind_of(drawing),
         };
         (self.names.get(kind).map(String::as_str), object.id())
     }
@@ -83,12 +84,17 @@ impl ObjectOrder {
 fn drawing_name(drawing: &DrawingObject, translator: &Translator) -> String {
     let number = drawing.id.number().to_string();
     let names = Arguments::new()
-        .text("kind", kind_of(&drawing.shape))
+        .text("kind", kind_of(drawing))
         .text("number", &number);
     let text = match &drawing.shape {
         DrawingShape::Text(label) => excerpt(&label.text),
         DrawingShape::Note(note) => excerpt(&note.text),
         DrawingShape::Marker(marker) => excerpt(&marker.words()),
+        DrawingShape::Group(group) => {
+            let title = group.imported_as.as_ref().map(|own| own.title());
+            let title = title.filter(|title| !title.is_empty());
+            excerpt(&title.unwrap_or_else(|| group.words()))
+        }
         DrawingShape::Line(_)
         | DrawingShape::Dimension(_)
         | DrawingShape::Rectangle(_)
@@ -117,13 +123,24 @@ const PATH: &str = "path";
 /// The kind of a marker.
 const MARKER: &str = "marker";
 
-fn kind_of(shape: &DrawingShape) -> &'static str {
-    let imported = if matches!(shape, DrawingShape::Marker(_)) {
-        MARKER
-    } else {
-        PATH
-    };
-    Figure::of(shape).map_or(imported, kind)
+/// The kind of several figures that are one object.
+const GROUP: &str = "group";
+/// The kinds of objects that stand for something on the layout.
+const TABLE_EDGE: &str = "table-edge";
+const BENCHWORK: &str = "benchwork";
+const BUILDING: &str = "building";
+/// The kinds that are no [`Figure`].
+const OTHERS: [&str; 6] = [PATH, MARKER, GROUP, TABLE_EDGE, BENCHWORK, BUILDING];
+
+fn kind_of(drawing: &DrawingObject) -> &'static str {
+    match (drawing.purpose, &drawing.shape) {
+        (Purpose::TableEdge, _) => TABLE_EDGE,
+        (Purpose::Benchwork(_), _) => BENCHWORK,
+        (Purpose::Building, _) => BUILDING,
+        (Purpose::Sketch, DrawingShape::Marker(_)) => MARKER,
+        (Purpose::Sketch, DrawingShape::Group(_)) => GROUP,
+        (Purpose::Sketch, shape) => Figure::of(shape).map_or(PATH, kind),
+    }
 }
 
 /// The kind as the messages select by it.

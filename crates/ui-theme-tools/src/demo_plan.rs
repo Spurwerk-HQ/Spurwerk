@@ -28,6 +28,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Heights;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
@@ -42,6 +43,8 @@ const STRAIGHTS: usize = 5;
 const GAP: f64 = 4.0;
 const BEND: Length = Length::from_millimetres(200.0);
 const MINIMUM_RADIUS: Length = Length::from_millimetres(360.0);
+/// How far the line rises before the missing article.
+const RISE: Length = Length::from_millimetres(12.0);
 const JOINTS: [Insulation; 3] = [Insulation::Left, Insulation::Right, Insulation::Both];
 
 /// A plan with an object of every kind and something for the checks to find.
@@ -49,6 +52,7 @@ const JOINTS: [Insulation; 3] = [Insulation::Left, Insulation::Right, Insulation
 pub(crate) struct DemoPlan {
     pub(crate) project: Arc<Project>,
     pub(crate) findings: Vec<Finding>,
+    pub(crate) heights: Heights,
 }
 
 /// The plan with `text` as its words.
@@ -74,6 +78,15 @@ pub(crate) fn demo_plan(text: &str) -> Option<DemoPlan> {
         };
         editor.execute(Command::Insulate(end, insulation)).ok()?;
     }
+    let ends = [
+        (*pieces.first()?, EndpointIndex(0), Length::ZERO),
+        (*pieces.get(STRAIGHTS - 2)?, EndpointIndex(1), RISE),
+    ];
+    for (piece, index, height) in ends {
+        let end = EndpointRef { piece, index };
+        let command = Command::SetHeight(end, Some(height));
+        editor.execute(command).ok()?;
+    }
     for shape in drawings(text) {
         editor.execute(Command::Annotate { shape, layer }).ok()?;
     }
@@ -81,6 +94,7 @@ pub(crate) fn demo_plan(text: &str) -> Option<DemoPlan> {
     let rules: Vec<Box<dyn CheckRule>> = vec![Box::new(MinimumRadius), Box::new(LooseEnds)];
     let findings = PlanCheck::new(rules).findings(&project, &|| false)?;
     Some(DemoPlan {
+        heights: project.track().heights(),
         project: Arc::new(project),
         findings,
     })
@@ -173,5 +187,7 @@ mod tests {
             .map(|finding| finding.message)
             .collect();
         assert!(rules.len() >= 2, "{rules:?}");
+        let first = track.pieces().next().unwrap();
+        assert_eq!(plan.heights.rises(first).len(), 1);
     }
 }

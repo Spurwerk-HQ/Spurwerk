@@ -102,6 +102,13 @@ Beyond the schemas these rules hold:
   of the curve is its length times the mean of the two, in radians.
 - **Placement.** A shape is mirrored at its x axis if `mirrored`, then turned about its origin, then
   moved.
+- **Heights.** `heights` holds the heights that the user or an imported file set, for endpoints that
+  the shape of the piece has. A program works the others out: between two set heights the track rises
+  evenly, a joint where it branches gets the mean of its neighbours weighted by the inverse of their
+  distances, and a branch without a set height is level. Two joined endpoints whose heights are both
+  set and differ are a step in the track.
+- **Bed.** `bed` says whether a piece is `hidden`, whether it lies on `roadbed` or on a `bridge`, and
+  whether its sleepers are covered.
 - **Connections.** An endpoint is part of at most one connection. `insulated` names the rails that the
   joint interrupts, `left`, `right` or `both`, as seen from the first of its `ends` looking away from
   that piece.
@@ -116,6 +123,12 @@ Beyond the schemas these rules hold:
 - **Markers.** A `marker` keeps the place of an object that the file of another program names without
   its shape, such as a building; `importedAs` holds that name. It has no size, and a reader shows a symbol
   of its own there.
+- **Groups.** A `group` is one object made of several `figures`, such as an imported building, whose
+  `importedAs` holds what the file of another program calls it. No figure is itself a group, a note or a
+  marker, and a dimension line among them has no `anchors`.
+- **Purposes.** The `purpose` says what a drawing object or a figure stands for; without it, it only
+  explains the plan. Benchwork is a line, and its timber has a width and a height above 0. Table edges
+  and buildings are lines, rectangles, ellipses, paths or groups.
 - **Paths and looks.** The curves of a `path` follow each other: each starts where the one before ends,
   within 0.001 mm, and corners are allowed. Where the last ends at the start of the first, the path is
   closed. Without a `look` a drawing object has the colour of its layer and a thin, solid line. Only

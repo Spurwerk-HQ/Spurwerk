@@ -10,10 +10,6 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 
-/// How far the ends of two curves of a route may lie apart, in millimetres. Data of other programs
-/// is rounded to about this.
-const GAP: f64 = 0.1;
-
 /// The number of an endpoint within its article, from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EndpointIndex(pub usize);
@@ -85,6 +81,10 @@ pub struct TrackGeometry {
 }
 
 impl TrackGeometry {
+    /// How far the ends of two curves of a route may lie apart. Data of other programs is rounded
+    /// to about this.
+    pub const LARGEST_GAP: Length = Length::from_millimetres(0.1);
+
     /// Builds a shape from its endpoints, which look away from the track, and from the curves of
     /// each way in each named position.
     ///
@@ -241,7 +241,7 @@ fn endpoint_at(end: Pose, endpoints: &[Pose]) -> Option<EndpointIndex> {
         .map(|(index, _)| EndpointIndex(index))
 }
 fn is_near(left: DVec2, right: DVec2) -> bool {
-    left.distance(right) <= GAP
+    left.distance(right) <= TrackGeometry::LARGEST_GAP.millimetres()
 }
 
 #[cfg(test)]

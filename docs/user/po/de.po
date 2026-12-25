@@ -51,6 +51,10 @@ msgstr "Teile für die Anlage"
 msgid "Print and export"
 msgstr "Drucken und exportieren"
 
+#: src/SUMMARY.md src/collection.md
+msgid "Your vehicles"
+msgstr "Deine Fahrzeuge"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -1000,24 +1004,32 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`, and a layout that XTrackCAD saved by itself `.bkp` or `.ckp`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet die Anlagen von XTrackCAD und WinTrack und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc` oder mit ihren Anhängen `.xtce`. Ein Teil einer Anlage hat die Endung `.xti`, eine Anlage, die XTrackCAD von selbst gesichert hat, `.bkp` oder `.ckp`. Importiere zuerst die Parameterdateien mit den Gleisen, die du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
 msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
 
 #: src/projects.md
-msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as heights, buildings and vehicles."
-msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen am Anfang, mit ihrer Zeile. Danach kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, the vehicles, and at last everything that is left out."
+msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen mit ihrer Zeile am Anfang. Dann kommen die Gleisstücke, die Zeichnungen und Notizen, die Fahrzeuge und zuletzt alles, was ausgelassen wird."
 
 #: src/projects.md
 msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The original file stays as it is."
 msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die ursprüngliche Datei bleibt, wie sie ist."
 
 #: src/projects.md
-msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
-msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+msgid "If the file holds vehicles, the next dialog asks which of them belong in your Collection; see [Import vehicles](collection.md#import)."
+msgstr "Enthält die Datei Fahrzeuge, fragt der nächste Dialog, welche davon in deine Sammlung gehören; siehe [Fahrzeuge importieren](collection.md#import)."
+
+#: src/projects.md
+msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD interrupts a rail, the joint is insulated."
+msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg. Wo eine Anlage aus XTrackCAD eine Schiene unterbricht, ist die Verbindung isoliert."
+
+#: src/projects.md
+msgid "Heights come along, and with them the grades; so does track that is hidden or lies on a bridge or on roadbed. See [Heights and grades](plan.md#heights)."
+msgstr "Höhen und damit auch die Steigungen kommen mit, ebenso verdecktes Gleis und Gleis auf einer Brücke oder einem Trassenbrett. Siehe [Höhen und Steigungen](plan.md#heights)."
 
 #: src/projects.md
 msgid "Plans from WinTrack"
@@ -1040,12 +1052,20 @@ msgid "A plan says where one end of each piece is; Spurwerk finds the others fro
 msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen findet Spurwerk aus den Stücken daneben. Wo kein Stück ein Ende zeigt, etwa an den leeren Ständen einer Drehscheibe, fehlt es."
 
 #: src/projects.md
-msgid "Heights are left out."
-msgstr "Höhen werden weggelassen."
-
-#: src/projects.md
 msgid "Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps that place on the plan. The _Inspector_ shows the number under _Imported from_. You can move or delete a marker like other drawings."
 msgstr "Von einem Gebäude oder einem Baum enthält der Plan nur den Ort und eine Nummer. Eine Markierung, eine Raute mit einem Punkt, hält diesen Ort im Plan fest. Das Panel _Eigenschaften_ zeigt die Nummer unter _Importiert aus_. Eine Markierung kannst du wie andere Zeichnungen verschieben oder löschen."
+
+#: src/projects.md
+msgid "Plans in the format OMRIF"
+msgstr "Pläne im Format OMRIF"
+
+#: src/projects.md
+msgid "Several programs export plans with the ending `.omrif`, AnyRail for example. _Import layout…_ opens them. The pieces keep their shape, joints and heights, but the file names no articles, so all of them become free track. Set the scale in the [Project settings](#settings), because the format does not hold it. Where a section of the track ends, the joint is insulated."
+msgstr "Mehrere Programme exportieren Pläne mit der Endung `.omrif`, zum Beispiel AnyRail. _Anlage importieren …_ öffnet sie. Die Stücke behalten Form, Verbindungen und Höhen. Die Datei nennt aber keine Artikel, deshalb werden alle zu freiem Gleis. Stelle den Maßstab in den [Projekteinstellungen](#settings) ein, denn das Format enthält ihn nicht. Wo ein Abschnitt des Gleises endet, ist die Verbindung isoliert."
+
+#: src/projects.md
+msgid "You can also [export your Project](export.md#omrif) in this format."
+msgstr "Du kannst dein Projekt auch [in diesem Format exportieren](export.md#omrif)."
 
 #: src/projects.md
 msgid "Drawings and notes"
@@ -1054,6 +1074,10 @@ msgstr "Zeichnungen und Notizen"
 #: src/projects.md
 msgid "Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own. On the plan, dark colours look lighter on a dark background, so that you can see them."
 msgstr "Linien, Flächen und Texte behalten Form, Farbe, Breite und Ebene. Jede und jeder wird ein eigenes Zeichenobjekt. Auf dem Plan erscheinen dunkle Farben vor dunklem Hintergrund heller, damit du sie siehst."
+
+#: src/projects.md
+msgid "A building of an XTrackCAD layout comes in as one object with all its lines and areas. The _Inspector_ names it under _Imported from_. _Drawing > Ungroup_ turns it into its single lines, areas and texts. Table edges and benchwork keep [what they stand for](plan.md#drawing)."
+msgstr "Ein Gebäude aus einem XTrackCAD-Plan kommt als ein Objekt mit allen Linien und Flächen an. Das Panel _Eigenschaften_ nennt es unter _Importiert aus_. _Zeichnung > Gruppierung aufheben_ zerlegt es in seine einzelnen Linien, Flächen und Texte. Anlagenkanten und Unterbau behalten, [wofür sie stehen](plan.md#drawing)."
 
 #: src/projects.md
 msgid "Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the list names it. Attach it to the note yourself, with _Drawing > Attached files…_. The note about the whole layout comes to the corner where the measures of the plan begin."
@@ -1496,6 +1520,26 @@ msgid "Drawing objects lie on layers and take their colour, like track. Only tho
 msgstr "Zeichenobjekte liegen auf Ebenen und nehmen deren Farbe an, wie Gleis. Nur solche aus einer importierten Anlage können eine eigene Farbe, eine eigene Linienart und eine gefüllte Fläche haben; ändern kannst du sie noch nicht. Du wählst, verschiebst, drehst, spiegelst, kopierst, sperrst und löschst sie auch wie Gleis. Prüfungen und Teileliste lassen sie aus."
 
 #: src/plan.md
+msgid "A line or an area can stand for something on the layout. Select it and choose at _Stands for_ in the _Inspector_:"
+msgstr "Eine Linie oder Fläche kann für etwas auf der Anlage stehen. Wähle sie aus und lege es im Panel _Eigenschaften_ bei _Steht für_ fest:"
+
+#: src/plan.md
+msgid "**Table edge:** an edge of the table that carries the layout."
+msgstr "**Anlagenkante:** eine Kante der Platte, die die Anlage trägt."
+
+#: src/plan.md
+msgid "**Benchwork:** a piece of timber, for a line only. You can enter its profile, width and height and whether it lies on edge or flat."
+msgstr "**Unterbau:** ein Stück Holz, nur für eine Linie. Du kannst Profil, Breite und Höhe eingeben und ob es hochkant oder flach liegt."
+
+#: src/plan.md
+msgid "**Building:** the outline of a building or of another object beside the track."
+msgstr "**Gebäude:** der Umriss eines Gebäudes oder eines anderen Objekts neben dem Gleis."
+
+#: src/plan.md
+msgid "Table edges and benchwork are drawn in a quiet colour of their own, so that track stands out."
+msgstr "Anlagenkanten und Unterbau haben eine eigene, zurückhaltende Farbe, damit sich die Gleise abheben."
+
+#: src/plan.md
 msgid "Measure"
 msgstr "Messen"
 
@@ -1732,6 +1776,22 @@ msgid "You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2\"
 msgstr "Du kannst jede Einheit tippen, etwa `25,4 mm`, `3 cm`, `3/4 in` oder `1' 2 1/2\"`. In welcher Einheit Spurwerk Längen zeigt, wählst du in den Einstellungen unter _Längen_."
 
 #: src/plan.md
+msgid "Heights and grades"
+msgstr "Höhen und Steigungen"
+
+#: src/plan.md
+msgid "Select one piece of track. Under _Heights and grades_ in the panel _Inspector_, enter the height of an end, measured from the height 0 of your layout. It is enough to set a few heights: between two of them, Spurwerk lets the track rise evenly and works out the others. An empty field shows such a height as _worked out_. To remove a height, empty its field."
+msgstr "Wähle ein einzelnes Gleisstück. Gib im Panel _Eigenschaften_ unter _Höhen und Steigungen_ die Höhe eines Endes ein, gemessen von der Höhe 0 deiner Anlage. Es genügt, wenige Höhen zu setzen: Dazwischen lässt Spurwerk das Gleis gleichmäßig steigen und berechnet die übrigen. Ein leeres Feld zeigt eine solche Höhe als _berechnet_. Um eine Höhe zu entfernen, leere ihr Feld."
+
+#: src/plan.md
+msgid "Below stands the grade from one end to the other, up or down. _View > Heights and grades_ shows heights and grades on the plan. The arrow at a grade points in the direction in which it is read: with a plus sign the track rises that way, with a minus sign it falls. Where there is no room for all, zoom in."
+msgstr "Darunter steht die Steigung von einem Ende zum anderen, steigend oder fallend. _Ansicht > Höhen und Steigungen_ zeigt Höhen und Steigungen im Plan. Der Pfeil an einer Steigung zeigt, in welcher Richtung sie gelesen wird: Bei einem Plus steigt das Gleis dorthin, bei einem Minus fällt es. Ist nicht genug Platz für alle, vergrößere den Plan."
+
+#: src/plan.md
+msgid "Under _Track bed_ you say for one or several pieces whether they lie on the table, on roadbed or on a bridge, whether they are hidden from view, as in a tunnel, and whether their sleepers are covered, as in a street. Hidden track is dashed."
+msgstr "Unter _Gleisunterbau_ legst du für ein oder mehrere Stücke fest, ob sie auf der Platte, einem Trassenbrett oder einer Brücke liegen, ob sie nicht sichtbar sind, wie in einem Tunnel, und ob ihre Schwellen verdeckt sind, wie in einer Straße. Verdecktes Gleis ist gestrichelt."
+
+#: src/plan.md
 msgid "Work with layers"
 msgstr "Mit Ebenen arbeiten"
 
@@ -1896,16 +1956,16 @@ msgid "Import articles from XTrackCAD"
 msgstr "Artikel aus XTrackCAD importieren"
 
 #: src/articles.md
-msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD."
-msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD."
+msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD. Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too."
+msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD. Artikel, die du in XTrackCAD selbst angelegt hast, stehen in einer Datei mit der Endung `.cus`; auch die liest Spurwerk."
 
 #: src/articles.md
 msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file."
 msgstr "Wähle _Datei > Importierte Artikel…_, dann _Importieren…_, und wähle eine Datei."
 
 #: src/articles.md
-msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported."
-msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert."
+msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another one, import that file as well."
+msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert. Nennt die Datei eine andere, importiere auch diese."
 
 #: src/articles.md
 msgid "Choose _Import_. Until then nothing has changed."
@@ -2252,6 +2312,18 @@ msgid "Other programs"
 msgstr "Andere Programme"
 
 #: src/export.md
+msgid "OMRIF"
+msgstr "OMRIF"
+
+#: src/export.md
+msgid "Other programs for planning and running a layout"
+msgstr "Andere Programme zum Planen und Steuern einer Anlage"
+
+#: src/export.md
+msgid "The track with its joints, heights and insulated sections"
+msgstr "Das Gleis mit Verbindungen, Höhen und isolierten Abschnitten"
+
+#: src/export.md
 msgid "To print, write a PDF and print it from your PDF viewer. Choose there the size _100 %_ or _Actual size_, so that the scale on the paper is right."
 msgstr "Zum Drucken schreibst du ein PDF und druckst es aus deinem PDF-Programm. Wähle dort die Größe _100 %_ oder _Tatsächliche Größe_, damit der Maßstab auf dem Papier stimmt."
 
@@ -2300,6 +2372,18 @@ msgid "Switch _Layers in their colours_ off for a printer without colour. All tr
 msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
 
 #: src/export.md
+msgid "The track for other programs"
+msgstr "Das Gleis für andere Programme"
+
+#: src/export.md
+msgid "OMRIF, the _Open Model Railroad Interchange Format_, is made to pass track on between programs. The file has the ending `.omrif`. Another program sees each piece with its shape, its joints, its height, whether it is hidden or on a bridge, and which track an insulated joint separates."
+msgstr "OMRIF, das _Open Model Railroad Interchange Format_, ist dafür gemacht, Gleis zwischen Programmen weiterzugeben. Die Datei hat die Endung `.omrif`. Ein anderes Programm sieht jedes Stück mit seiner Form, seinen Verbindungen und seiner Höhe, ob es verdeckt ist oder auf einer Brücke liegt und welches Gleis eine isolierte Verbindung trennt."
+
+#: src/export.md
+msgid "The format cannot hold everything. In place of the preview, the dialog lists what your Project loses in the file, such as the articles, the layers and the drawings. So keep your Project as well; the file does not replace it."
+msgstr "Das Format kann nicht alles aufnehmen. Anstelle der Vorschau listet der Dialog auf, was deinem Projekt in der Datei verloren geht, etwa die Artikel, die Ebenen und die Zeichnungen. Behalte deshalb auch dein Projekt; die Datei ersetzt es nicht."
+
+#: src/export.md
 msgid "The title"
 msgstr "Der Titel"
 
@@ -2346,6 +2430,114 @@ msgstr "**LibreOffice Calc:** Öffne die Datei. Wähle im Dialog _Textimport_ de
 #: src/export.md
 msgid "The list for programs is a JSON file. Its [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the source code of Spurwerk."
 msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) auf Englisch gehört zum Quelltext von Spurwerk."
+
+#: src/collection.md
+msgid "The Collection holds the vehicles that you own. It belongs to you and not to a Project, so every Project shows the same one."
+msgstr "In der Sammlung stehen die Fahrzeuge, die du besitzt. Sie gehört zu dir und nicht zu einem Projekt, deshalb zeigt jedes Projekt dieselbe."
+
+#: src/collection.md
+msgid "Add and change vehicles"
+msgstr "Fahrzeuge hinzufügen und ändern"
+
+#: src/collection.md
+msgid "The panel _Rolling stock_ in the workspace _Manage_ lists your vehicles."
+msgstr "Das Panel _Fahrzeuge_ im Arbeitsbereich _Verwalten_ zeigt deine Fahrzeuge als Liste."
+
+#: src/collection.md
+msgid "_Add vehicle…_ opens a form. Fill in at least one of the first five fields: name, manufacturer, article number, railway company or road number. Everything else can stay empty."
+msgstr "_Fahrzeug hinzufügen …_ öffnet ein Formular. Fülle mindestens eines der ersten fünf Felder aus: Name, Hersteller, Artikelnummer, Bahngesellschaft oder Betriebsnummer. Alles andere kann leer bleiben."
+
+#: src/collection.md
+msgid "To change a vehicle, double-click it, or select it and press Enter."
+msgstr "Um ein Fahrzeug zu ändern, doppelklicke darauf, oder wähle es aus und drücke die Eingabetaste."
+
+#: src/collection.md
+msgid "_Delete_ removes all selected vehicles. Select several with Shift or Ctrl; on macOS, with Shift or Command."
+msgstr "_Löschen_ entfernt alle ausgewählten Fahrzeuge. Mehrere wählst du mit der Umschalttaste oder Strg aus, unter macOS mit der Umschalttaste oder Befehl."
+
+#: src/collection.md
+msgid "A click on the title of a column sorts the list by it, and another click turns the order round."
+msgstr "Ein Klick auf den Titel einer Spalte sortiert die Liste danach, ein weiterer kehrt die Reihenfolge um."
+
+#: src/collection.md
+msgid "**Length over buffers** is the length of the model without its couplings; if it has no buffers, that of the body. **Length over couplings** is what it takes up in a train. **Bogie distance** is measured between the pivots of the bogies, or between the outer axles if there are none. You can type a unit with every length, such as `7.5 in`."
+msgstr "**Länge über Puffer** ist die Länge des Modells ohne seine Kupplungen; hat es keine Puffer, die des Aufbaus. **Länge über Kupplung** ist, was es im Zug einnimmt. **Drehzapfenabstand** ist der Abstand zwischen den Drehpunkten der Drehgestelle, ohne Drehgestelle der zwischen den äußeren Achsen. Zu jeder Länge kannst du eine Einheit eintippen, zum Beispiel `7,5 in`."
+
+#: src/collection.md
+msgid "In the workspace _Manage_, _Edit > Undo_ takes back the last change of the Collection. In the other workspaces it belongs to the Project."
+msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung der Sammlung zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
+
+#: src/collection.md
+msgid "Import vehicles from other programs"
+msgstr "Fahrzeuge aus anderen Programmen importieren"
+
+#: src/collection.md
+msgid "Spurwerk reads locomotives and cars from plans of Rocrail with the ending `.xml`."
+msgstr "Spurwerk liest Lokomotiven und Wagen aus Plänen von Rocrail mit der Endung `.xml`."
+
+#: src/collection.md
+msgid "Choose _File > Import vehicles…_, or _Import…_ in the panel _Rolling stock_, and choose the file."
+msgstr "Wähle _Datei > Fahrzeuge importieren …_ oder _Importieren …_ im Panel _Fahrzeuge_ und dann die Datei."
+
+#: src/collection.md
+msgid "The list names every vehicle with what becomes of it. All are chosen, except those that seem to be in your Collection already, because their first five fields are the same. A click or the space bar chooses a vehicle or leaves it out."
+msgstr "Die Liste nennt jedes Fahrzeug und was aus ihm wird. Alle sind ausgewählt, außer denen, die wohl schon in deiner Sammlung sind, weil ihre ersten fünf Felder gleich sind. Ein Klick oder die Leertaste wählt ein Fahrzeug aus oder lässt es aus."
+
+#: src/collection.md
+msgid "Read the second list. It names what in the file needs your attention, and what Spurwerk cannot use yet, such as turnouts, routes and the functions of vehicles."
+msgstr "Lies die zweite Liste. Sie nennt, was in der Datei deine Aufmerksamkeit braucht und was Spurwerk noch nicht verwenden kann, zum Beispiel Weichen, Fahrstraßen und die Funktionen von Fahrzeugen."
+
+#: src/collection.md
+msgid "Choose _Add … vehicles_. _Edit > Undo_ in the workspace _Manage_ takes them all back at once."
+msgstr "Wähle _… Fahrzeuge hinzufügen_. _Bearbeiten > Rückgängig_ im Arbeitsbereich _Verwalten_ nimmt sie alle auf einmal zurück."
+
+#: src/collection.md
+msgid "Your file and the open Project stay as they are."
+msgstr "Deine Datei und das offene Projekt bleiben, wie sie sind."
+
+#: src/collection.md
+msgid "The layouts of XTrackCAD can hold vehicles too. After you [open such a layout](projects.md#import), the same dialog asks about them."
+msgstr "Auch die Anlagen aus XTrackCAD können Fahrzeuge enthalten. Nachdem du [eine solche Anlage geöffnet](projects.md#import) hast, fragt derselbe Dialog danach."
+
+#: src/collection.md
+msgid "Save the Collection"
+msgstr "Die Sammlung speichern"
+
+#: src/collection.md
+msgid "_File > Save Collection_ writes your changes to the data folder. When you save a Project, Spurwerk saves the Collection too. If you quit with changes that are not saved, Spurwerk asks what to do with them."
+msgstr "_Datei > Sammlung speichern_ schreibt deine Änderungen in den Datenordner. Speicherst du ein Projekt, speichert Spurwerk die Sammlung mit. Beendest du Spurwerk mit ungespeicherten Änderungen, fragt es, was damit geschehen soll."
+
+#: src/collection.md
+msgid "Go back to an earlier version"
+msgstr "Zu einer früheren Version zurück"
+
+#: src/collection.md
+msgid "Spurwerk keeps versions of the Collection as it does [of your Projects](projects.md#versions), with the same settings. After a crash, the next start offers the last one."
+msgstr "Spurwerk sichert Versionen der Sammlung wie [die deiner Projekte](projects.md#versions), mit denselben Einstellungen. Nach einem Absturz bietet der nächste Start die letzte an."
+
+#: src/collection.md
+msgid "_File > Earlier versions of the Collection…_ lists them, the newest first. _Restore_ puts the chosen version in place of the whole Collection. You can undo that, and the file changes only when you save."
+msgstr "_Datei > Frühere Versionen der Sammlung …_ listet sie auf, die neueste zuerst. _Wiederherstellen_ setzt die gewählte Version an die Stelle der ganzen Sammlung. Du kannst das rückgängig machen, und die Datei ändert sich erst, wenn du speicherst."
+
+#: src/collection.md
+msgid "If the Collection cannot be changed"
+msgstr "Wenn sich die Sammlung nicht ändern lässt"
+
+#: src/collection.md
+msgid "Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and you cannot change the Collection until the cause is gone."
+msgstr "Spurwerk ersetzt nie eine Datei der Sammlung, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst die Sammlung nicht ändern, bis die Ursache behoben ist."
+
+#: src/collection.md
+msgid "**The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and you can restore an earlier version."
+msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist die Sammlung leer, und du kannst eine frühere Version wiederherstellen."
+
+#: src/collection.md
+msgid "**Another version of Spurwerk saved the file:** use the newest version of Spurwerk."
+msgstr "**Eine andere Version von Spurwerk hat die Datei gespeichert:** Nutze die neueste Version von Spurwerk."
+
+#: src/collection.md
+msgid "**The file cannot be reached:** check that you may read and write in the data folder, and start Spurwerk again."
+msgstr "**Die Datei ist nicht erreichbar:** Prüfe, ob du im Datenordner lesen und schreiben darfst, und starte Spurwerk neu."
 
 #: src/languages.md
 msgid "Choose language, theme and scale"
@@ -2764,8 +2956,16 @@ msgid "`autosave`"
 msgstr "`autosave`"
 
 #: src/data.md
-msgid "Earlier versions of your Projects"
-msgstr "Frühere Versionen deiner Projekte"
+msgid "Earlier versions of your Projects and of your Collection"
+msgstr "Frühere Versionen deiner Projekte und deiner Sammlung"
+
+#: src/data.md
+msgid "`collection`"
+msgstr "`collection`"
+
+#: src/data.md
+msgid "Your [vehicles](collection.md)"
+msgstr "Deine [Fahrzeuge](collection.md)"
 
 #: src/data.md
 msgid "`catalogue`"

@@ -38,6 +38,13 @@ pub(crate) struct VersionKeeper<'a> {
     current: BTreeMap<u64, Current>,
 }
 
+/// Every version there is, the newest of each kind first.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct KeptVersions {
+    pub(crate) projects: Arc<[KeptVersion]>,
+    pub(crate) collection: Arc<[KeptVersion]>,
+}
+
 /// The ring of an open Project.
 #[derive(Clone, Copy, Debug)]
 struct Current {
@@ -94,7 +101,8 @@ impl<'a> VersionKeeper<'a> {
     pub(crate) fn opened_version(&mut self, opening: u64, key: VersionKey) {
         let ring = RingId::new(key.project);
         let is_unsaved = self.store.as_ref().is_some_and(|s| s.is_unsaved(ring));
-        let is_free = self.current.values().all(|current| current.ring != ring);
+        let mut others = self.current.iter().filter(|(other, _)| **other != opening);
+        let is_free = others.all(|(_, current)| current.ring != ring);
         if is_unsaved && is_free {
             let has_changes = true;
             let current = Current { ring, has_changes };

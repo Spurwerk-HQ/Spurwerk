@@ -22,9 +22,13 @@ use spwk_geometry::api::Pose;
 use spwk_geometry::api::Shape as CurveShape;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::Cover;
 use spwk_track::api::DrawingObject;
+use spwk_track::api::Figure;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
+use spwk_track::api::Support;
+use spwk_track::api::TrackBed;
 
 use crate::annotation_drawing::DrawingInks;
 use crate::plan_document::PlanOptions;
@@ -51,6 +55,8 @@ use crate::shown_plan::source_of;
 /// Half the length of a mark at a joint, and between the two marks of an insulated one.
 const JOINT_MARK: f64 = 1.2;
 const INSULATION_GAP: f64 = 0.8;
+/// From the middle of the track to the edge of the bridge that it lies on.
+const BRIDGE_EDGE: f64 = 1.0;
 /// Half the side of the square of a placeholder.
 const SQUARE: f64 = 1.5;
 /// Between a piece of track and its label, and the shortest piece that has one.
@@ -102,21 +108,24 @@ impl Sheet {
             let layer = shown.layers.get(&layer);
             layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
         };
-        let inks = |drawing: &DrawingObject| DrawingInks {
-            layer: ink(drawing.layer),
-            own: drawing
-                .look
-                .colour
-                .map(|own| options.style.colours.own(own)),
+        let inks = |drawing: &DrawingObject, figure: &Figure<'_>| DrawingInks {
+            usual: if figure.purpose.is_benchwork() {
+                Ink::Secondary
+            } else {
+                ink(drawing.layer)
+            },
+            own: figure.look.colour.map(|own| options.style.colours.own(own)),
         };
-        let areas = shown.drawings.iter().filter_map(|drawing| {
-            let DrawingInks { layer, own } = inks(drawing);
-            self.area(drawing, own.unwrap_or(layer))
-        });
-        shapes.extend(areas);
+        for drawing in &shown.drawings {
+            shapes.extend(drawing.figures().filter_map(|figure| {
+                let DrawingInks { usual, own } = inks(drawing, &figure);
+                self.area(figure, own.unwrap_or(usual))
+            }));
+        }
         for ShownPiece { piece, curves, .. } in &shown.pieces {
             let ink = ink(piece.layer);
-            shapes.extend(curves.iter().map(|curve| self.track(curve, ink)));
+            let track = curves.iter();
+            shapes.extend(track.flat_map(|curve| self.track(curve, piece.bed, ink)));
         }
         self.joints(project, shown, shapes);
         for ShownPiece { piece, curves, .. } in &shown.pieces {
@@ -126,14 +135,36 @@ impl Sheet {
             shapes.extend(self.placeholder(project, shown, placeholder));
         }
         for drawing in &shown.drawings {
-            shapes.extend(self.drawing(drawing, inks(drawing)));
+            let figures = drawing.figures();
+            shapes.extend(figures.flat_map(|figure| self.figure(figure, inks(drawing, &figure))));
         }
         self.layer_tags(project, shown, shapes);
         for ShownNote { number, note, .. } in &shown.notes {
             shapes.extend(self.note(note, *number));
         }
     }
-    fn track(&self, curve: &Curve, ink: Ink) -> Shape {
+
+    /// Track along `curve`, dashed where it is hidden, between the edges of the bridge if it lies on
+    /// one.
+    fn track(&self, curve: &Curve, bed: TrackBed, ink: Ink) -> Vec<Shape> {
+        let mut shapes = Vec::new();
+        if bed.support == Support::Bridge {
+            let tolerance = Length::from_millimetres(TOLERANCE * self.ratio);
+            for side in [BRIDGE_EDGE, -BRIDGE_EDGE] {
+                let side = Length::from_millimetres(side * self.ratio);
+                // A curve that is tighter than the edge is far away has no inner one.
+                let edges = curve.parallel(side, tolerance).unwrap_or_default();
+                let edges = edges.iter();
+                shapes.extend(edges.map(|edge| self.curve(edge, ink, LineWeight::Fine)));
+            }
+        }
+        let mut track = self.curve(curve, ink, LineWeight::Track);
+        track.kind = track_line(bed);
+        shapes.push(track);
+        shapes.into_iter().map(Shape::Stroke).collect()
+    }
+
+    fn curve(&self, curve: &Curve, ink: Ink, weight: LineWeight) -> Stroke {
         let start = self.place(curve.start().position);
         let line = |point| Segment::Line(self.place(point));
         let segments = if curve.shape() == CurveShape::Straight {
@@ -151,12 +182,12 @@ impl Sheet {
                 |beziers| beziers.into_iter().map(cubic).collect(),
             )
         };
-        Shape::Stroke(Stroke {
+        Stroke {
             path: Path { start, segments },
             ink,
-            weight: LineWeight::Track,
+            weight,
             kind: LineKind::Solid,
-        })
+        }
     }
 
     /// A mark at every joint of which both pieces are on visible layers.
@@ -208,6 +239,25 @@ impl Sheet {
         let at = self.place(middle.position) + across * LABEL_GAP;
         Some(Shape::Label(Label::new(at, anchor, text, Ink::Primary)))
     }
+}
+
+const fn track_line(bed: TrackBed) -> LineKind {
+    match bed.cover {
+        Cover::Open => LineKind::Solid,
+        Cover::Hidden => LineKind::Dashed,
+    }
+}
+
+/// Track on `bed` from `start` to `end`, which stand level beside each other.
+pub(crate) fn track_sample(start: DVec2, end: DVec2, bed: TrackBed) -> Vec<Shape> {
+    let mut track = line(start, end, Ink::Primary, LineWeight::Track);
+    track.kind = track_line(bed);
+    let mut shapes = vec![Shape::Stroke(track)];
+    if bed.support == Support::Bridge {
+        let edge = |side: DVec2| straight(start + side, end + side, Ink::Primary, LineWeight::Fine);
+        shapes.extend([DVec2::Y, DVec2::NEG_Y].map(|side| edge(side * BRIDGE_EDGE)));
+    }
+    shapes
 }
 
 /// The number of the article of `piece`, with the mark of the data that it comes from.

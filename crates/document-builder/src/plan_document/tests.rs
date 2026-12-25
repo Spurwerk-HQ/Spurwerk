@@ -3,16 +3,27 @@
 
 //! Tests of the track plan as a document.
 
+use std::collections::BTreeSet;
+
 use spwk_document::api::Drawing;
 use spwk_document::api::ExportFinding;
+use spwk_document::api::LineKind;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
 use spwk_document::api::Shape;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
+use spwk_project::api::Command;
+use spwk_project::api::Editor;
+use spwk_shared_kernel::api::Length;
 use spwk_testkit::api::sample_layers;
 use spwk_testkit::api::sample_photos;
 use spwk_testkit::api::sample_project;
 use spwk_track::api::Alternative as Said;
+use spwk_track::api::BedChange;
+use spwk_track::api::Cover;
+use spwk_track::api::Support;
 
 use super::*;
 use crate::note_picture::note_pictures;
@@ -122,6 +133,55 @@ fn layers_have_their_colours_unless_the_printer_has_none() {
             entry.meaning == Text::Plain("Station".to_owned())
         };
         assert_eq!(legend.iter().filter(names).count(), 1);
+    }
+}
+
+#[test]
+fn hidden_track_is_dashed_and_a_bridge_has_edges() {
+    let curve = Curve::straight(Pose::default(), Length::from_millimetres(500.0)).unwrap();
+    let mut editor = Editor::new(Project::default());
+    let layer = editor.project().track().layers()[0].id;
+    let curves = vec![curve];
+    let placed = editor.execute(Command::PlaceFree { curves, layer });
+    let pieces: BTreeSet<_> = placed.unwrap().new_objects().collect();
+    let options = PlanOptions {
+        scale: Scale::new(10.0).unwrap(),
+        style: STYLE,
+    };
+    let drawn = |editor: &Editor| {
+        let document = track_plan(editor.project(), &test_project::request(), options);
+        let shapes = &drawing(document.figures().next().unwrap()).shapes;
+        let dashed = shapes.iter().filter(
+            |shape| matches!(shape, Shape::Stroke(stroke) if stroke.kind == LineKind::Dashed),
+        );
+        let Some(Block::Legend(legend)) = document.blocks.get(1) else {
+            panic!("no legend");
+        };
+        let has = |id| legend.iter().any(|entry| entry.meaning == Text::from(id));
+        let [hidden, bridge] = [
+            MessageId::new("print-legend-hidden-track"),
+            MessageId::new("print-legend-bridge"),
+        ]
+        .map(has);
+        (shapes.len(), dashed.count(), hidden, bridge)
+    };
+    let (plain, dashed, ..) = drawn(&editor);
+    assert_eq!(drawn(&editor), (plain, dashed, false, false));
+    for (change, expected) in [
+        (
+            BedChange::Cover(Cover::Hidden),
+            (plain, dashed + 1, true, false),
+        ),
+        (
+            BedChange::Support(Support::Bridge),
+            (plain + 2, dashed + 1, true, true),
+        ),
+    ] {
+        let pieces = pieces.clone();
+        editor
+            .execute(Command::ChangeBed { pieces, change })
+            .unwrap();
+        assert_eq!(drawn(&editor), expected);
     }
 }
 

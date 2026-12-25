@@ -18,6 +18,7 @@ use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
+use spwk_track::api::EndpointRef;
 
 use crate::api::XtrackcadImporter;
 use crate::api::XtrackcadLayoutImporter;
@@ -55,10 +56,12 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         return tell("real layouts: skipped, because SPWK_REAL_LAYOUTS is not set");
     };
     let folder = Path::new(&folder);
-    let sets = files(folder, &["xtp"]).into_iter().filter_map(|path| {
-        let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
-        Some(Arc::new(read.set))
-    });
+    let sets = files(folder, &["xtp", "xtq"])
+        .into_iter()
+        .filter_map(|path| {
+            let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
+            Some(Arc::new(read.set))
+        });
     let catalogue = Catalogue::of(sets.collect());
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for path in files(folder, &["xtc", "xtce"]) {
@@ -94,12 +97,30 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         if import.unshaped().is_empty() {
             assert_eq!(track.connections().count(), joints, "{name}");
         }
+        let heights = track.heights();
+        let ends = track.pieces().flat_map(|piece| {
+            let ends = piece.endpoints().map(|(index, _)| index);
+            ends.map(|index| EndpointRef {
+                piece: piece.id,
+                index,
+            })
+        });
+        let known = ends.filter_map(|end| heights.at(end)).count();
+        let steepest = track.pieces().flat_map(|piece| heights.rises(piece));
+        let steepest = steepest.map(|rise| rise.grade.percent().abs());
+        let steepest = steepest.fold(0.0, f64::max);
+        if known > 0 {
+            tell(&format!(
+                "{name}: {known} heights, steepest grade {steepest:.1} %"
+            ));
+        }
         for (what, count) in [
             ("layouts", 1),
             ("pieces", pieces),
             ("joints", joints),
             ("drawings", import.drawings()),
             ("notes", import.notes()),
+            ("vehicles", layout.vehicles.len()),
             ("left out for their shape", import.unshaped().len()),
         ] {
             *counts.entry(what.to_owned()).or_default() += count;
@@ -118,4 +139,34 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         }
     }
     tell(&format!("real layouts: {counts:?}"));
+}
+
+#[test]
+fn real_parameter_files_are_read() {
+    let Some(folder) = std::env::var_os(FOLDER) else {
+        return tell("real parameter files: skipped, because SPWK_REAL_LAYOUTS is not set");
+    };
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for path in files(Path::new(&folder), &["xtp", "xtq"]) {
+        let name = path.display().to_string();
+        let read = XtrackcadImporter.read(&fs::read(path).unwrap());
+        let read = read.unwrap_or_else(|error| panic!("{name}: {error}"));
+        for skipped in &read.skipped {
+            tell(&format!(
+                "{name}:{}: {:?}: {}",
+                skipped.line, skipped.reason, skipped.name
+            ));
+            *counts
+                .entry(format!("skipped: {:?}", skipped.reason))
+                .or_default() += 1;
+        }
+        for (what, count) in [
+            ("files", 1),
+            ("articles", read.set.articles().len()),
+            ("other entries", read.other_entries),
+        ] {
+            *counts.entry(what.to_owned()).or_default() += count;
+        }
+    }
+    tell(&format!("real parameter files: {counts:?}"));
 }

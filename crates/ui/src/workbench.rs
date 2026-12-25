@@ -72,6 +72,7 @@ use crate::setup::Setup;
 use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
 use crate::update_dialog::UpdateDialog;
+use crate::vehicle_form::VehicleForm;
 use crate::workspace::Workspace;
 use gallery::LookTrial;
 
@@ -106,6 +107,8 @@ enum OpenDialog {
     Refit(RefitDialog),
     /// The question before an article is cut.
     Cut(CutDialog),
+    /// A new vehicle of the Collection or the chosen one.
+    Vehicle(Box<VehicleForm>),
     /// The question before pieces of another scale are pasted.
     Paste(PasteDialog),
     /// An example of every element.
@@ -127,6 +130,7 @@ impl OpenDialog {
             | Self::Article(_)
             | Self::Update(_)
             | Self::Cut(_)
+            | Self::Vehicle(_)
             | Self::Paste(_)
             | Self::Gallery(_) => &[],
         }
@@ -232,6 +236,7 @@ impl Workbench {
                     exporters: setup.exporters,
                     importers: setup.importers,
                     layout_importers: setup.layout_importers,
+                    vehicle_importers: setup.vehicle_importers,
                     list_importers: setup.list_importers,
                 },
                 setup.today,

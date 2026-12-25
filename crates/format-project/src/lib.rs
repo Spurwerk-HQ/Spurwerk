@@ -8,13 +8,9 @@
 
 pub mod api;
 
-mod archive;
 mod assembly;
 mod attachments;
-mod frame;
-mod limits;
 mod manifest;
-mod migration;
 mod parts;
 mod project_file;
 #[cfg(test)]

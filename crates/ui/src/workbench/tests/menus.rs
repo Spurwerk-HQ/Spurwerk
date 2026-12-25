@@ -10,6 +10,8 @@ use spwk_ports_platform::api::TextScale;
 use super::plan::open;
 use super::plan::two_straights;
 use super::*;
+use crate::collection_desk::CollectionAccess;
+use crate::collection_desk::CollectionFault;
 use crate::docking::full_screen::ScreenState;
 use crate::menu_reach::MenuReach;
 use crate::menus;
@@ -170,6 +172,7 @@ fn obstacles(window: &mut Window) -> Vec<(String, Option<String>)> {
             export: Ability::Missing,
             layout_import: Ability::Missing,
             list_import: Ability::Missing,
+            vehicle_import: Ability::Given,
         },
     };
     let context = ItemContext {
@@ -240,6 +243,17 @@ fn an_unavailable_command_names_what_stands_in_its_way_first() {
     });
     expect(&mut window, "Delete", "obstacle-read-only");
     expect(&mut window, "Copy", "obstacle-nothing-selected");
+}
+
+#[test]
+fn a_command_of_a_collection_that_cannot_be_changed_says_so() {
+    let mut project = two_straights();
+    project.collection.access = CollectionAccess::ReadOnly(CollectionFault::Damaged);
+    let mut window = open(project);
+    for label in ["Save Collection", "Import vehicles…"] {
+        let expected = window.text("obstacle-collection-read-only");
+        assert_eq!(obstacle(&mut window, label), Some(expected), "{label}");
+    }
 }
 
 /// Compares pictures; only Windows machines of the CI have a graphics adapter.

@@ -44,7 +44,8 @@ impl Figure {
         Self::Note,
     ];
 
-    /// The kind of `shape`, or `None` for a path or a marker, which only come with an imported layout.
+    /// The kind of `shape`, or `None` for a path, a marker or a group, which only
+    /// come with an imported layout.
     #[must_use]
     pub const fn of(shape: &DrawingShape) -> Option<Self> {
         Some(match shape {
@@ -54,7 +55,9 @@ impl Figure {
             DrawingShape::Ellipse(_) => Self::Ellipse,
             DrawingShape::Text(_) => Self::Text,
             DrawingShape::Note(_) => Self::Note,
-            DrawingShape::Path(_) | DrawingShape::Marker(_) => return None,
+            DrawingShape::Path(_) | DrawingShape::Marker(_) | DrawingShape::Group(_) => {
+                return None;
+            }
         })
     }
 

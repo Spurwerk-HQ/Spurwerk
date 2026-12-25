@@ -13,6 +13,8 @@ use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 
+use crate::export_loss::ExportLoss;
+
 /// A type of file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FileType {
@@ -65,6 +67,9 @@ pub struct ExporterDescriptor {
     pub content: ExportedContent,
     /// What it writes.
     pub file: FileType,
+    /// What the format has no place for, in the order in which the user sees it. A list names
+    /// what it is about and leaves the rest of the Project aside without a word.
+    pub losses: &'static [ExportLoss],
 }
 
 /// What is exported.

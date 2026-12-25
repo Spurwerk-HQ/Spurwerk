@@ -59,6 +59,48 @@ export-picture-decorative = Only decoration: { $picture }
 export-no-fit = The plan is too large for this paper. Choose a larger one.
 # In place of the preview, for a format such as CSV.
 export-no-preview = This format has no pages to preview.
+# Below that, for a format that has no place for some of what this Project holds. Each kind follows as a text of its own, export-loss-….
+export-losses = This file cannot hold everything. It lacks:
+# Pieces of track whose shape is unknown because their article is not on this computer. $count is their number.
+export-loss-shapes = { $count ->
+    [one] { $count } piece whose article is missing on this computer
+   *[other] { $count } pieces whose articles are missing on this computer
+}
+# Pieces of track that are articles of a maker. The file calls them by maker and number but does not say that these are articles. $count is the number of pieces.
+export-loss-articles = { $count ->
+    [one] The article of { $count } piece; its maker and number remain as a name
+   *[other] The articles of { $count } pieces; their maker and number remain as a name
+}
+# The name of the layout, its scale, its grid and the like.
+export-loss-settings = The name and the settings of the Project
+# Everything drawn on the plan beside the track. $count is their number.
+export-loss-drawings = { $count ->
+    [one] { $count } drawing, text or note
+   *[other] { $count } drawings, texts and notes
+}
+# Files that the user attached to notes. $count is their number.
+export-loss-attachments = { $count ->
+    [one] { $count } attached file
+   *[other] { $count } attached files
+}
+# The layers of the plan. The track of all layers is in the file, but not to which layer it belongs. $count is their number, at least two.
+export-loss-layers = The division into { $count } layers
+
+# Ends of track without a height beside others that have one. $count is their number.
+export-loss-heights = { $count ->
+    [one] The hint that the height of { $count } end is unknown; other programs take it for 0
+   *[other] The hint that the heights of { $count } ends are unknown; other programs take them for 0
+}
+# Pieces of track on roadbed or without visible sleepers. $count is their number.
+export-loss-beds = { $count ->
+    [one] Roadbed and covered sleepers of { $count } piece
+   *[other] Roadbed and covered sleepers of { $count } pieces
+}
+# Joints of which one rail is insulated and the other is not. $count is their number.
+export-loss-rails = { $count ->
+    [one] Which rail is insulated at { $count } joint
+   *[other] Which rail is insulated at { $count } joints
+}
 # Read aloud as the name of the picture of a page. $page is its number, $pages how many there are.
 export-preview = Preview of page { $page } of { $pages }
 # Label of the choice of the page that the preview shows.
@@ -97,6 +139,10 @@ export-svg-description = The plan as lines and text that can be edited. One unit
 export-png-name = PNG for web pages and messages
 # Hint below the choice.
 export-png-description = The plan as a picture that every device can show.
+# The track plan as a file of the Open Model Railroad Interchange Format, which several programs for planning and running a layout read. "OMRIF" is its short name.
+export-omrif-name = OMRIF for other track programs
+# Hint below the choice.
+export-omrif-description = The track with its joints, heights and insulated sections, without what is drawn beside it.
 # A document as a PDF file.
 export-pdf-name = PDF for printing and passing on
 # Hint below the choice.

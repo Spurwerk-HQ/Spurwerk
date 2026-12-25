@@ -5,7 +5,9 @@
 - **Status:** Accepted on 2026-12-24 by @greluc; supersedes ADR-0060 rule 3 in its date and its wait
   for O-21, and is for this one format an exception from the last sentence of ADR-0021 rule 1; the
   second sentence of its rule 4 is superseded by
-  [ADR-0064](0064-the-wintrack-import-reads-format-7-1-first.md)
+  [ADR-0064](0064-the-wintrack-import-reads-format-7-1-first.md) and the last sentence of its rule 1 by
+  [ADR-0069](0069-imported-layouts-keep-heights-structures-and-vehicles-from-m1a-on.md); an exception
+  from its rule 5 is [ADR-0068](0068-import-of-anyrail-plans-in-m1a-from-plan-files-alone.md)
 - **Date:** 2026-12-24
 - **Deciders:** @greluc
 - **Related:** R-IO-8a · R-IO-17 · R-SEC-2 · O-21 · O-96 · ADR-0007 · ADR-0061 ·

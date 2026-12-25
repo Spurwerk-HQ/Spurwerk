@@ -13,7 +13,11 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Colour;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Insulation;
 use spwk_track::api::NewDrawing;
+use spwk_track::api::TrackBed;
+
+use crate::imported_vehicles::ImportedVehicle;
 
 /// A layout as a file describes it. Points are in millimetres on the layout.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -32,8 +36,10 @@ pub struct ImportedLayout {
     pub pieces: Vec<ImportedPiece>,
     /// The drawings, texts and notes, the lowest first.
     pub drawings: Vec<ImportedDrawing>,
+    /// The vehicles of its user, which belong to no layout.
+    pub vehicles: Vec<ImportedVehicle>,
     /// The ends that are joined, each in one joint at most.
-    pub joints: Vec<[ImportedEnd; 2]>,
+    pub joints: Vec<ImportedJoint>,
     /// What the user has to know, in the order of the file.
     pub problems: Vec<LayoutProblem>,
     /// How often the file has something that is left out.
@@ -81,6 +87,10 @@ pub struct ImportedPiece {
     pub shape: ImportedShape,
     /// The number of its layer, from 0.
     pub layer: usize,
+    /// The heights of its ends that the file sets, by the number of the end from 0.
+    pub heights: BTreeMap<usize, Length>,
+    /// What it lies on and what covers it.
+    pub bed: TrackBed,
 }
 
 /// The shape of a piece of track.
@@ -130,6 +140,26 @@ pub struct ImportedEnd {
     pub end: usize,
 }
 
+/// Two ends that are joined.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImportedJoint {
+    /// The ends.
+    pub ends: [ImportedEnd; 2],
+    /// The rails that it interrupts, seen from the first end looking away from its piece.
+    pub insulation: Insulation,
+}
+
+impl ImportedJoint {
+    /// A joint that conducts.
+    #[must_use]
+    pub const fn new(ends: [ImportedEnd; 2]) -> Self {
+        Self {
+            ends,
+            insulation: Insulation::None,
+        }
+    }
+}
+
 /// Something in the file that the user has to know.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutProblem {
@@ -170,28 +200,26 @@ pub enum LayoutProblemKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum LeftOut {
-    /// Heights and grades.
+    /// Heights that the Project has no place for, such as those of drawings.
     Heights,
-    /// Buildings and other objects beside the track.
-    Buildings,
-    /// Vehicles.
-    Vehicles,
+    /// Prices, condition and dates of vehicles.
+    VehicleValues,
     /// Signals, sensors, blocks and other parts of the control.
     Controls,
     /// Drawings and texts of which nothing can be seen.
     Drawings,
-    /// Which drawings belong together.
-    DrawingGroups,
-    /// What a line stands for, such as the edge of the table or a piece of benchwork.
-    LineMeaning,
+    /// The sizes of the timber of benchwork.
+    Timber,
     /// Frames around texts.
     TextFrames,
     /// The font and the size of texts.
     TextLook,
-    /// The look of track, such as sleepers, bridges and tunnels.
+    /// The look of track, such as its colour and the width of its rails.
     TrackLook,
     /// Links between layers and settings of a layer.
     LayerSettings,
+    /// Pictures and documents that the file holds beside the layout.
+    Attachments,
     /// The size of the room.
     Room,
     /// How the other program shows the plan.

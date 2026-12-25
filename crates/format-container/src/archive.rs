@@ -32,15 +32,30 @@ const COMMON_FIELDS: usize = 26;
 
 /// One entry of an archive.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Entry<'a> {
-    pub(crate) name: &'a str,
-    pub(crate) content: &'a [u8],
+pub struct Entry<'a> {
+    /// The name.
+    pub name: &'a str,
+    /// The content.
+    pub content: &'a [u8],
     /// Whether the content has the checksum that the archive names. The writer ignores it.
-    pub(crate) is_intact: bool,
+    pub is_intact: bool,
+}
+
+impl<'a> Entry<'a> {
+    /// An entry to write.
+    #[must_use]
+    pub const fn new(name: &'a str, content: &'a [u8]) -> Self {
+        Self {
+            name,
+            content,
+            is_intact: true,
+        }
+    }
 }
 
 /// The archive of `entries`, or `None` if it would break a bound.
-pub(crate) fn write(entries: &[Entry<'_>]) -> Option<Vec<u8>> {
+#[must_use]
+pub fn write(entries: &[Entry<'_>]) -> Option<Vec<u8>> {
     let checksums: Vec<u32> = entries.iter().map(|entry| crc32(entry.content)).collect();
     assemble(entries, &checksums)
 }
@@ -107,7 +122,11 @@ fn common_fields(entry: &Entry<'_>, checksum: u32) -> Option<Vec<u8>> {
 /// The entries of an archive that keeps the profile.
 ///
 /// An entry whose content does not have its checksum is returned as damaged.
-pub(crate) fn read(archive: &[u8]) -> Result<Vec<Entry<'_>>, ReadError> {
+///
+/// # Errors
+///
+/// The error says which rule of the profile the archive breaks.
+pub fn read(archive: &[u8]) -> Result<Vec<Entry<'_>>, ReadError> {
     if archive.len() > MAX_ARCHIVE_BYTES {
         return Err(ReadError::TooLarge);
     }
@@ -196,16 +215,12 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
 mod tests {
     use super::*;
 
-    fn entry<'a>(name: &'a str, content: &'a [u8]) -> Entry<'a> {
-        Entry {
-            name,
-            content,
-            is_intact: true,
-        }
-    }
-
     fn sample() -> Vec<u8> {
-        write(&[entry("a.json", b"{}"), entry("ä/b", b"PK\x03\x04")]).unwrap()
+        write(&[
+            Entry::new("a.json", b"{}"),
+            Entry::new("ä/b", b"PK\x03\x04"),
+        ])
+        .unwrap()
     }
 
     #[test]
@@ -214,7 +229,10 @@ mod tests {
         let entries = read(&archive).unwrap();
         assert_eq!(
             entries,
-            [entry("a.json", b"{}"), entry("ä/b", b"PK\x03\x04")]
+            [
+                Entry::new("a.json", b"{}"),
+                Entry::new("ä/b", b"PK\x03\x04")
+            ]
         );
     }
 
@@ -243,11 +261,11 @@ mod tests {
         for name in [
             "", "/a", "a/", "a//b", "../a", "a/./b", "a\\b", "C:a", "a\n",
         ] {
-            let archive = write(&[entry(name, b"")]).unwrap();
+            let archive = write(&[Entry::new(name, b"")]).unwrap();
             let refused = ReadError::Refused("an entry has a forbidden name");
             assert_eq!(read(&archive), Err(refused), "{name}");
         }
-        let twice = write(&[entry("a", b""), entry("a", b"")]).unwrap();
+        let twice = write(&[Entry::new("a", b""), Entry::new("a", b"")]).unwrap();
         assert!(matches!(read(&twice), Err(ReadError::Refused(_))));
     }
 
@@ -256,7 +274,7 @@ mod tests {
         let names: Vec<String> = (0..=MAX_ARCHIVE_ENTRIES)
             .map(|name| name.to_string())
             .collect();
-        let entries: Vec<_> = names.iter().map(|name| entry(name, b"")).collect();
+        let entries: Vec<_> = names.iter().map(|name| Entry::new(name, b"")).collect();
         assert_eq!(write(&entries), None);
         assert!(write(&entries[1..]).is_some());
         let local = |entry: &Entry<'_>| {

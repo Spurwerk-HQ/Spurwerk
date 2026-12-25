@@ -21,9 +21,9 @@ use crate::list_desk::ListRequest;
 use crate::price_dialog::PriceDialog;
 use crate::project_desk::ExportJob;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 use crate::project_text;
 
 /// The extension of a Project's file.
@@ -41,6 +41,7 @@ impl Goal {
             | Self::Export(_)
             | Self::Import(_)
             | Self::ImportLayout
+            | Self::ImportVehicles
             | Self::ImportParts(_) => Step::Idle,
             Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
             Self::Attach(note) => Step::ShowingAttachments(AttachmentDialog::new(note)),
@@ -62,8 +63,8 @@ impl ProjectFlow {
                 (MessageId::new("export-title"), kind)
             }
             Goal::Import(importer) => {
-                let file = importer.file;
-                let kind = (file.name, vec![file.extension]);
+                let extensions = importer.files.iter().map(|file| file.extension);
+                let kind = (importer.component.name, extensions.collect());
                 (MessageId::new("import-title"), kind)
             }
             Goal::ImportLayout => {
@@ -72,6 +73,13 @@ impl ProjectFlow {
                 let extensions = files.map(|file| file.extension).collect();
                 let kind = (MessageId::new("layout-file-kind"), extensions);
                 (MessageId::new("layout-title"), kind)
+            }
+            Goal::ImportVehicles => {
+                let files = self.components.vehicle_importers.iter();
+                let files = files.flat_map(|importer| importer.files);
+                let extensions = files.map(|file| file.extension).collect();
+                let kind = (MessageId::new("vehicle-import-file-kind"), extensions);
+                (MessageId::new("vehicle-import-title"), kind)
             }
             Goal::ImportPrices(importer) => {
                 let file = importer.file;
@@ -99,6 +107,7 @@ impl ProjectFlow {
             Goal::Open
             | Goal::Import(_)
             | Goal::ImportLayout
+            | Goal::ImportVehicles
             | Goal::ImportPrices(_)
             | Goal::ImportParts(_)
             | Goal::Attach(_) => FilePurpose::Open(kind),
@@ -147,6 +156,10 @@ impl ProjectFlow {
             }
             Goal::ImportLayout => {
                 self.desk.ask(ProjectRequest::ReadLayout(file));
+                Step::Opening
+            }
+            Goal::ImportVehicles => {
+                self.desk.ask(ProjectRequest::ReadVehicles(file));
                 Step::Opening
             }
             Goal::ImportPrices(importer) => self.read_list(ListPurpose::Prices, importer, file),

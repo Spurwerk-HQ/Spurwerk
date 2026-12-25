@@ -43,6 +43,10 @@ pub enum Section {
     Catalogue,
     /// The prices of the user.
     Prices,
+    /// What the user owns.
+    Collection,
+    /// The versions of the Collection that autosave keeps.
+    CollectionVersions,
 }
 
 impl Section {
@@ -57,6 +61,8 @@ impl Section {
             Self::Autosave => "autosave",
             Self::Catalogue => "catalogue",
             Self::Prices => "prices",
+            Self::Collection => "collection",
+            Self::CollectionVersions => "autosave/collection",
         }
     }
 }

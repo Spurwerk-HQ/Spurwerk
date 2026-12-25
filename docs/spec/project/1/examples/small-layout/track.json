@@ -78,6 +78,9 @@
       "id": 13,
       "layer": 1,
       "locked": false,
+      "purpose": {
+        "kind": "tableEdge"
+      },
       "shape": {
         "centre": {
           "atMm": [
@@ -247,6 +250,92 @@
           "tool": "Example planner"
         },
         "kind": "marker"
+      }
+    },
+    {
+      "id": 19,
+      "layer": 1,
+      "locked": false,
+      "purpose": {
+        "kind": "building"
+      },
+      "shape": {
+        "figures": [
+          {
+            "look": {
+              "colour": [
+                160,
+                60,
+                40
+              ],
+              "filled": true
+            },
+            "shape": {
+              "centre": {
+                "atMm": [
+                  745.0,
+                  330.0
+                ],
+                "directionDeg": 0.0
+              },
+              "kind": "rectangle",
+              "sizeMm": [
+                90.0,
+                60.0
+              ]
+            }
+          },
+          {
+            "shape": {
+              "kind": "text",
+              "start": {
+                "atMm": [
+                  705.0,
+                  305.0
+                ],
+                "directionDeg": 0.0
+              },
+              "text": "Lokschuppen",
+              "textSizeMm": 12.0
+            }
+          }
+        ],
+        "importedAs": {
+          "brand": "Example",
+          "name": "Shed",
+          "number": "S-1",
+          "tool": "Example planner"
+        },
+        "kind": "group"
+      }
+    },
+    {
+      "id": 20,
+      "layer": 1,
+      "locked": false,
+      "purpose": {
+        "kind": "benchwork",
+        "timber": {
+          "laid": "onEdge",
+          "profile": "lGirder",
+          "sizeMm": [
+            20.0,
+            80.0
+          ]
+        }
+      },
+      "shape": {
+        "endsMm": [
+          [
+            0.0,
+            -200.0
+          ],
+          [
+            1200.0,
+            -200.0
+          ]
+        ],
+        "kind": "line"
       }
     }
   ],
@@ -572,6 +661,11 @@
       }
     },
     {
+      "bed": {
+        "hidden": true,
+        "sleepersCovered": true,
+        "support": "bridge"
+      },
       "geometry": {
         "endpoints": [
           {
@@ -643,6 +737,16 @@
           }
         ]
       },
+      "heights": [
+        {
+          "endpoint": 0,
+          "heightMm": 0.0
+        },
+        {
+          "endpoint": 2,
+          "heightMm": 4.5
+        }
+      ],
       "id": 41,
       "importedAs": {
         "brand": "Beispiel",

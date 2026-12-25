@@ -12,6 +12,7 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Object;
 use spwk_ui_canvas::api::Zoom;
 
+use crate::overlay::Overlay;
 use crate::project_desk::ProjectAccess;
 use crate::situation::Situation;
 use crate::workspace::Workspace;
@@ -38,6 +39,8 @@ pub(crate) enum PlanCommand {
     ShowGrid,
     /// Lets the dots of the grid draw pieces to them, or no longer.
     SnapToGrid,
+    /// Shows something over the track, or hides it.
+    Show(Overlay),
     Zoom(Zoom),
 }
 
@@ -59,8 +62,12 @@ impl PlanCommand {
         Self::Lock,
         Self::Unlock,
     ];
-    /// The commands for the grid.
-    pub(crate) const GRID: [Self; 2] = [Self::ShowGrid, Self::SnapToGrid];
+    /// The commands for what is drawn below and over the track.
+    pub(crate) const MARKS: [Self; 3] = [
+        Self::ShowGrid,
+        Self::SnapToGrid,
+        Self::Show(Overlay::Heights),
+    ];
     /// The commands that change what is seen.
     pub(crate) const VIEWS: [Self; 4] = [
         Self::Zoom(Zoom::In),
@@ -85,6 +92,7 @@ impl PlanCommand {
             Self::Unlock => "unlock",
             Self::ShowGrid => "show-grid",
             Self::SnapToGrid => "snap-to-grid",
+            Self::Show(Overlay::Heights) => "show-heights",
             Self::Zoom(Zoom::In) => "zoom-in",
             Self::Zoom(Zoom::Out) => "zoom-out",
             Self::Zoom(Zoom::FullSize) => "zoom-full-size",
@@ -107,6 +115,7 @@ impl PlanCommand {
             Self::Unlock => MessageId::new("command-unlock"),
             Self::ShowGrid => MessageId::new("command-show-grid"),
             Self::SnapToGrid => MessageId::new("command-snap-to-grid"),
+            Self::Show(Overlay::Heights) => MessageId::new("command-show-heights"),
             Self::Zoom(Zoom::In) => MessageId::new("command-zoom-in"),
             Self::Zoom(Zoom::Out) => MessageId::new("command-zoom-out"),
             Self::Zoom(Zoom::FullSize) => MessageId::new("command-zoom-full-size"),
@@ -133,6 +142,7 @@ impl PlanCommand {
             | Self::Unlock
             | Self::ShowGrid
             | Self::SnapToGrid
+            | Self::Show(_)
             | Self::Zoom(Zoom::Fit) => None,
         }
     }
@@ -146,7 +156,7 @@ impl PlanCommand {
         let can_edit = situation.project.access == ProjectAccess::Editable;
         situation.shown == Workspace::Plan
             && match self {
-                Self::ShowGrid | Self::SnapToGrid | Self::Zoom(_) => true,
+                Self::ShowGrid | Self::SnapToGrid | Self::Show(_) | Self::Zoom(_) => true,
                 Self::SelectAll => track.objects().next().is_some(),
                 Self::SelectConnected | Self::SelectRun => pieces.next().is_some(),
                 Self::SelectWay => situation.way.is_some(),
@@ -189,6 +199,7 @@ impl PlanCommand {
             | Self::Unlock
             | Self::ShowGrid
             | Self::SnapToGrid
+            | Self::Show(_)
             | Self::Zoom(_) => None,
         }
     }
@@ -207,6 +218,7 @@ impl PlanCommand {
             | Self::Paste
             | Self::ShowGrid
             | Self::SnapToGrid
+            | Self::Show(_)
             | Self::Zoom(_) => None,
             Self::Delete => Some(Edit::Remove(pieces)),
             Self::Lock | Self::Unlock => Some(Edit::SetLocked {

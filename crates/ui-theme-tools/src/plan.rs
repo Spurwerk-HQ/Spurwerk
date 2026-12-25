@@ -103,6 +103,7 @@ impl Shown {
             lengths,
             layer: None,
             grid: GridView::default(),
+            heights: Some(&self.demo.heights),
             findings: &self.demo.findings,
             preview: &[],
         };

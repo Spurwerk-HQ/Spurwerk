@@ -29,6 +29,7 @@ use crate::gesture::Gesture;
 use crate::gesture::Held;
 use crate::gesture::Snapping;
 use crate::grid_view::GridSnap;
+use crate::height_marks::HeightTexts;
 use crate::look::DrawnLook;
 use crate::marks::Marks;
 use crate::selection::Selection;
@@ -56,6 +57,7 @@ impl PlanCanvas {
         let seen = camera.seen(response.rect.size());
         self.paint_insulation(view, &marks, seen);
         self.paint_symbols(view, &marks, seen);
+        self.paint_heights(view, &marks, seen);
         for curve in view.preview {
             marks.outline_of_curve(curve, self.plan.new_half_width());
         }
@@ -129,7 +131,21 @@ impl PlanCanvas {
         }
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
-            marks.drawing(&annotation.object.shape, annotation.look, figures);
+            for (figure, look) in annotation.object.figures().zip(&annotation.looks) {
+                marks.drawing(figure.shape, *look, figures);
+            }
+        }
+    }
+
+    fn paint_heights(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+        if let Some(heights) = view.heights {
+            let texts = HeightTexts {
+                track: view.project.track(),
+                heights,
+                translator: view.translator,
+                lengths: view.lengths,
+            };
+            marks.heights(&self.plan, texts, seen);
         }
     }
 
@@ -279,6 +295,7 @@ fn annotated_text(shape: &DrawingShape, view: PlanView<'_>) -> String {
         DrawingShape::Path(_)
         | DrawingShape::Text(_)
         | DrawingShape::Note(_)
-        | DrawingShape::Marker(_) => String::new(),
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => String::new(),
     }
 }

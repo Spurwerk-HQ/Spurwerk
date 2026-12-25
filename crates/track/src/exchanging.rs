@@ -66,10 +66,8 @@ impl TrackPlan {
                 continue;
             };
             if before.geometry.as_ref() != Some(shape) {
-                let after = Piece {
-                    geometry: Some(Arc::clone(shape)),
-                    ..Piece::clone(before)
-                };
+                let mut after = Piece::clone(before);
+                after.take_shape(Arc::clone(shape));
                 pieces.push(Change::Piece {
                     id: before.id,
                     before: Some(Arc::clone(before)),

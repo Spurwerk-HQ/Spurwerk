@@ -19,9 +19,9 @@ use crate::attachment_dialog::AttachmentChoice;
 use crate::attachment_dialog::AttachmentDialog;
 use crate::attachment_form::AttachmentForm;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 
 /// A file of a note that is to be written for other programs.
 #[derive(Clone, Debug)]

@@ -50,11 +50,18 @@ pub(super) const IMPORTER: CatalogueImporterDescriptor = CatalogueImporterDescri
         extension_point: ExtensionPoint::Importer,
         origin: ComponentOrigin::BuiltIn,
     },
-    file: FileType {
-        name: MessageId::new("file-type-xtp"),
-        extension: "xtp",
-        media_type: "text/plain",
-    },
+    files: &[
+        FileType {
+            name: MessageId::new("file-type-xtp"),
+            extension: "xtp",
+            media_type: "text/plain",
+        },
+        FileType {
+            name: MessageId::new("file-type-cus"),
+            extension: "cus",
+            media_type: "text/plain",
+        },
+    ],
 };
 
 fn source(collection: &str, version: &str) -> ThirdPartySource {
@@ -164,8 +171,10 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.enter_on("data-sets-import");
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        let is_open =
-            matches!(&question.purpose, FilePurpose::Open(kind) if kind.extensions == ["xtp"]);
+        let is_open = matches!(
+            &question.purpose,
+            FilePurpose::Open(kind) if kind.extensions == ["xtp", "cus"]
+        );
         assert!(is_open, "{question:?}");
     });
     window.harness.run();

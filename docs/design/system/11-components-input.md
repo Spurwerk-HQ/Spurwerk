@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -43,7 +43,7 @@ All input components share these rules:
 |---|---|
 | Purpose | A number with its unit: a length, a radius, a grade, an address, a CV value |
 | Anatomy | Label, field, value, unit, hint, error message |
-| Variants | With unit; plain integer for addresses and CVs |
+| Variants | With unit; plain integer for addresses and CVs; clearable: an emptied field has no value, and the text in its place says what holds instead, "12.5 (worked out)" |
 | Sizes | As the text field; the value in `type.number`, the unit in `text.secondary` |
 | States | As the text field |
 | Component tokens | The `component.field.*` tokens; `component.field.unit` → `text.secondary` |

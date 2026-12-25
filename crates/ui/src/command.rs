@@ -16,6 +16,7 @@ use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
 use crate::backup_flow::BackupCommand;
+use crate::collection_desk::CollectionAccess;
 use crate::docking::full_screen::ScreenState;
 use crate::drawing_command::DrawingCommand;
 use crate::plan_command::PlanCommand;
@@ -39,7 +40,7 @@ pub(crate) enum Command {
     ProjectSettings,
     /// Shows what the Catalogue offers in another version than the Project uses.
     UpdateArticles,
-    /// Undoes the last edit of the Project.
+    /// Undoes the last edit of the Project, or of the Collection in its workspace.
     Undo,
     /// Does the last undone edit again.
     Redo,
@@ -96,9 +97,12 @@ impl Command {
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
             Self::File(FileCommand::ImportLayout),
+            Self::File(FileCommand::ImportVehicles),
             Self::File(FileCommand::DataSets),
             Self::File(FileCommand::ImportParts),
             Self::File(FileCommand::Prices),
+            Self::File(FileCommand::SaveCollection),
+            Self::File(FileCommand::CollectionVersions),
             Self::File(FileCommand::Projects),
             Self::File(FileCommand::Close),
             Self::UpdateArticles,
@@ -110,7 +114,7 @@ impl Command {
             .into_iter()
             .chain(PlanCommand::EDITS)
             .chain(PlanCommand::VIEWS)
-            .chain(PlanCommand::GRID);
+            .chain(PlanCommand::MARKS);
         let program = [
             Self::FullScreen,
             Self::Settings,
@@ -145,9 +149,12 @@ impl Command {
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::ImportLayout) => "import-layout",
+            Self::File(FileCommand::ImportVehicles) => "import-vehicles",
             Self::File(FileCommand::DataSets) => "data-sets",
             Self::File(FileCommand::ImportParts) => "import-parts",
             Self::File(FileCommand::Prices) => "prices",
+            Self::File(FileCommand::SaveCollection) => "save-collection",
+            Self::File(FileCommand::CollectionVersions) => "collection-versions",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
             Self::File(FileCommand::RemoveData) => "remove-data",
@@ -185,9 +192,14 @@ impl Command {
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
+            Self::File(FileCommand::ImportVehicles) => MessageId::new("command-import-vehicles"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
             Self::File(FileCommand::ImportParts) => MessageId::new("command-import-parts"),
             Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
+            Self::File(FileCommand::SaveCollection) => MessageId::new("command-save-collection"),
+            Self::File(FileCommand::CollectionVersions) => {
+                MessageId::new("command-collection-versions")
+            }
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
             Self::File(FileCommand::RemoveData) => MessageId::new("command-remove-data"),
@@ -229,6 +241,11 @@ impl Command {
             }
             Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
             Self::File(FileCommand::Projects) => state.open.len() > 1,
+            Self::File(FileCommand::SaveCollection | FileCommand::CollectionVersions) => {
+                state.collection.access == CollectionAccess::Editable
+            }
+            Self::Undo if situation.edits_collection() => state.collection.undo.is_some(),
+            Self::Redo if situation.edits_collection() => state.collection.redo.is_some(),
             Self::Undo => state.undo.is_some(),
             Self::Redo => state.redo.is_some(),
             Self::File(FileCommand::Export) => {
@@ -237,6 +254,10 @@ impl Command {
             }
             Self::File(FileCommand::ImportLayout) => {
                 situation.abilities.layout_import == Ability::Given
+            }
+            Self::File(FileCommand::ImportVehicles) => {
+                situation.abilities.vehicle_import == Ability::Given
+                    && state.collection.access == CollectionAccess::Editable
             }
             Self::File(FileCommand::ImportParts) => {
                 situation.abilities.list_import == Ability::Given
@@ -290,10 +311,13 @@ impl Command {
                     FileCommand::Versions
                     | FileCommand::Export
                     | FileCommand::ImportLayout
+                    | FileCommand::ImportVehicles
                     | FileCommand::DataSets
                     | FileCommand::ImportParts
                     | FileCommand::RemoveData
-                    | FileCommand::Prices,
+                    | FileCommand::Prices
+                    | FileCommand::SaveCollection
+                    | FileCommand::CollectionVersions,
                 )
                 | Self::UpdateArticles
                 | Self::ProjectSettings

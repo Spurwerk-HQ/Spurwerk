@@ -87,11 +87,7 @@ impl TrackPlan {
     #[must_use]
     pub fn clipping(&self, objects: &BTreeSet<ObjectId>) -> Option<Clipping> {
         let drawings = objects.iter().filter_map(|id| self.drawing(*id));
-        let drawings = drawings.map(|drawing| NewDrawing {
-            shape: drawing.shape.clone(),
-            look: drawing.look,
-        });
-        let drawings = drawings.collect();
+        let drawings = drawings.map(|drawing| drawing.copied()).collect();
         let is_piece = |id: &&ObjectId| self.drawing(**id).is_none();
         let pieces: Vec<_> = objects.iter().filter(is_piece).copied().collect();
         let copies: Option<Vec<_>> = pieces
@@ -103,6 +99,8 @@ impl TrackPlan {
                     geometry: Arc::clone(piece.geometry.as_ref()?),
                     placement: piece.placement,
                     layer: piece.layer,
+                    heights: piece.heights.clone(),
+                    bed: piece.bed,
                     imported_as: piece.imported_as.clone(),
                 })
             })

@@ -19,6 +19,7 @@ use spwk_ui_kit::api::Platform;
 
 use crate::attachment_text;
 use crate::catalogue_text;
+use crate::collection_text;
 use crate::command;
 use crate::layout_text;
 use crate::price_text;
@@ -32,6 +33,7 @@ use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectState;
 use crate::project_desk::SaveProblem;
 use crate::project_flow::ArticleObstacle;
+use crate::vehicle_import_text;
 
 /// The content of a dialog that only tells something.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -120,11 +122,15 @@ const fn edit_name(kind: EditKind) -> &'static str {
         EditKind::Split => "split",
         EditKind::Merge => "merge",
         EditKind::Insulate => "insulate",
+        EditKind::SetHeight => "set-height",
+        EditKind::ChangeBed => "change-bed",
         EditKind::Reshape => "reshape",
         EditKind::Refit => "refit",
         EditKind::Ease => "ease",
         EditKind::Annotate => "annotate",
         EditKind::Redraw => "redraw",
+        EditKind::SetPurpose => "set-purpose",
+        EditKind::Ungroup => "ungroup",
         EditKind::Attach => "attach",
         EditKind::Lock => "lock",
         EditKind::Unlock => "unlock",
@@ -237,6 +243,10 @@ pub(crate) fn notice(
             MessageId::new("import-failed-title"),
             vec![layout_text::not_imported(file, failure, translator)],
         ),
+        ProjectNotice::VehiclesNotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![vehicle_import_text::not_imported(file, failure, translator)],
+        ),
         ProjectNotice::NotAttached(file, failure) => (
             MessageId::new("attach-failed-title"),
             vec![attachment_text::not_attached(file, *failure, translator)],
@@ -257,6 +267,10 @@ pub(crate) fn notice(
             MessageId::new("prices-not-changed-title"),
             vec![price_text::not_changed(*problem, translator)],
         ),
+        ProjectNotice::Collection(notice) => {
+            let (title, text) = collection_text::notice(*notice);
+            (title, vec![translator.text(text).into_owned()])
+        }
         ProjectNotice::PricesUnread => {
             let text = translator.text(MessageId::new("prices-unread"));
             (

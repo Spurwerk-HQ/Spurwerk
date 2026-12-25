@@ -11,16 +11,30 @@ use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
+use super::Column;
 use super::Kept;
 use super::Line;
 use super::Shown;
 use super::SortDirection;
 use super::TableRequest;
 use super::body;
+use super::columns::Columns;
 use crate::focus;
+use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::text;
+
+/// Whether every title shows in full in its place, also while the rows are sorted by it.
+pub(super) fn shows_titles(ui: &Ui, kit: &Kit, columns: &[Column<'_>], places: &Columns) -> bool {
+    let around = 2.0 * kit.length(LengthToken::Space2) + kit.length(LengthToken::SizeIconSmall);
+    let mut columns = columns.iter().enumerate();
+    columns.all(|(index, column)| {
+        let font = kit.font(TextToken::CaptionStrong);
+        let width = places.range(index).span() - around;
+        !text::line(ui, column.title, font, width).elided
+    })
+}
 
 impl Shown<'_> {
     /// Draws the header into `rect`; a click on a title sorts.

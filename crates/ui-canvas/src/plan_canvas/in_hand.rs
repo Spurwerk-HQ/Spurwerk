@@ -23,6 +23,7 @@ use spwk_l10n::api::Number;
 use spwk_project::api::Command;
 use spwk_shared_kernel::api::MessageId;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::Support;
 use spwk_track::api::TrackDistances;
 use spwk_ui_kit::api::is_focus_visible;
 
@@ -125,7 +126,10 @@ impl PlanCanvas {
                 let curves = placed_curves(hand, held);
                 curves.iter().map(Curve::bounds).reduce(Bounds::union)?
             };
-            Some(bounds.grown(half_width(Some(hand.article().track.gauge))))
+            Some(bounds.grown(half_width(
+                Some(hand.article().track.gauge),
+                Support::Ground,
+            )))
         });
         bounds.map_or(camera, |bounds| {
             camera.revealing(bounds, response.rect.size())
@@ -232,7 +236,7 @@ impl PlanCanvas {
         }
         let snapping = feedback::snapping(ui, view, marks.camera);
         let held = hand.held(view.project.track(), snapping);
-        let half_width = half_width(Some(hand.article().track.gauge));
+        let half_width = half_width(Some(hand.article().track.gauge), Support::Ground);
         for curve in placed_curves(hand, held) {
             marks.outline_of_curve(&curve, half_width);
         }

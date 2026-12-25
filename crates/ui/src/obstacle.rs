@@ -41,6 +41,16 @@ pub(crate) fn obstacle(command: Command, situation: &Situation<'_>) -> Option<Me
         Command::File(FileCommand::ImportLayout | FileCommand::ImportParts) => {
             Some(MessageId::new("obstacle-not-in-build"))
         }
+        Command::File(FileCommand::ImportVehicles)
+            if !given(situation.abilities.vehicle_import) =>
+        {
+            Some(MessageId::new("obstacle-not-in-build"))
+        }
+        Command::File(
+            FileCommand::ImportVehicles
+            | FileCommand::SaveCollection
+            | FileCommand::CollectionVersions,
+        ) => Some(MessageId::new("obstacle-collection-read-only")),
         Command::File(FileCommand::Export) if !given(situation.abilities.export) => {
             Some(MessageId::new("obstacle-not-in-build"))
         }
@@ -242,6 +252,7 @@ const fn need_of_plan(command: PlanCommand) -> MessageId {
         | PlanCommand::Delete
         | PlanCommand::ShowGrid
         | PlanCommand::SnapToGrid
+        | PlanCommand::Show(_)
         | PlanCommand::Zoom(_) => MessageId::new("obstacle-other-selection"),
     }
 }

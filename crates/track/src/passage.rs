@@ -69,7 +69,6 @@ impl TrackPlan {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
-    use std::sync::Arc;
 
     use glam::DVec2;
     use proptest::prelude::*;
@@ -78,13 +77,11 @@ mod tests {
     use spwk_catalogue::api::SlipKind;
     use spwk_catalogue::api::Value;
     use spwk_geometry::api::Curve;
-    use spwk_geometry::api::Placement;
     use spwk_geometry::api::Pose;
     use spwk_shared_kernel::api::Angle;
 
     use super::*;
     use crate::connecting::Tolerance;
-    use crate::piece::Source;
     use crate::placing::NewPiece;
     use crate::test_track::fork;
     use crate::test_track::id;
@@ -101,13 +98,7 @@ mod tests {
     }
 
     fn piece(geometry: TrackGeometry) -> NewPiece {
-        NewPiece {
-            source: Source::Free,
-            geometry: Arc::new(geometry),
-            placement: Placement::IDENTITY,
-            layer: TrackPlan::default().layers()[0].id,
-            imported_as: None,
-        }
+        NewPiece::shaped(geometry, TrackPlan::default().layers()[0].id)
     }
 
     fn turntable() -> TrackGeometry {

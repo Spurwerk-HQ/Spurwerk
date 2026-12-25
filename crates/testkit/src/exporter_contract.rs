@@ -101,6 +101,7 @@ mod tests {
             let id = MessageId::new("dialog-close");
             let is_exporter = self.fault != Fault::IsOfAnotherKind;
             ExporterDescriptor {
+                losses: &[],
                 component: ComponentDescriptor {
                     id: ComponentId::new("faulty"),
                     name: id,

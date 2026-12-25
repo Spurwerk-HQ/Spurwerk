@@ -11,12 +11,20 @@ use spwk_ports_interchange::api::LeftOut;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::LayoutSample;
 use spwk_testkit::api::check_layout_importer;
+use spwk_track::api::Cover;
+use spwk_track::api::Insulation;
+use spwk_track::api::Sleepers;
+use spwk_track::api::Support;
+use spwk_track::api::TrackBed;
 
 use crate::api::XtrackcadLayoutImporter;
 
 const VERSION_7: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-7.xtc");
 const VERSION_10: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-10.xtc");
 const VERSION_12: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtc");
+const VERSION_2: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-2.xtc");
+const VERSION_8: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-8.xtc");
+const VERSION_13: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-13.xtc");
 const DRAWINGS: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/drawings.xtc");
 const ARCHIVE: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtce");
 
@@ -46,19 +54,27 @@ fn keeps_the_contract_of_importers() {
     };
     let samples = [
         sample(VERSION_7.as_bytes(), [2, 1, 1], &[]),
-        sample(VERSION_10.as_bytes(), [5, 3, 6], &[]),
+        sample(VERSION_10.as_bytes(), [5, 3, 4], &[]),
         sample(VERSION_12.as_bytes(), [3, 1, 4], &[33]),
         sample(ARCHIVE, [3, 1, 4], &[33]),
+        sample(VERSION_2.as_bytes(), [3, 2, 4], &[]),
+        sample(VERSION_8.as_bytes(), [3, 1, 3], &[]),
+        sample(VERSION_13.as_bytes(), [2, 1, 1], &[]),
     ];
     check_layout_importer(&XtrackcadLayoutImporter, &samples).unwrap();
 }
 
 #[test]
 fn every_joined_end_meets_its_neighbour() {
-    for file in [VERSION_7, VERSION_10, VERSION_12] {
+    let files = [
+        VERSION_2, VERSION_7, VERSION_8, VERSION_10, VERSION_12, VERSION_13,
+    ];
+    for file in files {
         let layout = read(file);
         for joint in &layout.joints {
-            let [one, other] = joint.map(|end| layout.pieces[end.piece].shape.ends()[end.end]);
+            let [one, other] = joint
+                .ends
+                .map(|end| layout.pieces[end.piece].shape.ends()[end.end]);
             assert!(one.position.distance(other.position) < 1e-3, "{joint:?}");
             let kink = (one.direction - other.reversed().direction).normalised();
             assert!(kink.abs().degrees() < 1e-3, "{joint:?}");
@@ -114,7 +130,11 @@ fn the_file_describes_the_whole_layout() {
         .iter()
         .map(|layer| (&*layer.name, layer.is_visible, layer.colour.is_some()))
         .collect();
-    assert_eq!(layers, [("Main", true, true), ("", false, false)]);
+    // The file does not describe the layer of the building.
+    assert_eq!(
+        layers,
+        [("Main", true, true), ("", false, false), ("", true, false)]
+    );
     let on: Vec<_> = layout.pieces.iter().map(|piece| piece.layer).collect();
     assert_eq!(on, [0, 1, 0, 0, 0]);
 }
@@ -126,19 +146,50 @@ fn what_is_left_out_is_counted() {
     assert_eq!(
         left_out,
         [
-            (LeftOut::Heights, 2),
-            (LeftOut::Buildings, 1),
-            (LeftOut::Vehicles, 2),
-            (LeftOut::DrawingGroups, 1),
-            (LeftOut::LineMeaning, 2),
+            (LeftOut::VehicleValues, 1),
             (LeftOut::TextFrames, 1),
-            (LeftOut::TrackLook, 1),
             (LeftOut::LayerSettings, 1),
             (LeftOut::Room, 1),
-            (LeftOut::View, 2),
+            (LeftOut::View, 3),
         ]
     );
     assert_eq!(read(VERSION_12).left_out[&LeftOut::Controls], 2);
+}
+
+#[test]
+fn track_keeps_the_heights_that_are_set() {
+    let layout = read(VERSION_10);
+    for (piece, end) in [(0, 0), (1, 1)] {
+        let heights = &layout.pieces[piece].heights;
+        assert_eq!(heights.len(), 1, "{piece}");
+        assert!((heights[&end].millimetres() - 50.8).abs() < 1e-9, "{piece}");
+    }
+    let newest = read(VERSION_12);
+    assert!((newest.pieces[0].heights[&0].millimetres() - 38.1).abs() < 1e-9);
+}
+
+#[test]
+fn track_keeps_what_it_lies_on() {
+    let usual = TrackBed::default();
+    let beds = |file: &str| -> Vec<_> { read(file).pieces.iter().map(|piece| piece.bed).collect() };
+    let hidden = TrackBed {
+        cover: Cover::Hidden,
+        ..usual
+    };
+    let street = TrackBed {
+        sleepers: Sleepers::Covered,
+        support: Support::Roadbed,
+        ..usual
+    };
+    let bridge = TrackBed {
+        support: Support::Bridge,
+        ..usual
+    };
+    let newest = |look: &str| beds(&VERSION_12.replace("0 HO 18 ", &format!("0 HO {look} ")))[1];
+    for (look, bed) in [("0", hidden), ("2", usual), ("22", street), ("10", bridge)] {
+        assert_eq!(newest(look), bed, "{look}");
+    }
+    assert!(beds(VERSION_7).iter().all(|bed| *bed == usual));
 }
 
 #[test]
@@ -184,6 +235,31 @@ fn problems_are_told_with_their_lines() {
             .map(|(line, kind)| (line, kind.to_owned()))
             .collect();
         assert_eq!(told, expected, "{to}");
+    }
+}
+
+#[test]
+fn a_gap_in_a_rail_insulates_its_joint() {
+    // The first end is that of the crossing, whose neighbour begins with an old end.
+    let own = ("T 2 5.000000 1.000000 180.000000", "T 2 5 1 180 256 0 0");
+    let of_neighbour = (
+        "T 1 5.000000 1.000000 0.000000",
+        "T4 1 5 1 0 0 0 0 0 0 0 0 1 0",
+    );
+    for (changes, expected) in [
+        (&[][..], Insulation::None),
+        (&[own], Insulation::Right),
+        (&[of_neighbour], Insulation::Left),
+        (&[own, of_neighbour], Insulation::Both),
+    ] {
+        let mut file = VERSION_7.to_owned();
+        for (from, to) in changes {
+            assert!(file.contains(from), "{from}");
+            file = file.replace(from, to);
+        }
+        let layout = read(&file);
+        assert_eq!(layout.problems, []);
+        assert_eq!(layout.joints[0].insulation, expected);
     }
 }
 
@@ -235,10 +311,9 @@ fn other_files_and_versions_are_refused() {
     for (file, expected) in [
         ("CONTENTS x", ImportError::OtherKind),
         ("VERSION", ImportError::OtherKind),
-        ("VERSION 6", ImportError::OtherVersion("6".to_owned())),
         (
-            "# x\nVERSION 13 6.0",
-            ImportError::OtherVersion("13".to_owned()),
+            "# x\nVERSION 14 6.0",
+            ImportError::OtherVersion("14".to_owned()),
         ),
         ("PK\u{3}\u{4}", ImportError::Damaged),
     ] {

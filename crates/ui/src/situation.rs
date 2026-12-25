@@ -11,6 +11,7 @@ use spwk_ui_canvas::api::Tool;
 
 use crate::clipboard::Clipboard;
 use crate::docking::full_screen::ScreenState;
+use crate::overlay::Overlay;
 use crate::project_desk::ProjectState;
 use crate::workspace::Workspace;
 
@@ -30,9 +31,17 @@ pub(crate) struct Situation<'a> {
     pub(crate) hand: HandState,
     pub(crate) clipboard: &'a Clipboard,
     pub(crate) grid: GridView,
+    pub(crate) overlay: Option<Overlay>,
     /// The layer that takes new track, if one does.
     pub(crate) layer: Option<ObjectId>,
     pub(crate) abilities: Abilities,
+}
+
+impl Situation<'_> {
+    /// Whether undo and redo are about the Collection and not about the Project.
+    pub(crate) fn edits_collection(&self) -> bool {
+        self.shown == Workspace::Manage
+    }
 }
 
 /// What the commands depend on besides the Project and its views.
@@ -62,6 +71,8 @@ pub(crate) struct Abilities {
     pub(crate) layout_import: Ability,
     /// Reading lists of articles.
     pub(crate) list_import: Ability,
+    /// Reading the vehicles in them.
+    pub(crate) vehicle_import: Ability,
 }
 
 /// Whether this build holds a component for something.

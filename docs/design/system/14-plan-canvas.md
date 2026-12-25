@@ -25,7 +25,8 @@ Drawn from back to front:
 2. the grid: dots at the grid spacing of the Project in `canvas.grid-minor`, every fifth in
    `canvas.grid-major`; dots closer than 8 dip on screen are left out, and the view's grid switch
    hides them all;
-3. room and benchwork outlines in `text.secondary`;
+3. room and benchwork outlines in `text.secondary`; a drawing object that stands for a table edge or
+   for benchwork takes this colour unless it has one of its own, and keeps its place in item 5;
 4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
    `canvas.background`, so that grid, track and words on them stay readable;
 5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
@@ -36,6 +37,11 @@ Drawn from back to front:
    crossed square of `size.icon-small` at its place, and from there a line in `pattern.dash` with
    `stroke.control` to each of its joints, all in the colour of its layer. It is selected, moved and
    deleted like track, and a joint between two placeholders is drawn halfway between them;
+   Track shows how it lies: **hidden track** has dashed rails and no sleepers, dash and gap 1 and 0.5
+   gauges long, and its centre line dash and gap of 4 and 2; covered sleepers are not drawn; **roadbed**
+   has a thin line in `text.secondary` on either side, 1.1 gauges from the middle, and a **bridge** a
+   heavier one in the colour of the layer. Every line of track begins and ends with half a dash, so
+   that joined track goes on without a seam;
 6. the overlay of the active facet (§5);
 7. the selection, its handles and snap feedback (§4);
 8. the focus ring.
@@ -174,6 +180,10 @@ not the last one can be deleted, so no object disappears with its layer.
   colour of its layer: its shape tells it apart from track, from a note and from the crossed square of a
   placeholder. It is selected, moved, copied and deleted like a note; the inspector shows what the file
   says about it. Only an import makes markers, so no tool and no dialog offers them.
+- A **group** is one object of several figures, such as an imported building. Each figure looks as it
+  would alone; a click on any of them selects the group, whose highlight is the box around it. What a
+  drawing object stands for is named in the object list, in its accessible name and in the inspector,
+  so that it never rests on the colour (R-UI-5).
 - **Focus** on a canvas object is the two-tone ring around its bounds; it differs from the
   selection in shape and colour, and both can show at once.
 - **Snapping:** while a piece is dragged, the target endpoint shows as a ring in `accent.edge`, and
@@ -236,13 +246,16 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 | Isolating gap | A short bar across the rail in `text.primary` | Its shape |
 | Polarity conflict | The finding marker at the point where A meets B | Error symbol and text |
 | Feeder | A filled dot on the rail with a short lead | Its shape and its name |
-| Heights and grades | Endpoint heights and signed grades in per cent along the track in `type.number-caption` | An arrow shows the direction in which the grade is read |
+| Heights and grades | Endpoint heights and signed grades in per cent along the track in `type.number-caption`, on `canvas.background`: heights that the user has set and grades in `text.primary`, heights that follow from them in `text.secondary` | An arrow shows the direction in which the grade is read, to the right or upwards; the inspector says which heights are worked out |
 | Blocks and feedback sections | A bracket along the track with the block name | The name |
 | Findings of the checks | A marker with the status symbol at the object, `size.icon-small` | Symbol and the findings list |
 | Measurements | Dimension lines in `text.secondary` with figures in `type.number-caption` | The figures |
 | Distance along the track | The way in `selection.indicator` with `stroke.selection-indicator` along the middle of the track, with the dots of the ruler at the points | The length, or that there is no way, in the label |
 | Ruler, protractor | Line, marks and arc in `text.secondary` with `stroke.control`, dots of `size.handle` in `selection.indicator` at the points. The marks are at least `space.2` apart, at powers of ten of the unit, or at halves, quarters and so on of an inch | The figures in the label |
 
+- Heights and grades never cover each other: where there is no room for all, set heights go before
+  grades and grades before the other heights. A grade is shown only where its label is not longer than
+  the track. Joined ends of the same height have one label.
 - The bars of insulated joints belong to the track and show in every view, also without the polarity
   overlay.
 - At a zoom where the two rails of a track lie less than 3 dip apart, a track draws as one line and

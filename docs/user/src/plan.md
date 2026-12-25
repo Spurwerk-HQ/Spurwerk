@@ -139,6 +139,15 @@ Drawing objects lie on layers and take their colour, like track. Only those from
 a colour, line type and filled area of their own, which you cannot change yet. You select, move, turn, mirror, copy,
 lock and delete them like track too. The checks and the parts list leave them out.
 
+A line or an area can stand for something on the layout. Select it and choose at *Stands for* in the *Inspector*:
+
+- **Table edge:** an edge of the table that carries the layout.
+- **Benchwork:** a piece of timber, for a line only. You can enter its profile, width and height and
+  whether it lies on edge or flat.
+- **Building:** the outline of a building or of another object beside the track.
+
+Table edges and benchwork are drawn in a quiet colour of their own, so that track stands out.
+
 ## Measure {#measure}
 
 *Ruler*, *Protractor* and *Distance along the track* in the menu *Drawing* measure on the plan and
@@ -273,8 +282,22 @@ it in steps with the arrow keys and with Page Up and Page Down. Esc takes back w
 You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2"`. Choose the unit in which
 Spurwerk shows lengths under *Lengths* in the settings.
 
-## Work with layers {#layers}
+## Heights and grades {#heights}
 
+Select one piece of track. Under *Heights and grades* in the panel *Inspector*, enter the height of an end,
+measured from the height 0 of your layout. It is enough to set a few heights: between two of them,
+Spurwerk lets the track rise evenly and works out the others. An empty field shows such a height as
+*worked out*. To remove a height, empty its field.
+
+Below stands the grade from one end to the other, up or down. *View > Heights and grades* shows heights
+and grades on the plan. The arrow at a grade points in the direction in which it is read: with a plus sign the track
+rises that way, with a minus sign it falls. Where there is no room for all, zoom in.
+
+Under *Track bed* you say for one or several pieces whether they lie on the table, on roadbed or on a
+bridge, whether they are hidden from view, as in a tunnel, and whether their sleepers are covered, as in a
+street. Hidden track is dashed.
+
+## Work with layers {#layers}
 Layers keep parts of a layout apart, such as its levels. The panel *Layers* lists them with the
 number of their objects. The selected layer is the active one, and new track and new drawing objects go on it.
 

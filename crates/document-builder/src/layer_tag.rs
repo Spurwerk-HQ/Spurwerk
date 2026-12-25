@@ -16,6 +16,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Figure;
 use spwk_track::api::TrackPlan;
 
 use crate::sheet::Sheet;
@@ -65,20 +66,10 @@ impl Sheet {
             }
         }
         for drawing in &shown.drawings {
-            if drawing.look.colour.is_some() {
+            if !drawing.figures().any(has_ink_of_layer) {
                 continue;
             }
-            let corner = match drawing.shape {
-                // The lines of these are in the colour of their layer.
-                DrawingShape::Line(_)
-                | DrawingShape::Rectangle(_)
-                | DrawingShape::Ellipse(_)
-                | DrawingShape::Path(_) => drawing.shape.bounds().least(),
-                DrawingShape::Dimension(_)
-                | DrawingShape::Text(_)
-                | DrawingShape::Note(_)
-                | DrawingShape::Marker(_) => continue,
-            };
+            let corner = drawing.shape.bounds().least();
             if let Some(number) = shown.layer_number(drawing.layer) {
                 let below = DVec2::new(half_width(number), HALF_HEIGHT + GAP);
                 shapes.extend(tag(self.place(corner) + below, number));
@@ -129,6 +120,22 @@ impl Sheet {
         let across = if across.y > 0.0 { across } else { -across };
         Some(self.place(middle.position) + across * (GAP + 2.0 * HALF_HEIGHT))
     }
+}
+
+/// Whether the lines of `figure` are in the colour of its layer.
+const fn has_ink_of_layer(figure: Figure<'_>) -> bool {
+    let has_lines = match figure.shape {
+        DrawingShape::Line(_)
+        | DrawingShape::Rectangle(_)
+        | DrawingShape::Ellipse(_)
+        | DrawingShape::Path(_) => true,
+        DrawingShape::Dimension(_)
+        | DrawingShape::Text(_)
+        | DrawingShape::Note(_)
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => false,
+    };
+    has_lines && figure.look.colour.is_none() && !figure.purpose.is_benchwork()
 }
 
 fn main_length(shown: &ShownPiece<'_>) -> f64 {

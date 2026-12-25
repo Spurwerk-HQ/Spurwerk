@@ -71,7 +71,6 @@ panel-documents = Unterlagen
 panel-documents-description = Enthält Schablonen und Pläne für den Bau
 
 panel-rolling-stock = Fahrzeuge
-panel-rolling-stock-description = Listet alle Fahrzeuge auf
 
 panel-decoders = Decoder
 panel-decoders-description = Zeigt die Decoder und ihre Einstellungen

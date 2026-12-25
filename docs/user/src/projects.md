@@ -33,21 +33,26 @@ replaces a file.
 
 ## Open a layout of another program {#import}
 
-Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of
-XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the
-track that you use first; see
+Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of
+XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
+`.xti`, and a layout that XTrackCAD saved by itself `.bkp` or `.ckp`. Import the parameter files with the track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
-   the pieces of track, the drawings and notes, and at last everything that is left out, such as heights,
-   buildings and vehicles.
+   the pieces of track, the drawings and notes, the vehicles, and at last everything that is left out.
 3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The
    original file stays as it is.
+4. If the file holds vehicles, the next dialog asks which of them belong in your Collection; see
+   [Import vehicles](collection.md#import).
 
 A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
-what the other program called it. Joined track stays joined, even across a small gap.
+what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD
+interrupts a rail, the joint is insulated.
+
+Heights come along, and with them the grades; so does track that is hidden or lies on a bridge or on roadbed. See
+[Heights and grades](plan.md#heights).
 
 ### Plans from WinTrack
 
@@ -60,15 +65,27 @@ a plan has another one, a message names it.
   articles*. Without it, these pieces stay free track.
 - A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where
   no piece shows an end, such as the empty stalls of a turntable, the end is missing.
-- Heights are left out.
 - Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
   that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
   like other drawings.
+
+### Plans in the format OMRIF
+
+Several programs export plans with the ending `.omrif`, AnyRail for example. *Import layout…* opens them. The
+pieces keep their shape, joints and heights, but the file names no articles, so all of them become free
+track. Set the scale in the [Project settings](#settings), because the format does not hold it. Where a
+section of the track ends, the joint is insulated.
+
+You can also [export your Project](export.md#omrif) in this format.
 
 ### Drawings and notes
 
 Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
 On the plan, dark colours look lighter on a dark background, so that you can see them.
+
+A building of an XTrackCAD layout comes in as one object with all its lines and areas. The *Inspector* names it
+under *Imported from*. *Drawing > Ungroup* turns it into its single lines, areas and texts. Table edges and
+benchwork keep [what they stand for](plan.md#drawing).
 
 Notes keep their text and their link to the web. A document that belongs to a note is not in the file: the
 list names it. Attach it to the note yourself, with *Drawing > Attached files…*. The note about the whole

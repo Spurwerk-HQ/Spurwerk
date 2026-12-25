@@ -3,15 +3,18 @@
 
 //! Placing pieces and taking them away.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::connecting::Parting;
@@ -25,6 +28,7 @@ use crate::piece::Piece;
 use crate::piece::Source;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
+use crate::track_bed::TrackBed;
 
 /// A piece that is not part of the plan yet.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +41,10 @@ pub struct NewPiece {
     pub placement: Placement,
     /// The layer it goes on.
     pub layer: ObjectId,
+    /// The set heights of its endpoints.
+    pub heights: BTreeMap<EndpointIndex, Length>,
+    /// What it lies on and what covers it.
+    pub bed: TrackBed,
     /// What a file it was imported from says about it, while it has no article.
     pub imported_as: Option<Arc<ImportedAs>>,
 }
@@ -55,6 +63,8 @@ impl NewPiece {
             geometry: Arc::new(article.track.geometry.clone()),
             placement,
             layer,
+            heights: BTreeMap::new(),
+            bed: TrackBed::default(),
             imported_as: None,
         }
     }
@@ -62,11 +72,19 @@ impl NewPiece {
     /// Track of no article along `curve`.
     #[must_use]
     pub fn free(curve: Curve, layer: ObjectId) -> Self {
+        Self::shaped(TrackGeometry::of_curve(curve), layer)
+    }
+
+    /// Track of no article that has this shape on the plan.
+    #[must_use]
+    pub fn shaped(geometry: TrackGeometry, layer: ObjectId) -> Self {
         Self {
             source: Source::Free,
-            geometry: Arc::new(TrackGeometry::of_curve(curve)),
+            geometry: Arc::new(geometry),
             placement: Placement::IDENTITY,
             layer,
+            heights: BTreeMap::new(),
+            bed: TrackBed::default(),
             imported_as: None,
         }
     }
@@ -88,6 +106,8 @@ impl NewPiece {
             placement: self.placement,
             layer: self.layer,
             is_locked: false,
+            heights: self.heights,
+            bed: self.bed,
             imported_as: self.imported_as,
         }
     }

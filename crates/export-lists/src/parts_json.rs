@@ -57,6 +57,7 @@ impl Exporter for PartsJson {
                 extension: "json",
                 media_type: "application/json",
             },
+            losses: &[],
         }
     }
 

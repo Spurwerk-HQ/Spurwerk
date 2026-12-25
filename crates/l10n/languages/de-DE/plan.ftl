@@ -29,6 +29,10 @@ drawing-name = { $kind ->
     [ellipse] Ellipse { $number }
     [path] Zeichnung { $number }
     [marker] Markierung { $number }
+    [group] Gruppe { $number }
+    [table-edge] Anlagenkante { $number }
+    [benchwork] Unterbau { $number }
+    [building] Gebäude { $number }
     [text] Text { $number }
    *[note] Notiz { $number }
 }
@@ -79,6 +83,7 @@ command-zoom-full-size = Auf 100 % zoomen
 command-zoom-fit = Ganzen Plan zeigen
 command-show-grid = Raster anzeigen
 command-snap-to-grid = Am Raster fangen
+command-show-heights = Höhen und Steigungen
 
 ## The line below the plan, which names the tool in use, and the empty plan
 
@@ -165,6 +170,43 @@ joint-conducting = Leitend
 joint-insulated-left = Links isoliert
 joint-insulated-right = Rechts isoliert
 joint-insulated-both = Beidseitig isoliert
+inspector-heights = Höhen und Steigungen
+inspector-height = Höhe { $number }
+inspector-height-worked-out = { $height } (berechnet)
+inspector-height-unknown = Nicht gesetzt
+inspector-grade = Steigung { $from } bis { $to }
+grade-in-words = { $way ->
+    [up] { $percent } % steigend
+    [down] { $percent } % fallend
+   *[level] Eben
+}
+grade-signed = { $way ->
+    [up] +{ $percent } %
+    [down] −{ $percent } %
+   *[level] 0 %
+}
+inspector-bed = Gleisunterbau
+inspector-support = Liegt auf
+support-ground = Platte oder Gelände
+support-roadbed = Trassenbrett
+support-bridge = Brücke
+inspector-hidden = Nicht sichtbar
+inspector-sleepers-covered = Schwellen verdeckt
+inspector-purpose = Bedeutung
+inspector-stands-for = Steht für
+purpose-sketch = Nichts
+purpose-table-edge = Anlagenkante
+purpose-benchwork = Unterbau
+purpose-building = Gebäude
+inspector-profile = Profil
+profile-rectangular = Rechteckig
+profile-l-girder = L-Träger
+profile-t-girder = T-Träger
+inspector-timber-width = Breite
+inspector-timber-height = Höhe
+inspector-laid = Lage
+laid-on-edge = Hochkant
+laid-flat = Flach
 inspector-arrangement = Einordnung
 inspector-turn-by = Drehen
 inspector-layer = Ebene
@@ -344,6 +386,7 @@ shape-impossible = Diese Maße ergeben kein Gleis.
 
 command-new-drawing = Neues Zeichenobjekt nach Maß …
 command-change-drawing = Zeichenobjekt ändern …
+command-ungroup = Gruppierung aufheben
 command-open-link = Link öffnen
 link-not-opened = Kein Programm hat den Link geöffnet. Öffne diese Adresse in einem Webbrowser: { $address }
 drawing-new-title = Neues Zeichenobjekt

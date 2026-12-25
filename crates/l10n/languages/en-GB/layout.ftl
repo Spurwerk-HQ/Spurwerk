@@ -11,6 +11,10 @@ import-xtrackcad-layout-description = Opens layouts of XTrackCAD as Projects.
 file-type-xtc = XTrackCAD layout
 # Type of file: files with the extension "xtce", which hold a layout with the pictures and documents that belong to it.
 file-type-xtce = XTrackCAD layout with attachments
+# Type of file: files with the extension "xti", to which XTrackCAD exports a part of a layout.
+file-type-xti = XTrackCAD part of a layout
+# Type of file: files with the extension "bkp" or "ckp", in which XTrackCAD saves a layout by itself.
+file-type-xtc-backup = XTrackCAD backup of a layout
 
 # Name of the component that reads the plans of WinTrack, a program for planning track. "WinTrack" is its name.
 import-wintrack-name = WinTrack plans
@@ -18,6 +22,13 @@ import-wintrack-name = WinTrack plans
 import-wintrack-description = Opens plans of WinTrack as Projects.
 # Type of file: files with the extension "tra".
 file-type-tra = WinTrack plan
+
+# Name of the component that reads plans in the Open Model Railroad Interchange Format, which several programs write. "OMRIF" is its short name.
+import-omrif-name = OMRIF plans
+# Hint below the name of that component.
+import-omrif-description = Opens plans that other programs exported as OMRIF as Projects.
+# Type of file: files with the extension "omrif", opened and exported.
+file-type-omrif = OMRIF plan
 
 # Command in the menu "File". It asks for a file of another program and shows the dialog layout-title.
 command-import-layout = Import layout…
@@ -62,6 +73,8 @@ layout-problems = { $count ->
     [one] { $count } place in the file needs your attention. It comes first in the list.
    *[other] { $count } places in the file need your attention. They come first in the list.
 }
+# In place of the first text if the file holds vehicles, but nothing of a layout. $name is its name.
+layout-only-vehicles = { $name } holds no layout, but vehicles. You can add them to your Collection.
 # Name of the list, for screen readers.
 layout-list = Contents of the file
 # Title of the column that names something in the file.
@@ -72,6 +85,8 @@ layout-count = Count
 layout-result = Result
 # Button that opens the layout as a new Project. Nothing is written to the disk.
 layout-open = Open as Project
+# Button in its place if the file only holds vehicles. Opens the dialog vehicle-import-title.
+layout-choose-vehicles = Choose vehicles…
 
 ## The first column of that list
 
@@ -87,12 +102,12 @@ layout-piece = { $number } – { $name }
 layout-suggested = { $piece }, probably { $brand } { $number }
 # Pieces of track that the file does not name.
 layout-nameless = Track without a name
-# Heights of the ends of track, which make grades.
-layout-heights = Heights
-# Buildings and other objects beside the track.
-layout-buildings = Buildings
-# Locomotives and cars that stand on the track.
+# Locomotives, carriages and wagons in the file.
 layout-vehicles = Vehicles
+# Heights that belong to no end of track, such as those of buildings.
+layout-heights = Heights beside the track
+# What the file says about vehicles beside their name and size: what they cost, how worn they are, when they were bought and serviced.
+layout-vehicle-values = Prices, condition and dates of vehicles
 # Signals, sensors, switch motors and blocks.
 layout-controls = Signals and control
 # Lines, areas, dimensions and texts.
@@ -103,18 +118,18 @@ layout-notes = Notes
 layout-markers = Markers for buildings and other objects
 # Lines and texts that cannot be seen, such as a line without a length.
 layout-unseen-drawings = Drawings with nothing to see
-# Several lines, areas and texts that the other program moves as one drawing.
-layout-drawing-groups = Groups of drawings
-# That a line stands for the edge of the table or a piece of timber.
-layout-line-meaning = Table edges and benchwork
+# The width and height of the timber that the benchwork of the layout is made of.
+layout-timber = Sizes of benchwork timber
 # A frame around a text.
 layout-text-frames = Frames of texts
 # The font and the size of texts.
 layout-text-look = Font and size of texts
-# How track is drawn: hidden track, bridges, roadbed, its own colour or width.
+# How track is drawn: its own colour, the width of its rails, marks for its centre.
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
 layout-layer-settings = Settings of layers
+# Pictures and documents that the file holds beside the layout.
+layout-attachments = Pictures and documents in the file
 # The size of the room or of the plan.
 layout-room = Size of the room
 # What part of the plan the other program shows.
@@ -138,6 +153,10 @@ layout-derived = Free track, drawn between its ends
 layout-taken-over = Is taken over
 # This has no place in a Project yet.
 layout-left-out = Is left out
+# The vehicles of the file: after this dialog another one asks which of them go into the Collection.
+layout-vehicles-offered = You choose them for the Collection next
+# The same if the Collection can only be read.
+layout-vehicles-left-out = Are left out; the Collection cannot be changed
 # No track can join the ends of the piece.
 layout-unshaped = No track fits the ends; the piece is left out
 # A note names a document on the computer of its author. $name is the name of the file.
@@ -167,4 +186,4 @@ layout-broken-ways = The track misses its ends; it is drawn between them again
 ## A layout that cannot be opened
 
 # The file is no layout of a program whose layouts can be opened. $file is its name.
-layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD and plans of WinTrack.
+layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD, plans of WinTrack and OMRIF plans.

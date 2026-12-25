@@ -21,6 +21,7 @@ use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
 use crate::backup_flow::BackupCommand;
+use crate::collection_text;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
@@ -37,7 +38,7 @@ use crate::track_command::TrackCommand;
 use crate::workbench::TITLE;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 24] = [
+const FILE_MENU: [Option<Command>; 28] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -48,7 +49,11 @@ const FILE_MENU: [Option<Command>; 24] = [
     Some(Command::File(FileCommand::SaveAs)),
     Some(Command::File(FileCommand::Export)),
     None,
+    Some(Command::File(FileCommand::SaveCollection)),
+    Some(Command::File(FileCommand::CollectionVersions)),
+    None,
     Some(Command::File(FileCommand::ImportLayout)),
+    Some(Command::File(FileCommand::ImportVehicles)),
     Some(Command::File(FileCommand::ImportParts)),
     Some(Command::File(FileCommand::DataSets)),
     Some(Command::File(FileCommand::Prices)),
@@ -104,7 +109,7 @@ pub(crate) fn contents(commands: &[Command]) -> [MenuContent; 6] {
             apart([
                 workspaces.collect(),
                 PlanCommand::VIEWS.map(Command::Plan).into(),
-                PlanCommand::GRID.map(Command::Plan).into(),
+                PlanCommand::MARKS.map(Command::Plan).into(),
                 vec![Command::FullScreen],
             ]),
         ),
@@ -245,6 +250,9 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         Command::Plan(PlanCommand::ShowGrid) => {
             ItemMark::Check(Marked::when(state.grid.dots == GridDots::Shown))
         }
+        Command::Plan(PlanCommand::Show(overlay)) => {
+            ItemMark::Check(Marked::when(state.overlay == Some(overlay)))
+        }
         Command::Show(_) => ItemMark::Radio(Marked::No),
         Command::File(_)
         | Command::UpdateArticles
@@ -273,6 +281,12 @@ fn label(
 ) -> String {
     match command {
         Command::FullScreen => state.screen.command_label(translator),
+        Command::Undo if state.edits_collection() => {
+            collection_text::undo_label(state.project.collection.undo, translator)
+        }
+        Command::Redo if state.edits_collection() => {
+            collection_text::redo_label(state.project.collection.redo, translator)
+        }
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)
@@ -327,11 +341,13 @@ mod tests {
                 hand: HandState::Empty,
                 layer: None,
                 grid: GridView::default(),
+                overlay: None,
                 clipboard: &Clipboard::default(),
                 abilities: Abilities {
                     export: Ability::Given,
                     layout_import: Ability::Given,
                     list_import: Ability::Given,
+                    vehicle_import: Ability::Given,
                 },
             };
             let context = ItemContext {

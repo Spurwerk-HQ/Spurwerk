@@ -30,11 +30,13 @@ fn offered(tool: Tool, hand: HandState) -> Vec<Command> {
         hand,
         clipboard: &Clipboard::default(),
         grid: GridView::default(),
+        overlay: None,
         layer: None,
         abilities: Abilities {
             export: Ability::Missing,
             layout_import: Ability::Missing,
             list_import: Ability::Missing,
+            vehicle_import: Ability::Missing,
         },
     };
     commands(&situation).into_iter().flatten().collect()

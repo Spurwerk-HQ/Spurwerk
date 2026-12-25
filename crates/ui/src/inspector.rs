@@ -15,7 +15,6 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
-use spwk_ports_platform::api::Marked;
 use spwk_project::api::Command as Edit;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
@@ -23,25 +22,18 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
-use spwk_track::api::EndpointRef;
+use spwk_track::api::Heights;
 use spwk_track::api::ImportedAs;
-use spwk_track::api::Insulation;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::object_name;
-use spwk_ui_kit::api::CheckBox;
-use spwk_ui_kit::api::CheckState;
-use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::FieldAccess;
-use spwk_ui_kit::api::LabelPlace;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Section;
 
 use crate::drawing_form::DrawingForm;
-use crate::insulation_text;
-use crate::layer_name::layer_name;
 use crate::layout_views::ViewContext;
 use crate::measure_fields::FARTHEST;
 use crate::measure_fields::LONGEST_TRACK;
@@ -50,7 +42,13 @@ use crate::measure_fields::SMALLEST_TURN;
 use crate::measure_text::MeasureForm;
 use crate::project_desk::ProjectAccess;
 
+mod arrangement;
+mod bed;
+mod fields;
+mod heights;
 mod imported;
+mod joints;
+mod purpose;
 
 /// The panel with the fields of the selected drawing object.
 #[derive(Debug, Default)]
@@ -62,18 +60,19 @@ pub(crate) struct Inspector {
 impl Inspector {
     /// Fills `ui` with the values of the selection and returns the edit that the user asks for.
     ///
-    /// `way` is the way between two selected pieces.
+    /// `way` is the way between two selected pieces, and `heights` are those of the plan.
     pub(crate) fn show(
         &mut self,
         ui: &mut Ui,
         context: ViewContext<'_>,
         selection: &Selection,
         way: Option<&Journey>,
+        heights: &Heights,
     ) -> Option<Edit> {
         let track = context.state.project.track();
         let objects = selection.objects().iter();
         let objects: Vec<_> = objects.filter_map(|id| track.object(*id)).collect();
-        let shown = Inspected::new(context, &objects, way);
+        let shown = Inspected::new(context, &objects, way, heights);
         let scroll = ScrollArea::vertical();
         scroll
             .show(ui, |ui| match objects.as_slice() {
@@ -109,16 +108,29 @@ impl Inspector {
         });
         let before = form.clone();
         shown.section(ui, OBJECT, |ui| form.show(ui, shown.form));
-        if let DrawingShape::Marker(marker) = &drawing.shape {
-            shown.origin(ui, &marker.imported_as);
+        let origin = match &drawing.shape {
+            DrawingShape::Marker(marker) => Some(&marker.imported_as),
+            DrawingShape::Group(group) => group.imported_as.as_ref(),
+            DrawingShape::Line(_)
+            | DrawingShape::Dimension(_)
+            | DrawingShape::Rectangle(_)
+            | DrawingShape::Ellipse(_)
+            | DrawingShape::Path(_)
+            | DrawingShape::Text(_)
+            | DrawingShape::Note(_) => None,
+        };
+        if let Some(own) = origin {
+            shown.origin(ui, own);
         }
+        let purpose = shown.purpose(ui, drawing);
         let shape = if form == before { None } else { form.shape() };
         self.drawing = Some((Arc::clone(drawing), form));
         let edit = shape.map(|shape| Edit::Redraw {
             object: drawing.id,
             shape,
         });
-        edit.or(shown.arrangement(ui))
+        let arrangement = shown.arrangement(ui);
+        edit.or(purpose).or(arrangement)
     }
 }
 
@@ -131,11 +143,17 @@ struct Inspected<'a> {
     context: ViewContext<'a>,
     objects: &'a [Object<'a>],
     way: Option<&'a Journey>,
+    heights: &'a Heights,
     form: MeasureForm<'a>,
 }
 
 impl<'a> Inspected<'a> {
-    fn new(context: ViewContext<'a>, objects: &'a [Object<'a>], way: Option<&'a Journey>) -> Self {
+    fn new(
+        context: ViewContext<'a>,
+        objects: &'a [Object<'a>],
+        way: Option<&'a Journey>,
+        heights: &'a Heights,
+    ) -> Self {
         let track = context.state.project.track();
         let can_edit = context.state.access == ProjectAccess::Editable
             && objects.iter().all(|object| track.is_editable(object.id()));
@@ -154,6 +172,7 @@ impl<'a> Inspected<'a> {
             context,
             objects,
             way,
+            heights,
             form,
         }
     }
@@ -167,8 +186,11 @@ impl<'a> Inspected<'a> {
             self.position(ui, piece)
         });
         let joints = self.joints(ui, piece);
+        let heights = self.heights(ui, piece);
+        let bed = self.bed(ui);
         let arrangement = self.arrangement(ui);
-        track.or(position).or(joints).or(arrangement)
+        let of_piece = track.or(position).or(joints).or(heights);
+        of_piece.or(bed).or(arrangement)
     }
 
     /// What the file of another program says about the object.
@@ -192,12 +214,14 @@ impl<'a> Inspected<'a> {
                 self.fixed(ui, MessageId::new("inspector-way-between"), way.length);
             }
         });
-        self.section(ui, ARRANGEMENT, |ui| {
+        let bed = self.bed(ui);
+        let arrangement = self.section(ui, ARRANGEMENT, |ui| {
             let turn = self.turn(ui);
             let layer = self.layer(ui);
             let lock = self.lock(ui);
             turn.or(layer).or(lock)
-        })
+        });
+        bed.or(arrangement)
     }
 
     fn arrangement(&self, ui: &mut Ui) -> Option<Edit> {
@@ -295,15 +319,6 @@ impl<'a> Inspected<'a> {
         })
     }
 
-    /// Adds a length that only tells something.
-    fn fixed(&self, ui: &mut Ui, label: MessageId, length: Length) {
-        let form = MeasureForm {
-            access: FieldAccess::ReadOnly,
-            ..self.form
-        };
-        form.show(ui, label, Some(length), Length::ZERO..=LONGEST_TRACK);
-    }
-
     /// Where the track begins and where it leads from there.
     fn position(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
         let start = piece.start();
@@ -335,97 +350,7 @@ impl<'a> Inspected<'a> {
         })
     }
 
-    /// The joints at the ends of the piece, or nothing if all its ends are free.
-    fn joints(&self, ui: &mut Ui, piece: &Piece) -> Option<Edit> {
-        let track = self.context.state.project.track();
-        let ends: Vec<_> = track.connections_of(piece.id).map(|(end, _)| end).collect();
-        if ends.is_empty() {
-            return None;
-        }
-        self.section(ui, MessageId::new("inspector-joints"), |ui| {
-            let mut edit = None;
-            for end in ends {
-                let chosen = self.joint(ui, end);
-                edit = edit.or(chosen);
-            }
-            edit
-        })
-    }
-
-    /// Which rails the joint at `end` interrupts.
-    fn joint(&self, ui: &mut Ui, end: EndpointRef) -> Option<Edit> {
-        let translator = self.context.translator;
-        let number = Arguments::new().number("number", Number::whole(end.index.0 + 1));
-        let label = translator.text_with(MessageId::new("inspector-joint"), &number);
-        let names =
-            Insulation::ALL.map(|insulation| translator.text(insulation_text::name(insulation)));
-        let names = names.each_ref().map(AsRef::as_ref);
-        let current = self.context.state.project.track().insulation(end);
-        let shown = Insulation::ALL.iter().position(|one| *one == current);
-        let can_edit = self.form.access == FieldAccess::Editable;
-        let chosen = ui.add_enabled_ui(can_edit, |ui| {
-            DropDown::new(end.index, &label, &names)
-                .label_place(LabelPlace::Beside)
-                .show(ui, self.context.kit, shown.unwrap_or_default())
-        });
-        let insulation = Insulation::ALL.get(chosen.inner?)?;
-        Some(Edit::Insulate(end, *insulation))
-    }
-
-    fn layer(&self, ui: &mut Ui) -> Option<Edit> {
-        let translator = self.context.translator;
-        let layers = self.context.state.project.track().layers();
-        let names: Vec<_> = layers
-            .iter()
-            .map(|layer| layer_name(layer, translator))
-            .collect();
-        let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
-        let current = shared(self.objects, Object::layer);
-        let shown = layers.iter().position(|layer| Some(layer.id) == current);
-        let label = translator.text(MessageId::new("inspector-layer"));
-        let mixed = translator.text(MessageId::new("value-mixed"));
-        let can_edit = self.form.access == FieldAccess::Editable;
-        let chosen = ui.add_enabled_ui(can_edit, |ui| {
-            DropDown::new("layer", &label, &names)
-                .label_place(LabelPlace::Beside)
-                .no_choice(&mixed)
-                .show(ui, self.context.kit, shown.unwrap_or(names.len()))
-        });
-        let layer = layers.get(chosen.inner?)?.id;
-        Some(Edit::MoveToLayer {
-            pieces: self.ids(),
-            layer,
-        })
-    }
-
-    fn lock(&self, ui: &mut Ui) -> Option<Edit> {
-        let state = match shared(self.objects, Object::is_locked) {
-            Some(true) => CheckState::Checked,
-            Some(false) => CheckState::Unchecked,
-            None => CheckState::Mixed,
-        };
-        let label = self
-            .context
-            .translator
-            .text(MessageId::new("inspector-locked"));
-        let can_edit = self.context.state.access == ProjectAccess::Editable;
-        let marked = ui.add_enabled_ui(can_edit, |ui| {
-            CheckBox::new("locked", &label).show(ui, self.context.kit, state)
-        });
-        Some(Edit::SetLocked {
-            pieces: self.ids(),
-            is_locked: marked.inner? == Marked::Yes,
-        })
-    }
-
     fn ids(&self) -> BTreeSet<ObjectId> {
         self.objects.iter().map(|object| object.id()).collect()
     }
-}
-
-/// The value that all objects have, or `None` if they differ.
-fn shared<'a, T: PartialEq>(objects: &[Object<'a>], value: impl Fn(Object<'a>) -> T) -> Option<T> {
-    let mut values = objects.iter().map(|object| value(*object));
-    let first = values.next()?;
-    values.all(|value| value == first).then_some(first)
 }

@@ -74,6 +74,8 @@ pub enum GuideTopic {
     PartsFile,
     /// The prices of the user.
     Prices,
+    /// The vehicles of the user.
+    Collection,
     /// Printing and exporting.
     Export,
     /// Language, theme and scale.
@@ -85,6 +87,7 @@ pub enum GuideTopic {
     /// Where the user's data is and what to do about damaged files.
     Data,
 }
+
 /// Something that the browser can show.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Page {

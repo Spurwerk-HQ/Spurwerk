@@ -52,8 +52,10 @@ use crate::empty_view;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
 use crate::inspector::Inspector;
+use crate::known_heights::KnownHeights;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
+use crate::overlay::Overlay;
 use crate::part_list::PartList;
 use crate::part_list::PartRequest;
 use crate::parts_file::PartsFile;
@@ -65,6 +67,8 @@ use crate::project_desk::ProjectState;
 use crate::situation::HandState;
 use crate::situation::Situation;
 use crate::situation::Surroundings;
+use crate::vehicle_list::VehicleList;
+use crate::vehicle_list::VehicleRequest;
 use crate::way_between::WayBetween;
 use crate::workspace::Workspace;
 
@@ -79,9 +83,12 @@ pub(crate) struct LayoutViews {
     parts: PartList,
     parts_file: PartsFile,
     inspector: Inspector,
+    vehicles: VehicleList,
     selection: Selection,
     way: WayBetween,
+    heights: KnownHeights,
     grid: GridView,
+    overlay: Option<Overlay>,
     /// The Project that the views were last shown for.
     opening: u64,
     /// Where the user left the other open Projects.
@@ -122,6 +129,8 @@ pub(crate) enum ViewRequest {
     Price(PriceForm),
     /// Asks for a list of parts, or puts the opened one away.
     PartsFile(PartsFileRequest),
+    /// Adds, shows, changes or removes vehicles of the Collection.
+    Vehicles(VehicleRequest),
     /// Asks whether to cut an article.
     Cut(CutDialog),
     /// Fits a turnout, which is held at this place, into the line of this piece.
@@ -170,6 +179,7 @@ impl LayoutViews {
             hand: self.hand(),
             clipboard,
             grid: self.grid,
+            overlay: self.overlay,
             layer: self.layer_of_new_track(&project.project),
             abilities,
         }
@@ -191,6 +201,7 @@ impl LayoutViews {
         }
         self.selection.keep_known(state.project.track());
         self.way.follow(&state.project, &self.selection);
+        self.heights.follow(&state.project);
         self.findings.follow(&state.findings);
         self.layers.follow(track);
     }
@@ -249,6 +260,11 @@ impl LayoutViews {
         &mut self.grid
     }
 
+    /// Shows `overlay` in place of any other, or puts it away.
+    pub(crate) fn toggle_overlay(&mut self, overlay: Overlay) {
+        self.overlay = (self.overlay != Some(overlay)).then_some(overlay);
+    }
+
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
         self.canvas.zoom(zoom);
     }
@@ -304,9 +320,13 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Inspector {
-            let edit = self
-                .inspector
-                .show(ui, context, &self.selection, self.way.get());
+            let edit = self.inspector.show(
+                ui,
+                context,
+                &self.selection,
+                self.way.get(),
+                self.heights.get(),
+            );
             self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
@@ -327,6 +347,11 @@ impl LayoutViews {
         if panel == Panel::PartsFile {
             let request = self.parts_file.show(ui, context);
             self.requests.extend(request.map(ViewRequest::PartsFile));
+            return;
+        }
+        if panel == Panel::RollingStock {
+            let request = self.vehicles.show(ui, context);
+            self.requests.extend(request.map(ViewRequest::Vehicles));
             return;
         }
         if let Some(description) = description(panel) {
@@ -385,6 +410,10 @@ impl LayoutViews {
             lengths: context.lengths,
             layer: self.layer_of_new_track(&context.state.project),
             grid: self.grid,
+            heights: match self.overlay {
+                Some(Overlay::Heights) => Some(self.heights.get()),
+                None => None,
+            },
             findings: &context.state.findings,
             preview: &self.preview,
         };
@@ -492,14 +521,21 @@ const fn description(panel: Panel) -> Option<MessageId> {
         | Panel::Inspector
         | Panel::Catalogue
         | Panel::Parts
-        | Panel::PartsFile => {
+        | Panel::PartsFile
+        | Panel::RollingStock => {
             return None;
         }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),
         Panel::Documents => MessageId::new("panel-documents-description"),
-        Panel::RollingStock => MessageId::new("panel-rolling-stock-description"),
         Panel::Decoders => MessageId::new("panel-decoders-description"),
     };
     Some(id)
+}
+
+#[cfg(test)]
+impl LayoutViews {
+    pub(crate) const fn overlay(&self) -> Option<Overlay> {
+        self.overlay
+    }
 }

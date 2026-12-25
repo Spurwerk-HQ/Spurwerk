@@ -124,6 +124,7 @@ fn shown_in(language: &str, editor: Editor) -> Harness<'static, Desk> {
                     lengths: LengthUnit::Millimetres,
                     layer: Some(project.track().layers()[0].id),
                     grid: desk.grid,
+                    heights: None,
                     findings: &desk.findings,
                 };
                 let mut content =

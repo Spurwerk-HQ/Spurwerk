@@ -1,0 +1,109 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "Owner": {
+      "description": "Who defines a part.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Spurwerk itself.",
+          "properties": {
+            "kind": {
+              "const": "core",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An extension.",
+          "properties": {
+            "kind": {
+              "const": "extension",
+              "type": "string"
+            },
+            "package": {
+              "description": "The ID of its package.",
+              "type": "string"
+            },
+            "version": {
+              "description": "The version of its package.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "package",
+            "version"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Part": {
+      "additionalProperties": false,
+      "description": "A part of the file.",
+      "properties": {
+        "name": {
+          "description": "The name of the entry without `.json.zst`.",
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "#/$defs/Owner",
+          "description": "Who defines the part."
+        },
+        "schemaVersion": {
+          "description": "The version of the part's own schema.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "schemaVersion",
+        "owner"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/collection/manifest-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The first entry of the file of a Collection.",
+  "properties": {
+    "appVersion": {
+      "description": "The version of the program that wrote the file.",
+      "type": "string"
+    },
+    "containerVersion": {
+      "description": "The version of the archive and of this manifest.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "format": {
+      "description": "Always `org.spurwerk.collection`, and always the first member.",
+      "type": "string"
+    },
+    "parts": {
+      "description": "The parts, in the order of their entries.",
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "containerVersion",
+    "appVersion",
+    "parts"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

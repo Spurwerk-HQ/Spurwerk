@@ -3673,6 +3673,7 @@ dependencies = [
  "spwk-attachment",
  "spwk-backup",
  "spwk-catalogue",
+ "spwk-collection",
  "spwk-data-root",
  "spwk-document",
  "spwk-export-image",
@@ -3682,8 +3683,10 @@ dependencies = [
  "spwk-geometry",
  "spwk-image-decoder",
  "spwk-import-csv",
+ "spwk-import-rocrail",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",
+ "spwk-interchange-omrif",
  "spwk-l10n",
  "spwk-layout-import",
  "spwk-list-import",
@@ -3695,9 +3698,11 @@ dependencies = [
  "spwk-ports-storage",
  "spwk-prices",
  "spwk-project",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-store-autosave",
  "spwk-store-catalogue",
+ "spwk-store-collection",
  "spwk-store-prices",
  "spwk-store-settings",
  "spwk-testkit",
@@ -3752,6 +3757,16 @@ dependencies = [
  "spwk-geometry",
  "spwk-shared-kernel",
  "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-collection"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
@@ -3898,6 +3913,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-format-container"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "zstd",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -3910,6 +3938,7 @@ dependencies = [
  "spwk-attachment",
  "spwk-catalogue",
  "spwk-format-article",
+ "spwk-format-container",
  "spwk-geometry",
  "spwk-ports-storage",
  "spwk-project",
@@ -3917,7 +3946,6 @@ dependencies = [
  "spwk-testkit",
  "spwk-track",
  "thiserror 2.0.21",
- "zstd",
 ]
 
 [[package]]
@@ -3954,6 +3982,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-rocrail"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-import-wintrack"
 version = "0.0.0"
 dependencies = [
@@ -3980,10 +4020,32 @@ dependencies = [
  "spwk-layout-import",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-track",
  "zip",
+]
+
+[[package]]
+name = "spwk-interchange-omrif"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "jsonschema",
+ "proptest",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
 ]
 
 [[package]]
@@ -4079,6 +4141,7 @@ dependencies = [
  "spwk-ports-component",
  "spwk-prices",
  "spwk-project",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-track",
  "thiserror 2.0.21",
@@ -4124,6 +4187,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-rolling-stock"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
 
@@ -4151,6 +4222,25 @@ dependencies = [
  "spwk-geometry",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-store-collection"
+version = "0.0.0"
+dependencies = [
+ "jsonschema",
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-collection",
+ "spwk-format-container",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
@@ -4234,6 +4324,7 @@ dependencies = [
  "proptest",
  "spwk-attachment",
  "spwk-catalogue",
+ "spwk-collection",
  "spwk-document",
  "spwk-document-builder",
  "spwk-document-layout",
@@ -4248,6 +4339,7 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-prices",
  "spwk-project",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",

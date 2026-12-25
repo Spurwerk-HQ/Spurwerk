@@ -117,7 +117,7 @@ fn commands(situation: &Situation<'_>) -> Vec<Option<Command>> {
                 .into(),
             offered(NEW, situation),
             PlanCommand::VIEWS.map(Command::Plan).into(),
-            PlanCommand::GRID.map(Command::Plan).into(),
+            PlanCommand::MARKS.map(Command::Plan).into(),
         ]),
         Tool::Select => menus::apart(of_selection(situation)),
     }

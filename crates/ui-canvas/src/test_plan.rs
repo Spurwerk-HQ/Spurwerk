@@ -133,7 +133,8 @@ pub(crate) fn annotated() -> Editor {
             | DrawingShape::Rectangle(_)
             | DrawingShape::Ellipse(_)
             | DrawingShape::Path(_)
-            | DrawingShape::Marker(_) => panic!("{shape:?} says nothing"),
+            | DrawingShape::Marker(_)
+            | DrawingShape::Group(_) => panic!("{shape:?} says nothing"),
         }
         shape
     };

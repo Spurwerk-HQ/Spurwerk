@@ -36,10 +36,14 @@ use crate::catalogue_desk::ImportFailure;
 use crate::catalogue_desk::ImportPreview;
 use crate::catalogue_desk::MissingCollection;
 use crate::catalogue_desk::UnreadSets;
+use crate::collection_desk::CollectionNotice;
+use crate::collection_desk::CollectionRequest;
+use crate::collection_desk::CollectionState;
 use crate::layout_preview::LayoutPreview;
 use crate::list_desk::ListPreview;
 use crate::list_desk::ListPurpose;
 use crate::list_desk::ListRequest;
+use crate::vehicle_preview::VehiclePreview;
 
 /// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -67,9 +71,9 @@ pub enum ProjectRequest {
     Close,
     /// Puts every open Project away like that.
     CloseAll,
-    /// Writes the Project over its file.
+    /// Writes the Project over its file, and the Collection over its own if it has changes.
     Save,
-    /// Writes the Project into another file, which then is its file.
+    /// Writes the Project into another file, which then is its file, and the Collection likewise.
     SaveAs(FileLocation),
     /// Writes a file for other programs and people; the Project keeps its own.
     Export(FileLocation, ExportJob),
@@ -95,6 +99,8 @@ pub enum ProjectRequest {
     PreviewImport(ComponentId, FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
+    /// Reads the vehicles in a file of another program.
+    ReadVehicles(FileLocation),
     /// Opens the layout that was read as a Project without a file and shows it.
     OpenLayout(Arc<LayoutPreview>, Suggestions),
     /// Changes the Catalogue.
@@ -111,6 +117,8 @@ pub enum ProjectRequest {
     UndoPrices,
     /// Does the change of the prices again that was taken back last.
     RedoPrices,
+    /// Works with the Collection.
+    Collection(CollectionRequest),
 }
 
 /// What is written for other programs and people.
@@ -214,6 +222,8 @@ pub struct ProjectState {
     pub prices: Arc<PriceList>,
     /// What can be undone and done again in the prices.
     pub price_history: PriceHistory,
+    /// What the user owns, which serves every Project.
+    pub collection: CollectionState,
 }
 
 impl ProjectState {
@@ -316,6 +326,8 @@ pub enum ProjectMessage {
     Preview(Arc<ImportPreview>),
     /// This is what a layout of another program holds.
     Layout(Arc<LayoutPreview>),
+    /// These are the vehicles in a file of another program.
+    Vehicles(Arc<VehiclePreview>),
     /// This is what a list of articles holds.
     List(Arc<ListPreview>),
     /// A file belongs to this note now, as its last one.
@@ -356,6 +368,8 @@ pub enum ProjectNotice {
     NotImported(String, ImportFailure),
     /// The layout in the file with this name cannot be opened.
     LayoutNotImported(String, ImportFailure),
+    /// The vehicles in the file with this name cannot be imported.
+    VehiclesNotImported(String, ImportFailure),
     /// The file with this name was not attached.
     NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.
@@ -368,6 +382,8 @@ pub enum ProjectNotice {
     PricesNotSaved(SaveProblem),
     /// The file with the prices of the user cannot be used.
     PricesUnread,
+    /// Something about the Collection.
+    Collection(CollectionNotice),
 }
 
 /// Why a file was not opened.

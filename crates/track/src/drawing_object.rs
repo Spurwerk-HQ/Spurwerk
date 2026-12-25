@@ -15,9 +15,13 @@ use spwk_shared_kernel::api::ObjectId;
 
 use crate::dimension::Dimension;
 use crate::drawing_look::DrawingLook;
+use crate::drawing_look::NewDrawing;
+use crate::drawing_look::is_drawable;
 use crate::drawing_path::DrawingPath;
+use crate::group::Group;
 use crate::marker::Marker;
 use crate::note::Note;
+use crate::purpose::Purpose;
 
 /// The most characters of a text or a note.
 pub(crate) const LONGEST_TEXT: usize = 10_000;
@@ -37,8 +41,10 @@ pub struct DrawingObject {
     pub is_locked: bool,
     /// What it shows and where.
     pub shape: DrawingShape,
-    /// How it looks.
+    /// How it looks; the figures of a group have looks of their own.
     pub look: DrawingLook,
+    /// What it stands for.
+    pub purpose: Purpose,
 }
 
 /// What a drawing object shows. Points are in millimetres on the layout.
@@ -60,6 +66,8 @@ pub enum DrawingShape {
     Note(Note),
     /// The place of something that an imported layout only names.
     Marker(Marker),
+    /// Several figures that are one object.
+    Group(Group),
 }
 
 /// The rectangle that a shape fills.
@@ -85,6 +93,53 @@ pub struct Label {
 }
 
 impl DrawingObject {
+    /// The object that shows `drawing` and is not locked.
+    #[must_use]
+    pub fn new(id: ObjectId, layer: ObjectId, drawing: NewDrawing) -> Self {
+        let NewDrawing {
+            shape,
+            look,
+            purpose,
+        } = drawing;
+        Self {
+            id,
+            layer,
+            is_locked: false,
+            shape,
+            look,
+            purpose,
+        }
+    }
+
+    /// The object with another shape; what it cannot stand for then becomes a mere drawing.
+    #[must_use]
+    pub(crate) fn redrawn(&self, shape: DrawingShape) -> Self {
+        let purpose = if self.purpose.fits(&shape) {
+            self.purpose
+        } else {
+            Purpose::default()
+        };
+        Self {
+            shape,
+            purpose,
+            ..*self
+        }
+    }
+
+    pub(crate) fn is_valid(&self) -> bool {
+        is_drawable(&self.shape, &self.look, &self.purpose)
+    }
+
+    /// A new drawing with the same shape, look and purpose.
+    #[must_use]
+    pub fn copied(&self) -> NewDrawing {
+        NewDrawing {
+            shape: self.shape.clone(),
+            look: self.look,
+            purpose: self.purpose,
+        }
+    }
+
     /// The object after a movement of the plan.
     #[must_use]
     pub fn placed(&self, movement: Placement) -> Self {
@@ -211,7 +266,8 @@ impl DrawingShape {
             | Self::Dimension(_)
             | Self::Text(_)
             | Self::Note(_)
-            | Self::Marker(_) => false,
+            | Self::Marker(_)
+            | Self::Group(_) => false,
         };
         let edge = encloses.then(|| self.lines(tolerance))?;
         edge.into_iter().next()
@@ -240,6 +296,7 @@ impl DrawingShape {
             }
             Self::Note(note) => note.is_valid(),
             Self::Marker(marker) => marker.at.is_finite(),
+            Self::Group(group) => group.is_valid(),
         }
     }
 
@@ -273,6 +330,16 @@ impl DrawingShape {
                 at: movement.point(marker.at),
                 ..marker
             }),
+            Self::Group(group) => {
+                let figures = group.figures.into_iter().map(|figure| NewDrawing {
+                    shape: figure.shape.placed(movement),
+                    ..figure
+                });
+                Self::Group(Group {
+                    figures: figures.collect(),
+                    ..group
+                })
+            }
         }
     }
 
@@ -290,6 +357,12 @@ impl DrawingShape {
             Self::Ellipse(frame) => vec![frame.ellipse(tolerance)],
             Self::Path(path) => vec![path.line(tolerance)],
             Self::Text(_) | Self::Note(_) | Self::Marker(_) => Vec::new(),
+            Self::Group(group) => {
+                let figures = group.figures.iter();
+                figures
+                    .flat_map(|figure| figure.shape.lines(tolerance))
+                    .collect()
+            }
         }
     }
 
@@ -306,6 +379,10 @@ impl DrawingShape {
             Self::Text(label) => label.start,
             Self::Note(note) => Pose::new(note.at, Angle::ZERO),
             Self::Marker(marker) => Pose::new(marker.at, Angle::ZERO),
+            Self::Group(group) => {
+                let first = group.figures.first();
+                first.map_or_default(|figure| figure.shape.start())
+            }
         }
     }
 
@@ -320,6 +397,10 @@ impl DrawingShape {
             Self::Text(label) => label.frame().corners().to_vec(),
             Self::Note(note) => vec![note.at],
             Self::Marker(marker) => vec![marker.at],
+            Self::Group(group) => {
+                let figures = group.figures.iter();
+                figures.flat_map(|figure| figure.shape.points()).collect()
+            }
         }
     }
 
@@ -329,6 +410,10 @@ impl DrawingShape {
         let points = self.points();
         let more = match self {
             Self::Path(path) => return path.bounds(),
+            Self::Group(group) => {
+                let bounds = group.figures.iter().map(|figure| figure.shape.bounds());
+                return bounds.reduce(Bounds::union).unwrap_or_default();
+            }
             Self::Dimension(dimension) => dimension.ends.to_vec(),
             Self::Line(_)
             | Self::Rectangle(_)

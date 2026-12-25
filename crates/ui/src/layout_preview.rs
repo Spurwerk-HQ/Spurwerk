@@ -3,8 +3,12 @@
 
 //! What the window learns about a layout of another program (R-IO-2, R-IO-17).
 
+use std::sync::Arc;
+
 use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::Suggestions;
+
+use crate::vehicle_preview::VehiclePreview;
 
 /// A layout that was read and is not open yet.
 #[derive(Clone, Debug, PartialEq)]
@@ -15,6 +19,8 @@ pub struct LayoutPreview {
     pub import: LayoutImport,
     /// The same with the articles that the importer suggests, if it suggests any.
     pub confirmed: Option<LayoutImport>,
+    /// The vehicles in the file, if it holds any.
+    pub vehicles: Option<Arc<VehiclePreview>>,
 }
 
 impl LayoutPreview {

@@ -47,7 +47,7 @@ A hint that a value of the article database is wrong or missing. It is not a con
 maintainer reads the value at a source before it changes.
 _Avoid_: correction, contribution
 
-**Collection** [Bestand]:
+**Collection** [Sammlung]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
 _Avoid_: inventory (alone), roster
@@ -142,8 +142,13 @@ _Avoid_: connector, port
 Track bent to any shape on the layout, cut to length.
 
 **Drawing object** [Zeichenobjekt]:
-A line, dimension line, rectangle, ellipse, text, note or marker on the plan. It lies on a layer like a
-track piece, but no train runs on it and the checks leave it out.
+A line, dimension line, rectangle, ellipse, text, note, marker or group on the plan. It lies on a layer like a
+track piece, but no train runs on it and the checks leave it out. It can stand for a table edge, for
+benchwork or for a building.
+
+**Group** [Gruppe]:
+A drawing object made of several figures, such as an imported building. Ungrouping turns it into
+drawing objects of their own.
 
 **Marker** [Markierung]:
 A drawing object that keeps the place of something in an imported layout which the file names by a number
@@ -177,6 +182,9 @@ _Avoid_: error (alone), issue; the review findings `F<n>` of the plan review are
 
 **Benchwork** [Unterbau]:
 The structure that carries the layout: frames, legs, roadbed.
+
+**Table edge** [Anlagenkante]:
+An edge of the surface that carries the layout, as seen from above.
 
 **Roadbed** [Trassenbrett]:
 The board or strip that carries track at its height, cut along the track.

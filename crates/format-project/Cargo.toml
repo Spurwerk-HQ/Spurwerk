@@ -17,7 +17,7 @@ workspace = true
 
 [features]
 # Files made of parts that no Project gives, for the fuzz target.
-fuzzing = []
+fuzzing = ["spwk-format-container/fuzzing"]
 
 [dependencies]
 glam.workspace = true
@@ -26,17 +26,18 @@ serde_json.workspace = true
 spwk-attachment.workspace = true
 spwk-catalogue.workspace = true
 spwk-format-article.workspace = true
+spwk-format-container.workspace = true
 spwk-geometry.workspace = true
 spwk-ports-storage.workspace = true
 spwk-project.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-track.workspace = true
 thiserror.workspace = true
-zstd.workspace = true
 
 [dev-dependencies]
 jsonschema.workspace = true
 proptest.workspace = true
 schemars.workspace = true
 spwk-format-article = { workspace = true, features = ["schema"] }
+spwk-format-container = { workspace = true, features = ["fuzzing", "schema"] }
 spwk-testkit.workspace = true

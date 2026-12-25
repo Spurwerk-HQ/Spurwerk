@@ -13,6 +13,7 @@ use spwk_export_lists::api::PartsCsv;
 use spwk_export_lists::api::PartsJson;
 use spwk_export_print::api::PdfExporter;
 use spwk_export_print::api::SvgExporter;
+use spwk_interchange_omrif::api::OmrifExporter;
 use spwk_l10n::api::Languages;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::DocumentExporter;
@@ -47,6 +48,7 @@ impl Exporters {
                 Box::new(PartsJson),
                 Box::new(ListedCsv),
                 Box::new(ComparisonCsv),
+                Box::new(OmrifExporter),
             ],
         }
     }

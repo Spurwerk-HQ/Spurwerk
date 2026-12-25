@@ -27,6 +27,8 @@ use spwk_ui::api::ProjectState;
 use spwk_ui::api::Work;
 
 use crate::catalogue_keeper::CatalogueKeeper;
+use crate::collection_keeper::CollectionFolders;
+use crate::collection_keeper::CollectionKeeper;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
 use crate::list_importers::ListImporters;
@@ -39,6 +41,8 @@ use crate::price_keeper::PriceKeeper;
 use crate::project_files::FileJob;
 use crate::project_files::FileWorker;
 use crate::project_files::Start;
+use crate::session::VERSION_NAME;
+use crate::vehicle_importers::VehicleImporters;
 use crate::version_keeper::VersionKeeper;
 
 /// What reads and writes the files of the user.
@@ -48,6 +52,7 @@ pub(crate) struct Formats {
     pub(crate) exporters: Exporters,
     pub(crate) importers: Importers,
     pub(crate) lists: ListImporters,
+    pub(crate) vehicles: VehicleImporters,
 }
 
 /// The folders that the program reads and writes, as far as they can be used.
@@ -61,6 +66,7 @@ pub(crate) struct Folders {
     pub(crate) shipped: Option<FileLocation>,
     /// Holds earlier versions of Projects.
     pub(crate) versions: Option<FileLocation>,
+    pub(crate) collection: CollectionFolders,
 }
 
 /// What the model thread tells the window after a message.
@@ -106,10 +112,13 @@ impl ModelThread {
                 let places = (folders.catalogue, folders.shipped);
                 let (catalogue, unread) = CatalogueKeeper::open(files, log, importers, places);
                 let (prices, read) = PriceKeeper::open(files, log, folders.prices);
+                let (collection, found) =
+                    CollectionKeeper::open(files, log, folders.collection, VERSION_NAME);
                 let start = Start {
                     catalogue: catalogue.catalogue(),
                     unread,
                     prices: read,
+                    collection: found,
                 };
                 let worker = FileWorker {
                     files,
@@ -119,7 +128,9 @@ impl ModelThread {
                     versions,
                     catalogue,
                     lists: formats.lists,
+                    vehicles: formats.vehicles,
                     prices,
+                    collection,
                 };
                 worker.work(start, &waiting_jobs, &done);
             })?;

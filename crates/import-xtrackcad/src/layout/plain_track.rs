@@ -5,16 +5,15 @@
 
 use glam::DVec2;
 use spwk_catalogue::api::TrackGeometry;
-use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
-use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
-use crate::track_body::direction;
-use crate::track_body::point;
+use crate::easement::Easement;
+use crate::format_version::FormatVersion;
+use crate::track_body;
 use crate::words::Words;
 
 /// Below this angle a curve without further turns is a full circle rather than nothing.
@@ -24,13 +23,14 @@ const SMALLEST_TURN: Angle = Angle::from_radians(1e-8);
 const ON_ONE_LINE: f64 = 0.1;
 
 /// The arc from the first end to the second, which begins against the direction of the first.
-pub(super) fn arc(words: &mut Words<'_>, ends: &[Pose]) -> Option<Curve> {
+pub(super) fn arc(words: &mut Words<'_>, ends: &[Pose], version: FormatVersion) -> Option<Curve> {
     let [first, second] = ends else {
         return None;
     };
-    let [x, y, _height, radius] = words.numbers()?;
-    let turns = f64::from(words.index()?);
-    let centre = point(x, y);
+    let centre = track_body::point_of(words, version.has_heights())?;
+    let radius = words.number()?;
+    // Only a helix has full turns, and not every file writes them.
+    let turns = f64::from(words.index().unwrap_or_default());
     let radius = Length::from_inches(radius.abs());
     let angle_to = |end: &Pose| Angle::from_radians((end.position - centre).to_angle());
     let start = angle_to(first);
@@ -53,46 +53,36 @@ pub(super) fn arc(words: &mut Words<'_>, ends: &[Pose]) -> Option<Curve> {
     Curve::arc(start, radius, side, Angle::from_radians(turned)).ok()
 }
 
-/// A stretch of the cubic parabola `offset = distance³ / (6 · radius · length)`, which a Bézier
-/// represents exactly.
-pub(super) fn easement(words: &mut Words<'_>) -> Option<Curve> {
+/// The transition that a line `from to radius length flip negate s-curve x y [height] bearing`
+/// describes.
+pub(super) fn easement(words: &mut Words<'_>, version: FormatVersion) -> Option<Curve> {
     let [from, to, radius, length] = words.numbers()?;
     let is_flipped = words.flags()? != 0;
     let bends_left = words.flags()? != 0;
     let is_s_curve = words.flags()? != 0;
-    let [x, y, _height, bearing] = words.numbers()?;
-    if radius <= 0.0 || length <= 0.0 {
-        return None;
-    }
-    let (start, end) = match (is_s_curve, is_flipped) {
-        (true, _) => (from, -to),
-        (false, true) => (to, from),
-        (false, false) => (from, to),
+    let start = track_body::point_of(words, version.has_heights())?;
+    let bearing = words.number()?;
+    let easement = Easement {
+        start,
+        bearing,
+        from,
+        to,
+        radius,
+        length,
+        is_flipped,
+        bends_left,
+        is_s_curve,
     };
-    let side = if bends_left { 1.0 } else { -1.0 };
-    let steepness = side / (6.0 * radius * length);
-    let third = (end - start) / 3.0;
-    let on_curve = |along: f64| point(along, steepness * along.powi(3));
-    let control = |along: f64, step: f64| {
-        point(
-            along + step,
-            steepness * along * along * (along + 3.0 * step),
-        )
-    };
-    let points = [
-        on_curve(start),
-        control(start, third),
-        control(end, -third),
-        on_curve(end),
-    ];
-    let curve = Curve::bezier(Bezier(points)).ok()?;
-    Some(curve.placed(Placement::new(point(x, y), direction(bearing))))
+    easement.curve()
 }
-
 /// The ways over the bridge of a turntable: one from each exit straight across the pit.
-pub(super) fn turntable(words: &mut Words<'_>, ends: &[Pose]) -> Option<TrackGeometry> {
-    let [x, y, _height, radius] = words.numbers()?;
-    let centre = point(x, y);
+pub(super) fn turntable(
+    words: &mut Words<'_>,
+    ends: &[Pose],
+    version: FormatVersion,
+) -> Option<TrackGeometry> {
+    let centre = track_body::point_of(words, version.has_heights())?;
+    let radius = words.number()?;
     let exits: Vec<DVec2> = if ends.is_empty() {
         vec![centre + DVec2::X * Length::from_inches(radius).millimetres()]
     } else {
@@ -113,7 +103,12 @@ pub(super) fn turntable(words: &mut Words<'_>, ends: &[Pose]) -> Option<TrackGeo
 
 #[cfg(test)]
 mod tests {
+    use crate::track_body::direction;
+    use crate::track_body::point;
+
     use super::*;
+
+    const NEWEST: FormatVersion = FormatVersion::NEWEST;
 
     fn end(x: f64, y: f64, bearing: f64) -> Pose {
         Pose::new(point(x, y), direction(bearing))
@@ -136,7 +131,7 @@ mod tests {
             (away, 0, 270.0),
         ] {
             let line = format!("0 0 0 1 {turns}");
-            let curve = arc(&mut Words::new(&line), &ends).unwrap();
+            let curve = arc(&mut Words::new(&line), &ends, NEWEST).unwrap();
             assert!((degrees(&curve) - expected).abs() < 1e-6, "{ends:?}");
             assert!(curve.end().position.distance(ends[1].position) < 1e-9);
         }
@@ -145,18 +140,18 @@ mod tests {
     #[test]
     fn ends_at_one_place_close_the_circle() {
         let ends = [end(1.0, 0.0, 180.0), end(1.0, 0.0, 0.0)];
-        let circle = arc(&mut Words::new("0 0 0 1 0"), &ends).unwrap();
+        let circle = arc(&mut Words::new("0 0 0 1"), &ends, NEWEST).unwrap();
         assert!((degrees(&circle) - 360.0).abs() < 1e-6);
     }
 
     #[test]
     fn the_middle_of_an_easement_lies_on_the_parabola() {
         // North from the origin, bent to the right.
-        let curve = easement(&mut Words::new("2 6 10 8 0 0 0 0 0 0 0")).unwrap();
+        let curve = easement(&mut Words::new("2 6 10 8 0 0 0 0 0 0 0"), NEWEST).unwrap();
         let on_parabola = point(64.0 / 480.0, 4.0);
         assert!(curve.nearest(on_parabola).distance.millimetres() < 1e-6);
         for line in ["2 6 0 8 0 0 0 0 0 0 0", "2 6 10 8 0 0"] {
-            assert_eq!(easement(&mut Words::new(line)), None);
+            assert_eq!(easement(&mut Words::new(line), NEWEST), None);
         }
     }
 
@@ -167,13 +162,13 @@ mod tests {
             end(5.0, 0.0, 90.0),
             end(0.0, -5.0, 180.0),
         ];
-        let table = turntable(&mut Words::new("0 0 0 5 1"), &ends).unwrap();
+        let table = turntable(&mut Words::new("0 0 0 5 1"), &ends, NEWEST).unwrap();
         let joined: Vec<_> = table
             .routes()
             .map(|route| [route.from(), route.to()].map(|end| end.map(|end| end.0)))
             .collect();
         assert_eq!(joined, [[Some(0), Some(2)], [Some(1), None]]);
-        let without = turntable(&mut Words::new("0 0 0 5 0"), &[]).unwrap();
+        let without = turntable(&mut Words::new("0 0 0 5 0"), &[], NEWEST).unwrap();
         assert_eq!(without.routes().count(), 1);
     }
 }

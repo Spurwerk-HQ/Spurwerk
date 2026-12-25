@@ -3,6 +3,7 @@
 
 //! The dialog that asks what is exported and how (design system 12 §3, 17 §4).
 
+mod losses;
 mod page_fields;
 mod pictures;
 mod preview;
@@ -50,6 +51,7 @@ use spwk_ui_kit::api::TextField;
 use crate::choice::Choice;
 use crate::dialog_columns;
 use crate::dialog_columns::DialogSide;
+use crate::export_dialog::losses::Losses;
 use crate::export_dialog::pictures::Descriptions;
 use crate::export_dialog::printed::PrintJob;
 use crate::export_dialog::printed::Printed;
@@ -110,6 +112,8 @@ pub(crate) struct ExportDialog {
     shown_page: usize,
     /// The document as it is now; kept, since every frame shows it.
     printed: Option<Printed>,
+    /// What the chosen format loses; kept, since every frame shows it.
+    losses: Option<Losses>,
 }
 
 impl ExportDialog {
@@ -130,6 +134,7 @@ impl ExportDialog {
             images: PreviewImages::default(),
             shown_page: 0,
             printed: None,
+            losses: None,
         }
     }
 
@@ -237,6 +242,10 @@ impl ExportDialog {
 
     /// The language of what is exported, which need not be that of the window.
     fn language_field(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+        let format = self.format(context.exporters);
+        if !format.is_some_and(Format::has_language) {
+            return;
+        }
         let languages = context.languages.iter();
         let names = languages.map(|one| (one.native_name().to_owned(), one.tag()));
         let chosen = self.language(context);

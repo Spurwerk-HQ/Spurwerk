@@ -53,6 +53,7 @@ impl Entry {
 mod tests {
     use glam::DVec2;
 
+    use crate::track_body::Part;
     use crate::track_body::Path;
 
     use super::*;
@@ -95,7 +96,7 @@ mod tests {
         // A quarter from north to east, once as it is and once with the signs turned.
         for line in ["C 16777215 0 1 0 0 0 90", "C3 0 0 -1 0 0 0 90 -90"] {
             let entry = entry("N \"Curve\"", &[line]);
-            let [Some(curve)] = entry.track.parts.as_slice() else {
+            let [Part::Track(curve)] = entry.track.parts.as_slice() else {
                 panic!("{entry:?}");
             };
             let ends = [curve.start().position, curve.end().position];
@@ -123,6 +124,22 @@ mod tests {
     }
 
     #[test]
+    fn track_without_a_length_counts_as_a_part() {
+        let entry = entry("N \"Buffer stop\"", &["S 0 0 1 1 1 1", "S 0 0 0 0 1 0"]);
+        assert!(entry.is_readable);
+        assert!(
+            matches!(entry.track.parts.as_slice(), [Part::Point, Part::Track(_)]),
+            "{entry:?}"
+        );
+    }
+
+    #[test]
+    fn the_numbers_of_a_path_end_where_something_else_begins() {
+        let entry = entry("N \"Curve\"", &["P \"Normal\" 1 2` 3"]);
+        assert_eq!(entry.track.paths[0].ways, [[1, 2]]);
+    }
+
+    #[test]
     fn drawings_count_as_parts_and_unknown_lines_are_told() {
         let drawing = [
             "F3 0 0 1",
@@ -133,8 +150,15 @@ mod tests {
         ];
         let drawn = entry("N \"x\"", &drawing);
         assert!(drawn.is_readable);
-        assert_eq!(drawn.track.parts, [None, None]);
-        for line in ["J 0 0 1", "S 0 0 1 1", "E 1 1 x", "P 1 2", "S 0 0 1 1 1 1"] {
+        assert_eq!(drawn.track.parts, [Part::Drawing; 2]);
+        for line in [
+            "K 0 0 1",
+            "J 0 0 1",
+            "S 0 0 1 1",
+            "S6 0 0 1 1 2 2",
+            "E 1 1 x",
+            "P 1 2",
+        ] {
             assert!(!entry("N \"x\"", &[line]).is_readable, "{line}");
         }
     }

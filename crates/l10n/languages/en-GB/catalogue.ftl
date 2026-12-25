@@ -16,6 +16,10 @@ import-csv-name = CSV
 import-csv-description = Reads lists of articles from CSV files.
 # Type of file in the platform's dialog: files with the extension "xtp".
 file-type-xtp = XTrackCAD parameter file
+# Type of file: files with the extension "cus", in which XTrackCAD keeps the articles that its user made.
+file-type-cus = Own articles of XTrackCAD
+# Type of file: files with the extension "xtq", in which XTrackCAD keeps its scales and basic articles.
+file-type-xtq = Basic data of XTrackCAD
 
 ## The dialog with the data sets that were imported from other programs
 
@@ -93,6 +97,8 @@ import-no-scale = Scale not known (line { $line })
 import-unreadable-entry = Not readable (line { $line })
 # In that column: the parts of the track do not join. $line as above.
 import-no-shape = Track has gaps (line { $line })
+# In that column: the entry only names another file, whose articles the user can import from there. $line as above.
+import-other-file = Another file, import it as well (line { $line })
 # Button that imports the articles. $count is their number.
 import-action = { $count ->
     [one] Import { $count } article

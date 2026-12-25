@@ -17,6 +17,10 @@ pub enum EditKind {
     Annotate,
     /// A drawing object shows something else.
     Redraw,
+    /// A drawing object stands for something else.
+    SetPurpose,
+    /// Groups became their figures.
+    Ungroup,
     /// A file was added to a note.
     Attach,
     /// Objects were taken away.
@@ -33,6 +37,10 @@ pub enum EditKind {
     Disconnect,
     /// The insulation of a joint changed.
     Insulate,
+    /// The height of an endpoint changed.
+    SetHeight,
+    /// Track lies on something else or is covered in another way.
+    ChangeBed,
     /// A gap was closed.
     Bridge,
     /// A piece was cut.
@@ -80,6 +88,8 @@ impl EditSummary {
             Command::Paste { copied, .. } => (EditKind::Place, copied.track.count()),
             Command::Annotate { .. } => (EditKind::Annotate, 0),
             Command::Redraw { .. } => (EditKind::Redraw, 0),
+            Command::SetPurpose { .. } => (EditKind::SetPurpose, 0),
+            Command::Ungroup(_) => (EditKind::Ungroup, 0),
             Command::Attach { .. } => (EditKind::Attach, 0),
             Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
             Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
@@ -91,6 +101,8 @@ impl EditSummary {
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
             Command::Insulate(..) => (EditKind::Insulate, 0),
+            Command::SetHeight(..) => (EditKind::SetHeight, 0),
+            Command::ChangeBed { pieces, .. } => (EditKind::ChangeBed, pieces.len()),
             Command::Bridge { .. } => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),

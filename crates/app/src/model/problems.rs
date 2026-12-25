@@ -60,6 +60,8 @@ pub(super) fn open_failure(problem: FileProblem) -> OpenFailure {
         | FileProblem::Catalogue(_)
         | FileProblem::TooManyPrices(_)
         | FileProblem::Prices(_)
+        | FileProblem::Collection(_)
+        | FileProblem::CollectionStore(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => OpenFailure::Unreadable,
@@ -86,6 +88,8 @@ pub(super) fn save_problem(problem: &FileProblem) -> SaveProblem {
         | FileProblem::NoComponent(_)
         | FileProblem::Catalogue(_)
         | FileProblem::Prices(_)
+        | FileProblem::Collection(_)
+        | FileProblem::CollectionStore(_)
         | FileProblem::Versions(_) => SaveProblem::NotWritten,
     }
 }
@@ -114,6 +118,8 @@ pub(super) fn import_failure(problem: &FileProblem) -> ImportFailure {
         | FileProblem::Catalogue(_)
         | FileProblem::TooManyPrices(_)
         | FileProblem::Prices(_)
+        | FileProblem::Collection(_)
+        | FileProblem::CollectionStore(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => ImportFailure::Unreadable,
@@ -136,6 +142,8 @@ pub(super) fn attach_failure(problem: &FileProblem) -> AttachFailure {
         | FileProblem::Catalogue(_)
         | FileProblem::TooManyPrices(_)
         | FileProblem::Prices(_)
+        | FileProblem::Collection(_)
+        | FileProblem::CollectionStore(_)
         | FileProblem::Versions(_)
         | FileProblem::Protected
         | FileProblem::OtherProject => AttachFailure::Unreadable,
